@@ -19,12 +19,12 @@ import app.n_zik.android.MainActivity
 import app.n_zik.android.components.navigation.AppNavigation
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.onboarding.OnboardingFlow
-import app.n_zik.android.components.player.MiniPlayerQueueOverlay
-import app.n_zik.android.components.player.MiniPlayerQueueScene
-import app.n_zik.android.components.player.PlayerCoveredPage
+import app.n_zik.android.components.player.miniplayer.MiniPlayerQueueOverlay
+import app.n_zik.android.components.player.miniplayer.MiniPlayerQueueScene
+import app.n_zik.android.components.player.layout.PlayerCoveredPage
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.ui.screens.player.PlayerSheetState
+import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 
 @Composable
 @RequiresApi(Build.VERSION_CODES.O)

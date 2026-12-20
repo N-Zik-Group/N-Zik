@@ -62,10 +62,10 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.nav.GlassNavigationTabs
 import app.n_zik.android.components.navigation.nav.LocalGlassTabReplica
 import app.n_zik.android.components.navigation.nav.LocalGlassTabScale
-import app.n_zik.android.components.player.LocalPlayerActionAvailable
-import app.n_zik.android.components.player.LocalPlayerActionToolbarBackdrop
-import app.n_zik.android.components.player.LocalPlayerBackdropSampling
-import app.n_zik.android.components.player.LocalPlayerToolbarScrolling
+import app.n_zik.android.components.player.actions.LocalPlayerActionAvailable
+import app.n_zik.android.components.player.actions.LocalPlayerActionToolbarBackdrop
+import app.n_zik.android.components.player.background.LocalPlayerBackdropSampling
+import app.n_zik.android.components.player.actions.LocalPlayerToolbarScrolling
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.uiRoundnessShape

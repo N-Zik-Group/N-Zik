@@ -27,8 +27,8 @@ import app.n_zik.android.components.glass.policy.glassSurfaceDarkness
 import app.n_zik.android.components.glass.policy.glassTint
 import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
-import app.n_zik.android.components.player.ArtworkDisplayColors
-import app.n_zik.android.components.player.ArtworkDisplayResult
+import app.n_zik.android.components.player.artwork.ArtworkDisplayColors
+import app.n_zik.android.components.player.artwork.ArtworkDisplayResult
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

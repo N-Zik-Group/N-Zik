@@ -1,6 +1,6 @@
 package app.n_zik.android.legacyoffmain.player
 
-import app.n_zik.android.components.player.displayedTimeRemainingOf
+import app.n_zik.android.components.player.timeline.displayedTimeRemainingOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

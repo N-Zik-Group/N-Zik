@@ -17,10 +17,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-import app.n_zik.android.components.player.presentMiniplayerThenExpand
+import app.n_zik.android.components.player.miniplayer.presentMiniplayerThenExpand
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.ui.screens.player.PlayerSheetState
+import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @Composable

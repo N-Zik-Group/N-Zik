@@ -1,0 +1,168 @@
+package app.n_zik.android.components.player.queue
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.actions.GlassFloatingActionIcon
+import app.n_zik.android.components.glass.material.GlassMaterialContainerScope
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
+import app.n_zik.android.components.glass.policy.LocalGlassScope
+import app.n_zik.android.components.glass.material.LocalForegroundSourcePalette
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.material.glassMaterial
+import app.n_zik.android.components.glass.material.glassFilmColor
+import app.n_zik.android.components.glass.policy.inScope
+import app.n_zik.android.components.glass.material.measuredPlayerTextForeground
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.player.actions.LocalPlayerActionToolbarBackdrop
+import app.n_zik.android.components.player.actions.PlayerActionPanelHorizontalInset
+import app.n_zik.android.components.player.actions.PlayerBottomActionCellHeight
+import app.n_zik.android.components.player.actions.playerActionToolbarWidth
+import app.n_zik.android.components.player.background.rememberPlayerBackdropRegionColor
+import app.n_zik.android.components.player.controls.playerActionPanelBounds
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.enums.PlayerActionBarWidth
+import app.n_zik.android.utils.isLandscape
+
+internal val LocalPlayerWhatsNextTextColor = compositionLocalOf<Color?> { null }
+
+/** Extra room around the 40 dp button is reserved only by the material plate. */
+internal val PlayerWhatsNextGlassVerticalInset = 6.dp
+internal val PlayerWhatsNextCoverSize = 30.dp
+
+fun playerWhatsNextGlassExtraHeight(settings: GlassSettings): Dp =
+    if (settings.inScope(GlassScope.PlayerActions).usesGlassMaterial(GlassArea.ActionButtons))
+        PlayerWhatsNextGlassVerticalInset * 2 else 0.dp
+
+/** Passive upcoming-song plate; the existing row owns its measurement and pager gestures. */
+@Composable
+fun PlayerWhatsNextGlassSurface(
+    nativeBackground: Color,
+    settings: GlassSettings = rememberGlassSettings(GlassScope.PlayerActions),
+    landscape: Boolean = isLandscape,
+    horizontalInsets: WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+    drawSurface: Boolean = true,
+    widthPreset: PlayerActionBarWidth = PlayerActionBarWidth.Medium,
+    renderSlot: @Composable (Modifier) -> Unit,
+) {
+    val scoped = settings.inScope(GlassScope.PlayerActions)
+    val material = scoped.usesGlassMaterial(GlassArea.ActionButtons)
+    val actionGlass = scoped.forArea(GlassArea.ActionButtons)
+    val film = if (material) glassFilmColor(actionGlass, nativeBackground, menu = false) else nativeBackground
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    val backdrop = rememberPlayerBackdropRegionColor(bounds, useLocalSample = true, textFilm = film)
+    val sourceText = LocalForegroundSourcePalette.current?.text
+    val textColor = if (backdrop != null && sourceText != null)
+        measuredPlayerTextForeground(sourceText, backdrop) else null
+    val parent = if (drawSurface) LocalGlassContainerBackdrop.current
+        else LocalPlayerActionToolbarBackdrop.current ?: LocalGlassContainerBackdrop.current
+    val shape = uiRoundnessShape()
+    Box(Modifier.fillMaxWidth().windowInsetsPadding(horizontalInsets), contentAlignment = Alignment.Center) {
+        GlassMaterialContainerScope(
+            modifier = Modifier.playerActionToolbarWidth(landscape, widthPreset).playerActionPanelBounds()
+                .onGloballyPositioned { bounds = it.boundsInWindow() }.testTag("player.whatsNext.surface"),
+            includeParent = true,
+            sectionFilm = if (drawSurface && !material) nativeBackground else null,
+            foregroundFill = if (material) film else null,
+            material = if (drawSurface && material) ({ exported ->
+                Modifier.glassMaterial(actionGlass, shape,
+                    ownBackdrop = parent, separateWindow = parent == null, exportedBackdrop = exported,
+                    filmColor = nativeBackground)
+            }) else null,
+        ) { surface ->
+            CompositionLocalProvider(LocalGlassScope provides GlassScope.PlayerActions,
+                LocalPlayerWhatsNextTextColor provides textColor,
+                LocalGlassMaterialSource provides (LocalGlassContainerBackdrop.current.takeIf { drawSurface } ?: parent)) {
+                val rowModifier = when {
+                    material -> surface.padding(
+                        horizontal = if (drawSurface) 3.dp else PlayerActionPanelHorizontalInset,
+                        vertical = playerWhatsNextGlassExtraHeight(scoped) / 2,
+                    )
+                    drawSurface -> surface.background(nativeBackground, shape).glassAreaContour(scoped, GlassArea.ActionButtons, shape)
+                    else -> surface.padding(horizontal = PlayerActionPanelHorizontalInset)
+                }
+                renderSlot(rowModifier)
+            }
+        }
+    }
+}
+
+/** Reserves the same button footprint as the lower toolbar, plus the gap before the tracks. */
+@Composable
+fun RowScope.PlayerWhatsNextNavigation(content: @Composable RowScope.() -> Unit) {
+    val gap = (PlayerBottomActionCellHeight - PlayerWhatsNextCoverSize) / 2
+    Row(Modifier.width(PlayerBottomActionCellHeight + gap).padding(end = gap), content = content)
+}
+
+@Composable
+fun PlayerWhatsNextAction(
+    @DrawableRes icon: Int,
+    tint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    settings: GlassSettings = rememberGlassSettings(GlassScope.PlayerActions),
+) {
+    val scoped = settings.inScope(GlassScope.PlayerActions)
+    val material = scoped.usesGlassMaterial(GlassArea.ActionButtons)
+    val shape = uiRoundnessShape()
+    val size = PlayerBottomActionCellHeight
+    Box(modifier.size(size).testTag("player.whatsNext.action")) {
+        val canvas = Modifier.testTag("player.whatsNext.action.canvas")
+        if (material) {
+            GlassFloatingActionIcon(painterResource(icon), onClick, modifier = canvas,
+                size = size, iconSize = 24.dp, tint = tint, settings = scoped)
+        } else {
+            Box(
+                canvas.size(size).glassAreaContour(scoped, GlassArea.ActionButtons, shape)
+                    .clip(shape).clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = ripple(), onClick = onClick,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(icon), null, Modifier.size(24.dp), tint = tint)
+            }
+        }
+    }
+}

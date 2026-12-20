@@ -66,8 +66,8 @@ import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
 import app.n_zik.android.components.theme.appearanceBackground
 import app.n_zik.android.components.ui.screens.home.LocalHomeHeaderMotionRegistry
 import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
-import app.n_zik.android.ui.screens.player.LocalQueueSmartShuffle
-import app.n_zik.android.ui.screens.player.rememberQueueSmartShuffle
+import app.n_zik.android.ui.screens.player.queue.LocalQueueSmartShuffle
+import app.n_zik.android.ui.screens.player.queue.rememberQueueSmartShuffle
 import app.n_zik.android.compose.persist.LocalPersistMap
 import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest
 import app.n_zik.android.core.navigation.LocalPlaylistPickerNavigation
@@ -80,7 +80,7 @@ import app.n_zik.android.ui.components.LocalShimmerClock
 import app.n_zik.android.ui.components.LocalShimmerPalette
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.ShimmerClock
-import app.n_zik.android.ui.screens.player.PlayerSheetState
+import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.screens.player.components.ClipPanelHost
 import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.ManualVideoSearchSheet

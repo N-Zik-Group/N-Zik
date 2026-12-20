@@ -50,7 +50,7 @@ import app.n_zik.android.components.glass.policy.glassInteractionSettings
 import app.n_zik.android.components.glass.policy.glassJellyIntensityKey
 import app.n_zik.android.components.glass.policy.interactionPolicy
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
-import app.n_zik.android.components.player.LocalMiniPlayerFeedbackOverflow
+import app.n_zik.android.components.player.miniplayer.LocalMiniPlayerFeedbackOverflow
 
 private class GlassButtonPressState {
     var press: PressInteraction.Press? = null

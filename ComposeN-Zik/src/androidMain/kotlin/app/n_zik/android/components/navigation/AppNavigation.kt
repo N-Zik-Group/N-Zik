@@ -10,7 +10,7 @@ import app.n_zik.android.navigationSurfaceColor
 import app.n_zik.android.LocalBottomBarOffset
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
 import app.n_zik.android.components.navigation.dock.PersistentHorizontalNavigation
-import app.n_zik.android.components.player.APP_HEADER_HEIGHT
+import app.n_zik.android.components.player.miniplayer.APP_HEADER_HEIGHT
 
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop

@@ -54,7 +54,7 @@ import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.utils.medium
 import app.n_zik.innertube.YtMusic
 import kotlinx.coroutines.withContext
-import app.n_zik.android.components.player.textOutlineColor
+import app.n_zik.android.components.player.artwork.textOutlineColor
 import app.n_zik.android.components.theme.paletteDarkness
 
 /** Artist thumbnail pager using the shared title and dismissal bands. */

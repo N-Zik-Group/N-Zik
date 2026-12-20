@@ -55,7 +55,7 @@ import app.n_zik.android.components.navigation.LocalAppHeaderContentInset
 import app.n_zik.android.components.navigation.LocalAppHeaderOverlayInset
 import app.n_zik.android.components.navigation.appHeaderOverlayTopPx
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
-import app.n_zik.android.components.player.APP_HEADER_HEIGHT
+import app.n_zik.android.components.player.miniplayer.APP_HEADER_HEIGHT
 import app.n_zik.android.components.ui.screens.home.HomeHeaderMotionRegistry
 import app.n_zik.android.core.navigation.ScaffoldBarVisibilityState
 import app.n_zik.android.ui.styling.Appearance

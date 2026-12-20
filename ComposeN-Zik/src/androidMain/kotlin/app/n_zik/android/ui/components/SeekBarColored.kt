@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.ui.styling.LocalAppearance
 import kotlin.math.roundToLong
-import app.n_zik.android.components.player.PlayerSeekGlassThumb
-import app.n_zik.android.components.player.PlayerSeekOpticalThumb
-import app.n_zik.android.components.player.playerSeekTrack
+import app.n_zik.android.components.player.timeline.PlayerSeekGlassThumb
+import app.n_zik.android.components.player.timeline.PlayerSeekOpticalThumb
+import app.n_zik.android.components.player.timeline.playerSeekTrack
 
 @Composable
 fun SeekBarColored(

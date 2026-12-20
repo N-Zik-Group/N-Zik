@@ -34,9 +34,9 @@ import timber.log.Timber
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.player.PlayerSkipTimeGlass
-import app.n_zik.android.components.player.displayedTimeRemainingOf
-import app.n_zik.android.components.player.playerTextOutlineColor
+import app.n_zik.android.components.player.timeline.PlayerSkipTimeGlass
+import app.n_zik.android.components.player.timeline.displayedTimeRemainingOf
+import app.n_zik.android.components.player.artwork.playerTextOutlineColor
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.typography

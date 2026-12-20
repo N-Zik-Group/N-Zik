@@ -34,8 +34,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.player.LocalPlayerTransportGeometry
-import app.n_zik.android.components.player.PlayerInformationVerticalPadding
+import app.n_zik.android.components.player.controls.LocalPlayerTransportGeometry
+import app.n_zik.android.components.player.information.PlayerInformationVerticalPadding
 
 /** Shared edge reserve for lyrics and visualizer utilities, independent of the material mode. */
 internal fun overlayControlsBottomInset(showThumbnail: Boolean, circularThumbnail: Boolean): Dp = when {

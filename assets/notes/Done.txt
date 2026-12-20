@@ -2868,3 +2868,11 @@ Other:
 - test(player): align Glass download simulations with visible downloads
   - Updated both mocks in PlayerGlassDownloadScenarios.kt to use visibleDownloads, the collection read by the controls.
   - Kept the existing assertions for PlayerGlassActionsTest.
+Refactor:
+- refactor(player): organize player components, screens and tests by responsibility
+  - Moved 190 Kotlin sources and 155 test files into focused packages for the mini player, artwork, controls, lyrics, queue and other player features.
+  - Kept LyricsScreen.kt at its existing entry point and updated imports, maintenance checks and documentation to match the new paths.
+Other:
+- test(player): isolate the Android context used by long presses
+  - SmallActionRoundnessTest now supplies the Robolectric application to appContext() for toolbar messages and releases the mock after each test.
+  - Preserved the original corner and interaction assertions.

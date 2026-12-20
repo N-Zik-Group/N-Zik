@@ -1,8 +1,22 @@
 package app.n_zik.android.components.player.lyrics
 
+import app.n_zik.android.components.player.lyrics.fetching.LyricsFetcher
+import app.n_zik.android.components.player.lyrics.fetching.resetGlobalAttemptForType
+import app.n_zik.android.components.player.lyrics.karaoke.karaokeClipRectsDebugKey
+import app.n_zik.android.components.player.lyrics.overlay.LyricsCopyEffect
+import app.n_zik.android.components.player.lyrics.overlay.LyricsGlassScene
+import app.n_zik.android.components.player.lyrics.overlay.LyricsOverlayLoadState
+import app.n_zik.android.components.player.lyrics.overlay.LyricsOverlaySettings
+import app.n_zik.android.components.player.lyrics.overlay.LyricsOverlayTransportControls
+import app.n_zik.android.components.player.lyrics.overlay.LyricsSizeDialogPresence
+import app.n_zik.android.components.player.lyrics.provider.LyricsProvider
+import app.n_zik.android.components.player.lyrics.provider.LyricsProviderPreferenceDialog
+import app.n_zik.android.components.player.lyrics.provider.LyricsTrackSelector
+import app.n_zik.android.components.player.lyrics.rendering.LyricsRenderer
+import app.n_zik.android.components.player.lyrics.rendering.rememberLyricsArtwork
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.player.LocalPlayerCoverOverlay
-import app.n_zik.android.components.player.coverDimmingAlpha
+import app.n_zik.android.components.player.artwork.LocalPlayerCoverOverlay
+import app.n_zik.android.components.player.artwork.coverDimmingAlpha
 
 import androidx.compose.animation.with
 import androidx.compose.animation.core.animateFloatAsState
@@ -82,7 +96,7 @@ import app.n_zik.android.utils.lyricsSizeLKey
 import app.n_zik.android.utils.otherLanguageAppLyricsKey
 import app.n_zik.android.utils.playerBackgroundColorsKey
 import app.n_zik.android.utils.playerEnableLyricsPopupMessageKey
-import app.n_zik.android.components.player.rememberOverlayButtons
+import app.n_zik.android.components.player.actions.rememberOverlayButtons
 import app.n_zik.android.utils.autoHideLyricsButtonsKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.romanizationEnabledKey

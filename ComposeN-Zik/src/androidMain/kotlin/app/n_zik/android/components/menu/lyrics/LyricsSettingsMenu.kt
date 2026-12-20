@@ -19,7 +19,7 @@ import app.n_zik.android.components.menu.ActionSettingEntry
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.ToggleSettingEntry
-import app.n_zik.android.components.player.lyrics.karaokeClipRectsDebugKey
+import app.n_zik.android.components.player.lyrics.karaoke.karaokeClipRectsDebugKey
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.enums.MenuStyle

@@ -6,8 +6,8 @@ import android.net.Uri
 import app.n_zik.android.appContext
 import timber.log.Timber
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.components.player.ArtworkSource
-import app.n_zik.android.components.player.SharedArtworkColors
+import app.n_zik.android.components.player.artwork.ArtworkSource
+import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.utils.getActiveProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException

@@ -30,6 +30,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.n_zik.android.components.player.layout.LocalPlayerCoveredPage
 import app.n_zik.android.BuildConfig
 import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
@@ -179,7 +180,7 @@ object BottomNavigationToastPlacement {
     @Composable
     @Suppress("UNUSED_PARAMETER") // Existing navigation callers keep their API; every obstacle now shares an 8dp gap.
     internal fun measurementModifier(isBottom: Boolean, standardContentHeight: Dp): Modifier {
-        if (!isBottom || app.n_zik.android.components.player.LocalPlayerCoveredPage.current) return Modifier
+        if (!isBottom || LocalPlayerCoveredPage.current) return Modifier
         val view = LocalView.current
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val measurement = remember(view, lifecycle) { NavigationMeasurement(view, lifecycle) }

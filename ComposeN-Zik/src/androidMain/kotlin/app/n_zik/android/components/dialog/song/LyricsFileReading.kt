@@ -2,10 +2,10 @@ package app.n_zik.android.components.dialog.song
 
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import app.n_zik.android.components.player.lyrics.LyricsFileCodec
+import app.n_zik.android.components.player.lyrics.fetching.LyricsFileCodec
 import android.content.Context
 import android.net.Uri
-import app.n_zik.android.components.player.lyrics.ImportedLyrics
+import app.n_zik.android.components.player.lyrics.fetching.ImportedLyrics
 
 internal fun readBoundedLyricsFile(input: InputStream): String {
     val output = ByteArrayOutputStream()

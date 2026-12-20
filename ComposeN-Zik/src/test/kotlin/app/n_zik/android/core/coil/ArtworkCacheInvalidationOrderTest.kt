@@ -2,7 +2,7 @@ package app.n_zik.android.core.coil
 
 import android.app.Application
 import app.n_zik.android.appContext
-import app.n_zik.android.components.player.SharedArtworkColors
+import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.utils.getActiveProfile
 import coil3.ImageLoader

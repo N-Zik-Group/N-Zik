@@ -30,9 +30,9 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
-import app.n_zik.android.components.player.DisplayedArtwork
-import app.n_zik.android.components.player.DisplayedArtworkResult
-import app.n_zik.android.components.player.SharedArtworkColors
+import app.n_zik.android.components.player.artwork.DisplayedArtwork
+import app.n_zik.android.components.player.artwork.DisplayedArtworkResult
+import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.core.coil.ArtworkPresentation.rememberArtworkProfile
 import app.n_zik.android.core.coil.ArtworkPresentation.rememberArtworkResourcePainter
 import app.n_zik.android.core.coil.ArtworkPresentation.rememberArtworkRevision

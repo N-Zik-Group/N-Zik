@@ -37,7 +37,7 @@ import app.n_zik.android.components.navigation.dock.FloatingDockState
 import app.n_zik.android.components.navigation.dock.dockHasAttachedMini
 import app.n_zik.android.components.navigation.dock.miniPlayerFoldEligible
 import app.n_zik.android.components.navigation.pageSupportsChromeScroll
-import app.n_zik.android.components.player.APP_HEADER_HEIGHT
+import app.n_zik.android.components.player.miniplayer.APP_HEADER_HEIGHT
 import app.n_zik.android.components.ui.screens.home.HomeHeaderMotionRegistry
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition

@@ -11,7 +11,7 @@ import okio.Path.Companion.toOkioPath
 import timber.log.Timber
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
-import app.n_zik.android.components.player.SharedArtworkColors
+import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity

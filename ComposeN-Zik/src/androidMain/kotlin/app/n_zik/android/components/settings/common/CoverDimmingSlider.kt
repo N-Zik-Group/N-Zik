@@ -7,7 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import app.n_zik.android.R
-import app.n_zik.android.components.player.clampCoverDimmingOpacity
+import app.n_zik.android.components.player.artwork.clampCoverDimmingOpacity
 
 /** Displays and edits a profile's cover opacity as a whole-number percentage. */
 @Composable

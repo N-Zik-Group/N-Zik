@@ -10,7 +10,7 @@ import app.n_zik.android.ui.styling.DefaultLightColorPalette
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.components.player.SharedArtworkColors
+import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import kotlinx.coroutines.runBlocking
 import org.junit.After

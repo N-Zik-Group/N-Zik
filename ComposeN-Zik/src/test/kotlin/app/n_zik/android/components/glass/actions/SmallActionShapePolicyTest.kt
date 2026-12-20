@@ -37,7 +37,7 @@ import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.glass.dialog.GlassDialogIconButton
 import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton
-import app.n_zik.android.components.player.GlassMiniPlayerPlayPauseButton
+import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerPlayPauseButton
 import app.n_zik.android.components.ui.UiIconButton
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance

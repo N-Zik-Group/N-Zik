@@ -5,7 +5,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import java.io.File
 import kotlinx.coroutines.launch
 import android.net.Uri
-import app.n_zik.android.components.player.lyrics.LyricsFileCodec
+import app.n_zik.android.components.player.lyrics.fetching.LyricsFileCodec
 
 private const val EXPORT_STAGING_FOLDER = "lyricsfile-export"
 private const val MAX_STAGED_EXPORTS = 16

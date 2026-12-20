@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import app.n_zik.android.components.glass.artwork.GlassArtworkTint
 import app.n_zik.android.components.glass.policy.LocalGlassArtworkTint
-import app.n_zik.android.components.player.ArtworkDisplayColors
+import app.n_zik.android.components.player.artwork.ArtworkDisplayColors
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography

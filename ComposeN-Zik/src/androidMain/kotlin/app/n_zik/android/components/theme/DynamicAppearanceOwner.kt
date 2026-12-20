@@ -8,9 +8,9 @@ import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.components.player.ARTWORK_METADATA_GRACE_MS
-import app.n_zik.android.components.player.ArtworkDisplayColors
-import app.n_zik.android.components.player.ArtworkColorSnapshot
+import app.n_zik.android.components.player.artwork.ARTWORK_METADATA_GRACE_MS
+import app.n_zik.android.components.player.artwork.ArtworkDisplayColors
+import app.n_zik.android.components.player.artwork.ArtworkColorSnapshot
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher

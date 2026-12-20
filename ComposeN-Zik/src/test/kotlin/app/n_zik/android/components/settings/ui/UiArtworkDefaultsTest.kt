@@ -10,7 +10,7 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.utils.thumbnailSizeDpKey
 import app.n_zik.android.utils.thumbnailSizeLDpKey
-import app.n_zik.android.components.player.rememberPlayerLandscapeArtworkSize
+import app.n_zik.android.components.player.layout.rememberPlayerLandscapeArtworkSize
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

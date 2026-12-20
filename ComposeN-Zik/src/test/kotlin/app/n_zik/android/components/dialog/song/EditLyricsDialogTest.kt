@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import app.n_zik.android.components.player.lyrics.LyricsFileCodec
+import app.n_zik.android.components.player.lyrics.fetching.LyricsFileCodec
 import app.n_zik.android.enums.lyrics.LyricsType
 
 class EditLyricsDialogTest {

@@ -60,7 +60,7 @@ import app.n_zik.android.compose.persist.PersistMap
 import app.n_zik.android.compose.persist.PersistMapOwner
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.screens.player.PlayerSheetState
+import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.screens.searchresult.ItemsGridPage
 import app.n_zik.android.ui.screens.searchresult.ItemsPage
 import app.n_zik.android.ui.screens.searchresult.ItemsPageScope

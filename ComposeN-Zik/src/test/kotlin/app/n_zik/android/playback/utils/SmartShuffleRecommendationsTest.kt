@@ -1,9 +1,9 @@
 package app.n_zik.android.playback.utils
 
 import app.n_zik.android.components.ui.collectionTrackRows
-import app.n_zik.android.ui.screens.player.canSeedQueueRecommendations
-import app.n_zik.android.ui.screens.player.showPlayerSmartShuffle
-import app.n_zik.android.ui.screens.player.insertQueueRecommendations
+import app.n_zik.android.ui.screens.player.queue.canSeedQueueRecommendations
+import app.n_zik.android.ui.screens.player.queue.showPlayerSmartShuffle
+import app.n_zik.android.ui.screens.player.queue.insertQueueRecommendations
 import app.n_zik.android.utils.withPodcastSource
 
 import android.app.Application

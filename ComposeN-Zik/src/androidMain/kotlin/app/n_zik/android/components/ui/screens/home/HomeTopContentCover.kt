@@ -25,7 +25,7 @@ import app.n_zik.android.components.navigation.appHeaderOverlayTopPx
 import app.n_zik.android.components.navigation.header.headerScrollOpacity
 import app.n_zik.android.components.navigation.nav.topNavigationBarShape
 import app.n_zik.android.components.navigation.navigationStatusColor
-import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
+import app.n_zik.android.components.player.miniplayer.TOP_NAV_BAR_HEIGHT
 import app.n_zik.android.uiRoundnessShape
 
 @Composable

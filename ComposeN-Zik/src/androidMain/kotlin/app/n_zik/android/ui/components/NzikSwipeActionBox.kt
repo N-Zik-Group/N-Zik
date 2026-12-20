@@ -30,7 +30,7 @@ import app.n_zik.android.components.glass.material.swipeRevealOpacity
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.ui.HorizontallyInsetShape
 import app.n_zik.android.components.ui.PressFeedbackHorizontalInset
-import app.n_zik.android.components.player.WithDoubledTouchSlop
+import app.n_zik.android.components.player.gestures.WithDoubledTouchSlop
 import app.n_zik.android.utils.isSwipeToActionEnabledKey
 import app.n_zik.android.utils.rememberPreference
 import kotlin.math.abs

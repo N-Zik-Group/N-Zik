@@ -1,6 +1,6 @@
 package app.n_zik.android.components.dialog.song
 
-import app.n_zik.android.components.player.lyrics.LyricsFileCodec
+import app.n_zik.android.components.player.lyrics.fetching.LyricsFileCodec
 import app.n_zik.android.models.Lyrics
 
 internal fun encodeLyricsEditorExport(row: Lyrics, title: String?, artist: String?): ByteArray {

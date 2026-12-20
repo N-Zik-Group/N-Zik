@@ -28,12 +28,12 @@ import app.n_zik.android.components.navigation.hidePageBarsInLandscapeMobile
 import app.n_zik.android.components.navigation.dock.FloatingDockDimensions
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
-import app.n_zik.android.components.player.MINI_PLAYER_TOP_GAP
-import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
-import app.n_zik.android.components.player.miniPlayerTopDockPaddingPx
-import app.n_zik.android.components.player.miniPlayerTopInset
-import app.n_zik.android.components.player.miniPlayerTopPaddingPx
-import app.n_zik.android.components.player.rememberAnimatedMiniPlayerTopInset
+import app.n_zik.android.components.player.miniplayer.MINI_PLAYER_TOP_GAP
+import app.n_zik.android.components.player.miniplayer.TOP_NAV_BAR_HEIGHT
+import app.n_zik.android.components.player.miniplayer.miniPlayerTopDockPaddingPx
+import app.n_zik.android.components.player.miniplayer.miniPlayerTopInset
+import app.n_zik.android.components.player.miniplayer.miniPlayerTopPaddingPx
+import app.n_zik.android.components.player.miniplayer.rememberAnimatedMiniPlayerTopInset
 import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
 
 /** Unlike scrolling start padding, the refresh affordance must clear visible chrome at every frame. */

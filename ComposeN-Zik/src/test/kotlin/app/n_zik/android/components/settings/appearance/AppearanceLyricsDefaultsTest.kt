@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.player.coverDimmingAlpha
+import app.n_zik.android.components.player.artwork.coverDimmingAlpha
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.lyricsFontSizeKey
 import app.n_zik.android.utils.lyricsOutlineKey

@@ -28,7 +28,7 @@ import app.n_zik.android.components.settings.appearance.preview.themeAppearanceP
 import app.n_zik.android.components.settings.appearance.preview.toStoreGroups
 import app.n_zik.android.components.settings.common.SettingsNestedEntryTargets
 import app.n_zik.android.components.settings.common.searchSettingsEntries
-import app.n_zik.android.ui.screens.player.visibleTopAction
+import app.n_zik.android.ui.screens.player.scene.visibleTopAction
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.showButtonPlayerDiscoverKey
 

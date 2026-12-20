@@ -29,7 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.components.player.SharedArtworkColors
+import app.n_zik.android.components.player.artwork.SharedArtworkColors
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)

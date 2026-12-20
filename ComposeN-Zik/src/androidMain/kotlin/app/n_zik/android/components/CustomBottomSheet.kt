@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.screens.player.PlayerSheetState
+import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.colorPalette
 import app.n_zik.android.surfaceColor
 import app.n_zik.android.components.glass.policy.GlassArea
@@ -46,11 +46,11 @@ import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBa
 import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.player.rememberMiniPlayerPlacementMotion
-import app.n_zik.android.components.player.LocalPlayerSheetGlassTransition
-import app.n_zik.android.components.player.rememberPlayerSheetGlassTransition
-import app.n_zik.android.components.player.MiniPlayerFeedbackOverflow
-import app.n_zik.android.components.player.LocalMiniPlayerFeedbackOverflow
+import app.n_zik.android.components.player.miniplayer.rememberMiniPlayerPlacementMotion
+import app.n_zik.android.components.player.layout.LocalPlayerSheetGlassTransition
+import app.n_zik.android.components.player.layout.rememberPlayerSheetGlassTransition
+import app.n_zik.android.components.player.miniplayer.MiniPlayerFeedbackOverflow
+import app.n_zik.android.components.player.miniplayer.LocalMiniPlayerFeedbackOverflow
 
 /** Mirrors the vertical drag when the sheet opens downward from the top. */
 internal fun sheetDragDelta(dragAmountPx: Float, anchoredAtTop: Boolean): Float =

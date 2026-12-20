@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.dynamicColorPaletteOf
-import app.n_zik.android.components.player.channelDelta
+import app.n_zik.android.components.player.artwork.channelDelta
 
 internal const val dynamicThemeRespectBrightnessKey = "dynamicThemeRespectBrightness"
 internal const val DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT = false

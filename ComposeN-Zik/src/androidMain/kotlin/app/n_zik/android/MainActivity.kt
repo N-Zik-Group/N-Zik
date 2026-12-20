@@ -79,7 +79,7 @@ import app.n_zik.android.startup.initializeLaunchPreferences
 import app.n_zik.android.startup.observeWindowPreferences
 import app.n_zik.android.startup.registerStartupCookieWarning
 import app.n_zik.android.ui.components.InterfaceLayoutDirection
-import app.n_zik.android.ui.screens.player.PlayerSheetState
+import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

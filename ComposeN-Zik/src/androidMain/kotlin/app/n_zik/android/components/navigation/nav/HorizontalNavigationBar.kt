@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.components.tab.NavigationButtonSlots
 import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.components.navigation.dock.ClassicBottomDockNavigation
-import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
+import app.n_zik.android.components.player.miniplayer.TOP_NAV_BAR_HEIGHT
 import androidx.compose.runtime.CompositionLocalProvider
 import app.n_zik.android.uiRoundnessShape
 import androidx.compose.animation.core.Transition

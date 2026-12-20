@@ -25,9 +25,9 @@ import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
-import app.n_zik.android.components.player.MINI_PLAYER_CONTENT_GAP
-import app.n_zik.android.components.player.MINI_PLAYER_TOP_GAP
-import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
+import app.n_zik.android.components.player.miniplayer.MINI_PLAYER_CONTENT_GAP
+import app.n_zik.android.components.player.miniplayer.MINI_PLAYER_TOP_GAP
+import app.n_zik.android.components.player.miniplayer.TOP_NAV_BAR_HEIGHT
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PlayerPosition

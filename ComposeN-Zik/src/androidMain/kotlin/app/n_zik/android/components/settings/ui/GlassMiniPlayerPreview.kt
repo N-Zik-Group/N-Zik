@@ -38,7 +38,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.ui.components.themed.IconButton
-import app.n_zik.android.ui.screens.player.rememberMiniPlayerButtons
+import app.n_zik.android.ui.screens.player.miniplayer.rememberMiniPlayerButtons
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.playerControlsColorsKey
 import app.n_zik.android.utils.rememberPreference
@@ -53,10 +53,10 @@ import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.material.glassMiniPlayerBackground
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.player.MiniPlayerRestingButtonSpacing
-import app.n_zik.android.components.player.GlassMiniPlayerIconButton
-import app.n_zik.android.components.player.GlassMiniPlayerPlayPauseButton
-import app.n_zik.android.components.player.monochromeControlsColor
+import app.n_zik.android.components.player.miniplayer.MiniPlayerRestingButtonSpacing
+import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerIconButton
+import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerPlayPauseButton
+import app.n_zik.android.components.player.artwork.monochromeControlsColor
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.MiniPlayerButton
 import app.n_zik.android.enums.PlayerControlsColors

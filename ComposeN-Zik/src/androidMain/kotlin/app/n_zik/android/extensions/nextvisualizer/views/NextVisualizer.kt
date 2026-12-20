@@ -40,8 +40,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.player.LocalPlayerCoverOverlay
-import app.n_zik.android.components.player.coverDimmingAlpha
+import app.n_zik.android.components.player.artwork.LocalPlayerCoverOverlay
+import app.n_zik.android.components.player.artwork.coverDimmingAlpha
 import app.n_zik.android.components.glass.overlay.OverlayFade
 import app.n_zik.android.components.glass.overlay.overlayViewportShape
 import app.n_zik.android.thumbnailShape

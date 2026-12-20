@@ -2,7 +2,7 @@ package app.n_zik.android.components.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import app.n_zik.android.components.player.playButtonNativeColor
+import app.n_zik.android.components.player.controls.playButtonNativeColor
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.nativeSurfaceMix

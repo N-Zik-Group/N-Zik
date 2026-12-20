@@ -42,7 +42,7 @@ import io.mockk.just
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
-import app.n_zik.android.ui.screens.player.Repeat
+import app.n_zik.android.ui.screens.player.queue.Repeat
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.MenuState

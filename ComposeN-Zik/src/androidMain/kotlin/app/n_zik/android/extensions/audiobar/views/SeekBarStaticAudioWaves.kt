@@ -38,10 +38,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import kotlin.math.abs
-import app.n_zik.android.components.player.PlayerSeekGlassThumb
-import app.n_zik.android.components.player.PlayerSeekOpticalThumb
-import app.n_zik.android.components.player.playerSeekTrack
-import app.n_zik.android.components.player.playerSeekWaveMarkerHeight
+import app.n_zik.android.components.player.timeline.PlayerSeekGlassThumb
+import app.n_zik.android.components.player.timeline.PlayerSeekOpticalThumb
+import app.n_zik.android.components.player.timeline.playerSeekTrack
+import app.n_zik.android.components.player.timeline.playerSeekWaveMarkerHeight
 import java.util.Random
 
 @Composable

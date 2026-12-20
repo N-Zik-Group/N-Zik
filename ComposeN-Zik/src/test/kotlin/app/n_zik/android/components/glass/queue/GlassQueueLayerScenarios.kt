@@ -49,6 +49,7 @@ import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.material.glassSwipeActionBackground
+import app.n_zik.android.components.player.queue.rememberPlayerQueueBackdrop
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
@@ -57,7 +58,6 @@ import app.n_zik.android.ui.styling.Typography
 internal class GlassQueueLayerScenarios(
     private val compose: ComposeContentTestRule,
 ) {
-
     fun `queue player source retains real player objects beneath the live native scrim`() {
         val expansion = mutableStateOf(0f)
         var compositions = 0
@@ -68,7 +68,7 @@ internal class GlassQueueLayerScenarios(
                 drawRect(Color.White, androidx.compose.ui.geometry.Offset(size.width / 2f, 0f),
                     androidx.compose.ui.geometry.Size(size.width / 2f, size.height))
             }
-            val source = app.n_zik.android.components.player.rememberPlayerQueueBackdrop(player) { expansion.value }
+            val source = rememberPlayerQueueBackdrop(player) { expansion.value }
             Box(Modifier.size(64.dp).testTag("queue.player.scrim").drawBehind {
                 with(source) { drawBackdrop(this@drawBehind, null, null) }
             })

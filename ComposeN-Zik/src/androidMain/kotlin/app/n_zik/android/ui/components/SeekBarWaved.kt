@@ -1,7 +1,7 @@
 package app.n_zik.android.ui.components
-import app.n_zik.android.components.player.PlayerSeekGlassThumb
-import app.n_zik.android.components.player.PlayerSeekOpticalThumb
-import app.n_zik.android.components.player.playerSeekTrack
+import app.n_zik.android.components.player.timeline.PlayerSeekGlassThumb
+import app.n_zik.android.components.player.timeline.PlayerSeekOpticalThumb
+import app.n_zik.android.components.player.timeline.playerSeekTrack
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.MutableTransitionState

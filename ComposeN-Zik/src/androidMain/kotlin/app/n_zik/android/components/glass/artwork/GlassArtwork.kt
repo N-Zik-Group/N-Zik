@@ -27,9 +27,9 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.policy.LocalGlassArtworkTint
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.glass.overlay.GlassMenuHostState
-import app.n_zik.android.components.player.ArtworkDisplayColors
-import app.n_zik.android.components.player.ArtworkDisplayResult
-import app.n_zik.android.components.player.rememberArtworkDisplayResult
+import app.n_zik.android.components.player.artwork.ArtworkDisplayColors
+import app.n_zik.android.components.player.artwork.ArtworkDisplayResult
+import app.n_zik.android.components.player.artwork.rememberArtworkDisplayResult
 import app.n_zik.android.components.theme.DynamicPaletteArtworkListener
 import app.n_zik.android.components.theme.LocalPaletteFadeTarget
 

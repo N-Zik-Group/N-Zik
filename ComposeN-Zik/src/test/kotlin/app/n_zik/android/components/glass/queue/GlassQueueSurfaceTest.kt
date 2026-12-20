@@ -66,8 +66,8 @@ import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.tab.toolbar.Icon
-import app.n_zik.android.ui.screens.player.QueueToolBar
-import app.n_zik.android.ui.screens.player.QueueToolBarState
+import app.n_zik.android.ui.screens.player.queue.QueueToolBar
+import app.n_zik.android.ui.screens.player.queue.QueueToolBarState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

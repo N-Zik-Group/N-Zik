@@ -34,10 +34,10 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.artwork.GlassArtworkTint
 import app.n_zik.android.components.glass.policy.LocalGlassArtworkTint
 import app.n_zik.android.components.navigation.nav.navigationTabInk
-import app.n_zik.android.components.player.LocalPlayerArtworkPaint
-import app.n_zik.android.components.player.LocalPlayerArtworkPaintTarget
-import app.n_zik.android.components.player.PaletteFade
-import app.n_zik.android.components.player.PlayerArtworkPaint
+import app.n_zik.android.components.player.artwork.LocalPlayerArtworkPaint
+import app.n_zik.android.components.player.artwork.LocalPlayerArtworkPaintTarget
+import app.n_zik.android.components.player.artwork.PaletteFade
+import app.n_zik.android.components.player.background.PlayerArtworkPaint
 import app.n_zik.android.typography
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette

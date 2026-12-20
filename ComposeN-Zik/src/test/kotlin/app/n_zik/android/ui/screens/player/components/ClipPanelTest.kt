@@ -33,8 +33,8 @@ import app.n_zik.android.components.glass.policy.GlassContextArea
 import app.n_zik.android.components.glass.policy.GlassScope
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.mode
-import app.n_zik.android.components.player.OverlayButtonVisibility
-import app.n_zik.android.components.player.rememberOverlayButtons
+import app.n_zik.android.components.player.actions.OverlayButtonVisibility
+import app.n_zik.android.components.player.actions.rememberOverlayButtons
 import app.n_zik.android.components.ui.app.MenuStackContent
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.TransitionEffect

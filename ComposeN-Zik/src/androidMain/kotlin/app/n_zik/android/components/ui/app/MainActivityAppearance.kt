@@ -25,10 +25,10 @@ import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.glass.artwork.PlayerArtworkObservation
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.artwork.rememberPlayerArtworkObservation
-import app.n_zik.android.components.player.ArtworkDisplayColors
-import app.n_zik.android.components.player.SharedArtworkColors
-import app.n_zik.android.components.player.rememberArtworkDisplayResult
-import app.n_zik.android.components.player.rememberScopedArtworkColorRevision
+import app.n_zik.android.components.player.artwork.ArtworkDisplayColors
+import app.n_zik.android.components.player.artwork.SharedArtworkColors
+import app.n_zik.android.components.player.artwork.rememberArtworkDisplayResult
+import app.n_zik.android.components.player.artwork.rememberScopedArtworkColorRevision
 import app.n_zik.android.components.theme.DynamicAppearanceOwner
 import app.n_zik.android.components.theme.NativeSurfaceMix
 import app.n_zik.android.components.theme.forPaletteMode

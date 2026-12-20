@@ -17,8 +17,8 @@ import app.n_zik.android.utils.lyricsTypeKey
 import app.n_zik.android.utils.otherLanguageAppLyricsKey
 import app.n_zik.android.utils.romanizationEnabledKey
 import app.n_zik.android.utils.showSecondLineKey
-import app.n_zik.android.components.player.lyrics.LyricsProvider
-import app.n_zik.android.components.player.lyrics.karaokeClipRectsDebugKey
+import app.n_zik.android.components.player.lyrics.provider.LyricsProvider
+import app.n_zik.android.components.player.lyrics.karaoke.karaokeClipRectsDebugKey
 import app.n_zik.android.enums.lyrics.LyricsType
 
 /** Restore lyrics controls through their first-run readers without touching saved lyrics. */

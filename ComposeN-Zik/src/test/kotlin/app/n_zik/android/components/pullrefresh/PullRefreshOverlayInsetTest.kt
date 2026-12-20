@@ -1,7 +1,7 @@
 package app.n_zik.android.components.pullrefresh
 
-import app.n_zik.android.components.player.miniPlayerTopDockPaddingPx
-import app.n_zik.android.components.player.miniPlayerTopPaddingPx
+import app.n_zik.android.components.player.miniplayer.miniPlayerTopDockPaddingPx
+import app.n_zik.android.components.player.miniplayer.miniPlayerTopPaddingPx
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

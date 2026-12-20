@@ -53,7 +53,7 @@ import app.n_zik.android.utils.cropVideoThumbnailsKey
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.ui.styling.BoundedCornerSize
 import androidx.compose.foundation.shape.CircleShape
-import app.n_zik.android.components.player.rememberPlayerLandscapeArtworkSize
+import app.n_zik.android.components.player.layout.rememberPlayerLandscapeArtworkSize
 import androidx.compose.foundation.layout.Row
 import app.n_zik.android.utils.thumbnailSizeDpKey
 import app.n_zik.android.utils.thumbnailRoundnessDpKey

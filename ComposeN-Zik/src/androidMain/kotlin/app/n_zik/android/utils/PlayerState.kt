@@ -18,7 +18,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import app.n_zik.android.components.player.MiniPlayerProgressSample
+import app.n_zik.android.components.player.miniplayer.MiniPlayerProgressSample
 import app.n_zik.android.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive

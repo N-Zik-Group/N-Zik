@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-import app.n_zik.android.ui.screens.player.PlayerSheetState
+import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.utils.PlayerAwareInsetsTracker
 
 @Composable

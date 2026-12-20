@@ -6,8 +6,10 @@ import android.os.Looper
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.player.ArtworkColorSnapshot
-import app.n_zik.android.components.player.ArtworkDisplayColors
+import app.n_zik.android.components.player.artwork.ArtworkColorKey
+import app.n_zik.android.components.player.artwork.ArtworkColorRepository
+import app.n_zik.android.components.player.artwork.ArtworkColorSnapshot
+import app.n_zik.android.components.player.artwork.ArtworkDisplayColors
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.Typography
@@ -291,11 +293,11 @@ class DynamicAppearanceOwnerTest {
         assertTrue(bars.isEmpty())
     }
     @Test fun `production raw snapshot derives all tones without repeating shared analysis and restores filtered fallback`() = runTest {
-        val raw = app.n_zik.android.components.player.ArtworkColorSnapshot(
+        val raw = ArtworkColorSnapshot(
             lightPalette = null, darkPalette = null, lightColors = null, darkColors = null,
             fallbackDominant = Color.White, isMonochrome = true)
-        val repository = app.n_zik.android.components.player.ArtworkColorRepository(backgroundScope)
-        val source = app.n_zik.android.components.player.ArtworkColorKey("default", "white", "1", 0)
+        val repository = ArtworkColorRepository(backgroundScope)
+        val source = ArtworkColorKey("default", "white", "1", 0)
         var analyses = 0
         val owner = DynamicAppearanceOwner(preferences, this, { false }, { _, _ -> error("compatibility loader unused") },
             { appearance }, { next, _ -> appearance = next }, { bars += it }, { widgets += it },

@@ -64,7 +64,7 @@ import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
-import app.n_zik.android.components.player.PlayerQueueRow
+import app.n_zik.android.components.player.queue.PlayerQueueRow
 import app.n_zik.android.components.song.EmptySongMetadataRule
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
@@ -82,8 +82,8 @@ import app.n_zik.android.enums.QueueSwipeAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.SwipeableContent
-import app.n_zik.android.ui.screens.player.QueueListContent
-import app.n_zik.android.ui.screens.player.QueueRowActions
+import app.n_zik.android.ui.screens.player.queue.QueueListContent
+import app.n_zik.android.ui.screens.player.queue.QueueRowActions
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

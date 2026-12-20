@@ -55,7 +55,7 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.dock.rememberBottomNavigationImeLift
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.navigation.sideNavigationOwnsHeader
-import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
+import app.n_zik.android.components.player.miniplayer.TOP_NAV_BAR_HEIGHT
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT
 import app.n_zik.android.components.theme.ProvideAnimatedAppearance
 import app.n_zik.android.components.theme.ambientArtworkPaint
@@ -85,7 +85,7 @@ import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.rememberShimmerClock
 import app.n_zik.android.ui.saveable.TolerantAppearanceStateSaver
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
-import app.n_zik.android.ui.screens.player.rememberPlayerSheetState
+import app.n_zik.android.ui.screens.player.scene.rememberPlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.InitDownloader

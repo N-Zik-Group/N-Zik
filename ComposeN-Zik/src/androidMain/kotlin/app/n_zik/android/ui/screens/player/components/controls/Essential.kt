@@ -55,24 +55,25 @@ import app.n_zik.android.components.glass.material.surfaceGlyphColor
 import app.n_zik.android.components.glass.material.surfaceProgressTrackColor
 import app.n_zik.android.components.glass.material.surfaceSourcePalette
 import app.n_zik.android.components.glass.material.TextContrast
-import app.n_zik.android.components.player.LocalCarouselButtonNavigation
-import app.n_zik.android.components.player.LocalPlayerArtworkUnderControls
-import app.n_zik.android.components.player.monochromeControlsColor
-import app.n_zik.android.components.player.playButtonNativeColor
-import app.n_zik.android.components.player.playerFavoriteIcon
-import app.n_zik.android.components.player.playerTransportAction
-import app.n_zik.android.components.player.playerTransportFeedback
-import app.n_zik.android.components.player.playerTransportGlyph
-import app.n_zik.android.components.player.PlayerTransportIconButton
-import app.n_zik.android.components.player.playerTransportIndication
-import app.n_zik.android.components.player.playerTransportPlate
-import app.n_zik.android.components.player.playerTransportPlayBackground
-import app.n_zik.android.components.player.playerTransportPlayShape
-import app.n_zik.android.components.player.PlayerTransportRibbedSurface
-import app.n_zik.android.components.player.PlayerTransportSmallControl
-import app.n_zik.android.components.player.playerTransportSurface
-import app.n_zik.android.components.player.rememberPlayerControlBackdrop
-import app.n_zik.android.components.player.rememberPlayerSkipAvailability
+import app.n_zik.android.components.player.artwork.LocalCarouselButtonNavigation
+import app.n_zik.android.components.player.background.LocalPlayerArtworkUnderControls
+import app.n_zik.android.components.player.artwork.monochromeControlsColor
+import app.n_zik.android.components.player.controls.playButtonContainerColor
+import app.n_zik.android.components.player.controls.playButtonNativeColor
+import app.n_zik.android.components.player.information.playerFavoriteIcon
+import app.n_zik.android.components.player.controls.playerTransportAction
+import app.n_zik.android.components.player.controls.playerTransportFeedback
+import app.n_zik.android.components.player.artwork.playerTransportGlyph
+import app.n_zik.android.components.player.controls.PlayerTransportIconButton
+import app.n_zik.android.components.player.controls.playerTransportIndication
+import app.n_zik.android.components.player.artwork.playerTransportPlate
+import app.n_zik.android.components.player.controls.playerTransportPlayBackground
+import app.n_zik.android.components.player.controls.playerTransportPlayShape
+import app.n_zik.android.components.player.controls.PlayerTransportRibbedSurface
+import app.n_zik.android.components.player.controls.PlayerTransportSmallControl
+import app.n_zik.android.components.player.controls.playerTransportSurface
+import app.n_zik.android.components.player.background.rememberPlayerControlBackdrop
+import app.n_zik.android.components.player.controls.rememberPlayerSkipAvailability
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
 import app.n_zik.android.components.ui.nativeControlIndication
 import app.n_zik.android.components.ui.toolbarInformation
@@ -167,7 +168,7 @@ fun ControlsEssential(
 
     var queueLoopType by rememberPreference(queueLoopTypeKey, defaultValue = QueueLoopType.Default)
     val surfaceMix = LocalNativeSurfaceMix.current
-    val playContainer = app.n_zik.android.components.player.playButtonContainerColor(
+    val playContainer = playButtonContainerColor(
         playerPlayButtonType, colorPaletteName, colorPalette(), isGradientBackgroundEnabled, colorPaletteMode,
         blackCoverage = surfaceMix?.transportBlack,
     )

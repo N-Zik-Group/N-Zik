@@ -51,8 +51,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import app.n_zik.android.components.player.LocalPlayerCoverOverlay
-import app.n_zik.android.components.player.LocalPlayerArtworkPaint
+import app.n_zik.android.components.player.artwork.LocalPlayerCoverOverlay
+import app.n_zik.android.components.player.artwork.LocalPlayerArtworkPaint
 import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
 import app.n_zik.android.components.glass.overlay.glassOverlayCanvasViewport
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
@@ -106,8 +106,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.components.menu.visualizer.VisualizerSettingsMenu
-import app.n_zik.android.components.player.rememberArtworkDisplayColors
-import app.n_zik.android.components.player.rememberPlayerColorFade
+import app.n_zik.android.components.player.artwork.rememberArtworkDisplayColors
+import app.n_zik.android.components.player.background.rememberPlayerColorFade
 import app.n_zik.android.ui.components.LocalMenuState
 import androidx.compose.foundation.shape.CircleShape
 import app.n_zik.android.utils.visualizerLineThicknessKey

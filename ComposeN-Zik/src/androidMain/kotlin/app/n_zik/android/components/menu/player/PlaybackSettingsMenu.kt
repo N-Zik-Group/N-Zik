@@ -16,7 +16,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.MenuSectionTitle
-import app.n_zik.android.components.player.PLAYER_BLUR_STRENGTH_RANGE
+import app.n_zik.android.components.player.background.PLAYER_BLUR_STRENGTH_RANGE
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock

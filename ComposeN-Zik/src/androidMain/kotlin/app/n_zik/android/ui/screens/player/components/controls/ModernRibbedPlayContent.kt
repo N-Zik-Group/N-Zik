@@ -29,8 +29,8 @@ import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.material.playerControlGlyphColor
 import app.n_zik.android.components.glass.material.surfaceGlyphColor
 import app.n_zik.android.components.glass.material.surfaceProgressTrackColor
-import app.n_zik.android.components.player.PlayerTransportRibbedSurface
-import app.n_zik.android.components.player.playerTransportPlayShape
+import app.n_zik.android.components.player.controls.PlayerTransportRibbedSurface
+import app.n_zik.android.components.player.controls.playerTransportPlayShape
 import app.n_zik.android.enums.PlayerPlayButtonType
 import app.n_zik.android.utils.dropShadow
 

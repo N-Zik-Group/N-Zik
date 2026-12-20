@@ -52,7 +52,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.RobolectricTestRunner
 
 import app.n_zik.android.appContext
-import app.n_zik.android.components.player.lyrics.LyricsFileCodec
+import app.n_zik.android.components.player.lyrics.fetching.LyricsFileCodec
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.FormatTable
 import app.n_zik.android.download.utils.MyDownloadHelper

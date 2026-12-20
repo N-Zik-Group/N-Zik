@@ -17,8 +17,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.player.LocalPlayerContrastTarget
-import app.n_zik.android.components.player.PaletteFade
+import app.n_zik.android.components.player.artwork.LocalPlayerContrastTarget
+import app.n_zik.android.components.player.artwork.PaletteFade
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

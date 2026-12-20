@@ -41,7 +41,7 @@ import app.n_zik.android.R
 import app.n_zik.android.LocalTopBarOffset
 import app.n_zik.android.colorPalette
 import app.n_zik.android.surfaceColor
-import app.n_zik.android.components.player.APP_HEADER_HEIGHT
+import app.n_zik.android.components.player.miniplayer.APP_HEADER_HEIGHT
 import app.n_zik.android.components.ui.header.CollapsingAppTitle
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import androidx.compose.runtime.CompositionLocalProvider

@@ -22,13 +22,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.utils.animatedDoubleShadowDrop
-import app.n_zik.android.components.player.playerTransportFeedback
+import app.n_zik.android.components.player.controls.playerTransportFeedback
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassScope
 import app.n_zik.android.components.glass.policy.inScope
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.player.playerTransportIndication
+import app.n_zik.android.components.player.controls.playerTransportIndication
 import app.n_zik.android.uiRoundnessShape
 import androidx.compose.material3.ripple
 

@@ -47,8 +47,8 @@ import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.overlay.LocalGlassOverlayBackdrop
 import app.n_zik.android.components.glass.overlay.glassPlayerSceneSource
 import app.n_zik.android.components.menu.GlassDropdownMenu
-import app.n_zik.android.components.player.playerGlassSceneCaptureActive
-import app.n_zik.android.components.player.playerGlassSourceCaptureActive
+import app.n_zik.android.components.player.layout.playerGlassSceneCaptureActive
+import app.n_zik.android.components.player.layout.playerGlassSourceCaptureActive
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

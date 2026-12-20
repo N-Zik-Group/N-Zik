@@ -1,8 +1,8 @@
 package app.n_zik.android.extensions.audiobar.views
-import app.n_zik.android.components.player.PlayerSeekGlassThumb
-import app.n_zik.android.components.player.PlayerSeekOpticalThumb
-import app.n_zik.android.components.player.playerSeekTrack
-import app.n_zik.android.components.player.playerSeekVisualizerMarkerHeight
+import app.n_zik.android.components.player.timeline.PlayerSeekGlassThumb
+import app.n_zik.android.components.player.timeline.PlayerSeekOpticalThumb
+import app.n_zik.android.components.player.timeline.playerSeekTrack
+import app.n_zik.android.components.player.timeline.playerSeekVisualizerMarkerHeight
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown

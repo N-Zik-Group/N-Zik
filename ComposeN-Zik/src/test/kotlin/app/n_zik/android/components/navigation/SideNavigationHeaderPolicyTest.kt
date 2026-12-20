@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.components.player.miniPlayerTopInset
-import app.n_zik.android.components.player.miniPlayerTopPaddingPx
+import app.n_zik.android.components.player.miniplayer.miniPlayerTopInset
+import app.n_zik.android.components.player.miniplayer.miniPlayerTopPaddingPx
 import app.n_zik.android.enums.NavigationBarPosition
 
 class SideNavigationHeaderPolicyTest {

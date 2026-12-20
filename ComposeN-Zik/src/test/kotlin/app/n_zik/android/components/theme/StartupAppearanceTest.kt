@@ -13,7 +13,7 @@ import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.ui.styling.dynamicColorPaletteOf
-import app.n_zik.android.components.player.m3eRecapRestoredDynamicPalette
+import app.n_zik.android.components.player.artwork.m3eRecapRestoredDynamicPalette
 import app.n_zik.android.ui.saveable.TolerantAppearanceStateSaver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

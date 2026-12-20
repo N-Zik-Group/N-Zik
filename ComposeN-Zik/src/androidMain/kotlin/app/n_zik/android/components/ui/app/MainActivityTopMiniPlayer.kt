@@ -10,9 +10,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-import app.n_zik.android.components.player.MINI_PLAYER_TOP_GAP
-import app.n_zik.android.components.player.miniPlayerTopDockPaddingPx
-import app.n_zik.android.components.player.miniPlayerTopPaddingPx
+import app.n_zik.android.components.player.miniplayer.MINI_PLAYER_TOP_GAP
+import app.n_zik.android.components.player.miniplayer.miniPlayerTopDockPaddingPx
+import app.n_zik.android.components.player.miniplayer.miniPlayerTopPaddingPx
 import app.n_zik.android.components.ui.screens.home.HomeTopMiniPlayerAnchorState
 import app.n_zik.android.components.ui.screens.home.miniPrecedesHomeHeader
 

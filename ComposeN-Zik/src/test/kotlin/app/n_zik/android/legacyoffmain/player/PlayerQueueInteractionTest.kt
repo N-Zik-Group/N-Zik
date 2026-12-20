@@ -36,8 +36,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.screens.player.Queue
-import app.n_zik.android.ui.screens.player.QueueToolBarState
+import app.n_zik.android.ui.screens.player.queue.Queue
+import app.n_zik.android.ui.screens.player.queue.QueueToolBarState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

@@ -42,9 +42,9 @@ import app.n_zik.android.components.glass.material.LocalSurfaceBackdropColor
 import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.toolbar.GlassToolbarIcon
 import app.n_zik.android.components.glass.toolbar.GlassToolbarRow
-import app.n_zik.android.components.player.GlassMiniPlayerIconButton
-import app.n_zik.android.components.player.GlassMiniPlayerPlayPauseButton
-import app.n_zik.android.components.player.miniPlayerPlayPauseGlyphColor
+import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerIconButton
+import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerPlayPauseButton
+import app.n_zik.android.components.player.miniplayer.miniPlayerPlayPauseGlyphColor
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultLightColorPalette

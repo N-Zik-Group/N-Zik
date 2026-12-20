@@ -3,7 +3,7 @@ package app.n_zik.android.components.theme
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.components.player.m3eRecapRestoredDynamicPalette
+import app.n_zik.android.components.player.artwork.m3eRecapRestoredDynamicPalette
 
 /** Restore playback colors only for Dynamic; persisted preferences own the other themes. */
 internal fun startupAppearance(

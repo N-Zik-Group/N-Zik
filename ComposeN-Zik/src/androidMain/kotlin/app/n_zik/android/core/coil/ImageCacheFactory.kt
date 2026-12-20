@@ -38,8 +38,8 @@ import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.components.image.keepsOriginalArtwork
-import app.n_zik.android.components.player.ArtworkSource
-import app.n_zik.android.components.player.SharedArtworkColors
+import app.n_zik.android.components.player.artwork.ArtworkSource
+import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.coilImageCacheDir

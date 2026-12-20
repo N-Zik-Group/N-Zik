@@ -17,10 +17,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 
-import app.n_zik.android.components.player.lyrics.KaraokeLine
-import app.n_zik.android.components.player.lyrics.LyricsFileCodec
-import app.n_zik.android.components.player.lyrics.parseKaraokeLrc
-import app.n_zik.android.components.player.lyrics.parseSyncedSentences
+import app.n_zik.android.components.player.lyrics.karaoke.KaraokeLine
+import app.n_zik.android.components.player.lyrics.fetching.LyricsFileCodec
+import app.n_zik.android.components.player.lyrics.karaoke.parseKaraokeLrc
+import app.n_zik.android.components.player.lyrics.rendering.parseSyncedSentences
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics

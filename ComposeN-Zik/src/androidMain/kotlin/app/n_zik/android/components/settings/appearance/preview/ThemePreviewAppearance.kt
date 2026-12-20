@@ -17,9 +17,9 @@ import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.glass.policy.glassSettingsFromPreferences
 import app.n_zik.android.components.theme.forPaletteMode
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
-import app.n_zik.android.components.player.ArtworkColorSnapshot
-import app.n_zik.android.components.player.SharedArtworkColors
-import app.n_zik.android.components.player.rememberScopedArtworkColorRevision
+import app.n_zik.android.components.player.artwork.ArtworkColorSnapshot
+import app.n_zik.android.components.player.artwork.SharedArtworkColors
+import app.n_zik.android.components.player.artwork.rememberScopedArtworkColorRevision
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.settings.DefaultColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteMode

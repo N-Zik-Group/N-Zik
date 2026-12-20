@@ -59,7 +59,7 @@ import app.n_zik.android.components.ui.app.MenuStackContent
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.screens.player.Discover
+import app.n_zik.android.ui.screens.player.queue.Discover
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 
 @RunWith(RobolectricTestRunner::class)

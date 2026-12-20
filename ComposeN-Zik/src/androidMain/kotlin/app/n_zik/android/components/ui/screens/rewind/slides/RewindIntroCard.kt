@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.LocalGlassUnderlayCovered
-import app.n_zik.android.components.player.LocalPlayerCoveredPage
+import app.n_zik.android.components.player.layout.LocalPlayerCoveredPage
 import app.n_zik.android.components.ui.screens.profiles.ProfileFaceAvatar
 import app.n_zik.android.components.ui.screens.rewind.RewindData
 import app.n_zik.android.components.ui.screens.rewind.RewindPeriod

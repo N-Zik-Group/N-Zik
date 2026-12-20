@@ -13,10 +13,10 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
 
 import app.n_zik.android.MainActivity
-import app.n_zik.android.components.player.presentMiniplayerCollapsed
-import app.n_zik.android.components.player.presentMiniplayerThenExpand
+import app.n_zik.android.components.player.miniplayer.presentMiniplayerCollapsed
+import app.n_zik.android.components.player.miniplayer.presentMiniplayerThenExpand
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.screens.player.PlayerSheetState
+import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.utils.keepPlayerMinimizedKey
 import app.n_zik.android.utils.preferences
 

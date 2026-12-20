@@ -20,11 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import app.n_zik.android.components.player.rememberPlayerBackdropRegionColor
+import app.n_zik.android.components.player.background.rememberPlayerBackdropRegionColor
 import app.n_zik.android.components.glass.material.SurfaceForegroundContent
-import app.n_zik.android.components.player.playerTransportLayout
-import app.n_zik.android.components.player.playerTransportBackdrop
-import app.n_zik.android.components.player.PlayerTransportCenter
+import app.n_zik.android.components.player.controls.playerTransportLayout
+import app.n_zik.android.components.player.controls.playerTransportBackdrop
+import app.n_zik.android.components.player.controls.PlayerTransportCenter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi

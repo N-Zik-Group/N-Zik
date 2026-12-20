@@ -29,7 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.components.player.lyrics.LyricsPreloadInterrupted
+import app.n_zik.android.components.player.lyrics.fetching.LyricsPreloadInterrupted
 import app.n_zik.android.core.coil.ArtworkPreloadResult
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.download.services.ProfileDownloadCommands

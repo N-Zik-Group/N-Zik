@@ -14,8 +14,8 @@ import app.n_zik.android.components.settings.common.SettingsNestedOption
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
-import app.n_zik.android.ui.screens.player.defaultMiniPlayerButtonOrder
-import app.n_zik.android.ui.screens.player.readMiniPlayerButtonConfiguration
+import app.n_zik.android.ui.screens.player.miniplayer.defaultMiniPlayerButtonOrder
+import app.n_zik.android.ui.screens.player.miniplayer.readMiniPlayerButtonConfiguration
 import app.n_zik.android.utils.miniPlayerButtonOrderKey
 import app.n_zik.android.utils.showMiniPlayerPlayPauseKey
 import app.n_zik.android.utils.showMiniPlayerSkipBackKey

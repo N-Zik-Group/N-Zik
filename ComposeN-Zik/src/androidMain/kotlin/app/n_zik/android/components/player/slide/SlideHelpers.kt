@@ -33,10 +33,10 @@ import app.n_zik.android.enums.ThumbnailType
 import app.n_zik.android.enums.PlayerSwipeSensitivity
 import app.n_zik.android.utils.doubleShadowDrop
 import app.n_zik.android.components.glass.material.glassImageRim
-import app.n_zik.android.components.player.ModernPlayerArtworkInset
-import app.n_zik.android.components.player.PlayerArtworkShadowOverflow
-import app.n_zik.android.components.player.playerArtworkNeighborEdge
-import app.n_zik.android.components.player.registerPlayerArtworkShadow
+import app.n_zik.android.components.player.artwork.ModernPlayerArtworkInset
+import app.n_zik.android.components.player.artwork.PlayerArtworkShadowOverflow
+import app.n_zik.android.components.player.artwork.playerArtworkNeighborEdge
+import app.n_zik.android.components.player.artwork.registerPlayerArtworkShadow
 import app.n_zik.android.thumbnailShape
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.delay

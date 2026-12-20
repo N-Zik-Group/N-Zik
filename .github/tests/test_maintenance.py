@@ -112,8 +112,8 @@ class MaintenanceTest(unittest.TestCase):
         app = "ComposeN-Zik/src/androidMain/kotlin/app/n_zik/android/"
         discord = "modules/discordrpc/src/main/kotlin/com/metrolist/music/discordrpc/"
         imports = [
-            (app + "ui/screens/player/Player.kt", "androidx.compose.runtime.State"),
-            (app + "ui/screens/player/PlayerArtworkLayers.kt", "androidx.compose.foundation.background"),
+            (app + "ui/screens/player/scene/Player.kt", "androidx.compose.runtime.State"),
+            (app + "ui/screens/player/artwork/PlayerArtworkLayers.kt", "androidx.compose.foundation.background"),
             (discord + "GatewayWebSocket.kt", "kotlin.time.Duration.Companion.seconds"),
         ]
         parameters = [

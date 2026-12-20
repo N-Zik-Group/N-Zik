@@ -94,7 +94,7 @@ import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.player.rememberOverlayButtons
+import app.n_zik.android.components.player.actions.rememberOverlayButtons
 import app.n_zik.android.utils.autoHideVideoButtonsKey
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -103,7 +103,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.PlayerTimelineSize
 import app.n_zik.android.models.ui.toUiMedia
 import app.n_zik.android.typography
-import app.n_zik.android.ui.screens.player.StatsForNerds
+import app.n_zik.android.ui.screens.player.stats.StatsForNerds
 import app.n_zik.android.utils.GetControls
 import app.n_zik.android.utils.GetSeekBar
 import app.n_zik.android.utils.coroutines.NzikDispatchers

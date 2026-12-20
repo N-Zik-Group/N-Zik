@@ -1,0 +1,370 @@
+package app.n_zik.android.ui.screens.player.queue
+
+import android.annotation.SuppressLint
+import androidx.annotation.OptIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import app.n_zik.android.colorPalette
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
+import androidx.media3.common.util.UnstableApi
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
+import app.n_zik.android.enums.QueueLoopType
+import kotlinx.coroutines.CoroutineScope
+import app.n_zik.android.components.tab.toolbar.ConfirmDialog
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.DynamicColor
+import app.n_zik.android.components.tab.toolbar.Icon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.discoverButtonIconRes
+import app.n_zik.android.components.shuffleButtonIconRes
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.ui.NzikCheckbox
+import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
+import app.n_zik.android.utils.DisposableListener
+import app.n_zik.android.utils.discoverKey
+import app.n_zik.android.utils.queueLoopTypeKey
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.shuffleQueue
+import app.n_zik.android.utils.smoothScrollToTop
+import kotlinx.coroutines.launch
+import app.n_zik.android.components.navigation.header.TabToolBar
+import timber.log.Timber
+import app.n_zik.android.core.utils.Toaster
+
+@SuppressLint("ComposableNaming")
+@Composable
+fun Discover(
+    isDiscoverClickable: Boolean,
+    onDiscoverClick: () -> Unit
+): MenuIcon = object: MenuIcon, Descriptive, DynamicColor {
+    override val menuIconTitle: String
+        @Composable
+        get() = stringResource( R.string.queue_discover_title )
+    override val iconId: Int get() = discoverButtonIconRes(isFirstColor)
+    override val messageId: Int = R.string.queue_discover_description
+    override val menuLongClick: () -> Unit get() = this::onLongClick
+
+    // Active state of this button
+    override var isFirstColor: Boolean by rememberPreference(discoverKey, false)
+    override val menuToggleState: Boolean get() = isFirstColor
+
+    private val guestLocked = rememberListenTogetherGuestLock()
+    override val isEnabled: Boolean
+        get() = isDiscoverClickable && !guestLocked
+
+    override val color: Color
+        @Composable
+        get() = if (isEnabled) super<DynamicColor>.color else colorPalette().textDisabled
+
+    override fun onShortClick() {
+        if (isEnabled) onDiscoverClick()
+    }
+}
+
+class Repeat private constructor(
+    private val typeState: MutableState<QueueLoopType>,
+    private val guestLocked: Boolean
+): MenuIcon, Descriptive {
+
+    companion object {
+        @JvmStatic
+        @Composable
+        fun init(): Repeat = Repeat(
+            rememberPreference( queueLoopTypeKey, QueueLoopType.Default ),
+            rememberListenTogetherGuestLock()
+        )
+    }
+
+    var type: QueueLoopType
+        get() = typeState.value
+        private set(value) {
+            typeState.value = value
+        }
+
+    override val iconId: Int = -1   // Unused
+    override val messageId: Int = R.string.player_action_repeat
+    override val menuIconTitle: String
+        @Composable
+        get() = stringResource( messageId )
+    override val menuStateDescription: String
+        @Composable get() = stringResource(type.labelRes)
+    override val icon: Painter
+        @Composable
+        get() = painterResource( type.iconId )
+
+    override val isEnabled: Boolean
+        get() = !guestLocked
+
+    @Composable
+    override fun ToolBarButton() {
+        val description = menuStateDescription
+        TabToolBar.Icon(
+            icon,
+            color,
+            TabToolBar.TOOLBAR_ICON_SIZE,
+            isEnabled,
+            Modifier.semantics { stateDescription = description },
+            contentDescription = menuIconTitle,
+            onClick = this::onShortClick,
+        )
+    }
+
+    override fun onShortClick() {
+        if (!isEnabled) return
+        type = type.next()
+    }
+}
+
+@SuppressLint("ComposableNaming")
+@Composable
+fun ShuffleQueue(
+    player: Player,
+    lazyListState: LazyListState,
+    coroutineScope: CoroutineScope,
+    itemSelector: ItemSelector<Any>,
+    selectedWindowUids: () -> Set<Any> = { itemSelector.toSet() },
+): MenuIcon {
+    val canShuffleQueue = remember(player) { mutableStateOf(player.mediaItemCount > 1) }
+    player.DisposableListener {
+        object : Player.Listener {
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                canShuffleQueue.value = timeline.windowCount > 1
+            }
+        }
+    }
+    return object : MenuIcon, Descriptive {
+        private val serviceBinder = LocalPlayerServiceBinder.current
+        override val iconId: Int get() = shuffleButtonIconRes(serviceBinder)
+        override val messageId: Int = R.string.player_action_shuffle
+        override val menuIconTitle: String
+            @Composable
+            get() = stringResource(messageId)
+
+        private val guestLocked by rememberUpdatedState(rememberListenTogetherGuestLock())
+        override val isEnabled: Boolean
+            get() = !guestLocked && if (itemSelector.isActive) selectedWindowUids().size > 1 else canShuffleQueue.value
+
+        override fun onShortClick() {
+            if (!isEnabled) return
+            try {
+                if (itemSelector.isActive) {
+                    val selectedIndices = selectedQueueIndices(player.currentTimeline, selectedWindowUids())
+                    if (selectedIndices.size < 2) return
+                    val shuffled = selectedIndices.shuffled()
+                    val desiredOrder = if (shuffled == selectedIndices) shuffled.drop(1) + shuffled.first() else shuffled
+                    shuffleQueueSelection(selectedIndices, desiredOrder, player::moveMediaItem)
+                    Toaster.s(R.string.player_queue_shuffled_count_format, formatArgs = *arrayOf(selectedIndices.size))
+                } else if (!player.shuffleQueue()) {
+                    return
+                }
+            } catch (e: Exception) {
+                Timber.tag("ShuffleQueue").e(e, "Failed to shuffle queue")
+                Toaster.e(R.string.player_no_song_found)
+                return
+            }
+            serviceBinder?.triggerShuffleOkFlash()
+            coroutineScope.launch { lazyListState.smoothScrollToTop() }
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+internal fun selectedQueueIndices(timeline: Timeline, selectedWindowUids: Set<Any>): List<Int> {
+    val window = Timeline.Window()
+    return (0 until timeline.windowCount).filter { index ->
+        timeline.getWindow(index, window).uid in selectedWindowUids
+    }
+}
+
+@OptIn(UnstableApi::class)
+private fun Timeline.queueWindowUids(): Set<Any> {
+    val window = Timeline.Window()
+    return (0 until windowCount).mapTo(LinkedHashSet(windowCount)) { getWindow(it, window).uid }
+}
+
+internal data class QueueRemoval(val uids: Set<Any>, val wholeQueue: Boolean) {
+    fun matchingIndices(timeline: Timeline): List<Int>? {
+        if (uids.isEmpty() || wholeQueue && timeline.windowCount != uids.size) return null
+        return selectedQueueIndices(timeline, uids).takeIf { it.size == uids.size }
+    }
+}
+
+@Composable
+private fun rememberRemovalTimeline(player: Player): State<Timeline> {
+    val observedTimeline = remember(player) { mutableStateOf(player.currentTimeline) }
+    player.DisposableListener {
+        object : Player.Listener {
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                observedTimeline.value = timeline
+            }
+        }
+    }
+    return observedTimeline
+}
+
+internal fun shuffleQueueSelection(
+    selectedIndices: List<Int>,
+    desiredOrder: List<Int>,
+    moveMediaItem: (Int, Int) -> Unit,
+) {
+    val currentOrder = selectedIndices.toMutableList()
+    desiredOrder.forEachIndexed { slot, item ->
+        val sourceSlot = currentOrder.indexOf(item)
+        if (slot != sourceSlot) {
+            val from = selectedIndices[sourceSlot]
+            val to = selectedIndices[slot]
+            moveMediaItem(from, to)
+            // The two moves swap selected slots while preserving intervening queue positions.
+            if (from > to + 1) moveMediaItem(to + 1, from)
+            currentOrder[sourceSlot] = currentOrder[slot]
+            currentOrder[slot] = item
+        }
+    }
+}
+
+@SuppressLint("ComposableNaming")
+@OptIn(UnstableApi::class)
+@Composable
+internal fun DeleteFromQueue(
+    player: Player,
+    itemSelector: ItemSelector<Any>,
+    selectedWindowUids: () -> Set<Any>,
+): MenuIcon = object: MenuIcon, Descriptive, ConfirmDialog {
+    override val confirmationTitle: String
+        @Composable get() = stringResource(R.string.player_queue_action_remove)
+    override val confirmationAction: String
+        @Composable get() = stringResource(R.string.common_action_remove)
+
+    override val iconId: Int = R.drawable.trash
+    override val messageId: Int = R.string.player_queue_action_remove
+    override val menuIconTitle: String
+        @Composable
+        get() = stringResource( messageId )
+    override val dialogTitle: String
+        @Composable
+        get() {
+            val selected = pendingRemoval
+            return if (selected != null && !selected.wholeQueue)
+                stringResource(R.string.player_queue_remove_selected_confirmation_format, selected.uids.size)
+            else
+                stringResource( R.string.player_queue_clear_confirmation )
+        }
+
+    private val guestLocked by rememberUpdatedState(rememberListenTogetherGuestLock())
+    private val binder = LocalPlayerServiceBinder.current
+    private val timeline by rememberRemovalTimeline(player)
+    override val isEnabled: Boolean
+        get() = !guestLocked && !timeline.isEmpty &&
+            (!itemSelector.isActive || selectedWindowUids().isNotEmpty())
+
+    private var pendingRemoval by remember(player) { mutableStateOf<QueueRemoval?>(null) }
+    private var finishSelection by remember { mutableStateOf<(() -> Unit)?>(null) }
+    override var isActive: Boolean by remember { mutableStateOf(false) }
+
+    override fun onShortClick() {
+        if (!isEnabled) return
+        val liveTimeline = player.currentTimeline
+        val wholeQueue = !itemSelector.isActive
+        val removal = QueueRemoval(
+            if (wholeQueue) liveTimeline.queueWindowUids() else selectedWindowUids().toSet(),
+            wholeQueue,
+        )
+        if (removal.matchingIndices(liveTimeline) == null) {
+            Toaster.w(R.string.player_queue_removal_stale)
+            return
+        }
+        pendingRemoval = removal
+        finishSelection = itemSelector.captureSelectionCompletion()
+        isActive = true
+    }
+
+    override fun onConfirm() {
+        if (!isActive || guestLocked) return
+        val removal = pendingRemoval ?: return
+        val complete = finishSelection
+        onDismiss()
+        pendingRemoval = null
+        try {
+            val indices = removal.matchingIndices(player.currentTimeline)
+            if (indices == null) {
+                Toaster.w(R.string.player_queue_removal_stale)
+                return
+            }
+            if (removal.wholeQueue) {
+                binder?.onExplicitQueueClear()
+                player.stop()
+                if (removal.matchingIndices(player.currentTimeline) == null) {
+                    Toaster.w(R.string.player_queue_removal_stale)
+                    return
+                }
+                player.clearMediaItems()
+                if (!player.currentTimeline.isEmpty) {
+                    Toaster.e(R.string.player_queue_removal_failed)
+                    return
+                }
+                Toaster.s(R.string.common_delete_success)
+            } else {
+                val window = Timeline.Window()
+                for (index in indices.asReversed()) {
+                    val liveTimeline = player.currentTimeline
+                    if (index >= liveTimeline.windowCount || liveTimeline.getWindow(index, window).uid !in removal.uids) {
+                        Toaster.w(R.string.player_queue_removal_stale)
+                        return
+                    }
+                    player.removeMediaItem(index)
+                }
+                if (selectedQueueIndices(player.currentTimeline, removal.uids).isNotEmpty()) {
+                    Toaster.e(R.string.player_queue_removal_failed)
+                    return
+                }
+                Toaster.s(R.string.player_queue_deleted_item_format, formatArgs = *arrayOf(indices.size.toString()))
+                complete?.invoke()
+            }
+        } catch (e: Exception) {
+            Timber.tag("Queue").e(e, "Failed to delete from queue")
+            Toaster.e(R.string.player_queue_removal_failed)
+        }
+    }
+}
+
+@Composable
+internal fun QueueSelectionCheckbox(windowUid: Any, itemSelector: ItemSelector<Any>) {
+    if (itemSelector.isActive) {
+        val label = stringResource(R.string.common_action_select)
+        NzikCheckbox(
+            checked = windowUid in itemSelector,
+            onCheckedChange = { if (itemSelector.isActive) itemSelector.toggle(windowUid) { it } },
+            modifier = Modifier.semantics { contentDescription = label },
+        )
+    }
+}
+
+@SuppressLint("ComposableNaming")
+@Composable
+fun QueueArrow(
+    onShortClick: () -> Unit
+): Icon = object: MenuIcon {
+    override val iconId: Int = R.drawable.chevron_down
+    override val menuIconTitle: String
+        @Composable get() = stringResource(R.string.common_action_close)
+
+    override fun onShortClick() = onShortClick()
+}
+
