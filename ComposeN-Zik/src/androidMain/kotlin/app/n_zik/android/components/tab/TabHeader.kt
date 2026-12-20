@@ -1,4 +1,4 @@
-package app.n_zik.android.ui.components.tab
+package app.n_zik.android.components.tab
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row

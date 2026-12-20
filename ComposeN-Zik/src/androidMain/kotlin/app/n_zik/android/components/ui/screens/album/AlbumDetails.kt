@@ -18,10 +18,10 @@ import app.n_zik.android.R
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.colorPalette
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.DualIcon
-import app.n_zik.android.ui.components.tab.toolbar.DynamicColor
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.DualIcon
+import app.n_zik.android.components.tab.toolbar.DynamicColor
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.themed.IDialog
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled

@@ -44,7 +44,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 

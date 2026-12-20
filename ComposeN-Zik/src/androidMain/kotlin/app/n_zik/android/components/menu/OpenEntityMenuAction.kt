@@ -11,8 +11,8 @@ import app.n_zik.android.components.navigation.COLLECTION_SOURCE_ONLY_ARGUMENT
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import timber.log.Timber
 
 /** Opens the exact entity already represented by a menu, without duplicating its detail page. */

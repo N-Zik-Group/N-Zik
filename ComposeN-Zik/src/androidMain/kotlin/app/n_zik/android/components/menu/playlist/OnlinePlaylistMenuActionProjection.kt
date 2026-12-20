@@ -15,9 +15,9 @@ import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Clickable
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Clickable
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 internal fun onlinePlaylistMenuSections(
     context: Context,

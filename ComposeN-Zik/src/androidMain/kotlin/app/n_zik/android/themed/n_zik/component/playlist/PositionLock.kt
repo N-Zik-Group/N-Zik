@@ -9,10 +9,10 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.DualIcon
-import app.n_zik.android.ui.components.tab.toolbar.DynamicColor
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.DualIcon
+import app.n_zik.android.components.tab.toolbar.DynamicColor
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.utils.Toaster
 
 class PositionLock(

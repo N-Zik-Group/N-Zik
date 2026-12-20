@@ -9,7 +9,7 @@ import app.n_zik.android.components.glass.canHostGlassMenuSheet
 import app.n_zik.android.components.glass.glassRenderer
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Dialog as ToolbarDialog
+import app.n_zik.android.components.tab.toolbar.Dialog as ToolbarDialog
 
 @Composable
 internal fun AboveMenuDialogPresence(

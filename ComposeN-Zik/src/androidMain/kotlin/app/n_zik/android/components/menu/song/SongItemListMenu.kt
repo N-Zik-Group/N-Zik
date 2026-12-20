@@ -5,9 +5,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.Menu
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Menu
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.album.ChangeAlbumBrowseIdDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistBrowseIdDialog

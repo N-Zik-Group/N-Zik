@@ -18,7 +18,7 @@ import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.typography
-import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.uiRoundnessShape

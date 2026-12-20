@@ -7,9 +7,9 @@ import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Clickable
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Clickable
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.screens.info.informationPlaybackAction
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.R

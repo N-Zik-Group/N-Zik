@@ -17,7 +17,7 @@ import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.ui.CollectionButtonToolbar
-import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 
 @Composable

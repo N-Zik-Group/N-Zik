@@ -21,8 +21,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.SyncDirection
 import app.n_zik.android.models.Artist
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.utils.excludeDislikedArtistsKey
 import app.n_zik.android.utils.getSyncDirection
 import app.n_zik.android.utils.isNetworkConnected

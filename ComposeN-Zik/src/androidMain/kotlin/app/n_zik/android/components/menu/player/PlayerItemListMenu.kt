@@ -7,9 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.enums.PlayerTimelineType
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.Menu
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Menu
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.playerTimelineTypeKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R

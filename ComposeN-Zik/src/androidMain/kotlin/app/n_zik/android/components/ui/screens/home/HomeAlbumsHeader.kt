@@ -27,9 +27,9 @@ import app.n_zik.android.enums.AlbumsType
 import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.models.Album
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.TabHeader
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.TabHeader
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.HeaderInfo
 
 @Composable

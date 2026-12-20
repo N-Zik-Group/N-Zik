@@ -30,9 +30,9 @@ import app.n_zik.android.components.ui.ToolbarGlyph
 import app.n_zik.android.components.ui.nativeControlIndication
 import app.n_zik.android.components.ui.reservedIconActionCanvas
 import app.n_zik.android.components.ui.toolbarInformation
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.EllipsisMenuComponent
-import app.n_zik.android.ui.components.tab.toolbar.RenderToolbarButtons
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.EllipsisMenuComponent
+import app.n_zik.android.components.tab.toolbar.RenderToolbarButtons
 import app.n_zik.android.uiRoundnessShape
 
 object TabToolBar {

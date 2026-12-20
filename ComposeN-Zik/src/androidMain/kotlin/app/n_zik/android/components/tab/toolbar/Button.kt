@@ -1,4 +1,4 @@
-package app.n_zik.android.ui.components.tab.toolbar
+package app.n_zik.android.components.tab.toolbar
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key

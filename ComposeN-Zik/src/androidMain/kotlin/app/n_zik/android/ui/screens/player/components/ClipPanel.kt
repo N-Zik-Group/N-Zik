@@ -67,7 +67,7 @@ import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.tab.toolbar.Menu
+import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.utils.DEFAULT_VIDEO_SUBTITLE_SIZE
 import app.n_zik.android.utils.menuStyleKey

@@ -35,8 +35,8 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.typography
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.Icon as ToolbarIcon
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Icon as ToolbarIcon
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.components.glass.GlassQueueToolbarActions

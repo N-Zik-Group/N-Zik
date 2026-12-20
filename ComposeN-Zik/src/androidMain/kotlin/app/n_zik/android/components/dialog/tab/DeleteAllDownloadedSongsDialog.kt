@@ -21,8 +21,8 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.components.dialog.media.MediaDownloadDialog
 import timber.log.Timber

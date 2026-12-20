@@ -52,7 +52,7 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.ui.components.tab.toolbar.ConfirmDialog
+import app.n_zik.android.components.tab.toolbar.ConfirmDialog
 import app.n_zik.android.components.glass.glassEnabledKey
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.core.database.Database
@@ -61,7 +61,7 @@ import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.mockk.every
 import io.mockk.just

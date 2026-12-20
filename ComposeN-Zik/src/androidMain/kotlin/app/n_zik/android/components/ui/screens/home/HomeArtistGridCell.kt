@@ -11,7 +11,7 @@ import sh.calvin.reorderable.ReorderableLazyGridState
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.enums.ArtistSortBy
 import app.n_zik.android.models.Artist
-import app.n_zik.android.ui.components.tab.ItemSize
+import app.n_zik.android.components.tab.ItemSize
 import app.n_zik.android.ui.styling.Typography
 
 @OptIn(ExperimentalFoundationApi::class)

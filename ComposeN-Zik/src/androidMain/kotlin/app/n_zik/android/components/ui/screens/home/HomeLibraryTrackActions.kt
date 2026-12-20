@@ -29,7 +29,7 @@ import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSess
 import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 internal data class HomeLibraryTrackActions(
     val shuffle: SongShuffler,

@@ -12,7 +12,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine

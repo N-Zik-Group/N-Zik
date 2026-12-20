@@ -12,9 +12,9 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Radio
 import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.screens.artist.artistLibraryToolbarAction
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 @Composable
 internal fun ArtistOverviewToolbar(

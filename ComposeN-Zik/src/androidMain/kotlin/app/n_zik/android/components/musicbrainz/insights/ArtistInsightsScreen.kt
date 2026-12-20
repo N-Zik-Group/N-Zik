@@ -46,7 +46,7 @@ import androidx.navigation.NavController
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.models.Artist
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.tab.ItemSize
+import app.n_zik.android.components.tab.ItemSize
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.onOverlay

@@ -31,7 +31,7 @@ import app.n_zik.android.download.utils.canStartManualDownload
 import app.n_zik.android.download.utils.unavailableBatchDownloadIds
 import app.n_zik.android.download.utils.withDownloadBatch
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isNetworkConnected

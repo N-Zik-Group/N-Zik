@@ -19,7 +19,7 @@ import app.n_zik.android.components.glass.GlassToolbarColumn
 import app.n_zik.android.components.glass.GlassToolbarRow
 import app.n_zik.android.components.playlist.LocalPlaylistHeaderSurfaceScope
 import app.n_zik.android.components.playlist.localPlaylistHeaderSurface
-import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 
 @Composable

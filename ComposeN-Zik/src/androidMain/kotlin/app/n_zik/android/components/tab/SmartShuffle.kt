@@ -15,9 +15,9 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassToolbarLoading
 import app.n_zik.android.components.ui.InlineCircularLoader
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.ui.components.tab.toolbar.DynamicColor
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.DynamicColor
 
 internal fun showSmartShuffleResult(addedCount: Int) {
     if (addedCount > 0) {

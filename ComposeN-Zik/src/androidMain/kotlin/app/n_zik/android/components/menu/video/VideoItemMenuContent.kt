@@ -11,8 +11,8 @@ import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.MenuSectionTitle
 import app.n_zik.android.components.menu.song.trackRadioAction
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

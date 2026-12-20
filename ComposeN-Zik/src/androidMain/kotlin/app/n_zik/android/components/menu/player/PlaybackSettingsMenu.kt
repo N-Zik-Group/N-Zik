@@ -22,7 +22,7 @@ import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Menu
+import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.utils.bassBoostStrengthLabel
 import app.n_zik.android.utils.bassboostEnabledKey

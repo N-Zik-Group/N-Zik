@@ -34,7 +34,7 @@ import android.content.Context
 import androidx.compose.runtime.MutableState
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.MenuState
 import kotlinx.coroutines.CoroutineScope
 

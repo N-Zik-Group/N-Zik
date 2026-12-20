@@ -5,9 +5,9 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.ConfirmDialog
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.ConfirmDialog
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 abstract class DeleteDialog protected constructor(
     protected val activeState: MutableState<Boolean>,

@@ -21,7 +21,7 @@ import app.n_zik.android.enums.RecommendationsNumber
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 @Composable
 internal fun localPlaylistSmartShuffleAction(

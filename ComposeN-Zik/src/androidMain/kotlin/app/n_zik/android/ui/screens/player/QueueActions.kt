@@ -36,9 +36,9 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.Dialog
-import app.n_zik.android.ui.components.tab.toolbar.Icon
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Dialog
+import app.n_zik.android.components.tab.toolbar.Icon
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.normalizedSongId

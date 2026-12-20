@@ -5,7 +5,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue

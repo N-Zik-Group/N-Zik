@@ -18,8 +18,8 @@ import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 @Composable
 internal fun homeSongsToolbarButtons(

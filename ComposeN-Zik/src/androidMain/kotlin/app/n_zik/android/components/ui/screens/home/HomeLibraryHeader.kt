@@ -20,9 +20,9 @@ import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.enums.PlaylistsType
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.TabHeader
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.TabHeader
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 @Composable
 internal fun HomeLibraryHeader(

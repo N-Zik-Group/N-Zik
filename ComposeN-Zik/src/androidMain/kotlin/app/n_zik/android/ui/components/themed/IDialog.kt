@@ -2,7 +2,7 @@ package app.n_zik.android.ui.components.themed
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.input.KeyboardType
-import app.n_zik.android.ui.components.tab.toolbar.Dialog
+import app.n_zik.android.components.tab.toolbar.Dialog
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.settings.SettingsInputDialog
 

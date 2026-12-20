@@ -27,11 +27,11 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.enums.QueueLoopType
 import kotlinx.coroutines.CoroutineScope
-import app.n_zik.android.ui.components.tab.toolbar.ConfirmDialog
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.DynamicColor
-import app.n_zik.android.ui.components.tab.toolbar.Icon
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.ConfirmDialog
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.DynamicColor
+import app.n_zik.android.components.tab.toolbar.Icon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.discoverButtonIconRes
 import app.n_zik.android.components.shuffleButtonIconRes
 import app.n_zik.android.components.tab.ItemSelector

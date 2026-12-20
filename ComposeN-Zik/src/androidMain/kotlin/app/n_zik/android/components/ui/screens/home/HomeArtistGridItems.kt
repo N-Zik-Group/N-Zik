@@ -10,7 +10,7 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.core.database.ArtistListening
 import app.n_zik.android.enums.ArtistSortBy
 import app.n_zik.android.models.Artist
-import app.n_zik.android.ui.components.tab.ItemSize
+import app.n_zik.android.components.tab.ItemSize
 import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.styling.Typography
 

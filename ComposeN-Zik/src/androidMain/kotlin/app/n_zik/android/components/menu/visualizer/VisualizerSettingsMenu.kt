@@ -34,7 +34,7 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Menu
+import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.components.dialog.common.DialogColorPicker
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.menu.ListMenu

@@ -27,11 +27,11 @@ import app.n_zik.android.components.glass.GlassToolbarIcon
 import app.n_zik.android.components.glass.GlassToolbarRow
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.settings.ui.ToolbarAction
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.EllipsisMenuComponent
-import app.n_zik.android.ui.components.tab.toolbar.Icon
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.navigation.header.TabToolBar
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.EllipsisMenuComponent
+import app.n_zik.android.components.tab.toolbar.Icon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.LocalMenuState
 
 private val PrimaryGap = 8.dp

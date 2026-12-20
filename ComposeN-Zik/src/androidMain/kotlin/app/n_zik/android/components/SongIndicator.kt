@@ -23,8 +23,8 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.explicitBadgeIconId
 import app.n_zik.android.components.glass.glassExplicitBadgeBackground
 import app.n_zik.android.components.glass.glassGlobalIndication
-import app.n_zik.android.ui.components.tab.toolbar.Clickable
-import app.n_zik.android.ui.components.tab.toolbar.Icon
+import app.n_zik.android.components.tab.toolbar.Clickable
+import app.n_zik.android.components.tab.toolbar.Icon
 import app.n_zik.android.uiRoundnessShape
 
 internal interface SongIndicator: Icon {

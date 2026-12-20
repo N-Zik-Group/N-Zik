@@ -46,7 +46,7 @@ import app.n_zik.android.components.ui.screens.player.Repeat
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

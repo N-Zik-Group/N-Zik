@@ -65,8 +65,8 @@ import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.screens.DynamicOrientationLayout
 import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.utils.formatAsTime

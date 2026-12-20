@@ -16,7 +16,7 @@ import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.ui.iconBadgeGlyphColor
 import app.n_zik.android.components.ui.toggles.Switch
 import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.ui.components.tab.toolbar.Menu
+import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.uiRoundnessShape
 
 @Composable

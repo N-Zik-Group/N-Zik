@@ -23,7 +23,7 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import androidx.compose.runtime.State
 import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Button
 
 @UnstableApi
 @Composable

@@ -82,8 +82,8 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.rememberShimmerTransition
-import app.n_zik.android.ui.components.tab.ItemSize
-import app.n_zik.android.ui.components.tab.toolbar.Randomizer
+import app.n_zik.android.components.tab.ItemSize
+import app.n_zik.android.components.tab.toolbar.Randomizer
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer

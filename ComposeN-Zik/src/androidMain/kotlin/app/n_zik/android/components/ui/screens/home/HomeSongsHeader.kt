@@ -13,8 +13,8 @@ import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.FilterBy
-import app.n_zik.android.ui.components.tab.TabHeader
-import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.TabHeader
+import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.themed.HeaderInfo
 
 @Composable

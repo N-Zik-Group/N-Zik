@@ -41,8 +41,8 @@ import app.n_zik.android.components.ui.app.MenuStackContent
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.R

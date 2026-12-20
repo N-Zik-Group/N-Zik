@@ -12,7 +12,7 @@ import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.unavailableBatchDownloadIds
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.tab.toolbar.ConfirmDialog
+import app.n_zik.android.components.tab.toolbar.ConfirmDialog
 import app.n_zik.android.utils.asMediaItem
 
 @UnstableApi

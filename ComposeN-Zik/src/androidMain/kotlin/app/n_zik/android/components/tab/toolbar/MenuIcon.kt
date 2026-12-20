@@ -1,4 +1,4 @@
-package app.n_zik.android.ui.components.tab.toolbar
+package app.n_zik.android.components.tab.toolbar
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size

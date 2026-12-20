@@ -27,7 +27,7 @@ import app.n_zik.android.components.dialog.tab.DeleteSongDialog
 import app.n_zik.android.components.tab.SmartTrash
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.components.ui.screens.home.likedSongsSyncButton
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.LikedSongsImportOwner
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.profiles.ProfileStorageIdentity

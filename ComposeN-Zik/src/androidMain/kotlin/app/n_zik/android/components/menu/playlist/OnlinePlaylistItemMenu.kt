@@ -71,7 +71,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuEntry
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Menu
+import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile

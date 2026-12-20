@@ -41,7 +41,7 @@ import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.screens.artist.artistLibraryToolbarAction

@@ -86,7 +86,7 @@ import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.tab.ItemSize
+import app.n_zik.android.components.tab.ItemSize
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.Preference.HOME_LIBRARY_ITEM_SIZE

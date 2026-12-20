@@ -28,8 +28,8 @@ import app.n_zik.android.appTextResources
 import app.n_zik.android.colorPalette
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 class ImportPlaylistDialog private constructor(
     activeState: MutableState<Boolean>,

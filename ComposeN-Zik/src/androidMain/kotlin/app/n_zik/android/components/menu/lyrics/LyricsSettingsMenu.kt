@@ -32,7 +32,7 @@ import app.n_zik.android.enums.lyrics.LyricsOutline
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Menu
+import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.utils.clickOnLyricsTextKey
 import app.n_zik.android.utils.defaultLyricsCoverDimmingOpacity
 import app.n_zik.android.utils.karaokeRespectAgentPositionKey

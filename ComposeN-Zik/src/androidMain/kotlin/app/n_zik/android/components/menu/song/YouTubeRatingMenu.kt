@@ -20,7 +20,7 @@ import app.n_zik.android.components.dialog.common.InProgressDialog
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.youtube.rememberYouTubeAction
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isYouTubeSyncVideoId
 import app.n_zik.innertube.YouTubeRating

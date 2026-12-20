@@ -7,8 +7,8 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 @Composable
 internal fun artistLibraryToolbarAction(

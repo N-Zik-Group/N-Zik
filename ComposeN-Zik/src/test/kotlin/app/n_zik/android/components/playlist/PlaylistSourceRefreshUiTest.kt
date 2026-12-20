@@ -36,7 +36,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.image.PosixAtomicFileShadow
 import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Synchronize
 import io.mockk.every
 import io.mockk.mockk

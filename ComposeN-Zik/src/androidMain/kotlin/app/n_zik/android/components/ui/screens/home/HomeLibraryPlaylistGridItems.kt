@@ -18,7 +18,7 @@ import app.n_zik.android.core.database.PlaylistListening
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.ui.components.tab.ItemSize
+import app.n_zik.android.components.tab.ItemSize
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
 import app.n_zik.android.ui.items.RenderThumbnail

@@ -36,7 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.tab.ItemSize
+import app.n_zik.android.components.tab.ItemSize
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
