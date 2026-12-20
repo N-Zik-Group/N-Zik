@@ -44,7 +44,7 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceCoverBadge
+import app.n_zik.android.components.ui.screens.home.ondevice.OnDeviceCoverBadge
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.database.Database
 

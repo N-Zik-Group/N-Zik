@@ -11,7 +11,7 @@ import app.n_zik.android.components.dialog.settings.songsDefaultOrder
 import app.n_zik.android.components.history.sortHistoryByText
 import app.n_zik.android.components.ui.screens.home.eligibleTopSongs
 import app.n_zik.android.components.ui.screens.home.historySongsFlow
-import app.n_zik.android.components.ui.screens.home.onDevice.getProfileLocalSongs
+import app.n_zik.android.components.ui.screens.home.ondevice.getProfileLocalSongs
 import app.n_zik.android.components.ui.screens.home.projectHomeLibrarySongs
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability

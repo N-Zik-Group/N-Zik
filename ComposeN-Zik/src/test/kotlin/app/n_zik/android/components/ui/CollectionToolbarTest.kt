@@ -34,7 +34,7 @@ import app.n_zik.android.components.ui.app.MenuStackContent
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.ui.screens.album.OnlineAlbumToolbar
-import app.n_zik.android.components.ui.screens.home.onDevice.availableInDeviceGroup
+import app.n_zik.android.components.ui.screens.home.ondevice.availableInDeviceGroup
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.TransitionEffect

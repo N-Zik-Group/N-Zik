@@ -69,8 +69,8 @@ import app.n_zik.android.components.tab.SmartShuffle
 import app.n_zik.android.components.tab.SmartTrash
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.tab.showSmartShuffleResult
-import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
-import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceSong
+import app.n_zik.android.components.ui.screens.home.ondevice.DeviceLibraryPullRefresh
+import app.n_zik.android.components.ui.screens.home.ondevice.OnDeviceSong
 import app.n_zik.android.core.matching.SongMatch
 import app.n_zik.android.core.matching.SongMatchRequest
 import app.n_zik.android.core.matching.SongMatchStatus

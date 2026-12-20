@@ -1,4 +1,4 @@
-package app.n_zik.android.components.ui.screens.home.onDevice
+package app.n_zik.android.components.ui.screens.home.ondevice
 
 import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.components.LazyShimmer

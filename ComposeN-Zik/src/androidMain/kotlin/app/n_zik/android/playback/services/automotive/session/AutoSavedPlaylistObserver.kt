@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-import app.n_zik.android.components.ui.screens.home.onDevice.LocalSongRefreshRequests
-import app.n_zik.android.components.ui.screens.home.onDevice.localSongRefreshRequests
+import app.n_zik.android.components.ui.screens.home.ondevice.LocalSongRefreshRequests
+import app.n_zik.android.components.ui.screens.home.ondevice.localSongRefreshRequests
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
 import app.n_zik.android.playback.services.automotive.browse.savedPlaylistDetailId

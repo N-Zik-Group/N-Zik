@@ -71,8 +71,8 @@ import app.n_zik.android.components.settings.common.LocalMusicPermissionTarget
 import app.n_zik.android.components.settings.common.LocalSettingsTargets
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.image.writeOwnedImageAtomically
-import app.n_zik.android.components.ui.screens.home.onDevice.blockedLocalFoldersFile
-import app.n_zik.android.components.ui.screens.home.onDevice.localSongRefreshRequests
+import app.n_zik.android.components.ui.screens.home.ondevice.blockedLocalFoldersFile
+import app.n_zik.android.components.ui.screens.home.ondevice.localSongRefreshRequests
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.utils.defaultFolderKey

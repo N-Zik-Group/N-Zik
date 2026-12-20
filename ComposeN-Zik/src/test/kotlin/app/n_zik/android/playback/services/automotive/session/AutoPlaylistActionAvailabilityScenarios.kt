@@ -25,7 +25,7 @@ import org.junit.Assert.assertTrue
 
 import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.screens.home.onDevice.getProfileLocalSongs
+import app.n_zik.android.components.ui.screens.home.ondevice.getProfileLocalSongs
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
@@ -53,7 +53,7 @@ internal fun AutoLibraryPlaylistActionsTest.capturedRowsDropMissingFiles() {
         listOf(removed, remote, present).forEach { Database.songTable.upsert(it) }
     }
     val deviceLibrary = "app.n_zik.android.core.ondevice.DeviceLibraryKt"
-    val localSongs = "app.n_zik.android.components.ui.screens.home.onDevice.ProfileLocalSongsKt"
+    val localSongs = "app.n_zik.android.components.ui.screens.home.ondevice.ProfileLocalSongsKt"
     mockkStatic(deviceLibrary, localSongs)
     var snapshot = DeviceLibrarySnapshot(songIds = setOf(removed.id, present.id))
     var scans = 0

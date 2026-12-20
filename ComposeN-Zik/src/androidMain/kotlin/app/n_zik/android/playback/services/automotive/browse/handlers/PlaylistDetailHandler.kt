@@ -17,7 +17,7 @@ import app.n_zik.android.components.menu.playlist.OnlinePlaylistCheckpoint
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistContent
 import app.n_zik.android.components.menu.playlist.fromOnlinePlaylist
 import app.n_zik.android.components.menu.playlist.loadOnlinePlaylistContent
-import app.n_zik.android.components.ui.screens.home.onDevice.getProfileLocalSongs
+import app.n_zik.android.components.ui.screens.home.ondevice.getProfileLocalSongs
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.core.database.podcastSourceBrowseId

@@ -1,4 +1,4 @@
-package app.n_zik.android.components.ui.screens.home.onDevice
+package app.n_zik.android.components.ui.screens.home.ondevice
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable

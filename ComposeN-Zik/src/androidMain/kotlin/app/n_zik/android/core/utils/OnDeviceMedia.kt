@@ -26,8 +26,8 @@ import kotlinx.coroutines.yield
 import timber.log.Timber
 
 import app.n_zik.android.awaitLibraryReady
-import app.n_zik.android.components.ui.screens.home.onDevice.LocalFolderProfileContext
-import app.n_zik.android.components.ui.screens.home.onDevice.localSongRefreshRequests
+import app.n_zik.android.components.ui.screens.home.ondevice.LocalFolderProfileContext
+import app.n_zik.android.components.ui.screens.home.ondevice.localSongRefreshRequests
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.DeviceLibraryMediaObserver
 import app.n_zik.android.core.ondevice.DeviceLibraryResults

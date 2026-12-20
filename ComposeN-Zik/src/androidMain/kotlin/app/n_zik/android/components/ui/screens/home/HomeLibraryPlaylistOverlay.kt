@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceCoverBadge
+import app.n_zik.android.components.ui.screens.home.ondevice.OnDeviceCoverBadge
 import app.n_zik.android.core.database.PlaylistListening
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.thumbnailShape

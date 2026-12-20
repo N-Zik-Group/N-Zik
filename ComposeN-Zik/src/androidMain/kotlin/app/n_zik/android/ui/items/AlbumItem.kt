@@ -42,7 +42,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceCoverBadge
+import app.n_zik.android.components.ui.screens.home.ondevice.OnDeviceCoverBadge
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.database.Database
 

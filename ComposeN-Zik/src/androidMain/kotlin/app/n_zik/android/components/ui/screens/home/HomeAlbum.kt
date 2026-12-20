@@ -67,7 +67,7 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
-import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
+import app.n_zik.android.components.ui.screens.home.ondevice.DeviceLibraryPullRefresh
 import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
