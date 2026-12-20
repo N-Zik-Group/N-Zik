@@ -74,10 +74,10 @@
 - **Release32** & **Beta32** (`com.nevar.nzik`): Complete build with all components, 32-bit devices only (armeabi-v7a + x86).
 - **Minified64** (`com.nevar.nzik`): Lightweight R8-shrunk build, recommended for low-end devices, 64-bit devices only.
 - **Minified32** (`com.nevar.nzik`): Lightweight R8-shrunk build, 32-bit devices only.
-- **FOSS** (`com.nevar.nzik.foss`): Complete build without auto-updater, suitable for alternative stores, runs on every architecture (universal APK).
+- **FOSS** (`com.nevar.nzik.foss`): One universal APK for all four supported architectures (arm64-v8a, armeabi-v7a, x86 and x86_64). In-app updates are disabled for distribution through alternative stores.
 - **Dev64** & **Dev32** (`com.nevar.nzik.dev`): Development builds from latest commits, for testing only (Dev64 64-bit only, Dev32 32-bit only).
 
-> ℹ️ The `64`/`32` in a build name is an honest ABI label, not a feature cutoff.
+> ℹ️ The `64` and `32` suffixes identify the supported processor architectures. FFmpeg is a separate download under Settings → Extensions. It is unavailable on 32-bit x86 devices.
 
 ---
 
@@ -86,11 +86,11 @@
 <img src="assets/design/warning-rounded.png" width="50%">
 <br>
 
-<h1>⏳ Only <a href="https://keepandroidopen.org"><img src="https://img.shields.io/badge/J--15-red?style=flat-round&logo=android&logoColor=white" alt="Keep Android Open countdown"/></a> days until the Keep Android Open campaign milestone</h1>
+<h1>⏳ Only <a href="https://keepandroidopen.org"><img src="https://img.shields.io/badge/J--11-red?style=flat-round&logo=android&logoColor=white" alt="Keep Android Open countdown"/></a> days until the Keep Android Open campaign milestone</h1>
 
 The **Keep Android Open** countdown targets **January 1, 2027**. Google says the global rollout of **Android developer verification** begins in **January 2027** with seven participating stores and extends to other stores **by March 2027**, with coverage expanding gradually to all installation sources on certified Android devices. [Android rollout timeline](https://developer.android.com/developer-verification/guides/distributor-resources#timeline)
 
-As a **Free and Open Source Software (FOSS)** project, **N‑Zik** and his **developer** opposes this requirement due to its impact on developer privacy, independent distribution, and software freedom.
+As the developer of **N-Zik**, a free and open-source project, I oppose this requirement because it affects developer privacy, independent distribution and software freedom.
 
 📖 [Learn more](https://keepandroidopen.org) · ✍️ [Sign the petition](https://www.change.org/p/stop-google-from-limiting-apk-file-usage/)
 
