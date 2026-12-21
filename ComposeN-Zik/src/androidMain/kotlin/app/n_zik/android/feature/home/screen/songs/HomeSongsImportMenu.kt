@@ -10,8 +10,8 @@ import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.feature.library.media.dialog.YouTubeLinkImportDialog
 import app.n_zik.android.feature.library.playlists.dialog.ImportPlaylistFormatDialog
 import app.n_zik.android.feature.library.playlists.components.importPlaylistLink
-import app.n_zik.android.app.navigation.tabs.import.ImportSongsFromCSV
-import app.n_zik.android.app.navigation.tabs.import.ImportSongsFromServices
+import app.n_zik.android.feature.library.playlists.import.ImportSongsFromCSV
+import app.n_zik.android.feature.library.playlists.import.ImportSongsFromServices
 import app.n_zik.android.data.database.mappings.HOME_SONGS_CSV_SUFFIX
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.feature.library.options.BuiltInPlaylist

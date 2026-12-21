@@ -11,7 +11,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
 import app.n_zik.android.data.metadata.LOCAL_KEY_PREFIX
-import app.n_zik.android.app.navigation.tabs.import.ImportSongsFromServices
+import app.n_zik.android.feature.library.playlists.import.importPlaylistService
 import app.n_zik.android.feature.rewind.data.RewindPlaylists
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
@@ -79,16 +79,19 @@ internal class PlaylistServiceImportScenarios(
         add("A", "B")
         begin()
         val csv = File.createTempFile("service-import", ".csv", context.cacheDir)
-        csv.writeText("Track URI,Track Name,Artist Name(s),Duration (ms)\nC,First,Artist,1000\nD,Second,Artist,2000\nC,Duplicate,Artist,1000\n")
+        csv.writeText("Track URI,Track Name,Artist Name(s),Duration (ms)\nC,First,Artist,1000\nX,,Artist,1500\nD,Second,Artist,2000\nC,Duplicate,Artist,1000\n")
+        val inputs = mutableListOf<Triple<Int, String?, String?>>()
         val callbacks = mutableListOf<Int>()
         var completedOrder = emptyList<String>()
         try {
-            assertTrue(ImportSongsFromServices.openFile(
+            assertTrue(importPlaylistService(
                 Uri.fromFile(csv), targetPlaylistId = playlist.id,
+                beforeTransaction = { index, row, file -> inputs += Triple(index, row["Track URI"], file) },
                 afterTransaction = { position, _, _, _ -> callbacks += position },
                 onImportComplete = { completedOrder = ids() },
             ))
             assertEquals(listOf("C", "D", "A", "B"), completedOrder)
+            assertEquals(listOf("C", "X", "D", "C").mapIndexed { i, id -> Triple(i, id, Uri.fromFile(csv).lastPathSegment) }, inputs)
             assertEquals(listOf(0, 1, 0), callbacks)
             assertEquals(0, db.importSongTable.getPosition("C", playlist.id))
             assertEquals(1, db.importSongTable.getPosition("D", playlist.id))
@@ -109,7 +112,7 @@ internal class PlaylistServiceImportScenarios(
             )
             for ((source, body) in inputs) {
                 csv.writeText(body)
-                assertTrue(ImportSongsFromServices.openFile(Uri.fromFile(csv), source = source))
+                assertTrue(importPlaylistService(Uri.fromFile(csv), source = source))
             }
             val playlists = db.playlistTable.getAll()
             assertEquals(inputs.keys, playlists.map { it.browseId }.toSet())
@@ -140,7 +143,7 @@ internal class PlaylistServiceImportScenarios(
                     if (source.startsWith("RIPLAY")) "${it.id},Imported,album" else "${it.id},Imported"
                 })
 
-                assertTrue(ImportSongsFromServices.openFile(Uri.fromFile(csv), source = source, likeImported = true))
+                assertTrue(importPlaylistService(Uri.fromFile(csv), source = source, likeImported = true))
 
                 for (original in songs) {
                     val stored = requireNotNull(db.songTable.findByIdDirect(original.id))
@@ -166,7 +169,7 @@ internal class PlaylistServiceImportScenarios(
                 "Track URI,Track Name,Duration (ms)\n" +
                     "A,Known,68000\nB,Unavailable,N/A\nC,Blank,\nD,,1000\n",
             )
-            assertTrue(ImportSongsFromServices.openFile(Uri.fromFile(csv), source = "SPOTIFY_IMPORT"))
+            assertTrue(importPlaylistService(Uri.fromFile(csv), source = "SPOTIFY_IMPORT"))
             val importedPlaylist = db.playlistTable.getAll().single()
             val songs = db.songPlaylistMapTable.songsByPositionDirect(importedPlaylist.id)
             assertEquals(listOf("A", "B", "C"), songs.map(Song::id))
@@ -187,7 +190,7 @@ internal class PlaylistServiceImportScenarios(
             )
             inputs.forEach { input ->
                 csv.writeText(input)
-                val imported = ImportSongsFromServices.openFile(
+                val imported = importPlaylistService(
                     Uri.fromFile(csv),
                     onImportComplete = { error("Empty CSV must not complete") },
                 )
@@ -206,7 +209,7 @@ internal class PlaylistServiceImportScenarios(
         try {
             csv.writeText("PlaylistName,MediaId,Title,Artists\nExported,track,Title,Artist\n")
             for (source in listOf("SPOTIFY_IMPORT", "RIPLAY_IMPORT_HOMESONGS")) {
-                val result = runCatching { ImportSongsFromServices.openFile(Uri.fromFile(csv), source = source) }
+                val result = runCatching { importPlaylistService(Uri.fromFile(csv), source = source) }
                 assertTrue(result.isFailure)
             }
             assertTrue(db.playlistTable.getAll().isEmpty())
@@ -225,7 +228,7 @@ internal class PlaylistServiceImportScenarios(
         try {
             csv.writeText("MediaId,Title,AlbumId\n$onlineId,Remote,album\n$deviceId,Device,album\n")
             val result = runCatching {
-                ImportSongsFromServices.openFile(
+                importPlaylistService(
                     Uri.fromFile(csv), targetPlaylistId = playlist.id,
                     onImportComplete = { error("Rejected CSV must not complete") },
                 )
@@ -236,7 +239,7 @@ internal class PlaylistServiceImportScenarios(
             assertEquals(null, db.importSongTable.getPosition(deviceId, playlist.id))
 
             db.playlistTable.update(playlist)
-            assertTrue(ImportSongsFromServices.openFile(Uri.fromFile(csv), targetPlaylistId = playlist.id))
+            assertTrue(importPlaylistService(Uri.fromFile(csv), targetPlaylistId = playlist.id))
             assertEquals(listOf(onlineId, deviceId), ids())
         } finally {
             csv.delete()

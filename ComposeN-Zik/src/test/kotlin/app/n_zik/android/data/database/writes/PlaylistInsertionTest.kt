@@ -1,5 +1,7 @@
 package app.n_zik.android.data.database.writes
 
+import java.io.InputStream
+
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -12,7 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.feature.library.playlists.menu.online.importOnlinePlaylist
-import app.n_zik.android.app.navigation.tabs.import.ImportSongsFromCSV
+import app.n_zik.android.feature.library.playlists.import.InvalidHeaderException
+import app.n_zik.android.feature.library.playlists.import.importPlaylistCsv
 import app.n_zik.android.data.metadata.LOCAL_KEY_PREFIX
 import app.n_zik.android.data.metadata.renamedSongTitle
 import app.n_zik.android.feature.rewind.data.RewindPlaylists
@@ -276,6 +279,32 @@ internal class PlaylistInsertionTest : PlaylistInsertionTestBase() {
         assertEquals(PlaylistAddResult.Unavailable, Database.addTracksToStoredPlaylist(remote.id, listOf(online), localDestinationsOnly = true))
     }
 
+    // JUnit waits for parsing and any database writes before checking the library.
+    @Test fun `native CSV stops when the active profile changes during parsing`() = runBlocking<Unit> {
+        val csv = "PlaylistBrowseId,PlaylistName,MediaId,Title,Artists,Duration,ThumbnailUrl\n" +
+            ",Private,track,Title,Artist,100,\n"
+        val bytes = csv.byteInputStream()
+        val input = object : InputStream() {
+            override fun read(): Int {
+                if (bytes.available() == 1) setActiveProfile("insertion-other", context)
+                return bytes.read()
+            }
+        }
+        assertFalse(input.use { importPlaylistCsv(it) })
+        assertEquals(0, bytes.available())
+        assertTrue(db.playlistTable.getAll().isEmpty())
+        assertEquals(null, db.songTable.findByIdDirect("track"))
+    }
+
+    // JUnit must await the suspend import even when the header is rejected.
+    @Test fun `native CSV rejects incomplete headers without writing tracks`() = runBlocking<Unit> {
+        val csv = "MediaId,Title\ntrack,Title\n"
+        val failure = runCatching { csv.byteInputStream().use { importPlaylistCsv(it) } }.exceptionOrNull()
+        assertTrue(failure is InvalidHeaderException)
+        assertTrue(db.playlistTable.getAll().isEmpty())
+        assertEquals(null, db.songTable.findByIdDirect("track"))
+    }
+
     // JUnit is synchronous, while the CSV import awaits its Room write batch.
     @Test fun `CSV rejects device tracks atomically for the stored YouTube destination`() = runBlocking<Unit> {
         db.playlistTable.insert(playlist.copy(browseId = "VLPLremote"))
@@ -286,7 +315,7 @@ internal class PlaylistInsertionTest : PlaylistInsertionTestBase() {
                 appendLine("PlaylistBrowseId,PlaylistName,MediaId,Title,Artists,Duration,ThumbnailUrl")
                 ids.forEach { appendLine(",Local CSV,$it,Track Title,Artist,100,") }
             }
-            csv.byteInputStream().use { ImportSongsFromCSV.importFile(it, targetPlaylistId = playlist.id) }
+            csv.byteInputStream().use { importPlaylistCsv(it, targetPlaylistId = playlist.id) }
         }
 
         assertTrue(runCatching { importCsv(deviceId) }.isFailure)
@@ -314,7 +343,7 @@ internal class PlaylistInsertionTest : PlaylistInsertionTestBase() {
     @Test fun `native CSV without usable tracks does not import a playlist`() = runBlocking<Unit> {
         val csv = "PlaylistBrowseId,PlaylistName,MediaId,Title,Artists,Duration,ThumbnailUrl\n" +
             ",Empty playlist,,Track Title,Artist,100,\n"
-        val imported = csv.byteInputStream().use { ImportSongsFromCSV.importFile(it) }
+        val imported = csv.byteInputStream().use { importPlaylistCsv(it) }
         assertFalse(imported)
         assertTrue(db.playlistTable.getAll().isEmpty())
     }
@@ -328,7 +357,7 @@ internal class PlaylistInsertionTest : PlaylistInsertionTestBase() {
             "VLPL123,Favorites,favorite,Track,Artist,100,\n"
 
         assertTrue(csv.byteInputStream().use {
-            ImportSongsFromCSV.importFile(it, sourceSuffix = HOME_SONGS_CSV_SUFFIX, likeImported = true)
+            importPlaylistCsv(it, sourceSuffix = HOME_SONGS_CSV_SUFFIX, likeImported = true)
         })
 
         assertTrue(db.songTable.isLikedDirect("disliked"))
@@ -347,7 +376,7 @@ internal class PlaylistInsertionTest : PlaylistInsertionTestBase() {
         val reserved = renamedSongTitle("e:Provider title", "Literal title", explicitChoice = false)
         val csv = "PlaylistBrowseId,PlaylistName,MediaId,Title,Artists,Duration,ThumbnailUrl\n" +
             ",Named playlist,abcdefghijk,$reserved,Artist,100,\n"
-        assertTrue(csv.byteInputStream().use { ImportSongsFromCSV.importFile(it) })
+        assertTrue(csv.byteInputStream().use { importPlaylistCsv(it) })
         assertEquals("explicit-clear:Literal title", db.songTable.findByIdDirect(cleared.id)?.title)
     }
 
@@ -357,7 +386,7 @@ internal class PlaylistInsertionTest : PlaylistInsertionTestBase() {
             ",Ordinary mix,episode,Episode,Host,100,,MPSPshow\n" +
             ",Ordinary mix,track,Track,Artist,100,,VLPLnotapodcast\n"
 
-        assertTrue(csv.byteInputStream().use { ImportSongsFromCSV.importFile(it) })
+        assertTrue(csv.byteInputStream().use { importPlaylistCsv(it) })
 
         val imported = db.playlistTable.getAll().single()
         val songs = db.songPlaylistMapTable.songsByPositionDirect(imported.id)
@@ -370,7 +399,7 @@ internal class PlaylistInsertionTest : PlaylistInsertionTestBase() {
         val source = RewindPlaylists.generatedSourceId(name)
         val csv = "PlaylistBrowseId,PlaylistName,MediaId,Title,Artists,Duration,ThumbnailUrl\n" +
             "$source,$name,track,Title,Artist,100,\n"
-        assertTrue(csv.byteInputStream().use { ImportSongsFromCSV.importFile(it) })
+        assertTrue(csv.byteInputStream().use { importPlaylistCsv(it) })
         val imported = db.playlistTable.getAll().single()
         assertTrue(canEditPlaylistMembership(imported))
         assertFalse(RewindPlaylists.isGeneratedSourceId(imported.browseId))
@@ -385,7 +414,7 @@ internal class PlaylistInsertionTest : PlaylistInsertionTestBase() {
             ",Import,z-track,Z,Artist,100,\n" +
             ",Import,a-track,A,Artist,100,\n"
 
-        assertTrue(csv.byteInputStream().use { ImportSongsFromCSV.importFile(it) })
+        assertTrue(csv.byteInputStream().use { importPlaylistCsv(it) })
 
         val imported = db.playlistTable.getAll().single()
         assertEquals(PlaylistSongSortBy.Custom.name, context.preferences.getString("PlaylistSongsSortBy_${imported.id}", null))
