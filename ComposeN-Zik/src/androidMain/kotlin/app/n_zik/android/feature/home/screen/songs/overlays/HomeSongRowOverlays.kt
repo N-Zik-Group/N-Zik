@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.home.screen.songs
+package app.n_zik.android.feature.home.screen.songs.overlays
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -20,18 +20,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
+import app.n_zik.android.core.formatting.compactPlayTimeLabel
+import app.n_zik.android.design.helpers.ui.center
+import app.n_zik.android.design.helpers.ui.color
+import app.n_zik.android.design.helpers.ui.semiBold
 import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.onOverlay
+import app.n_zik.android.design.styling.overlay
+import app.n_zik.android.design.styling.thumbnailShape
+import app.n_zik.android.design.styling.typography
 import app.n_zik.android.feature.library.options.BuiltInPlaylist
 import app.n_zik.android.feature.library.options.SongSortBy
 import app.n_zik.android.models.Song
-import app.n_zik.android.design.styling.thumbnailShape
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.onOverlay
-import app.n_zik.android.design.styling.overlay
-import app.n_zik.android.design.helpers.ui.center
-import app.n_zik.android.design.helpers.ui.color
-import app.n_zik.android.core.formatting.compactPlayTimeLabel
-import app.n_zik.android.design.helpers.ui.semiBold
 
 @Composable
 internal fun HomeSongTrailingOverlay(

@@ -1,14 +1,15 @@
-package app.n_zik.android.feature.home.screen.songs
+package app.n_zik.android.feature.home.screen.songs.recommendations
 
-import app.n_zik.android.models.Song
-import app.n_zik.android.core.media.asSong
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.discovery.relatedSongs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import timber.log.Timber
+
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.models.Song
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.discovery.relatedSongs
 
 private const val TAG = "SmartShuffle"
 

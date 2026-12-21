@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.home.screen.songs
+package app.n_zik.android.feature.home.screen.songs.recommendations
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.mutableStateListOf
@@ -22,8 +22,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.integration.bridge.library.SongRecommendations
 import app.n_zik.android.feature.library.options.BuiltInPlaylist
+import app.n_zik.android.integration.bridge.library.SongRecommendations
 import app.n_zik.android.models.Song
 import app.n_zik.innertube.Innertube
 
@@ -31,7 +31,7 @@ import app.n_zik.innertube.Innertube
 @Config(sdk = [33])
 class HomeSmartShuffleTest {
     @get:Rule val compose = createComposeRule()
-    private val loader = "app.n_zik.android.feature.home.screen.songs.HomeSongRecommendationsKt"
+    private val loader = "app.n_zik.android.feature.home.screen.songs.recommendations.HomeSongRecommendationsKt"
 
     @After fun restore() {
         unmockkStatic(loader)

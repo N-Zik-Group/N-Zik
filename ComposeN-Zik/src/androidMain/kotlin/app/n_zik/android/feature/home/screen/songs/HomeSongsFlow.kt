@@ -10,22 +10,21 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import app.n_zik.android.design.menu.sort.Sort
+
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.observeDeviceLibrary
-import app.n_zik.android.feature.library.options.BuiltInPlaylist
+import app.n_zik.android.data.recommendations.eligibleTopSongs
 import app.n_zik.android.data.settings.options.DurationInMinutes
+import app.n_zik.android.design.menu.sort.Sort
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.feature.library.options.BuiltInPlaylist
 import app.n_zik.android.feature.library.options.FilterBy
 import app.n_zik.android.feature.library.options.SongSortBy
-import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.hasAvailableStreamingEntry
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.isUnmatchedImport
-import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
-import app.n_zik.android.core.formatting.durationTextToMillis
 
 @UnstableApi
 internal fun homeSongsFlow(
@@ -133,14 +132,6 @@ internal fun homeSongsFlow(
         }
     }
 }
-
-internal fun List<Song>.eligibleTopSongs(limit: Int, duration: DurationInMinutes, parentalControl: Boolean): List<Song> =
-    asSequence().filter { song ->
-        song.title.isNotBlank() && !song.isUnmatchedImport && song.likedAt != -1L &&
-            (!parentalControl || !song.title.isExplicitPlaybackTitle()) &&
-            (duration == DurationInMinutes.Disabled ||
-                song.durationText?.let { durationTextToMillis(it) < duration.asMillis } == true)
-    }.take(limit).toList()
 
 internal fun historySongsFlow(
     sortBy: SongSortBy,

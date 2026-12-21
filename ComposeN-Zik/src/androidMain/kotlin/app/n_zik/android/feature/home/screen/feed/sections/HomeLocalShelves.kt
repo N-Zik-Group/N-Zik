@@ -16,28 +16,28 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 
-import app.n_zik.android.data.metadata.PINNED_PREFIX
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
-import app.n_zik.android.feature.home.screen.songs.eligibleTopSongs
-import app.n_zik.android.feature.home.screen.songs.projectHomeLibrarySongs
-import app.n_zik.android.design.state.persist.persist
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.metadata.PINNED_PREFIX
+import app.n_zik.android.data.models.library.PlaylistPreview
 import app.n_zik.android.data.ondevice.deviceLibraryEnabled
 import app.n_zik.android.data.ondevice.observeDeviceLibrary
-import app.n_zik.android.feature.rewind.data.RewindPlaylists
-import app.n_zik.android.data.settings.options.DurationInMinutes
-import app.n_zik.android.feature.library.options.MaxTopPlaylistItems
-import app.n_zik.android.models.Artist
-import app.n_zik.android.data.models.library.PlaylistPreview
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.data.recommendations.eligibleTopSongs
 import app.n_zik.android.data.settings.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.data.settings.MaxTopPlaylistItemsKey
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey
+import app.n_zik.android.data.settings.options.DurationInMinutes
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.state.persist.persist
+import app.n_zik.android.feature.home.screen.songs.projectHomeLibrarySongs
+import app.n_zik.android.feature.library.options.MaxTopPlaylistItems
+import app.n_zik.android.feature.rewind.data.RewindPlaylists
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.isLocal
 
 @Composable
 internal fun rememberQuickPicksFollowedArtists(preview: ThemePreviewSession?, manualRevision: Int): List<Artist>? {

@@ -19,9 +19,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.feature.library.options.BuiltInPlaylist
+import app.n_zik.android.data.recommendations.eligibleTopSongs
 import app.n_zik.android.data.settings.options.DurationInMinutes
 import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.feature.library.options.BuiltInPlaylist
 import app.n_zik.android.models.Song
 
 class HomeSongsProjectionTest {
@@ -203,5 +204,13 @@ class HomeSongsProjectionTest {
         assertEquals(remote, top(emptySet()))
         assertEquals(listOf(candidates.first()) + remote.take(9), top(setOf("local:1")))
         assertEquals(remote.take(2), remote.take(2).eligibleTopSongs(10, DurationInMinutes.Disabled, false))
+    }
+
+    @Test
+    fun `top filters before limiting and excludes the exact duration boundary`() {
+        val titles = listOf("e:explicit", "long", "first", "second", "third")
+        val songs = titles.map { song(it).copy(durationText = if (it == "long") "3:00" else "2:59") }
+        assertEquals(listOf("first", "second"), songs.eligibleTopSongs(2, DurationInMinutes.`3`, true).map { it.title })
+        assertEquals(titles, songs.eligibleTopSongs(5, DurationInMinutes.Disabled, false).map { it.title })
     }
 }

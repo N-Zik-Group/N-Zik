@@ -1,22 +1,24 @@
 package app.n_zik.android.feature.home.screen.songs
 
 import androidx.compose.runtime.Composable
-import app.n_zik.android.design.dialog.common.presence.RenderAboveMenu
-import app.n_zik.android.feature.backup.exporting.dialog.CacheExportUi
-import app.n_zik.android.feature.backup.exporting.dialog.ExportSongsToCSVDialog
-import app.n_zik.android.feature.library.playlists.dialog.ImportPlaylistFormatDialog
-import app.n_zik.android.feature.library.songs.dialog.update.UpdateSongDialog
-import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
-import app.n_zik.android.design.menu.state.MenuState
-import app.n_zik.android.data.sync.isYouTubeSyncEnabled
+
 import app.n_zik.android.app.navigation.tabs.collection.SmartTrash
 import app.n_zik.android.app.navigation.tabs.collection.canUseSmartTrash
 import app.n_zik.android.app.navigation.tabs.collection.isGlobalStreamingCleanup
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.app.navigation.tabs.toolbar.Button
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
+import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.presence.RenderAboveMenu
+import app.n_zik.android.design.menu.state.MenuState
+import app.n_zik.android.feature.backup.exporting.dialog.CacheExportUi
+import app.n_zik.android.feature.backup.exporting.dialog.ExportSongsToCSVDialog
+import app.n_zik.android.feature.home.screen.songs.overlays.privateMusicButton
 import app.n_zik.android.feature.library.options.BuiltInPlaylist
+import app.n_zik.android.feature.library.playlists.dialog.ImportPlaylistFormatDialog
+import app.n_zik.android.feature.library.songs.dialog.update.UpdateSongDialog
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isUnmatched
 

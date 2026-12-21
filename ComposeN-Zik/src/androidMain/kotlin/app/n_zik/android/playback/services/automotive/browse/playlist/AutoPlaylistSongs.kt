@@ -2,35 +2,36 @@ package app.n_zik.android.playback.services.automotive.browse.playlist
 
 import android.content.Context
 import kotlinx.coroutines.flow.first
-import app.n_zik.android.feature.home.screen.library.matchesOnDevicePlaylist
-import app.n_zik.android.feature.home.screen.songs.eligibleTopSongs
+
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.isYouTubePlaylistSource
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.metadata.hasExplicitPrefix
 import app.n_zik.android.data.ondevice.groupByDeviceAvailability
 import app.n_zik.android.data.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.data.ondevice.scanDeviceLibrary
-import app.n_zik.android.feature.rewind.data.RewindPlaylists
+import app.n_zik.android.data.recommendations.eligibleTopSongs
 import app.n_zik.android.data.settings.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.data.settings.MaxTopPlaylistItemsKey
 import app.n_zik.android.data.settings.Preference
 import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.options.DurationInMinutes
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.data.settings.options.DurationInMinutes
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.feature.home.screen.library.matchesOnDevicePlaylist
 import app.n_zik.android.feature.library.options.MaxTopPlaylistItems
 import app.n_zik.android.feature.library.options.PlaylistSongSortBy
 import app.n_zik.android.feature.library.options.SongSortBy
-import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.feature.library.playlists.local.screen.tracks.defaultPlaylistSongSort
+import app.n_zik.android.feature.rewind.data.RewindPlaylists
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.access.autoDownloads
 import app.n_zik.android.playback.services.automotive.session.selection.retainScannedAutoSongs
 import app.n_zik.android.playback.services.isUnmatchedImport
-import app.n_zik.android.feature.library.playlists.local.screen.tracks.defaultPlaylistSongSort
 
 /** Importers tag unresolved provider rows before they have any listening history. */
 internal fun Song.isUnmatchedPlaylistImport(): Boolean = isUnmatchedImport

@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.home.screen.songs
+package app.n_zik.android.feature.home.screen.songs.recommendations
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -11,15 +11,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateList
 
-import app.n_zik.android.integration.bridge.library.SongRecommendations
-import app.n_zik.android.feature.library.options.BuiltInPlaylist
 import app.n_zik.android.data.settings.options.RecommendationsNumber
+import app.n_zik.android.data.settings.recommendationsNumberKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.feature.library.options.BuiltInPlaylist
+import app.n_zik.android.integration.bridge.library.SongRecommendations
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
-import app.n_zik.android.data.settings.recommendationsNumberKey
-import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.innertube.Innertube
 
 @Composable

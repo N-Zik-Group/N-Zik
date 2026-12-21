@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.feature.home.screen.songs.loadHomeSongRecommendations
 import app.n_zik.android.data.settings.options.RecommendationsNumber
+import app.n_zik.android.feature.home.screen.songs.recommendations.loadHomeSongRecommendations
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.innertube.Innertube
