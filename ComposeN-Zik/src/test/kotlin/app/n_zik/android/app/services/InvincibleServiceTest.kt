@@ -1,4 +1,4 @@
-package app.n_zik.android.core
+package app.n_zik.android.app.services
 
 import android.app.Notification
 import android.content.Intent
@@ -23,8 +23,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
-
-import app.n_zik.android.app.services.InvincibleService
 
 /**
  * Covers spec-gh-606-threading-g5.md I/O & edge-case matrix rows 3 and 4

@@ -1,3 +1,5 @@
+@file:JvmName("ButtonKt")
+
 package app.n_zik.android.app.navigation.tabs.toolbar
 
 import androidx.compose.runtime.Composable
