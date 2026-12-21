@@ -30,7 +30,7 @@ jobs:
         env:
           # Repo's path in format {OWNER}/{REPO}
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python .github/get_developers.py
+        run: python .github/scripts/get_developers.py
 
       - name: Copy generated contributors.json to its correct place
         run: "mv contributors.json ComposeN-Zik/src/androidMain/res/raw/contributors.json"

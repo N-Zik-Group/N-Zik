@@ -30,7 +30,7 @@ jobs:
         env:
           CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
           CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
-        run: python .github/get_translators.py
+        run: python .github/scripts/get_translators.py
 
       - name: Copy generated translators.json to its correct place
         run: "mkdir -p ComposeN-Zik/src/androidMain/res/raw && mv translators.json ComposeN-Zik/src/androidMain/res/raw/translators.json"
