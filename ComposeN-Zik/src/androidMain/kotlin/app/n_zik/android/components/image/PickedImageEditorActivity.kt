@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.layout.applyInterfaceLayoutDirection
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import com.yalantis.ucrop.R as CropR
 

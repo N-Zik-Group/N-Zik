@@ -58,7 +58,7 @@ import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.core.database.isPodcastBrowseId
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.media.DownloadedStateMedia
 import app.n_zik.android.enums.navigation.NavRoutes

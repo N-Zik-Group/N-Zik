@@ -3,7 +3,7 @@ package app.n_zik.android.components.tab.import
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.core.utils.csv.SongCSV
+import app.n_zik.android.utils.csv.SongCSV
 
 class ImportSongsFromCSVTest {
     private val rows = listOf("A1", "B1", " ", "A2", "free", "B1").map { id ->

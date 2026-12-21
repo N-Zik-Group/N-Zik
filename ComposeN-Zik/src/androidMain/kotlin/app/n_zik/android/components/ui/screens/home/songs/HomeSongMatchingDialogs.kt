@@ -17,7 +17,7 @@ import app.n_zik.android.core.matching.SongMatch
 import app.n_zik.android.core.matching.SongMatchState
 import app.n_zik.android.core.matching.SongMatchStatus
 import app.n_zik.android.core.matching.loadSongMatchFailures
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.models.Song
 
 @Composable

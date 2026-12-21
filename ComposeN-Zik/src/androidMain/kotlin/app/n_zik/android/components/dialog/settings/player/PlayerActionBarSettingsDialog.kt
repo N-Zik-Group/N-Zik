@@ -34,7 +34,7 @@ import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.components.player.actions.defaultPlayerActionBarOrder
 import app.n_zik.android.components.player.actions.defaultPlayerActionBarTopSlots
 import app.n_zik.android.components.player.actions.emptyPlayerActionBarTopSlot

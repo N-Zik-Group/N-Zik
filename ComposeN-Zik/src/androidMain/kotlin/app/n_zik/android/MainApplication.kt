@@ -52,7 +52,7 @@ import app.n_zik.android.core.rescue.RescueProcess
 import app.n_zik.android.core.rewind.scheduleRewindWork
 import app.n_zik.android.core.settings.ensureDefaultColorPaletteMode
 import app.n_zik.android.core.settings.ensurePlayerBehaviorDefaults
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.services.withProfileDownloadCommandOwner
 import app.n_zik.android.extensions.audiobar.VisualizerCaptureCoordinator
 import app.n_zik.android.extensions.musicbrainz.workers.MbBackfillWorker
@@ -439,5 +439,3 @@ object Dependencies {
         this.application = application
     }
 }
-
-

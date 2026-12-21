@@ -31,7 +31,7 @@ import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
 import app.n_zik.android.playback.utils.smartShuffleQueueOwner
-import app.n_zik.android.ui.screens.localplaylist.shuffle.loadLocalPlaylistRecommendations
+import app.n_zik.android.utils.playlist.loadLocalPlaylistRecommendations
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers

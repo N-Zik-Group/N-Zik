@@ -69,7 +69,7 @@ import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import app.n_zik.android.core.runtime.appTextResources
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.player.PlayerPosition
 import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Song

@@ -15,7 +15,7 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.listentogether.openListenTogetherInvite
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.media.PlaybackSurface

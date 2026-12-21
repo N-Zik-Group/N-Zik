@@ -89,10 +89,10 @@ class NextVisualizerPermissionLifecycleTest {
                 Box(Modifier.size(320.dp)) {
                     if (hosted) {
                         GlassOverlayHost(active.value, GlassSettings(enabled = false), fadeDurationMillis = 500) {
-                            NextVisualizer(active.value, onCover = false, fadeHosted = true)
+                            NextVisualizerOverlay(active.value, onCover = false, fadeHosted = true)
                         }
                     } else {
-                        NextVisualizer(active.value, onCover = false)
+                        NextVisualizerOverlay(active.value, onCover = false)
                     }
                 }
             }

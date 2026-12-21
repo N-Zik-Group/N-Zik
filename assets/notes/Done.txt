@@ -2947,6 +2947,11 @@ Refactor:
   - Organized enums by domain while preserving the original binary names of Countries, PlayEventsType and SortOrder for Android state restoration.
   - Separated duration formatting, permissions, network status and app information. Shared Quick Picks placement across Home, widgets and Android Auto.
   - Grouped shared player controls, sheet and queue state with their consumers. Updated test packages and Kotlin mock targets.
+- refactor(android): group shared playback, download and UI code by responsibility
+  - Moved playlist loading and recommendations out of screens so Android Auto, Home and menus share the same logic.
+  - Grouped offline downloads, cleanup and automotive artwork with their tests. Kept the JVM names used by static mocks and the worker names stored by WorkManager.
+  - Moved player and podcast controls beside their screens and grouped CSV, toast and network helpers with their consumers.
+  - Split internal Innertube pagination, section lookup and cancellation helpers while preserving serialized model names. Added tests for column ordering and watch endpoint priority.
 Other:
 - test(android): verify saved enum identities and clarify test ownership
   - Added SavedEnumIdentityTest for the historical Home and Rewind class names. Separated download label checks and distinguished radio tests from the queue UI.

@@ -54,7 +54,7 @@ import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.download.utils.startup.DOWNLOAD_STARTUP_HOLD
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.OfflineDownloadPause
+import app.n_zik.android.download.utils.offline.OfflineDownloadPause
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

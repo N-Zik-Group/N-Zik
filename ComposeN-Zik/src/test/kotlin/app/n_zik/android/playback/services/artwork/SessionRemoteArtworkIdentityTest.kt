@@ -34,14 +34,14 @@ import androidx.media3.common.Player
 import app.n_zik.android.core.settings.cropVideoThumbnailsKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.playback.services.automotive.models.ArtworkBitmapDecoder
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import org.robolectric.RuntimeEnvironment
-import app.n_zik.android.playback.services.automotive.models.SessionArtworkLoader
+import app.n_zik.android.playback.services.automotive.models.artwork.SessionArtworkLoader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals

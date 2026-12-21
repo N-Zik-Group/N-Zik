@@ -18,7 +18,7 @@ import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import io.mockk.every

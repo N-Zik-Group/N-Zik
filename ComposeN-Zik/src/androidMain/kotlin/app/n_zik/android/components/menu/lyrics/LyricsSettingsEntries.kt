@@ -28,7 +28,7 @@ import app.n_zik.android.components.menu.entries.ActionSettingEntry
 import app.n_zik.android.components.menu.entries.SettingIcon
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.icons.iconBadgeGlyphColor
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.enums.lyrics.LyricsBackground
 import app.n_zik.android.enums.lyrics.LyricsColor

@@ -57,7 +57,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor

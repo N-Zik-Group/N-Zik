@@ -10,7 +10,7 @@ import timber.log.Timber
 
 import app.n_zik.android.R
 import app.n_zik.android.core.database.HomeParentSong
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers

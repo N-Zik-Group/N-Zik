@@ -17,7 +17,7 @@ import app.n_zik.android.playback.services.engine.diagnosticExceptionSummary
 import app.n_zik.android.playback.services.engine.isDnsFailure
 import app.n_zik.android.playback.services.engine.isStreamResolutionOffline
 import app.n_zik.android.playback.services.engine.shouldWaitForNetwork
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 
 private val ONLINE_RETRY_DELAYS_MS = longArrayOf(0L, 750L, 1_500L, 3_000L)
 

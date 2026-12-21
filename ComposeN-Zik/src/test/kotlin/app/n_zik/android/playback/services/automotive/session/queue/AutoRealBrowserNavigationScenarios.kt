@@ -35,7 +35,7 @@ import app.n_zik.android.playback.services.artwork.SessionArtworkPlayer
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.AutoSuggestedQueueLoader
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
 import app.n_zik.android.core.profiles.getActiveProfile
 

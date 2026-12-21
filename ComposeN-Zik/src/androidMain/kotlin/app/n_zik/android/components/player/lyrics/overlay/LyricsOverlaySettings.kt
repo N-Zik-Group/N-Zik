@@ -13,7 +13,7 @@ import app.n_zik.android.components.menu.lyrics.LyricsSettingsMenu
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
 

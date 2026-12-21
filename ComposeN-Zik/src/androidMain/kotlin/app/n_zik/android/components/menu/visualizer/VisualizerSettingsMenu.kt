@@ -45,7 +45,7 @@ import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
 import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.components.ui.icons.LeadingIconBadge
 import app.n_zik.android.components.ui.toggles.Switch
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape

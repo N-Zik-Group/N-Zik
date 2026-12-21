@@ -8,7 +8,7 @@ import android.util.AtomicFile
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.components.ui.screens.profiles.decodeLimitedBitmap
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 import java.io.File
 import java.io.ByteArrayOutputStream
 import java.io.IOException

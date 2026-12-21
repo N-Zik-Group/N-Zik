@@ -15,11 +15,11 @@ import timber.log.Timber
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.DownloadValidator
-import app.n_zik.android.download.utils.OFFLINE_DOWNLOAD_STAGE_KEY
+import app.n_zik.android.download.utils.offline.OFFLINE_DOWNLOAD_STAGE_KEY
 import app.n_zik.android.download.utils.download
 import app.n_zik.android.download.utils.hasNotificationCancellation
 import app.n_zik.android.download.utils.matchesCompletedAttempt
-import app.n_zik.android.download.utils.removeUnreferencedDownloadKey
+import app.n_zik.android.download.utils.offline.removeUnreferencedDownloadKey
 import app.n_zik.android.download.utils.startup.hasOwnedAttemptKey
 import app.n_zik.android.download.utils.submission.OFFLINE_DOWNLOAD_RETIRED_KEY
 import app.n_zik.android.download.utils.submission.RETIRED_DOWNLOAD_KEY

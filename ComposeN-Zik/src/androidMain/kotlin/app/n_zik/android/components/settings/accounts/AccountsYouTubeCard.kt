@@ -52,7 +52,7 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.client.Store
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.extensions.youtubelogin.YouTubeLogin
 import app.n_zik.android.extensions.youtubelogin.clearSavedYouTubeSession
 import app.n_zik.android.extensions.youtubelogin.removableYouTubeProfile

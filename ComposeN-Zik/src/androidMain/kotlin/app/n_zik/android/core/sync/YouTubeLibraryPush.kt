@@ -27,7 +27,7 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.utils.completed
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount
 import app.n_zik.android.utils.playlist.verifiedPlaylistMirrorAccountKey
 import app.n_zik.android.utils.string

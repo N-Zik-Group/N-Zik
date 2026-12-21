@@ -38,7 +38,7 @@ import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.dialog.common.frame.DialogFrame
 import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.core.backup.BackupManager
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.updater.services.UpdateDownloadManager

@@ -76,7 +76,7 @@ import app.n_zik.android.components.menu.player.AudioDeviceType
 import app.n_zik.android.components.menu.song.SongMenuSurface
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette

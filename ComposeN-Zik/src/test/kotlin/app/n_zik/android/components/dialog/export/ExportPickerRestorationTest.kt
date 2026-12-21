@@ -53,7 +53,7 @@ import org.robolectric.shadows.ShadowContentResolver
 
 import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.models.Song
 
 @RunWith(RobolectricTestRunner::class)

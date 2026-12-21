@@ -26,9 +26,9 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.ReadOnlyProfileCache
 import app.n_zik.android.core.profiles.isLegacyStorageShared
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.download.utils.ActiveDownloadCleanup
+import app.n_zik.android.download.utils.cleanup.ActiveDownloadCleanup
 import app.n_zik.android.enums.library.BuiltInPlaylist
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.models.Song

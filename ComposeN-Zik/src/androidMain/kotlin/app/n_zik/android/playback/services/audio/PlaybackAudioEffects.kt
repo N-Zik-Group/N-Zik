@@ -30,7 +30,7 @@ import app.n_zik.android.core.settings.loudnessBaseGainKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.volumeBoostLevelKey
 import app.n_zik.android.core.settings.volumeNormalizationKey
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.media.PresetsReverb
 import app.n_zik.android.playback.services.streaming.ActivePlaybackSourceSessions
 import app.n_zik.android.utils.coroutines.NzikDispatchers

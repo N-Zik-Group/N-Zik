@@ -52,7 +52,7 @@ def sources(directory, *, excluded=None):
 
 AUTO_TESTS = "ComposeN-Zik/src/test/kotlin/app/n_zik/android/playback/services/automotive/models/"
 CONTEXT_HELPERS = {AUTO_TESTS + name for name in (
-    "ArtworkBoundedPipelineTest.kt", "SessionMediaItemMapperLoadArtworkOffMainTest.kt"
+    "artwork/ArtworkBoundedPipelineTest.kt", "SessionMediaItemMapperLoadArtworkOffMainTest.kt"
 )}
 
 

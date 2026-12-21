@@ -88,7 +88,7 @@ import app.n_zik.android.components.ui.toggles.NzikCheckbox
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import app.n_zik.android.core.navigation.navigationChromeTween
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.enums.navigation.NavigationBarPosition
 import app.n_zik.android.ui.styling.Dimensions

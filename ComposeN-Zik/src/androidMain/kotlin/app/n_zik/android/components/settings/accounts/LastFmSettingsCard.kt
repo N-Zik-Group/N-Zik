@@ -60,7 +60,7 @@ import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingE
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.extensions.lastfm.isLastfmNowPlayingEnabledKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobbleEnabledKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey

@@ -74,7 +74,7 @@ import app.n_zik.android.components.ui.loading.rememberShimmerTransition
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography

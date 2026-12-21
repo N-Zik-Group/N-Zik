@@ -17,7 +17,7 @@ import app.n_zik.android.components.player.lyrics.rendering.formatAlignedLyricsL
 import app.n_zik.android.components.player.lyrics.rendering.lyricsResponseMatchesSource
 import app.n_zik.android.components.player.lyrics.rendering.normalizeLyricsResponse
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Updates the plain lyrics with the selected translation and romanization. */

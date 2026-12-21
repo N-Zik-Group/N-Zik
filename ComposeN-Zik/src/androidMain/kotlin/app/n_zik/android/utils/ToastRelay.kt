@@ -11,7 +11,7 @@ import app.n_zik.android.core.resources.StringResourceIdentity
 import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.runtime.appTextResources
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 
 /** Relays every legacy [Toaster] toast once, preserving resource keys for the PC bridge. */
 object ToastRelay {

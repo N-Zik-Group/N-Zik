@@ -11,7 +11,7 @@ import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.coil.CoilBitmapLoader
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.automotive.models.ArtworkBitmapDecoder
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
 import com.google.common.util.concurrent.ListenableFuture

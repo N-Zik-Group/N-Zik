@@ -13,7 +13,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.playback.services.engine.selfHealStaleDownloadEntry
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
 import app.n_zik.android.download.utils.MyDownloadHelper

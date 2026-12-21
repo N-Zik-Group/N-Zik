@@ -1,7 +1,7 @@
 package app.n_zik.android.components.settings.network
 
 import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockkObject

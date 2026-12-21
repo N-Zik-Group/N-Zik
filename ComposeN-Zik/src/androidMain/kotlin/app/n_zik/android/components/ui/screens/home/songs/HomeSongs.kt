@@ -60,7 +60,7 @@ import app.n_zik.android.components.ui.screens.home.grid.HomeFilterScrollAnchor
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.library.BuiltInPlaylist
 import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.enums.preferences.DurationInMinutes

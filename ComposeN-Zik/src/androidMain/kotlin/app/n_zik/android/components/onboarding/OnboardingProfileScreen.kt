@@ -64,7 +64,7 @@ import app.n_zik.android.components.ui.screens.profiles.loadAccountLoginState
 import app.n_zik.android.components.ui.screens.profiles.profileAvatarSource
 import app.n_zik.android.components.ui.screens.profiles.removeProfileAvatarFile
 import app.n_zik.android.components.ui.screens.profiles.saveProfileAvatarFromUri
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

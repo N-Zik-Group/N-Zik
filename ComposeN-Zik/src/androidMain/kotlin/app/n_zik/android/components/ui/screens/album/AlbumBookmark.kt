@@ -21,7 +21,7 @@ import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.sync.showFavoriteChange
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.enums.preferences.SyncDirection
@@ -29,7 +29,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.core.sync.getSyncDirection
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.syncPushAlbumBookmarkKey

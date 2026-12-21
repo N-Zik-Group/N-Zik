@@ -1,6 +1,6 @@
 package app.n_zik.android.components.player.timeline
 
-import app.n_zik.android.components.player.controls.GetControls
+import app.n_zik.android.ui.screens.player.controls.GetControls
 import app.n_zik.android.enums.player.PlayerTimelineType
 import app.n_zik.android.enums.player.PlayerControlsType
 import app.n_zik.android.core.settings.playerControlsTypeKey

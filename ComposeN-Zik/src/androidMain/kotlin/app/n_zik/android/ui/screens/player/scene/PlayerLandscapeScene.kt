@@ -34,7 +34,7 @@ import app.n_zik.android.components.player.layout.playerLandscapeControlsMargin
 import app.n_zik.android.components.player.layout.playerThumbnailPadding
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.player.PlayerType
-import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
+import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizerOverlay
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkGestures
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkRouting
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkTransition
@@ -166,7 +166,7 @@ internal fun PlayerLandscapeScene(
                                         threshold = { playerSwipeSensitivity.threshold },
                                     )
                             ) {
-                                NextVisualizer(
+                                NextVisualizerOverlay(
                                     isDisplayed = landscapeStandaloneVisualizer, onCover = false, fadeHosted = true
                                 )
                             }
@@ -186,7 +186,7 @@ internal fun PlayerLandscapeScene(
                                 threshold = { playerSwipeSensitivity.threshold },
                             )
                     ) {
-                        NextVisualizer(
+                        NextVisualizerOverlay(
                                 isDisplayed = landscapeStandaloneVisualizer, onCover = false, fadeHosted = true
                             )
                     }
@@ -256,7 +256,7 @@ internal fun PlayerLandscapeScene(
                         }
                         GlassOverlayHost(isShowingVisualizer, glassSettings, fadeDurationMillis = 500,
                             transitionState = landscapeVisualizerState) {
-                            NextVisualizer(isDisplayed = isShowingVisualizer, onCover = false, fadeHosted = true)
+                            NextVisualizerOverlay(isDisplayed = isShowingVisualizer, onCover = false, fadeHosted = true)
                         }
                     }
                 }

@@ -18,7 +18,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewScene
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 
 @RunWith(RobolectricTestRunner::class)

@@ -45,7 +45,7 @@ import app.n_zik.android.components.ui.icons.radioButtonIcon
 import app.n_zik.android.components.ui.icons.shuffleButtonIcon
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.enums.player.QueueLoopType
 import app.n_zik.android.listentogether.guestLockedAlpha
@@ -65,7 +65,7 @@ import app.n_zik.android.core.settings.effectRotationKey
 import app.n_zik.android.core.settings.expandedplayertoggleKey
 import app.n_zik.android.download.utils.getDownloadState
 import app.n_zik.android.utils.configuration.isLandscape
-import app.n_zik.android.utils.network.isNetworkAvailableComposable
+import app.n_zik.android.core.network.utils.isNetworkAvailableComposable
 import app.n_zik.android.download.utils.isStreamingCached
 import app.n_zik.android.download.utils.manageDownload
 import app.n_zik.android.core.settings.playerActionBarButtonOrderKey

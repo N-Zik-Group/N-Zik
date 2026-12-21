@@ -16,7 +16,7 @@ import app.n_zik.android.core.profiles.profilePreferences
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.profiles.coversDir
-import app.n_zik.android.playback.services.automotive.models.ArtworkBitmapDecoder
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import io.mockk.every
 import io.mockk.mockkStatic

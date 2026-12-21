@@ -31,7 +31,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.settingsCardAlignedInset
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.intents.remoteAlbumLinkRoute
 import app.n_zik.android.intents.resolveRemoteTrackLink

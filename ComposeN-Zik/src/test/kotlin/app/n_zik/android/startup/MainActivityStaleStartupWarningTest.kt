@@ -3,7 +3,7 @@ package app.n_zik.android.startup
 import android.widget.Toast
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import io.mockk.Runs
 import io.mockk.every

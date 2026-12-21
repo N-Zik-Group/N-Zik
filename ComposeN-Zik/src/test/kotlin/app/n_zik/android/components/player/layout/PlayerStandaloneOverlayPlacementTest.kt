@@ -60,10 +60,10 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LyricsTable
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.lyrics.LyricsType
-import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
+import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizerOverlay
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DataSource
@@ -186,7 +186,7 @@ class PlayerStandaloneOverlayPlacementTest {
                     typographyOf(palette.text, true, false, FontType.Rubik),
                     CircleShape, CircleShape, CircleShape),
             ) {
-                NextVisualizer(true, onCover = false, fadeHosted = true)
+                NextVisualizerOverlay(true, onCover = false, fadeHosted = true)
             }
         }
         settle()
@@ -238,7 +238,7 @@ class PlayerStandaloneOverlayPlacementTest {
             ) {
                 Box(Modifier.size(if (landscape.value) 600.dp else 320.dp, 360.dp).testTag("actual.host")) {
                     GlassOverlayHost(active = true, settings = settings) {
-                        if (visualizer) NextVisualizer(true, onCover = onCover.value, fadeHosted = true)
+                        if (visualizer) NextVisualizerOverlay(true, onCover = onCover.value, fadeHosted = true)
                         else LyricsScreen(
                             mediaId = "standalone-scene", isDisplayed = true, onDismiss = {},
                             size = 360.dp, mediaMetadataProvider = { MediaMetadata.EMPTY },

@@ -51,7 +51,7 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.ui.feedback.horizontalLayoutOutset
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.loading.ShimmerSlot
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.extensions.discord.settings.DiscordRpcErrorState
 import app.n_zik.android.components.ui.loading.ItemTextPlaceholder

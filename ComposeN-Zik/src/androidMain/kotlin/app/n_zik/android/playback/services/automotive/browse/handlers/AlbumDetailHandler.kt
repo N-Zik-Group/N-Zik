@@ -24,9 +24,9 @@ import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.metadata.mergePageValue
-import app.n_zik.android.ui.screens.playlist.loading.PlaylistContinuationStop
-import app.n_zik.android.ui.screens.playlist.loading.loadPlaylistTrackContinuations
-import app.n_zik.android.ui.screens.playlist.loading.withCurrentPlaylistBrowse
+import app.n_zik.android.core.youtube.playlist.PlaylistContinuationStop
+import app.n_zik.android.core.youtube.playlist.loadPlaylistTrackContinuations
+import app.n_zik.android.core.youtube.playlist.withCurrentPlaylistBrowse
 import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.media.withPlaybackAlbum
 import app.n_zik.innertube.Innertube

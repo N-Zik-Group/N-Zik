@@ -69,7 +69,7 @@ import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.preferences.SyncDirection
 import app.n_zik.android.playback.services.diagnostics.DiagExoPlayer
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.android.core.settings.pauseListenHistoryKey
 import app.n_zik.android.core.settings.persistentQueueKey
 import app.n_zik.android.core.settings.syncDirectionKey

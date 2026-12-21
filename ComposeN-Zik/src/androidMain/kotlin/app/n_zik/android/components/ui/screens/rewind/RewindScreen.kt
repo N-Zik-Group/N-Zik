@@ -70,7 +70,7 @@ import app.n_zik.android.components.ui.screens.rewind.slides.rewindColors
 import app.n_zik.android.core.rewind.GenerateMode
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.generateRewindPlaylist
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.core.settings.DataStoreUtils
 

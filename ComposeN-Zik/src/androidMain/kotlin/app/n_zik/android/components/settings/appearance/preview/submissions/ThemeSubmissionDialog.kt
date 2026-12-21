@@ -87,7 +87,7 @@ import app.n_zik.android.components.settings.appearance.preview.store.canonicalS
 import app.n_zik.android.components.settings.appearance.preview.store.canonicalStoreTags
 import app.n_zik.android.components.settings.appearance.preview.store.reservedStoreTags
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile

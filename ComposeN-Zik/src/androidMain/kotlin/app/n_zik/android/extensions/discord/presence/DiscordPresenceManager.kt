@@ -15,7 +15,7 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.network.utils.isNetworkAvailable
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.extensions.discord.settings.DiscordAdvancedSettings
 import app.n_zik.android.extensions.discord.settings.DiscordRpcError
 import app.n_zik.android.extensions.discord.settings.DiscordRpcErrorState

@@ -55,7 +55,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory.getDownloadDecision
 import app.n_zik.android.core.coil.ImageCacheFactory.isLocalArtworkSource
 import app.n_zik.android.core.coil.ImageCacheFactory.requestCacheKey
 import app.n_zik.android.core.coil.ImageCacheFactory.thumbnailRequest
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.core.profiles.activeProfileKey
 import app.n_zik.android.core.coil.ImageCacheFactory.artworkStoreVersion

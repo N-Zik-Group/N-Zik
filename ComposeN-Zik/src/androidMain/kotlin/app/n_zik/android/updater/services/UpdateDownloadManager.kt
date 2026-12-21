@@ -19,7 +19,7 @@ import app.n_zik.android.BuildConfig
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
 import app.n_zik.android.core.notifications.ensureAppNotificationChannel
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.components.settings.common.updates.hasAutoUpdate
 import kotlinx.coroutines.CancellationException
@@ -424,4 +424,3 @@ object UpdateDownloadManager {
         return deleted
     }
 }
-

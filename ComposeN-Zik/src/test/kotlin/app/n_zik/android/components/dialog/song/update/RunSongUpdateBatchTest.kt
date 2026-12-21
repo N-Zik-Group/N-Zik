@@ -37,7 +37,7 @@ import app.n_zik.android.core.database.SongAlbumMapTable
 import app.n_zik.android.core.database.SongArtistMapTable
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song

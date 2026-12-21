@@ -6,7 +6,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 import app.n_zik.android.R
 import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.core.settings.DataStoreUtils
 
 internal val LocalSettingsSearchMessage = staticCompositionLocalOf<(String) -> Unit> { { Toaster.i(it) } }

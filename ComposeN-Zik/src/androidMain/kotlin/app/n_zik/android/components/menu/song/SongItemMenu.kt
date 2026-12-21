@@ -68,7 +68,7 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.sync.FavoriteAction
 import app.n_zik.android.core.sync.YouTubeSync
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.enums.media.DownloadedStateMedia

@@ -33,7 +33,7 @@ import app.n_zik.android.components.menu.header.burgerMenuWidth
 import app.n_zik.android.components.ui.screens.rescue.RescueActivity
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.extensions.pip.isPipSupported
 import app.n_zik.android.extensions.pip.rememberPipHandler

@@ -6,7 +6,6 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.core.backup.ui.AutoBackupSettingsBlock
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 
 /** Reuses the existing automatic backup controls. */

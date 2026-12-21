@@ -18,7 +18,7 @@ import app.n_zik.android.core.metadata.renamedSongTitle
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.sync.FavoriteAction
 import app.n_zik.android.core.sync.YouTubeSync
-import app.n_zik.android.core.utils.csv.SongCSV
+import app.n_zik.android.utils.csv.SongCSV
 import app.n_zik.android.enums.library.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album

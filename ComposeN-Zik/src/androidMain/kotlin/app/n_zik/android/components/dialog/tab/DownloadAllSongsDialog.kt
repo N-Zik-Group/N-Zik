@@ -12,7 +12,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.services.ProfileDownloadCommands
@@ -22,7 +22,7 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.dialog.media.MediaDownloadDialog
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 
 @UnstableApi
 class DownloadAllSongsDialog internal constructor(

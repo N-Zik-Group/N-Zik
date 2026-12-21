@@ -39,7 +39,7 @@ import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
 import app.n_zik.android.core.profiles.waveformsDir
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
-import app.n_zik.android.download.utils.InactiveDownloadCleanup
+import app.n_zik.android.download.utils.cleanup.InactiveDownloadCleanup
 import app.n_zik.android.utils.debug.debugLogFiles
 import app.n_zik.android.utils.debug.diagnosticFileMutationLock
 

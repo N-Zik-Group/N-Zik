@@ -2,18 +2,13 @@ package app.n_zik.android.utils.player
 
 import android.content.Context
 import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.utils.ToastRelay
 import io.mockk.mockkObject
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import java.util.concurrent.atomic.AtomicReference
-import app.n_zik.android.utils.player.addNext
-import app.n_zik.android.utils.player.enqueue
-import app.n_zik.android.utils.player.excludeMediaItem
-import app.n_zik.android.utils.player.excludeMediaItems
-import app.n_zik.android.utils.player.launchForcePlayAtIndex
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just

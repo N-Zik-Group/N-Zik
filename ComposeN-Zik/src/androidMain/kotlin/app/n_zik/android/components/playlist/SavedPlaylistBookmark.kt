@@ -11,7 +11,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.menu.playlist.canPushPlaylistBookmark
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isPlaylistBookmarked
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.coroutines.NzikDispatchers

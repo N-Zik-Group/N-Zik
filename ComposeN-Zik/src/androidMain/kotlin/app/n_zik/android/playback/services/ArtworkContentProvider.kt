@@ -35,11 +35,11 @@ import app.n_zik.android.core.profiles.ScopedTemporaryFiles
 import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.playback.services.automotive.models.AutoCardArtwork
-import app.n_zik.android.playback.services.automotive.models.AutoPlaylistArtwork
-import app.n_zik.android.playback.services.automotive.models.ArtworkBitmapDecoder
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import app.n_zik.android.playback.services.automotive.models.SessionArtworkLoader
+import app.n_zik.android.playback.services.automotive.models.artwork.AutoCardArtwork
+import app.n_zik.android.playback.services.automotive.models.artwork.AutoPlaylistArtwork
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.models.artwork.SessionArtworkLoader
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
 

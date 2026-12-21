@@ -37,7 +37,7 @@ import app.n_zik.android.components.settings.common.search.SettingsDialogSearchS
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.ui.loading.LazyShimmer
 import app.n_zik.android.components.ui.loading.rememberShimmerRows
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.privacy.PermissionFeature

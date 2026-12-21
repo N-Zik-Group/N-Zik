@@ -28,7 +28,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.core.profiles.getActiveProfile

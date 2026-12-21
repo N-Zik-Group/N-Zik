@@ -25,7 +25,7 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.SearchBrow
 import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.AutoCardArtwork
+import app.n_zik.android.playback.services.automotive.models.artwork.AutoCardArtwork
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore

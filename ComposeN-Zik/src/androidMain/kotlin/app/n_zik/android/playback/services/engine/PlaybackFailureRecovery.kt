@@ -20,7 +20,7 @@ import app.n_zik.android.playback.services.streaming.isExplicitPlaybackRefusal
 import app.n_zik.android.R
 import app.n_zik.android.core.maintenance.MaintenanceDownloadSelfHealState
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.submission.cacheKey

@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.startPlaylistRowDownload
 
 @RunWith(RobolectricTestRunner::class)

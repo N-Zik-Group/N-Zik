@@ -22,7 +22,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.ui.screens.playlist.loading.PlaylistBrowseScope
+import app.n_zik.android.core.youtube.playlist.PlaylistBrowseScope
 import app.n_zik.android.core.profiles.activeProfileKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile

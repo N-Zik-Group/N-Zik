@@ -33,7 +33,7 @@ import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.core.profiles.legacy.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID
 import app.n_zik.android.download.utils.MyDownloadHelper.batchCompleted
@@ -58,7 +58,7 @@ import app.n_zik.android.playback.exceptions.UnplayableException
 import app.n_zik.android.playback.exceptions.VideoIdMismatchException
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 
 private const val JOB_ID = 8888
 const val FOREGROUND_NOTIFICATION_ID = 8989

@@ -32,7 +32,7 @@ import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.settingsCardAlignedInset
 import app.n_zik.android.components.ui.loading.InlineLoader
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.listentogether.ConnectionState
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography

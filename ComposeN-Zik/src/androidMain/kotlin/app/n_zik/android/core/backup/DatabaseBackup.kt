@@ -34,7 +34,7 @@ import app.n_zik.android.core.profiles.playlistThumbnailName
 import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 import app.n_zik.android.requireLibraryAccess
 
 /** Prepares and installs portable library backups without opening Room. Call off the main thread. */

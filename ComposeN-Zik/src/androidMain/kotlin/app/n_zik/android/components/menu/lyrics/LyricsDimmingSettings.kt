@@ -7,7 +7,7 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.entries.ToggleSettingEntry
 import app.n_zik.android.components.settings.common.controls.CoverDimmingSlider
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.core.settings.defaultLyricsCoverDimmingOpacity
 
 @Composable

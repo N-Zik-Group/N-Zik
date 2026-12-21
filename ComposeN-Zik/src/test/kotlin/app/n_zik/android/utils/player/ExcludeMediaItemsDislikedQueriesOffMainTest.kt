@@ -4,9 +4,8 @@ import android.content.Context
 import android.os.Bundle
 import androidx.media3.common.MediaMetadata
 import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.preferences.DurationInMinutes
-import app.n_zik.android.utils.player.excludeMediaItem
 import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -15,7 +14,6 @@ import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.core.settings.excludeDislikedArtistsKey
 import app.n_zik.android.core.settings.excludeDislikedSongsKey
-import app.n_zik.android.utils.player.excludeMediaItems
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable

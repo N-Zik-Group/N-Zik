@@ -71,7 +71,7 @@ import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.database.collectionFavoriteSongId
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.enums.library.MaxSongs
@@ -85,10 +85,10 @@ import app.n_zik.android.ui.screens.playlist.actions.OnlinePlaylistActions
 import app.n_zik.android.ui.screens.playlist.actions.rememberOnlinePlaylistAddAction
 import app.n_zik.android.ui.screens.playlist.actions.rememberPlaylistBatchDownloads
 import app.n_zik.android.ui.screens.playlist.header.OnlinePlaylistHeader
-import app.n_zik.android.ui.screens.playlist.loading.PlaylistBrowseScope
-import app.n_zik.android.ui.screens.playlist.loading.completeImportTracks
-import app.n_zik.android.ui.screens.playlist.loading.hasCompleteTracks
-import app.n_zik.android.ui.screens.playlist.loading.isYouTubeMix
+import app.n_zik.android.core.youtube.playlist.PlaylistBrowseScope
+import app.n_zik.android.core.youtube.playlist.completeImportTracks
+import app.n_zik.android.core.youtube.playlist.hasCompleteTracks
+import app.n_zik.android.core.youtube.playlist.isYouTubeMix
 import app.n_zik.android.ui.screens.playlist.loading.rememberPlaylistTrackLoad
 import app.n_zik.android.ui.screens.playlist.tracks.OnlinePlaylistTrackList
 import app.n_zik.android.ui.screens.playlist.tracks.applyFilter

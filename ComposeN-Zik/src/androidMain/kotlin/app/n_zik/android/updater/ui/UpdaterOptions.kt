@@ -28,7 +28,7 @@ import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.components.menu.dropdown.DropdownMenu
 import app.n_zik.android.components.settings.common.registry.UPDATER_OPEN_OPTIONS_TARGET
 import app.n_zik.android.components.settings.common.registry.UpdaterSettingsOption
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor

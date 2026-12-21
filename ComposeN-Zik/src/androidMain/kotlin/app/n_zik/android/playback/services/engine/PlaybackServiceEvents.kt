@@ -20,7 +20,7 @@ import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.putEnum
 import app.n_zik.android.core.settings.queueLoopTypeKey
 import app.n_zik.android.core.settings.skipMediaOnErrorKey
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.media.AudioQualityFormat
 import app.n_zik.android.enums.media.DownloadQualityFormat
 import app.n_zik.android.enums.media.ImageQualityFormat

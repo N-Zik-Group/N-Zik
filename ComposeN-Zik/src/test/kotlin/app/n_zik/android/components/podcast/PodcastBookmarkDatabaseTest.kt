@@ -35,7 +35,7 @@ import app.n_zik.android.core.database.addTracksToStoredPlaylist
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.screens.localplaylist.shuffle.isSmartShuffleSeed
+import app.n_zik.android.utils.playlist.isSmartShuffleSeed
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.media.asPodcastMediaItem
 import app.n_zik.android.utils.media.asSong

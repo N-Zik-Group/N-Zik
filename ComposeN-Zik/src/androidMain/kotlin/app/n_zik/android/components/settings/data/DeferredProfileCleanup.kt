@@ -2,7 +2,7 @@ package app.n_zik.android.components.settings.data
 
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.download.utils.InactiveDownloadCleanup
+import app.n_zik.android.download.utils.cleanup.InactiveDownloadCleanup
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
 import app.n_zik.android.core.maintenance.MaintenanceStorageCleanupOutcome

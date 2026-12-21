@@ -11,7 +11,7 @@ import app.n_zik.android.R
 import app.n_zik.android.enums.library.PlaylistSwipeAction
 import app.n_zik.android.components.ui.buttons.HeaderIconButton
 import app.n_zik.android.components.menu.actions.PlayNext
-import app.n_zik.android.ui.screens.playlist.loading.hasCompleteTracks
+import app.n_zik.android.core.youtube.playlist.hasCompleteTracks
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.ui.color
 import app.n_zik.innertube.requests.PlaylistPage

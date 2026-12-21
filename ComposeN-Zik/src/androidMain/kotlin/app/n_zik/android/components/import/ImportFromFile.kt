@@ -5,7 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 
 abstract class ImportFromFile(
     private val launcher: ManagedActivityResultLauncher<Array<String>, Uri?>

@@ -46,7 +46,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.enums.appearance.SwipeAnimationNoThumbnail
 import app.n_zik.android.enums.appearance.ThumbnailType
-import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
+import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizerOverlay
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkGestures
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkRouting
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkTransition
@@ -224,7 +224,7 @@ internal fun PlayerPortraitScene(
                     modifier = standaloneOverlayModifier,
                     fadeDurationMillis = 500,
                 ) {
-                    NextVisualizer(isDisplayed = standaloneVisualizer, onCover = false, fadeHosted = true)
+                    NextVisualizerOverlay(isDisplayed = standaloneVisualizer, onCover = false, fadeHosted = true)
                 }
             }
 

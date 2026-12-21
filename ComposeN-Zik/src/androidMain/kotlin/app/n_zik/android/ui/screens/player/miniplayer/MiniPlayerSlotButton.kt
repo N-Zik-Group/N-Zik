@@ -52,7 +52,7 @@ import app.n_zik.android.components.ui.icons.radioButtonIcon
 import app.n_zik.android.components.ui.icons.shuffleButtonIcon
 import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.player.MiniPlayerButton
 import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.enums.player.PendingMiniPlayerAction
@@ -75,7 +75,7 @@ import app.n_zik.android.download.utils.getDownloadState
 import app.n_zik.android.components.player.controls.getLikedIcon
 import app.n_zik.android.components.player.controls.getUnlikedIcon
 import app.n_zik.android.intents.intent
-import app.n_zik.android.utils.network.isNetworkAvailableComposable
+import app.n_zik.android.core.network.utils.isNetworkAvailableComposable
 import app.n_zik.android.download.utils.isStreamingCached
 import app.n_zik.android.download.utils.manageDownload
 import app.n_zik.android.core.settings.rememberPreference

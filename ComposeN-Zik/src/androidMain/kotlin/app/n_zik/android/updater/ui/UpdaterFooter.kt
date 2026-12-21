@@ -37,7 +37,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.common.navigation.SettingsBottomPanel
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.updater.models.GithubRelease

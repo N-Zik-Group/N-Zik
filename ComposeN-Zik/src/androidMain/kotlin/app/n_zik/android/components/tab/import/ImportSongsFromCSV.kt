@@ -26,9 +26,8 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.utils.formatting.DurationUtils
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.core.utils.csv.SongCSV
-import app.n_zik.android.exception.InvalidHeaderException
+import app.n_zik.android.utils.toast.Toaster
+import app.n_zik.android.utils.csv.SongCSV
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -187,3 +186,5 @@ class ImportSongsFromCSV(
         @Composable
         get() = stringResource( messageId )
 }
+
+private class InvalidHeaderException(message: String) : Exception(message)

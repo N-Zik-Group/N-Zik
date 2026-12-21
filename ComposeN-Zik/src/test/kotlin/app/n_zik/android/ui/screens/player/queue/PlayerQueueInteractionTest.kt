@@ -44,7 +44,7 @@ import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.profiles.setActiveProfile
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.components.playlist.PositionLock
 import app.n_zik.android.Dependencies
 import app.n_zik.android.LocalPlayerServiceBinder

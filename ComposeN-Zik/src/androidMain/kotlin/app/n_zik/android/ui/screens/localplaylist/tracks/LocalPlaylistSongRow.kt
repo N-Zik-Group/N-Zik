@@ -34,7 +34,7 @@ import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.ui.loading.LazyShimmer
 import app.n_zik.android.components.ui.loading.ShimmerRows
 import app.n_zik.android.components.ui.swipe.SwipeableQueueItem
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.media.DownloadedStateMedia
 import app.n_zik.android.enums.library.PlaylistSongSortBy
 import app.n_zik.android.enums.player.QueueSwipeAction

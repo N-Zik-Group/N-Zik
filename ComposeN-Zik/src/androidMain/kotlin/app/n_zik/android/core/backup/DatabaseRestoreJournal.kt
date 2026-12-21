@@ -18,7 +18,7 @@ import app.n_zik.android.core.profiles.bindSelectedProcessStorageProfile
 import app.n_zik.android.core.profiles.LEGACY_PLAYLIST_THUMBNAIL_DIR
 import app.n_zik.android.core.profiles.PLAYLIST_THUMBNAIL_ROOT
 import app.n_zik.android.core.profiles.playlistThumbnailName
-import app.n_zik.android.download.utils.InactiveDownloadCleanup
+import app.n_zik.android.download.utils.cleanup.InactiveDownloadCleanup
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import app.n_zik.android.core.rescue.files.RescueFiles
 import java.io.Closeable

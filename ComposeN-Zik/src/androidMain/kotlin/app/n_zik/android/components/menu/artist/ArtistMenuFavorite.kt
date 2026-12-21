@@ -7,7 +7,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.sync.showFavoriteChange
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.models.Artist
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first

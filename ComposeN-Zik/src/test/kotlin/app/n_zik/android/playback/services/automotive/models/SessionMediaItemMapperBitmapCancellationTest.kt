@@ -3,6 +3,7 @@ package app.n_zik.android.playback.services.automotive.models
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
+
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -24,7 +25,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
 import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @RunWith(RobolectricTestRunner::class)

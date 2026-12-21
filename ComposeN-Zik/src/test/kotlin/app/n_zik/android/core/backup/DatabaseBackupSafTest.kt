@@ -49,7 +49,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.core.settings.showButtonPlayerDownloadKey
 import app.n_zik.android.core.profiles.writeProfileEntries

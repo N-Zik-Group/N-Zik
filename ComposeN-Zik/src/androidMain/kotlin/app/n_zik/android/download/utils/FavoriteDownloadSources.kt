@@ -14,7 +14,7 @@ import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.isLocal
@@ -23,7 +23,7 @@ import app.n_zik.android.core.settings.autoDownloadSongKey
 import app.n_zik.android.core.settings.autoDownloadSongWhenAlbumBookmarkedKey
 import app.n_zik.android.core.settings.autoDownloadSongWhenLikedKey
 import app.n_zik.android.core.settings.autoDownloadSongWhenPlaylistBookmarkedKey
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.android.utils.playlist.loadPlaylistSource
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.YtMusic

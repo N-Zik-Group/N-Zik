@@ -20,7 +20,7 @@ import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.maxSongsInQueueKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.enums.library.MaxSongs
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer

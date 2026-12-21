@@ -69,7 +69,7 @@ import app.n_zik.android.core.settings.showTotalTimeQueueKey
 import app.n_zik.android.core.settings.thumbnailRoundnessDpKey
 import app.n_zik.android.core.settings.transitionEffectKey
 import app.n_zik.android.core.settings.useSystemFontKey
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.appearance.ColorPaletteMode
 import app.n_zik.android.enums.appearance.ColorPaletteName
 import app.n_zik.android.enums.appearance.FontType

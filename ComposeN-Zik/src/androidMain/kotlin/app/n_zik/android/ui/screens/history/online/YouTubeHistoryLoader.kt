@@ -19,7 +19,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.core.youtube.rememberYouTubeAction
 import app.n_zik.android.enums.library.HistoryType
 import app.n_zik.android.utils.coroutines.NzikDispatchers

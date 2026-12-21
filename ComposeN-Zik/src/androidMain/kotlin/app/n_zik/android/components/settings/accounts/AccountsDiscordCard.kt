@@ -62,7 +62,7 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.header.HeaderBadgeBox
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.extensions.discord.settings.DiscordAdvancedSettings
 import app.n_zik.android.extensions.discord.DiscordLoginAndGetToken
 import app.n_zik.android.extensions.discord.presence.DiscordPresenceManager

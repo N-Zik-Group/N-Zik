@@ -40,7 +40,7 @@ import app.n_zik.android.components.settings.data.readStorageCacheLimits
 import app.n_zik.android.components.settings.data.rememberDataResetAction
 import app.n_zik.android.components.settings.general.applyPlaybackDefaults
 import app.n_zik.android.components.settings.network.applyDownloadDefaults
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.core.profiles.getActiveProfile

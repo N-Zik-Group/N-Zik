@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.utils.media.albumTitleOrDb
 import app.n_zik.android.utils.media.artistTextOrDb
 import app.n_zik.android.core.settings.encryptedPreferences

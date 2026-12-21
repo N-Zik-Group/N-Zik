@@ -31,7 +31,7 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.components.image.PickedImageEditor
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewActivity
 import app.n_zik.android.components.settings.appearance.preview.catalog.StorePreview

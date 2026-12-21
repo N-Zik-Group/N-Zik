@@ -16,7 +16,7 @@ import app.n_zik.android.components.dialog.common.presence.AboveMenuDialogPresen
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.core.sync.LikedSongsImportOwner
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.sync.runLikedSongsToolbarAction

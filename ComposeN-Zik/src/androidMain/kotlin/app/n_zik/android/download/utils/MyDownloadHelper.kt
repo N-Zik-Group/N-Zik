@@ -3,16 +3,6 @@
 
 package app.n_zik.android.download.utils
 
-import app.n_zik.android.download.utils.cache.DownloadCacheLocation
-import app.n_zik.android.download.utils.cache.DownloadCacheSpace
-import app.n_zik.android.download.utils.cache.resolveDownloadCacheLocation
-import app.n_zik.android.download.utils.progress.BatchDownloadProgress
-import app.n_zik.android.download.utils.progress.DownloadProgressTracker
-import app.n_zik.android.download.utils.startup.restoreDownloadsOnForeground
-import app.n_zik.android.download.utils.startup.startPendingStartupTransfers
-import app.n_zik.android.download.utils.submission.DownloadCommandLedger
-import app.n_zik.android.download.utils.submission.DownloadSubmission
-
 import java.io.Closeable
 import java.io.InterruptedIOException
 
@@ -26,8 +16,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.job
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,17 +26,29 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import timber.log.Timber
 
 import app.n_zik.android.core.profiles.ProfileDataDirNames
 import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.download.utils.cache.DownloadCacheLocation
+import app.n_zik.android.download.utils.cache.DownloadCacheSpace
+import app.n_zik.android.download.utils.cache.resolveDownloadCacheLocation
+import app.n_zik.android.download.utils.offline.OfflineDownloadCoordinator
+import app.n_zik.android.download.utils.progress.BatchDownloadProgress
+import app.n_zik.android.download.utils.progress.DownloadProgressTracker
+import app.n_zik.android.download.utils.startup.restoreDownloadsOnForeground
+import app.n_zik.android.download.utils.startup.startPendingStartupTransfers
+import app.n_zik.android.download.utils.submission.DownloadCommandLedger
+import app.n_zik.android.download.utils.submission.DownloadSubmission
 import app.n_zik.android.enums.media.DownloadQualityFormat
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.sabr.SabrIntegrity
-import app.n_zik.android.playback.services.streaming.StreamUrlCache
 import app.n_zik.android.playback.services.sabr.downloadAvailable
+import app.n_zik.android.playback.services.streaming.StreamUrlCache
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Process-wide entry point for downloads and the state they publish to the app. */

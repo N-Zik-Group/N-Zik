@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import app.n_zik.android.R
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.extensions.discord.presence.DiscordPresenceManager
 import com.metrolist.music.discordrpc.DiscordRpcConnection
 

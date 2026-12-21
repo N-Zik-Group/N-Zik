@@ -21,7 +21,7 @@ import app.n_zik.android.components.player.lyrics.rendering.formatAlignedLyricsL
 import app.n_zik.android.components.player.lyrics.rendering.lyricsResponseMatchesSource
 import app.n_zik.android.components.player.lyrics.rendering.rememberLyricsTextTransition
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 internal data class PreparedLyricsRows(

@@ -27,7 +27,7 @@ import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.restartActivityKey
 import app.n_zik.android.core.settings.streamClientRestartNeededKey
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette

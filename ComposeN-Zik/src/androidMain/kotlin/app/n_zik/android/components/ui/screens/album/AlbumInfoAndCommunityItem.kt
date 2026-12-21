@@ -15,7 +15,7 @@ import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.components.musicbrainz.InfoAndCommunity
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Album
 import app.n_zik.android.utils.coroutines.NzikDispatchers

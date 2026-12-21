@@ -36,7 +36,7 @@ import app.n_zik.android.download.utils.download
 import app.n_zik.android.download.utils.downloadRequestQuality
 import app.n_zik.android.download.utils.encodeDownloadDisplayName
 import app.n_zik.android.download.utils.removeDownload
-import app.n_zik.android.download.utils.removeUnreferencedDownloadKey
+import app.n_zik.android.download.utils.offline.removeUnreferencedDownloadKey
 import app.n_zik.android.enums.media.DownloadQualityFormat
 import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.download.DownloadRepresentationMismatch

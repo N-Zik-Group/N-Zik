@@ -21,7 +21,7 @@ import app.n_zik.android.core.profiles.downloadsDir
 import app.n_zik.android.core.profiles.mediaCacheDir
 import app.n_zik.android.core.profiles.totalDirectorySize
 import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 
 /** Directory of a profile's own files (its custom face photo lives at `<dir>/avatar.jpg`). */

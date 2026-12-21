@@ -27,7 +27,7 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.ui.screens.listentogether.ListenTogetherBlockedUsersMenu
 import app.n_zik.android.components.ui.screens.listentogether.ListenTogetherLogsMenu
 import app.n_zik.android.components.ui.screens.listentogether.PREF_USERNAME
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherManager
 import app.n_zik.android.listentogether.ListenTogetherServers

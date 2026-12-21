@@ -32,13 +32,13 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.runtime.appTextResources
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.preferences.SyncDirection
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.sync.getSyncDirection
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount
 import app.n_zik.android.utils.playlist.pushNewYouTubePlaylist
 import app.n_zik.android.core.settings.preferences

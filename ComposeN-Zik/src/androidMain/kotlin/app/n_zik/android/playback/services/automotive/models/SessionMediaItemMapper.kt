@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.automotive.models
 
-import app.n_zik.android.core.coil.ImageCacheFactory
+import java.io.File
+
 import android.content.ContentUris
 import android.os.Bundle
 import android.provider.MediaStore
@@ -10,37 +11,40 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants.EXTRAS_KEY_IS_EXPLICIT
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.core.metadata.hasExplicitPrefix
-import app.n_zik.android.playback.services.streaming.setStoredModifiedTitleMarker
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.core.settings.cropVideoThumbnailsKey
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.media.localTrackTag
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.persistentQueueKey
-import app.n_zik.android.utils.media.withPodcastSource
-import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appTextResources
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.coil.thumbnail
-import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.playback.services.artwork.LocalArtworkRules
-import app.n_zik.android.playback.services.session.SessionDurationMetadata
-import app.n_zik.android.playback.services.session.SessionMetadataFallbacks
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
-import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.runInterruptible
 import timber.log.Timber
+
+import app.n_zik.android.R
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coil.thumbnail
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.runtime.appTextResources
+import app.n_zik.android.core.settings.cropVideoThumbnailsKey
+import app.n_zik.android.core.settings.persistentQueueKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
+import app.n_zik.android.playback.services.artwork.LocalArtworkRules
+import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
+import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
+import app.n_zik.android.playback.services.automotive.models.artwork.SessionArtworkLoader
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.session.SessionDurationMetadata
+import app.n_zik.android.playback.services.session.SessionMetadataFallbacks
+import app.n_zik.android.playback.services.streaming.setStoredModifiedTitleMarker
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.utils.media.localTrackTag
+import app.n_zik.android.utils.media.withPodcastSource
 
 @UnstableApi
 object SessionMediaItemMapper {

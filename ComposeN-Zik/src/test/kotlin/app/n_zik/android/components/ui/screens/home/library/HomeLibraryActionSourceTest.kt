@@ -23,7 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.enums.library.PlaylistsType
 import app.n_zik.android.models.Playlist

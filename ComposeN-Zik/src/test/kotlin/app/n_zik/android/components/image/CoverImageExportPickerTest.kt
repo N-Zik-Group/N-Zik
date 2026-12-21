@@ -49,7 +49,7 @@ import org.robolectric.shadows.ShadowContentResolver
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.cover.CoverEditTarget
 import app.n_zik.android.components.dialog.common.cover.StagedCoverDialog
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

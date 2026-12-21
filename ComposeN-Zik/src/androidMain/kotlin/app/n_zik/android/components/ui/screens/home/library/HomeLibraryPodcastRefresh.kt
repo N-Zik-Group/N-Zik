@@ -9,7 +9,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appTextResources
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.models.PlaylistPreview
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch

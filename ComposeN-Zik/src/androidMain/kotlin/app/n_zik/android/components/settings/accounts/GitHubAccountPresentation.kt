@@ -20,7 +20,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.SwitchSettingEntry
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.core.settings.rememberPreference
 
 @Composable

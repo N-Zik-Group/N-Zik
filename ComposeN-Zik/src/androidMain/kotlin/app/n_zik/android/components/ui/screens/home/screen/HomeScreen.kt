@@ -65,7 +65,7 @@ import app.n_zik.android.core.settings.indexNavigationTabKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.transitionEffectKey
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.library.BuiltInPlaylist
 import app.n_zik.android.enums.navigation.HomeScreenTabs
@@ -144,7 +144,7 @@ fun HomeScreen(
             if (songsIndex >= 0) {
                 songFilter.value = filter
                 onTabChanged(songsIndex)
-            } else app.n_zik.android.core.utils.Toaster.w(app.n_zik.android.R.string.home_songs_tab_required)
+            } else Toaster.w(R.string.home_songs_tab_required)
         }
     }
 

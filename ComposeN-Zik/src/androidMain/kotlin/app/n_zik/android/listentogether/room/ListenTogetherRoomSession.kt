@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl
 import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.listentogether.CreateRoomPayload
 import app.n_zik.android.listentogether.HostChangedPayload
 import app.n_zik.android.listentogether.JoinApprovedPayload

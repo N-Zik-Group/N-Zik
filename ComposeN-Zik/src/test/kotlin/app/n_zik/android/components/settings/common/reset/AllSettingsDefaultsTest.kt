@@ -37,7 +37,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.rewind.scheduleRewindWork
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassStore

@@ -39,9 +39,8 @@ import org.json.JSONObject
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
 import app.n_zik.android.components.menu.sheet.MenuSheetDragHandle
-import app.n_zik.android.components.settings.accounts.AccountSheetWebView
 import app.n_zik.android.components.ui.loading.InlineCircularLoader
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 

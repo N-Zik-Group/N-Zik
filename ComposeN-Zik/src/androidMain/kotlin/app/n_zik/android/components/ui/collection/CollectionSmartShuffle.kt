@@ -48,8 +48,8 @@ import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
 import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
 import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.rememberSongRowArtistCredits
-import app.n_zik.android.ui.screens.localplaylist.shuffle.isSmartShuffleSeed
-import app.n_zik.android.ui.screens.localplaylist.shuffle.loadLocalPlaylistRecommendations
+import app.n_zik.android.utils.playlist.isSmartShuffleSeed
+import app.n_zik.android.utils.playlist.loadLocalPlaylistRecommendations
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.media.asMediaItem

@@ -23,7 +23,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.runtime.appTextResources
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
@@ -31,7 +31,7 @@ import app.n_zik.android.core.sync.PlaylistEditThrottle
 import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.core.sync.canPushToYTM
 import app.n_zik.android.core.sync.canPushYouTubePlaylistSongs
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.syncPushPlaylistKey
 import app.n_zik.innertube.YtMusic

@@ -104,7 +104,7 @@ import app.n_zik.android.enums.player.PlayerTimelineSize
 import app.n_zik.android.models.ui.toUiMedia
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.screens.player.stats.StatsForNerds
-import app.n_zik.android.components.player.controls.GetControls
+import app.n_zik.android.ui.screens.player.controls.GetControls
 import app.n_zik.android.components.player.timeline.GetSeekBar
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.playbackPositionClock

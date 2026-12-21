@@ -25,7 +25,7 @@ import app.n_zik.android.download.utils.downloadAddToken
 import app.n_zik.android.download.utils.downloadRequestEffectiveQuality
 import app.n_zik.android.download.utils.downloadRequestQuality
 import app.n_zik.android.download.utils.hasNotificationCancellation
-import app.n_zik.android.download.utils.markCachedCleanupPending
+import app.n_zik.android.download.utils.offline.markCachedCleanupPending
 import app.n_zik.android.download.utils.progressiveCacheKey
 import app.n_zik.android.download.utils.removeDownload
 import app.n_zik.android.download.utils.startup.DOWNLOAD_STARTUP_HOLD

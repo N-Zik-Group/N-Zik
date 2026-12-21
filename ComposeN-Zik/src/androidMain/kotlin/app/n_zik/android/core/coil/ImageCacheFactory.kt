@@ -57,7 +57,7 @@ import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.coilImageCacheDir
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.core.profiles.getActiveProfile
 

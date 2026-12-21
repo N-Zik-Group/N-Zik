@@ -27,7 +27,7 @@ import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.enums.lyrics.LyricsProvider
 import app.n_zik.android.components.player.lyrics.rendering.parseSyncedSentences
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.playback.services.streaming.isCanonicalRemotePlaybackKey

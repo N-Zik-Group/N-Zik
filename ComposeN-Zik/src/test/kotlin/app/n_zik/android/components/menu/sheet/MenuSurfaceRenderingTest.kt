@@ -65,7 +65,7 @@ import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.player.VolumeRow
 import app.n_zik.android.components.menu.player.audioOptionSelection
-import app.n_zik.android.components.menu.playlist.menuItemCount
+import app.n_zik.android.components.menu.playlist.picker.menuItemCount
 import app.n_zik.android.components.menu.song.SongMenuSurface
 import app.n_zik.android.components.menu.state.withMenuClick
 import app.n_zik.android.components.tab.toolbar.MenuIcon

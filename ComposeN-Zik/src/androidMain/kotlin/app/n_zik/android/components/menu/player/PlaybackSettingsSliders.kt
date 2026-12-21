@@ -40,7 +40,7 @@ import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.ui.icons.LeadingIconBadge
 import app.n_zik.android.components.ui.sliders.SliderControl
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

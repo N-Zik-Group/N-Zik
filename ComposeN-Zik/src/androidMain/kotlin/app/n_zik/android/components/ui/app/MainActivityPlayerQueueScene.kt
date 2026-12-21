@@ -19,7 +19,6 @@ import app.n_zik.android.MainActivity
 import app.n_zik.android.components.navigation.graph.AppNavigation
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.onboarding.OnboardingFlow
-import app.n_zik.android.components.player.miniplayer.MiniPlayerQueueOverlay
 import app.n_zik.android.components.player.miniplayer.MiniPlayerQueueScene
 import app.n_zik.android.components.player.layout.PlayerCoveredPage
 import app.n_zik.android.enums.navigation.NavRoutes

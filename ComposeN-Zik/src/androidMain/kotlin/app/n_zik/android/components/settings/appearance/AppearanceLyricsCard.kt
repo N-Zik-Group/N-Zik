@@ -33,7 +33,7 @@ import app.n_zik.android.components.settings.common.controls.settingsCardExit
 import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.lyrics.LyricsColor
 import app.n_zik.android.core.settings.clickOnLyricsTextKey
 import app.n_zik.android.core.settings.defaultLyricsCoverDimmingOpacity

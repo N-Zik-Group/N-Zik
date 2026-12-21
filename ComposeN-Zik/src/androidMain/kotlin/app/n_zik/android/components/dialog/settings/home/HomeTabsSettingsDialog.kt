@@ -16,7 +16,7 @@ import app.n_zik.android.components.dialog.common.frame.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.selection.ToggleItem
 import app.n_zik.android.components.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.core.settings.enableQuickPicksPageKey
 import app.n_zik.android.core.settings.homeTabsOrderKey
 import app.n_zik.android.core.settings.preferences

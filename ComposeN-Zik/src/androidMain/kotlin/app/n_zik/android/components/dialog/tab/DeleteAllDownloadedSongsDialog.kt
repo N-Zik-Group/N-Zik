@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import app.n_zik.android.models.Song
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
@@ -86,9 +86,9 @@ class DeleteAllDownloadedSongsDialog(
         if (songs.isNotEmpty()) {
             openForSongs(songs)
         } else {
-            app.n_zik.android.core.utils.Toaster.toast(
+            Toaster.toast(
                 appTextResources().getString(R.string.downloads_nothing_to_delete),
-                type = app.n_zik.android.core.utils.Toaster.Type.INFO
+                type = Toaster.Type.INFO
             )
         }
     }

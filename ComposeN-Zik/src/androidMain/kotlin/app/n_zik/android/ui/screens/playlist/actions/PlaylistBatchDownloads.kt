@@ -24,7 +24,7 @@ import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.collection.collectionToolbarAction
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.progress.BatchSubmissionStopped
 import app.n_zik.android.download.utils.MyDownloadHelper
@@ -33,7 +33,7 @@ import app.n_zik.android.download.utils.submission.unavailableBatchDownloadIds
 import app.n_zik.android.download.utils.progress.withDownloadBatch
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.innertube.Innertube
 
 internal fun List<Innertube.SongItem>.removablePlaylistDownloads(requestIds: Set<String>): Sequence<Innertube.SongItem> =

@@ -21,11 +21,11 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.DownloadMetadataJournal
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.OfflineDownloadCoordinator
+import app.n_zik.android.download.utils.offline.OfflineDownloadCoordinator
 import app.n_zik.android.download.utils.captureQualityRefresh
 import app.n_zik.android.download.utils.download
 import app.n_zik.android.download.utils.enqueueBookmarkedAlbumTracks
@@ -42,7 +42,7 @@ import app.n_zik.android.enums.media.DownloadQualityFormat
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.media.isExplicit
 

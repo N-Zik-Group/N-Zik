@@ -14,7 +14,6 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
-import app.n_zik.android.components.import.ImportFromFile
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.ui.screens.profiles.plainProfilePrefs
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
@@ -24,7 +23,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.configuration.deferImportedAppLanguage

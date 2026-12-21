@@ -50,7 +50,7 @@ import app.n_zik.android.core.profiles.executeRegisteredProfileSwitch
 import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.shortcuts.registerAppShortcuts
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.typography

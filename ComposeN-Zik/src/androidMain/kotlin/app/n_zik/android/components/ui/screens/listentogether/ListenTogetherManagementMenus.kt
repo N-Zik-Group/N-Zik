@@ -33,7 +33,7 @@ import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.entries.menuHeaderBackLeading
 import app.n_zik.android.components.menu.state.LocalMenuState
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.listentogether.LogEntry
 import app.n_zik.android.listentogether.LogLevel

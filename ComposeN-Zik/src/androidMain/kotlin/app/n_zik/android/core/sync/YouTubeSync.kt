@@ -15,13 +15,12 @@ import app.n_zik.android.core.database.recordFavoriteAddition
 import app.n_zik.android.core.database.collectionFavoriteSongId
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.preferences.DislikeMode
-import app.n_zik.android.core.sync.canPushToYTM
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.excludeDislikedSongsKey
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.syncPushSongLikeKey
 import app.n_zik.innertube.YtMusic.likeVideoOrSong

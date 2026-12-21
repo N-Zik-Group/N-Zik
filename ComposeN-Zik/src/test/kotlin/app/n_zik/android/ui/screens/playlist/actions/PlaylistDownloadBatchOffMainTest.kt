@@ -40,7 +40,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.FormatTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.submission.DownloadCommandLedger
 import app.n_zik.android.download.utils.submission.DownloadSubmission

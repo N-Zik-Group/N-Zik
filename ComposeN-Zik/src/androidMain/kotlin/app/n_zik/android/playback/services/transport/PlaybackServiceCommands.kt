@@ -17,7 +17,7 @@ import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.sync.YouTubeSync
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.utils.manageDownload
 import app.n_zik.android.enums.preferences.DurationInMilliseconds
 import app.n_zik.android.listentogether.listenTogetherGuestLock
@@ -27,7 +27,7 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.notifications.playbackNotificationDownloadState
 import app.n_zik.android.playback.utils.fadeInEffect
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.android.utils.media.isExplicit
 import app.n_zik.android.utils.player.MenuQueueEdits
 import app.n_zik.android.utils.player.shuffleQueue

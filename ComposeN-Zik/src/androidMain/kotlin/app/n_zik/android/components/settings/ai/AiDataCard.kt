@@ -18,7 +18,7 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.screens.home.feed.state.resetQuickPicks
 import app.n_zik.android.compose.persist.LocalPersistMap
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 
 /** Resets recommendations independently of listening history. */
 @UnstableApi

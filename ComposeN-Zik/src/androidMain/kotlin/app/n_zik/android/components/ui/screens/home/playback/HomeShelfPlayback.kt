@@ -18,7 +18,7 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.ui.screens.playlist.loading.loadPlaylistTrackContinuations
+import app.n_zik.android.core.youtube.playlist.loadPlaylistTrackContinuations
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.media.asPodcastMediaItem
 import app.n_zik.android.utils.media.historySourceType

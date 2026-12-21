@@ -54,7 +54,6 @@ import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.models.ui.toUiMedia
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistEssential
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistModern
-import app.n_zik.android.components.player.controls.GetControls
 import app.n_zik.android.components.player.timeline.GetSeekBar
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.download.utils.isDownloadedSong

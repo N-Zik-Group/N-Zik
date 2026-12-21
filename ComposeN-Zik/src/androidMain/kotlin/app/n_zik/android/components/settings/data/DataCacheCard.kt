@@ -46,7 +46,7 @@ import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
 import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.preferences.CoilDiskCacheMaxSize
 import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
 import app.n_zik.android.enums.preferences.ExoPlayerDiskCacheMaxSize

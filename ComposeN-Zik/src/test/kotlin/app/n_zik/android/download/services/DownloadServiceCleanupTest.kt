@@ -49,7 +49,7 @@ import app.n_zik.android.download.utils.downloadNetworkBlocked
 import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.download.utils.startup.DOWNLOAD_STARTUP_HOLD
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.OfflineDownloadPause
+import app.n_zik.android.download.utils.offline.OfflineDownloadPause
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

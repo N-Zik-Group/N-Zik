@@ -69,7 +69,7 @@ import app.n_zik.android.core.profiles.ProfileNameChange
 import app.n_zik.android.core.profiles.ProfileRegistry
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.shortcuts.registerAppShortcuts
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography

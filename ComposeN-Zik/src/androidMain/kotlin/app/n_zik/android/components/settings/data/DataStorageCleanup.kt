@@ -38,7 +38,7 @@ import app.n_zik.android.components.settings.common.reset.LocalSettingsPlayerRes
 import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestart
 import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup

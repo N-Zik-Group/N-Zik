@@ -20,7 +20,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 
 class SongUpdateReportTest {
     @After

@@ -65,7 +65,7 @@ import app.n_zik.android.components.player.actions.LocalPlayerActionToolbarBackd
 import app.n_zik.android.components.player.actions.LocalPlayerToolbarScrolling
 import app.n_zik.android.components.player.background.LocalPlayerBackdropSampling
 import app.n_zik.android.components.ui.loading.InlineCircularLoader
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 

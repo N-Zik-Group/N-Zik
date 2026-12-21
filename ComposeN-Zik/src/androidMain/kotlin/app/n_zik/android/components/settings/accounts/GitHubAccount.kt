@@ -8,7 +8,7 @@ import app.n_zik.android.components.settings.appearance.preview.creators.prepare
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
 import java.net.URI

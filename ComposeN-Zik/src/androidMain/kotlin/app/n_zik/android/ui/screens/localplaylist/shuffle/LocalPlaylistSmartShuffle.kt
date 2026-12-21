@@ -9,7 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+
 import app.n_zik.android.R
+import app.n_zik.android.components.playlist.PositionLock
 import app.n_zik.android.components.tab.playback.showSmartShuffleResult
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.metadata.hasExplicitPrefix
@@ -17,8 +19,9 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.preferences.RecommendationsNumber
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
-import app.n_zik.android.components.playlist.PositionLock
 import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.utils.playlist.isSmartShuffleSeed
+import app.n_zik.android.utils.playlist.loadLocalPlaylistRecommendations
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubePlaylistSuggestions
 

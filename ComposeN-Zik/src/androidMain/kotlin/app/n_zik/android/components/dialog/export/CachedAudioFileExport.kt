@@ -43,7 +43,7 @@ import app.n_zik.android.playback.services.sabr.expectedSabrDigest
 import app.n_zik.android.playback.services.streaming.playbackDownloadFormat
 import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 import app.n_zik.android.playback.services.streaming.streamingRendition
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.nextPage

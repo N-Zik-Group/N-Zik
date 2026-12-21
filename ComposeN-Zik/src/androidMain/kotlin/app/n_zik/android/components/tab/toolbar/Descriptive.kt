@@ -1,7 +1,7 @@
 package app.n_zik.android.components.tab.toolbar
 
 import androidx.annotation.StringRes
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 
 interface Descriptive: Clickable {
 
@@ -15,5 +15,3 @@ interface Descriptive: Clickable {
      */
     override fun onLongClick() = Toaster.i(messageId)
 }
-
-

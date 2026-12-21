@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.enums.library.MaxSongs
 import app.n_zik.android.listentogether.listenTogetherGuestLock

@@ -22,7 +22,7 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.utils.permissions.isIgnoringBatteryOptimizations
 import app.n_zik.android.core.settings.isKeepScreenOnEnabledKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.controls.ImportantSettingsDescription

@@ -17,7 +17,7 @@ import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.maxSongsInQueueKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.enums.library.MaxSongs
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -28,7 +28,7 @@ import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybackMarkers
 import app.n_zik.android.playback.services.streaming.readCommittedPlaybackMarkers
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.android.utils.media.PlaybackSurface
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.media.fromSurface

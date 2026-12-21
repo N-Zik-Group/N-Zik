@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Context.CLIPBOARD_SERVICE
 import android.os.Build
 import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import timber.log.Timber
 
 
@@ -48,5 +48,3 @@ fun textCopyFromClipboard(context: Context): String {
 
     return textCopied
 }
-
-

@@ -76,7 +76,7 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.engine.isRawConnectionFailure
 import app.n_zik.android.playback.services.engine.isStreamResolutionOffline
 import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
+import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizerOverlay
 import app.n_zik.android.components.player.artwork.RotateThumbnailCoverAnimation
 import app.n_zik.android.ui.screens.player.overlay.PlayerSpeedBoostBadge
 import app.n_zik.android.ui.screens.player.stats.StatsCoverAvailability
@@ -90,7 +90,7 @@ import app.n_zik.android.core.settings.coverThumbnailAnimationKey
 import app.n_zik.android.utils.player.currentWindow
 import app.n_zik.android.utils.ui.doubleShadowDrop
 import app.n_zik.android.utils.configuration.isLandscape
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.showCoverThumbnailAnimationKey
 import app.n_zik.android.core.settings.showlyricsthumbnailKey
@@ -99,7 +99,7 @@ import app.n_zik.android.core.settings.thumbnailTypeKey
 import app.n_zik.android.core.settings.thumbnailpauseKey
 import app.n_zik.android.core.settings.cropVideoThumbnailsKey
 
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import timber.log.Timber
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.delay
@@ -391,7 +391,7 @@ internal fun Thumbnail(
                 if (visualizerFade.hasOverlayContent) {
                     CompositionLocalProvider(LocalGlassOverlayArtworkBackdrop provides overlayArtworkBackdrop) {
                         OverlayFade(visualizerVisible, durationMillis = 500, state = visualizerFade) {
-                            NextVisualizer(isDisplayed = visualizerVisible, fadeHosted = true)
+                            NextVisualizerOverlay(isDisplayed = visualizerVisible, fadeHosted = true)
                         }
                     }
                 }

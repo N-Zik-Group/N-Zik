@@ -18,13 +18,13 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.FormatTable
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.media.DownloadQualityFormat
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.core.network.utils.isNetworkConnected
 
 private const val QUALITY_REFRESH_QUERY_BATCH_SIZE = 500
 

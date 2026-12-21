@@ -24,7 +24,7 @@ import app.n_zik.android.components.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.components.dialog.settings.shared.SettingsDialogTabRow
 import app.n_zik.android.components.settings.appearance.preview.format.PortableControlList
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.core.settings.homeArtistsDislikedSortMenuOrderKey
 import app.n_zik.android.core.settings.homeArtistsFavoritesSortMenuOrderKey
 import app.n_zik.android.core.settings.homeArtistsHistorySortMenuOrderKey

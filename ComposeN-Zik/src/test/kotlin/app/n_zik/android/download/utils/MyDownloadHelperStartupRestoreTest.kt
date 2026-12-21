@@ -1,12 +1,5 @@
 package app.n_zik.android.download.utils
 
-import app.n_zik.android.download.utils.startup.forDownloadQueue
-import app.n_zik.android.download.utils.startup.isPendingStartupTransfer
-import app.n_zik.android.download.utils.submission.DownloadAttemptIndex
-import app.n_zik.android.download.utils.submission.RETIRED_DOWNLOAD_KEY
-import app.n_zik.android.download.utils.submission.cacheKey
-import app.n_zik.android.download.utils.submission.downloadAttemptCacheKey
-
 import java.io.Closeable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
@@ -48,15 +41,22 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.core.settings.allowMobileDownloadsKey
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.enums.media.DownloadQualityFormat
-import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.core.settings.allowMobileDownloadsKey
 import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.download.utils.offline.OfflineDownloadPause
+import app.n_zik.android.download.utils.startup.forDownloadQueue
+import app.n_zik.android.download.utils.startup.isPendingStartupTransfer
+import app.n_zik.android.download.utils.submission.DownloadAttemptIndex
+import app.n_zik.android.download.utils.submission.RETIRED_DOWNLOAD_KEY
+import app.n_zik.android.download.utils.submission.cacheKey
+import app.n_zik.android.download.utils.submission.downloadAttemptCacheKey
+import app.n_zik.android.enums.media.DownloadQualityFormat
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

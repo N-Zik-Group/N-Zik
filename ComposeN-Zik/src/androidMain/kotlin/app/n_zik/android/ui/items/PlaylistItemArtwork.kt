@@ -20,7 +20,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.findPlaylistThumbnail
 import app.n_zik.android.core.profiles.ownedPlaylistThumbnail
 import app.n_zik.android.core.profiles.playlistThumbnailProfile
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 val HTTP_REGEX = Regex("^https?://.*")

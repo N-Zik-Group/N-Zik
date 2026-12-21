@@ -22,7 +22,7 @@ import okhttp3.WebSocket
 
 import app.n_zik.android.R
 import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
 

@@ -1,6 +1,7 @@
 package app.n_zik.android.download.utils
 
 import java.util.concurrent.ConcurrentHashMap
+
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.cacheDatabaseProvider
 import app.n_zik.android.core.profiles.getActiveProfile
@@ -32,6 +34,8 @@ import app.n_zik.android.download.utils.cache.DownloadRetiredCacheCleanup
 import app.n_zik.android.download.utils.cache.createDownloadCache
 import app.n_zik.android.download.utils.cache.recoverAbandonedDownloads
 import app.n_zik.android.download.utils.cache.removeRetiredDownloadKey
+import app.n_zik.android.download.utils.offline.OfflineDownloadPause
+import app.n_zik.android.download.utils.offline.retireRedundantStreamingCopy
 import app.n_zik.android.download.utils.progress.DownloadProgressTicker
 import app.n_zik.android.download.utils.progress.DownloadProgressTracker
 import app.n_zik.android.download.utils.startup.StartupDownloadAccounting

@@ -12,7 +12,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.collection.CollectionRetryStatus
-import app.n_zik.android.ui.screens.playlist.loading.PlaylistContinuationStop
+import app.n_zik.android.core.youtube.playlist.PlaylistContinuationStop
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.ui.secondary
 

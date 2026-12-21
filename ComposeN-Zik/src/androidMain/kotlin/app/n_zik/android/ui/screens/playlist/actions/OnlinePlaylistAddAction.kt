@@ -23,9 +23,9 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
-import app.n_zik.android.ui.screens.playlist.loading.PlaylistBrowseScope
-import app.n_zik.android.ui.screens.playlist.loading.completeImportTracks
-import app.n_zik.android.ui.screens.playlist.loading.hasCompleteTracks
+import app.n_zik.android.core.youtube.playlist.PlaylistBrowseScope
+import app.n_zik.android.core.youtube.playlist.completeImportTracks
+import app.n_zik.android.core.youtube.playlist.hasCompleteTracks
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.media.asSong
 import app.n_zik.innertube.Innertube

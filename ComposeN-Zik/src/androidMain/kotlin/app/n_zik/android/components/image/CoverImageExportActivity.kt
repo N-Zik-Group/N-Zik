@@ -16,7 +16,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.toast.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
