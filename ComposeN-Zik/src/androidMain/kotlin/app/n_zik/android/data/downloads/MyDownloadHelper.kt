@@ -5,7 +5,6 @@ package app.n_zik.android.data.downloads
 
 import java.io.Closeable
 import java.io.InterruptedIOException
-
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.datasource.cache.Cache
@@ -30,29 +29,28 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import timber.log.Timber
-
-import app.n_zik.android.data.profiles.storage.ProfileDataDirNames
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.data.downloads.cache.DownloadCacheLocation
 import app.n_zik.android.data.downloads.cache.DownloadCacheSpace
 import app.n_zik.android.data.downloads.cache.resolveDownloadCacheLocation
+import app.n_zik.android.data.downloads.manager.DownloadManagerBinding
+import app.n_zik.android.data.downloads.manager.download
+import app.n_zik.android.data.downloads.manager.removeDownload
 import app.n_zik.android.data.downloads.offline.OfflineDownloadCoordinator
 import app.n_zik.android.data.downloads.progress.BatchDownloadProgress
 import app.n_zik.android.data.downloads.progress.DownloadProgressTracker
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.startup.restoreDownloadsOnForeground
 import app.n_zik.android.data.downloads.startup.startPendingStartupTransfers
 import app.n_zik.android.data.downloads.submission.DownloadCommandLedger
 import app.n_zik.android.data.downloads.submission.DownloadSubmission
-import app.n_zik.android.core.media.options.DownloadQualityFormat
+import app.n_zik.android.data.profiles.storage.ProfileDataDirNames
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.sabr.SabrIntegrity
 import app.n_zik.android.playback.services.sabr.downloadAvailable
 import app.n_zik.android.playback.services.streaming.StreamUrlCache
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.downloads.manager.DownloadManagerBinding
-import app.n_zik.android.data.downloads.manager.download
-import app.n_zik.android.data.downloads.manager.removeDownload
 
 /** Process-wide entry point for downloads and the state they publish to the app. */
 object MyDownloadHelper {

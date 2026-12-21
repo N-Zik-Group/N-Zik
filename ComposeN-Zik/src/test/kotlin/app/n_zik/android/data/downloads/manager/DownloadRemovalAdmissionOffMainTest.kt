@@ -1,12 +1,6 @@
 package app.n_zik.android.data.downloads.manager
 
-import app.n_zik.android.data.downloads.progress.DownloadProgressTracker
-import app.n_zik.android.data.downloads.submission.DownloadCommandLedger
-import app.n_zik.android.data.downloads.submission.cacheKey
-import app.n_zik.android.data.downloads.submission.downloadAttemptCacheKey
-
 import java.util.UUID
-
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
@@ -21,12 +15,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.metadata.encodeDownloadDisplayName
+import app.n_zik.android.data.downloads.progress.DownloadProgressTracker
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.downloads.submission.DownloadCommandLedger
+import app.n_zik.android.data.downloads.submission.cacheKey
+import app.n_zik.android.data.downloads.submission.downloadAttemptCacheKey
 import app.n_zik.android.data.downloads.validation.DownloadRevalidationFixture
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 
 @UnstableApi
 internal suspend fun <T> withDownloadBinding(owner: ProfileDownloadCommands, cache: Cache, block: suspend () -> T): T {

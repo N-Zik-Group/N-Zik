@@ -9,9 +9,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 import timber.log.Timber
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.metadata.downloadAddToken
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 
 internal class BatchSubmissionStopped : CancellationException()
 

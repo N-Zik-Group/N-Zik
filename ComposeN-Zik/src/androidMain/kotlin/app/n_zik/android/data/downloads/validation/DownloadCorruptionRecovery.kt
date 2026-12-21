@@ -1,12 +1,6 @@
 package app.n_zik.android.data.downloads.validation
 
-import app.n_zik.android.data.downloads.startup.withStartupState
-import app.n_zik.android.data.downloads.submission.DOWNLOAD_UNCERTAIN_LENGTH
-import app.n_zik.android.data.downloads.submission.DownloadCommandLedger
-import app.n_zik.android.data.downloads.submission.cacheKey
-
 import java.io.IOException
-
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
@@ -19,12 +13,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
-import app.n_zik.android.playback.services.sabr.SabrIntegrity
-import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.manager.removeDownload
 import app.n_zik.android.data.downloads.notifications.hasNotificationCancellation
+import app.n_zik.android.data.downloads.startup.withStartupState
+import app.n_zik.android.data.downloads.submission.DOWNLOAD_UNCERTAIN_LENGTH
+import app.n_zik.android.data.downloads.submission.DownloadCommandLedger
+import app.n_zik.android.data.downloads.submission.cacheKey
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.sabr.SabrIntegrity
 
 /** Rechecks the physical attempt that failed a file or digest check. */
 @UnstableApi

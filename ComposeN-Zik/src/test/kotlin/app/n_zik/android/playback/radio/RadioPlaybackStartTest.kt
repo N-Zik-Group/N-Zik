@@ -1,4 +1,4 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -12,8 +12,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-
-import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
+import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.stubRadioFetch
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.playback.nextPage
 

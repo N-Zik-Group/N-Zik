@@ -2,7 +2,6 @@ package app.n_zik.android.playback.services.automotive.models.artwork
 
 import java.io.File
 import kotlin.math.roundToInt
-
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -12,7 +11,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.preferences.getActiveProfile

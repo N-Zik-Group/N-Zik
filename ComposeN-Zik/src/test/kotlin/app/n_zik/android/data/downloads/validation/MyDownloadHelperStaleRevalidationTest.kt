@@ -1,13 +1,5 @@
 package app.n_zik.android.data.downloads.validation
 
-import app.n_zik.android.data.downloads.progress.DownloadProgressTracker
-import app.n_zik.android.data.downloads.submission.DownloadCommandLedger
-import app.n_zik.android.data.downloads.submission.cacheKey
-import app.n_zik.android.data.downloads.submission.canStartManualDownload
-import app.n_zik.android.data.downloads.submission.downloadAttemptCacheKey
-import app.n_zik.android.data.downloads.submission.unavailableBatchDownloadIds
-import app.n_zik.android.data.downloads.submission.withCacheKey
-
 import java.io.File
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -43,14 +35,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.design.swipe.toggleSwipeDownload
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.core.media.options.DownloadedStateMedia
-import app.n_zik.android.playback.services.cache.StreamingCacheReaders
-import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.sabr.downloadAvailable
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.manager.DownloadManagerBinding
 import app.n_zik.android.data.downloads.manager.download
@@ -58,6 +44,19 @@ import app.n_zik.android.data.downloads.manager.removeDownload
 import app.n_zik.android.data.downloads.manager.withDownloadBinding
 import app.n_zik.android.data.downloads.metadata.encodeDownloadDisplayName
 import app.n_zik.android.data.downloads.notifications.DownloadNotificationCancellation
+import app.n_zik.android.data.downloads.progress.DownloadProgressTracker
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.downloads.submission.DownloadCommandLedger
+import app.n_zik.android.data.downloads.submission.cacheKey
+import app.n_zik.android.data.downloads.submission.canStartManualDownload
+import app.n_zik.android.data.downloads.submission.downloadAttemptCacheKey
+import app.n_zik.android.data.downloads.submission.unavailableBatchDownloadIds
+import app.n_zik.android.data.downloads.submission.withCacheKey
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.design.swipe.toggleSwipeDownload
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.sabr.downloadAvailable
 
 @UnstableApi
 abstract class DownloadRevalidationFixture {

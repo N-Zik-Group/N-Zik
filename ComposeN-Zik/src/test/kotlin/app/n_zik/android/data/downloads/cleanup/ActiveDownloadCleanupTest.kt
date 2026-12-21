@@ -1,7 +1,6 @@
 package app.n_zik.android.data.downloads.cleanup
 
 import java.io.File
-
 import android.net.Uri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
@@ -17,11 +16,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.validation.DownloadRevalidationFixture
 import app.n_zik.android.data.downloads.submission.UNCERTAIN_DOWNLOAD_OWNER
+import app.n_zik.android.data.downloads.validation.DownloadRevalidationFixture
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.playback.services.streaming.ActivePlaybackSourceSessions

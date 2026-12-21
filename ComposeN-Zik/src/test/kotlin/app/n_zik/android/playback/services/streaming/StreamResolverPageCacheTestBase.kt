@@ -2,7 +2,6 @@ package app.n_zik.android.playback.services.streaming
 
 import java.util.concurrent.Executor
 import kotlin.coroutines.SuspendFunction1
-
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
@@ -15,7 +14,6 @@ import io.mockk.unmockkAll
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
-
 import app.n_zik.android.playback.services.metadata.upsertSongInfoNetworkCheck
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.database.tables.AlbumTable

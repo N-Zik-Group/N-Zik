@@ -1,7 +1,5 @@
 package app.n_zik.android.data.downloads.manager
 
-import app.n_zik.android.data.downloads.submission.prepareDownloadMetadataResume
-
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -26,14 +24,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.feature.player.components.lyrics.download.downloadSyncedLyrics
 import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.downloads.submission.prepareDownloadMetadataResume
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.feature.player.components.lyrics.download.downloadSyncedLyrics
 
 /** Scheduling failures must still surface the download error without a Room connection. */
 @RunWith(RobolectricTestRunner::class)

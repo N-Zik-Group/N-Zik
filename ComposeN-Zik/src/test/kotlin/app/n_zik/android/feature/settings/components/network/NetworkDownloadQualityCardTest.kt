@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.settings.components.network
 
 import java.time.Duration
-
 import android.app.Application
 import android.os.Looper
 import androidx.compose.foundation.layout.Column
@@ -50,7 +49,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R

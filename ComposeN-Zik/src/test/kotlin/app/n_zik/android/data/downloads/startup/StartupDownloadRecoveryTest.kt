@@ -1,12 +1,6 @@
 package app.n_zik.android.data.downloads.startup
 
-import app.n_zik.android.data.downloads.progress.BatchDownloadProgress
-import app.n_zik.android.data.downloads.progress.DownloadProgressTracker
-import app.n_zik.android.data.downloads.submission.DownloadCommandLedger
-import app.n_zik.android.data.downloads.submission.unavailableBatchDownloadIds
-
 import java.security.MessageDigest
-
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
@@ -38,21 +32,24 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.sabr.SabrIntegrity
-import app.n_zik.android.playback.services.cache.StreamingCacheReaders
-import app.n_zik.android.playback.services.streaming.playbackDownloadLength
-import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.manager.DownloadManagerBinding
 import app.n_zik.android.data.downloads.manager.download
 import app.n_zik.android.data.downloads.manager.removeDownload
+import app.n_zik.android.data.downloads.progress.BatchDownloadProgress
+import app.n_zik.android.data.downloads.progress.DownloadProgressTracker
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.downloads.submission.DownloadCommandLedger
+import app.n_zik.android.data.downloads.submission.unavailableBatchDownloadIds
 import app.n_zik.android.data.downloads.validation.DownloadCorruptionRecovery
 import app.n_zik.android.data.downloads.validation.DownloadRevalidationFixture
 import app.n_zik.android.data.downloads.validation.DownloadValidator
+import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.sabr.SabrIntegrity
+import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

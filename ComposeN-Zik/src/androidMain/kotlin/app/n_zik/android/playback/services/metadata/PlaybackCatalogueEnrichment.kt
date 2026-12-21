@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.metadata
 
 import java.util.Collections
-
 import android.database.sqlite.SQLiteConstraintException
 import app.n_zik.android.playback.services.streaming.scope
 import app.n_zik.android.playback.services.streaming.STREAM_RESOLVER_TAG
@@ -18,7 +17,6 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import timber.log.Timber
-
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.feature.library.songs.components.isArtistIdForSong

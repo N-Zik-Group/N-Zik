@@ -2,7 +2,6 @@ package app.n_zik.android.data.downloads.offline
 
 import java.io.Closeable
 import java.util.UUID
-
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.datasource.cache.Cache
@@ -12,21 +11,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.data.database.Database
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.options.DownloadQualityFormat
+import app.n_zik.android.core.media.options.downloadQualityFormatKey
 import app.n_zik.android.core.network.metering.isConnectionMetered
-import app.n_zik.android.data.profiles.storage.ProfileDataItem
-import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
-import app.n_zik.android.data.settings.getEnum
-import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.manager.DownloadManagerBinding
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.cache.removeRetiredDownloadKey
+import app.n_zik.android.data.downloads.manager.DownloadManagerBinding
 import app.n_zik.android.data.downloads.metadata.downloadRequestEffectiveQuality
 import app.n_zik.android.data.downloads.metadata.isCanonicalDownloadId
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.submission.DownloadCommandLedger
 import app.n_zik.android.data.downloads.submission.canEnqueueDownload
 import app.n_zik.android.data.downloads.submission.createDownloadRequest
@@ -36,15 +32,17 @@ import app.n_zik.android.data.downloads.submission.isExplicitDownloadItem
 import app.n_zik.android.data.downloads.submission.matchesFailedDownload
 import app.n_zik.android.data.downloads.submission.ownedFailedDownloadKey
 import app.n_zik.android.data.downloads.submission.withCacheKey
-import app.n_zik.android.core.media.options.DownloadQualityFormat
-import app.n_zik.android.core.media.options.downloadQualityFormatKey
+import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.playback.services.download.DownloadCachePromotion
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.streaming.isCurrentPlaybackCacheKey
 import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
 import app.n_zik.android.playback.services.streaming.streamUrlCache
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.design.helpers.toast.Toaster
 
 /** Coordinates cached copy admission, publication and cancellation for the captured profile. */
 internal class OfflineDownloadCoordinator(

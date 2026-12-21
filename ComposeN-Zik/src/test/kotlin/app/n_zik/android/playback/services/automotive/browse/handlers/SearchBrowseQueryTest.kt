@@ -17,7 +17,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants

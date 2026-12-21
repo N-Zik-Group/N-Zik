@@ -5,7 +5,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.data.database.tables.ArtistTable

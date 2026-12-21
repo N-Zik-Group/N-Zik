@@ -1,4 +1,4 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.artwork
 
 import android.content.res.Configuration
 import android.graphics.Bitmap

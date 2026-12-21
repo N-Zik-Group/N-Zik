@@ -12,14 +12,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.SongAlbumMapTable
+import app.n_zik.android.data.downloads.metadata.selectBookmarkedAlbumTracks
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.innertube.requests.catalogue.AlbumPage
-import app.n_zik.android.data.downloads.metadata.selectBookmarkedAlbumTracks
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

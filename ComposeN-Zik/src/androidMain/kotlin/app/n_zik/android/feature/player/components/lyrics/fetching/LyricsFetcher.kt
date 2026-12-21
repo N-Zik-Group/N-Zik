@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaMetadata
 import kotlinx.coroutines.CoroutineScope
-
 import app.n_zik.android.R
 import app.n_zik.android.feature.lyrics.options.LyricsProvider
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview

@@ -1,11 +1,10 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 

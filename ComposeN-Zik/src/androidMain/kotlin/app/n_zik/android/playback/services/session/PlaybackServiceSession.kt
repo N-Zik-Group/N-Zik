@@ -14,7 +14,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.artwork.SessionArtworkPlayer
 import app.n_zik.android.playback.services.metadata.bindPlaybackIdentity

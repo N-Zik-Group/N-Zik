@@ -13,28 +13,28 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.feature.player.components.lyrics.download.downloadSyncedLyrics
-import app.n_zik.android.feature.player.components.lyrics.fetching.LyricsPreloadInterrupted
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.request.ArtworkPreloadResult
-import app.n_zik.android.data.metadata.cleanPrefix
-import app.n_zik.android.core.network.metering.isConnectionMetered
-import app.n_zik.android.data.settings.getEnum
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.metadata.DownloadMetadataJournal
-import app.n_zik.android.data.downloads.metadata.DownloadMetadataStage
-import app.n_zik.android.data.downloads.metadata.downloadAddToken
-import app.n_zik.android.data.downloads.network.downloadNetworkBlocked
-import app.n_zik.android.data.downloads.metadata.encodeDownloadDisplayName
-import app.n_zik.android.data.downloads.validation.qualityRefreshMediaItem
-import app.n_zik.android.core.media.options.DownloadQualityFormat
-import app.n_zik.android.core.media.options.downloadQualityFormatKey
-import app.n_zik.android.playback.services.streaming.downloadQualityToInnerTubeX
-import app.n_zik.android.core.uri.ExternalUris
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.artistTextOrDb
 import app.n_zik.android.core.media.asSong
+import app.n_zik.android.core.media.options.DownloadQualityFormat
+import app.n_zik.android.core.media.options.downloadQualityFormatKey
+import app.n_zik.android.core.network.metering.isConnectionMetered
+import app.n_zik.android.core.uri.ExternalUris
+import app.n_zik.android.data.downloads.metadata.DownloadMetadataJournal
+import app.n_zik.android.data.downloads.metadata.DownloadMetadataStage
+import app.n_zik.android.data.downloads.metadata.downloadAddToken
+import app.n_zik.android.data.downloads.metadata.encodeDownloadDisplayName
+import app.n_zik.android.data.downloads.network.downloadNetworkBlocked
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.downloads.validation.qualityRefreshMediaItem
+import app.n_zik.android.data.metadata.cleanPrefix
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.feature.player.components.lyrics.download.downloadSyncedLyrics
+import app.n_zik.android.feature.player.components.lyrics.fetching.LyricsPreloadInterrupted
+import app.n_zik.android.playback.services.streaming.downloadQualityToInnerTubeX
 
 @UnstableApi
 internal suspend fun createDownloadRequest(

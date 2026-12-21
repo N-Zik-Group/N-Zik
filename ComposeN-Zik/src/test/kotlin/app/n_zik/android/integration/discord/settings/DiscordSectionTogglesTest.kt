@@ -1,6 +1,5 @@
 package app.n_zik.android.integration.discord.settings
 import app.n_zik.android.integration.discord.presence.DiscordPresenceManager
-
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
@@ -24,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-
 import app.n_zik.android.integration.discord.presence.discordTestContext
 
 /**

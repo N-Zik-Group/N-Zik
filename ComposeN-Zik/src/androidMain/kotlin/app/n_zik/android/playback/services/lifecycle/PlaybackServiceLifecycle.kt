@@ -33,7 +33,7 @@ import app.n_zik.android.app.intents.entry.intent
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.notifications.PlaybackStartupNotification
-import app.n_zik.android.playback.utils.NZikRadio
+import app.n_zik.android.playback.radio.NZikRadio
 import app.n_zik.android.data.recommendations.QuickPicksRepository
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.integration.widgets.MusicWidgetReceiver

@@ -4,7 +4,6 @@ import java.io.InterruptedIOException
 import java.net.SocketException
 import java.net.UnknownHostException
 import java.nio.channels.UnresolvedAddressException
-
 import android.app.Notification
 import android.content.Context
 import android.content.Intent
@@ -25,7 +24,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.data.backup.startup.LibraryStartupException

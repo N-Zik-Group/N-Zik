@@ -1,20 +1,17 @@
 package app.n_zik.android.data.downloads.notifications
 
-import app.n_zik.android.data.downloads.startup.whenInitialized
-
 import java.io.Closeable
 import java.util.concurrent.ConcurrentHashMap
-
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
-
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.manager.download
 import app.n_zik.android.data.downloads.manager.removeDownload
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.downloads.startup.whenInitialized
 
 internal const val DOWNLOAD_NOTIFICATION_CANCEL = -18092
 

@@ -1,4 +1,4 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -21,15 +21,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-
+import app.n_zik.android.core.media.PlaybackSurface
+import app.n_zik.android.core.media.fromSurface
+import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
+import app.n_zik.android.data.settings.discoverKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.core.media.PlaybackSurface
-import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
-import app.n_zik.android.data.settings.discoverKey
-import app.n_zik.android.core.media.fromSurface
-import app.n_zik.android.data.settings.preferences
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class NZikRadioTestFixture {

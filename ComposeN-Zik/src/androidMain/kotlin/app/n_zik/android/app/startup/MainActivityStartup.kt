@@ -21,7 +21,6 @@ import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.startup.showStaleDownloadStartupWarning
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import timber.log.Timber
-
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.data.settings.ensureDefaultColorPaletteMode

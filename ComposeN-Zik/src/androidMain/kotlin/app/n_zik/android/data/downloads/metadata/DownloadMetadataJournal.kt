@@ -1,16 +1,14 @@
 package app.n_zik.android.data.downloads.metadata
 
-import app.n_zik.android.data.downloads.startup.hasOwnedAttemptKey
-import app.n_zik.android.data.downloads.submission.cacheKey
-import app.n_zik.android.data.downloads.submission.downloadAttemptCacheKey
-import app.n_zik.android.data.downloads.submission.hasPublishedAttemptKey
-
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.DownloadRequest
 import timber.log.Timber
-
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.downloads.startup.hasOwnedAttemptKey
+import app.n_zik.android.data.downloads.submission.cacheKey
+import app.n_zik.android.data.downloads.submission.downloadAttemptCacheKey
+import app.n_zik.android.data.downloads.submission.hasPublishedAttemptKey
 
 internal enum class DownloadMetadataStage {
     LYRICS, ARTWORK, ARTWORK_RETRY, ARTWORK_LAST_TRY;

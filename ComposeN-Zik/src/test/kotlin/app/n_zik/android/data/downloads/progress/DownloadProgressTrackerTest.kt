@@ -23,10 +23,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.data.downloads.manager.download
 import app.n_zik.android.data.downloads.metadata.encodeDownloadDisplayName
 import app.n_zik.android.data.downloads.submission.stageReplacement
-import app.n_zik.android.core.media.options.DownloadQualityFormat
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @UnstableApi

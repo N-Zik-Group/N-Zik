@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.n_zik.android.playback.services.metadata.COMMITTED_TRACK_IDENTITY_EXTRA
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.playback.utils.BitmapProvider
+import app.n_zik.android.playback.artwork.BitmapProvider
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.core.media.isExplicit

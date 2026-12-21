@@ -1,7 +1,6 @@
 package app.n_zik.android.data.downloads.validation
 
 import java.io.File
-
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.util.UnstableApi
@@ -24,7 +23,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 
 /** Checks the Media3 cache index against actual span files. */

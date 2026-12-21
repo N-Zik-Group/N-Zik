@@ -1,8 +1,5 @@
 package app.n_zik.android.data.downloads.manager
 
-import app.n_zik.android.data.downloads.progress.BatchDownloadProgress
-import app.n_zik.android.data.downloads.submission.preloadDownloadMetadata
-
 import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
@@ -40,23 +37,25 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.core.coil.request.ArtworkPreloadResult
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.downloads.services.DOWNLOAD_REMOVE_TOKEN_EXTRA
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.core.media.options.DownloadQualityFormat
-import app.n_zik.android.data.settings.allowMobileDownloadsKey
+import app.n_zik.android.core.coil.request.ArtworkPreloadResult
 import app.n_zik.android.core.media.artistTextOrDb
-import app.n_zik.android.feature.player.components.lyrics.download.downloadSyncedLyrics
+import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.feature.library.playlists.actions.loadPlaylistSource
-import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.metadata.chooseBookmarkedPlaylistTracks
 import app.n_zik.android.data.downloads.metadata.encodeDownloadDisplayName
 import app.n_zik.android.data.downloads.metadata.selectBookmarkedPlaylistTracks
+import app.n_zik.android.data.downloads.progress.BatchDownloadProgress
+import app.n_zik.android.data.downloads.services.DOWNLOAD_REMOVE_TOKEN_EXTRA
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.downloads.submission.preloadDownloadMetadata
 import app.n_zik.android.data.downloads.validation.submitQualityRefresh
+import app.n_zik.android.data.settings.allowMobileDownloadsKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.feature.library.playlists.actions.loadPlaylistSource
+import app.n_zik.android.feature.player.components.lyrics.download.downloadSyncedLyrics
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

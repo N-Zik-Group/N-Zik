@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.automotive.session.queue
 
 import java.util.concurrent.TimeUnit
-
 import android.os.Looper
 import androidx.media3.common.Player
 import org.junit.Assert.assertEquals
@@ -9,11 +8,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
-
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.transport.pauseWithFade
-import app.n_zik.android.playback.utils.fadeInEffect
+import app.n_zik.android.playback.audio.fadeInEffect
 
 internal fun AutoRealSessionQueueOwnershipTest.assertLatestTransport(stop: Boolean, explicit: Boolean) {
     gatedId = if (explicit) "explicit" else "saved"

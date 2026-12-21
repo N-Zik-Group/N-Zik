@@ -1,8 +1,9 @@
 package app.n_zik.android.core.coil.cache
 
+import app.n_zik.android.feature.player.components.artwork.SharedArtworkColors
+
 import android.app.Application
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.feature.player.components.artwork.SharedArtworkColors
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import coil3.ImageLoader
@@ -25,7 +26,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.core.coil.ImageCacheFactory
 
 @RunWith(RobolectricTestRunner::class)

@@ -2,7 +2,6 @@ package app.n_zik.android.playback.services.automotive.models.artwork
 
 import java.io.File
 import kotlin.math.abs
-
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -29,7 +28,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-
 import app.n_zik.android.feature.settings.dialog.home.buildSectionDefs
 import app.n_zik.android.feature.home.screen.auto.AutoHomeRail
 import app.n_zik.android.feature.home.screen.auto.autoHomeShelves

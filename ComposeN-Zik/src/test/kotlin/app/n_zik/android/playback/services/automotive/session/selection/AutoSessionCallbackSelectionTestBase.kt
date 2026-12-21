@@ -9,7 +9,6 @@ import io.mockk.mockkObject
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
-
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication

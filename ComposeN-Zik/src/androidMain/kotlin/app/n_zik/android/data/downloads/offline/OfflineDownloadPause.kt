@@ -1,7 +1,6 @@
 package app.n_zik.android.data.downloads.offline
 
 import java.io.Closeable
-
 import android.content.Context
 import android.os.Handler
 import androidx.media3.exoplayer.offline.DownloadManager
@@ -9,12 +8,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.downloads.network.downloadNetworkBlocked
 import app.n_zik.android.data.downloads.network.downloadPolicyChanges
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.submission.onMetadataPolicyChanged
-import app.n_zik.android.core.coroutines.NzikDispatchers
 
 /** Serialized on Media3's application looper, independent of the stored manual pause. */
 internal class OfflineDownloadPause(initiallyOffline: Boolean) {

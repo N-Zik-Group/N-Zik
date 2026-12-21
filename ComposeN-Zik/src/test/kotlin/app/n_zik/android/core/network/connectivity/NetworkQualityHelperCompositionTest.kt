@@ -1,7 +1,6 @@
 package app.n_zik.android.core.network.connectivity
 
 import java.util.concurrent.atomic.AtomicInteger
-
 import android.app.Application
 import android.content.ContextWrapper
 import android.os.Looper

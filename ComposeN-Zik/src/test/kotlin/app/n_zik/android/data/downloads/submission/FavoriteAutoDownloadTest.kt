@@ -7,12 +7,11 @@ import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-
+import app.n_zik.android.data.downloads.metadata.isFavoriteAutoDownloadEnabled
 import app.n_zik.android.data.settings.autoDownloadSongKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenAlbumBookmarkedKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenLikedKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenPlaylistBookmarkedKey
-import app.n_zik.android.data.downloads.metadata.isFavoriteAutoDownloadEnabled
 
 class FavoriteAutoDownloadTest {
     @Test

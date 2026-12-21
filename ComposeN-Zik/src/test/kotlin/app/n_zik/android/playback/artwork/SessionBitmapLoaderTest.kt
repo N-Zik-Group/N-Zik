@@ -1,5 +1,7 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.artwork
 
+import java.io.File
+import java.util.concurrent.TimeUnit
 import android.app.Application
 import android.content.ContentResolver
 import android.content.ContextWrapper
@@ -8,10 +10,6 @@ import android.graphics.Color
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -19,8 +17,6 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
-import java.io.File
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,6 +29,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.playback.services.ArtworkContentProvider
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

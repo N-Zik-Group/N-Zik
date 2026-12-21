@@ -11,9 +11,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.downloads.manager.download
 import app.n_zik.android.data.downloads.submission.replacementSongId
-import app.n_zik.android.core.coroutines.NzikDispatchers
 
 /** Owns the live progress shared by the app and Bridge readers. */
 @UnstableApi

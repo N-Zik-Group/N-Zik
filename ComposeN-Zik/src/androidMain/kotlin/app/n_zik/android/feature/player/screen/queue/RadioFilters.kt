@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.design.glass.queue.QueueFilterSurface
 import app.n_zik.android.design.buttons.text.ButtonsRow
-import app.n_zik.android.playback.utils.NZikRadio
+import app.n_zik.android.playback.radio.NZikRadio
 
 @Composable
 internal fun RadioFilters(radio: NZikRadio) {

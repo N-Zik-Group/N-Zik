@@ -1,14 +1,9 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.artwork
 
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockkObject
@@ -31,6 +26,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "xxxhdpi")

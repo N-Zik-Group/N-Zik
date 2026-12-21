@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.listentogether.session.transport
 
 import app.n_zik.android.feature.listentogether.session.room.ListenTogetherSessionPreferences
-
 import android.Manifest
 import android.app.Application
 import android.content.Context

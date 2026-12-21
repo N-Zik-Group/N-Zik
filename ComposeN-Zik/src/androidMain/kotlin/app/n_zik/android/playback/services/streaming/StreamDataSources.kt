@@ -3,7 +3,6 @@ package app.n_zik.android.playback.services.streaming
 import java.io.Closeable
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
-
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
@@ -15,7 +14,6 @@ import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.ContentMetadata
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.StreamingCacheChanges
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders

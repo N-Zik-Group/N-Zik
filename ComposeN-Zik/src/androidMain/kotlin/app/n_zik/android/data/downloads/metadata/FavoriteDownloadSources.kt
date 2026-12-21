@@ -9,23 +9,23 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.R
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.PlaylistLinkKind
 import app.n_zik.android.data.database.mappings.playlistLinkKind
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.ondevice.isDeviceAlbumId
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.data.settings.autoDownloadSongKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenAlbumBookmarkedKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenLikedKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenPlaylistBookmarkedKey
-import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.feature.library.playlists.actions.loadPlaylistSource
 import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.feature.library.playlists.actions.loadPlaylistSource
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.playback.services.isLocal
 import app.n_zik.innertube.YtMusic
 
 @UnstableApi

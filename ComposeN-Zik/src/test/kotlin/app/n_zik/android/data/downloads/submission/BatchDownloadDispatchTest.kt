@@ -1,10 +1,6 @@
 package app.n_zik.android.data.downloads.submission
 
-import app.n_zik.android.data.downloads.progress.currentBatchJob
-import app.n_zik.android.data.downloads.progress.withDownloadBatch
-
 import java.util.UUID
-
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -26,8 +22,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -35,16 +31,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.manager.withDownloadBinding
+import app.n_zik.android.data.downloads.metadata.downloadAddToken
+import app.n_zik.android.data.downloads.metadata.encodeDownloadDisplayName
+import app.n_zik.android.data.downloads.progress.currentBatchJob
+import app.n_zik.android.data.downloads.progress.withDownloadBatch
 import app.n_zik.android.data.downloads.services.DOWNLOAD_REPLACEMENT_QUALITY_EXTRA
 import app.n_zik.android.data.downloads.services.MyDownloadService
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.services.releaseRejectedCommand
 import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.data.downloads.manager.withDownloadBinding
-import app.n_zik.android.data.downloads.metadata.downloadAddToken
-import app.n_zik.android.data.downloads.metadata.encodeDownloadDisplayName
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

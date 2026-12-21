@@ -1,9 +1,9 @@
 package app.n_zik.android.data.downloads.metadata
 
+import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
+import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.metadata.cleanPrefix
-import app.n_zik.android.core.media.options.DownloadQualityFormat
-import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 
 private const val LABEL_SEPARATOR = " - "
 // A trailing NUL marks a display-ready label in the Media3 request's opaque data bytes.

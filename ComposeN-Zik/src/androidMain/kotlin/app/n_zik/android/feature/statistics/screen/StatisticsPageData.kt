@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-
 import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.data.database.state.BookmarkStateManager
 import app.n_zik.android.data.database.Database

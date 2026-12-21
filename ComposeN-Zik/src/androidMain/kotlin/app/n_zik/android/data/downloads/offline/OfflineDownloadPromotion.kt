@@ -2,7 +2,6 @@ package app.n_zik.android.data.downloads.offline
 
 import java.io.EOFException
 import java.io.IOException
-
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -15,15 +14,14 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import timber.log.Timber
-
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.validation.DownloadValidator
 import app.n_zik.android.data.downloads.metadata.downloadRequestEffectiveQuality
 import app.n_zik.android.data.downloads.notifications.hasNotificationCancellation
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.startup.hasOwnedAttemptKey
 import app.n_zik.android.data.downloads.submission.cacheKey
 import app.n_zik.android.data.downloads.submission.storeDownloadTechnicalFormat
+import app.n_zik.android.data.downloads.validation.DownloadValidator
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.download.DownloadCachePromotion

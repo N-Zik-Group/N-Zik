@@ -20,16 +20,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import app.n_zik.android.LocalDownloadHelper
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.data.downloads.startup.restoreDownloadsOnForeground
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.options.DownloadedStateMedia
+import app.n_zik.android.data.downloads.manager.download
+import app.n_zik.android.data.downloads.manager.removeDownload
+import app.n_zik.android.data.downloads.startup.restoreDownloadsOnForeground
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.hasAvailableStreamingEntry
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.downloads.manager.download
-import app.n_zik.android.data.downloads.manager.removeDownload
 
 const val DOWNLOAD_INDICATOR_SIZE_NORMAL = 18
 const val DOWNLOAD_INDICATOR_SIZE_SWIPE = 20

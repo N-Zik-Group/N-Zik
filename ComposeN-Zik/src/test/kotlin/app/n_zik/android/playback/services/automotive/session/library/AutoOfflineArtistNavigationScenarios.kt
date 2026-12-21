@@ -2,7 +2,6 @@ package app.n_zik.android.playback.services.automotive.session.library
 
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-
 import android.os.Looper
 import androidx.media3.session.SessionError
 import io.mockk.clearMocks
@@ -19,7 +18,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
-
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionBrowseRequests
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants

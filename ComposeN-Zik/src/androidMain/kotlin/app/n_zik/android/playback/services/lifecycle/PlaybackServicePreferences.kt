@@ -59,7 +59,7 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoEncryptedHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference
 import app.n_zik.android.playback.services.queue.PlaybackPersistentQueue
-import app.n_zik.android.playback.utils.setGlobalVolume
+import app.n_zik.android.playback.audio.setGlobalVolume
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.coroutines.runPeriodically
 import app.n_zik.android.integration.widgets.refreshHomeWidgets

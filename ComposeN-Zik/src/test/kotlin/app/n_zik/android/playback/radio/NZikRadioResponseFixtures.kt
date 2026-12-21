@@ -1,13 +1,12 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import java.io.IOException
-
 import io.mockk.coEvery
+import kotlinx.coroutines.CompletableDeferred
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.innertube.requests.playback.nextPage
 import app.n_zik.innertube.requests.playback.nextPageContinuation
-import kotlinx.coroutines.CompletableDeferred
 
 internal object NZikRadioResponseFixtures {
     // MockK unwraps a nullable Result once. Keep the extra wrapper for the suspend mock.

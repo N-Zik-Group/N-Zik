@@ -1,14 +1,9 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
-import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.data.settings.preferences
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -19,8 +14,6 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.playback.nextPage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,6 +25,13 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
+import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.playback.nextPage
 
 /** Verifies offline rejection, mid-fetch disconnects and automatic retries after reconnection. */
 @OptIn(ExperimentalCoroutinesApi::class)

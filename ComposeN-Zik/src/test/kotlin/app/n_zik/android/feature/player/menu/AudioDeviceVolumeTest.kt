@@ -21,7 +21,7 @@ import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.Typography
-import app.n_zik.android.playback.utils.setMusicStreamVolumeLevel
+import app.n_zik.android.playback.audio.setMusicStreamVolumeLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

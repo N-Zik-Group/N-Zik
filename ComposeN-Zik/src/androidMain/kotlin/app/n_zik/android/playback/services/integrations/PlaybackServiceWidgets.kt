@@ -5,9 +5,8 @@ import androidx.annotation.MainThread
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.utils.BitmapProvider
+import app.n_zik.android.playback.artwork.BitmapProvider
 import app.n_zik.android.core.coroutines.NzikDispatchers
 
 @UnstableApi

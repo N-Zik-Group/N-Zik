@@ -1,10 +1,9 @@
 package app.n_zik.android.core.network.connectivity
 
-import app.n_zik.android.core.media.options.NetworkQuality
-
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import app.n_zik.android.core.media.options.NetworkQuality
 
 /**
  * Checks if the network is currently connected (Internet and validated).

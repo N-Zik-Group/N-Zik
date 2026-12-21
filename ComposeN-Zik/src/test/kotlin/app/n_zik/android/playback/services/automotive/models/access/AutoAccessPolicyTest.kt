@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.automotive.models.access
 
 import java.security.MessageDigest
-
 import android.app.Application
 import androidx.media3.common.MediaItem
 import android.net.Uri

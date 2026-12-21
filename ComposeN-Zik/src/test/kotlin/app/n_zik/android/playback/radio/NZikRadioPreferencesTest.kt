@@ -1,9 +1,5 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
-import app.n_zik.android.R
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
-import app.n_zik.android.data.settings.discoverKey
 import io.mockk.every
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -11,6 +7,10 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import app.n_zik.android.R
+import app.n_zik.android.data.settings.discoverKey
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NZikRadioPreferencesTest {

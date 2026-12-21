@@ -1,9 +1,4 @@
-package app.n_zik.android.playback.utils
-
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
+package app.n_zik.android.playback.radio
 
 import android.os.Bundle
 import androidx.core.os.bundleOf
@@ -14,21 +9,25 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import timber.log.Timber
-
 import app.n_zik.android.R
+import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.data.metadata.renamedSongTitle
+import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
-import app.n_zik.android.data.metadata.renamedSongTitle
-import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.stubRadioFetch
+import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.playback.nextPage
 

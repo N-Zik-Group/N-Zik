@@ -1,8 +1,5 @@
 package app.n_zik.android.data.downloads.validation
 
-import app.n_zik.android.data.downloads.progress.withDownloadBatch
-import app.n_zik.android.data.downloads.submission.preloadDownloadMetadata
-
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
@@ -14,20 +11,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.options.DownloadQualityFormat
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
+import app.n_zik.android.core.uri.ExternalUris
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.FormatTable
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.core.media.options.DownloadQualityFormat
-import app.n_zik.android.core.uri.ExternalUris
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.manager.download
 import app.n_zik.android.data.downloads.metadata.downloadRequestQuality
+import app.n_zik.android.data.downloads.progress.withDownloadBatch
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.downloads.submission.preloadDownloadMetadata
+import app.n_zik.android.design.helpers.toast.Toaster
 
 private const val QUALITY_REFRESH_QUERY_BATCH_SIZE = 500
 

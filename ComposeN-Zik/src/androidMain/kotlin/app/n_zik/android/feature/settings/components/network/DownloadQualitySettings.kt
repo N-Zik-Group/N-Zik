@@ -2,7 +2,6 @@ package app.n_zik.android.feature.settings.components.network
 
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
-
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

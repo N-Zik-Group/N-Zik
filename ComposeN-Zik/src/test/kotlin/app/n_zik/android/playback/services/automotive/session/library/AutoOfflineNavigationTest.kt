@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.automotive.session.library
 
 import java.util.concurrent.TimeUnit
-
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
@@ -32,7 +31,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
-
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract

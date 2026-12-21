@@ -1,11 +1,10 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertTrue
-
 import app.n_zik.android.R
 import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
+import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.stubRadioFetch
 
 internal fun NZikRadioTest.startWithAutoFillAndDiscovery() {
     setupState(autoFillEnabled = true, discoverEnabled = true)

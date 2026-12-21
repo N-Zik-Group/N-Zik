@@ -7,7 +7,6 @@ import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
-
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.system.Os
@@ -15,16 +14,15 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.DatabaseProvider
 import androidx.media3.database.VersionTable
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex
-
+import app.n_zik.android.core.rescue.snapshot.ProfileResetSnapshot
 import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
+import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
+import app.n_zik.android.data.profiles.preferences.profileSharedItems
 import app.n_zik.android.data.profiles.storage.ProfileDataItem
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.isProcessStorageProfile
-import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
-import app.n_zik.android.data.profiles.preferences.profileSharedItems
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.data.profiles.storage.resolveProfileDataDirNames
-import app.n_zik.android.core.rescue.snapshot.ProfileResetSnapshot
 
 /** Cleans a confirmed closed Media3 category while preserving the other category's index. */
 @UnstableApi

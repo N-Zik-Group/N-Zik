@@ -10,9 +10,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.downloads.manager.download
 import app.n_zik.android.playback.services.sabr.SabrIntegrity
-import app.n_zik.android.core.coroutines.NzikDispatchers
 
 @UnstableApi
 internal class DownloadCacheSpace {

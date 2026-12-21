@@ -1,24 +1,18 @@
 package app.n_zik.android.data.downloads.manager
 
+import java.util.concurrent.CopyOnWriteArrayList
 import android.content.Context
 import android.net.Uri
 import android.os.Looper
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
-import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.data.profiles.preferences.setActiveProfile
-import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
-import app.n_zik.android.data.profiles.storage.ProfileDataItem
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.After
@@ -32,9 +26,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.util.concurrent.CopyOnWriteArrayList
-
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
 import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
 
 /**
  * S1 (Phase 1 download fix, 2026-10-21): the INIT call-site pin — the startup

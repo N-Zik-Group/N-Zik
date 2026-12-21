@@ -20,7 +20,7 @@ import app.n_zik.android.feature.settings.components.common.controls.SettingsSec
 import app.n_zik.android.feature.settings.components.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.feature.library.options.MaxSongs
-import app.n_zik.android.playback.utils.showDiscoverFeedback
+import app.n_zik.android.playback.radio.showDiscoverFeedback
 import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.data.settings.discoverKey
 import app.n_zik.android.data.settings.maxSongsInQueueAndroidAutoKey

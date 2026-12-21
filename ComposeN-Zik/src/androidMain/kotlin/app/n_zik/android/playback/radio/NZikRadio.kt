@@ -1,4 +1,4 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import android.content.Context
 import androidx.annotation.MainThread
@@ -21,24 +21,23 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
+import app.n_zik.android.data.settings.discoverKey
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybackMarkers
-import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.discoverKey
 import app.n_zik.android.playback.controls.forcePlay
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.playback.controls.mediaItems
-import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
+import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybackMarkers
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 

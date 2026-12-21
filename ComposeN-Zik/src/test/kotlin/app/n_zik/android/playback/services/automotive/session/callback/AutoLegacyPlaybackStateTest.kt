@@ -3,7 +3,6 @@ package app.n_zik.android.playback.services.automotive.session.callback
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
 import java.util.concurrent.TimeUnit
-
 import android.app.Application
 import android.content.Context
 import android.media.MediaMetadata as PlatformMetadata

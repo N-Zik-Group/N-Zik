@@ -13,13 +13,12 @@ import androidx.compose.runtime.Immutable
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import timber.log.Timber
-
 import app.n_zik.android.R
 import app.n_zik.android.core.privacy.JournalPermission
 import app.n_zik.android.core.privacy.PermissionEventKind
 import app.n_zik.android.core.privacy.PermissionFeature
 import app.n_zik.android.core.privacy.PermissionUsageJournal
-import app.n_zik.android.playback.utils.isBluetoothAudioType
+import app.n_zik.android.playback.audio.isBluetoothAudioType
 
 @Immutable
 data class AudioDevice(

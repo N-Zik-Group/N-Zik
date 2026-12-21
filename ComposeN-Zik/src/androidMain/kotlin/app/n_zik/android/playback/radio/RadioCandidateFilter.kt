@@ -1,13 +1,14 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import android.content.SharedPreferences
 import androidx.media3.common.MediaItem
 import kotlinx.coroutines.flow.first
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.data.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.data.settings.excludeDislikedArtistsKey
 import app.n_zik.android.data.settings.excludeDislikedSongsKey
+import app.n_zik.android.data.settings.options.DislikeMode
+import app.n_zik.android.playback.utils.Shuffler
 
 private const val DISCOVER_QUERY_CHUNK_SIZE = 900
 

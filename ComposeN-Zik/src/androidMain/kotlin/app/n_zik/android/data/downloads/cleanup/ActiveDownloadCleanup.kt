@@ -2,7 +2,6 @@ package app.n_zik.android.data.downloads.cleanup
 
 import java.io.Closeable
 import java.io.File
-
 import android.content.Context
 import android.net.Uri
 import android.system.Os
@@ -16,25 +15,24 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-
-import app.n_zik.android.data.profiles.storage.ProfileDataItem
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.storage.downloadsDir
-import app.n_zik.android.data.profiles.storage.isProcessStorageProfile
-import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
-import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.rescue.snapshot.ProfileResetSnapshot
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.cache.removeConfirmedCopy
 import app.n_zik.android.data.downloads.cache.uncertainOwner
 import app.n_zik.android.data.downloads.network.downloadNetworkBlocked
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.submission.cacheKey
 import app.n_zik.android.data.downloads.submission.replacementSongId
+import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.downloadsDir
+import app.n_zik.android.data.profiles.storage.isProcessStorageProfile
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.playback.services.streaming.isCurrentPlaybackCacheKey
-import app.n_zik.android.core.coroutines.NzikDispatchers
 
 /** Uses only the manager already bound to the confirmed active profile. */
 @UnstableApi

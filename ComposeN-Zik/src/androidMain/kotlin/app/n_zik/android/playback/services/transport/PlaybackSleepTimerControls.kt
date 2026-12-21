@@ -1,13 +1,11 @@
 package app.n_zik.android.playback.services.transport
 
 import kotlin.system.exitProcess
-
 import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-
 import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appTextResources
 import app.n_zik.android.core.notifications.channelId

@@ -9,12 +9,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import kotlinx.coroutines.CoroutineScope
-
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.MainActivity
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.playback.utils.SessionBitmapLoader
+import app.n_zik.android.playback.artwork.SessionBitmapLoader
 
 @OptIn(UnstableApi::class)
 internal fun createPlaybackLibrarySession(

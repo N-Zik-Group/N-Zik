@@ -25,7 +25,7 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.audio.AudioOutputSwitch
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.notifications.playbackNotificationDownloadState
-import app.n_zik.android.playback.utils.fadeInEffect
+import app.n_zik.android.playback.audio.fadeInEffect
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.core.media.isExplicit

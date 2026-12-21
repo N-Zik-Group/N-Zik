@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.streaming
 
 import java.io.IOException
-
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -13,7 +12,6 @@ import com.metrolist.innertubex.sabr.SabrBootstrap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.verifiedCompleteStreamingLength
 import app.n_zik.android.playback.services.sabr.DigestUse

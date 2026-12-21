@@ -33,7 +33,7 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.metadata.launchStoredDurationSelection
 import app.n_zik.android.playback.services.streaming.upsertSongInfo
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.playback.utils.restoreGlobalVolume
+import app.n_zik.android.playback.audio.restoreGlobalVolume
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.cleaned
 import app.n_zik.android.core.media.withPlaybackAlbum

@@ -1,11 +1,10 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-
 import app.n_zik.android.playback.services.streaming.playbackWindowUid
 
 // Crossfade clones the playlist into a second player, where window UIDs can change.

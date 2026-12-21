@@ -2,7 +2,6 @@ package app.n_zik.android.data.downloads.services
 
 import java.text.NumberFormat
 import java.util.Locale
-
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
@@ -42,7 +41,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.allowMobileDownloadsKey
 import app.n_zik.android.data.settings.preferences

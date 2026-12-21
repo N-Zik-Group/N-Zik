@@ -1,5 +1,6 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.artwork
 
+import java.io.File
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
@@ -7,18 +8,17 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
-import app.n_zik.android.data.profiles.storage.profileStorageIdentity
-import app.n_zik.android.core.coil.request.CoilBitmapLoader
-import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import com.google.common.util.concurrent.ListenableFuture
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.guava.future
+import app.n_zik.android.core.coil.request.CoilBitmapLoader
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
 
 /**
  * Session BitmapLoader for the MediaLibrarySession: repairs the session metadata

@@ -1,4 +1,4 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.audio
 
 import kotlin.math.round
 import android.animation.ValueAnimator
@@ -87,5 +87,3 @@ fun Player.fadeOutEffect( duration: Long ) {
     }
     animator.start()
 }
-
-

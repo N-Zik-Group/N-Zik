@@ -1,21 +1,18 @@
 package app.n_zik.android.data.downloads.validation
 
-import app.n_zik.android.data.downloads.submission.cacheKey
-
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InterruptedIOException
-
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.exoplayer.offline.Download
 import timber.log.Timber
-
+import app.n_zik.android.data.downloads.manager.download
+import app.n_zik.android.data.downloads.submission.cacheKey
 import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.sabr.verifySabrDigest
-import app.n_zik.android.data.downloads.manager.download
 
 /** Checks physical cache files when the download index may still advertise missing spans. */
 @UnstableApi

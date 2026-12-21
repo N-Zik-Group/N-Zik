@@ -1,4 +1,4 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline

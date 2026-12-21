@@ -1,14 +1,5 @@
 package app.n_zik.android.data.downloads.metadata
 
-import app.n_zik.android.data.downloads.submission.DownloadAttemptIndex
-import app.n_zik.android.data.downloads.submission.downloadAttemptCacheKey
-import app.n_zik.android.data.downloads.submission.forgetDownloadMetadata
-import app.n_zik.android.data.downloads.submission.onMetadataPolicyChanged
-import app.n_zik.android.data.downloads.submission.prepareDownloadMetadataResume
-import app.n_zik.android.data.downloads.submission.registerDownloadMetadata
-import app.n_zik.android.data.downloads.submission.restoreDownloadMetadata
-import app.n_zik.android.data.downloads.submission.resumeDownloadMetadata
-
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
@@ -41,14 +32,21 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
-import app.n_zik.android.core.coil.request.ArtworkPreloadResult
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.feature.player.components.lyrics.download.downloadSyncedLyrics
+import app.n_zik.android.core.coil.request.ArtworkPreloadResult
 import app.n_zik.android.data.downloads.network.downloadNetworkBlocked
 import app.n_zik.android.data.downloads.notifications.DOWNLOAD_NOTIFICATION_CANCEL
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.downloads.submission.DownloadAttemptIndex
+import app.n_zik.android.data.downloads.submission.downloadAttemptCacheKey
+import app.n_zik.android.data.downloads.submission.forgetDownloadMetadata
+import app.n_zik.android.data.downloads.submission.onMetadataPolicyChanged
+import app.n_zik.android.data.downloads.submission.prepareDownloadMetadataResume
+import app.n_zik.android.data.downloads.submission.registerDownloadMetadata
+import app.n_zik.android.data.downloads.submission.restoreDownloadMetadata
+import app.n_zik.android.data.downloads.submission.resumeDownloadMetadata
 import app.n_zik.android.data.downloads.validation.qualityRefreshMediaItem
+import app.n_zik.android.feature.player.components.lyrics.download.downloadSyncedLyrics
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

@@ -2,7 +2,6 @@ package app.n_zik.android.integration.discord.presence
 
 import app.n_zik.android.integration.discord.settings.DiscordAdvancedSettings
 import app.n_zik.android.integration.discord.settings.DiscordUiState
-
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -20,7 +19,6 @@ import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import org.junit.jupiter.api.AfterEach
-
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 
 internal abstract class DiscordImageTooltipTestBase {

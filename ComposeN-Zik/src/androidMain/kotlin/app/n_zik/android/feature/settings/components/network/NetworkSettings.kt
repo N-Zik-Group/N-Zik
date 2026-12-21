@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.settings.components.network
 
 import kotlin.math.roundToInt
-
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -30,7 +29,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-
 import app.n_zik.android.R
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.feature.search.components.history.SearchHistorySection

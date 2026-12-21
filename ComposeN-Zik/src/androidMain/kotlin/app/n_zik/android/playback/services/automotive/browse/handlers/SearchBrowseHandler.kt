@@ -11,7 +11,6 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.search.searchPage
 import app.n_zik.innertube.requests.search.searchPageContinuation
 import app.n_zik.innertube.utils.from
-
 import app.n_zik.android.core.media.asSong
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.artistEntryNames
@@ -23,7 +22,6 @@ import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaIt
 import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
-
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appTextResources

@@ -32,16 +32,15 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.media.options.NetworkQuality
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.followAndroidDataSaverKey
+import app.n_zik.android.core.media.options.NetworkQuality
+import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.profilePreferences
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.data.settings.followAndroidDataSaverKey
 import app.n_zik.android.data.settings.isConnectionMeteredEnabledKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.profiles.preferences.profilePreferences
 import app.n_zik.android.data.settings.saveDataWhileRoamingKey
 
 object NetworkQualityHelper {

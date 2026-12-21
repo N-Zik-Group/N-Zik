@@ -15,13 +15,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import app.n_zik.android.data.downloads.validation.DownloadValidator
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.metadata.downloadAddToken
+import app.n_zik.android.data.downloads.validation.DownloadValidator
 import app.n_zik.android.data.downloads.validation.matchesCompletedAttempt
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.playback.services.sabr.verifySabrDigest
-import app.n_zik.android.core.coroutines.NzikDispatchers
 
 // In-memory only. The index and original cache key stay intact until a manual retry.
 internal const val DOWNLOAD_UNCERTAIN_LENGTH = -18093

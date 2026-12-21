@@ -1,4 +1,4 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import android.content.Context
 import androidx.annotation.MainThread
@@ -12,6 +12,11 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.PlaybackSurface
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.fromSurface
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.settings.getEnum
@@ -20,6 +25,7 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
+import app.n_zik.android.playback.controls.mediaItems
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.streaming.CommittedExplicitMarker
@@ -27,12 +33,6 @@ import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
 import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybackMarkers
 import app.n_zik.android.playback.services.streaming.readCommittedPlaybackMarkers
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.core.media.PlaybackSurface
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.media.fromSurface
-import app.n_zik.android.playback.controls.mediaItems
 import app.n_zik.innertube.Innertube
 
 @OptIn(UnstableApi::class)

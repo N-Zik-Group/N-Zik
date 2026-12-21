@@ -5,7 +5,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import app.n_zik.android.playback.utils.GlobalVolume
+import app.n_zik.android.playback.audio.GlobalVolume
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import io.mockk.every

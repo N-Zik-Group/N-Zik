@@ -17,7 +17,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.playback.services.video.PlayerVideoSource
 import app.n_zik.android.playback.services.video.PlayerVideoStream

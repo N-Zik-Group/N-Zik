@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import java.io.IOException
-
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaMetadata
@@ -27,7 +26,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.Dependencies
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.MainApplication

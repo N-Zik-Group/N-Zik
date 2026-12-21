@@ -2,7 +2,6 @@ package app.n_zik.android.playback.services.cache
 
 import java.io.IOException
 import java.io.InterruptedIOException
-
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadata
@@ -10,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
-
 import app.n_zik.android.playback.services.sabr.DigestUse
 import app.n_zik.android.playback.services.sabr.SabrIntegrity
 import app.n_zik.android.playback.services.sabr.expectedSabrDigest

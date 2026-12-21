@@ -4,7 +4,6 @@ import java.io.Closeable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-
 import android.content.Context
 import android.net.Uri
 import android.os.Looper
@@ -40,21 +39,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.network.offline.fullOfflineModeKey
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.settings.allowMobileDownloadsKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.offline.OfflineDownloadPause
-import app.n_zik.android.data.downloads.submission.DownloadAttemptIndex
-import app.n_zik.android.data.downloads.submission.RETIRED_DOWNLOAD_KEY
-import app.n_zik.android.data.downloads.submission.cacheKey
-import app.n_zik.android.data.downloads.submission.downloadAttemptCacheKey
 import app.n_zik.android.core.media.options.DownloadQualityFormat
-import app.n_zik.android.playback.services.cache.StreamingCacheReaders
-import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.core.network.offline.fullOfflineModeKey
 import app.n_zik.android.data.downloads.manager.download
 import app.n_zik.android.data.downloads.manager.removeDownload
 import app.n_zik.android.data.downloads.metadata.downloadRequestEffectiveQuality
@@ -64,6 +51,17 @@ import app.n_zik.android.data.downloads.metadata.recoverCompletedDownloadFormat
 import app.n_zik.android.data.downloads.notifications.DOWNLOAD_NOTIFICATION_CANCEL
 import app.n_zik.android.data.downloads.notifications.DownloadNotificationCancellation
 import app.n_zik.android.data.downloads.notifications.hasNotificationCancellation
+import app.n_zik.android.data.downloads.offline.OfflineDownloadPause
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.downloads.submission.DownloadAttemptIndex
+import app.n_zik.android.data.downloads.submission.RETIRED_DOWNLOAD_KEY
+import app.n_zik.android.data.downloads.submission.cacheKey
+import app.n_zik.android.data.downloads.submission.downloadAttemptCacheKey
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.settings.allowMobileDownloadsKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

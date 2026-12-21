@@ -14,7 +14,6 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
-
 import android.os.Build
 import android.system.ErrnoException
 import android.system.Os
@@ -25,7 +24,6 @@ import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import timber.log.Timber
-
 import app.n_zik.android.playback.services.cache.StreamingCacheChanges
 import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.streaming.playbackDownloadLength

@@ -1,14 +1,8 @@
 package app.n_zik.android.data.downloads.manager
 
-import app.n_zik.android.data.downloads.submission.RestoredDownloader
-import app.n_zik.android.data.downloads.submission.cacheKey
-import app.n_zik.android.data.downloads.submission.replacementSongId
-import app.n_zik.android.data.downloads.submission.storeDownloadTechnicalFormat
-
 import java.io.IOException
 import java.util.concurrent.ConcurrentMap
 import java.util.concurrent.Executor
-
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
@@ -17,23 +11,26 @@ import androidx.media3.exoplayer.offline.DefaultDownloaderFactory
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.Downloader
 import androidx.media3.exoplayer.offline.DownloaderFactory
-
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.core.media.options.DownloadQualityFormat
-import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.download.DownloadCdnRetry
-import app.n_zik.android.playback.services.download.DownloadStreamFormat
-import app.n_zik.android.playback.services.cache.StreamingCacheReaders
-import app.n_zik.android.playback.services.download.createDownloadDataSourceFactory
-import app.n_zik.android.playback.services.streaming.downloadQualityToInnerTubeX
-import app.n_zik.android.playback.services.download.requireDownloadOnline
-import app.n_zik.android.playback.services.download.verifyCompletedRestoredDownload
-import app.n_zik.android.playback.services.download.verifyRestoredDownload
 import app.n_zik.android.core.network.metering.isConnectionMetered
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.metadata.downloadRequestEffectiveQuality
 import app.n_zik.android.data.downloads.metadata.downloadRequestQuality
 import app.n_zik.android.data.downloads.network.downloadNetworkBlocked
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.downloads.submission.RestoredDownloader
+import app.n_zik.android.data.downloads.submission.cacheKey
+import app.n_zik.android.data.downloads.submission.replacementSongId
+import app.n_zik.android.data.downloads.submission.storeDownloadTechnicalFormat
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.download.DownloadCdnRetry
+import app.n_zik.android.playback.services.download.DownloadStreamFormat
+import app.n_zik.android.playback.services.download.createDownloadDataSourceFactory
+import app.n_zik.android.playback.services.download.requireDownloadOnline
+import app.n_zik.android.playback.services.download.verifyCompletedRestoredDownload
+import app.n_zik.android.playback.services.download.verifyRestoredDownload
+import app.n_zik.android.playback.services.streaming.downloadQualityToInnerTubeX
 
 @UnstableApi
 internal fun createProfileDownloaderFactory(

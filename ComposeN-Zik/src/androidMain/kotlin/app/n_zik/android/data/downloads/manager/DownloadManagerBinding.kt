@@ -1,7 +1,6 @@
 package app.n_zik.android.data.downloads.manager
 
 import java.util.concurrent.ConcurrentHashMap
-
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
@@ -21,23 +20,28 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
-import app.n_zik.android.data.profiles.storage.ProfileDataItem
-import app.n_zik.android.data.profiles.storage.cacheDatabaseProvider
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
-import app.n_zik.android.data.settings.getEnum
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.options.DownloadQualityFormat
+import app.n_zik.android.core.media.options.downloadQualityFormatKey
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.cache.DownloadCacheSpace
 import app.n_zik.android.data.downloads.cache.DownloadRetiredCacheCleanup
 import app.n_zik.android.data.downloads.cache.createDownloadCache
 import app.n_zik.android.data.downloads.cache.recoverAbandonedDownloads
 import app.n_zik.android.data.downloads.cache.removeRetiredDownloadKey
+import app.n_zik.android.data.downloads.metadata.downloadRequestQuality
+import app.n_zik.android.data.downloads.metadata.isCanonicalDownloadId
+import app.n_zik.android.data.downloads.metadata.publishCachedDownloadFormat
+import app.n_zik.android.data.downloads.metadata.recoverCompletedDownloadFormat
+import app.n_zik.android.data.downloads.network.downloadNetworkBlocked
+import app.n_zik.android.data.downloads.notifications.DownloadNotificationCancellation
+import app.n_zik.android.data.downloads.notifications.coordinateDownloadNotificationCancellation
+import app.n_zik.android.data.downloads.notifications.hasNotificationCancellation
 import app.n_zik.android.data.downloads.offline.OfflineDownloadPause
 import app.n_zik.android.data.downloads.offline.retireRedundantStreamingCopy
 import app.n_zik.android.data.downloads.progress.DownloadProgressTicker
 import app.n_zik.android.data.downloads.progress.DownloadProgressTracker
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.startup.StartupDownloadAccounting
 import app.n_zik.android.data.downloads.startup.forDownloadQueue
 import app.n_zik.android.data.downloads.startup.restoreDownloadsOnForeground
@@ -51,8 +55,15 @@ import app.n_zik.android.data.downloads.submission.replacementSongId
 import app.n_zik.android.data.downloads.submission.restoreDownloadMetadata
 import app.n_zik.android.data.downloads.submission.resumeDownloadMetadata
 import app.n_zik.android.data.downloads.submission.stageReplacement
-import app.n_zik.android.core.media.options.DownloadQualityFormat
-import app.n_zik.android.core.media.options.downloadQualityFormatKey
+import app.n_zik.android.data.downloads.validation.DownloadCorruptionRecovery
+import app.n_zik.android.data.downloads.validation.DownloadValidator
+import app.n_zik.android.data.downloads.validation.matchesCompletedAttempt
+import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
+import app.n_zik.android.data.profiles.storage.cacheDatabaseProvider
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.playback.services.download.DownloadStreamFormat
 import app.n_zik.android.playback.services.sabr.SabrIntegrity
 import app.n_zik.android.playback.services.streaming.isCurrentPlaybackCacheKey
@@ -60,19 +71,6 @@ import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 import app.n_zik.android.playback.services.streaming.streamUrlCache
 import app.n_zik.android.playback.services.streaming.upsertSongFormat
 import app.n_zik.android.playback.services.streaming.upsertSongInfo
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.data.downloads.metadata.downloadRequestQuality
-import app.n_zik.android.data.downloads.metadata.isCanonicalDownloadId
-import app.n_zik.android.data.downloads.metadata.publishCachedDownloadFormat
-import app.n_zik.android.data.downloads.metadata.recoverCompletedDownloadFormat
-import app.n_zik.android.data.downloads.network.downloadNetworkBlocked
-import app.n_zik.android.data.downloads.notifications.DownloadNotificationCancellation
-import app.n_zik.android.data.downloads.notifications.coordinateDownloadNotificationCancellation
-import app.n_zik.android.data.downloads.notifications.hasNotificationCancellation
-import app.n_zik.android.data.downloads.validation.DownloadCorruptionRecovery
-import app.n_zik.android.data.downloads.validation.DownloadValidator
-import app.n_zik.android.data.downloads.validation.matchesCompletedAttempt
 
 /** Binds the process download index and Media3 callbacks under the helper's initialization monitor. */
 internal class DownloadManagerBinding(

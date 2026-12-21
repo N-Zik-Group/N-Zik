@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.automotive.browse.home
 
 import java.io.File
-
 import android.app.Application
 import android.content.ContentResolver
 import android.content.Context
@@ -34,7 +33,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.metadata.PINNED_PREFIX

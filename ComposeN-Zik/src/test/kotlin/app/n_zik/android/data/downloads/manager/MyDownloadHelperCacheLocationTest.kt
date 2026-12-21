@@ -1,18 +1,7 @@
 package app.n_zik.android.data.downloads.manager
 
+import java.io.File
 import android.app.Application
-import app.n_zik.android.data.settings.options.ExoPlayerCacheLocation
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.profiles.preferences.activeProfileKey
-import app.n_zik.android.data.settings.exoPlayerCacheLocationKey
-import app.n_zik.android.data.settings.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.data.profiles.preferences.profilePreferences
-import app.n_zik.android.data.profiles.preferences.writeProfileEntries
-import app.n_zik.android.data.profiles.storage.ProfileCacheLocationMigration
-import app.n_zik.android.data.profiles.storage.ProfileDataItem
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.data.profiles.storage.profileStorageIdentity
-import app.n_zik.android.data.profiles.preferences.setProfileShares
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,9 +12,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.io.File
-
 import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.data.profiles.preferences.profilePreferences
+import app.n_zik.android.data.profiles.preferences.setProfileShares
+import app.n_zik.android.data.profiles.preferences.writeProfileEntries
+import app.n_zik.android.data.profiles.storage.ProfileCacheLocationMigration
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.data.settings.exoPlayerCacheLocationKey
+import app.n_zik.android.data.settings.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.data.settings.options.ExoPlayerCacheLocation
 
 /**
  * The lifted download-cache resolution of [MyDownloadHelper.downloadCacheLocation]

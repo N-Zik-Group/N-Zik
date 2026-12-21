@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.automotive.session.queue
 
 import java.util.concurrent.TimeUnit
-
 import android.app.Application
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -30,7 +29,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.app.runtime.appContext

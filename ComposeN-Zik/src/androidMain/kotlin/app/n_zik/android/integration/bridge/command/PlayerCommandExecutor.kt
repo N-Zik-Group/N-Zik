@@ -18,7 +18,7 @@ import app.n_zik.android.playback.controls.playNext
 import app.n_zik.android.playback.controls.playPrevious
 import app.n_zik.android.data.settings.playbackSpeedKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.playback.utils.restoreGlobalVolume
+import app.n_zik.android.playback.audio.restoreGlobalVolume
 import app.n_zik.android.bridge.AddPosition
 import app.n_zik.android.bridge.AudioOutput
 import app.n_zik.android.bridge.BridgeContract
@@ -33,7 +33,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.bridge.command.loadQueueSongsById
 
 private const val TAG = "BridgeCommands"

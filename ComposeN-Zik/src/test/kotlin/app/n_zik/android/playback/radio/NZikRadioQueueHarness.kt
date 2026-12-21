@@ -1,4 +1,4 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import android.net.Uri
 import androidx.core.os.bundleOf

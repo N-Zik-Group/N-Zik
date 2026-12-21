@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.automotive.session.commands
 
 import java.util.concurrent.TimeUnit
-
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaSession
@@ -13,7 +12,6 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Before
-
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication

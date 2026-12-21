@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.automotive.browse.collections
 
 import java.util.concurrent.TimeUnit
-
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
@@ -26,7 +25,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R

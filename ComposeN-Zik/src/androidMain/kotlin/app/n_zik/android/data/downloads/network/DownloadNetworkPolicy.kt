@@ -12,14 +12,13 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.retryWhen
 import timber.log.Timber
-
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.core.network.offline.fullOfflineModeKey
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.data.profiles.preferences.profilePreferences
 import app.n_zik.android.data.settings.allowMobileDownloadsKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.profiles.preferences.profilePreferences
-import app.n_zik.android.data.downloads.MyDownloadHelper
 
 /** Media3 separately requires an Internet connection. Metered Wi-Fi is still Wi-Fi. */
 internal fun downloadNetworkBlocked(context: Context, forRead: Boolean = false): Boolean {

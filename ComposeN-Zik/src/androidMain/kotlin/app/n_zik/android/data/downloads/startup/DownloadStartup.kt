@@ -11,14 +11,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
-import app.n_zik.android.data.profiles.storage.ProfileDataItem
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.services.DownloadProgressNotification
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.submission.cacheKey
 import app.n_zik.android.data.downloads.submission.downloadAttemptCacheKey
+import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
 
 internal const val DOWNLOAD_STARTUP_HOLD = -18091
 

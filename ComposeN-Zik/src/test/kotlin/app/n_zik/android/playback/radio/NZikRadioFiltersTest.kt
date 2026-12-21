@@ -1,4 +1,4 @@
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import androidx.media3.common.MediaItem
 import io.mockk.coEvery
@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import app.n_zik.android.data.settings.maxSongsInQueueKey
-import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.nextPageResult
+import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.nextPageResult
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.innertube.requests.playback.nextPage

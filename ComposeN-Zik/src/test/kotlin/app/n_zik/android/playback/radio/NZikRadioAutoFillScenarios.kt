@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
-package app.n_zik.android.playback.utils
+package app.n_zik.android.playback.radio
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -17,17 +17,16 @@ import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-
 import app.n_zik.android.R
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.SongTable
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubEmptyFetch
-import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubFiniteSeed
-import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubInitialFailure
-import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioContinuation
-import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
 import app.n_zik.android.data.settings.maxSongsInQueueKey
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.stubEmptyFetch
+import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.stubFiniteSeed
+import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.stubInitialFailure
+import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.stubRadioContinuation
+import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.stubRadioFetch
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.playback.nextPage
 import app.n_zik.innertube.requests.playback.nextPageContinuation

@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.download
 
 import java.io.IOException
-
 import android.content.Context
 import android.net.ConnectivityManager
 import androidx.core.net.toUri
@@ -18,7 +17,6 @@ import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
-
 import app.n_zik.android.playback.services.engine.isFatalCustomException
 import app.n_zik.android.playback.services.engine.isPlaybackCancellation
 import app.n_zik.android.playback.services.sabr.MAX_DURABLE_SABR_BYTES

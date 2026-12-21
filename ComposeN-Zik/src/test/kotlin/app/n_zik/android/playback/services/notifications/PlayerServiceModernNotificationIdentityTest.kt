@@ -31,7 +31,7 @@ import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
-import app.n_zik.android.playback.utils.NZikRadio
+import app.n_zik.android.playback.radio.NZikRadio
 import app.n_zik.android.data.settings.crossfadeEnabledKey
 import app.n_zik.android.data.settings.excludeDislikedSongsKey
 import io.mockk.Runs

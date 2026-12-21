@@ -39,7 +39,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.bridge.ActiveDevice
@@ -56,7 +55,7 @@ import app.n_zik.android.core.privacy.PermissionUsageJournal
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.menuStyleKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.playback.utils.setMusicStreamVolumeLevel
+import app.n_zik.android.playback.audio.setMusicStreamVolumeLevel
 
 /** Adds the connected PC and clears local selections while it holds the output, matching `AudioOutputManager.withBridgePc` (contract §8.5). */
 

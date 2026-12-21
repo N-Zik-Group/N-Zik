@@ -8,7 +8,6 @@ import java.nio.ByteOrder
 import java.security.DigestOutputStream
 import java.security.MessageDigest
 import java.util.Locale
-
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -26,7 +25,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
-
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.core.coil.ImageCacheFactory

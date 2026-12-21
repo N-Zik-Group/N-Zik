@@ -18,7 +18,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
-
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.media.asSong
 import app.n_zik.android.data.profiles.preferences.getActiveProfile

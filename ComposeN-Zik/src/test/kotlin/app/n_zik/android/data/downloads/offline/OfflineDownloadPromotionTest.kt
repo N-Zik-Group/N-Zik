@@ -1,7 +1,6 @@
 package app.n_zik.android.data.downloads.offline
 
 import java.io.File
-
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.util.UnstableApi
@@ -30,14 +29,13 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
+import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.data.downloads.cache.DownloadQuotaCache
 import app.n_zik.android.data.downloads.metadata.encodeDownloadDisplayName
 import app.n_zik.android.data.downloads.submission.DownloadAttemptIndex
 import app.n_zik.android.data.downloads.submission.OFFLINE_DOWNLOAD_RETIRED_KEY
 import app.n_zik.android.data.downloads.submission.cacheKey
 import app.n_zik.android.data.downloads.submission.downloadAttemptCacheKey
-import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.playback.services.download.selectPromotionSource
 import app.n_zik.android.playback.services.streaming.PlaybackRendition

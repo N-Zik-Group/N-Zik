@@ -13,7 +13,6 @@ import app.n_zik.android.design.glass.overlay.rememberOverlayTransition
 import app.n_zik.android.feature.player.components.artwork.coverOverlayNeedsArtwork
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
-
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
@@ -98,7 +97,6 @@ import app.n_zik.android.data.settings.showvisthumbnailKey
 import app.n_zik.android.data.settings.thumbnailTypeKey
 import app.n_zik.android.data.settings.thumbnailpauseKey
 import app.n_zik.android.data.settings.cropVideoThumbnailsKey
-
 import app.n_zik.android.design.helpers.toast.Toaster
 import timber.log.Timber
 import app.n_zik.android.core.coroutines.NzikDispatchers

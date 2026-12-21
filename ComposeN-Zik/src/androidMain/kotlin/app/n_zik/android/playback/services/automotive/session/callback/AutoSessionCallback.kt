@@ -25,7 +25,6 @@ import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
 import app.n_zik.android.playback.services.automotive.session.artwork.autoQueueLimit
 import app.n_zik.android.playback.services.automotive.session.artwork.loadAutoQueueResumption
 import app.n_zik.android.playback.services.automotive.session.commands.AutoControllerCommands
