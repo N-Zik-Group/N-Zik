@@ -50,9 +50,9 @@ import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.search.history.SearchHistorySection
+import app.n_zik.android.components.search.history.SearchHistoryStore
+import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.innertube.hasYouTubeAuthCookie
 import kotlin.math.roundToInt

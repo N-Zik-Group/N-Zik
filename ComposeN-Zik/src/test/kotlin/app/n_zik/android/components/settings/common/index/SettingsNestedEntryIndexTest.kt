@@ -22,8 +22,8 @@ import app.n_zik.android.components.navigation.dock.artistDockTabs
 import app.n_zik.android.components.navigation.dock.searchDockTabs
 import app.n_zik.android.components.navigation.dock.searchResultDockTabs
 import app.n_zik.android.components.navigation.dock.statisticsDockTabs
-import app.n_zik.android.components.search.SearchHistoryPageDialog
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.history.SearchHistoryPageDialog
+import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.components.settings.common.registry.categoryId
 import app.n_zik.android.components.settings.common.search.AllSettingsEntryTargets
 import app.n_zik.android.components.settings.common.search.locationDescription

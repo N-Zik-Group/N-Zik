@@ -33,10 +33,10 @@ import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.backup.ImportBackupDialog
 import app.n_zik.android.components.dialog.export.ExportBackupDialog
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.history.SearchHistorySection
+import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.components.settings.common.search.filterSettingsSearchHistory
-import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.settings.common.controls.SettingsCardSlot
 import app.n_zik.android.components.settings.common.reset.settingsPlayerRestartRequest
 import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription

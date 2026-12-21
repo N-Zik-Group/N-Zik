@@ -19,8 +19,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.components.search.normalizeSearchText
-import app.n_zik.android.components.search.filterSearchHistory
+import app.n_zik.android.components.search.history.normalizeSearchText
+import app.n_zik.android.components.search.history.filterSearchHistory
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.accounts.DiscordButtonField
 import app.n_zik.android.components.settings.accounts.isLastFmSettingsAvailable

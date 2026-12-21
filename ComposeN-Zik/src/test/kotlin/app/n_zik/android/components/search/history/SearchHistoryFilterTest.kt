@@ -1,4 +1,4 @@
-package app.n_zik.android.components.search
+package app.n_zik.android.components.search.history
 
 import app.n_zik.android.components.settings.common.search.filterSettingsSearchHistory
 import org.junit.jupiter.api.Assertions.assertEquals

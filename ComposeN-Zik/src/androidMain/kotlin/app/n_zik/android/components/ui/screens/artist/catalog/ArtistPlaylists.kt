@@ -42,7 +42,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
-import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
+import app.n_zik.android.components.search.paging.rememberItemsPageScope
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.px

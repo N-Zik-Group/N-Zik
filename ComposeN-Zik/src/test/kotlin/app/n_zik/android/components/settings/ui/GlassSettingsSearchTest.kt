@@ -35,7 +35,7 @@ import app.n_zik.android.components.settings.common.search.SettingsTargetId
 import app.n_zik.android.components.settings.common.search.SettingsTargetHighlighted
 import app.n_zik.android.components.settings.common.search.locationDescription
 import app.n_zik.android.components.settings.common.search.searchSettingsEntries
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode

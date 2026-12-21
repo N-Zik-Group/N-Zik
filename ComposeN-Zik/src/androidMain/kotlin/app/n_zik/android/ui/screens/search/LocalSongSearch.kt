@@ -41,12 +41,12 @@ import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.search.SearchBarBubble
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.history.SearchHistorySection
+import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.components.search.SearchResultsViewport
 import app.n_zik.android.components.search.UnifiedSearchBar
-import app.n_zik.android.components.search.filterSearchHistory
-import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.search.history.filterSearchHistory
+import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
 import app.n_zik.android.components.settings.common.search.SettingsSearchBarPadding

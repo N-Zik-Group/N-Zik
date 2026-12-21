@@ -1,4 +1,6 @@
-package app.n_zik.android.components.search
+package app.n_zik.android.components.search.history
+
+import app.n_zik.android.components.search.SearchHeaderVisibility
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition

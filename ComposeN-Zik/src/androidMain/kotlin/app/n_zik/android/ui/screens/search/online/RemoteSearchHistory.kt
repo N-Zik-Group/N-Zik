@@ -1,4 +1,4 @@
-package app.n_zik.android.ui.screens.search
+package app.n_zik.android.ui.screens.search.online
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,12 +17,12 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.presence.DialogPresence
-import app.n_zik.android.components.search.SearchHistorySection
+import app.n_zik.android.components.search.history.SearchHistorySection
 import app.n_zik.android.components.settings.accounts.useLoginForSearchKey
 import app.n_zik.android.components.ui.collection.CollectionRetryStatus
 import app.n_zik.android.components.ui.loading.InlineLoader
 import app.n_zik.android.core.youtube.rememberYouTubeAction
-import app.n_zik.android.ui.screens.searchresult.ItemsPageScope
+import app.n_zik.android.components.search.paging.ItemsPageScope
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.utils.preferences

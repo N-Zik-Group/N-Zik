@@ -1,4 +1,4 @@
-package app.n_zik.android.legacyoffmain.search
+package app.n_zik.android.components.search.paging
 
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
@@ -61,9 +61,6 @@ import app.n_zik.android.compose.persist.PersistMapOwner
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
-import app.n_zik.android.ui.screens.searchresult.ItemsGridPage
-import app.n_zik.android.ui.screens.searchresult.ItemsPage
-import app.n_zik.android.ui.screens.searchresult.ItemsPageScope
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

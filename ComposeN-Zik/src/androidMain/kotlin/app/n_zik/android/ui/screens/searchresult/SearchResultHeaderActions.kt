@@ -1,4 +1,4 @@
-package app.n_zik.android.components.search
+package app.n_zik.android.ui.screens.searchresult
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box

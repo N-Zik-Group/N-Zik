@@ -1,4 +1,4 @@
-package app.n_zik.android.ui.screens.search
+package app.n_zik.android.ui.screens.search.online
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box

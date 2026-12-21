@@ -25,7 +25,7 @@ import app.n_zik.android.components.dialog.settings.navigation.DockToolbarSettin
 import app.n_zik.android.components.dialog.settings.player.MiniPlayerButtonsSettingsDialog
 import app.n_zik.android.components.dialog.settings.player.PlayerActionBarSettingsDialog
 import app.n_zik.android.components.dialog.settings.toolbar.customToolbarSettingsDialogs
-import app.n_zik.android.components.search.SearchHistoryPageDialog
+import app.n_zik.android.components.search.history.SearchHistoryPageDialog
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedDestination
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.components.settings.privacy.PermissionUsageDialog

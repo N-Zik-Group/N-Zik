@@ -75,8 +75,8 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
-import app.n_zik.android.ui.screens.searchresult.ItemsPageScope
-import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
+import app.n_zik.android.components.search.paging.ItemsPageScope
+import app.n_zik.android.components.search.paging.rememberItemsPageScope
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.ui.styling.typography

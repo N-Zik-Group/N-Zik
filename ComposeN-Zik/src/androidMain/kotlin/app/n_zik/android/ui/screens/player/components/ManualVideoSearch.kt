@@ -58,10 +58,10 @@ import app.n_zik.android.enums.ContentType
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.VideoItemPlaceholder
-import app.n_zik.android.ui.screens.searchresult.OnlineSearchTrackRows
-import app.n_zik.android.ui.screens.searchresult.projectItemsPage
-import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
-import app.n_zik.android.ui.screens.searchresult.rememberOnlineSearchTrackRows
+import app.n_zik.android.components.search.paging.OnlineSearchTrackRows
+import app.n_zik.android.components.search.paging.projectItemsPage
+import app.n_zik.android.components.search.paging.rememberItemsPageScope
+import app.n_zik.android.components.search.paging.rememberOnlineSearchTrackRows
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.asMediaItem

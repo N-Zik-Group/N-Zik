@@ -33,8 +33,8 @@ import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.ui.components.themed.Title
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.VideoItemPlaceholder
-import app.n_zik.android.ui.screens.searchresult.ItemsPage
-import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
+import app.n_zik.android.components.search.paging.ItemsPage
+import app.n_zik.android.components.search.paging.rememberItemsPageScope
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape

@@ -36,9 +36,9 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.first
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.home.HomeSectionsSettingsDialog
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.search.history.SearchHistorySection
+import app.n_zik.android.components.search.history.SearchHistoryStore
+import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.ui.styling.colorPalette

@@ -29,7 +29,7 @@ import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.utils.writeProfileEntries
 import app.n_zik.android.bridge.AutoStopSettings
 import app.n_zik.android.bridge.BridgeServerController
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.components.settings.ai.applyAiDefaults
 import app.n_zik.android.components.settings.appearance.applyAppearanceDefaults
 import app.n_zik.android.components.settings.data.applyDataDefaults

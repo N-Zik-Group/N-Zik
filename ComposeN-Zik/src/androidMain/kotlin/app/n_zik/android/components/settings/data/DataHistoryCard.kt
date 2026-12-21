@@ -21,9 +21,9 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
-import app.n_zik.android.components.search.SearchHistoryPageSettings
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.search.rememberSearchHistoryCount
+import app.n_zik.android.components.search.history.SearchHistoryPageSettings
+import app.n_zik.android.components.search.history.SearchHistoryStore
+import app.n_zik.android.components.search.history.rememberSearchHistoryCount
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard

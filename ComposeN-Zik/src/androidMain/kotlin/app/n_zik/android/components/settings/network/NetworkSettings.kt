@@ -33,9 +33,9 @@ import kotlinx.coroutines.flow.first
 
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.search.history.SearchHistorySection
+import app.n_zik.android.components.search.history.SearchHistoryStore
+import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.settings.common.controls.SettingsCardSlot
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.navigation.settingsTopContentPadding

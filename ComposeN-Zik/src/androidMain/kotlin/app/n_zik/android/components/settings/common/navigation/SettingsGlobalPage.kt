@@ -46,11 +46,11 @@ import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.navigation.header.LocalHeaderProfileFace
 import app.n_zik.android.components.navigation.header.rememberHeaderProfileFace
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.history.SearchHistorySection
+import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.components.search.SearchResultsViewport
 import app.n_zik.android.components.search.UnifiedSearchBar
-import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.settings.appearance.preview.creators.ThemeStoreCreatorTarget
 import app.n_zik.android.components.settings.common.controls.LocalSettingsCardRowOutset
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry

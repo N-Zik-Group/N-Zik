@@ -1,4 +1,4 @@
-package app.n_zik.android.components.search
+package app.n_zik.android.components.search.history
 
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Box

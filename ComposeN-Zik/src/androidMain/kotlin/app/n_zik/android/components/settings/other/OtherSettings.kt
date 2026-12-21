@@ -39,9 +39,9 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.search.history.SearchHistorySection
+import app.n_zik.android.components.search.history.SearchHistoryStore
+import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.tab.controls.Search
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first

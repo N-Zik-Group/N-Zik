@@ -1,4 +1,4 @@
-package app.n_zik.android.ui.screens.searchresult
+package app.n_zik.android.components.search.paging
 
 import android.content.Context
 import android.content.SharedPreferences

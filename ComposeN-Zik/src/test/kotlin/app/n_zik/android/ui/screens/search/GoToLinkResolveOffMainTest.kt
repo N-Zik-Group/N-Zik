@@ -1,11 +1,10 @@
-package app.n_zik.android.legacyoffmain.search
+package app.n_zik.android.ui.screens.search
 
 import android.net.Uri
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import androidx.navigation.NavController
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.ui.screens.search.resolveGoToLink
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint

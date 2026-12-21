@@ -1,4 +1,7 @@
-package app.n_zik.android.ui.screens.search
+package app.n_zik.android.ui.screens.search.online
+
+import app.n_zik.android.ui.screens.search.SearchTabHeader
+import app.n_zik.android.ui.screens.search.rememberSearchTabContentPadding
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -50,14 +53,14 @@ import app.n_zik.android.components.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.components.search.SearchBarBubble
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.history.SearchHistorySection
+import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.search.SearchResultsViewport
 import app.n_zik.android.components.search.UnifiedSearchBar
-import app.n_zik.android.components.search.filterSearchHistory
+import app.n_zik.android.components.search.history.filterSearchHistory
 import app.n_zik.android.components.search.hasContent
-import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.settings.common.search.SettingsSearchBarPadding
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.components.ui.loading.rememberShimmerRows
@@ -70,9 +73,9 @@ import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.VideoItem
-import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
-import app.n_zik.android.ui.screens.searchresult.rememberOnlineSearchTrackRows
-import app.n_zik.android.ui.screens.searchresult.visibleRecommendations
+import app.n_zik.android.components.search.paging.rememberItemsPageScope
+import app.n_zik.android.components.search.paging.rememberOnlineSearchTrackRows
+import app.n_zik.android.components.search.paging.visibleRecommendations
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.px

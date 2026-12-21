@@ -65,12 +65,12 @@ import app.n_zik.android.components.navigation.header.TopOverlayContentPadding
 import app.n_zik.android.components.navigation.rail.LocalSideRailContentInsets
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.history.SearchHistorySection
+import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.components.search.SearchResultsViewport
-import app.n_zik.android.components.search.filterSearchHistory
+import app.n_zik.android.components.search.history.filterSearchHistory
 import app.n_zik.android.components.search.matchesCollectionSearch
-import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.settings.common.search.rememberSettingsSearchFocus
 import app.n_zik.android.components.settings.common.search.settingsSearchDescription
 import app.n_zik.android.components.song.resolveSongDisplayMetadata

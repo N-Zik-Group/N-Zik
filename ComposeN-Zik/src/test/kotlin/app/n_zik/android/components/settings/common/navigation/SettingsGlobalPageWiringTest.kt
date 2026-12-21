@@ -56,7 +56,7 @@ import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.navigation.header.LocalHeaderProfileFace
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.components.settings.common.registry.OrganizedSettingsCategories
 import app.n_zik.android.components.settings.common.registry.SettingsPageItem
 import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage

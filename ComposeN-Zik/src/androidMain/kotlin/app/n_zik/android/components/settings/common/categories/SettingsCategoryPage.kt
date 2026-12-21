@@ -70,8 +70,8 @@ import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.pullrefresh.rememberPullRefreshOverlayInsetProvider
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.search.history.SearchHistoryStore
+import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.settings.common.controls.LocalSettingsCardSlots
 import app.n_zik.android.components.settings.common.controls.LocalSettingsFooterHeight
 import app.n_zik.android.components.settings.common.controls.SettingsCardSlots

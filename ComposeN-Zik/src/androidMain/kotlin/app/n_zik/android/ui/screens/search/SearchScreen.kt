@@ -1,5 +1,7 @@
 package app.n_zik.android.ui.screens.search
 
+import app.n_zik.android.ui.screens.search.online.OnlineSearch
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -48,7 +50,7 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.utils.VoiceSearchState
+import app.n_zik.android.components.search.overlay.VoiceSearchState
 
 @ExperimentalTextApi
 @ExperimentalFoundationApi

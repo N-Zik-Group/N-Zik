@@ -1,4 +1,4 @@
-package app.n_zik.android.components.search
+package app.n_zik.android.components.search.history
 
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.runtime.Composable

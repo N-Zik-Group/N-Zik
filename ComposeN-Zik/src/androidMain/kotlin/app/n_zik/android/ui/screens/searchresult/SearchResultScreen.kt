@@ -41,8 +41,6 @@ import app.n_zik.android.components.menu.entries.menuSelectionSemantics
 import app.n_zik.android.components.navigation.dock.searchResultDockTabs
 import app.n_zik.android.components.navigation.header.rememberTopContentInsetProvider
 import app.n_zik.android.components.navigation.scaffold.Skeleton
-import app.n_zik.android.components.search.SearchResultFilterAction
-import app.n_zik.android.components.search.SearchResultHeaderActions
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.ui.components.themed.Title

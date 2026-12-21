@@ -14,9 +14,9 @@ import org.robolectric.RobolectricTestRunner
 import app.n_zik.android.core.metadata.renamedSongTitle
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.screens.searchresult.OnlineSearchTrackRows
-import app.n_zik.android.ui.screens.searchresult.onlineSearchTrackIds
-import app.n_zik.android.ui.screens.searchresult.projectItemsPage
+import app.n_zik.android.components.search.paging.OnlineSearchTrackRows
+import app.n_zik.android.components.search.paging.onlineSearchTrackIds
+import app.n_zik.android.components.search.paging.projectItemsPage
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic

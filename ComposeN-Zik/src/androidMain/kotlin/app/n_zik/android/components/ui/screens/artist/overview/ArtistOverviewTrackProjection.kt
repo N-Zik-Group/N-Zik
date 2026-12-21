@@ -11,9 +11,9 @@ import app.n_zik.android.components.ui.collection.trackRows
 import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.screens.searchresult.projectItemsPage
-import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
-import app.n_zik.android.ui.screens.searchresult.rememberOnlineSearchTrackRows
+import app.n_zik.android.components.search.paging.projectItemsPage
+import app.n_zik.android.components.search.paging.rememberItemsPageScope
+import app.n_zik.android.components.search.paging.rememberOnlineSearchTrackRows
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.ArtistPage

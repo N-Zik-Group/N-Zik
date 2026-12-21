@@ -62,9 +62,9 @@ import app.n_zik.android.components.dialog.settings.home.HomeSongsSortSettingsDi
 import app.n_zik.android.components.dialog.settings.home.HomeSongsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.home.HomeTabsSettingsDialog
 import app.n_zik.android.components.dialog.settings.toolbar.interfaceToolbarSettingsDialogs
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.search.history.SearchHistorySection
+import app.n_zik.android.components.search.history.SearchHistoryStore
+import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.ui.styling.colorPalette

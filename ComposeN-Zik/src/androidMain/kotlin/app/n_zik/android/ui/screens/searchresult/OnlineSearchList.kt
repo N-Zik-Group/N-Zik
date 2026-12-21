@@ -1,5 +1,9 @@
 package app.n_zik.android.ui.screens.searchresult
 
+import app.n_zik.android.components.search.paging.ItemsPage
+import app.n_zik.android.components.search.paging.onlineSearchTrackIds
+import app.n_zik.android.components.search.paging.rememberOnlineSearchTrackRows
+
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background

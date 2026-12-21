@@ -6,7 +6,7 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.res.stringResource
 
 import app.n_zik.android.R
-import app.n_zik.android.components.search.SearchHistorySection
+import app.n_zik.android.components.search.history.SearchHistorySection
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription
 import app.n_zik.android.components.settings.common.registry.SettingsCategory

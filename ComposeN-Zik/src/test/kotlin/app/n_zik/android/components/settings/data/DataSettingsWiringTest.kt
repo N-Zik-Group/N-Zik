@@ -59,7 +59,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.backup.ImportBackupDialog
 import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.components.dialog.export.ExportBackupDialog
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database

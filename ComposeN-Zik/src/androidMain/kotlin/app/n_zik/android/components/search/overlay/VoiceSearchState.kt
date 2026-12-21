@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.components.search.overlay
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

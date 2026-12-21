@@ -64,7 +64,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.components.dialog.settings.home.HomeTabsSettingsDialog
 import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.theme.DynamicAppearanceOwner

@@ -3,7 +3,7 @@ package app.n_zik.android.components.settings.common.reset
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
 import app.n_zik.android.utils.exoPlayerMinTimeForEventKey
 import app.n_zik.android.utils.pauseListenHistoryKey
