@@ -1,5 +1,7 @@
 package app.n_zik.android.core.network.connectivity
 
+import java.util.concurrent.atomic.AtomicInteger
+
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
@@ -7,6 +9,9 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -23,6 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
+
 import app.n_zik.android.core.network.offline.fullOfflineModeKey
 import app.n_zik.android.data.profiles.preferences.activeProfileKey
 import app.n_zik.android.data.profiles.preferences.profilePreferences
@@ -233,5 +239,36 @@ class NetworkQualityHelperObserveConnectionTest {
             collector.cancelAndJoin()
             prefs.edit().clear().commit()
         }
+    }
+
+    @Test
+    fun `registration rejection retries once and churn shares the recovered callback`() = runBlocking {
+        // Robolectric invokes the synchronous JUnit entry point.
+        setCapabilities(validated = true)
+        val registrations = AtomicInteger()
+        val manager = mockk<ConnectivityManager>(relaxed = true)
+        every { manager.activeNetwork } returns activeNetwork
+        every { manager.getNetworkCapabilities(activeNetwork) } returns cm.getNetworkCapabilities(activeNetwork)
+        every { manager.registerDefaultNetworkCallback(any<ConnectivityManager.NetworkCallback>()) } answers {
+            if (registrations.incrementAndGet() == 1) throw IllegalStateException("Callback limit")
+        }
+        val context = object : ContextWrapper(app) {
+            override fun getApplicationContext(): Context = this
+            override fun getSystemService(name: String): Any? =
+                if (name == Context.CONNECTIVITY_SERVICE) manager else super.getSystemService(name)
+        }
+        val values = Channel<Boolean>(Channel.UNLIMITED)
+        val collector = launch { NetworkQualityHelper.observeConnection(context).collect { values.send(it) } }
+        try {
+            withTimeout(5_000) {
+                assertEquals(false, values.receive())
+                assertEquals(true, values.receive())
+                repeat(100) { assertTrue(NetworkQualityHelper.observeConnection(context).first()) }
+                assertEquals(2, registrations.get())
+            }
+        } finally {
+            collector.cancelAndJoin()
+        }
+        verify(exactly = 1) { manager.unregisterNetworkCallback(any<ConnectivityManager.NetworkCallback>()) }
     }
 }
