@@ -1,9 +1,9 @@
 package app.n_zik.android.database
 
-import app.n_zik.android.core.database.migration.From42To43Migration
-import app.n_zik.android.core.database.migration.From43To44Migration
-import app.n_zik.android.core.database.migration.From44To45Migration
-import app.n_zik.android.core.database.migration.From45To46Migration
+import app.n_zik.android.core.database.migration.v40to49.From42To43Migration
+import app.n_zik.android.core.database.migration.v40to49.From43To44Migration
+import app.n_zik.android.core.database.migration.v40to49.From44To45Migration
+import app.n_zik.android.core.database.migration.v40to49.From45To46Migration
 
 import android.content.Context
 import androidx.room.Room
