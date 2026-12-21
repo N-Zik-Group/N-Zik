@@ -13,10 +13,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.components.ui.screens.home.ondevice.LocalSongRefreshRequests
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SavedPlaylistSongMetadata
-import app.n_zik.android.core.database.SongPlaylistMapTable
+import app.n_zik.android.feature.home.screen.ondevice.LocalSongRefreshRequests
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SavedPlaylistSongMetadata
+import app.n_zik.android.data.database.tables.SongPlaylistMapTable
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AutoSavedPlaylistObserverTest {

@@ -17,14 +17,14 @@ import app.n_zik.android.playback.services.automotive.session.selection.retainAv
 import app.n_zik.android.playback.services.automotive.session.selection.retainScannedAutoTracks
 import app.n_zik.android.playback.services.automotive.session.selection.usesScannedAutoTracks
 import app.n_zik.android.playback.services.automotive.session.selection.withAutoOrigin
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.playback.services.automotive.browse.savedPlaylistDetailId
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.playback.services.automotive.browse.playlist.savedPlaylistDetailId
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.models.selection.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.services.streaming.withoutControllerTitleDecisions
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 /** Resolves eligible additions in controller request order. */
 @UnstableApi

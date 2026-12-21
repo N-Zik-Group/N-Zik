@@ -17,21 +17,21 @@ import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.runtime.appTextResources
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.app.runtime.appTextResources
 import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
 import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
-import app.n_zik.android.components.settings.common.updates.hasAutoUpdate
+import app.n_zik.android.feature.settings.components.common.updates.hasAutoUpdate
 import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.utils.toast.Toaster
+import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.updater.models.GithubRelease
 import app.n_zik.android.updater.models.UpdateEndpoints
 import app.n_zik.android.updater.models.UpdaterConstants
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.lastUpdateCheckKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.updateCancelledKey
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.lastUpdateCheckKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.updateCancelledKey
 
 object Updater {
     var isFetchingChangelog by mutableStateOf(false)

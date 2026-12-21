@@ -20,8 +20,8 @@ import androidx.lifecycle.Observer
 import app.n_zik.android.R
 import app.n_zik.android.bridge.ActiveDevice
 import app.n_zik.android.bridge.AudioOutput
-import app.n_zik.android.bridge.BridgeServerController
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.integration.bridge.server.BridgeServerController
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine

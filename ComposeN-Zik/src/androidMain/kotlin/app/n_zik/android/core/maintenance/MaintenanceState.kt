@@ -1,11 +1,11 @@
 package app.n_zik.android.core.maintenance
 
 import android.content.Context
-import app.n_zik.android.core.migration.ConvergenceSummary
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.data.migration.ConvergenceSummary
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.data.settings.DataStoreUtils
 import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber
@@ -67,7 +67,7 @@ data class DbCleanupLinkRecord(
     val artistName: String?,
 )
 
-/** Persisted state of the last SUCCESSFUL same-name dedup pass (one key in `app_settings`): the timestamp plus the [app.n_zik.android.core.migration.DedupResult] counters and its per-group [records]. */
+/** Persisted state of the last SUCCESSFUL same-name dedup pass (one key in `app_settings`): the timestamp plus the [app.n_zik.android.data.migration.DedupResult] counters and its per-group [records]. */
 data class MaintenanceDedupState(
     val timestamp: Long,
     val groups: Int,

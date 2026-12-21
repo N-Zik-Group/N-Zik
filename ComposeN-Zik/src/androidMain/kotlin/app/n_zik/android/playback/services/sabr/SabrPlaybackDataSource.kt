@@ -36,7 +36,7 @@ import timber.log.Timber
 import app.n_zik.android.playback.services.engine.isDnsFailure
 import app.n_zik.android.playback.services.engine.isPlaybackCancellation
 import app.n_zik.android.playback.services.streaming.PlaybackTransportSessionChangedException
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 internal open class SabrBootstrapExpiredException(message: String = "SABR playback requires a new bootstrap") : IOException(message)
 

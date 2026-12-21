@@ -16,13 +16,13 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-import app.n_zik.android.components.ui.screens.home.ondevice.LocalSongRefreshRequests
-import app.n_zik.android.components.ui.screens.home.ondevice.localSongRefreshRequests
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
-import app.n_zik.android.playback.services.automotive.browse.savedPlaylistDetailId
-import app.n_zik.android.playback.services.automotive.browse.savedPlaylistMetadataChanges
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.feature.home.screen.ondevice.LocalSongRefreshRequests
+import app.n_zik.android.feature.home.screen.ondevice.localSongRefreshRequests
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.playback.services.automotive.browse.playlist.isAutoSavedPlaylistParent
+import app.n_zik.android.playback.services.automotive.browse.playlist.savedPlaylistDetailId
+import app.n_zik.android.playback.services.automotive.browse.playlist.savedPlaylistMetadataChanges
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 internal class AutoSavedPlaylistObserver(
     private val scope: CoroutineScope,

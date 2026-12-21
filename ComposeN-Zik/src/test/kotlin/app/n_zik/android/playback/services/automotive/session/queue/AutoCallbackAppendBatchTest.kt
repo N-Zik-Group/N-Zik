@@ -33,13 +33,13 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.data.ondevice.scanDeviceLibrary
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 
@@ -57,7 +57,7 @@ class AutoCallbackAppendBatchTest {
 
     @Before fun setUp() {
         val context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(NetworkQualityHelper, Database)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns false
@@ -143,7 +143,7 @@ class AutoCallbackAppendBatchTest {
 
     @Test fun `mixed append rechecks scanned tracks and preserves direct and captured occurrences`() {
         val context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt")
         var scannedIds = setOf("local:42", "local:43")
         coEvery { context.scanDeviceLibrary(false) } answers { DeviceLibrarySnapshot(songIds = scannedIds) }
         fun track(id: String) = MediaItem.Builder().setMediaId("context/$id")

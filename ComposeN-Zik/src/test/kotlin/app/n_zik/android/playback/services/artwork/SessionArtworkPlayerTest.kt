@@ -14,17 +14,17 @@ import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.lifecycle.playbackServiceSpy
 import app.n_zik.android.playback.services.metadata.withCurrentTrackIdentity
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.PlaybackTrackRow
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.tables.PlaybackTrackRow
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
-import app.n_zik.android.utils.media.asMediaItem
-import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.profiles.setActiveProfile
-import app.n_zik.android.core.profiles.writeProfileEntries
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.profiles.preferences.writeProfileEntries
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
@@ -55,7 +55,7 @@ class SessionArtworkPlayerTest {
     }
 
     private fun stubAppContext() {
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         app = ApplicationProvider.getApplicationContext<Application>()
         every { appContext() } returns app
     }

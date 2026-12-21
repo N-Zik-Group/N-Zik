@@ -8,7 +8,7 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeMetadataLimit
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreImageLimit

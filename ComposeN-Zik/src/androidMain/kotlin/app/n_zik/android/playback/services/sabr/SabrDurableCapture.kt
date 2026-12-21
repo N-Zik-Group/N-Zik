@@ -37,9 +37,9 @@ import app.n_zik.android.playback.services.download.DownloadRepresentationMismat
 import app.n_zik.android.playback.services.streaming.PlaybackRendition
 import app.n_zik.android.playback.services.streaming.storeStreamingRendition
 import app.n_zik.android.playback.services.streaming.streamingRendition
-import app.n_zik.android.core.profiles.ReadOnlyProfileCache
-import app.n_zik.android.core.profiles.ScopedTemporaryFiles
-import app.n_zik.android.download.utils.DownloadValidator
+import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
+import app.n_zik.android.data.profiles.storage.ScopedTemporaryFiles
+import app.n_zik.android.data.downloads.utils.validation.DownloadValidator
 import app.n_zik.android.models.Format
 
 internal const val MAX_DURABLE_SABR_BYTES = 512L * 1024 * 1024

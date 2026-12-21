@@ -8,9 +8,9 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.requests.searchPage
-import app.n_zik.innertube.requests.searchPageContinuation
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.requests.search.searchPage
+import app.n_zik.innertube.requests.search.searchPageContinuation
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -18,8 +18,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
@@ -40,7 +40,7 @@ class SearchBrowseQueryTest {
 
     @Before
     fun setUp() {
-        mockkStatic("app.n_zik.innertube.requests.SearchPageKt")
+        mockkStatic("app.n_zik.innertube.requests.search.SearchPageKt")
         coEvery { Innertube.searchPage<Innertube.Item>(any(), any(), any()) } returns null
     }
 
@@ -64,7 +64,7 @@ class SearchBrowseQueryTest {
 
     @Test
     fun `all seven categories load one provider batch and Suite reaches the end without accumulation`() = runTest {
-        mockkStatic("app.n_zik.innertube.requests.SearchPageKt")
+        mockkStatic("app.n_zik.innertube.requests.search.SearchPageKt")
         // Nullable inline Result suspend APIs need the same boxing fixture as Quick Picks.
         @Suppress("UNCHECKED_CAST")
         val first = Result.success(Result.success(Innertube.ItemsPage<Innertube.Item>(emptyList(), "next-cursor")))

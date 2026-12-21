@@ -3,7 +3,7 @@ package app.n_zik.android.playback.services.download
 import app.n_zik.android.playback.services.metadata.enrichPlaybackCatalogue
 import app.n_zik.android.playback.services.metadata.saveFormatSafe
 import app.n_zik.android.playback.services.streaming.STREAM_RESOLVER_TAG
-import app.n_zik.innertube.models.PlayerResponse
+import app.n_zik.innertube.models.responses.PlayerResponse
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.annotations.NonBlocking
 import timber.log.Timber

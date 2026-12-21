@@ -49,9 +49,9 @@ import app.n_zik.android.playback.services.video.videoHeightLimit
 import app.n_zik.android.playback.services.video.withVideoAttestation
 import app.n_zik.android.core.security.potoken.PoTokenGenerator
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.PlayerResponse
-import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.models.Thumbnails
+import app.n_zik.innertube.models.responses.PlayerResponse
+import app.n_zik.innertube.models.renderers.Thumbnail
+import app.n_zik.innertube.models.renderers.Thumbnails
 
 /** The sole stream extraction entry point for N-Zik. */
 object InnerTubeXPlayer {

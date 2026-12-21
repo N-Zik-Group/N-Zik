@@ -42,19 +42,19 @@ import app.n_zik.android.playback.services.automotive.session.queue.resolveAutoQ
 import app.n_zik.android.playback.services.automotive.session.queue.resolveAutoQueueSelection
 import app.n_zik.android.playback.services.automotive.session.selection.AutoPlaylistPlaybackSource
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionResolver
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.browse.AutoSearchResults
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.browse.search.AutoSearchResults
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.playback.services.diagnostics.SEEK_PLAYER_COMMANDS
 import app.n_zik.android.playback.services.diagnostics.seekCommandName
-import app.n_zik.android.playback.services.automotive.models.autoCached
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.playback.services.automotive.models.access.autoCached
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 @UnstableApi
 class AutoSessionCallback(

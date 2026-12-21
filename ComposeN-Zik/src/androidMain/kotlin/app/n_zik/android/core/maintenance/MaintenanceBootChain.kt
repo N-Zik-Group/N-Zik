@@ -4,10 +4,10 @@ import android.content.Context
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-import app.n_zik.android.core.migration.DbCleanup
-import app.n_zik.android.core.migration.NameConvergence
-import app.n_zik.android.core.migration.SameNameArtistDedup
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.data.migration.DbCleanup
+import app.n_zik.android.data.migration.NameConvergence
+import app.n_zik.android.data.migration.SameNameArtistDedup
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 /** Clears stale boot results before launching the ordered maintenance passes. */
 internal fun startMaintenanceBootChain(context: Context) {

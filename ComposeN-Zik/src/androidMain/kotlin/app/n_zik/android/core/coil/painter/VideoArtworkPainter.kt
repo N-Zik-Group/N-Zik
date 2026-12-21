@@ -10,9 +10,9 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
-import app.n_zik.android.core.coil.size
-import app.n_zik.android.core.settings.cropVideoThumbnailsKey
-import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.coil.artwork.size
+import app.n_zik.android.data.settings.cropVideoThumbnailsKey
+import app.n_zik.android.data.settings.rememberPreference
 
 /** Keeps foreground painters responsive when their Image caller uses a fixed Fit scale. */
 @Composable

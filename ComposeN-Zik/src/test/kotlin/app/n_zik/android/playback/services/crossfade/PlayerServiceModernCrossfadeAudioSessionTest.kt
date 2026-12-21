@@ -49,12 +49,12 @@ import app.n_zik.android.playback.services.streaming.PlaybackSourceSession
 import app.n_zik.android.playback.services.streaming.PlaybackSourceType
 import app.n_zik.android.playback.services.streaming.SourcePeriodFixture
 import app.n_zik.android.playback.services.streaming.isCurrentPlaybackCacheKey
-import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.data.settings.encryptedPreferences
 import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnosticsRegistry
-import app.n_zik.android.core.settings.crossfadeDurationKey
-import app.n_zik.android.core.settings.crossfadeEnabledKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.data.settings.crossfadeDurationKey
+import app.n_zik.android.data.settings.crossfadeEnabledKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.close
 import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.events
@@ -79,7 +79,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         application = ApplicationProvider.getApplicationContext()
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns application
         service = playbackServiceSpy(scope)
         playbackPlayers = service.players
@@ -357,7 +357,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     fun `scheduled handoff leaves the primary playing when the preload is still buffering`() = keepsPrimaryPlayingWhenPreloadBuffers()
 
     internal fun configureScheduledCrossfade(outgoing: Target, vararg upcoming: Target) {
-        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.data.settings.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns mockk<SharedPreferences>(relaxed = true)
         service.player = outgoing.player
         audioEffects.bindAudioEffectPlayer(outgoing.player)

@@ -11,7 +11,7 @@ import coil3.size.Precision
 import coil3.size.Scale
 import coil3.size.Size
 import kotlinx.coroutines.CompletableDeferred
-import app.n_zik.android.core.coil.size
+import app.n_zik.android.core.coil.artwork.size
 
 internal data class PlayerArtworkDecodeScope(val profile: String, val cacheEpoch: Int) {
     companion object {

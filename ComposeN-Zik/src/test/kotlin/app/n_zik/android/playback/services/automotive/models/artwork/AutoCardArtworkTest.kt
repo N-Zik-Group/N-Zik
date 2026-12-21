@@ -29,21 +29,21 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.R
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.settings.colorPaletteModeKey
-import app.n_zik.android.core.settings.colorPaletteNameKey
-import app.n_zik.android.core.settings.customThemeDark_accentKey
-import app.n_zik.android.core.settings.customThemeLight_accentKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.putEnum
-import app.n_zik.android.enums.appearance.ColorPaletteMode
-import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.colorPaletteModeKey
+import app.n_zik.android.data.settings.colorPaletteNameKey
+import app.n_zik.android.data.settings.customThemeDark_accentKey
+import app.n_zik.android.data.settings.customThemeLight_accentKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.putEnum
+import app.n_zik.android.design.theme.options.ColorPaletteMode
+import app.n_zik.android.design.theme.options.ColorPaletteName
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.widget.PlaylistWidgetManager
+import app.n_zik.android.design.styling.DefaultDarkColorPalette
+import app.n_zik.android.integration.widgets.playlist.PlaylistWidgetManager
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

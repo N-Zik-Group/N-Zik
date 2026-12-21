@@ -13,12 +13,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import app.n_zik.android.R
-import app.n_zik.android.utils.toast.Toaster
+import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubEmptyFetch
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
-import app.n_zik.android.core.settings.maxSongsInQueueKey
+import app.n_zik.android.data.settings.maxSongsInQueueKey
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.nextPage
+import app.n_zik.innertube.requests.playback.nextPage
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NZikRadioTest {

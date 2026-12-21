@@ -9,7 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 
 @RunWith(RobolectricTestRunner::class)
 class PlaybackDataStoreTest {

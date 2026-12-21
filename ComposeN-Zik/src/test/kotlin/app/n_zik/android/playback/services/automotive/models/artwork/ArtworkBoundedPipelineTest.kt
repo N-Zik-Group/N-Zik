@@ -39,19 +39,19 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-import app.n_zik.android.components.dialog.song.library.ChangeCoverDialog
-import app.n_zik.android.components.image.PosixAtomicFileShadow
+import app.n_zik.android.feature.library.songs.dialog.library.ChangeCoverDialog
+import app.n_zik.android.design.image.PosixAtomicFileShadow
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.core.profiles.profilePreferences
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.data.profiles.preferences.profilePreferences
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
-import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.core.media.asMediaItem
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, shadows = [PosixAtomicFileShadow::class])
@@ -60,7 +60,7 @@ class ArtworkBoundedPipelineTest {
     @After fun cleanup() = unmockkAll()
 
     private fun context() {
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns RuntimeEnvironment.getApplication()
     }
 

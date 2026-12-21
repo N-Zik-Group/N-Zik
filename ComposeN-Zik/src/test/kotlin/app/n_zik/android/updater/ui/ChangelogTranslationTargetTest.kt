@@ -1,7 +1,7 @@
 package app.n_zik.android.updater.ui
 
-import app.n_zik.android.enums.preferences.Languages
-import app.n_zik.android.utils.configuration.contentTranslationLanguage
+import app.n_zik.android.data.settings.options.Languages
+import app.n_zik.android.core.configuration.contentTranslationLanguage
 import dev.rebelonion.translator.Language
 import java.util.Locale
 import org.junit.jupiter.api.Assertions.assertEquals

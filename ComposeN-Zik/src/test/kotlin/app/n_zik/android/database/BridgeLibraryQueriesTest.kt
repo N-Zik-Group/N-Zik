@@ -29,23 +29,23 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.bridge.library.DatabaseLibraryProvider
-import app.n_zik.android.bridge.library.LibraryMapping
-import app.n_zik.android.bridge.library.SongFilter
-import app.n_zik.android.bridge.library.SongSort
-import app.n_zik.android.bridge.library.TrackSupport
-import app.n_zik.android.components.menu.sort.Sort
-import app.n_zik.android.components.ui.screens.home.songs.homeSongsFlow
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.integration.bridge.library.DatabaseLibraryProvider
+import app.n_zik.android.integration.bridge.library.LibraryMapping
+import app.n_zik.android.integration.bridge.library.SongFilter
+import app.n_zik.android.integration.bridge.library.SongSort
+import app.n_zik.android.integration.bridge.library.TrackSupport
+import app.n_zik.android.design.menu.sort.Sort
+import app.n_zik.android.feature.home.screen.songs.homeSongsFlow
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.database.PlaylistSongRef
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.library.BuiltInPlaylist
-import app.n_zik.android.enums.preferences.DurationInMinutes
-import app.n_zik.android.enums.library.FilterBy
-import app.n_zik.android.enums.library.SongSortBy
+import app.n_zik.android.data.database.tables.PlaylistSongRef
+import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.data.ondevice.scanDeviceLibrary
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.feature.library.options.BuiltInPlaylist
+import app.n_zik.android.data.settings.options.DurationInMinutes
+import app.n_zik.android.feature.library.options.FilterBy
+import app.n_zik.android.feature.library.options.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Event
 import app.n_zik.android.models.Format
@@ -257,7 +257,7 @@ class BridgeLibraryQueriesTest {
         }
         var snapshot = DeviceLibrarySnapshot(songIds = setOf("local:1"))
         mockkObject(Database, MyDownloadHelper)
-        mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt")
         try {
             every { Database.songTable } returns db.songTable
             every { Database.songPlaylistMapTable } returns db.songPlaylistMapTable
@@ -270,7 +270,7 @@ class BridgeLibraryQueriesTest {
             assertTrue(rows(SongFilter.LOCAL).isEmpty())
             assertEquals(listOf("C", "B", "A"), rows(SongFilter.DISLIKED))
         } finally {
-            unmockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+            unmockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt")
             unmockkObject(Database, MyDownloadHelper)
         }
     }
@@ -297,7 +297,7 @@ class BridgeLibraryQueriesTest {
             ))
         }
         mockkObject(Database, MyDownloadHelper)
-        mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt")
         try {
             every { Database.eventTable } returns db.eventTable
             every { Database.songPlaylistMapTable } returns db.songPlaylistMapTable
@@ -314,7 +314,7 @@ class BridgeLibraryQueriesTest {
             val bridge = DatabaseLibraryProvider(context).songs(SongFilter.TOP, SongSort.TITLE, false, null)
             assertEquals(phone.map(Song::id), bridge.map { it.id })
         } finally {
-            unmockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+            unmockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt")
             unmockkObject(Database, MyDownloadHelper)
         }
     }

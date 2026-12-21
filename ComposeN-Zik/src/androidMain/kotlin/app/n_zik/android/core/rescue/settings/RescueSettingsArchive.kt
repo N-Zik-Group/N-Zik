@@ -5,14 +5,14 @@ import android.content.SharedPreferences
 import android.net.Uri
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.accounts.GitHubAccount
-import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.core.backup.archive.SettingsArchiveCredentials
-import app.n_zik.android.core.backup.archive.SettingsPreferencesBridge
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.feature.settings.components.accounts.GitHubAccount
+import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
+import app.n_zik.android.data.backup.archive.SettingsArchiveCredentials
+import app.n_zik.android.data.backup.archive.SettingsPreferencesBridge
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.core.settings.proxyPasswordKey
+import app.n_zik.android.data.settings.proxyPasswordKey
 
 internal object RescueSettingsArchive {
     private const val TAG = "RescueFiles"

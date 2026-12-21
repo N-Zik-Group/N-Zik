@@ -13,10 +13,10 @@ import android.os.Build
 import android.system.Os
 import org.w3c.dom.Element
 import org.xml.sax.InputSource
-import app.n_zik.android.components.glass.profile.GlassProfilePreferences
-import app.n_zik.android.core.backup.archive.SettingsPreferencesBridge
-import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
-import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
+import app.n_zik.android.design.glass.profile.GlassProfilePreferences
+import app.n_zik.android.data.backup.archive.SettingsPreferencesBridge
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.storage.ProfileCacheLocationMigration
 import app.n_zik.android.core.rescue.files.moveRescueFileReplacing
 
 /** Handles the settings-only XML snapshots used by Rescue reset and restore. */

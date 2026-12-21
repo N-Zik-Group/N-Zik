@@ -10,8 +10,8 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every

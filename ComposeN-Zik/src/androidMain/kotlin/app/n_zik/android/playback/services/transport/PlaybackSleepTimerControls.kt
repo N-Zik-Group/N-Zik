@@ -9,16 +9,16 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appTextResources
+import app.n_zik.android.app.runtime.appTextResources
 import app.n_zik.android.core.notifications.channelId
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern.Companion.SleepTimerNotificationChannelId
 import app.n_zik.android.playback.services.PlayerServiceModern.Companion.SleepTimerNotificationId
-import app.n_zik.android.privacy.JournalPermission
-import app.n_zik.android.privacy.PermissionEventKind
-import app.n_zik.android.privacy.PermissionFeature
-import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.privacy.JournalPermission
+import app.n_zik.android.core.privacy.PermissionEventKind
+import app.n_zik.android.core.privacy.PermissionFeature
+import app.n_zik.android.core.privacy.PermissionUsageJournal
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 @UnstableApi
 internal class PlaybackSleepTimerControls(

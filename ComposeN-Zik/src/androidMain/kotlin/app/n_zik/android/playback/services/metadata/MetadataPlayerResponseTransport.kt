@@ -6,8 +6,8 @@ import app.n_zik.android.playback.services.streaming.STREAM_RESOLVER_TAG
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.core.security.potoken.PoTokenGenerator
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.innertubeBody
-import app.n_zik.innertube.models.PlayerResponse
+import app.n_zik.innertube.transport.innertubeBody
+import app.n_zik.innertube.models.responses.PlayerResponse
 
 internal class MetadataPlayerResponseTransport {
     private val poTokenGenerator = PoTokenGenerator()

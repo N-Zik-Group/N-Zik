@@ -7,6 +7,8 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import timber.log.Timber
 
+import app.n_zik.android.integration.bridge.pairing.PairingQrPayload
+
 private const val TAG = "BridgePairingOffer"
 private const val OFFER_PATH = "/nzik-pair/v1/offer"
 

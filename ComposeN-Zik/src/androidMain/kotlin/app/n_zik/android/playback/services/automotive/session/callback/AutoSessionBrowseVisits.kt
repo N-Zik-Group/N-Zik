@@ -13,19 +13,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisitRefresh
-import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisits
+import app.n_zik.android.playback.services.automotive.browse.playlist.AutoPlaylistVisitRefresh
+import app.n_zik.android.playback.services.automotive.browse.playlist.AutoPlaylistVisits
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoFavoritesParent
-import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
-import app.n_zik.android.core.sync.LikedSongsImportOwner
-import app.n_zik.android.core.settings.autosyncLikesKey
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.sync.importYTMLikedSongs
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.showFavoritesPlaylistKey
+import app.n_zik.android.playback.services.automotive.browse.playlist.isAutoSavedPlaylistParent
+import app.n_zik.android.data.sync.LikedSongsImportOwner
+import app.n_zik.android.data.settings.autosyncLikesKey
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.sync.importYTMLikedSongs
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.showFavoritesPlaylistKey
 
 @UnstableApi
 internal class AutoSessionBrowseVisits(

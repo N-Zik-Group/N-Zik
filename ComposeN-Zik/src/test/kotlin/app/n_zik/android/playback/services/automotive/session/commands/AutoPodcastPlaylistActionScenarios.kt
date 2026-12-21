@@ -14,15 +14,15 @@ import org.junit.Assert.assertTrue
 
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.components.ui.screens.home.library.YOUTUBE_LIBRARY_FILTER_KEY
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.feature.home.screen.library.YOUTUBE_LIBRARY_FILTER_KEY
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.seed
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.song
-import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.data.settings.preferences
 
 internal fun AutoLibraryPlaylistActionsTest.includeSavedAndImportedPodcasts() {
     seed(Playlist(1, "A podcast", "MPSPfirst", isYoutubePlaylist = false), "episode-a", "shared")

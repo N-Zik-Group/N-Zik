@@ -10,7 +10,7 @@ import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material.icons.filled.SpeakerGroup
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Usb
-import app.n_zik.android.components.menu.player.AudioDeviceType
+import app.n_zik.android.feature.player.menu.AudioDeviceType
 import app.n_zik.android.playback.services.audio.AudioOutputManager
 
 /**

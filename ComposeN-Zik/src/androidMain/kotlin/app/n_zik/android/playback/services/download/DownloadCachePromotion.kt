@@ -23,9 +23,9 @@ import app.n_zik.android.playback.services.engine.isPlaybackCancellation
 import app.n_zik.android.playback.services.streaming.PlaybackRendition
 import app.n_zik.android.playback.services.streaming.selectWithCacheReader
 import app.n_zik.android.playback.services.streaming.streamingRendition
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ReadOnlyProfileCache
-import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
+import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
 
 @UnstableApi
 internal object DownloadCachePromotion {

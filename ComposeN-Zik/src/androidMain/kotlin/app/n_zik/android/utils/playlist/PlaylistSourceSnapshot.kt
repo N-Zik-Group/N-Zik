@@ -10,11 +10,11 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import timber.log.Timber
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.PlaylistSourceState
-import app.n_zik.android.core.database.canRefreshPlaylist
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.data.database.mappings.canRefreshPlaylist
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal

@@ -47,20 +47,20 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.persistentQueueKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.profiles.profilePreferences
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.QueuedMediaItemTable
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.persistentQueueKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.profiles.preferences.profilePreferences
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.QueuedMediaItemTable
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
 
 /** Pins ownership after the final suspending eligibility check of each public callback. */
 @RunWith(RobolectricTestRunner::class)
@@ -79,7 +79,7 @@ class AutoCallbackEligibilityPublicationTest {
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(any()) } answers { online }

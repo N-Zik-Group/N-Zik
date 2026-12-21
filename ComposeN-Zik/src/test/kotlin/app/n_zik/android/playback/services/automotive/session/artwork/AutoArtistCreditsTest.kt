@@ -5,12 +5,12 @@ import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
-import app.n_zik.android.core.database.PlaybackTrackRow
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.data.database.tables.PlaybackTrackRow
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.playback.services.artwork.withSessionDisplayTitle
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.media.ARTIST_LINKED_NAMES_EXTRA
+import app.n_zik.android.core.media.ARTIST_LINKED_NAMES_EXTRA
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

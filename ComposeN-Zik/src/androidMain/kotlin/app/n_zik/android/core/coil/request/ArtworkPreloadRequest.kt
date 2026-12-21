@@ -17,15 +17,15 @@ import app.n_zik.android.core.coil.ImageCacheFactory.getDownloadDecision
 import app.n_zik.android.core.coil.ImageCacheFactory.isCurrentArtworkSource
 import app.n_zik.android.core.coil.ImageCacheFactory.requestCacheKey
 import app.n_zik.android.core.coil.cache.artworkRequestData
-import app.n_zik.android.core.coil.getNextYouTubeFallback
+import app.n_zik.android.core.coil.artwork.getNextYouTubeFallback
 import app.n_zik.android.core.coil.isFileArtwork
 import app.n_zik.android.core.coil.painter.PlayerArtworkDecodeScope
-import app.n_zik.android.core.coil.size
-import app.n_zik.android.core.coil.thumbnail
+import app.n_zik.android.core.coil.artwork.size
+import app.n_zik.android.core.coil.artwork.thumbnail
 import app.n_zik.android.core.coil.withFileRevision
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 internal enum class ArtworkPreloadResult { FINISHED, INTERRUPTED, RETRY }
 

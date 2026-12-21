@@ -4,11 +4,11 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
-import app.n_zik.android.utils.toast.Toaster
+import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
+import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.core.network.utils.isNetworkConnected
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.preferences
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -20,7 +20,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.nextPage
+import app.n_zik.innertube.requests.playback.nextPage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,7 +55,7 @@ class NZikRadioOfflineTest {
         every { mockPlayer.currentMediaItem } returns null
         every { mockPlayer.mediaItemCount } returns 1
 
-        mockkStatic("app.n_zik.android.core.settings.PreferencesKt")
+        mockkStatic("app.n_zik.android.data.settings.PreferencesKt")
         every { context.preferences } returns sharedPreferences
 
         mockkObject(Toaster)
@@ -68,7 +68,7 @@ class NZikRadioOfflineTest {
 
         nZikRadio = NZikRadio(context, binder, CoroutineScope(Dispatchers.Unconfined)) { }
         nZikRadio.fetchDispatcher = UnconfinedTestDispatcher()
-        mockkStatic("app.n_zik.innertube.requests.NextPageKt")
+        mockkStatic("app.n_zik.innertube.requests.playback.NextPageKt")
     }
 
     @AfterEach

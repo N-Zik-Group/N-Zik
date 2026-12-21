@@ -4,8 +4,8 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import app.n_zik.android.core.database.SongLikeState
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.data.database.state.SongLikeState
+import app.n_zik.android.data.database.tables.SongTable
 
 internal class LikeStateChunkHarness(ids: List<String>) {
     val ids: List<String> = ids

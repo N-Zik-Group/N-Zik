@@ -40,31 +40,31 @@ import org.robolectric.shadows.ShadowSystemClock
 
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
-import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity
-import app.n_zik.android.components.ui.screens.home.shortcuts.quickPickQueue
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.EventTable
-import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
+import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
+import app.n_zik.android.feature.home.screen.shortcuts.quickPickQueue
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.EventTable
+import app.n_zik.android.core.network.offline.fullOfflineModeKey
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.preferences.LocalRecommandationsNumber
+import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.data.ondevice.scanDeviceLibrary
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.settings.options.LocalRecommandationsNumber
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.core.recommendations.QuickPicksRepository
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.playEventsTypeKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.widget.refreshQuickPicksWidget
+import app.n_zik.android.data.recommendations.QuickPicksRepository
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.playEventsTypeKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.integration.widgets.refreshQuickPicksWidget
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.relatedPage
+import app.n_zik.innertube.requests.discovery.relatedPage
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -97,13 +97,13 @@ class QuickPicksBrowseHandlerConnectivityTest {
         mockkObject(Database, CancellableAutoMediaItemMapper)
         every { Database.eventTable } returns eventTable
         every { eventTable.findSongsMostPlayedBetween(any(), any(), any()) } returns flowOf(listOf(local))
-        mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt")
         coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = setOf(local.id))
         originalDownloads = downloads.downloads
         downloads.downloads = MutableStateFlow(emptyMap())
-        mockkStatic("app.n_zik.android.components.settings.accounts.AccountsSettingsKt")
+        mockkStatic("app.n_zik.android.feature.settings.components.accounts.AccountsSettingsKt")
         every { isYouTubeLoggedIn() } returns false
-        mockkStatic("app.n_zik.innertube.requests.RelatedPageKt")
+        mockkStatic("app.n_zik.innertube.requests.discovery.RelatedPageKt")
         coEvery { Innertube.relatedPage(any(), any()) } returns emptyRelatedPage()
         coEvery {
             CancellableAutoMediaItemMapper.mapSongToMediaItem(local, AutoSessionConstants.ID_QUICK_PICKS, true)
@@ -160,7 +160,7 @@ class QuickPicksBrowseHandlerConnectivityTest {
     // JUnit bridges the three suspend consumers with the same simulated device.
     @Test(timeout = 15_000)
     fun `Home publication replaces cold picks in Auto and widget order without refetching`() = runBlocking {
-        mockkStatic("app.n_zik.android.widget.HomeWidgetReceiverKt")
+        mockkStatic("app.n_zik.android.integration.widgets.HomeWidgetReceiverKt")
         every { refreshQuickPicksWidget(any()) } returns Unit
         val remote = Song.makePlaceholder("remote-pick").copy(title = "Remote")
         val remoteItem = MediaItem.Builder().setMediaId("QUICK_PICKS/${remote.id}").build()

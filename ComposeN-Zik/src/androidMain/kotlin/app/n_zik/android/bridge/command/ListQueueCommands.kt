@@ -16,25 +16,25 @@ import timber.log.Timber
 import app.n_zik.android.bridge.BridgeContract
 import app.n_zik.android.bridge.BridgeJson
 import app.n_zik.android.bridge.library.LibraryLists
-import app.n_zik.android.bridge.library.LibraryProvider
-import app.n_zik.android.bridge.library.LibraryQueries
+import app.n_zik.android.integration.bridge.library.LibraryProvider
+import app.n_zik.android.integration.bridge.library.LibraryQueries
 import app.n_zik.android.bridge.library.ListKind
 import app.n_zik.android.bridge.library.ListRef
 import app.n_zik.android.bridge.library.ListResolution
-import app.n_zik.android.bridge.library.SongFilter
-import app.n_zik.android.bridge.state.BridgeStateHub
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.integration.bridge.library.SongFilter
+import app.n_zik.android.integration.bridge.state.BridgeStateHub
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.utils.media.PlaybackSurface
-import app.n_zik.android.utils.media.asMediaItem
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.player.forcePlayAtIndex
-import app.n_zik.android.utils.media.fromSurface
-import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.utils.player.enqueueOffMain
-import app.n_zik.android.utils.media.withHistorySource
+import app.n_zik.android.core.media.PlaybackSurface
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.playback.controls.forcePlayAtIndex
+import app.n_zik.android.core.media.fromSurface
+import app.n_zik.android.playback.controls.addNextOffMain
+import app.n_zik.android.playback.controls.enqueueOffMain
+import app.n_zik.android.core.media.withHistorySource
 
 private const val TAG = "BridgeListCommands"
 private const val SONG_LOOKUP_CHUNK_SIZE = 900

@@ -8,10 +8,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.models.BrowseEndpoint
-import app.n_zik.innertube.requests.ArtistItemsPage
-import app.n_zik.innertube.requests.ArtistPage
-import app.n_zik.innertube.requests.ArtistSection
+import app.n_zik.innertube.models.endpoints.BrowseEndpoint
+import app.n_zik.innertube.requests.artist.ArtistItemsPage
+import app.n_zik.innertube.requests.artist.ArtistPage
+import app.n_zik.innertube.requests.artist.ArtistSection
 import app.n_zik.innertube.utils.completed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -19,24 +19,24 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.utils.media.asSong
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.mappings.artistEntryNames
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueCheckpointStore
-import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueScope
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
-import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.AutoSearchState
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.browse.cache.AutoCatalogueCheckpointStore
+import app.n_zik.android.playback.services.automotive.browse.cache.AutoCatalogueScope
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.browsableMediaItem
+import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
+import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
 
 class ArtistDetailHandler : BrowseHandler {

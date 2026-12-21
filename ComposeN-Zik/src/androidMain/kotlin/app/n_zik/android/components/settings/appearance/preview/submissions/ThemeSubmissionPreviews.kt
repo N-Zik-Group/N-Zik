@@ -22,7 +22,7 @@ import org.json.JSONObject
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.components.settings.appearance.preview.catalog.StorePreview
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog

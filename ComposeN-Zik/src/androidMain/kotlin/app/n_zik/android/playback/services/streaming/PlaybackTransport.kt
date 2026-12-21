@@ -18,17 +18,17 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.verifiedCompleteStreamingLength
 import app.n_zik.android.playback.services.sabr.DigestUse
 import app.n_zik.android.playback.services.sabr.matchesSabrDigest
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.download.utils.submission.cacheKey
-import app.n_zik.android.enums.media.AudioQualityFormat
-import app.n_zik.android.enums.media.DownloadQualityFormat
+import app.n_zik.android.data.downloads.utils.submission.cacheKey
+import app.n_zik.android.core.media.options.AudioQualityFormat
+import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.models.Format
-import app.n_zik.android.core.network.isConnectionMetered
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.network.metering.isConnectionMetered
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YouTubeSession
+import app.n_zik.innertube.session.YouTubeSession
 
 /** Maps streaming quality to InnerTubeX, with a low-quality fallback on metered networks in Auto mode. */
 fun audioQualityToInnerTubeX(

@@ -26,21 +26,21 @@ import app.n_zik.android.playback.services.engine.isFatalCustomException
 import app.n_zik.android.playback.services.engine.isPlaybackCancellation
 import app.n_zik.android.playback.services.sabr.DigestUse
 import app.n_zik.android.playback.services.sabr.matchesSabrDigest
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.profiles.ReadOnlyProfileCache
-import app.n_zik.android.download.utils.DownloadValidator
-import app.n_zik.android.download.utils.submission.cacheKey
-import app.n_zik.android.download.utils.downloadRequestQuality
-import app.n_zik.android.listentogether.ListenTogetherClient
-import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
+import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
+import app.n_zik.android.data.downloads.utils.validation.DownloadValidator
+import app.n_zik.android.data.downloads.utils.submission.cacheKey
+import app.n_zik.android.data.downloads.utils.metadata.downloadRequestQuality
+import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
+import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Format
-import app.n_zik.android.core.settings.DataStoreUtils
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.isConnectionMetered
-import app.n_zik.android.core.network.okHttpDataSourceFactory
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.metering.isConnectionMetered
+import app.n_zik.android.core.network.datasource.okHttpDataSourceFactory
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
 
 internal class PlaybackRepresentationChangedException : IOException("The resolved playback format changed")
 

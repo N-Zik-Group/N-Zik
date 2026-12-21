@@ -40,58 +40,58 @@ import dev.kdrag0n.monet.theme.ColorScheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import app.n_zik.android.enums.media.DownloadedStateMedia
-import app.n_zik.android.components.glass.material.neutralForeground
-import app.n_zik.android.components.glass.overlay.GlassMenuHostState
-import app.n_zik.android.components.onboarding.persistNextOnboardingStep
-import app.n_zik.android.components.onboarding.readOnboardingStep
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreAlertWorker
-import app.n_zik.android.components.theme.ActivitySystemBars
-import app.n_zik.android.components.theme.SystemBarAppearance
-import app.n_zik.android.components.theme.configuredApplicationAppearance
-import app.n_zik.android.components.ui.app.MainActivityContent
-import app.n_zik.android.components.ui.layout.InterfaceLayoutDirection
-import app.n_zik.android.components.ui.screens.rescue.LibraryStartupScreen
-import app.n_zik.android.compose.persist.PersistMap
-import app.n_zik.android.compose.persist.PersistMapOwner
-import app.n_zik.android.core.backup.BackupManager
-import app.n_zik.android.core.backup.LibraryStartupState
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.media.options.DownloadedStateMedia
+import app.n_zik.android.design.glass.material.surfaces.neutralForeground
+import app.n_zik.android.design.glass.overlay.GlassMenuHostState
+import app.n_zik.android.feature.onboarding.components.persistNextOnboardingStep
+import app.n_zik.android.feature.onboarding.components.readOnboardingStep
+import app.n_zik.android.feature.settings.components.appearance.preview.ThemeStoreAlertWorker
+import app.n_zik.android.design.theme.ActivitySystemBars
+import app.n_zik.android.design.theme.SystemBarAppearance
+import app.n_zik.android.design.theme.configuredApplicationAppearance
+import app.n_zik.android.app.shell.MainActivityContent
+import app.n_zik.android.design.layout.InterfaceLayoutDirection
+import app.n_zik.android.feature.rescue.screen.LibraryStartupScreen
+import app.n_zik.android.design.state.persist.PersistMap
+import app.n_zik.android.design.state.persist.PersistMapOwner
+import app.n_zik.android.data.backup.BackupManager
+import app.n_zik.android.data.backup.startup.LibraryStartupState
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.client.applyProfileProxy
-import app.n_zik.android.core.settings.colorPaletteNameKey
-import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.core.settings.hideStatusBarKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.useVolumeKeysToChangeSongKey
-import app.n_zik.android.download.services.withProfileDownloadCommandOwner
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.appearance.ColorPaletteName
-import app.n_zik.android.enums.navigation.OnboardingStep
-import app.n_zik.android.enums.player.PendingMiniPlayerAction
-import app.n_zik.android.intents.MainActivityLibraryIntentCoordinator
-import app.n_zik.android.intents.RewindPlaylistNotificationTarget
+import app.n_zik.android.data.settings.colorPaletteNameKey
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.hideStatusBarKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.useVolumeKeysToChangeSongKey
+import app.n_zik.android.data.downloads.services.withProfileDownloadCommandOwner
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.design.theme.options.ColorPaletteName
+import app.n_zik.android.app.navigation.options.OnboardingStep
+import app.n_zik.android.feature.player.options.PendingMiniPlayerAction
+import app.n_zik.android.app.intents.library.MainActivityLibraryIntentCoordinator
+import app.n_zik.android.app.intents.reminders.RewindPlaylistNotificationTarget
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.playback.utils.playPreviousIfAvailable
-import app.n_zik.android.privacy.PermissionFeature
-import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.startup.MainActivityPlayerBinding
-import app.n_zik.android.startup.MainActivityStaleDownloadWarning
-import app.n_zik.android.startup.SettingsPlayerRestart
-import app.n_zik.android.startup.initializeLaunchPreferences
-import app.n_zik.android.startup.initializeLibraryWindow
-import app.n_zik.android.startup.observeWindowPreferences
-import app.n_zik.android.startup.registerStartupCookieWarning
-import app.n_zik.android.components.player.sheet.PlayerSheetState
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.configuration.shouldRecreateActivity
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.invokeOnReady
-import app.n_zik.android.utils.setDefaultPalette
-import app.n_zik.android.widget.appearance.saveWidgetPalette
+import app.n_zik.android.core.privacy.PermissionFeature
+import app.n_zik.android.core.privacy.PermissionUsageJournal
+import app.n_zik.android.app.startup.MainActivityPlayerBinding
+import app.n_zik.android.app.startup.MainActivityStaleDownloadWarning
+import app.n_zik.android.app.startup.SettingsPlayerRestart
+import app.n_zik.android.app.startup.initializeLaunchPreferences
+import app.n_zik.android.app.startup.initializeLibraryWindow
+import app.n_zik.android.app.startup.observeWindowPreferences
+import app.n_zik.android.app.startup.registerStartupCookieWarning
+import app.n_zik.android.feature.player.components.sheet.PlayerSheetState
+import app.n_zik.android.design.styling.Appearance
+import app.n_zik.android.design.styling.ColorPalette
+import app.n_zik.android.design.styling.LocalAppearance
+import app.n_zik.android.core.configuration.shouldRecreateActivity
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.design.helpers.ui.invokeOnReady
+import app.n_zik.android.design.helpers.ui.setDefaultPalette
+import app.n_zik.android.integration.widgets.appearance.saveWidgetPalette
 
 @UnstableApi
 class MainActivity :
@@ -167,7 +167,7 @@ class MainActivity :
         }
     }
 
-    private var screenCapturePolicy: app.n_zik.android.privacy.ScreenCapturePolicy? = null
+    private var screenCapturePolicy: app.n_zik.android.core.privacy.ScreenCapturePolicy? = null
 
     private var libraryUiStarted = false
     private val settingsPlayerRestart = SettingsPlayerRestart(
@@ -186,7 +186,7 @@ class MainActivity :
 
     private fun bindLibraryUi() {
         if (playerBinding.isBound || settingsPlayerRestart.destructionPending) return
-        if (screenCapturePolicy == null) screenCapturePolicy = app.n_zik.android.privacy.ScreenCapturePolicy.bind(this)
+        if (screenCapturePolicy == null) screenCapturePolicy = app.n_zik.android.core.privacy.ScreenCapturePolicy.bind(this)
 
         playerBinding.bind()
     }

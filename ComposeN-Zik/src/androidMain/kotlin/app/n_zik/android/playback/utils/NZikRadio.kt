@@ -23,24 +23,24 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.utils.toast.Toaster
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybackMarkers
-import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.discoverKey
-import app.n_zik.android.utils.player.forcePlay
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.discoverKey
+import app.n_zik.android.playback.controls.forcePlay
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.core.network.utils.isNetworkConnected
-import app.n_zik.android.utils.player.mediaItems
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.playback.controls.mediaItems
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 
 @OptIn(UnstableApi::class)
 class NZikRadio(

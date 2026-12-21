@@ -14,15 +14,15 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.n_zik.android.playback.services.metadata.COMMITTED_TRACK_IDENTITY_EXTRA
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.playback.utils.BitmapProvider
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.media.isExplicit
-import app.n_zik.android.widget.NZikWidgetManager
-import app.n_zik.android.widget.appearance.WidgetAppearance
-import app.n_zik.android.widget.WidgetPlaybackSnapshot
-import app.n_zik.android.widget.WidgetTimingUpdate
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.core.media.isExplicit
+import app.n_zik.android.integration.widgets.NZikWidgetManager
+import app.n_zik.android.integration.widgets.appearance.WidgetAppearance
+import app.n_zik.android.integration.widgets.playback.WidgetPlaybackSnapshot
+import app.n_zik.android.integration.widgets.playback.WidgetTimingUpdate
 
 /** Owns widget jobs for one playback service lifecycle. */
 @UnstableApi

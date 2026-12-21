@@ -13,26 +13,26 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.guava.future
 import timber.log.Timber
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.core.settings.persistentQueueKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.library.MaxSongs
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.data.settings.persistentQueueKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.selection.retainAvailableLocalTracks
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.media.asSong
-import app.n_zik.android.utils.media.podcastBrowseId
-import app.n_zik.android.utils.media.withPodcastSource
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.core.media.podcastBrowseId
+import app.n_zik.android.core.media.withPodcastSource
 
 @UnstableApi
 internal fun loadAutoQueueResumption(

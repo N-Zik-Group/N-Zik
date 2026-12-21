@@ -20,17 +20,17 @@ import app.n_zik.android.playback.services.artwork.SessionArtworkPlayer
 import app.n_zik.android.playback.services.metadata.bindPlaybackIdentity
 import app.n_zik.android.playback.services.metadata.bindStoredDurationSelections
 import app.n_zik.android.playback.services.metadata.notifyStoredDurationPlayerChanged
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoRewindPreference
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
-import app.n_zik.android.core.settings.DataStoreUtils
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.persistentQueueKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.persistentQueueKey
+import app.n_zik.android.data.settings.preferences
 
 @UnstableApi
 internal class PlaybackServiceSession(

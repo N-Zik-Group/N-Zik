@@ -8,12 +8,12 @@ import app.n_zik.android.core.coil.ImageCacheFactory.DownloadDecision
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
 import app.n_zik.android.core.coil.ImageCacheFactory.PlaylistThumbnailStore
 import app.n_zik.android.core.coil.cache.artworkRequestData
-import app.n_zik.android.core.coil.getNextYouTubeFallback
-import app.n_zik.android.core.coil.learnablePlaylistArtworkId
+import app.n_zik.android.core.coil.artwork.getNextYouTubeFallback
+import app.n_zik.android.core.coil.artwork.learnablePlaylistArtworkId
 import app.n_zik.android.core.coil.nextPainterArtwork
 import app.n_zik.android.core.coil.painter.PlayerArtworkDecodeScope
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.app.runtime.appContext
 
 @OptIn(ExperimentalCoilApi::class)
 internal fun buildArtworkThumbnailRequest(

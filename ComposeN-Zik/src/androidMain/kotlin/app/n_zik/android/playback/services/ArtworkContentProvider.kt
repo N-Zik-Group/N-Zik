@@ -1,6 +1,5 @@
 package app.n_zik.android.playback.services
 
-
 import android.content.ContentProvider
 import android.content.ContentUris
 import android.content.ContentValues
@@ -28,20 +27,20 @@ import timber.log.Timber
 import app.n_zik.android.playback.services.artwork.LocalArtworkRules
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.core.backup.isLibraryReady
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.core.profiles.ScopedTemporaryFiles
-import app.n_zik.android.core.profiles.coversDir
-import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
-import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.data.backup.startup.isLibraryReady
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
+import app.n_zik.android.data.profiles.storage.ScopedTemporaryFiles
+import app.n_zik.android.data.profiles.storage.coversDir
+import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.playback.services.automotive.models.artwork.AutoCardArtwork
 import app.n_zik.android.playback.services.automotive.models.artwork.AutoPlaylistArtwork
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 import app.n_zik.android.playback.services.automotive.models.artwork.SessionArtworkLoader
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 /** Serves seekable profile artwork and themed browser icons. */
 class ArtworkContentProvider : ContentProvider() {

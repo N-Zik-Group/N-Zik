@@ -24,7 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.core.coil.size
+import app.n_zik.android.core.coil.artwork.size
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

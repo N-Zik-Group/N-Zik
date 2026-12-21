@@ -23,20 +23,20 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.menu.GlassMenuTrigger
-import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
-import app.n_zik.android.components.menu.dropdown.DropdownMenu
-import app.n_zik.android.components.settings.common.registry.UPDATER_OPEN_OPTIONS_TARGET
-import app.n_zik.android.components.settings.common.registry.UpdaterSettingsOption
-import app.n_zik.android.utils.toast.Toaster
-import app.n_zik.android.enums.preferences.Languages
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.surfaceColor
-import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.design.glass.menu.GlassMenuTrigger
+import app.n_zik.android.design.glass.menu.GlassMenuTriggerState
+import app.n_zik.android.design.menu.dropdown.DropdownMenu
+import app.n_zik.android.feature.settings.components.common.registry.UPDATER_OPEN_OPTIONS_TARGET
+import app.n_zik.android.feature.settings.components.common.registry.UpdaterSettingsOption
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.data.settings.options.Languages
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.surfaceColor
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.updater.services.UpdateDownloadManager
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 @Composable
 internal fun BoxScope.UpdaterOptions(

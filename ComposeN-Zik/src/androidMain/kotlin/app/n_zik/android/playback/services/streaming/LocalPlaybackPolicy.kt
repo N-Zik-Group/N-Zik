@@ -14,17 +14,17 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.metadata.encodeModifiedSongTitle
-import app.n_zik.android.core.metadata.hasExplicitClearPrefix
-import app.n_zik.android.core.metadata.hasExplicitPrefix
-import app.n_zik.android.core.metadata.modifiedTitleMarker
+import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.metadata.encodeModifiedSongTitle
+import app.n_zik.android.data.metadata.hasExplicitClearPrefix
+import app.n_zik.android.data.metadata.hasExplicitPrefix
+import app.n_zik.android.data.metadata.modifiedTitleMarker
 import app.n_zik.android.playback.exceptions.ExplicitContentException
-import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.media.isExplicit
-import app.n_zik.android.core.metadata.withoutUntrustedExplicitClearPrefix
+import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.isExplicit
+import app.n_zik.android.data.metadata.withoutUntrustedExplicitClearPrefix
 
 private val canonicalRemoteId = Regex("[A-Za-z0-9_-]{11}")
 private const val STORED_MODIFIED_TITLE_MARKER_EXTRA = "storedModifiedTitleMarker"

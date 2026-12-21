@@ -16,19 +16,19 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionResult
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.core.settings.persistentQueueKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.profiles.profilePreferences
-import app.n_zik.android.core.profiles.readProfileEntries
-import app.n_zik.android.core.profiles.writeProfileEntries
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.data.settings.persistentQueueKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.profiles.preferences.profilePreferences
+import app.n_zik.android.data.profiles.preferences.readProfileEntries
+import app.n_zik.android.data.profiles.preferences.writeProfileEntries
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.QueuedMediaItemTable
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.DislikedExclusion
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.QueuedMediaItemTable
+import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.automotive.browse.collections.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import coil3.ImageLoader
 import coil3.asImage
@@ -76,7 +76,7 @@ class AutoCallbackPublicationProfileTest {
         context = RuntimeEnvironment.getApplication()
         originalProfiles = context.readProfileEntries()
         check(context.writeProfileEntries(listOf("A" to "A", "B" to "B")))
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
         switchProfile("A")
         mockkObject(Database, DislikedExclusion)

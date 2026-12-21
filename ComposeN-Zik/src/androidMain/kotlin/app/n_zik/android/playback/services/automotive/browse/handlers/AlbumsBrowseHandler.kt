@@ -5,19 +5,19 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.home.albumsDefaultOrder
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.ondevice.isDeviceAlbumId
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.feature.settings.dialog.home.albumsDefaultOrder
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.ondevice.isDeviceAlbumId
+import app.n_zik.android.data.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.browsableMediaItem
+import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.settings.homeAlbumsOrderKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.showOnDeviceAlbumsKey
+import app.n_zik.android.data.settings.homeAlbumsOrderKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.showOnDeviceAlbumsKey
 
 class AlbumsBrowseHandler internal constructor(
     private val onDevice: AutoDeviceGroupsBrowseHandler = AutoDeviceGroupsBrowseHandler(),

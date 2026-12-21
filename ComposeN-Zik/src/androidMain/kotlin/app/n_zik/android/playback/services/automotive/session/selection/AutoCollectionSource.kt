@@ -5,20 +5,20 @@ import kotlinx.coroutines.flow.first
 
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.mappings.podcastSourceBrowseId
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.browse.HOME_GROUP
-import app.n_zik.android.playback.services.automotive.browse.HOME_MOOD
+import app.n_zik.android.playback.services.automotive.browse.home.HOME_GROUP
+import app.n_zik.android.playback.services.automotive.browse.home.HOME_MOOD
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
-import app.n_zik.android.utils.media.PlaybackSurface
-import app.n_zik.android.utils.media.fromSurface
-import app.n_zik.android.utils.media.hasHistorySource
-import app.n_zik.android.utils.media.withHistorySource
+import app.n_zik.android.core.media.PlaybackSurface
+import app.n_zik.android.core.media.fromSurface
+import app.n_zik.android.core.media.hasHistorySource
+import app.n_zik.android.core.media.withHistorySource
 
 internal class AutoCollectionSource(
     private val type: String,

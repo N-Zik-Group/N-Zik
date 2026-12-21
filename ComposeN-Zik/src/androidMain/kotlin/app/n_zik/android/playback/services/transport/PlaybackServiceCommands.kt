@@ -13,25 +13,25 @@ import timber.log.Timber
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.core.settings.playbackFadeAudioDurationKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.sync.YouTubeSync
-import app.n_zik.android.utils.toast.Toaster
-import app.n_zik.android.download.utils.manageDownload
-import app.n_zik.android.enums.preferences.DurationInMilliseconds
-import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.sync.YouTubeSync
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.data.downloads.utils.manageDownload
+import app.n_zik.android.data.settings.options.DurationInMilliseconds
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.audio.AudioOutputSwitch
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.notifications.playbackNotificationDownloadState
 import app.n_zik.android.playback.utils.fadeInEffect
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.utils.isNetworkConnected
-import app.n_zik.android.utils.media.isExplicit
-import app.n_zik.android.utils.player.MenuQueueEdits
-import app.n_zik.android.utils.player.shuffleQueue
-import app.n_zik.android.utils.player.toggleRepeatMode
+import app.n_zik.android.core.media.isExplicit
+import app.n_zik.android.playback.controls.MenuQueueEdits
+import app.n_zik.android.playback.controls.shuffleQueue
+import app.n_zik.android.playback.controls.toggleRepeatMode
 
 @UnstableApi
 internal class PlaybackServiceCommands(

@@ -8,7 +8,7 @@ import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
 import timber.log.Timber
-import app.n_zik.android.core.coil.size
+import app.n_zik.android.core.coil.artwork.size
 
 /** Uses committed Coil 3 snapshots while the legacy cache is protected from all writes. */
 internal class ReadOnlyCoilCache(

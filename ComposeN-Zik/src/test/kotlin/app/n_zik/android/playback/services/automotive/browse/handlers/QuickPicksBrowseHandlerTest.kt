@@ -7,29 +7,29 @@ import androidx.core.content.edit
 
 import androidx.test.core.app.ApplicationProvider
 
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 
 import app.n_zik.android.enums.PlayEventsType
 
-import app.n_zik.android.core.recommendations.QuickPicksRepository
+import app.n_zik.android.data.recommendations.QuickPicksRepository
 import app.n_zik.android.models.Song
 
-import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
+import app.n_zik.android.data.settings.preferences
 
-import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.parentalControlEnabledKey
 
-import app.n_zik.android.core.settings.playEventsTypeKey
+import app.n_zik.android.data.settings.playEventsTypeKey
 
 import app.n_zik.android.Dependencies
 
 import app.n_zik.android.MainApplication
 
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 
-import app.n_zik.android.core.database.EventTable
+import app.n_zik.android.data.database.tables.EventTable
 
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 
 import app.n_zik.android.playback.services.automotive.browse.TestApplication
 
@@ -37,9 +37,9 @@ import app.n_zik.android.playback.services.automotive.session.contract.AutoSessi
 
 import app.n_zik.innertube.Innertube
 
-import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 
-import app.n_zik.innertube.requests.relatedPage
+import app.n_zik.innertube.requests.discovery.relatedPage
 
 import io.mockk.coEvery
 
@@ -139,9 +139,9 @@ class QuickPicksBrowseHandlerTest {
 
         // is never read (both call sites short-circuit on isYouTubeLoggedIn).
 
-        mockkStatic("app.n_zik.innertube.requests.RelatedPageKt")
+        mockkStatic("app.n_zik.innertube.requests.discovery.RelatedPageKt")
 
-        mockkStatic("app.n_zik.android.components.settings.accounts.AccountsSettingsKt")
+        mockkStatic("app.n_zik.android.feature.settings.components.accounts.AccountsSettingsKt")
         every { isYouTubeLoggedIn() } returns false
 
     }

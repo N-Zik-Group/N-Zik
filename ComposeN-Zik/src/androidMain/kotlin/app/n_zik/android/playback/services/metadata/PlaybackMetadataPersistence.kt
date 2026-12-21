@@ -8,17 +8,17 @@ import timber.log.Timber
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.session.sessionArtistTrackId
 import app.n_zik.android.playback.services.streaming.upsertSongInfo
-import app.n_zik.android.components.song.isArtistIdForSong
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.utils.formatting.durationTextToMillis
-import app.n_zik.android.utils.formatting.formatAsDuration
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.media.isGenericReleaseChannel
+import app.n_zik.android.feature.library.songs.components.isArtistIdForSong
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.core.formatting.durationTextToMillis
+import app.n_zik.android.core.formatting.formatAsDuration
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.core.media.isGenericReleaseChannel
 import androidx.media3.common.Player
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 internal suspend fun persistCurrentPlaybackMetadata(item: MediaItem) {
     // Seed metadata before the resolver can insert a placeholder for its foreign keys.

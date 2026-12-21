@@ -3,7 +3,7 @@ package app.n_zik.android.playback.services.automotive.session.queue
 import androidx.media3.common.MediaItem
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.session.SessionDurationMetadata
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

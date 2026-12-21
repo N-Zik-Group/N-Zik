@@ -3,19 +3,19 @@ package app.n_zik.android.playback.services.automotive.browse.handlers
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import app.n_zik.android.components.dialog.settings.home.HomeTabsSettingsDialog
-import app.n_zik.android.components.dialog.settings.home.buildHomeTabDefs
-import app.n_zik.android.components.ui.screens.home.screen.activeHomeTabIds
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.feature.settings.dialog.home.HomeTabsSettingsDialog
+import app.n_zik.android.feature.settings.dialog.home.buildHomeTabDefs
+import app.n_zik.android.feature.home.screen.activeHomeTabIds
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.browsableMediaItem
+import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.settings.enableQuickPicksPageKey
-import app.n_zik.android.core.settings.homeTabsOrderKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.enableQuickPicksPageKey
+import app.n_zik.android.data.settings.homeTabsOrderKey
+import app.n_zik.android.data.settings.preferences
 
 internal fun autoHomeTabIds(context: Context): List<String> {
     val prefs = context.preferences

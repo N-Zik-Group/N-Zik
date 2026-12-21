@@ -15,13 +15,13 @@ import timber.log.Timber
 
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.settings.cropVideoThumbnailsKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.settings.cropVideoThumbnailsKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 /** Profile-owned bounded JPEG loading shared by metadata mapping and the artwork provider. */
 object SessionArtworkLoader {

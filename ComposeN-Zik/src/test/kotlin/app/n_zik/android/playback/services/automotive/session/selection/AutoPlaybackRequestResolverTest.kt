@@ -8,24 +8,24 @@ import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.data.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.data.ondevice.scanDeviceLibrary
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.requests.searchPage
-import app.n_zik.innertube.requests.song
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.requests.search.searchPage
+import app.n_zik.innertube.requests.playback.song
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -61,8 +61,8 @@ class AutoPlaybackRequestResolverTest {
 
     @Before fun setup() {
         context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt", "app.n_zik.innertube.requests.QueueKt", "app.n_zik.innertube.requests.SearchPageKt",
-            "app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt", "app.n_zik.innertube.requests.playback.QueueKt", "app.n_zik.innertube.requests.search.SearchPageKt",
+            "app.n_zik.android.data.ondevice.DeviceLibraryKt")
         every { appContext() } returns context
         context.preferences.edit().clear().commit()
         mockkObject(Database, NetworkQualityHelper)

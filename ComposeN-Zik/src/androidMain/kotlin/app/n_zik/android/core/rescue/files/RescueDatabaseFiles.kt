@@ -4,7 +4,7 @@ import java.io.File
 import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import timber.log.Timber
-import app.n_zik.android.core.rescue.ProfileResetSnapshot
+import app.n_zik.android.core.rescue.snapshot.ProfileResetSnapshot
 
 internal object RescueDatabaseFiles {
     private const val TAG = "RescueFiles"

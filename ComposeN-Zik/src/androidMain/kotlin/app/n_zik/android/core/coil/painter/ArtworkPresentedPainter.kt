@@ -4,7 +4,7 @@ import androidx.compose.runtime.RememberObserver
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
-import app.n_zik.android.core.coil.size
+import app.n_zik.android.core.coil.artwork.size
 
 /** Reports the incoming image once Coil has drawn it at full opacity. */
 internal class ArtworkPresentedPainter(

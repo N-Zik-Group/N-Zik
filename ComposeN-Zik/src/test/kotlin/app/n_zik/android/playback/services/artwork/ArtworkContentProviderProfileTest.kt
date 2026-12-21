@@ -8,11 +8,11 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.invalidateProfileStorageIdentity
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
-import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.core.profiles.profilePreferences
-import app.n_zik.android.core.profiles.writeProfileEntries
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.data.profiles.preferences.profilePreferences
+import app.n_zik.android.data.profiles.preferences.writeProfileEntries
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull

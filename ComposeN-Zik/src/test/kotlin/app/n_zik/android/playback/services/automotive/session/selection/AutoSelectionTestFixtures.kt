@@ -6,8 +6,8 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 

@@ -12,7 +12,7 @@ import app.n_zik.android.playback.services.streaming.PlaybackTransportSession
 import app.n_zik.android.playback.services.streaming.PlaybackTransportSessionChangedException
 import app.n_zik.android.playback.services.streaming.StreamNetworkScope
 import app.n_zik.android.playback.services.streaming.StreamUrlCache
-import app.n_zik.innertube.YouTubeSession
+import app.n_zik.innertube.session.YouTubeSession
 import com.metrolist.innertubex.extraction.AudioQuality
 import io.mockk.every
 import io.mockk.mockk

@@ -16,9 +16,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
-import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
 
 class RescueDiagnosticLogsTest {
     @TempDir

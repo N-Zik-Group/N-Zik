@@ -1,9 +1,9 @@
 package app.n_zik.android.updater.services
 
-import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.privacy.PermissionFeature
-import app.n_zik.android.privacy.JournalPermission
-import app.n_zik.android.privacy.PermissionEventKind
+import app.n_zik.android.core.privacy.PermissionUsageJournal
+import app.n_zik.android.core.privacy.PermissionFeature
+import app.n_zik.android.core.privacy.JournalPermission
+import app.n_zik.android.core.privacy.PermissionEventKind
 
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -19,13 +19,13 @@ import app.n_zik.android.BuildConfig
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
 import app.n_zik.android.core.notifications.ensureAppNotificationChannel
-import app.n_zik.android.utils.toast.Toaster
+import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.components.settings.common.updates.hasAutoUpdate
+import app.n_zik.android.feature.settings.components.common.updates.hasAutoUpdate
 import kotlinx.coroutines.CancellationException
-import app.n_zik.android.core.settings.checkBetaUpdatesKey
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.checkBetaUpdatesKey
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.preferences
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow

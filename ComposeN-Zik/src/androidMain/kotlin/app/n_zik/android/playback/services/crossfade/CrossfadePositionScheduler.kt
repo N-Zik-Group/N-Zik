@@ -7,7 +7,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 internal fun crossfadeDelayMillis(remainingMediaMs: Long, speed: Float): Long =
     ceil(remainingMediaMs.coerceAtLeast(0L) / speed.toDouble()).toLong()

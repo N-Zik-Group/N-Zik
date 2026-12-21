@@ -1,14 +1,14 @@
 package app.n_zik.android.playback.services.cache
 
 import android.app.Application
-import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
-import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
-import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.core.profiles.profilePreferences
-import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.profiles.setProfileShares
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.data.settings.exoPlayerCacheLocationKey
+import app.n_zik.android.data.settings.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.data.profiles.preferences.profilePreferences
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.data.profiles.preferences.setProfileShares
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before

@@ -10,14 +10,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import app.n_zik.android.playback.services.metadata.upsertSongInfoNetworkCheck
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.requests.artistPage
-import app.n_zik.innertube.requests.nextPage
-import app.n_zik.innertube.requests.searchPage
+import app.n_zik.innertube.requests.artist.artistPage
+import app.n_zik.innertube.requests.playback.nextPage
+import app.n_zik.innertube.requests.search.searchPage
 
 internal class StreamResolverPageCacheTest : StreamResolverPageCacheTestBase() {
     @Test

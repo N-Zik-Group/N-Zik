@@ -16,14 +16,14 @@ import app.n_zik.android.playback.services.metadata.withCurrentTrackIdentity
 import app.n_zik.android.playback.services.session.sessionArtistTrackId
 import app.n_zik.android.playback.services.streaming.committedExplicitMarker
 import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.models.QueuedMediaItem
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.player.mediaItems
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.resumePlaybackOnStartKey
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.playback.controls.mediaItems
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.resumePlaybackOnStartKey
 
 /** Captures the current queue and restores a saved one only while startup owns playback. */
 @UnstableApi

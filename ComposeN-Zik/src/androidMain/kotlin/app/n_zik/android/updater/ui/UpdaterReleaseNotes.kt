@@ -41,23 +41,23 @@ import dev.rebelonion.translator.Translator
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.actions.NativeIconActionSize
-import app.n_zik.android.components.ui.icons.LeadingIconBadge
+import app.n_zik.android.design.glass.actions.NativeIconActionSize
+import app.n_zik.android.design.icons.LeadingIconBadge
 import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.runtime.appTextResources
-import app.n_zik.android.enums.appearance.ColorPaletteMode
-import app.n_zik.android.enums.preferences.Languages
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.surfaceColor
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.app.runtime.appTextResources
+import app.n_zik.android.design.theme.options.ColorPaletteMode
+import app.n_zik.android.data.settings.options.Languages
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.surfaceColor
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.updater.models.UpdaterConstants
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.utils.ui.bold
-import app.n_zik.android.utils.configuration.contentTranslationTarget
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.ui.semiBold
+import app.n_zik.android.design.helpers.ui.bold
+import app.n_zik.android.core.configuration.contentTranslationTarget
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.design.helpers.ui.semiBold
 
 @Composable
 internal fun ColumnScope.UpdaterReleaseNotes(

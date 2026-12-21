@@ -4,7 +4,7 @@
 package app.n_zik.android.core.rescue.files
 
 import java.io.File
-import app.n_zik.android.core.rescue.ProfileResetSnapshot
+import app.n_zik.android.core.rescue.snapshot.ProfileResetSnapshot
 
 /**
  * Renames [source] to [target], replacing it. Falls back to copy + delete when the rename is

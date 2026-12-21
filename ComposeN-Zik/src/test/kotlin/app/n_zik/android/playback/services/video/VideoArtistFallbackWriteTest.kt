@@ -1,12 +1,12 @@
 package app.n_zik.android.playback.services.video
 
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.SongArtistMap
-import app.n_zik.android.core.database.ArtistTable
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongArtistMapTable
+import app.n_zik.android.data.database.tables.ArtistTable
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongArtistMapTable
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -16,9 +16,9 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkAll
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.requests.guestSearchItems
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.models.renderers.Thumbnail
+import app.n_zik.innertube.requests.search.guestSearchItems
 import kotlin.coroutines.SuspendFunction1
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -49,7 +49,7 @@ class VideoArtistFallbackWriteTest {
             // MockK answers run synchronously.
             runBlocking { txBlock.captured(Database) }
         }
-        mockkStatic("app.n_zik.innertube.requests.SearchPageKt")
+        mockkStatic("app.n_zik.innertube.requests.search.SearchPageKt")
     }
 
     @After

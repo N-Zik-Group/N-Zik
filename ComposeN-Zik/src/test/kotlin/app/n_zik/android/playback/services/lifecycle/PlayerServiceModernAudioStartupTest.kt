@@ -55,25 +55,25 @@ import app.n_zik.android.playback.services.cache.MediaCacheLocation
 import app.n_zik.android.playback.services.cache.mediaCacheLocation
 import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnostics
 import app.n_zik.android.playback.services.history.recordLocalPlaybackHistory
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.profiles.preferences.profilePreferences
 import app.n_zik.android.MainActivity
 import app.n_zik.android.MainApplication
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.awaitLibraryReady
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.core.backup.LibraryStartup
-import app.n_zik.android.core.backup.LibraryStartupException
-import app.n_zik.android.core.backup.LibraryStartupState
-import app.n_zik.android.core.backup.isLibraryReady
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.preferences.SyncDirection
+import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.backup.startup.LibraryStartup
+import app.n_zik.android.data.backup.startup.LibraryStartupException
+import app.n_zik.android.data.backup.startup.LibraryStartupState
+import app.n_zik.android.data.backup.startup.isLibraryReady
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.settings.options.SyncDirection
 import app.n_zik.android.playback.services.diagnostics.DiagExoPlayer
 import app.n_zik.android.core.network.utils.isNetworkConnected
-import app.n_zik.android.core.settings.pauseListenHistoryKey
-import app.n_zik.android.core.settings.persistentQueueKey
-import app.n_zik.android.core.settings.syncDirectionKey
-import app.n_zik.android.core.settings.syncPushHistoryKey
+import app.n_zik.android.data.settings.pauseListenHistoryKey
+import app.n_zik.android.data.settings.persistentQueueKey
+import app.n_zik.android.data.settings.syncDirectionKey
+import app.n_zik.android.data.settings.syncPushHistoryKey
 
 /** Executes the production startup prefix through primary creation and EQ-listener installation. */
 @RunWith(RobolectricTestRunner::class)
@@ -91,7 +91,7 @@ class PlayerServiceModernAudioStartupTest {
     @Before
     fun setUp() {
         application = ApplicationProvider.getApplicationContext()
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns application
         service = playbackServiceSpy()
         val audioManager = mockk<AudioManager> {
@@ -170,7 +170,7 @@ class PlayerServiceModernAudioStartupTest {
 
     @Test
     fun `controllers receive a stable idle session while library recovery is pending`() {
-        mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
+        mockkStatic("app.n_zik.android.data.backup.startup.LibraryStartupWorkerGateKt")
         every { any<Context>().isLibraryReady() } returns false
         val controller = mockk<MediaSession.ControllerInfo> {
             every { packageName } returns "test.browser"
@@ -211,7 +211,7 @@ class PlayerServiceModernAudioStartupTest {
 
     @Test
     fun `persistent queue can receive a play request while library recovery is pending`() {
-        mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
+        mockkStatic("app.n_zik.android.data.backup.startup.LibraryStartupWorkerGateKt")
         every { any<Context>().isLibraryReady() } returns false
         assertTrue(service.preferences.edit().putBoolean(persistentQueueKey, true).commit())
         val controller = mockk<MediaSession.ControllerInfo> {
@@ -239,7 +239,7 @@ class PlayerServiceModernAudioStartupTest {
 
     @Test
     fun `media button received during recovery enters foreground and replays once ready`() {
-        mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
+        mockkStatic("app.n_zik.android.data.backup.startup.LibraryStartupWorkerGateKt")
         mockkStatic("app.n_zik.android.MainApplicationKt")
         val gate = CompletableDeferred<Unit>()
         every { any<Context>().isLibraryReady() } answers { gate.isCompleted }
@@ -272,7 +272,7 @@ class PlayerServiceModernAudioStartupTest {
 
     @Test
     fun `failed recovery removes foreground and a later media button retries with the same session`() {
-        mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
+        mockkStatic("app.n_zik.android.data.backup.startup.LibraryStartupWorkerGateKt")
         mockkStatic("app.n_zik.android.MainApplicationKt")
         val gate = CompletableDeferred<Unit>()
         val readiness = MutableStateFlow<LibraryStartupState>(LibraryStartupState.Waiting)

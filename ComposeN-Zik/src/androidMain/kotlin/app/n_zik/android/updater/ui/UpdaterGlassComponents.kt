@@ -6,9 +6,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import app.n_zik.android.components.glass.controls.PageButtonFeedback
-import app.n_zik.android.components.glass.controls.glassChipBackground
-import app.n_zik.android.components.glass.actions.glassActionFilmColor
+import app.n_zik.android.design.glass.controls.PageButtonFeedback
+import app.n_zik.android.design.glass.controls.glassChipBackground
+import app.n_zik.android.design.glass.actions.glassActionFilmColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,17 +23,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.policy.GlassScope
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.policy.LocalGlassScope
-import app.n_zik.android.components.glass.controls.PageButton
-import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.components.glass.policy.usesGlassContour
-import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
-import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassScope
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.LocalGlassScope
+import app.n_zik.android.design.glass.controls.PageButton
+import app.n_zik.android.design.glass.policy.rememberGlassSettings
+import app.n_zik.android.design.glass.policy.usesGlassContour
+import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import app.n_zik.android.feature.settings.components.common.controls.SettingsCardSurface
+import app.n_zik.android.design.styling.uiRoundnessShape
 
 /** Updater is a settings destination, including its bottom actions and overlays. */
 @Composable

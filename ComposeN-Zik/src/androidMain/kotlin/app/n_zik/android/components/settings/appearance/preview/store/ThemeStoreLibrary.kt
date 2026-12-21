@@ -18,6 +18,9 @@ import app.n_zik.android.components.settings.appearance.preview.archive.BundledT
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
+import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreSupport
+import app.n_zik.android.feature.settings.components.appearance.preview.store.supportAt
+import app.n_zik.android.feature.settings.components.appearance.preview.store.withMinimumCompatibility
 
 @Serializable
 internal data class ThemeStoreOrigin(val themeId: String, val revision: Int)

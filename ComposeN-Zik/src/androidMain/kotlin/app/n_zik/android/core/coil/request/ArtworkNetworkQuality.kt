@@ -3,13 +3,13 @@ package app.n_zik.android.core.coil.request
 import android.content.Context
 import android.os.SystemClock
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
-import app.n_zik.android.enums.media.NetworkQuality as NZikNetworkQuality
+import app.n_zik.android.core.media.options.NetworkQuality as NZikNetworkQuality
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.core.settings.imageQualityFormatKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.media.ImageQualityFormat
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.imageQualityFormatKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.core.media.options.ImageQualityFormat
 
 internal object ArtworkNetworkQuality {
     private const val NETWORK_SAMPLE_MAX_AGE_MS = 1_000L

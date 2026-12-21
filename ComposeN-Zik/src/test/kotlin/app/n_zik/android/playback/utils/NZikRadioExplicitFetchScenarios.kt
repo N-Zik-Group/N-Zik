@@ -12,15 +12,15 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongPlaylistMapTable
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.utils.toast.Toaster
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongPlaylistMapTable
+import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubEmptyFetch
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubSeedOkButPlaylistNull
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.nextPage
+import app.n_zik.innertube.requests.playback.nextPage
 
 internal fun NZikRadioTest.keepsTappedQueueAfterEmptySeed() {
     setupState(autoFillEnabled = true, discoverEnabled = false)

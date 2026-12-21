@@ -6,16 +6,16 @@ import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import kotlinx.coroutines.launch
-import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
-import app.n_zik.android.core.profiles.legacy.LegacyMediaAccess
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.preferences.ExoPlayerDiskCacheMaxSize
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
+import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.data.settings.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.settings.options.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.download.DownloadCachePromotion
 import app.n_zik.android.playback.services.metadata.StoredPlaybackMetadata
@@ -24,7 +24,7 @@ import app.n_zik.android.playback.services.streaming.PlaybackData
 import app.n_zik.android.playback.services.streaming.PlaybackDataStore
 import app.n_zik.android.playback.services.streaming.playbackDataCache
 import app.n_zik.android.playback.services.streaming.streamMetadataLock
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 /** Selects a temporary directory when [dir] is null and a per-profile index when the cache is separate. */
 internal data class MediaCacheLocation(
@@ -33,7 +33,7 @@ internal data class MediaCacheLocation(
     val indexDbName: String,
 )
 
-/** Resolves the active profile cache. Separate storage uses a suffixed folder and index. Shared storage uses the base profile [app.n_zik.android.core.profiles.mediaCacheDir] and index. When disabled, the caller uses a process-local [MediaCacheLocation.tempDirName] that deletes itself after close. */
+/** Resolves the active profile cache. Separate storage uses a suffixed folder and index. Shared storage uses the base profile [app.n_zik.android.data.profiles.storage.mediaCacheDir] and index. When disabled, the caller uses a process-local [MediaCacheLocation.tempDirName] that deletes itself after close. */
 internal fun mediaCacheLocation(context: Context): MediaCacheLocation {
     return resolvePlaybackMediaCacheLocation(context)
 }

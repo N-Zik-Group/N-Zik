@@ -12,14 +12,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.R
-import app.n_zik.android.utils.toast.Toaster
-import app.n_zik.android.extensions.discord.settings.DiscordAdvancedSettings
-import app.n_zik.android.extensions.discord.presence.DiscordPresenceManager
-import app.n_zik.android.extensions.discord.settings.discordAdvancedSettingKeys
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
-import app.n_zik.android.core.settings.isDiscordPresenceEnabledKey
-import app.n_zik.android.core.settings.playbackSpeedKey
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.integration.discord.settings.DiscordAdvancedSettings
+import app.n_zik.android.integration.discord.presence.DiscordPresenceManager
+import app.n_zik.android.integration.discord.settings.discordAdvancedSettingKeys
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.discordPersonalAccessTokenKey
+import app.n_zik.android.data.settings.isDiscordPresenceEnabledKey
+import app.n_zik.android.data.settings.playbackSpeedKey
 
 @UnstableApi
 internal class PlaybackDiscordPresence(

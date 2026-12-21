@@ -26,18 +26,18 @@ import app.n_zik.android.playback.services.automotive.session.callback.AutoSessi
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.core.profiles.coversDir
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.data.profiles.storage.coversDir
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.artwork.SessionArtworkPlayer
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.browse.AutoSuggestedQueueLoader
+import app.n_zik.android.playback.services.automotive.browse.home.AutoSuggestedQueueLoader
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
-import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.playback.services.automotive.models.selection.AutoSelectionStore
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 internal fun AutoRealSessionQueueOwnershipTest.subscriptionRefresh() {
     val songs = mockk<SongTable>()

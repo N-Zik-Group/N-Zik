@@ -7,10 +7,10 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaNotification.Provider.NotificationChannelInfo
 import app.n_zik.android.playback.services.artwork.sessionExplicit
 import app.n_zik.android.R
-import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.playback.utils.withoutSmartShuffleSessionPrefix
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 @UnstableApi
 internal class PlaybackNotificationProvider(

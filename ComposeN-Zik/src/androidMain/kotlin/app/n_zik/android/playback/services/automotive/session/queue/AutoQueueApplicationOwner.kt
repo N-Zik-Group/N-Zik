@@ -14,7 +14,7 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executor
 
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
+import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.innertube.Innertube
 
 /** Keeps request ownership through Media3's application of an asynchronous callback result. */

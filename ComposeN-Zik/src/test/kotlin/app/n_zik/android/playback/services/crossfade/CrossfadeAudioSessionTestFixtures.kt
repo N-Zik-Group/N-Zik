@@ -9,8 +9,8 @@ import io.mockk.mockkObject
 import io.mockk.every
 import io.mockk.mockk
 import app.n_zik.android.playback.services.transport.SeekCoalescingPlayer
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.models.Song
 
 internal object CrossfadeAudioSessionTestFixtures {

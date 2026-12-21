@@ -1,7 +1,7 @@
 package app.n_zik.android.components.settings.appearance.preview.archive
 
 import android.content.Context
-import app.n_zik.android.core.profiles.isProfileIdSafe
+import app.n_zik.android.data.profiles.preferences.isProfileIdSafe
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -13,7 +13,7 @@ import java.util.zip.ZipOutputStream
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeDocumentLimit
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.catalog.readThemeBytes
-import app.n_zik.android.components.settings.appearance.preview.gallery.withPreviewWrites
+import app.n_zik.android.feature.settings.components.appearance.preview.gallery.withPreviewWrites
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 

@@ -13,11 +13,11 @@ import org.junit.Before
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.models.AutoSearchState
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.onDatabase
 
 internal abstract class AutoSessionCallbackSelectionTestBase {

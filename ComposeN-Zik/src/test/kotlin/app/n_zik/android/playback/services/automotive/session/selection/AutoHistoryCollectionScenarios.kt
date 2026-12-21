@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 
 import app.n_zik.android.playback.services.automotive.session.commands.AutoLibraryPlaylistActionsTest
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Event
@@ -21,15 +21,15 @@ import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.seed
-import app.n_zik.android.utils.media.PlaybackSurface
-import app.n_zik.android.utils.media.historyEvent
-import app.n_zik.android.core.settings.homeAlbumsOrderKey
-import app.n_zik.android.core.settings.homeArtistsOrderKey
-import app.n_zik.android.core.settings.homePlaylistsOrderKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.showHistoryAlbumsKey
-import app.n_zik.android.core.settings.showHistoryArtistsKey
-import app.n_zik.android.core.settings.showHistoryPlaylistsKey
+import app.n_zik.android.core.media.PlaybackSurface
+import app.n_zik.android.core.media.historyEvent
+import app.n_zik.android.data.settings.homeAlbumsOrderKey
+import app.n_zik.android.data.settings.homeArtistsOrderKey
+import app.n_zik.android.data.settings.homePlaylistsOrderKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.showHistoryAlbumsKey
+import app.n_zik.android.data.settings.showHistoryArtistsKey
+import app.n_zik.android.data.settings.showHistoryPlaylistsKey
 
 internal fun AutoLibraryPlaylistActionsTest.collectionHistory() {
     val sample = MediaItem.Builder().setMediaId("one").build()

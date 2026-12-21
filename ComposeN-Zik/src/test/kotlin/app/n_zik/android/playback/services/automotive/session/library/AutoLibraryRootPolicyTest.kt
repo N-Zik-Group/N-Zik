@@ -8,10 +8,10 @@ import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.browse.AutoSuggestedQueueLoader
+import app.n_zik.android.playback.services.automotive.browse.home.AutoSuggestedQueueLoader
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.After

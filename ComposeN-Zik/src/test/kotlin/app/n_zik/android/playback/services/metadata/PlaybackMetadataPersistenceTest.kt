@@ -29,13 +29,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.playback.services.streaming.upsertSongInfo
-import app.n_zik.android.core.database.AlbumTable
-import app.n_zik.android.core.database.ArtistTable
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.data.database.tables.AlbumTable
+import app.n_zik.android.data.database.tables.ArtistTable
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

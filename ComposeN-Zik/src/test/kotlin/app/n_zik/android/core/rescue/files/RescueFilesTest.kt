@@ -12,21 +12,21 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import app.n_zik.android.core.backup.archive.SettingsArchiveCredentials
-import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.applySettingsWithGitHubFixture
-import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.dirWithFile
-import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.editor
-import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.githubIdentityFixture
-import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.roundTrip
-import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.writeDb
-import app.n_zik.android.core.rescue.RescueCredentialArchiveCases
-import app.n_zik.android.core.rescue.RescueFileFormatCases
-import app.n_zik.android.core.settings.proxyPasswordEncryptedKey
-import app.n_zik.android.core.settings.ytAuthUserKey
-import app.n_zik.android.core.settings.ytCookieKey
-import app.n_zik.android.extensions.discord.settings.discordAdvancedShowStateKey
-import app.n_zik.android.extensions.discord.settings.discordAdvancedStateTemplateKey
+import app.n_zik.android.data.backup.archive.SettingsArchiveCredentials
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.core.rescue.snapshot.RescueArchiveTestFixtures.applySettingsWithGitHubFixture
+import app.n_zik.android.core.rescue.snapshot.RescueArchiveTestFixtures.dirWithFile
+import app.n_zik.android.core.rescue.snapshot.RescueArchiveTestFixtures.editor
+import app.n_zik.android.core.rescue.snapshot.RescueArchiveTestFixtures.githubIdentityFixture
+import app.n_zik.android.core.rescue.snapshot.RescueArchiveTestFixtures.roundTrip
+import app.n_zik.android.core.rescue.snapshot.RescueArchiveTestFixtures.writeDb
+import app.n_zik.android.core.rescue.snapshot.RescueCredentialArchiveCases
+import app.n_zik.android.core.rescue.snapshot.RescueFileFormatCases
+import app.n_zik.android.data.settings.proxyPasswordEncryptedKey
+import app.n_zik.android.data.settings.ytAuthUserKey
+import app.n_zik.android.data.settings.ytCookieKey
+import app.n_zik.android.integration.discord.settings.discordAdvancedShowStateKey
+import app.n_zik.android.integration.discord.settings.discordAdvancedStateTemplateKey
 
 /** JVM coverage for archive routing and file operations. */
 class RescueFilesTest {

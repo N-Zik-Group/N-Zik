@@ -11,8 +11,8 @@ import timber.log.Timber
 
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
-import app.n_zik.android.core.settings.playbackVolumeKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.playbackVolumeKey
+import app.n_zik.android.data.settings.preferences
 
 @UnstableApi
 internal class PlaybackCrossfadeHandoff(

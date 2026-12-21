@@ -15,14 +15,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.components.menu.player.playerMenuMediaItem
-import app.n_zik.android.components.ui.collection.collectionTrackRows
-import app.n_zik.android.core.database.Converters
+import app.n_zik.android.feature.player.menu.playerMenuMediaItem
+import app.n_zik.android.design.collection.collectionTrackRows
+import app.n_zik.android.data.database.Converters
 import app.n_zik.android.models.Song
-import app.n_zik.android.components.player.queue.canSeedQueueRecommendations
-import app.n_zik.android.components.player.queue.insertQueueRecommendations
-import app.n_zik.android.components.player.queue.showPlayerSmartShuffle
-import app.n_zik.android.utils.media.withPodcastSource
+import app.n_zik.android.feature.player.components.queue.canSeedQueueRecommendations
+import app.n_zik.android.feature.player.components.queue.insertQueueRecommendations
+import app.n_zik.android.feature.player.components.queue.showPlayerSmartShuffle
+import app.n_zik.android.core.media.withPodcastSource
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

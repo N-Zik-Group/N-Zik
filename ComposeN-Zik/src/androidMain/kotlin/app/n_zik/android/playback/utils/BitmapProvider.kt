@@ -3,15 +3,15 @@ package app.n_zik.android.playback.utils
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.app.runtime.appContext
 import timber.log.Timber
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.components.player.artwork.ArtworkSource
-import app.n_zik.android.components.player.artwork.SharedArtworkColors
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.feature.player.components.artwork.ArtworkSource
+import app.n_zik.android.feature.player.components.artwork.SharedArtworkColors
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -127,5 +127,3 @@ class BitmapProvider(
         }
     }
 }
-
-

@@ -18,18 +18,18 @@ import app.n_zik.android.playback.services.streaming.PlaybackAudioSourceInfo
 import app.n_zik.android.playback.services.streaming.PlaybackSourceSession
 import app.n_zik.android.playback.services.streaming.PlaybackSourceType
 import app.n_zik.android.playback.services.streaming.SourcePeriodFixture
-import app.n_zik.android.enums.media.PresetsReverb
+import app.n_zik.android.core.media.options.PresetsReverb
 import app.n_zik.android.models.Format
 import app.n_zik.android.R
-import app.n_zik.android.utils.toast.Toaster
-import app.n_zik.android.core.settings.audioReverbPresetKey
-import app.n_zik.android.core.settings.bassboostEnabledKey
-import app.n_zik.android.core.settings.bassboostLevelKey
-import app.n_zik.android.core.settings.loudnessBaseGainKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.volumeBoostLevelKey
-import app.n_zik.android.core.settings.volumeNormalizationKey
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.data.settings.audioReverbPresetKey
+import app.n_zik.android.data.settings.bassboostEnabledKey
+import app.n_zik.android.data.settings.bassboostLevelKey
+import app.n_zik.android.data.settings.loudnessBaseGainKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.volumeBoostLevelKey
+import app.n_zik.android.data.settings.volumeNormalizationKey
+import app.n_zik.android.app.runtime.appContext
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -75,7 +75,7 @@ class PlayerServiceModernAudioSessionTest {
     @Before
     fun setUp() {
         application = ApplicationProvider.getApplicationContext()
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns application
         service = Robolectric.buildService(PlayerServiceModern::class.java).get()
         // Exercise the session integration without starting network, audio or production jobs.

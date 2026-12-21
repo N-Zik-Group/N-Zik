@@ -1,8 +1,10 @@
 package painters.misc
 
+import app.n_zik.android.nextvisualizer.painters.layers.Icon
+
 import android.graphics.Bitmap
 import android.graphics.Color
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertArrayEquals

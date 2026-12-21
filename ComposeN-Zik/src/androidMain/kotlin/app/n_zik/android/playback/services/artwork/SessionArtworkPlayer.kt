@@ -6,7 +6,7 @@ import app.n_zik.android.playback.services.session.ExplicitForwardingPlayerListe
 import app.n_zik.android.playback.services.session.ResolvedSessionDuration
 import app.n_zik.android.playback.services.session.SessionDurationMetadata
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks
-import app.n_zik.android.core.runtime.appTextResources
+import app.n_zik.android.app.runtime.appTextResources
 import java.util.IdentityHashMap
 
 import android.media.MediaMetadata.METADATA_KEY_DURATION
@@ -22,19 +22,19 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.ForwardingTimeline
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.utils.media.ARTIST_LINKED_NAMES_EXTRA
-import app.n_zik.android.core.settings.cropVideoThumbnailsKey
-import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.metadata.cleanPrefix
+import app.n_zik.android.core.media.ARTIST_LINKED_NAMES_EXTRA
+import app.n_zik.android.data.settings.cropVideoThumbnailsKey
+import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.R
 import app.n_zik.android.BuildConfig
 import timber.log.Timber
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.sessionTrackTitle
 import app.n_zik.android.playback.utils.withoutSmartShuffleSessionPrefix

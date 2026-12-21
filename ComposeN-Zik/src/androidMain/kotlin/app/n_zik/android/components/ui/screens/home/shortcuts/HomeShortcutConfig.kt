@@ -13,11 +13,11 @@ import kotlinx.serialization.json.Json
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.widget.refreshHomeWidgets
-import app.n_zik.android.components.ui.screens.home.activity.allowedTitle
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.integration.widgets.refreshHomeWidgets
+import app.n_zik.android.feature.home.screen.activity.allowedTitle
 
 internal const val HOME_SHORTCUTS_KEY = "homeShortcutSelection"
 internal const val QUICK_ACCESS_SIZE = 8

@@ -12,8 +12,8 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
 
 internal fun NZikRadioTest.stubQueue(queue: MutableList<MediaItem>) {
     every { mockPlayer.mediaItemCount } answers { queue.size }
@@ -36,7 +36,7 @@ internal fun NZikRadioTest.stubQueue(queue: MutableList<MediaItem>) {
 internal fun NZikRadioTest.setupFetchHarness() {
     nZikRadio.fetchDispatcher = UnconfinedTestDispatcher()
 
-    mockkStatic("app.n_zik.innertube.requests.NextPageKt")
+    mockkStatic("app.n_zik.innertube.requests.playback.NextPageKt")
     mockkObject(Database)
     every { Database.asyncTransaction(any(), any()) } just Runs
     coEvery { Database.awaitWriteBatch<Boolean>(any(), any()) } coAnswers {

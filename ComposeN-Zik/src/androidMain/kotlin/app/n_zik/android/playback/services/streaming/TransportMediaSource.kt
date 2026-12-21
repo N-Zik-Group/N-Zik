@@ -54,16 +54,16 @@ import app.n_zik.android.playback.services.sabr.SabrPlaybackDataSource
 import app.n_zik.android.playback.services.sabr.SabrSeekHints
 import app.n_zik.android.playback.services.sabr.chunksWithRenewal
 import app.n_zik.android.playback.services.sabr.publishVerifiedSabr
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ReadOnlyProfileCache
-import app.n_zik.android.core.profiles.ScopedTemporaryFiles
-import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
+import app.n_zik.android.data.profiles.storage.ScopedTemporaryFiles
+import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
+import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.innertube.Innertube
 
 @UnstableApi

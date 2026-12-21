@@ -1,0 +1,19 @@
+package app.n_zik.android.feature.player.menu
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], qualifiers = "ro")
+class AudioDeviceBatteryFormatTest {
+    @Test
+    fun `Romanian battery level formats a literal percent sign`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals("Baterie: 73%", formatAudioDeviceBattery(context, 73))
+    }
+}

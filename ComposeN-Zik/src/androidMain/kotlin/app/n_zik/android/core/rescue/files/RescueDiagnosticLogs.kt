@@ -4,9 +4,9 @@ import java.io.File
 import android.content.Context
 import android.net.Uri
 import timber.log.Timber
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.rescue.ProfileResetSnapshot
-import app.n_zik.android.utils.debug.profileDiagnosticsDir
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.core.rescue.snapshot.ProfileResetSnapshot
+import app.n_zik.android.core.debug.profileDiagnosticsDir
 
 internal object RescueDiagnosticLogs {
     private const val TAG = "RescueFiles"

@@ -34,10 +34,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -47,7 +47,7 @@ class ArtworkSuspendPipelineStressTest {
 
     @Test
     fun `all automobile mappers and duplicate waiters progress on the same two DATA workers`() {
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns RuntimeEnvironment.getApplication()
         val executor = Executors.newFixedThreadPool(2)
         val dispatcher = executor.asCoroutineDispatcher()

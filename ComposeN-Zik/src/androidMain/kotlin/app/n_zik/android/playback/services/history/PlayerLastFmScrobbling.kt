@@ -5,11 +5,11 @@ import android.content.SharedPreferences
 import androidx.media3.common.MediaItem
 
 import app.n_zik.android.BuildConfig
-import app.n_zik.android.extensions.lastfm.LastFmScrobbleManager
-import app.n_zik.android.extensions.lastfm.isLastFmConfigKey
-import app.n_zik.android.extensions.lastfm.isLastFmSetupKey
-import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
-import app.n_zik.android.extensions.lastfm.lastfmSessionKey
+import app.n_zik.android.integration.lastfm.LastFmScrobbleManager
+import app.n_zik.android.integration.lastfm.isLastFmConfigKey
+import app.n_zik.android.integration.lastfm.isLastFmSetupKey
+import app.n_zik.android.integration.lastfm.isLastfmScrobblingEnabledKey
+import app.n_zik.android.integration.lastfm.lastfmSessionKey
 import app.n_zik.lastfm.LastFm
 
 internal class PlayerLastFmScrobbling(

@@ -21,21 +21,21 @@ import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.profilePreferences
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.coversDir
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.profiles.storage.coversDir
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.LocalArtworkRules
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.spyk
@@ -72,7 +72,7 @@ class AutoLocalArtworkSnapshotTest {
         val application = mockk<MainApplication>()
         every { application.applicationContext } returns context
         Dependencies.init(application)
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
         val mediaResolver = mockk<ContentResolver>()
         every {

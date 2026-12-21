@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.app.runtime.appContext
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -26,7 +26,7 @@ class ArtworkPreloadRequestTest {
     @Test
     fun `Coil failures distinguish transient and permanent errors and reject late results`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(ImageCacheFactory)
         try {
@@ -56,7 +56,7 @@ class ArtworkPreloadRequestTest {
             assertEquals(0, saved)
         } finally {
             unmockkObject(ImageCacheFactory)
-            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+            unmockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         }
     }
 }

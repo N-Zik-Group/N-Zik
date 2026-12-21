@@ -2,7 +2,7 @@
 
 import androidx.compose.ui.draw.clip
 
-import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.design.styling.uiRoundnessShape
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -19,8 +19,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.typography
 
 object PathUtils {
 

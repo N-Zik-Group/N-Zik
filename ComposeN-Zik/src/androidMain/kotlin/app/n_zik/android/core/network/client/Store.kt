@@ -1,11 +1,11 @@
 package app.n_zik.android.core.network.client
 
 import android.content.Context
-import app.n_zik.android.extensions.youtubelogin.putYouTubeSession
-import app.n_zik.android.extensions.youtubelogin.readYouTubeSession
-import app.n_zik.android.core.settings.encryptedPreferences
-import app.n_zik.android.core.settings.ytVisitorDataKey
-import app.n_zik.innertube.YouTubeSession
+import app.n_zik.android.integration.youtubelogin.putYouTubeSession
+import app.n_zik.android.integration.youtubelogin.readYouTubeSession
+import app.n_zik.android.data.settings.encryptedPreferences
+import app.n_zik.android.data.settings.ytVisitorDataKey
+import app.n_zik.innertube.session.YouTubeSession
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.client.statement.bodyAsText
@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import java.io.IOException
 
 /**

@@ -24,21 +24,21 @@ import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.core.database.PlaybackTrackRow
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.database.tables.PlaybackTrackRow
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.flow.flowOf
-import app.n_zik.android.core.settings.persistentQueueKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Converters
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.QueuedMediaItemTable
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.settings.persistentQueueKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.Converters
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.QueuedMediaItemTable
+import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.spyk
@@ -80,7 +80,7 @@ class AutoArtworkResumptionSourceTest {
             context.preferences.getBoolean(persistentQueueKey, false)
         } else null
         assertTrue(context.preferences.edit().putBoolean(persistentQueueKey, true).commit())
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(Database)
         queue = mockk()

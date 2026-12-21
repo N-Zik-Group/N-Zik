@@ -32,19 +32,19 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.frame.ButtonRow
-import app.n_zik.android.components.dialog.common.frame.DialogButton
-import app.n_zik.android.components.dialog.common.frame.DialogFrame
-import app.n_zik.android.components.dialog.common.presence.DialogPresence
-import app.n_zik.android.core.backup.BackupManager
-import app.n_zik.android.utils.toast.Toaster
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.design.dialog.common.frame.ButtonRow
+import app.n_zik.android.design.dialog.common.frame.DialogButton
+import app.n_zik.android.design.dialog.common.frame.DialogFrame
+import app.n_zik.android.design.dialog.common.presence.DialogPresence
+import app.n_zik.android.data.backup.BackupManager
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.typography
 import app.n_zik.android.updater.services.UpdateDownloadManager
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.rememberPreference
 
 @Composable
 internal fun rememberUpdateInstallPreparation(): UpdateInstallPreparation {

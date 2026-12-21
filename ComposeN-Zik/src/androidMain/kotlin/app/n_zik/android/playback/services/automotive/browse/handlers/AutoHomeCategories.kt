@@ -1,7 +1,7 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.preferences
 import org.json.JSONArray
 
 /**

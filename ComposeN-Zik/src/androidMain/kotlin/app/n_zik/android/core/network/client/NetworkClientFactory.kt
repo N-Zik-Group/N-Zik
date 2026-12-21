@@ -1,7 +1,7 @@
 package app.n_zik.android.core.network.client
 
 import android.content.Context
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.innertube.Innertube
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp

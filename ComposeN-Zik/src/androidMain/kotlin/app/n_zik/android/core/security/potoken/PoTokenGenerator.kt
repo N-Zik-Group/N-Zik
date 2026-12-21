@@ -12,8 +12,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import timber.log.Timber
 
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 class PoTokenGenerator {
     private val TAG = "PoTokenGenerator"

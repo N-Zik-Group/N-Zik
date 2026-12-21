@@ -68,14 +68,14 @@
         tools:targetApi="tiramisu">
 
 
-        <activity android:name="app.n_zik.android.components.settings.appearance.preview.ThemePreviewActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name="app.n_zik.android.feature.settings.components.appearance.preview.ThemePreviewActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity
-            android:name="app.n_zik.android.components.image.PickedImageEditorActivity"
+            android:name="app.n_zik.android.design.image.PickedImageEditorActivity"
             android:exported="false"
             android:theme="@style/Theme.NZik" />
 
         <activity
-            android:name="app.n_zik.android.components.image.CoverImageExportActivity"
+            android:name="app.n_zik.android.design.image.CoverImageExportActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
@@ -188,7 +188,7 @@
              MainApplication.onCreate returns early for non-main processes, so none of
              the heavy init (DI, Room, player, crash handler) runs here. -->
         <activity
-            android:name=".components.ui.screens.rescue.RescueActivity"
+            android:name="app.n_zik.android.feature.rescue.screen.RescueActivity"
             android:process=":rescue"
             android:exported="false"
             android:launchMode="singleTask"
@@ -199,7 +199,7 @@
             </intent-filter>
         </activity>
 
-        <receiver android:name=".widget.MusicWidgetReceiver"
+        <receiver android:name="app.n_zik.android.integration.widgets.MusicWidgetReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -208,7 +208,7 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/music_widget_info" />
         </receiver>
-        <receiver android:name=".widget.TurntableWidgetReceiver"
+        <receiver android:name="app.n_zik.android.integration.widgets.TurntableWidgetReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -217,7 +217,7 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/turntable_widget_info" />
         </receiver>
-        <receiver android:name=".widget.PlaylistWidgetReceiver"
+        <receiver android:name="app.n_zik.android.integration.widgets.PlaylistWidgetReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -228,7 +228,7 @@
         </receiver>
 
         <receiver
-            android:name=".widget.QuickAccessWidgetReceiver"
+            android:name="app.n_zik.android.integration.widgets.QuickAccessWidgetReceiver"
             android:label="@string/recommendations_quick_access"
             android:exported="false">
             <intent-filter>
@@ -240,7 +240,7 @@
         </receiver>
 
         <receiver
-            android:name=".widget.QuickPicksWidgetReceiver"
+            android:name="app.n_zik.android.integration.widgets.QuickPicksWidgetReceiver"
             android:label="@string/recommendations_quick_picks_title"
             android:exported="false">
             <intent-filter>
@@ -272,7 +272,7 @@
         </receiver>
         <!-- NEW PLAYER SERVICE -->
 
-        <service android:name="app.n_zik.android.download.services.MyDownloadService"
+        <service android:name="app.n_zik.android.data.downloads.services.MyDownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync">
             <!-- This is needed for Scheduler -->
@@ -282,17 +282,17 @@
             </intent-filter>
         </service>
 
-        <service android:name="app.n_zik.android.core.matching.SongMatchService"
+        <service android:name="app.n_zik.android.data.matching.SongMatchService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
         <!-- Local PC bridge server -->
-        <service android:name="app.n_zik.android.bridge.BridgeServerService"
+        <service android:name="app.n_zik.android.integration.bridge.BridgeServerService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
         <!-- PC bridge pairing: the QR scanner follows the device orientation (library default: landscape) -->
-        <activity android:name="app.n_zik.android.components.ui.screens.bridge.PairingCaptureActivity"
+        <activity android:name="app.n_zik.android.feature.bridge.screen.PairingCaptureActivity"
             android:exported="false"
             android:clearTaskOnLaunch="true"
             android:screenOrientation="fullSensor"
@@ -319,7 +319,7 @@
         <!-- Listen Together (spec-listen-together): notification actions approve/reject join
              requests and song suggestions; delivered by the app itself, never exported -->
         <receiver
-            android:name="app.n_zik.android.listentogether.ListenTogetherActionReceiver"
+            android:name="app.n_zik.android.feature.listentogether.session.ListenTogetherActionReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="app.n_zik.android.LISTEN_TOGETHER_APPROVE_JOIN" />

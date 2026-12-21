@@ -3,9 +3,9 @@ package app.n_zik.android.playback.services.audio
 import android.media.AudioDeviceInfo
 import app.n_zik.android.bridge.ActiveDevice
 import app.n_zik.android.bridge.AudioOutput
-import app.n_zik.android.components.menu.player.AudioDevice
-import app.n_zik.android.components.menu.player.AudioDeviceType
-import app.n_zik.android.components.menu.player.withBridgePcEntry
+import app.n_zik.android.feature.player.menu.AudioDevice
+import app.n_zik.android.feature.player.menu.AudioDeviceType
+import app.n_zik.android.feature.player.menu.withBridgePcEntry
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test

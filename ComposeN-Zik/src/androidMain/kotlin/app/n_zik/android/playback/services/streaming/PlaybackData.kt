@@ -1,6 +1,6 @@
 package app.n_zik.android.playback.services.streaming
 
-import app.n_zik.innertube.models.PlayerResponse
+import app.n_zik.innertube.models.responses.PlayerResponse
 
 /**
  * Enriched playback data returned from stream resolution.

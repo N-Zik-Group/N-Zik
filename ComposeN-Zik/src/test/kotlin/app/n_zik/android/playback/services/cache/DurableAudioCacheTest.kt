@@ -60,11 +60,11 @@ import app.n_zik.android.playback.services.streaming.probeCacheEntry
 import app.n_zik.android.playback.services.streaming.selectCompleteStreamingPlayback
 import app.n_zik.android.playback.services.streaming.storeStreamingRendition
 import app.n_zik.android.playback.services.streaming.streamingRendition
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ScopedTemporaryFiles
-import app.n_zik.android.enums.media.AudioQualityFormat
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.ScopedTemporaryFiles
+import app.n_zik.android.core.media.options.AudioQualityFormat
 import app.n_zik.android.models.Format
-import app.n_zik.android.playback.services.automotive.models.autoCached
+import app.n_zik.android.playback.services.automotive.models.access.autoCached
 
 @UnstableApi
 @OptIn(ExperimentalSabrApi::class)

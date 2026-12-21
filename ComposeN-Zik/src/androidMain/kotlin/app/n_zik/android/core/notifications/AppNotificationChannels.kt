@@ -10,17 +10,17 @@ import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import app.n_zik.android.R
-import app.n_zik.android.bridge.BRIDGE_SERVER_CHANNEL_ID
-import app.n_zik.android.components.ui.screens.rewind.RewindReminderWorker
-import app.n_zik.android.core.matching.SONG_MATCH_NOTIFICATION_CHANNEL_ID
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.listentogether.ListenTogetherClient
-import app.n_zik.android.modules.AndroidModuleDownloadListener
+import app.n_zik.android.integration.bridge.BRIDGE_SERVER_CHANNEL_ID
+import app.n_zik.android.feature.rewind.screen.RewindReminderWorker
+import app.n_zik.android.data.matching.SONG_MATCH_NOTIFICATION_CHANNEL_ID
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
+import app.n_zik.android.integration.downloadable.download.AndroidModuleDownloadListener
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.updater.services.UpdateDownloadManager
-import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.profiles.readProfileIds
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.readProfileIds
 
 internal const val THEME_STORE_CREATOR_SUBMISSIONS_CHANNEL_ID = "theme_store_creator_submissions"
 internal const val THEME_STORE_PUBLICATIONS_CHANNEL_ID = "theme_store_publications"

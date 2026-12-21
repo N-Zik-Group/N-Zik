@@ -10,15 +10,15 @@ import app.n_zik.android.playback.services.automotive.session.artwork.refreshAut
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.selection.retainScannedAutoTracks
 import app.n_zik.android.playback.services.automotive.session.selection.usesScannedAutoTracks
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.browse.showsUnavailableLibraryTracks
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.browse.playlist.showsUnavailableLibraryTracks
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.artwork.withSessionDisplayTitle
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 @UnstableApi
 internal class AutoSessionItemLookup(

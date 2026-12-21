@@ -5,16 +5,16 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import app.n_zik.android.components.settings.appearance.preview.format.ThemeAppearanceV2
-import app.n_zik.android.components.settings.appearance.preview.format.ThemeAppearanceV3
-import app.n_zik.android.components.settings.appearance.preview.format.ThemeCategory
-import app.n_zik.android.components.settings.appearance.preview.format.ThemeSettings
-import app.n_zik.android.components.settings.appearance.preview.format.parseThemeAppearance
-import app.n_zik.android.components.settings.appearance.preview.format.themeAppearanceSchema
-import app.n_zik.android.components.settings.appearance.preview.format.themeSchemaMinimumVersionCode
-import app.n_zik.android.components.settings.appearance.preview.store.StoreSupport
-import app.n_zik.android.components.settings.appearance.preview.store.supportAt
-import app.n_zik.android.components.settings.appearance.preview.store.withMinimumCompatibility
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV2
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV3
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeCategory
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeSettings
+import app.n_zik.android.feature.settings.components.appearance.preview.format.parseThemeAppearance
+import app.n_zik.android.feature.settings.components.appearance.preview.format.themeAppearanceSchema
+import app.n_zik.android.feature.settings.components.appearance.preview.format.themeSchemaMinimumVersionCode
+import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreSupport
+import app.n_zik.android.feature.settings.components.appearance.preview.store.supportAt
+import app.n_zik.android.feature.settings.components.appearance.preview.store.withMinimumCompatibility
 
 @Serializable
 private data class CatalogIndex(

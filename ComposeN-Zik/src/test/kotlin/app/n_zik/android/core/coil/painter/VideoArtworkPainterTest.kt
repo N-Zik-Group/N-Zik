@@ -53,26 +53,26 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import app.n_zik.android.components.player.artwork.ArtworkColorSnapshot
-import app.n_zik.android.components.player.artwork.SharedArtworkColors
+import app.n_zik.android.feature.player.components.artwork.ArtworkColorSnapshot
+import app.n_zik.android.feature.player.components.artwork.SharedArtworkColors
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewAssets
-import app.n_zik.android.components.settings.appearance.preview.rendering.rememberThemePreviewAppearance
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.rememberThemePreviewAppearance
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.coil.displayArtworkSource
-import app.n_zik.android.core.coil.rememberDisplayArtworkSource
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.profiles.setActiveProfile
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.settings.cropVideoThumbnailsKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.core.coil.artwork.displayArtworkSource
+import app.n_zik.android.core.coil.artwork.rememberDisplayArtworkSource
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.settings.cropVideoThumbnailsKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.design.styling.Appearance
+import app.n_zik.android.design.styling.ColorPalette
+import app.n_zik.android.design.styling.LocalAppearance
+import app.n_zik.android.design.styling.Typography
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -93,7 +93,7 @@ class VideoArtworkPainterTest {
         previousProfile = getActiveProfile(context)
         previousCrop = context.preferences.all[cropVideoThumbnailsKey] as? Boolean
         context.preferences.edit().putBoolean(cropVideoThumbnailsKey, true).commit()
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
         loader = ImageLoader.Builder(context).crossfade(true).components {
             add(object : Interceptor {

@@ -8,8 +8,8 @@ import kotlinx.coroutines.ensureActive
 import timber.log.Timber
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.nextPage
-import app.n_zik.innertube.requests.nextPageContinuation
+import app.n_zik.innertube.requests.playback.nextPage
+import app.n_zik.innertube.requests.playback.nextPageContinuation
 
 internal sealed interface RadioPageResume {
     val playlistId: String?

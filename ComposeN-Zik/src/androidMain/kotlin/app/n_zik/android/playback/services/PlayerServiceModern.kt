@@ -63,23 +63,24 @@ import app.n_zik.android.playback.services.session.PlaybackServiceSession
 import app.n_zik.android.playback.services.streaming.ActivePlaybackSourceSessions
 import app.n_zik.android.playback.services.transport.PlaybackServiceCommands
 import app.n_zik.android.playback.services.transport.PlaybackTrackBoundaryControls
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.profiles.ProfileDataDirNames
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.media.AudioQualityFormat
-import app.n_zik.android.enums.media.ImageQualityFormat
-import app.n_zik.android.extensions.audiovolume.OnAudioVolumeChangedListener
-import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.data.profiles.storage.ProfileDataDirNames
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.core.media.options.AudioQualityFormat
+import app.n_zik.android.core.media.options.ImageQualityFormat
+import app.n_zik.android.integration.audiovolume.OnAudioVolumeChangedListener
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.NZikRadio
-import app.n_zik.android.utils.media.asMediaItem
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.intents.intent
-import app.n_zik.android.utils.media.isExplicit
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.app.intents.entry.intent
+import app.n_zik.android.core.media.isExplicit
 import app.n_zik.android.core.network.utils.isNetworkConnected
-import app.n_zik.android.utils.player.MenuQueueEdits
-import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.android.playback.controls.MenuQueueEdits
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.android.playback.services.session.binder
 
 const val LOCAL_KEY_PREFIX = "local:"
 

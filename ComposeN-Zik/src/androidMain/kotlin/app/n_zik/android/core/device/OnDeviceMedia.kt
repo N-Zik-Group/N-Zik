@@ -26,29 +26,29 @@ import kotlinx.coroutines.yield
 import timber.log.Timber
 
 import app.n_zik.android.awaitLibraryReady
-import app.n_zik.android.components.ui.screens.home.ondevice.LocalFolderProfileContext
-import app.n_zik.android.components.ui.screens.home.ondevice.localSongRefreshRequests
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.ondevice.DeviceLibraryMediaObserver
-import app.n_zik.android.core.ondevice.DeviceLibraryResults
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.IndexedDeviceTrack
-import app.n_zik.android.core.ondevice.deviceTag
-import app.n_zik.android.core.ondevice.hasDeviceAudioPermission
-import app.n_zik.android.core.ondevice.indexDeviceTracks
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.enums.library.OnDeviceSongSortBy
+import app.n_zik.android.feature.home.screen.ondevice.LocalFolderProfileContext
+import app.n_zik.android.feature.home.screen.ondevice.localSongRefreshRequests
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.ondevice.DeviceLibraryMediaObserver
+import app.n_zik.android.data.ondevice.DeviceLibraryResults
+import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.data.ondevice.IndexedDeviceTrack
+import app.n_zik.android.data.ondevice.deviceTag
+import app.n_zik.android.data.ondevice.hasDeviceAudioPermission
+import app.n_zik.android.data.ondevice.indexDeviceTracks
+import app.n_zik.android.data.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
+import app.n_zik.android.feature.library.options.OnDeviceSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.metadata.withoutUntrustedExplicitClearPrefix
-import app.n_zik.android.modules.FfmpegModule
+import app.n_zik.android.data.metadata.withoutUntrustedExplicitClearPrefix
+import app.n_zik.android.integration.downloadable.native.FfmpegModule
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.utils.configuration.isAtLeastAndroid10
-import app.n_zik.android.utils.configuration.isAtLeastAndroid11
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.configuration.isAtLeastAndroid10
+import app.n_zik.android.core.configuration.isAtLeastAndroid11
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 private val PROJECTION by lazy {
     var projection = arrayOf(

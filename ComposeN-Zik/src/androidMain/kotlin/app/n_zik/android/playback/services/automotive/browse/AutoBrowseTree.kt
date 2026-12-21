@@ -6,11 +6,11 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.DislikedExclusion
+import app.n_zik.android.playback.services.automotive.browse.collections.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistDetailHandler
@@ -24,16 +24,29 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.RootBrowse
 import app.n_zik.android.playback.services.automotive.browse.handlers.SearchBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.artwork.AutoCardArtwork
-import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.AutoSearchState
-import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
+import app.n_zik.android.playback.services.automotive.models.selection.AutoSelectionStore
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.settings.cropVideoThumbnailsKey
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.cropVideoThumbnailsKey
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.playback.services.automotive.browse.cache.AutoBrowseCache
+import app.n_zik.android.playback.services.automotive.browse.collections.autoCollectionActionParent
+import app.n_zik.android.playback.services.automotive.browse.collections.hasPlayableCollectionTrack
+import app.n_zik.android.playback.services.automotive.browse.collections.loadAutoCollectionQueue
+import app.n_zik.android.playback.services.automotive.browse.home.AutoSuggestedQueueLoader
+import app.n_zik.android.playback.services.automotive.browse.home.HOME_GROUP
+import app.n_zik.android.playback.services.automotive.browse.home.HOME_MOOD
+import app.n_zik.android.playback.services.automotive.browse.home.autoHomeGrid
+import app.n_zik.android.playback.services.automotive.browse.home.autoMoodGrid
+import app.n_zik.android.playback.services.automotive.browse.home.homeRailActions
+import app.n_zik.android.playback.services.automotive.browse.pagination.PaginationHelper
+import app.n_zik.android.playback.services.automotive.browse.playlist.isAutoSavedPlaylistParent
+import app.n_zik.android.playback.services.automotive.browse.playlist.showsUnavailableLibraryTracks
 
 class AutoBrowseTree(
     private val context: Context,

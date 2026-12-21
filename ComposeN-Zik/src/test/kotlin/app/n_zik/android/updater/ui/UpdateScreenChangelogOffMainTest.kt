@@ -3,7 +3,7 @@ package app.n_zik.android.updater.ui
 import android.content.Context
 import android.content.res.Resources
 import app.n_zik.android.R
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking

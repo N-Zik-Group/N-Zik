@@ -15,18 +15,18 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
-import app.n_zik.android.core.coil.ProfileArtworkCache
+import app.n_zik.android.core.coil.cache.ProfileArtworkCache
 import app.n_zik.android.core.coil.cache.artworkRequestData
-import app.n_zik.android.core.coil.getNextYouTubeFallback
+import app.n_zik.android.core.coil.artwork.getNextYouTubeFallback
 import app.n_zik.android.core.coil.isFileArtwork
-import app.n_zik.android.core.coil.learnablePlaylistArtworkId
-import app.n_zik.android.core.coil.size
-import app.n_zik.android.core.coil.thumbnail
+import app.n_zik.android.core.coil.artwork.learnablePlaylistArtworkId
+import app.n_zik.android.core.coil.artwork.size
+import app.n_zik.android.core.coil.artwork.thumbnail
 import app.n_zik.android.core.coil.withFileRevision
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.runtime.appTextResources
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.app.runtime.appTextResources
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 internal suspend fun ImageCacheFactory.loadArtworkBitmap(
     url: String?,

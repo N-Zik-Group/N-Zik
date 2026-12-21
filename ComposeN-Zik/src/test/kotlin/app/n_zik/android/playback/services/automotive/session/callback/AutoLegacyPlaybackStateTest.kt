@@ -22,20 +22,20 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.artwork.SessionArtworkPlayer
 import app.n_zik.android.playback.services.transport.SeekCoalescingPlayer
 import app.n_zik.android.playback.services.diagnostics.DiagExoPlayer
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import io.mockk.coEvery
@@ -88,7 +88,7 @@ class AutoLegacyPlaybackStateTest {
         LegacySessionShadow.resetPublications()
         context = RuntimeEnvironment.getApplication()
         listenTogetherGuestLock.value = false
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
         context.preferences.edit().clear().commit()
         mockkObject(NetworkQualityHelper)

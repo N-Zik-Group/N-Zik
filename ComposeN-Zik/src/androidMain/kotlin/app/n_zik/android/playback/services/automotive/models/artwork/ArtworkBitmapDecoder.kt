@@ -11,7 +11,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
 
 /** Bounds-first decoding shared by embedded artwork and the exported JPEG provider. */
 internal object ArtworkBitmapDecoder {

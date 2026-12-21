@@ -16,17 +16,17 @@ import androidx.media3.session.MediaSession
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.models.QueuedMediaItem
-import app.n_zik.android.core.settings.persistentQueueKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.listentogether.listenTogetherGuestLock
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.QueuedMediaItemTable
+import app.n_zik.android.data.settings.persistentQueueKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.QueuedMediaItemTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.PlayerServiceModern
 import com.google.common.util.concurrent.ListenableFuture
 import io.mockk.coEvery
@@ -96,7 +96,7 @@ class AutoRealSessionQueueOwnershipTest {
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
         listenTogetherGuestLock.value = false
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
         context.preferences.edit().clear().putBoolean(persistentQueueKey, true).commit()
         mockkObject(NetworkQualityHelper)

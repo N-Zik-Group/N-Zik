@@ -14,11 +14,11 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionResult
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
 import coil3.ImageLoader
 import coil3.asImage
@@ -123,7 +123,7 @@ class AutoSessionRemoteArtworkPolicyTest {
     @Test fun `default bitmap callers retain phone low quality without override`() {
         // JUnit is synchronous; exercise the suspend factory API directly.
         runBlocking {
-            mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+            mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
             every { appContext() } returns context
             val url = "https://lh3.googleusercontent.com/phone-only=w60-h60"
             mockkObject(ImageCacheFactory)
@@ -151,7 +151,7 @@ class AutoSessionRemoteArtworkPolicyTest {
     private fun load(
         url: String, failUrl: String? = null, width: Int = 700, height: Int = 600,
     ): List<ImageRequest> = runBlocking {
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns true

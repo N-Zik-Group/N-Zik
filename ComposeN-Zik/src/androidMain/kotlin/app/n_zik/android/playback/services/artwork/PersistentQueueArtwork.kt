@@ -11,13 +11,13 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.R
 import app.n_zik.android.playback.services.ArtworkContentProvider.Companion.isSongArtworkUri
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA
 import java.io.File
 import java.io.IOException
 import java.net.URI

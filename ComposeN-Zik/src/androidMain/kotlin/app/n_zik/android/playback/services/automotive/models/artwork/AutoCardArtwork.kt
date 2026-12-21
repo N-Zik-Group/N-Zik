@@ -20,17 +20,17 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 
 import app.n_zik.android.R
-import app.n_zik.android.components.theme.configuredApplicationPalette
-import app.n_zik.android.core.settings.colorPaletteModeKey
-import app.n_zik.android.core.settings.colorPaletteNameKey
-import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.appearance.ColorPaletteMode
-import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.design.theme.configuredApplicationPalette
+import app.n_zik.android.data.settings.colorPaletteModeKey
+import app.n_zik.android.data.settings.colorPaletteNameKey
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.theme.options.ColorPaletteMode
+import app.n_zik.android.design.theme.options.ColorPaletteName
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.design.styling.DefaultDarkColorPalette
 
 /** Decoration belongs to browser rows only. Playback snapshots keep the original artwork. */
 internal object AutoCardArtwork {

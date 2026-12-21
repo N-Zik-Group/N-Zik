@@ -2,14 +2,14 @@ package app.n_zik.android.core.rescue.files
 
 import java.io.File
 import android.content.Context
-import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
-import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.core.profiles.isLegacyStorageShared
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.profiles.readProfileIds
-import app.n_zik.android.core.profiles.resolveProfileDataDirNames
-import app.n_zik.android.core.rescue.ProfileResetSnapshot
-import app.n_zik.android.download.utils.cleanup.InactiveDownloadCleanup
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
+import app.n_zik.android.data.profiles.preferences.isLegacyStorageShared
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.data.profiles.preferences.readProfileIds
+import app.n_zik.android.data.profiles.storage.resolveProfileDataDirNames
+import app.n_zik.android.core.rescue.snapshot.ProfileResetSnapshot
+import app.n_zik.android.data.downloads.utils.cleanup.InactiveDownloadCleanup
 
 /** Plans and clears closed media stores under the caller's Rescue mutation lock. */
 internal object RescueMediaCleanup {

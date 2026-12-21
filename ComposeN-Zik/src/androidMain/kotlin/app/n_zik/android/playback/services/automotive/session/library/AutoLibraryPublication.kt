@@ -7,12 +7,12 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoHomeTabIds
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.playback.services.automotive.browse.playlist.isAutoSavedPlaylistParent
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_QUICK_PICKS
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 internal fun publishAutoSavedPlaylistChildren(
     session: MediaLibrarySession,

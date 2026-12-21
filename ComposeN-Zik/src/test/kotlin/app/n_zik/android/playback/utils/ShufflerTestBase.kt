@@ -19,11 +19,11 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.utils.toast.Toaster
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.preferences
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal abstract class ShufflerTestBase {
@@ -46,10 +46,10 @@ internal abstract class ShufflerTestBase {
         sharedPreferences = mockk(relaxed = true)
         editor = mockk(relaxed = true)
 
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
 
-        mockkStatic("app.n_zik.android.core.settings.PreferencesKt")
+        mockkStatic("app.n_zik.android.data.settings.PreferencesKt")
         every { context.preferences } returns sharedPreferences
         every { sharedPreferences.edit() } returns editor
         every { editor.putString(any(), any()) } returns editor

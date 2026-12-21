@@ -49,17 +49,26 @@ import okhttp3.Request
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.components.image.keepsOriginalArtwork
-import app.n_zik.android.components.player.artwork.ArtworkSource
-import app.n_zik.android.components.player.artwork.SharedArtworkColors
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.metadata.cleanPrefix
+import app.n_zik.android.design.image.keepsOriginalArtwork
+import app.n_zik.android.feature.player.components.artwork.ArtworkSource
+import app.n_zik.android.feature.player.components.artwork.SharedArtworkColors
 import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.coilImageCacheDir
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.coilImageCacheDir
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
-import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.design.styling.thumbnailShape
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.core.coil.artwork.ArtworkPresentation
+import app.n_zik.android.core.coil.artwork.ORIGINAL_SOURCE_SIZE
+import app.n_zik.android.core.coil.artwork.displayArtworkSource
+import app.n_zik.android.core.coil.artwork.getNextYouTubeFallback
+import app.n_zik.android.core.coil.artwork.learnablePlaylistArtworkId
+import app.n_zik.android.core.coil.artwork.signedRemoteArtworkSource
+import app.n_zik.android.core.coil.artwork.size
+import app.n_zik.android.core.coil.artwork.thumbnail
+import app.n_zik.android.core.coil.cache.ProfileArtworkCache
 
 @OptIn(ExperimentalCoilApi::class)
 object ImageCacheFactory {

@@ -9,23 +9,23 @@ import timber.log.Timber
 
 import app.n_zik.android.playback.services.automotive.session.artwork.autoQueueLimit
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.components.ui.screens.home.songs.projectHomeLibrarySongs
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.core.metadata.hasExplicitPrefix
+import app.n_zik.android.feature.home.screen.songs.projectHomeLibrarySongs
+import app.n_zik.android.data.ondevice.scanDeviceLibrary
+import app.n_zik.android.data.metadata.hasExplicitPrefix
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.media.PlaybackSurface
-import app.n_zik.android.utils.media.fromSurface
-import app.n_zik.android.utils.media.asSong
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.core.media.PlaybackSurface
+import app.n_zik.android.core.media.fromSurface
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.playback.services.automotive.browse.playlist.isUnmatchedPlaylistImport
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.searchPage
-import app.n_zik.innertube.requests.song
+import app.n_zik.innertube.requests.search.searchPage
+import app.n_zik.innertube.requests.playback.song
 import app.n_zik.innertube.utils.from
 
 /** Resolves automotive voice and supported links into canonical, eligible playback items. */

@@ -12,14 +12,14 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.core.settings.maxSongsInQueueKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.toast.Toaster
-import app.n_zik.android.enums.library.MaxSongs
-import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.maxSongsInQueueKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.feature.library.options.MaxSongs
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.streaming.CommittedExplicitMarker
@@ -27,12 +27,12 @@ import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
 import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybackMarkers
 import app.n_zik.android.playback.services.streaming.readCommittedPlaybackMarkers
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.utils.isNetworkConnected
-import app.n_zik.android.utils.media.PlaybackSurface
-import app.n_zik.android.utils.media.asMediaItem
-import app.n_zik.android.utils.media.fromSurface
-import app.n_zik.android.utils.player.mediaItems
+import app.n_zik.android.core.media.PlaybackSurface
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.fromSurface
+import app.n_zik.android.playback.controls.mediaItems
 import app.n_zik.innertube.Innertube
 
 @OptIn(UnstableApi::class)

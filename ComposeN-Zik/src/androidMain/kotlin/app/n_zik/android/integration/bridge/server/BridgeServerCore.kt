@@ -1,0 +1,506 @@
+package app.n_zik.android.integration.bridge.server
+
+import app.n_zik.android.integration.bridge.audio.handleBridgeAudio
+import app.n_zik.android.integration.bridge.audio.handleBridgeAudioForge
+import app.n_zik.android.integration.bridge.http.AuthOutcome
+import app.n_zik.android.integration.bridge.http.authenticateBridgeHeader
+import app.n_zik.android.integration.bridge.http.createBridgeGuard
+import app.n_zik.android.integration.bridge.session.BridgeSessionStream
+import app.n_zik.android.integration.bridge.session.serverStoppedFrame
+
+import app.n_zik.android.integration.bridge.audio.AudioLibrary
+import app.n_zik.android.integration.bridge.audio.AudioTokens
+import app.n_zik.android.integration.bridge.command.BridgeCommandExecutor
+import app.n_zik.android.bridge.command.ListCommandExecutor
+import app.n_zik.android.integration.bridge.command.handleCommand
+import app.n_zik.android.integration.bridge.command.handleListCommand
+import app.n_zik.android.integration.bridge.library.LibraryProvider
+import app.n_zik.android.integration.bridge.library.SongRecommendations
+import app.n_zik.android.integration.bridge.library.SongRecommendationsState
+import app.n_zik.android.integration.bridge.library.registerLibraryRoutes
+import app.n_zik.android.integration.bridge.library.respondArtwork
+import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
+import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
+import app.n_zik.android.bridge.pairing.PairedDeviceStore
+import app.n_zik.android.integration.bridge.pairing.PairingCodeManager
+import app.n_zik.android.integration.bridge.pairing.PairingRateLimiter
+import app.n_zik.android.integration.bridge.pairing.handlePairingValidation
+import app.n_zik.android.integration.bridge.state.BridgeStateHub
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.createRouteScopedPlugin
+import io.ktor.server.application.hooks.ResponseSent
+import io.ktor.server.application.install
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.response.respond
+import io.ktor.server.routing.get
+import io.ktor.server.routing.head
+import io.ktor.server.routing.post
+import io.ktor.server.routing.route
+import io.ktor.server.routing.routing
+import io.ktor.server.websocket.DefaultWebSocketServerSession
+import io.ktor.server.websocket.WebSockets
+import io.ktor.server.websocket.webSocket
+import io.ktor.util.AttributeKey
+import io.ktor.websocket.CloseReason
+import io.ktor.websocket.Frame
+import io.ktor.websocket.close
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import timber.log.Timber
+
+import app.n_zik.android.bridge.ActiveDevice
+import app.n_zik.android.bridge.BridgeContract
+import app.n_zik.android.bridge.BridgeErrorCode
+import app.n_zik.android.bridge.BridgeJson
+import app.n_zik.android.bridge.BridgeStopCode
+import app.n_zik.android.bridge.ConflictActiveClientResponse
+import app.n_zik.android.bridge.ErrorResponse
+import app.n_zik.android.bridge.MetaResponse
+import app.n_zik.android.bridge.ServerStoppedFrame
+import app.n_zik.android.integration.bridge.pairing.DeviceAuthenticator
+import app.n_zik.android.integration.bridge.pairing.StoreDeviceAuthenticator
+import app.n_zik.android.bridge.settings.UiSettingsDto
+
+internal const val BRIDGE_SERVER_TAG = "BridgeServer"
+private val DeviceIdKey = AttributeKey<String>("BridgeDeviceId")
+
+/**
+ * Engine-independent part of the bridge server: routes, authentication gate, pairing
+ * validation, session registry, state synchronisation over the WebSocket (contract §6.3,
+ * §7) and the stop sequence of contract §11.3. [BridgeServer] mounts [install] on a CIO
+ * engine; tests mount it on Ktor's test host.
+ *
+ * Each session has one outgoing channel written without blocking: a message that does not
+ * fit is dropped, and the client notices the gap at the next `heartbeat` (contract §7.3)
+ * and asks for a snapshot — the server never re-sends.
+ */
+internal class BridgeServerCore(
+    val serverName: String,
+    private val deviceStore: PairedDeviceStore = JsonPairedDeviceStore(InMemoryPairedDeviceStorage()),
+    private val authenticator: DeviceAuthenticator = StoreDeviceAuthenticator(deviceStore),
+    private val pairingCodes: PairingCodeManager = PairingCodeManager(),
+    private val rateLimiter: PairingRateLimiter = PairingRateLimiter(),
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** `features` served by `GET /api/v1/meta` (contract §5); injectable for the JVM unit tests. */
+    private val featuresProvider: () -> List<String> = { BridgeContract.features() },
+    /** Called with the device name once a pairing succeeded. */
+    private val onDevicePaired: (String) -> Unit = {},
+    /** Player state of this server run: a new server starts again at revision `0`. */
+    private val stateHub: BridgeStateHub = BridgeStateHub(clock),
+    private val pingTimeoutMs: Long = BridgeContract.PING_TIMEOUT_MS,
+    private val heartbeatIntervalMs: Long = BridgeContract.HEARTBEAT_INTERVAL_MS,
+    /** Applies the commands of contract §9; without a player behind the server, always `503`. */
+    private val commandExecutor: BridgeCommandExecutor = BridgeCommandExecutor.UNAVAILABLE,
+    /** Read-only library of contract §10; empty without a phone behind the server. */
+    private val libraryProvider: LibraryProvider = LibraryProvider.EMPTY,
+    /** Audio of the phone's tracks (contract §8); nothing to serve without a phone behind the server. */
+    private val audioLibrary: AudioLibrary = AudioLibrary.EMPTY,
+    /** Signs the audio URLs of this server run: a new core draws a new key (contract §8.1). */
+    private val audioTokens: AudioTokens = AudioTokens(clock = clock),
+    /** Whether the device an audio token was forged for is still paired (contract §8.2 step 2). */
+    private val isDevicePaired: (String) -> Boolean = deviceStore::isPaired,
+    /** Called after every change of [activeDevice]. */
+    private val onActiveDeviceChanged: () -> Unit = {},
+    /** Called for each valid command handed to [commandExecutor]: the inactivity auto-stop tick (contract §11.2). */
+    private val onCommandAccepted: () -> Unit = {},
+    /**
+     * Called once each WebSocket session has ended, whatever the reason (client close, kick,
+     * revocation, ping timeout, network loss, server stop), after the session is freed, unless
+     * the same device's replacement session is already active — then the active session
+     * continues and no fallback runs (contract §6.2). Runs non-cancellable.
+     */
+    private val onSessionEnded: suspend () -> Unit = {},
+    /**
+     * Called once a session has been claimed, i.e. has become the active session (contract §6.2):
+     * the audio output handoff to the PC of contract §8.5 (since 1.3). Fires on every successful
+     * claim, including the same device replacing its own session.
+     */
+    private val onSessionClaimed: () -> Unit = {},
+    /** `/queue/list` (contract §9, since 1.10.0, `queue.fullList`); without a phone behind the server, always `503`. */
+    private val listCommandExecutor: ListCommandExecutor = ListCommandExecutor.UNAVAILABLE,
+    /** The phone's UI settings of `GET /ui/settings` (contract §10.5, since 1.10.0); the phone's defaults without a phone. */
+    private val uiSettings: suspend () -> UiSettingsDto = { UiSettingsDto() },
+    /** The smart-shuffle recommendations of the phone's Songs tab (contract §10.1, since 1.12.0, `library.recommendations`): what its `HomeSongs` published, nothing while it is off. */
+    private val songRecommendations: () -> SongRecommendationsState = { SongRecommendations.current() },
+) {
+    private val stopping = AtomicBoolean(false)
+
+    /** Claim of the active session taken by a WebSocket call before its upgrade. */
+    private val sessionClaimKey = AttributeKey<SessionClaim>("BridgeSessionClaim")
+
+    /** Contract §2 then §6.2 on a REST Bearer route: authentication (`401`) first, then the active-client rule (`409`), both before any other processing of the route. */
+    private val bearerAuth = createRouteScopedPlugin("BridgeBearerAuth") {
+        onCall { call ->
+            val deviceId = call.authenticateOrReject() ?: return@onCall
+            activeDeviceOtherThan(deviceId)?.let { call.respondConflict(it) }
+        }
+    }
+
+    /**
+     * Contract §6.1–§6.2 before the WebSocket upgrade: authentication, then the session is
+     * taken atomically (`409` when another device holds it). The same device's previous
+     * session is closed with `4000` here, before the new one is upgraded and gets its snapshot.
+     */
+    private val sessionAuth = createRouteScopedPlugin("BridgeSessionAuth") {
+        onCall { call ->
+            val deviceId = call.authenticateOrReject() ?: return@onCall
+            when (val result = claimSession(deviceId)) {
+                is ClaimResult.Conflict -> call.respondConflict(result.active)
+                ClaimResult.Stopping ->
+                    call.respondError(HttpStatusCode.ServiceUnavailable, BridgeErrorCode.SERVER_STOPPING, "Server is stopping")
+                is ClaimResult.Claimed -> {
+                    call.attributes.put(sessionClaimKey, result.claim)
+                    result.replaced?.let { closeSession(it, sessionReplaced) }
+                }
+            }
+        }
+        // A claim whose upgrade never happened must not keep the session taken
+        on(ResponseSent) { call ->
+            val claim = call.attributes.getOrNull(sessionClaimKey) ?: return@on
+            if (call.response.status() != HttpStatusCode.SwitchingProtocols) releaseClaim(claim)
+        }
+    }
+
+    /** Open WebSocket sessions and their state stream (which knows the device id). */
+    private val sessions = ConcurrentHashMap<DefaultWebSocketServerSession, BridgeSessionStream>()
+
+    /** Guards [activeClaim] and the fields of every [SessionClaim]. */
+    private val claimLock = Any()
+
+    /** The single active session of contract §6.2, taken before the upgrade; `null` when free. */
+    private var activeClaim: SessionClaim? = null
+
+    private val _activeDevice = MutableStateFlow<ActiveDevice?>(null)
+
+    /** Device holding the active session (contract §6.2), `null` when none. */
+    val activeDevice: StateFlow<ActiveDevice?> = _activeDevice.asStateFlow()
+
+    val sessionCount: Int get() = sessions.size
+
+    fun install(application: Application) = with(application) {
+        install(ContentNegotiation) { json(BridgeJson) }
+        install(WebSockets)
+        install(createBridgeGuard(stopping::get))
+
+        routing {
+            route(BridgeContract.API_PREFIX) {
+                get("meta") {
+                    call.respond(
+                        MetaResponse(
+                            contractVersion = BridgeContract.CONTRACT_VERSION,
+                            serverName = serverName,
+                            serverTimeMs = clock(),
+                            // Each later story adds its identifier once its routes exist
+                            features = featuresProvider(),
+                        )
+                    )
+                }
+                // Public regime (contract §2): protected by the ephemeral code and the rate-limit
+                post("pairing/validate") {
+                    call.handlePairingValidation(rateLimiter, pairingCodes, deviceStore, serverName, onDevicePaired)
+                }
+                // Contract §9: playback and queue commands, Bearer only
+                // Contract §9 (since 1.10.0, `queue.fullList`): a whole list handed to the phone's own queue entries
+                route("queue/list") {
+                    install(bearerAuth)
+                    post { call.handleListCommand(listCommandExecutor, onCommandAccepted) }
+                }
+                for (group in COMMAND_GROUPS) {
+                    route(group) {
+                        install(bearerAuth)
+                        post("{action}") { call.handleCommand("$group/${call.parameters["action"]}", commandExecutor, onCommandAccepted) }
+                    }
+                }
+                // Contract §10: read-only library consultation, Bearer only
+                route("library") {
+                    install(bearerAuth)
+                    registerLibraryRoutes(libraryProvider, songRecommendations)
+                }
+                // Contract §10.5 (since 1.10.0, `ui.settings`): the phone's UI settings
+                route("ui") {
+                    install(bearerAuth)
+                    get("settings") { call.respond(uiSettings()) }
+                }
+                route("artwork") {
+                    install(bearerAuth)
+                    get("{trackId}") {
+                        val trackId = call.parameters["trackId"].orEmpty()
+                        call.respondArtwork { size -> libraryProvider.trackArtwork(trackId, size) }
+                    }
+                }
+                // Contract §8: forge under Bearer; delivery in the audio regime, where the
+                // signed token is the only credential and any Authorization header is ignored
+                route("audio/{trackId}") {
+                    get { call.handleBridgeAudio(audioLibrary, audioTokens, isDevicePaired, headOnly = false) }
+                    head { call.handleBridgeAudio(audioLibrary, audioTokens, isDevicePaired, headOnly = true) }
+                    route("url") {
+                        install(bearerAuth)
+                        post { call.handleBridgeAudioForge(audioLibrary, audioTokens, clock) { call.attributes[DeviceIdKey] } }
+                    }
+                }
+                route("ws") {
+                    // Contract §6.1: authentication and the active-client rule happen before the upgrade
+                    install(sessionAuth)
+                    webSocket {
+                        val claim = call.attributes[sessionClaimKey]
+                        // Released whatever happens after the 101 (no-op once replaced or ended)
+                        try {
+                            handleSession(this, claim, call.request.headers[HttpHeaders.Authorization])
+                        } finally {
+                            releaseClaim(claim)
+                            // Contract §6.2: the active session ended unless the same device's
+                            // replacement session is already active, then it continues
+                            val continued = _activeDevice.value?.deviceId == claim.device.deviceId
+                            if (!continued) {
+                                withContext(NonCancellable) {
+                                    runCatching { onSessionEnded() }
+                                        .onFailure { Timber.tag(BRIDGE_SERVER_TAG).w(it, "Audio output fallback failed") }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            route("{...}") {
+                handle {
+                    call.respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown route")
+                }
+            }
+        }
+    }
+
+    /**
+     * Stops accepting requests and closes every WebSocket session. With a [code], each
+     * session first receives the `serverStopped` frame then a `1001` close (no automatic
+     * reconnect on the client). Without one (Wi-Fi lost), sessions are dropped without a
+     * frame so the client treats the loss as transient (contract §6.4).
+     */
+    suspend fun shutdownSessions(code: BridgeStopCode?) {
+        // Under claimLock: no claim can be taken between this and the endClaim below
+        synchronized(claimLock) { stopping.set(true) }
+        endClaim(CloseReason(BridgeContract.CLOSE_SERVER_STOPPED, BridgeContract.CLOSE_REASON_SERVER_STOPPED)) { true }
+        sessions.entries.toList().forEach { (session, stream) ->
+            runCatching {
+                // serverStopped must stay the last message: silence the state stream first
+                stream.detach()
+                if (code != null) {
+                    val frame = serverStoppedFrame(code)
+                    session.send(Frame.Text(BridgeJson.encodeToString(ServerStoppedFrame.serializer(), frame)))
+                    session.close(CloseReason(BridgeContract.CLOSE_SERVER_STOPPED, BridgeContract.CLOSE_REASON_SERVER_STOPPED))
+                } else {
+                    session.cancel()
+                }
+            }.onFailure { Timber.tag(BRIDGE_SERVER_TAG).w(it, "Failed to close a bridge session") }
+        }
+        sessions.clear()
+    }
+
+    /**
+     * Revokes [deviceId] (contract §4.7): its token is forgotten first, so any new request
+     * gets `401 DEVICE_REVOKED`, then its WebSocket session, if any, is closed with
+     * `4003 DEVICE_REVOKED`. Other devices are untouched.
+     */
+    suspend fun revokeDevice(deviceId: String): Boolean {
+        val removed = withContext(NzikDispatchers.DATA) { deviceStore.revoke(deviceId) }
+        val reason = CloseReason(BridgeContract.CLOSE_DEVICE_REVOKED, BridgeContract.CLOSE_REASON_DEVICE_REVOKED)
+        endClaim(reason) { it.device.deviceId == deviceId }
+        closeSessionsOf(deviceId, reason)
+        return removed
+    }
+
+    /**
+     * Disconnects [deviceId] without revoking it (contract §6.4, §8.4): its session is closed
+     * with `4001 KICKED` first, then every audio URL already forged for it is invalidated.
+     * It stays paired and may open a new session later. `false` when it held no session.
+     */
+    suspend fun kick(deviceId: String): Boolean {
+        endClaim(kicked) { it.device.deviceId == deviceId } ?: return false
+        closeSessionsOf(deviceId, kicked)
+        audioTokens.invalidate(deviceId)
+        Timber.tag(BRIDGE_SERVER_TAG).i("Device $deviceId kicked")
+        return true
+    }
+
+    private suspend fun closeSessionsOf(deviceId: String, reason: CloseReason) {
+        sessions.filter { it.value.deviceId == deviceId }.forEach { (session, stream) -> closeSession(session to stream, reason) }
+    }
+
+    /** Silences the state stream first, so the close is the last frame the session receives. */
+    private suspend fun closeSession(entry: Pair<DefaultWebSocketServerSession, BridgeSessionStream>, reason: CloseReason) {
+        val (session, stream) = entry
+        sessions.remove(session)
+        runCatching {
+            stream.detach()
+            session.close(reason)
+        }.onFailure { Timber.tag(BRIDGE_SERVER_TAG).w(it, "Failed to close a bridge session (${reason.message})") }
+    }
+
+    // --- Single active client (contract §6.2) ---
+
+    /** One take of the active session by a device, from its pre-upgrade check to its end. */
+    private class SessionClaim(val device: ActiveDevice) {
+        /** The session once upgraded and registered; guarded by [claimLock]. */
+        var session: Pair<DefaultWebSocketServerSession, BridgeSessionStream>? = null
+
+        /** Why the claim was taken away, for a session registering afterwards; guarded by [claimLock]. */
+        var endedBy: CloseReason? = null
+    }
+
+    private sealed interface ClaimResult {
+        data class Conflict(val active: ActiveDevice) : ClaimResult
+
+        /** The server began stopping: `503 SERVER_STOPPING` (contract §6.1, §11.3). */
+        data object Stopping : ClaimResult
+
+        /** [replaced]: the same device's previous session, to close with `4000`. */
+        class Claimed(
+            val claim: SessionClaim,
+            val replaced: Pair<DefaultWebSocketServerSession, BridgeSessionStream>?,
+        ) : ClaimResult
+    }
+
+    private val sessionReplaced = CloseReason(BridgeContract.CLOSE_SESSION_REPLACED, BridgeContract.CLOSE_REASON_SESSION_REPLACED)
+    private val kicked = CloseReason(BridgeContract.CLOSE_KICKED, BridgeContract.CLOSE_REASON_KICKED)
+
+    /** Atomic: of two devices claiming a free session at once, exactly one wins. */
+    private fun claimSession(deviceId: String): ClaimResult {
+        val result = synchronized(claimLock) {
+            if (stopping.get()) return ClaimResult.Stopping
+            val current = activeClaim
+            if (current != null && current.device.deviceId != deviceId) return ClaimResult.Conflict(current.device)
+            val claim = SessionClaim(ActiveDevice(deviceId, deviceNameOf(deviceId)))
+            current?.endedBy = sessionReplaced
+            activeClaim = claim
+            _activeDevice.value = claim.device
+            ClaimResult.Claimed(claim, current?.session)
+        }
+        onActiveDeviceChanged()
+        onSessionClaimed()
+        return result
+    }
+
+    /** Binds the upgraded session to [claim]; the close reason instead when the claim was taken away meanwhile. */
+    private fun attachSession(claim: SessionClaim, session: Pair<DefaultWebSocketServerSession, BridgeSessionStream>): CloseReason? =
+        synchronized(claimLock) {
+            if (activeClaim === claim) {
+                claim.session = session
+                null
+            } else {
+                claim.endedBy ?: sessionReplaced
+            }
+        }
+
+    /** Frees the session when [claim] still holds it (client close, `4008`, failed upgrade). */
+    private fun releaseClaim(claim: SessionClaim) {
+        synchronized(claimLock) {
+            if (activeClaim !== claim) return
+            activeClaim = null
+            _activeDevice.value = null
+        }
+        onActiveDeviceChanged()
+    }
+
+    /** Takes the session away from its holder when [matches]; returns the claim that held it. */
+    private fun endClaim(reason: CloseReason, matches: (SessionClaim) -> Boolean): SessionClaim? {
+        val ended = synchronized(claimLock) {
+            val current = activeClaim?.takeIf(matches) ?: return null
+            current.endedBy = reason
+            activeClaim = null
+            _activeDevice.value = null
+            current
+        }
+        onActiveDeviceChanged()
+        return ended
+    }
+
+    /** The active device when it is not [deviceId]: that caller gets `409` (contract §6.2). */
+    private fun activeDeviceOtherThan(deviceId: String): ActiveDevice? =
+        synchronized(claimLock) { activeClaim?.device?.takeIf { it.deviceId != deviceId } }
+
+    /** Name shown in the `409` and on the phone; empty only for a device unknown to the store. */
+    private fun deviceNameOf(deviceId: String): String =
+        deviceStore.devices.value.firstOrNull { it.deviceId == deviceId }?.deviceName.orEmpty()
+
+    private suspend fun ApplicationCall.respondConflict(active: ActiveDevice) =
+        respond(
+            HttpStatusCode.Conflict,
+            ConflictActiveClientResponse(BridgeErrorCode.CONFLICT_ACTIVE_CLIENT, "Another device holds the active session", active),
+        )
+
+    private suspend fun handleSession(session: DefaultWebSocketServerSession, claim: SessionClaim, authorizationHeader: String?) {
+        val stream = BridgeSessionStream(session, claim.device.deviceId, stateHub, heartbeatIntervalMs, clock)
+        sessions[session] = stream
+        // A revocation, kick or replacement between the pre-upgrade check and this
+        // registration did not see the session: it is closed the way it would have been
+        val refused = if (authenticate(authorizationHeader) !is AuthOutcome.Success) {
+            CloseReason(BridgeContract.CLOSE_DEVICE_REVOKED, BridgeContract.CLOSE_REASON_DEVICE_REVOKED)
+        } else {
+            attachSession(claim, session to stream)
+        }
+        if (refused != null) {
+            sessions.remove(session)
+            releaseClaim(claim)
+            session.close(refused)
+            return
+        }
+        Timber.tag(BRIDGE_SERVER_TAG).i("Bridge session opened (${sessions.size} active)")
+        try {
+            // Contract §6.1: the snapshot is always the first message
+            stream.open()
+            while (true) {
+                // Contract §6.3: any client message, even an unknown or invalid one, is activity
+                val received = withTimeoutOrNull(pingTimeoutMs) { session.incoming.receiveCatching() }
+                if (received == null) {
+                    Timber.tag(BRIDGE_SERVER_TAG).i("No client message for $pingTimeoutMs ms, closing the session")
+                    stream.detach()
+                    runCatching {
+                        session.close(CloseReason(BridgeContract.CLOSE_PING_TIMEOUT, BridgeContract.CLOSE_REASON_PING_TIMEOUT))
+                    }.onFailure { Timber.tag(BRIDGE_SERVER_TAG).w(it, "Failed to close a silent session") }
+                    break
+                }
+                val frame = received.getOrNull() ?: break
+                stream.handleClientFrame(frame)
+            }
+        } finally {
+            sessions.remove(session)
+            releaseClaim(claim)
+            withContext(NonCancellable) { stream.detach() }
+            Timber.tag(BRIDGE_SERVER_TAG).i("Bridge session closed (${sessions.size} active)")
+        }
+    }
+
+    /** The caller's device id, or `null` once a `401` has been answered (contract §2). */
+    private suspend fun ApplicationCall.authenticateOrReject(): String? =
+        when (val outcome = authenticate(request.headers[HttpHeaders.Authorization])) {
+            is AuthOutcome.Failure -> {
+                respond(HttpStatusCode.Unauthorized, outcome.error)
+                null
+            }
+            is AuthOutcome.Success -> outcome.deviceId.also { attributes.put(DeviceIdKey, it) }
+        }
+
+    /** Contract §2: `UNAUTHORIZED` when the `Authorization` header is missing or not a Bearer token, `DEVICE_REVOKED` when the token is unknown or revoked, `null` when accepted. */
+    fun authorizationFailure(authorizationHeader: String?): ErrorResponse? =
+        (authenticate(authorizationHeader) as? AuthOutcome.Failure)?.error
+
+    private fun authenticate(authorizationHeader: String?): AuthOutcome =
+        authenticator.authenticateBridgeHeader(authorizationHeader)
+}
+
+/** Route groups of the commands of contract §9: `player` and `queue` below `/api/v1`. */
+private val COMMAND_GROUPS = listOf("player", "queue")
+
+internal suspend fun ApplicationCall.respondError(status: HttpStatusCode, code: String, message: String) =
+    respond(status, ErrorResponse(code = code, message = message))

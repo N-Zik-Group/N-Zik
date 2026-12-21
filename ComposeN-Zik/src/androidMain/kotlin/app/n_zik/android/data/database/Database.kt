@@ -1,0 +1,506 @@
+package app.n_zik.android.data.database
+
+import app.n_zik.android.data.database.writes.ArtistMappingReconcile
+import app.n_zik.android.data.database.writes.DatabaseWriteScheduler
+import app.n_zik.android.data.database.writes.albumCreditWithTrackFallback
+import app.n_zik.android.data.database.writes.collectInsertArtwork
+import app.n_zik.android.data.database.writes.findUniqueEditedAlbumLink
+import app.n_zik.android.data.database.writes.insertMediaItem
+import app.n_zik.android.data.database.writes.insertMissingPlaylistMappings
+import app.n_zik.android.data.database.writes.isManuallyEditedArtistLink
+import app.n_zik.android.data.database.writes.manualArtistOverrideFor
+
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.sqlite.db.SimpleSQLiteQuery
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.catalogue.albumPage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import timber.log.Timber
+
+import app.n_zik.android.Dependencies
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.ext.HistoryAdditionWithSong
+import app.n_zik.android.data.ondevice.isDeviceAlbumId
+import app.n_zik.android.data.ondevice.isDeviceArtistId
+import app.n_zik.android.data.metadata.PropUtils
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Format
+import app.n_zik.android.data.models.library.Info
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.QueuedMediaItem
+import app.n_zik.android.models.Song
+import app.n_zik.android.models.SongArtistMap
+import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.formatting.durationTextToMillis
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.feature.library.playlists.actions.PlaylistInsertionPosition
+import app.n_zik.android.feature.library.playlists.actions.PlaylistInsertionPreferences
+import app.n_zik.android.feature.library.playlists.actions.supportsInsertionPosition
+import app.n_zik.android.core.media.resolveTrackArtistName
+import app.n_zik.android.core.media.usableTrackArtistName
+import app.n_zik.android.data.database.mappings.artistEntryNames
+import app.n_zik.android.data.database.tables.AlbumTable
+import app.n_zik.android.data.database.tables.ArtistTable
+import app.n_zik.android.data.database.tables.EventTable
+import app.n_zik.android.data.database.tables.FormatTable
+import app.n_zik.android.data.database.tables.LyricsTable
+import app.n_zik.android.data.database.tables.PlaylistTable
+import app.n_zik.android.data.database.tables.QueuedMediaItemTable
+import app.n_zik.android.data.database.tables.SongAlbumMapTable
+import app.n_zik.android.data.database.tables.SongArtistMapTable
+import app.n_zik.android.data.database.tables.SongPlaylistMapTable
+import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.data.database.writes.LibraryWriteTracking
+import app.n_zik.android.data.database.writes.SavedQueueWork
+import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.database.ImportSongTable
+import app.n_zik.android.core.database.PlaylistSourceStateTable
+
+object Database {
+    /** Caches the active profile's file name on first access, using the default profile if the application has not initialized. */
+    val FILE_NAME: String by lazy {
+        fileNameForProfile(if (Dependencies.isInitialized) getActiveProfile(appContext()) else "default")
+    }
+
+    /** Database file name for [profile]: `data.db` for the default profile, `data_<profile>.db` otherwise. */
+    internal fun fileNameForProfile(profile: String): String =
+        "data${if (profile != "default") "_$profile" else ""}.db"
+
+    private val _internal: DatabaseInitializer
+        get() = DatabaseInitializer.Instance
+
+    internal fun observeSavedPlaylistChanges(): Flow<Set<String>> =
+        _internal.invalidationTracker.createFlow("Playlist", "SongPlaylistMap", emitInitialState = false)
+
+    // Bridge library.live also tracks album and artist mappings because they affect track counts.
+    // The queue has its own delta, and lyrics, search and import are not library listings.
+
+    /** Receives the changed library entity after a successful write when a Bridge listener is active. */
+    @Volatile
+    var libraryWriteNotifier: ((kinds: List<String>) -> Unit)? = null
+
+    internal val libraryTableKinds: Map<Class<*>, List<String>> = LibraryWriteTracking.libraryTableKinds
+    internal val libraryTableWrites: Map<Class<*>, Set<String>> = LibraryWriteTracking.libraryTableWrites
+
+    /** Publishes successful writes after the outer [transaction] commits, or immediately for autocommitted calls. */
+    internal fun <T : Any> libraryWrites(
+        dao: T,
+        daoClass: Class<T>,
+        kinds: List<String> = libraryTableKinds[daoClass].orEmpty(),
+        writes: Set<String> = libraryTableWrites[daoClass].orEmpty(),
+    ): T = LibraryWriteTracking.libraryWrites(dao, daoClass, kinds, writes)
+
+    /** Rebuilds the proxy when a test replaces the underlying Room instance. */
+    private class TrackedDao<T : Any>(
+        private val dao: () -> T,
+        private val daoClass: Class<T>,
+    ) {
+        private var underlying: Any? = null
+        private var wrapped: Any? = null
+
+        @Suppress("UNCHECKED_CAST")
+        fun get(): T {
+            val current = dao()
+            val cached = wrapped
+            if (cached !== null && underlying === current) return cached as T
+            val proxy = libraryWrites(current, daoClass)
+            underlying = current
+            wrapped = proxy
+            return proxy
+        }
+    }
+
+    private val songTableDao = TrackedDao({ _internal.songTable }, SongTable::class.java)
+    val songTable: SongTable
+        get() = songTableDao.get()
+    private val albumTableDao = TrackedDao({ _internal.albumTable }, AlbumTable::class.java)
+    val albumTable: AlbumTable
+        get() = albumTableDao.get()
+    private val artistTableDao = TrackedDao({ _internal.artistTable }, ArtistTable::class.java)
+    val artistTable: ArtistTable
+        get() = artistTableDao.get()
+    private val eventTableDao = TrackedDao({ _internal.eventTable }, EventTable::class.java)
+    val eventTable: EventTable
+        get() = eventTableDao.get()
+
+    fun historyAdditions(limit: Int = Int.MAX_VALUE): Flow<List<HistoryAdditionWithSong>> =
+        eventTable.historyAdditions(limit)
+
+    suspend fun deleteHistoryAddition(id: Long) = eventTable.deleteHistoryAddition(id)
+
+    private val formatTableDao = TrackedDao({ _internal.formatTable }, FormatTable::class.java)
+    val formatTable: FormatTable
+        get() = formatTableDao.get()
+    val lyricsTable: LyricsTable
+        get() = _internal.lyricsTable
+    private val playlistTableDao = TrackedDao({ _internal.playlistTable }, PlaylistTable::class.java)
+    val playlistTable: PlaylistTable
+        get() = playlistTableDao.get()
+    internal val playlistSourceStateTable: PlaylistSourceStateTable
+        get() = _internal.playlistSourceStateTable
+    val queueTable: QueuedMediaItemTable
+        get() = _internal.queueTable
+    private val songAlbumMapTableDao = TrackedDao({ _internal.songAlbumMapTable }, SongAlbumMapTable::class.java)
+    val songAlbumMapTable: SongAlbumMapTable
+        get() = songAlbumMapTableDao.get()
+    private val songArtistMapTableDao = TrackedDao({ _internal.songArtistMapTable }, SongArtistMapTable::class.java)
+    val songArtistMapTable: SongArtistMapTable
+        get() = songArtistMapTableDao.get()
+    private val songPlaylistMapTableDao = TrackedDao({ _internal.songPlaylistMapTable }, SongPlaylistMapTable::class.java)
+    val songPlaylistMapTable: SongPlaylistMapTable
+        get() = songPlaylistMapTableDao.get()
+    val importSongTable: ImportSongTable
+        get() = _internal.importSongTable
+
+    suspend fun upsert( songItem: Innertube.SongItem ) {
+        val song = songItem.asSong
+        if (song.id.startsWith(LOCAL_KEY_PREFIX)) return
+
+        val authorEntries = ArtistMappingReconcile.parseAuthorEntries(songItem.authors, includeIdOnly = true)
+        val artistNames = authorEntries.mapNotNull { usableTrackArtistName(it.first) }
+
+        transaction {
+            val dbSong = songTable.findByIdDirect(song.id)
+            val storedArtists = if (dbSong == null) emptyList() else artistTable.findBySongIdDirect(song.id)
+            val customLinks = storedArtists.filter(::isManuallyEditedArtistLink)
+            val credits = authorEntries.map { (name, browseId) ->
+                val artist = browseId?.takeUnless { it.isBlank() || isDeviceArtistId(it) }?.let { id ->
+                    manualArtistOverrideFor(song.id, id, customLinks) ?: artistTable.findByIdDirect(id)
+                        ?: usableTrackArtistName(name)?.let { Artist(id = id, name = it) }
+                }
+                (usableTrackArtistName(artist?.name) ?: usableTrackArtistName(name)) to artist
+            }
+            val incomingArtistText = credits.mapNotNull { it.first }.joinToString(", ").takeIf(String::isNotBlank)
+            val incomingArtists = credits.mapNotNull { it.second }
+            val complete = ArtistMappingReconcile.isCompleteAuthorList(artistNames, songItem.authors) &&
+                credits.all { it.second != null }
+            val finalTitle = when {
+                song.title.isNullOrBlank() && !dbSong?.title.isNullOrBlank() -> dbSong.title
+                else -> PropUtils.retainIfModified(dbSong?.title, song.title)
+            }
+            val storedText = dbSong?.artistsText
+            val resolvedArtistsText = if (complete) {
+                incomingArtistText
+            } else {
+                val linked = (storedArtists + incomingArtists).distinctBy(Artist::id)
+                    .filterNot { isDeviceArtistId(it.id) }.map { Info(it.id, it.name) }
+                resolveTrackArtistName(storedText, incomingArtistText, linked, "Unknown Artist")
+            }
+            val finalArtistsText = PropUtils.retainIfModified(storedText, resolvedArtistsText ?: storedText)
+            val finalSong = Song(
+                id = song.id,
+                title = finalTitle.orEmpty(),
+                artistsText = finalArtistsText ?: "",
+                durationText = PropUtils.retainIfModified(
+                    dbSong?.durationText,
+                    song.durationText?.takeIf { durationTextToMillis(it) > 0 } ?: dbSong?.durationText,
+                ),
+                thumbnailUrl = PropUtils.retainIfModified(dbSong?.thumbnailUrl, song.thumbnailUrl),
+                likedAt = dbSong?.likedAt,
+                totalPlayTimeMs = dbSong?.totalPlayTimeMs ?: 0,
+                position = dbSong?.position ?: -1,
+                isYoutubeSong = dbSong?.isYoutubeSong ?: song.isYoutubeSong,
+                podcastBrowseId = dbSong?.podcastBrowseId,
+            ).apply { playCount = dbSong?.playCount ?: song.playCount }
+            if (dbSong != finalSong) {
+                songTable.upsert(finalSong)
+            }
+
+            if (complete) {
+                logReconcileDrops(songArtistMapTable, artistTable, song.id, finalSong.title)
+                val dropped = reconcileArtistLinks(song.id, incomingArtists)
+                Timber.tag("Database").d("Artist credits reconciled for %s (%d previous links)", song.id, dropped)
+            } else {
+                incomingArtists.distinctBy(Artist::id).forEach { mapIgnore(it, finalSong) }
+            }
+
+            // Upsert album
+            songItem.album?.let {
+                val browseId = it.endpoint?.browseId?.takeUnless(::isDeviceAlbumId) ?: return@let
+                if (findEditedAlbumLink(song.id, browseId) != null) return@let
+                val dbAlbum = albumTable.findByIdDirect(browseId)
+                val trackArtists = artistNames.joinToString(", ").takeIf { it.isNotBlank() }
+                val fetchedAlbum = if (dbAlbum != null) {
+                    dbAlbum.copy(
+                        title = PropUtils.retainIfModified(dbAlbum.title, it.name),
+                        thumbnailUrl = PropUtils.retainIfModified(dbAlbum.thumbnailUrl, song.thumbnailUrl),
+                        authorsText = albumCreditWithTrackFallback(dbAlbum.authorsText, trackArtists)
+                    )
+                } else {
+                    Album(
+                        id = browseId,
+                        title = it.name,
+                        thumbnailUrl = song.thumbnailUrl,
+                        authorsText = trackArtists
+                    )
+                }
+                if (dbAlbum != fetchedAlbum) {
+                    albumTable.upsert(fetchedAlbum)
+                }
+
+                if (fetchedAlbum.year.isNullOrBlank()) {
+                    NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+                        try {
+                            Innertube.albumPage(browseId = browseId)
+                                ?.getOrNull()
+                                ?.let { albumPage ->
+                                    if (!albumPage.year.isNullOrBlank()) {
+                                        val updatedAlbum = fetchedAlbum.copy(
+                                            title = PropUtils.retainIfModified(fetchedAlbum.title, albumPage.title.takeIf { !it.isNullOrBlank() }) ?: fetchedAlbum.title,
+                                            thumbnailUrl = PropUtils.retainIfModified(fetchedAlbum.thumbnailUrl, albumPage.thumbnail?.url.takeIf { !it.isNullOrBlank() }) ?: fetchedAlbum.thumbnailUrl,
+                                            year = albumPage.year,
+                                            authorsText = PropUtils.retainIfModified(fetchedAlbum.authorsText, albumPage.authors.artistEntryNames().joinToString(", ").takeIf { it.isNotBlank() }) ?: fetchedAlbum.authorsText,
+                                            shareUrl = PropUtils.retainIfModified(fetchedAlbum.shareUrl, albumPage.url) ?: fetchedAlbum.shareUrl,
+                                            timestamp = System.currentTimeMillis()
+                                        )
+                                        albumTable.upsert(updatedAlbum)
+                                    }
+                                }
+                        } catch (e: Exception) {
+                            Timber.tag("Database").e(e, "Failed to fetch album page for year update")
+                        }
+                    }
+                }
+
+                mapIgnore(fetchedAlbum, song)
+            }
+        }
+    }
+
+    /** Requires a complete artist list to avoid losing associations; callers can wrap the replacement in a [transaction] for atomicity. */
+    suspend fun reconcileArtistLinks( songId: String, artists: List<Artist> ): Int {
+        if (songId.startsWith(LOCAL_KEY_PREFIX)) return 0
+        val onlineArtists = artists.filterNot { isDeviceArtistId(it.id) }
+        if (artists.isNotEmpty() && onlineArtists.isEmpty()) return 0
+        val customLinks = artistTable.findBySongIdDirect(songId).filter(::isManuallyEditedArtistLink)
+        val applyArtists = onlineArtists.filter { candidate ->
+            manualArtistOverrideFor(songId, candidate.id, customLinks) == null
+        }
+        val dropped = songArtistMapTable.deleteBySongId( songId )
+        artistTable.upsert(applyArtists)
+        (applyArtists + customLinks).distinctBy(Artist::id).forEach { artist ->
+            songArtistMapTable.insertIgnore( SongArtistMap( songId, artist.id ) )
+        }
+        return dropped
+    }
+
+    /** Validates incoming and existing cover sources ahead of a batched insert. */
+    @OptIn(UnstableApi::class)
+    internal suspend fun prepareArtworkForInsert(mediaItem: MediaItem): Map<String?, String?> =
+        collectInsertArtwork(mediaItem)
+
+    internal suspend fun findEditedAlbumLink(songId: String, incomingAlbumId: String): Album? =
+        findUniqueEditedAlbumLink(songId, incomingAlbumId)
+
+    /** Inserts a media item and reconciles its album and artist links. */
+    suspend fun insertIgnore(mediaItem: MediaItem, autoFix: Boolean = true) =
+        insertIgnore(mediaItem, autoFix, null)
+
+    @OptIn(UnstableApi::class)
+    internal suspend fun insertIgnore(
+        mediaItem: MediaItem,
+        autoFix: Boolean,
+        preparedArtwork: Map<String?, String?>?,
+        reconcileExistingIdentity: Boolean = true,
+    ) = insertMediaItem(mediaItem, autoFix, preparedArtwork, reconcileExistingIdentity)
+
+    /** Logs stale artist links before removal, including orphan links as `artist="null"`. */
+    internal suspend fun logReconcileDrops(
+        mapTable: SongArtistMapTable,
+        artistTable: ArtistTable,
+        songId: String,
+        songTitle: String,
+    ) {
+        for (pair in mapTable.pairsBySongIdDirect(songId)) {
+            Timber.tag("Database").d(
+                "reconcile dropped link: song=%s \"%s\" artist=\"%s\"",
+                songId, songTitle, artistTable.findByIdDirect(pair.artistId)?.name
+            )
+        }
+    }
+
+    /** Ensures [album] and [song] exist, then maps them; [position] -1 (default) maps to the next free position. */
+    suspend fun mapIgnore( album: Album, song: Song, position: Int = -1 ) {
+        if (isDeviceAlbumId(album.id) != song.id.startsWith(LOCAL_KEY_PREFIX)) return
+        albumTable.insertIgnore( album )
+        songTable.insertIgnore( song )
+        songAlbumMapTable.map( song.id, album.id, position )
+    }
+
+    /** [mapIgnore] overload for [MediaItem]. */
+    suspend fun mapIgnore( album: Album, mediaItem: MediaItem, position: Int = -1 ) =
+        mapIgnore( album, mediaItem.asSong, position )
+
+    /** Ensures [artist] and each [songs] entry exist, then maps them. */
+    suspend fun mapIgnore( artist: Artist, vararg songs: Song ) {
+        val compatibleSongs = songs.filter { it.id.startsWith(LOCAL_KEY_PREFIX) == isDeviceArtistId(artist.id) }
+        if (compatibleSongs.isEmpty()) return
+
+        artistTable.insertIgnore( artist )
+        compatibleSongs.forEach {
+            if (!isManuallyEditedArtistLink(artist) && !isDeviceArtistId(artist.id)) {
+                val editedLinks = artistTable.findBySongIdDirect(it.id).filter(::isManuallyEditedArtistLink)
+                if (manualArtistOverrideFor(it.id, artist.id, editedLinks) != null) return@forEach
+            }
+            songTable.insertIgnore( it )
+            songArtistMapTable.insertIgnore(
+                SongArtistMap(it.id, artist.id)
+            )
+        }
+    }
+
+    /** [mapIgnore] overload for [MediaItem]s. */
+    suspend fun mapIgnore( artist: Artist, vararg mediaItems: MediaItem ) =
+        mapIgnore( artist, *mediaItems.map( MediaItem::asSong ).toTypedArray() )
+
+    /** Ensures [playlist] and each [songs] entry exist, then maps them. */
+    suspend fun mapIgnore( playlist: Playlist, vararg songs: Song ) {
+        mapMissingPlaylistSongs(playlist, songs.asList())
+    }
+
+    /** Returns the number of mappings created by the normal playlist insertion path. */
+    internal suspend fun mapMissingPlaylistSongs(
+        playlist: Playlist,
+        songs: List<Song>,
+        recordAddition: Boolean = false,
+    ): Int {
+        if (songs.isEmpty()) return 0
+
+        val position = if (playlist.supportsInsertionPosition())
+            PlaylistInsertionPreferences(appContext()).get(playlist.id)
+        else PlaylistInsertionPosition.End
+
+        var insertedCount = 0
+        transaction { insertedCount = insertMissingPlaylistMappings(playlist, songs, position, recordAddition) }
+        return insertedCount
+    }
+
+    /** [mapIgnore] overload for [MediaItem]s. */
+    suspend fun mapIgnore( playlist: Playlist, vararg mediaItems: MediaItem ) =
+        mapIgnore( playlist, *mediaItems.map( MediaItem::asSong ).toTypedArray() )
+
+    private val databaseWorkScope by lazy { NzikDispatchers.fireAndForget(NzikDispatchers.DATA) }
+    private val writeScheduler = DatabaseWriteScheduler(this) { databaseWorkScope }
+
+    /** Queues a write batch. Statements autocommit unless the batch uses [transaction]. */
+    fun asyncTransaction(retries: Int = 3, block: suspend Database.() -> Unit) =
+        writeScheduler.submit(retries, block)
+
+    /** Waits for the write batch and its cleanup, without tying execution to the waiter. */
+    internal suspend fun <T> awaitWriteBatch(retries: Int = 3, block: suspend Database.() -> T): T =
+        writeScheduler.await(retries, block)
+
+    /** Updates existing format metadata and publishes the change after the transaction commits. */
+    internal suspend fun updateExistingFormat(songId: String, update: (Format) -> Format?) {
+        transaction {
+            val current = formatTable.findBySongIdDirect(songId) ?: return@transaction
+            val updated = update(current) ?: return@transaction
+            formatTable.upsert(updated)
+        }
+    }
+
+    // Startup and automotive resumption must see earlier submitted snapshots, even
+    // while ordinary write batches perform library work or file cleanup.
+    private val savedQueueWork = SavedQueueWork { databaseWorkScope }
+
+    internal fun saveQueueSnapshot(snapshot: () -> List<QueuedMediaItem>) {
+        savedQueueWork.enqueue {
+            runCatching {
+                writeScheduler.runWithRetry(retries = 3) { queueTable.replaceAll(snapshot()) }
+            }.onFailure { error ->
+                if (error !is CancellationException) {
+                    Timber.tag("Database").e(error, "Saving persistent queue failed")
+                }
+            }
+        }
+    }
+
+    internal suspend fun readSavedQueue(): List<QueuedMediaItem> = awaitSavedQueueWork {
+        check(!isClosed) { "The database is closed" }
+        queueTable.allDirect()
+    }
+
+    /** Active database import joins this queue from the ordered write batch before closing Room. */
+    internal suspend fun <T> awaitSavedQueueWork(block: suspend () -> T): T =
+        savedQueueWork.await(block)
+
+    /** Runs an atomic Room transaction and publishes any library changes after its outer commit. */
+    suspend fun transaction(block: suspend Database.() -> Unit) =
+        LibraryWriteTracking.transaction(_internal, block)
+
+    fun checkpoint() = _internal.query( SimpleSQLiteQuery("PRAGMA wal_checkpoint(FULL)") )
+                                     .use {
+                                         if( it.moveToFirst() ) it.getInt( 0 ) else -1
+                                     }
+
+    /** A closed database cannot be reopened in this process. */
+    @Volatile
+    var isClosed: Boolean = false
+        private set
+
+    fun close() {
+        isClosed = true
+        _internal.close()
+    }
+
+    fun artistSongs(browseId: String): Flow<List<Song>> {
+        return songTable.artistSongs(browseId)
+    }
+
+    internal suspend fun updateArtistId(
+        oldId: String,
+        newId: String,
+        fallbackArtist: Artist? = null,
+        requiredTrackId: String? = null,
+    ): Boolean = awaitWriteBatch {
+        var saved = false
+        transaction {
+            if (requiredTrackId != null && artistTable.findBySongIdDirect(requiredTrackId).none { it.id == oldId }) {
+                return@transaction
+            }
+            val stored = artistTable.findByIdDirect(oldId)
+            val source = stored ?: fallbackArtist?.takeIf { it.id == oldId } ?: return@transaction
+            if (oldId != newId) {
+                if (newId.startsWith(MODIFIED_PREFIX) && artistTable.findByIdDirect(newId) != null) return@transaction
+                artistTable.insertIgnore(source.copy(id = newId, isYoutubeArtist = false))
+                songArtistMapTable.updateArtistId(oldId, newId)
+                artistTable.deleteById(oldId)
+            }
+            saved = oldId != newId || stored != null
+        }
+        saved
+    }
+
+    internal suspend fun updateAlbumId(
+        oldId: String,
+        newId: String,
+        fallbackAlbum: Album? = null,
+        requiredTrackId: String? = null,
+    ): Boolean = awaitWriteBatch {
+        var saved = false
+        transaction {
+            if (requiredTrackId != null && songAlbumMapTable.findAlbumsOfDirect(requiredTrackId).none { it.id == oldId }) {
+                return@transaction
+            }
+            val stored = albumTable.findByIdDirect(oldId)
+            val source = stored ?: fallbackAlbum?.takeIf { it.id == oldId } ?: return@transaction
+            if (oldId != newId) {
+                if (newId.startsWith(MODIFIED_PREFIX) && albumTable.findByIdDirect(newId) != null) return@transaction
+                albumTable.insertIgnore(source.copy(id = newId))
+                songAlbumMapTable.updateAlbumId(oldId, newId)
+                albumTable.deleteById(oldId)
+            }
+            saved = oldId != newId || stored != null
+        }
+        saved
+    }
+}

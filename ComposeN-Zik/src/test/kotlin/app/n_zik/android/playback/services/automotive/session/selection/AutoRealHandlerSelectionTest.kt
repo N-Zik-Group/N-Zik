@@ -36,14 +36,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
-import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.feature.settings.dialog.home.buildSectionDefs
+import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.database.trackBrowseIdOriginKey
+import app.n_zik.android.data.database.mappings.trackBrowseIdOriginKey
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.library.SongSortBy
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.feature.library.options.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Format
@@ -57,25 +57,25 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHand
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.QuickPicksBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrowseHandler
-import app.n_zik.android.playback.services.automotive.models.AutoSearchState
+import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.recommendations.QuickPicksRepository
-import app.n_zik.android.core.settings.Preference
-import app.n_zik.android.utils.media.asMediaItem
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.persistentQueueKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.recommendations.QuickPicksRepository
+import app.n_zik.android.data.settings.Preference
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.persistentQueueKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.requests.AlbumPage
-import app.n_zik.innertube.requests.ArtistPage
-import app.n_zik.innertube.requests.ArtistSection
-import app.n_zik.innertube.requests.relatedPage
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.requests.catalogue.AlbumPage
+import app.n_zik.innertube.requests.artist.ArtistPage
+import app.n_zik.innertube.requests.artist.ArtistSection
+import app.n_zik.innertube.requests.discovery.relatedPage
 
 /** Runs real browse mapping and eligibility through tree capture and the public playback callback. */
 @RunWith(RobolectricTestRunner::class)
@@ -275,9 +275,9 @@ class AutoRealHandlerSelectionTest {
         context.preferences.edit().apply {
             buildSectionDefs().values.forEach { putBoolean(it.preferenceKey, it.id == "tips") }
         }.commit()
-        mockkStatic("app.n_zik.android.components.settings.accounts.AccountsSettingsKt")
+        mockkStatic("app.n_zik.android.feature.settings.components.accounts.AccountsSettingsKt")
         every { isYouTubeLoggedIn() } returns false
-        mockkStatic("app.n_zik.innertube.requests.RelatedPageKt")
+        mockkStatic("app.n_zik.innertube.requests.discovery.RelatedPageKt")
         val ids = listOf("related-c", "related-a", "related-b")
         val related = Innertube.RelatedPage(songs = ids.map { id ->
             Innertube.SongItem(

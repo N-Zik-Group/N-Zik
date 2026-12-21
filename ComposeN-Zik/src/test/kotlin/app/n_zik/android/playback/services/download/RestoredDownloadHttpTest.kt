@@ -49,20 +49,20 @@ import app.n_zik.android.playback.services.streaming.CachedStreamUrl
 import app.n_zik.android.playback.services.streaming.PlaybackTransportSession
 import app.n_zik.android.playback.services.streaming.StreamNetworkScope
 import app.n_zik.android.playback.services.streaming.captureStreamNetworkScope
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.submission.RestoredDownloader
+import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.core.network.offline.fullOfflineModeKey
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.utils.submission.RestoredDownloader
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.exceptions.ExplicitContentException
-import app.n_zik.android.core.settings.allowMobileDownloadsKey
-import app.n_zik.android.core.network.okHttpUpstreamDataSourceFactory
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.innertube.YouTubeSession
+import app.n_zik.android.data.settings.allowMobileDownloadsKey
+import app.n_zik.android.core.network.datasource.okHttpUpstreamDataSourceFactory
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.innertube.session.YouTubeSession
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
@@ -213,7 +213,7 @@ class RestoredDownloadHttpTest {
         val provider = StandaloneDatabaseProvider(context)
         val cache = SimpleCache(temp.newFolder("downloads"), NoOpCacheEvictor(), provider)
         val songs = mockk<SongTable>()
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         mockkObject(Database)
         try {
             every { appContext() } returns context
@@ -251,7 +251,7 @@ class RestoredDownloadHttpTest {
         } finally {
             context.preferences.edit().remove(parentalControlEnabledKey).commit()
             unmockkObject(Database)
-            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+            unmockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
             cache.release()
             provider.close()
         }
@@ -275,7 +275,7 @@ class RestoredDownloadHttpTest {
         val provider = StandaloneDatabaseProvider(context)
         val cache = SimpleCache(temp.newFolder(), NoOpCacheEvictor(), provider)
         val client = OkHttpClient.Builder().callTimeout(5, TimeUnit.SECONDS).build()
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt", "app.n_zik.android.core.network.DataSourceKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt", "app.n_zik.android.core.network.datasource.DataSourceKt")
         try {
             every { appContext() } returns context
             context.preferences.edit().putBoolean(allowMobileDownloadsKey, true).commit()
@@ -309,7 +309,7 @@ class RestoredDownloadHttpTest {
             context.preferences.edit().remove(allowMobileDownloadsKey).commit()
             unmockkStatic(::captureStreamNetworkScope)
             MyDownloadHelper.songUrlCache.invalidate(videoId)
-            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt", "app.n_zik.android.core.network.DataSourceKt")
+            unmockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt", "app.n_zik.android.core.network.datasource.DataSourceKt")
             client.connectionPool.evictAll()
             cache.release()
             provider.close()

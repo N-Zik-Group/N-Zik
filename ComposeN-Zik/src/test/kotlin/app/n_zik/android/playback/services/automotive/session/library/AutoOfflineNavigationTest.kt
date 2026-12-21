@@ -40,18 +40,18 @@ import app.n_zik.android.playback.services.automotive.session.contract.AutoSessi
 import app.n_zik.android.playback.services.automotive.session.selection.AutoPlaylistPlaybackSource
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.EventTable
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.EventTable
+import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.core.network.offline.fullOfflineModeKey
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.preferences.DislikeMode
-import app.n_zik.android.enums.library.SongSortBy
+import app.n_zik.android.data.ondevice.DEVICE_LIBRARY_ENABLED_KEY
+import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.data.ondevice.scanDeviceLibrary
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.settings.options.DislikeMode
+import app.n_zik.android.feature.library.options.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -63,24 +63,24 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHome
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeAlbums
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeArtists
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.session.library.AutoOfflineNavigationTestFixtures.assertSearch
-import app.n_zik.android.core.settings.Preference
-import app.n_zik.android.core.settings.enableQuickPicksPageKey
-import app.n_zik.android.core.settings.enableYouTubeLoginKey
-import app.n_zik.android.core.settings.enableYouTubeSyncKey
-import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
-import app.n_zik.android.core.settings.excludeDislikedSongsKey
-import app.n_zik.android.core.settings.homeTabsOrderKey
-import app.n_zik.android.core.settings.playEventsTypeKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.showFavoritesArtistKey
-import app.n_zik.android.core.settings.showHistoryAlbumsKey
-import app.n_zik.android.core.settings.showHistoryArtistsKey
-import app.n_zik.android.core.settings.showHistoryPlaylistsKey
-import app.n_zik.android.core.settings.useLoginForBrowseKey
-import app.n_zik.android.core.settings.ytCookieExpiredKey
-import app.n_zik.android.core.settings.ytCookieKey
+import app.n_zik.android.data.settings.Preference
+import app.n_zik.android.data.settings.enableQuickPicksPageKey
+import app.n_zik.android.data.settings.enableYouTubeLoginKey
+import app.n_zik.android.data.settings.enableYouTubeSyncKey
+import app.n_zik.android.data.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.data.settings.excludeDislikedSongsKey
+import app.n_zik.android.data.settings.homeTabsOrderKey
+import app.n_zik.android.data.settings.playEventsTypeKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.showFavoritesArtistKey
+import app.n_zik.android.data.settings.showHistoryAlbumsKey
+import app.n_zik.android.data.settings.showHistoryArtistsKey
+import app.n_zik.android.data.settings.showHistoryPlaylistsKey
+import app.n_zik.android.data.settings.useLoginForBrowseKey
+import app.n_zik.android.data.settings.ytCookieExpiredKey
+import app.n_zik.android.data.settings.ytCookieKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -210,7 +210,7 @@ class AutoOfflineNavigationTest {
         }
         every { songs.sortAll(SongSortBy.Title, SortOrder.Ascending, any(), false, false) } returns flowOf(candidates)
         var snapshot = DeviceLibrarySnapshot(songIds = setOf("local:2", "local:4"))
-        mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt")
         coEvery { app.scanDeviceLibrary(false) } answers { snapshot }
 
         val by = Preference.HOME_SONGS_SORT_BY.key
@@ -411,7 +411,7 @@ class AutoOfflineNavigationTest {
         ) + remote
         every { events.findSongsMostPlayedBetween(any(), any(), any()) } answers { flowOf(candidates.take(thirdArg())) }
         every { table.sortAll(any(), any(), any(), true, false) } returns flowOf(candidates.reversed())
-        mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt")
         coEvery { app.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot()
         val source = AutoPlaylistPlaybackSource(
             app, database, downloads, mockk(), { AutoAccessPolicy(app, database, downloads, null) },

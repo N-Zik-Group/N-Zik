@@ -1,0 +1,487 @@
+package app.n_zik.android.integration.lastfm
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.media3.common.MediaItem
+import io.mockk.Runs
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
+import io.mockk.verify
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+
+import app.n_zik.android.R
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.core.media.albumTitleOrDb
+import app.n_zik.android.core.media.artistTextOrDb
+import app.n_zik.android.data.settings.encryptedPreferences
+import app.n_zik.android.core.media.titleOrDb
+import app.n_zik.lastfm.LastFm
+import app.n_zik.lastfm.models.LastFmApiException
+
+/** Checks Last.fm scrobbles under virtual playback, settings, and network changes. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class LastFmScrobbleManagerTest {
+
+    private lateinit var context: Context
+    private lateinit var prefs: SharedPreferences
+    private lateinit var prefsEditor: SharedPreferences.Editor
+    private var virtualNow: Long = 0L
+
+    /** Shares one virtual scheduler between the manager and Main. */
+    private fun withManager(body: suspend TestScope.(manager: LastFmScrobbleManager) -> Unit) {
+        // The Jupiter entry points wait for the virtual-time scope to finish.
+        runBlocking {
+            runTest {
+                val dispatcher = UnconfinedTestDispatcher(testScheduler)
+                Dispatchers.setMain(dispatcher)
+                val scope = CoroutineScope(dispatcher + SupervisorJob())
+                virtualNow = 1_000_000L
+                try {
+                    val manager = LastFmScrobbleManager(context, scope, clock = { virtualNow })
+                    body(manager)
+                } finally {
+                    scope.cancel()
+                    Dispatchers.resetMain()
+                }
+            }
+        }
+    }
+
+    @BeforeEach
+    fun setup() {
+        context = mockk()
+        prefs = mockk()
+        prefsEditor = mockk(relaxed = true)
+        every { prefs.edit() } returns prefsEditor
+        mockkStatic("app.n_zik.android.data.settings.EncryptedPreferencesKt")
+        every { context.encryptedPreferences } returns prefs
+
+        // Config defaults = previous hard-coded behavior
+        every { prefs.getBoolean(isLastfmNowPlayingEnabledKey, true) } returns true
+        every { prefs.getBoolean(isLastfmScrobbleEnabledKey, true) } returns true
+        every { prefs.getInt(lastfmMinTrackDurationSecondsKey, 30) } returns 30
+        every { prefs.getInt(lastfmScrobbleThresholdPercentKey, 50) } returns 50
+        every { prefs.getInt(lastfmMaxScrobbleDelaySecondsKey, 50) } returns 50
+
+        mockkStatic("app.n_zik.android.core.media.MediaItemUtilsKt")
+        coEvery { any<MediaItem>().artistTextOrDb() } returns "Artist"
+        coEvery { any<MediaItem>().titleOrDb() } returns "Title"
+        coEvery { any<MediaItem>().albumTitleOrDb() } returns "Album"
+
+        mockkObject(LastFm)
+        every { LastFm.initialize(any(), any()) } just Runs
+        coEvery { LastFm.updateNowPlaying(any(), any(), any(), any()) } returns Result.success(Unit)
+        coEvery { LastFm.scrobble(any(), any(), any(), any(), any()) } returns Result.success(Unit)
+
+        mockkObject(Toaster)
+        every { Toaster.e(any<Int>()) } just Runs
+        every { Toaster.e(any<String>()) } just Runs
+    }
+
+    @AfterEach
+    fun teardown() {
+        unmockkAll()
+    }
+
+    @Nested
+    inner class DelayComputation {
+
+        @Test
+        fun `delay is 50 percent of the duration below the cap`() {
+            assertEquals(30_000L, LastFmScrobbleManager.computeScrobbleDelayMs(60_000L))
+            assertEquals(15_500L, LastFmScrobbleManager.computeScrobbleDelayMs(31_000L))
+        }
+
+        @Test
+        fun `delay is capped at 50 seconds`() {
+            assertEquals(50_000L, LastFmScrobbleManager.computeScrobbleDelayMs(200_000L))
+            assertEquals(50_000L, LastFmScrobbleManager.computeScrobbleDelayMs(100_000L))
+        }
+
+        @Test
+        fun `delay is zero for non-positive durations`() {
+            assertEquals(0L, LastFmScrobbleManager.computeScrobbleDelayMs(-1L))
+            assertEquals(0L, LastFmScrobbleManager.computeScrobbleDelayMs(0L))
+        }
+
+        @Test
+        fun `delay honors a custom threshold and cap`() {
+            val config = LastFmScrobbleConfig(scrobbleThresholdPercent = 90, maxScrobbleDelayMs = 120_000L)
+            assertEquals(120_000L, LastFmScrobbleManager.computeScrobbleDelayMs(240_000L, config))
+            val capped = LastFmScrobbleConfig(scrobbleThresholdPercent = 30, maxScrobbleDelayMs = 10_000L)
+            assertEquals(10_000L, LastFmScrobbleManager.computeScrobbleDelayMs(60_000L, capped))
+        }
+    }
+
+    @Nested
+    inner class TrackStart {
+
+        @Test
+        fun `now playing is sent and scrobble fires after the delay`() {
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+
+                coVerify(exactly = 1) { LastFm.updateNowPlaying("Artist", "Title", "Album", 60L) }
+
+                advanceTimeBy(30_000L)
+                runCurrent()
+
+                coVerify(exactly = 1) { LastFm.scrobble("Artist", "Title", 1000L, "Album", 60L) }
+            }
+        }
+
+        @Test
+        fun `track at or below 30 seconds is never scrobbled`() {
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 30_000L)
+                manager.onPlayingStateChanged(isPlaying = true, LastFmScrobbleMediaFixtures.onlineItem(), 30_000L)
+
+                advanceTimeBy(60_000L)
+                runCurrent()
+
+                coVerify(exactly = 0) { LastFm.updateNowPlaying(any(), any(), any(), any()) }
+                coVerify(exactly = 0) { LastFm.scrobble(any(), any(), any(), any(), any()) }
+            }
+        }
+
+        @Test
+        fun `local tracks are never scrobbled`() {
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.localItem(), 300_000L)
+
+                advanceTimeBy(60_000L)
+                runCurrent()
+
+                coVerify(exactly = 0) { LastFm.updateNowPlaying(any(), any(), any(), any()) }
+                coVerify(exactly = 0) { LastFm.scrobble(any(), any(), any(), any(), any()) }
+            }
+        }
+
+        @Test
+        fun `null media item stops tracking`() {
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+                manager.onTrackTransition(null, 0L)
+
+                advanceTimeBy(60_000L)
+                runCurrent()
+
+                coVerify(exactly = 0) { LastFm.scrobble(any(), any(), any(), any(), any()) }
+            }
+        }
+
+        @Test
+        fun `start is deferred when duration is unknown at transition`() {
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), -1L)
+                advanceTimeBy(60_000L)
+                runCurrent()
+                coVerify(exactly = 0) { LastFm.updateNowPlaying(any(), any(), any(), any()) }
+
+                manager.onPlayingStateChanged(isPlaying = true, LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+
+                coVerify(exactly = 1) { LastFm.updateNowPlaying("Artist", "Title", "Album", 60L) }
+                advanceTimeBy(30_000L)
+                runCurrent()
+                coVerify(exactly = 1) { LastFm.scrobble("Artist", "Title", 1000L, "Album", 60L) }
+            }
+        }
+
+        @Test
+        fun `blank metadata is never sent`() {
+            withManager { manager ->
+                val blankItem = LastFmScrobbleMediaFixtures.onlineItem(id = "blankMeta")
+                coEvery { blankItem.titleOrDb() } returns ""
+
+                manager.onTrackTransition(blankItem, 60_000L)
+
+                advanceTimeBy(60_000L)
+                runCurrent()
+
+                coVerify(exactly = 0) { LastFm.updateNowPlaying(any(), any(), any(), any()) }
+                coVerify(exactly = 0) { LastFm.scrobble(any(), any(), any(), any(), any()) }
+            }
+        }
+    }
+
+    @Nested
+    inner class ScrobbleOptions {
+        private val lastFmScrobbleOptionsScenarios by lazy {
+            LastFmScrobbleOptionsScenarios(prefs, ::withManager, { virtualNow += it })
+        }
+
+        @Test
+        fun `now playing off sends no NP but still scrobbles`() =
+            lastFmScrobbleOptionsScenarios.`now playing off sends no NP but still scrobbles`()
+
+        @Test
+        fun `scrobble off sends NP but never scrobbles`() =
+            lastFmScrobbleOptionsScenarios.`scrobble off sends NP but never scrobbles`()
+
+        @Test
+        fun `both options off emit no LastFm requests`() =
+            lastFmScrobbleOptionsScenarios.`both options off emit no LastFm requests`()
+
+        @Test
+        fun `custom threshold and cap scrobble a 4 minute track at the cap`() =
+            lastFmScrobbleOptionsScenarios.`custom threshold and cap scrobble a 4 minute track at the cap`()
+
+        @Test
+        fun `track below the configured minimum is never sent`() =
+            lastFmScrobbleOptionsScenarios.`track below the configured minimum is never sent`()
+
+        @Test
+        fun `config change recalculates the pending delay from now without duplicating NP`() =
+            lastFmScrobbleOptionsScenarios.`config change recalculates the pending delay from now without duplicating NP`()
+
+        @Test
+        fun `config change above the track duration cancels the timer`() =
+            lastFmScrobbleOptionsScenarios.`config change above the track duration cancels the timer`()
+
+        @Test
+        fun `disabling scrobble mid-track cancels the pending scrobble`() =
+            lastFmScrobbleOptionsScenarios.`disabling scrobble mid-track cancels the pending scrobble`()
+
+        @Test
+        fun `config change never re-sends now playing`() =
+            lastFmScrobbleOptionsScenarios.`config change never re-sends now playing`()
+
+        @Test
+        fun `config change while paused recomputes the delay and the scrobble fires once`() =
+            lastFmScrobbleOptionsScenarios.`config change while paused recomputes the delay and the scrobble fires once`()
+
+        @Test
+        fun `re-enabling scrobble mid-track does not scrobble the current track`() =
+            lastFmScrobbleOptionsScenarios.`re-enabling scrobble mid-track does not scrobble the current track`()
+
+        @Test
+        fun `lowering the min duration makes an idle track eligible when it starts playing`() =
+            lastFmScrobbleOptionsScenarios.`lowering the min duration makes an idle track eligible when it starts playing`()
+
+        @Test
+        fun `lowering the min duration mid-play starts the currently playing track`() =
+            lastFmScrobbleOptionsScenarios.`lowering the min duration mid-play starts the currently playing track`()
+
+        @Test
+        fun `lowering the min duration mid-play with scrobble off sends now playing only`() =
+            lastFmScrobbleOptionsScenarios.`lowering the min duration mid-play with scrobble off sends now playing only`()
+    }
+
+    @Nested
+    inner class PauseResume {
+
+        private val lastFmPauseResumeScenarios = LastFmPauseResumeScenarios(::withManager, { virtualNow += it })
+
+        @Test
+        fun `pause freezes the remaining delay and resume completes the scrobble`() =
+            lastFmPauseResumeScenarios.`pause freezes the remaining delay and resume completes the scrobble`()
+
+        @Test
+        fun `resume after full delay does not scrobble again`() =
+            lastFmPauseResumeScenarios.`resume after full delay does not scrobble again`()
+
+        @Test
+        fun `resuming with no remaining time does not scrobble`() =
+            lastFmPauseResumeScenarios.`resuming with no remaining time does not scrobble`()
+
+        @Test
+        fun `resume with unknown duration keeps the known one so the scrobble still fires`() =
+            lastFmPauseResumeScenarios.`resume with unknown duration keeps the known one so the scrobble still fires`()
+    }
+
+    @Nested
+    inner class TransitionAndIdempotence {
+
+        @Test
+        fun `new track cancels the previous pending scrobble`() {
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(id = "trackA"), 60_000L)
+                virtualNow += 5_000L
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(id = "trackB"), 60_000L)
+
+                advanceTimeBy(120_000L)
+                runCurrent()
+
+                coVerify(exactly = 0) { LastFm.scrobble(any(), any(), 1000L, any(), any()) }
+                coVerify(exactly = 1) { LastFm.scrobble(any(), any(), 1005L, any(), any()) }
+            }
+        }
+
+        @Test
+        fun `repeated playing callbacks are idempotent`() {
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+                manager.onPlayingStateChanged(isPlaying = true, LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+                manager.onPlayingStateChanged(isPlaying = true, LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+                manager.onPlayingStateChanged(isPlaying = true, LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+
+                advanceTimeBy(30_000L)
+                runCurrent()
+
+                coVerify(exactly = 1) { LastFm.updateNowPlaying(any(), any(), any(), any()) }
+                coVerify(exactly = 1) { LastFm.scrobble(any(), any(), any(), any(), any()) }
+            }
+        }
+
+        @Test
+        fun `playback state of another item is ignored`() {
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(id = "trackA"), 60_000L)
+                manager.onPlayingStateChanged(isPlaying = true, LastFmScrobbleMediaFixtures.onlineItem(id = "trackB"), 300_000L)
+
+                advanceTimeBy(120_000L)
+                runCurrent()
+
+                coVerify(exactly = 1) { LastFm.scrobble(any(), any(), any(), any(), any()) }
+            }
+        }
+    }
+
+    @Nested
+    inner class SessionExpired {
+
+        @Test
+        fun `expired session code 9 from scrobble clears stored keys`() {
+            coEvery { LastFm.scrobble(any(), any(), any(), any(), any()) } returns
+                    Result.failure(LastFmApiException(9, "Session invalid"))
+            LastFm.sessionKey = "session-abc"
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+
+                advanceTimeBy(30_000L)
+                runCurrent()
+
+                assertNull(LastFm.sessionKey)
+                verify { prefsEditor.remove(lastfmSessionKey) }
+                verify { prefsEditor.remove(lastfmUsernameKey) }
+                verify { Toaster.e(R.string.lastfm_session_expired) }
+            }
+        }
+
+        @Test
+        fun `expired session code 9 from now playing also clears stored keys`() {
+            coEvery { LastFm.updateNowPlaying(any(), any(), any(), any()) } returns
+                    Result.failure(LastFmApiException(9, "Session invalid"))
+            LastFm.sessionKey = "session-abc"
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+
+                advanceTimeBy(30_000L)
+                runCurrent()
+
+                assertNull(LastFm.sessionKey)
+                verify { prefsEditor.remove(lastfmSessionKey) }
+                verify { prefsEditor.remove(lastfmUsernameKey) }
+                verify(exactly = 1) { Toaster.e(R.string.lastfm_session_expired) }
+            }
+        }
+
+        @Test
+        fun `other api errors do not clear the session`() {
+            coEvery { LastFm.scrobble(any(), any(), any(), any(), any()) } returns
+                    Result.failure(LastFmApiException(6, "Invalid API key"))
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+
+                advanceTimeBy(30_000L)
+                runCurrent()
+
+                verify(exactly = 0) { prefsEditor.remove(lastfmSessionKey) }
+                verify(exactly = 0) { prefsEditor.remove(lastfmUsernameKey) }
+                verify(exactly = 0) { Toaster.e(any<Int>()) }
+            }
+        }
+    }
+
+    @Nested
+    inner class NetworkResilience {
+
+        @Test
+        fun `offline scrobble is abandoned without clearing the session or crashing`() {
+            coEvery { LastFm.scrobble(any(), any(), any(), any(), any()) } returns
+                    Result.failure(Exception("UnknownHostException: ws.audioscrobbler.com"))
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+
+                advanceTimeBy(30_000L)
+                runCurrent()
+
+                // Matrix row "offline": scrobble abandoned, no queue, no crash,
+                // and the (still valid) session must not be wiped
+                verify(exactly = 0) { prefsEditor.remove(lastfmSessionKey) }
+                verify(exactly = 0) { prefsEditor.remove(lastfmUsernameKey) }
+                verify(exactly = 0) { Toaster.e(any<Int>()) }
+            }
+        }
+    }
+
+    @Nested
+    inner class Destroy {
+
+        @Test
+        fun `destroy cancels the pending scrobble`() {
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+                manager.destroy()
+
+                advanceTimeBy(120_000L)
+                runCurrent()
+
+                coVerify(exactly = 0) { LastFm.scrobble(any(), any(), any(), any(), any()) }
+            }
+        }
+
+        @Test
+        fun `manager is inert after destroy`() {
+            withManager { manager ->
+                manager.destroy()
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+
+                advanceTimeBy(120_000L)
+                runCurrent()
+
+                coVerify(exactly = 0) { LastFm.updateNowPlaying(any(), any(), any(), any()) }
+                coVerify(exactly = 0) { LastFm.scrobble(any(), any(), any(), any(), any()) }
+            }
+        }
+
+        @Test
+        fun `config change after destroy is a no-op`() {
+            withManager { manager ->
+                manager.onTrackTransition(LastFmScrobbleMediaFixtures.onlineItem(), 60_000L)
+                manager.destroy()
+                manager.onConfigChanged()
+
+                advanceTimeBy(120_000L)
+                runCurrent()
+
+                coVerify(exactly = 0) { LastFm.scrobble(any(), any(), any(), any(), any()) }
+            }
+        }
+    }
+}

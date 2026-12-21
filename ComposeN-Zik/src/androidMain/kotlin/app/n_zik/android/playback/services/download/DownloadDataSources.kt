@@ -45,25 +45,25 @@ import app.n_zik.android.playback.services.streaming.formatFromRepresentation
 import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
 import app.n_zik.android.playback.services.streaming.requireAllowedPlayback
 import app.n_zik.android.playback.services.streaming.withResolvedStream
-import app.n_zik.android.core.metadata.LOCAL_KEY_PREFIX
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.download.utils.downloadNetworkBlocked
-import app.n_zik.android.core.profiles.ScopedTemporaryFiles
-import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.download.utils.cache.DownloadQuotaCache
-import app.n_zik.android.download.utils.DownloadValidator
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.submission.storeDownloadTechnicalFormat
+import app.n_zik.android.data.metadata.LOCAL_KEY_PREFIX
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.utils.network.downloadNetworkBlocked
+import app.n_zik.android.data.profiles.storage.ScopedTemporaryFiles
+import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
+import app.n_zik.android.data.downloads.utils.cache.DownloadQuotaCache
+import app.n_zik.android.data.downloads.utils.validation.DownloadValidator
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.utils.submission.storeDownloadTechnicalFormat
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.okHttpUpstreamDataSourceFactory
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.datasource.okHttpUpstreamDataSourceFactory
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.PlayerResponse
+import app.n_zik.innertube.models.responses.PlayerResponse
 
 internal const val DOWNLOAD_REPRESENTATION_KEY = "nzik_download_representation"
 

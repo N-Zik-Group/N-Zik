@@ -4,10 +4,10 @@ import android.content.Context
 import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.data.ondevice.scanDeviceLibrary
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.isLocal
 import timber.log.Timber

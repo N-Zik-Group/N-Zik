@@ -7,7 +7,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommands
 
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
 
 @UnstableApi
 internal class AutoControllerCommands(private val accessPolicy: () -> AutoAccessPolicy) {

@@ -11,6 +11,8 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import timber.log.Timber
 
+import app.n_zik.android.integration.bridge.pairing.Base64Url
+
 private const val TAG = "BridgeDeviceStore"
 private const val DEVICE_ID_BYTES = 8
 private const val DEVICE_TOKEN_BYTES = 32

@@ -8,15 +8,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.core.settings.pauseBetweenSongsKey
-import app.n_zik.android.core.settings.playbackDurationKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.player.PauseBetweenSongs
-import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.pauseBetweenSongsKey
+import app.n_zik.android.data.settings.playbackDurationKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.feature.player.options.PauseBetweenSongs
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.utils.playNextIfAvailable
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 @UnstableApi
 internal class PlaybackTrackBoundaryControls(

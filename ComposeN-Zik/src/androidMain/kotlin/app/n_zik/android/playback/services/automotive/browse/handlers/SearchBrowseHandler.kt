@@ -1,34 +1,34 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.session.selection.AutoPlaybackRequestResolver
-import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
+import app.n_zik.android.playback.services.automotive.browse.playlist.isUnmatchedPlaylistImport
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.searchPage
-import app.n_zik.innertube.requests.searchPageContinuation
+import app.n_zik.innertube.requests.search.searchPage
+import app.n_zik.innertube.requests.search.searchPageContinuation
 import app.n_zik.innertube.utils.from
 
-import app.n_zik.android.utils.media.asSong
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.core.database.podcastSourceBrowseId
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.mappings.artistEntryNames
+import app.n_zik.android.data.database.mappings.podcastSourceBrowseId
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.browsableMediaItem
+import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
 
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appTextResources
+import app.n_zik.android.app.runtime.appTextResources
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.playback.services.automotive.browse.AutoSearchWindowStore
+import app.n_zik.android.playback.services.automotive.browse.search.AutoSearchWindowStore
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 
 class SearchBrowseHandler(

@@ -8,9 +8,9 @@ import androidx.media3.session.SessionResult
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 
 @UnstableApi
 internal suspend fun toggleAutoContainerDislike(

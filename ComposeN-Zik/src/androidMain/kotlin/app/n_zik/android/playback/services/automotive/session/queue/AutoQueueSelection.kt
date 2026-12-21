@@ -13,11 +13,11 @@ import app.n_zik.android.playback.services.automotive.session.artwork.limitQueue
 import app.n_zik.android.playback.services.automotive.session.artwork.permittedQueue
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionResolver
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.models.selection.AutoSelectionStore
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 @UnstableApi
 internal suspend fun resolveAutoQueueSelection(

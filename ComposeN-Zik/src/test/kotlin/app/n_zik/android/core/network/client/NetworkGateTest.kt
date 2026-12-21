@@ -5,10 +5,10 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.core.network.offline.fullOfflineModeKey
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll

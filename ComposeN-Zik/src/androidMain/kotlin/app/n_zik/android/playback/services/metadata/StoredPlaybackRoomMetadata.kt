@@ -1,6 +1,6 @@
 package app.n_zik.android.playback.services.metadata
 
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.models.Format
 
 internal suspend fun publishStoredRoomFormat(

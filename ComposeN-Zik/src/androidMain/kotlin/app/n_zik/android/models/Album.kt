@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.musicbrainz.models.ExternalLink
 
 @Immutable
@@ -60,6 +60,3 @@ data class Album(
             .distinctBy { it.lowercase() }
             .take(8)
 }
-
-
-

@@ -21,16 +21,16 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.utils.toast.Toaster
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
-import app.n_zik.android.core.metadata.renamedSongTitle
-import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.data.metadata.renamedSongTitle
+import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.nextPage
+import app.n_zik.innertube.requests.playback.nextPage
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun NZikRadioTest.rejectsStaleSeedOccurrence() {

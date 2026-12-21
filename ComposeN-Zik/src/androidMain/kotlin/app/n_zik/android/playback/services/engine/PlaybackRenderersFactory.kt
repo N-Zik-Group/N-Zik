@@ -11,12 +11,12 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink.DefaultAudioProcessorCha
 import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 
 import app.n_zik.android.bridge.AudioOutput
-import app.n_zik.android.bridge.BridgeServerController
+import app.n_zik.android.integration.bridge.server.BridgeServerController
 import app.n_zik.android.playback.audio.MuteAudioProcessor
 import app.n_zik.android.playback.audio.MuteAudioProcessorChain
-import app.n_zik.android.utils.configuration.isAtLeastAndroid10
-import app.n_zik.android.core.settings.minimumSilenceDurationKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.configuration.isAtLeastAndroid10
+import app.n_zik.android.data.settings.minimumSilenceDurationKey
+import app.n_zik.android.data.settings.preferences
 
 @UnstableApi
 internal class PlaybackRenderersFactory(private val serviceContext: Context) : DefaultRenderersFactory(serviceContext) {

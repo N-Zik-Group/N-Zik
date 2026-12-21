@@ -8,7 +8,7 @@ import timber.log.Timber
 
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.utils.BitmapProvider
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 @UnstableApi
 internal class PlaybackServiceWidgets(

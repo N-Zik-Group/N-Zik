@@ -20,13 +20,13 @@ import org.junit.Assert.assertEquals
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.components.ui.screens.home.ondevice.getProfileLocalSongs
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.feature.home.screen.ondevice.getProfileLocalSongs
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.data.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.data.ondevice.scanDeviceLibrary
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Format
@@ -39,10 +39,10 @@ import app.n_zik.android.playback.services.automotive.session.selection.AutoSele
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.upsertSong
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.upsertSongWithLikedAt
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_LUCKY_SHUFFLE
-import app.n_zik.android.core.recommendations.QuickPicksRepository
-import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
-import app.n_zik.android.core.settings.excludeDislikedSongsKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.recommendations.QuickPicksRepository
+import app.n_zik.android.data.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.data.settings.excludeDislikedSongsKey
+import app.n_zik.android.data.settings.preferences
 
 internal class AutoSelectionExclusionScenarios(
     private val context: Context,
@@ -172,8 +172,8 @@ internal class AutoSelectionExclusionScenarios(
             Database.songTable.upsert(songOk)
             Database.songTable.upsert(songDis)
         }
-        val deviceLibrary = "app.n_zik.android.core.ondevice.DeviceLibraryKt"
-        val localSongs = "app.n_zik.android.components.ui.screens.home.ondevice.ProfileLocalSongsKt"
+        val deviceLibrary = "app.n_zik.android.data.ondevice.DeviceLibraryKt"
+        val localSongs = "app.n_zik.android.feature.home.screen.ondevice.ProfileLocalSongsKt"
         mockkStatic(deviceLibrary, localSongs)
         try {
             every { any<Context>().isDeviceLibraryEnabled(any()) } returns true

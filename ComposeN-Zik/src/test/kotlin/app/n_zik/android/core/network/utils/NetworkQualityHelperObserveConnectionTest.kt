@@ -7,11 +7,11 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewContext
-import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewContext
+import app.n_zik.android.core.network.offline.fullOfflineModeKey
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.profiles.preferences.profilePreferences
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay

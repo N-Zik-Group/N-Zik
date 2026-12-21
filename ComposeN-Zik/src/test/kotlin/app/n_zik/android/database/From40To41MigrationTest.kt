@@ -5,7 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.core.database.migration.v40to49.From40To41Migration
+import app.n_zik.android.data.database.migration.v40to49.From40To41Migration
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

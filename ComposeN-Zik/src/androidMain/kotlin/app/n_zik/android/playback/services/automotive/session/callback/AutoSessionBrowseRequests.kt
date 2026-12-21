@@ -23,12 +23,12 @@ import app.n_zik.android.playback.services.automotive.session.contract.standardB
 import app.n_zik.android.playback.services.automotive.session.library.AutoLibraryRootPolicy
 import app.n_zik.android.playback.services.automotive.session.library.AutoSavedPlaylistObserver
 import app.n_zik.android.playback.services.artwork.withSessionDisplayTitle
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.BuildConfig
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.CoroutineScope
 import java.util.concurrent.atomic.AtomicLong
 

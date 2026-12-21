@@ -20,14 +20,14 @@ import app.n_zik.android.playback.services.streaming.blocksPreparedPlayback
 import app.n_zik.android.playback.services.streaming.playbackPolicyKey
 import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybackMarkers
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.listentogether.listenTogetherGuestLock
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.crossfadeDurationKey
-import app.n_zik.android.core.settings.crossfadeEnabledKey
-import app.n_zik.android.core.settings.crossfadeGaplessKey
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.crossfadeDurationKey
+import app.n_zik.android.data.settings.crossfadeEnabledKey
+import app.n_zik.android.data.settings.crossfadeGaplessKey
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
 
 @UnstableApi
 internal class PlaybackCrossfadePreparation(

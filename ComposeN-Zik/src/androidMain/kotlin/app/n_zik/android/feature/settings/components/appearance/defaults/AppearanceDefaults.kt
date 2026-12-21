@@ -1,0 +1,303 @@
+package app.n_zik.android.feature.settings.components.appearance.defaults
+
+import android.content.Context
+import androidx.core.content.edit
+import app.n_zik.android.nextvisualizer.options.VisualizerWhiteColorOption
+import app.n_zik.android.feature.settings.dialog.player.MiniPlayerButtonsSettingsDialog
+import app.n_zik.android.feature.settings.dialog.player.PlayerActionBarSettingsDialog
+import app.n_zik.android.feature.settings.dialog.toolbar.appearanceToolbarSettingsDialogs
+import app.n_zik.android.data.settings.DEFAULT_HOLD_TO_SPEED_UP_RATE
+import app.n_zik.android.data.settings.DEFAULT_THUMBNAIL_SIZE_DP
+import app.n_zik.android.data.settings.DEFAULT_VIDEO_SUBTITLE_SIZE
+import app.n_zik.android.data.settings.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
+import app.n_zik.android.data.settings.VinylSizeKey
+import app.n_zik.android.data.settings.actionExpandedKey
+import app.n_zik.android.data.settings.actionspacedevenlyKey
+import app.n_zik.android.data.settings.albumCoverRotationKey
+import app.n_zik.android.data.settings.animatedGradientKey
+import app.n_zik.android.data.settings.autoHideLyricsButtonsKey
+import app.n_zik.android.data.settings.autoHideVideoButtonsKey
+import app.n_zik.android.data.settings.backgroundProgressKey
+import app.n_zik.android.data.settings.blackBackgroundForVisThumbnailKey
+import app.n_zik.android.data.settings.blackgradientKey
+import app.n_zik.android.data.settings.blurStrengthKey
+import app.n_zik.android.data.settings.bottomgradientKey
+import app.n_zik.android.data.settings.buttonzoomoutKey
+import app.n_zik.android.data.settings.carouselKey
+import app.n_zik.android.data.settings.carouselSizeKey
+import app.n_zik.android.data.settings.clickOnLyricsTextKey
+import app.n_zik.android.data.settings.controlsExpandedKey
+import app.n_zik.android.data.settings.coverThumbnailAnimationKey
+import app.n_zik.android.data.settings.cropVideoThumbnailsKey
+import app.n_zik.android.data.settings.currentVisualizerKey
+import app.n_zik.android.data.settings.disablePlayerHorizontalSwipeKey
+import app.n_zik.android.data.settings.disableScrollingTextKey
+import app.n_zik.android.data.settings.effectRotationDefault
+import app.n_zik.android.data.settings.effectRotationKey
+import app.n_zik.android.data.settings.expandedplayerKey
+import app.n_zik.android.data.settings.expandedplayertoggleKey
+import app.n_zik.android.data.settings.fadingedgeKey
+import app.n_zik.android.data.settings.holdToSpeedUpKey
+import app.n_zik.android.data.settings.holdToSpeedUpRateKey
+import app.n_zik.android.data.settings.iconLikeTypeKey
+import app.n_zik.android.data.settings.isShowingThumbnailInLockscreenKey
+import app.n_zik.android.data.settings.keepPlayerMinimizedKey
+import app.n_zik.android.data.settings.lastPlayerPlayButtonTypeKey
+import app.n_zik.android.data.settings.lastPlayerTimelineTypeKey
+import app.n_zik.android.data.settings.lastThumbnailSizeDpKey
+import app.n_zik.android.data.settings.lyricsColorKey
+import app.n_zik.android.data.settings.lyricsCustomColorKey
+import app.n_zik.android.data.settings.lyricsFontSizeKey
+import app.n_zik.android.data.settings.m3eAlwaysShowShapesKey
+import app.n_zik.android.data.settings.miniPlayerTypeKey
+import app.n_zik.android.data.settings.miniQueueExpandedKey
+import app.n_zik.android.data.settings.noblurKey
+import app.n_zik.android.data.settings.notificationPlayerFirstIconKey
+import app.n_zik.android.data.settings.notificationPlayerSecondIconKey
+import app.n_zik.android.data.settings.playerActionBarFollowsTimelineKey
+import app.n_zik.android.data.settings.playerActionBarWidthKey
+import app.n_zik.android.data.settings.playerBackgroundColorsKey
+import app.n_zik.android.data.settings.playerControlsColorsKey
+import app.n_zik.android.data.settings.playerControlsTypeKey
+import app.n_zik.android.data.settings.playerEnableLyricsPopupMessageKey
+import app.n_zik.android.data.settings.playerInfoShowIconsKey
+import app.n_zik.android.data.settings.playerInfoTypeKey
+import app.n_zik.android.data.settings.playerOpeningModeKey
+import app.n_zik.android.data.settings.playerPlayButtonTypeKey
+import app.n_zik.android.data.settings.playerSwapControlsWithTimelineKey
+import app.n_zik.android.data.settings.playerSwipeSensitivityKey
+import app.n_zik.android.data.settings.playerTimelineSizeKey
+import app.n_zik.android.data.settings.playerTimelineTypeKey
+import app.n_zik.android.data.settings.playerTypeKey
+import app.n_zik.android.data.settings.playerVisualizerTypeKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.prevNextSongsKey
+import app.n_zik.android.data.settings.putEnum
+import app.n_zik.android.data.settings.queueDurationExpandedKey
+import app.n_zik.android.data.settings.queueTypeKey
+import app.n_zik.android.data.settings.rememberQueueScrollPositionKey
+import app.n_zik.android.data.settings.rotatingAlbumCoverKey
+import app.n_zik.android.data.settings.shakeSensitivityThemeKey
+import app.n_zik.android.data.settings.showBackgroundLyricsKey
+import app.n_zik.android.data.settings.showButtonPlayerAddToPlaylistKey
+import app.n_zik.android.data.settings.showButtonPlayerArrowKey
+import app.n_zik.android.data.settings.showButtonPlayerDiscoverKey
+import app.n_zik.android.data.settings.showButtonPlayerDownloadKey
+import app.n_zik.android.data.settings.showButtonPlayerLoopKey
+import app.n_zik.android.data.settings.showButtonPlayerLyricsKey
+import app.n_zik.android.data.settings.showButtonPlayerMenuKey
+import app.n_zik.android.data.settings.showButtonPlayerShuffleKey
+import app.n_zik.android.data.settings.showButtonPlayerSleepTimerKey
+import app.n_zik.android.data.settings.showButtonPlayerStartRadioKey
+import app.n_zik.android.data.settings.showButtonPlayerSystemEqualizerKey
+import app.n_zik.android.data.settings.showButtonPlayerVideoDefault
+import app.n_zik.android.data.settings.showButtonPlayerVideoKey
+import app.n_zik.android.data.settings.showCoverThumbnailAnimationKey
+import app.n_zik.android.data.settings.showDownloadButtonBackgroundPlayerKey
+import app.n_zik.android.data.settings.showLikeButtonBackgroundPlayerKey
+import app.n_zik.android.data.settings.showLyricsStateKey
+import app.n_zik.android.data.settings.showNextSongsInPlayerKey
+import app.n_zik.android.data.settings.showRemainingSongTimeKey
+import app.n_zik.android.data.settings.showSkipTimeButtonsKey
+import app.n_zik.android.data.settings.showTopActionsBarKey
+import app.n_zik.android.data.settings.showTotalTimeQueueKey
+import app.n_zik.android.data.settings.showVisualizerButtonsKey
+import app.n_zik.android.data.settings.showVisualizerStateKey
+import app.n_zik.android.data.settings.showalbumcoverKey
+import app.n_zik.android.data.settings.showlyricsthumbnailKey
+import app.n_zik.android.data.settings.showsongsKey
+import app.n_zik.android.data.settings.showthumbnailKey
+import app.n_zik.android.data.settings.showvisthumbnailKey
+import app.n_zik.android.data.settings.statsExpandedKey
+import app.n_zik.android.data.settings.statsfornerdsKey
+import app.n_zik.android.data.settings.swipeAnimationsNoThumbnailKey
+import app.n_zik.android.data.settings.swipeUpQueueKey
+import app.n_zik.android.data.settings.tapqueueKey
+import app.n_zik.android.data.settings.textoutlineKey
+import app.n_zik.android.data.settings.thumbnailFadeExKey
+import app.n_zik.android.data.settings.thumbnailFadeKey
+import app.n_zik.android.data.settings.thumbnailSizeDpKey
+import app.n_zik.android.data.settings.thumbnailSizeLDpKey
+import app.n_zik.android.data.settings.thumbnailSpacingKey
+import app.n_zik.android.data.settings.thumbnailSpacingLKey
+import app.n_zik.android.data.settings.thumbnailTapEnabledKey
+import app.n_zik.android.data.settings.thumbnailTypeKey
+import app.n_zik.android.data.settings.thumbnailpauseKey
+import app.n_zik.android.data.settings.timelineExpandedKey
+import app.n_zik.android.data.settings.titleExpandedKey
+import app.n_zik.android.data.settings.topPaddingKey
+import app.n_zik.android.data.settings.transparentBackgroundPlayerActionBarKey
+import app.n_zik.android.data.settings.transparentbarKey
+import app.n_zik.android.data.settings.videoSubtitleBackgroundKey
+import app.n_zik.android.data.settings.videoSubtitleLanguageKey
+import app.n_zik.android.data.settings.videoSubtitleSizeKey
+import app.n_zik.android.data.settings.videoSubtitlesEnabledKey
+import app.n_zik.android.data.settings.visualizerCoverDimmingOpacityKey
+import app.n_zik.android.data.settings.visualizerCustomColorKey
+import app.n_zik.android.data.settings.visualizerEnabledKey
+import app.n_zik.android.data.settings.visualizerLineThicknessKey
+import app.n_zik.android.data.settings.visualizerWhiteColorOptionKey
+import app.n_zik.android.design.theme.options.AnimatedGradient
+import app.n_zik.android.feature.player.options.BackgroundProgress
+import app.n_zik.android.design.theme.options.CarouselSize
+import app.n_zik.android.design.theme.options.IconLikeType
+import app.n_zik.android.feature.player.options.MiniPlayerType
+import app.n_zik.android.feature.player.options.NotificationButtons
+import app.n_zik.android.feature.player.options.PlayerActionBarWidth
+import app.n_zik.android.feature.player.options.PlayerBackgroundColors
+import app.n_zik.android.feature.player.options.PlayerControlsColors
+import app.n_zik.android.feature.player.options.PlayerControlsType
+import app.n_zik.android.feature.player.options.PlayerInfoType
+import app.n_zik.android.feature.player.options.PlayerOpeningMode
+import app.n_zik.android.feature.player.options.PlayerPlayButtonType
+import app.n_zik.android.feature.player.options.PlayerSwipeSensitivity
+import app.n_zik.android.feature.player.options.PlayerTimelineSize
+import app.n_zik.android.feature.player.options.PlayerTimelineType
+import app.n_zik.android.feature.player.options.PlayerType
+import app.n_zik.android.feature.player.options.PlayerVisualizerType
+import app.n_zik.android.feature.player.options.PrevNextSongs
+import app.n_zik.android.feature.player.options.QueueType
+import app.n_zik.android.design.theme.options.ShakeSensitivityTheme
+import app.n_zik.android.feature.library.options.SongsNumber
+import app.n_zik.android.design.theme.options.SwipeAnimationNoThumbnail
+import app.n_zik.android.design.theme.options.ThumbnailCoverType
+import app.n_zik.android.design.theme.options.ThumbnailType
+import app.n_zik.android.feature.lyrics.options.LyricsColor
+import app.n_zik.android.feature.lyrics.options.LyricsFontSize
+
+/** Restores player appearance and controls for the active profile. */
+internal fun applyAppearanceDefaults(context: Context) {
+    context.preferences.edit {
+        resetLyricsMenuDefaults()
+        putBoolean(autoHideVideoButtonsKey, true)
+        putBoolean(autoHideLyricsButtonsKey, true)
+        putBoolean(videoSubtitlesEnabledKey, false)
+        putString(videoSubtitleLanguageKey, "")
+        putInt(videoSubtitleSizeKey, DEFAULT_VIDEO_SUBTITLE_SIZE)
+        putBoolean(videoSubtitleBackgroundKey, true)
+        putBoolean(isShowingThumbnailInLockscreenKey, true)
+        putBoolean(showthumbnailKey, true)
+        putBoolean(transparentbarKey, true)
+        putBoolean(blackgradientKey, false)
+        putBoolean(showlyricsthumbnailKey, true)
+        putBoolean(expandedplayerKey, false)
+        putEnum(playerPlayButtonTypeKey, PlayerPlayButtonType.CircularRibbed)
+        putBoolean(bottomgradientKey, false)
+        putBoolean(textoutlineKey, false)
+        putEnum(lastPlayerPlayButtonTypeKey, PlayerPlayButtonType.Rectangular)
+        putBoolean(disablePlayerHorizontalSwipeKey, false)
+        putEnum(playerSwipeSensitivityKey, PlayerSwipeSensitivity.Medium)
+        putBoolean(disableScrollingTextKey, false)
+        putBoolean(showLikeButtonBackgroundPlayerKey, true)
+        putBoolean(showDownloadButtonBackgroundPlayerKey, true)
+        putBoolean(visualizerEnabledKey, false)
+        putEnum(visualizerWhiteColorOptionKey, VisualizerWhiteColorOption.White)
+        putInt(visualizerCustomColorKey, android.graphics.Color.WHITE)
+        putEnum(playerVisualizerTypeKey, PlayerVisualizerType.Disabled)
+        putFloat(visualizerLineThicknessKey, 6f)
+        putEnum(playerTimelineTypeKey, PlayerTimelineType.Wavy)
+        putEnum(lastPlayerTimelineTypeKey, PlayerTimelineType.Default)
+        putFloat(thumbnailSizeDpKey, DEFAULT_THUMBNAIL_SIZE_DP)
+        putFloat(lastThumbnailSizeDpKey, 30f)
+        remove(thumbnailSizeLDpKey)
+        putEnum(playerTimelineSizeKey, PlayerTimelineSize.Biggest)
+        putBoolean(effectRotationKey, effectRotationDefault)
+        putBoolean(thumbnailTapEnabledKey, true)
+        putBoolean(holdToSpeedUpKey, false)
+        putFloat(holdToSpeedUpRateKey, DEFAULT_HOLD_TO_SPEED_UP_RATE)
+        putBoolean(showButtonPlayerAddToPlaylistKey, true)
+        putBoolean(showButtonPlayerArrowKey, true)
+        putBoolean(showButtonPlayerDownloadKey, true)
+        putBoolean(showButtonPlayerLoopKey, false)
+        putBoolean(showButtonPlayerLyricsKey, true)
+        putBoolean(expandedplayertoggleKey, false)
+        putBoolean(showButtonPlayerShuffleKey, true)
+        putBoolean(showButtonPlayerSleepTimerKey, false)
+        putBoolean(showButtonPlayerMenuKey, false)
+        putBoolean(showButtonPlayerStartRadioKey, false)
+        putBoolean(showButtonPlayerSystemEqualizerKey, false)
+        putBoolean(showButtonPlayerDiscoverKey, false)
+        putBoolean(showButtonPlayerVideoKey, showButtonPlayerVideoDefault)
+        putBoolean(showTotalTimeQueueKey, true)
+        putEnum(backgroundProgressKey, BackgroundProgress.MiniPlayer)
+        putBoolean(showNextSongsInPlayerKey, false)
+        putBoolean(showRemainingSongTimeKey, true)
+        putBoolean(showSkipTimeButtonsKey, true)
+        putBoolean(clickOnLyricsTextKey, true)
+        putEnum(lyricsColorKey, LyricsColor.White)
+        putInt(lyricsCustomColorKey, android.graphics.Color.WHITE)
+        putEnum(lyricsFontSizeKey, LyricsFontSize.DEFAULT)
+        putBoolean(showBackgroundLyricsKey, false)
+        putEnum(miniPlayerTypeKey, MiniPlayerType.Essential)
+        putEnum(playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient)
+        putBoolean(showTopActionsBarKey, true)
+        putEnum(playerControlsTypeKey, PlayerControlsType.Essential)
+        putEnum(playerControlsColorsKey, PlayerControlsColors.Monochrome)
+        putEnum(playerInfoTypeKey, PlayerInfoType.Modern)
+        putBoolean(transparentBackgroundPlayerActionBarKey, true)
+        putEnum(playerActionBarWidthKey, PlayerActionBarWidth.Medium)
+        putBoolean(playerActionBarFollowsTimelineKey, false)
+        putEnum(iconLikeTypeKey, IconLikeType.Essential)
+        putBoolean(playerSwapControlsWithTimelineKey, false)
+        putBoolean(playerEnableLyricsPopupMessageKey, true)
+        putBoolean(actionspacedevenlyKey, SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT)
+        putEnum(thumbnailTypeKey, ThumbnailType.Modern)
+        putBoolean(showvisthumbnailKey, true)
+        putBoolean(blackBackgroundForVisThumbnailKey, true)
+        remove(visualizerCoverDimmingOpacityKey)
+        putBoolean(showVisualizerButtonsKey, true)
+        putBoolean(buttonzoomoutKey, true)
+        putBoolean(thumbnailpauseKey, true)
+        putBoolean(cropVideoThumbnailsKey, true)
+        putEnum(showsongsKey, SongsNumber.`2`)
+        putBoolean(showalbumcoverKey, true)
+        putEnum(prevNextSongsKey, PrevNextSongs.twosongs)
+        putBoolean(tapqueueKey, true)
+        putBoolean(swipeUpQueueKey, true)
+        putBoolean(statsfornerdsKey, false)
+        putEnum(playerTypeKey, PlayerType.Essential)
+        putEnum(queueTypeKey, QueueType.Modern)
+        putBoolean(noblurKey, true)
+        putBoolean(fadingedgeKey, false)
+        putBoolean(carouselKey, true)
+        putEnum(carouselSizeKey, CarouselSize.Biggest)
+        putBoolean(keepPlayerMinimizedKey, true)
+        putBoolean(playerInfoShowIconsKey, true)
+        putBoolean(queueDurationExpandedKey, true)
+        putBoolean(titleExpandedKey, true)
+        putBoolean(timelineExpandedKey, true)
+        putBoolean(controlsExpandedKey, true)
+        putBoolean(miniQueueExpandedKey, true)
+        putBoolean(statsExpandedKey, true)
+        putBoolean(actionExpandedKey, true)
+        putBoolean(showCoverThumbnailAnimationKey, false)
+        putEnum(coverThumbnailAnimationKey, ThumbnailCoverType.Vinyl)
+        putBoolean(showLyricsStateKey, false)
+        putBoolean(showVisualizerStateKey, false)
+        putEnum(notificationPlayerFirstIconKey, NotificationButtons.Download)
+        putEnum(notificationPlayerSecondIconKey, NotificationButtons.Favorites)
+        putBoolean(topPaddingKey, true)
+        putBoolean(rememberQueueScrollPositionKey, true)
+        putEnum(playerOpeningModeKey, PlayerOpeningMode.Audio)
+        putEnum(animatedGradientKey, AnimatedGradient.M3EMorphingCover)
+        putEnum(shakeSensitivityThemeKey, ShakeSensitivityTheme.Disabled)
+        remove(m3eAlwaysShowShapesKey)
+        putBoolean(albumCoverRotationKey, false)
+        putFloat(blurStrengthKey, 25f)
+        putFloat(thumbnailFadeExKey, 5f)
+        putFloat(thumbnailFadeKey, 5f)
+        putFloat(thumbnailSpacingKey, 0f)
+        putFloat(thumbnailSpacingLKey, 0f)
+        putFloat(VinylSizeKey, 50f)
+        putEnum(swipeAnimationsNoThumbnailKey, SwipeAnimationNoThumbnail.Sliding)
+        putBoolean(rotatingAlbumCoverKey, false)
+        remove(currentVisualizerKey)
+        appearanceToolbarSettingsDialogs.forEach { dialog ->
+            dialog.surfaces.forEach { surface ->
+                surface.preferenceKeys.forEach { remove(it) }
+            }
+        }
+    }
+    PlayerActionBarSettingsDialog.reset(context)
+    MiniPlayerButtonsSettingsDialog.reset(context)
+}

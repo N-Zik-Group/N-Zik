@@ -21,7 +21,7 @@ import app.n_zik.android.playback.services.streaming.PlaybackSourceType
 import app.n_zik.android.playback.services.streaming.PlaybackTransportKind
 import app.n_zik.android.playback.services.streaming.probeCacheEntry
 import app.n_zik.android.playback.services.streaming.streamingRendition
-import app.n_zik.android.download.utils.DownloadValidator
+import app.n_zik.android.data.downloads.utils.validation.DownloadValidator
 
 /** Verifies coverage against the cache's rendition or legacy Media3 content length. */
 @UnstableApi

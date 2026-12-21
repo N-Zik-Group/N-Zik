@@ -7,9 +7,9 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.R
-import app.n_zik.android.core.profiles.saveProfileDisplayName
-import app.n_zik.android.core.profiles.setActiveProfile
-import app.n_zik.android.core.profiles.writeProfileEntries
+import app.n_zik.android.data.profiles.preferences.saveProfileDisplayName
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.profiles.preferences.writeProfileEntries
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

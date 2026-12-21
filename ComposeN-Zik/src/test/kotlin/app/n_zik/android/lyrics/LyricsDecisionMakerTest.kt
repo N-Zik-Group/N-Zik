@@ -1,7 +1,7 @@
 package app.n_zik.android.lyrics
 
-import app.n_zik.android.components.player.lyrics.fetching.LyricsDecisionMaker
-import app.n_zik.android.enums.lyrics.LyricsType
+import app.n_zik.android.feature.player.components.lyrics.fetching.LyricsDecisionMaker
+import app.n_zik.android.feature.lyrics.options.LyricsType
 import app.n_zik.android.models.Lyrics
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

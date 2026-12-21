@@ -5,8 +5,8 @@ import java.util.concurrent.atomic.AtomicReference
 import androidx.media3.common.Player
 import app.n_zik.android.playback.services.artwork.SessionArtworkPlayer
 import app.n_zik.android.playback.services.streaming.playbackDataCache
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation

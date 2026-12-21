@@ -2,14 +2,14 @@ package app.n_zik.android.components.settings.appearance.preview.rendering
 
 import android.content.Context
 import android.util.AtomicFile
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import java.io.File
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import app.n_zik.android.components.settings.appearance.preview.catalog.fetchStoreFile
+import app.n_zik.android.feature.settings.components.appearance.preview.catalog.fetchStoreFile
 import app.n_zik.android.components.settings.appearance.preview.catalog.readThemeBytes
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
 import app.n_zik.android.components.settings.appearance.preview.catalog.writeThemeFile
@@ -77,7 +77,7 @@ internal object ThemePreviewAssets {
     }
 
     private fun fetchDemo(context: Context, asset: String, limit: Int): ByteArray {
-        if (app.n_zik.android.core.network.OfflineMode.enabled(context)) throw java.io.IOException("Theme Store is offline")
+        if (app.n_zik.android.core.network.offline.OfflineMode.enabled(context)) throw java.io.IOException("Theme Store is offline")
         return fetchStoreFile(path + asset, limit)
     }
 }

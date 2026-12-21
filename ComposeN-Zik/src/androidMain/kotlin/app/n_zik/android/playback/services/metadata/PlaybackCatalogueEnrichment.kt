@@ -8,10 +8,10 @@ import app.n_zik.android.playback.services.streaming.STREAM_RESOLVER_TAG
 import app.n_zik.android.playback.services.video.resolveVideoArtistFallback
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.requests.artistPage
-import app.n_zik.innertube.requests.nextPage
-import app.n_zik.innertube.requests.song
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.requests.artist.artistPage
+import app.n_zik.innertube.requests.playback.nextPage
+import app.n_zik.innertube.requests.playback.song
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
@@ -19,26 +19,26 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import timber.log.Timber
 
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.components.song.isArtistIdForSong
-import app.n_zik.android.components.song.searchExactTrackSongs
-import app.n_zik.android.core.database.writes.ArtistMappingReconcile
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.core.database.queries.storeAlbumSourceMembership
-import app.n_zik.android.core.migration.NameConvergence
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.feature.library.songs.components.isArtistIdForSong
+import app.n_zik.android.feature.library.songs.components.searchExactTrackSongs
+import app.n_zik.android.data.database.writes.ArtistMappingReconcile
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.mappings.artistEntryNames
+import app.n_zik.android.data.database.queries.storeAlbumSourceMembership
+import app.n_zik.android.data.migration.NameConvergence
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.core.metadata.PropUtils
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
+import app.n_zik.android.data.metadata.PropUtils
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.media.isGenericReleaseChannel
-import app.n_zik.android.utils.media.selectOnlinePlaybackAlbumId
-import app.n_zik.android.utils.media.splitArtistNames
-import app.n_zik.android.utils.media.usableTrackArtistName
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.isGenericReleaseChannel
+import app.n_zik.android.core.media.selectOnlinePlaybackAlbumId
+import app.n_zik.android.core.media.splitArtistNames
+import app.n_zik.android.core.media.usableTrackArtistName
 
 private val fetchingSongInfos = Collections.synchronizedSet(mutableSetOf<String>())
 private val fetchingArtists = Collections.synchronizedSet(mutableSetOf<String>())

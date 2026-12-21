@@ -17,13 +17,13 @@ import org.junit.Before
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.onDatabase
-import app.n_zik.android.core.settings.DataStoreUtils
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.data.settings.preferences
 
 internal abstract class AutoLibraryPlaylistActionsTestBase {
     internal lateinit var context: Context

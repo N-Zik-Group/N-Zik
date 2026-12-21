@@ -30,21 +30,21 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
-import app.n_zik.android.components.ui.screens.home.auto.AutoHomeRail
-import app.n_zik.android.components.ui.screens.home.auto.autoHomeShelves
+import app.n_zik.android.feature.settings.dialog.home.buildSectionDefs
+import app.n_zik.android.feature.home.screen.auto.AutoHomeRail
+import app.n_zik.android.feature.home.screen.auto.autoHomeShelves
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongPlaylistMapTable
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongPlaylistMapTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.profiles.ownedPlaylistThumbnail
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.ownedPlaylistThumbnail
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.automotive.browse.autoHomeGrid
-import app.n_zik.android.widget.widgetPlaylistCover
+import app.n_zik.android.playback.services.automotive.browse.home.autoHomeGrid
+import app.n_zik.android.integration.widgets.home.widgetPlaylistCover
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -55,7 +55,7 @@ class AutoPlaylistArtworkTest {
     private val files = mutableListOf<File>()
 
     @Before fun setup() {
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns app
         mockkObject(Database, NetworkQualityHelper)
         every { Database.songPlaylistMapTable } returns table

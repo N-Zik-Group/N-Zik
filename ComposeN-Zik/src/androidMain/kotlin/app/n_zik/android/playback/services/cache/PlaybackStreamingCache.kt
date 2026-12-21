@@ -2,7 +2,7 @@ package app.n_zik.android.playback.services.cache
 
 import androidx.media3.datasource.cache.Cache
 import kotlinx.coroutines.launch
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
@@ -13,10 +13,10 @@ import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 
-import app.n_zik.android.core.profiles.cacheDatabaseProvider
-import app.n_zik.android.enums.preferences.ExoPlayerDiskCacheMaxSize
-import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.profiles.storage.cacheDatabaseProvider
+import app.n_zik.android.data.settings.options.ExoPlayerDiskCacheMaxSize
+import app.n_zik.android.data.settings.exoPlayerCustomCacheKey
+import app.n_zik.android.data.settings.preferences
 
 internal fun playbackCaptureLimitBytes(context: Context, cacheSize: ExoPlayerDiskCacheMaxSize): Long =
     if (cacheSize == ExoPlayerDiskCacheMaxSize.Disabled) 0L

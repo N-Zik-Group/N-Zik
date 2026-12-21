@@ -1,6 +1,6 @@
 package app.n_zik.android.playback.services.download
 
-import app.n_zik.innertube.models.PlayerResponse
+import app.n_zik.innertube.models.responses.PlayerResponse
 
 import app.n_zik.android.models.Format
 

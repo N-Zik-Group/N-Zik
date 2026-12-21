@@ -12,9 +12,9 @@ import io.mockk.mockk
 import io.mockk.verify
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.requests.ArtistPage
-import app.n_zik.innertube.requests.ArtistSection
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.requests.artist.ArtistPage
+import app.n_zik.innertube.requests.artist.ArtistSection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -29,13 +29,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.models.Song
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongArtistMapTable
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongArtistMapTable
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.TestApplication
 
 @RunWith(RobolectricTestRunner::class)

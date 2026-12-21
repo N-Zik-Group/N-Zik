@@ -1,9 +1,9 @@
 package app.n_zik.android.database
 
-import app.n_zik.android.core.database.migration.v40to49.From42To43Migration
-import app.n_zik.android.core.database.migration.v40to49.From43To44Migration
-import app.n_zik.android.core.database.migration.v40to49.From44To45Migration
-import app.n_zik.android.core.database.migration.v40to49.From45To46Migration
+import app.n_zik.android.data.database.migration.v40to49.From42To43Migration
+import app.n_zik.android.data.database.migration.v40to49.From43To44Migration
+import app.n_zik.android.data.database.migration.v40to49.From44To45Migration
+import app.n_zik.android.data.database.migration.v40to49.From45To46Migration
 
 import android.content.Context
 import androidx.room.Room
@@ -18,8 +18,8 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.database.EventTable
-import app.n_zik.android.core.database.ext.SongListeningStat
+import app.n_zik.android.data.database.tables.EventTable
+import app.n_zik.android.data.database.ext.SongListeningStat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After

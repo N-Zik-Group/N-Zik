@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.accounts
 
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.runInterruptible

@@ -1,5 +1,8 @@
 package utils
 
+import app.n_zik.android.nextvisualizer.audio.VisualizerHelper
+import app.n_zik.android.nextvisualizer.audio.VisualizerSnapshot
+
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame

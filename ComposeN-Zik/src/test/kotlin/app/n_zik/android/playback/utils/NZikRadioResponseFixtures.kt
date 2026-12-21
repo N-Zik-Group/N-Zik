@@ -4,9 +4,9 @@ import java.io.IOException
 
 import io.mockk.coEvery
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.requests.nextPage
-import app.n_zik.innertube.requests.nextPageContinuation
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.requests.playback.nextPage
+import app.n_zik.innertube.requests.playback.nextPageContinuation
 import kotlinx.coroutines.CompletableDeferred
 
 internal object NZikRadioResponseFixtures {

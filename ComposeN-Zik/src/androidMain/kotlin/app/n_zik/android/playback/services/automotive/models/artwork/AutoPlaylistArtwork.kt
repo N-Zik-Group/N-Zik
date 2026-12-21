@@ -16,14 +16,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.findPlaylistThumbnail
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
-import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.findPlaylistThumbnail
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
 
 /** Matches the phone's custom cover, four corners and first-track fallback without loading pixels during browse. */
 internal object AutoPlaylistArtwork {

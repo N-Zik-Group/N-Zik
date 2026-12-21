@@ -14,20 +14,20 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.settings.encryptedPreferences
-import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.putEnum
-import app.n_zik.android.core.settings.queueLoopTypeKey
-import app.n_zik.android.core.settings.skipMediaOnErrorKey
-import app.n_zik.android.utils.toast.Toaster
-import app.n_zik.android.enums.media.AudioQualityFormat
-import app.n_zik.android.enums.media.DownloadQualityFormat
-import app.n_zik.android.enums.media.ImageQualityFormat
-import app.n_zik.android.enums.player.QueueLoopType
-import app.n_zik.android.enums.media.downloadQualityFormatKey
-import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.data.settings.encryptedPreferences
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.putEnum
+import app.n_zik.android.data.settings.queueLoopTypeKey
+import app.n_zik.android.data.settings.skipMediaOnErrorKey
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.core.media.options.AudioQualityFormat
+import app.n_zik.android.core.media.options.DownloadQualityFormat
+import app.n_zik.android.core.media.options.ImageQualityFormat
+import app.n_zik.android.feature.player.options.QueueLoopType
+import app.n_zik.android.core.media.options.downloadQualityFormatKey
+import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.artwork.SessionArtworkPlayer
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
@@ -42,8 +42,8 @@ import app.n_zik.android.playback.services.streaming.playbackWindowUid
 import app.n_zik.android.playback.services.transport.currentSleepTimerWindow
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.player.awaitCollectionSelection
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.playback.controls.awaitCollectionSelection
 
 @UnstableApi
 internal class PlaybackServiceEvents(

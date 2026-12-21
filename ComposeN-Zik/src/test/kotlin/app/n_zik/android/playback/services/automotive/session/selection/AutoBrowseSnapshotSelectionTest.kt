@@ -1,11 +1,11 @@
 package app.n_zik.android.playback.services.automotive.session.selection
 
-import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.data.settings.excludeDislikedSongsKey
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.data.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
@@ -15,25 +15,25 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.library.MaxSongs
-import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
+import app.n_zik.android.feature.library.options.MaxSongs
+import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.SongArtistMap
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
-import app.n_zik.android.playback.services.automotive.models.AutoSearchState
-import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
+import app.n_zik.android.playback.services.automotive.models.selection.AutoSelectionStore
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -146,7 +146,7 @@ class AutoBrowseSnapshotSelectionTest {
     fun `favorite local tap and getItem recheck current scan including origin and keep available queue positions`() {
         val parent = "${AutoSessionConstants.ID_SONGS_FAVORITES}_ORIGIN_All"
         val ids = listOf("local:3", "remote", "local:4")
-        io.mockk.mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        io.mockk.mockkStatic("app.n_zik.android.data.ondevice.DeviceLibraryKt")
         coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = setOf("local:4"))
         val shown = tree.selectionStore.capture(parent, mapped(parent, ids))
         assertTrue(select(shown.first().mediaId).mediaItems.isEmpty())

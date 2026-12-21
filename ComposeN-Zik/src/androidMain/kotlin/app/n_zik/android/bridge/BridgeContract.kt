@@ -1,7 +1,7 @@
 package app.n_zik.android.bridge
 
 import app.n_zik.android.bridge.state.RepeatModeDto
-import app.n_zik.android.modules.FfmpegModule
+import app.n_zik.android.integration.downloadable.native.FfmpegModule
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

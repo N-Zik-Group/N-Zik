@@ -20,16 +20,16 @@ import app.n_zik.android.playback.services.sabr.SabrAttestationRejectedException
 import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
 import app.n_zik.android.playback.services.streaming.CommittedExplicitMarker
 import app.n_zik.android.playback.services.streaming.capturePlaybackTransportSession
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
+import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.MusicVideoPositionMap
-import app.n_zik.innertube.models.NavigationEndpoint.Endpoint.Browse
-import app.n_zik.innertube.models.NavigationEndpoint.Endpoint.Watch
-import app.n_zik.innertube.models.NavigationEndpoint.Endpoint.Watch.WatchEndpointMusicSupportedConfigs
-import app.n_zik.innertube.models.NavigationEndpoint.Endpoint.Watch.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig
+import app.n_zik.innertube.requests.playback.MusicVideoPositionMap
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint.Endpoint.Browse
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint.Endpoint.Watch
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint.Endpoint.Watch.WatchEndpointMusicSupportedConfigs
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint.Endpoint.Watch.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig
 
 class PlayerVideoResolverTest {
     @Test

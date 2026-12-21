@@ -24,13 +24,13 @@ import app.n_zik.android.playback.services.automotive.session.contract.AutoMedia
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.selection.autoCollectionSource
 import app.n_zik.android.playback.services.automotive.session.selection.collectionHistory
-import app.n_zik.android.components.menu.playlist.OnlinePlaylistContent
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.enums.library.HistorySortOrder
-import app.n_zik.android.enums.library.PlaylistSongSortBy
+import app.n_zik.android.feature.library.playlists.menu.online.OnlinePlaylistContent
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.data.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.data.ondevice.scanDeviceLibrary
+import app.n_zik.android.feature.library.options.HistorySortOrder
+import app.n_zik.android.feature.library.options.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Event
@@ -39,18 +39,18 @@ import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistsBrowseHandler
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.download
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.seed
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.song
-import app.n_zik.android.core.settings.Preference
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.media.historyEvent
-import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.showMonthlyPlaylistsKey
-import app.n_zik.android.core.settings.showPinnedPlaylistsKey
+import app.n_zik.android.data.settings.Preference
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.core.media.historyEvent
+import app.n_zik.android.data.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.showMonthlyPlaylistsKey
+import app.n_zik.android.data.settings.showPinnedPlaylistsKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -173,7 +173,7 @@ internal class AutoLibraryPlaylistActionsTest : AutoLibraryPlaylistActionsTestBa
         }
         val scanned = linkedSetOf("local:103", "local:101")
         val snapshot = DeviceLibrarySnapshot(songIds = scanned, albumSongIds = mapOf(album.id to scanned))
-        val deviceLibrary = "app.n_zik.android.core.ondevice.DeviceLibraryKt"
+        val deviceLibrary = "app.n_zik.android.data.ondevice.DeviceLibraryKt"
         mockkStatic(deviceLibrary)
         try {
             every { any<Context>().isDeviceLibraryEnabled(any()) } returns true

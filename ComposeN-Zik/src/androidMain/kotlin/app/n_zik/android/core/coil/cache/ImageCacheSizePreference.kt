@@ -1,11 +1,11 @@
 package app.n_zik.android.core.coil.cache
 
 import android.content.SharedPreferences
-import app.n_zik.android.core.coil.size
-import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey
-import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
-import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.enums.preferences.CoilDiskCacheMaxSize
+import app.n_zik.android.core.coil.artwork.size
+import app.n_zik.android.data.settings.coilDiskCacheMaxSizeKey
+import app.n_zik.android.data.settings.exoPlayerCustomCacheKey
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.options.CoilDiskCacheMaxSize
 
 internal const val PROFILE_IMAGE_CACHE_CUSTOM_MB = "coilCustomDiskCache"
 

@@ -22,14 +22,14 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 
-import app.n_zik.android.utils.toast.Toaster
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.media.PlaybackSurface
-import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
-import app.n_zik.android.core.settings.discoverKey
-import app.n_zik.android.utils.media.fromSurface
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.media.PlaybackSurface
+import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
+import app.n_zik.android.data.settings.discoverKey
+import app.n_zik.android.core.media.fromSurface
+import app.n_zik.android.data.settings.preferences
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class NZikRadioTestFixture {
@@ -78,7 +78,7 @@ internal class NZikRadioTestFixture {
         every { connectivity.activeNetworkInfo } returns networkInfo
         every { networkInfo.isConnected } returns true
 
-        mockkStatic("app.n_zik.android.core.settings.PreferencesKt")
+        mockkStatic("app.n_zik.android.data.settings.PreferencesKt")
         every { context.preferences } returns sharedPreferences
         every { sharedPreferences.edit() } returns editor
         every { editor.putBoolean(any(), any()) } returns editor

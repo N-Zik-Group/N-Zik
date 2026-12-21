@@ -17,24 +17,23 @@ import org.junit.After
 import org.junit.Before
 
 import app.n_zik.android.playback.services.metadata.upsertSongInfoNetworkCheck
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.AlbumTable
-import app.n_zik.android.core.database.ArtistTable
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.tables.AlbumTable
+import app.n_zik.android.data.database.tables.ArtistTable
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.database.SongAlbumMapTable
-import app.n_zik.android.core.database.SongArtistMapTable
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.data.database.tables.SongAlbumMapTable
+import app.n_zik.android.data.database.tables.SongArtistMapTable
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.requests.AlbumPage
-import app.n_zik.innertube.requests.artistPage
-import app.n_zik.innertube.requests.guestSearchItems
-import app.n_zik.innertube.requests.nextPage
-import app.n_zik.innertube.requests.searchPage
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.models.renderers.Thumbnail
+import app.n_zik.innertube.requests.catalogue.AlbumPage
+import app.n_zik.innertube.requests.search.guestSearchItems
+import app.n_zik.innertube.requests.playback.nextPage
+import app.n_zik.innertube.requests.search.searchPage
 
 internal abstract class StreamResolverPageCacheTestBase {
     protected val songArtistMapTable = mockk<SongArtistMapTable>(relaxed = true)
@@ -66,9 +65,9 @@ internal abstract class StreamResolverPageCacheTestBase {
         every { DatabaseInitializer.Instance } returns internal
         every { internal.transactionExecutor } returns Executor { it.run() }
 
-        mockkStatic("app.n_zik.innertube.requests.NextPageKt")
-        mockkStatic("app.n_zik.innertube.requests.ArtistInfoPageKt")
-        mockkStatic("app.n_zik.innertube.requests.SearchPageKt")
+        mockkStatic("app.n_zik.innertube.requests.playback.NextPageKt")
+        mockkStatic("app.n_zik.innertube.requests.artist.ArtistInfoPageKt")
+        mockkStatic("app.n_zik.innertube.requests.search.SearchPageKt")
         mockkObject(YtMusic)
 
         coEvery { Innertube.guestSearchItems<Innertube.VideoItem>(any(), any(), any()) } returns null

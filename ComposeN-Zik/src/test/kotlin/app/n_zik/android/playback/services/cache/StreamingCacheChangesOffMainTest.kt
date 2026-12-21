@@ -23,7 +23,7 @@ import app.n_zik.android.playback.services.streaming.prepareSupersededSlotRetire
 import app.n_zik.android.playback.services.streaming.selectCompleteStreamingPlayback
 import app.n_zik.android.playback.services.streaming.storeStreamingRendition
 import app.n_zik.android.playback.services.streaming.streamingRendition
-import app.n_zik.android.enums.media.AudioQualityFormat
+import app.n_zik.android.core.media.options.AudioQualityFormat
 import java.io.IOException
 import io.mockk.every
 import io.mockk.mockk

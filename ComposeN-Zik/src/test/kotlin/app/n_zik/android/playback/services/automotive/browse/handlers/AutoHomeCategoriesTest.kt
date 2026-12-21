@@ -2,7 +2,7 @@ package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.settings.preferences
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test

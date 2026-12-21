@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnosticsRegistry
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 @UnstableApi
 internal fun launchCrossfadeGain(

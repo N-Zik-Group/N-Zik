@@ -1,0 +1,195 @@
+package app.n_zik.android.feature.settings.dialog.player
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import org.json.JSONArray
+import app.n_zik.android.R
+import app.n_zik.android.design.dialog.common.frame.ContentFramedDialog
+import app.n_zik.android.design.dialog.common.selection.ToggleItem
+import app.n_zik.android.design.dialog.common.selection.ToggleListDialog
+import app.n_zik.android.feature.settings.components.common.navigation.SettingsNestedOption
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.feature.player.screen.miniplayer.defaultMiniPlayerButtonOrder
+import app.n_zik.android.feature.player.screen.miniplayer.readMiniPlayerButtonConfiguration
+import app.n_zik.android.data.settings.miniPlayerButtonOrderKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.showMiniPlayerAddToPlaylistKey
+import app.n_zik.android.data.settings.showMiniPlayerAudioOutputKey
+import app.n_zik.android.data.settings.showMiniPlayerDiscoverKey
+import app.n_zik.android.data.settings.showMiniPlayerDownloadKey
+import app.n_zik.android.data.settings.showMiniPlayerLikeKey
+import app.n_zik.android.data.settings.showMiniPlayerLyricsKey
+import app.n_zik.android.data.settings.showMiniPlayerPlayPauseKey
+import app.n_zik.android.data.settings.showMiniPlayerQueueKey
+import app.n_zik.android.data.settings.showMiniPlayerRadioKey
+import app.n_zik.android.data.settings.showMiniPlayerRepeatKey
+import app.n_zik.android.data.settings.showMiniPlayerShareKey
+import app.n_zik.android.data.settings.showMiniPlayerShuffleKey
+import app.n_zik.android.data.settings.showMiniPlayerSkipBackKey
+import app.n_zik.android.data.settings.showMiniPlayerSkipForwardKey
+import app.n_zik.android.data.settings.showMiniPlayerSleepTimerKey
+import app.n_zik.android.data.settings.showMiniPlayerSmartShuffleKey
+import app.n_zik.android.data.settings.showMiniPlayerVisualizerKey
+import app.n_zik.android.data.settings.visualizerEnabledKey
+
+private data class MiniPlayerButtonDef(
+    val id: String,
+    val preferenceKey: String,
+    val iconRes: Int,
+    val labelRes: Int,
+    val defaultValue: Boolean
+)
+
+private fun buildButtonDefs(): Map<String, MiniPlayerButtonDef> = mapOf(
+    "skip_back" to MiniPlayerButtonDef("skip_back", showMiniPlayerSkipBackKey, R.drawable.play_skip_back, R.string.player_action_previous, true),
+    "play_pause" to MiniPlayerButtonDef("play_pause", showMiniPlayerPlayPauseKey, R.drawable.play, R.string.player_mini_button_play_pause, true),
+    "skip_forward" to MiniPlayerButtonDef("skip_forward", showMiniPlayerSkipForwardKey, R.drawable.play_skip_forward, R.string.player_action_next, true),
+    "like" to MiniPlayerButtonDef("like", showMiniPlayerLikeKey, R.drawable.heart, R.string.player_action_like, false),
+    "download" to MiniPlayerButtonDef("download", showMiniPlayerDownloadKey, R.drawable.download, R.string.player_mini_button_download, false),
+    "audio_output" to MiniPlayerButtonDef("audio_output", showMiniPlayerAudioOutputKey, R.drawable.devices, R.string.audio_output_title, true),
+    "shuffle" to MiniPlayerButtonDef("shuffle", showMiniPlayerShuffleKey, R.drawable.shuffle, R.string.player_mini_action_shuffle, false),
+    "smart_shuffle" to MiniPlayerButtonDef("smart_shuffle", showMiniPlayerSmartShuffleKey, R.drawable.smart_shuffle, R.string.recommendations_action_smart_shuffle, false),
+    "repeat" to MiniPlayerButtonDef("repeat", showMiniPlayerRepeatKey, R.drawable.repeat, R.string.player_action_repeat, false),
+    "add_to_playlist" to MiniPlayerButtonDef("add_to_playlist", showMiniPlayerAddToPlaylistKey, R.drawable.playlist, R.string.playlist_actions_title, false),
+    "queue" to MiniPlayerButtonDef("queue", showMiniPlayerQueueKey, R.drawable.reorder, R.string.player_mini_button_queue, false),
+    "share" to MiniPlayerButtonDef("share", showMiniPlayerShareKey, R.drawable.share_social, R.string.player_mini_button_share, false),
+    "radio" to MiniPlayerButtonDef("radio", showMiniPlayerRadioKey, R.drawable.radio, R.string.player_mini_button_radio, false),
+    "discover" to MiniPlayerButtonDef("discover", showMiniPlayerDiscoverKey, R.drawable.discover, R.string.player_mini_button_discover, false),
+    "sleep_timer" to MiniPlayerButtonDef("sleep_timer", showMiniPlayerSleepTimerKey, R.drawable.sleep, R.string.player_mini_button_sleep_timer, false),
+    "lyrics" to MiniPlayerButtonDef("lyrics", showMiniPlayerLyricsKey, R.drawable.song_lyrics, R.string.lyrics_title, false),
+    "visualizer" to MiniPlayerButtonDef("visualizer", showMiniPlayerVisualizerKey, R.drawable.sound_effect, R.string.player_mini_button_visualizer, false)
+)
+
+object MiniPlayerButtonsSettingsDialog : ContentFramedDialog {
+
+    /** Exact searchable options from the same definitions used by this dialog. */
+    internal fun searchOptions(): List<SettingsNestedOption> = buildButtonDefs().values.map { SettingsNestedOption(it.id, it.labelRes) }
+
+    internal fun preferenceKeys(): List<String> =
+        listOf(miniPlayerButtonOrderKey) + buildButtonDefs().values.map { it.preferenceKey }
+
+
+    override val dialogTitle: String
+        @Composable
+        get() = stringResource(R.string.player_mini_buttons_config)
+
+    override var isActive: Boolean by mutableStateOf(false)
+
+    private fun serializeOrder(order: List<String>): String {
+        val arr = JSONArray()
+        order.forEach { arr.put(it) }
+        return arr.toString()
+    }
+
+    private fun loadPrefs(prefs: SharedPreferences): Pair<MutableList<String>, MutableList<Boolean>> {
+        val configuration = readMiniPlayerButtonConfiguration(prefs.all)
+        val order = configuration.order.toMutableList()
+        val toggles = order.map { it in configuration.visibleIds }.toMutableList()
+        return order to toggles
+    }
+
+    private fun savePrefs(prefs: SharedPreferences, order: List<String>, toggles: Map<String, Boolean>) {
+        val editor = prefs.edit()
+        editor.putString(miniPlayerButtonOrderKey, serializeOrder(order))
+        buildButtonDefs().forEach { (id, def) ->
+            editor.putBoolean(def.preferenceKey, toggles[id] ?: def.defaultValue)
+        }
+
+        if (toggles["visualizer"] == true) {
+            editor.putBoolean(visualizerEnabledKey, true)
+        }
+
+        editor.apply()
+    }
+
+    @Composable
+    override fun DialogBody() {
+        val context = LocalContext.current
+        val prefs = remember { context.preferences }
+        val buttonDefs = remember { buildButtonDefs() }
+        val maxChecked = 4
+
+        val initial = remember { loadPrefs(prefs) }
+
+        var workingOrder by remember { mutableStateOf(initial.first) }
+        var workingToggles by remember { mutableStateOf(initial.second) }
+        var checkedCount by remember { mutableIntStateOf(workingToggles.count { it }) }
+
+        val lazyListState = rememberLazyListState()
+
+        val moveItem: (String, String) -> Unit = { fromKey, toKey ->
+            val order = workingOrder.toMutableList()
+            val toggles = workingToggles.toMutableList()
+            val fromIndex = order.indexOf(fromKey)
+            val toIndex = order.indexOf(toKey)
+            if (fromIndex != -1 && toIndex != -1) {
+                val item = order.removeAt(fromIndex)
+                order.add(toIndex, item)
+                val checkedItem = toggles.removeAt(fromIndex)
+                toggles.add(toIndex, checkedItem)
+                workingOrder = order
+                workingToggles = toggles
+            }
+        }
+
+        val items = workingOrder.mapIndexed { index, buttonId ->
+            val def = buttonDefs[buttonId] ?: return@mapIndexed null
+            ToggleItem(
+                id = def.id,
+                iconRes = def.iconRes,
+                label = stringResource(def.labelRes),
+                preferenceKey = def.preferenceKey,
+                defaultValue = def.defaultValue
+            )
+        }.filterNotNull()
+
+        ToggleListDialog(
+            frameTitle = dialogTitle,
+            onDismiss = ::hideDialog,
+            items = items,
+            lazyListState = lazyListState,
+            onMove = moveItem,
+            maxChecked = maxChecked,
+            checkedStatesOverride = workingToggles.toList(),
+            onCheckedChange = { index, newValue ->
+                val newToggles = workingToggles.toMutableList()
+                newToggles[index] = newValue
+                workingToggles = newToggles
+                checkedCount = workingToggles.count { it }
+            },
+            onReset = {
+                workingOrder = defaultMiniPlayerButtonOrder.toMutableList()
+                workingToggles = defaultMiniPlayerButtonOrder.map { id ->
+                    buttonDefs[id]?.defaultValue ?: false
+                }.toMutableList()
+                checkedCount = workingToggles.count { it }
+            },
+            onCancel = {
+                hideDialog()
+            },
+            onConfirm = {
+                val toggleMap = mutableMapOf<String, Boolean>()
+                workingOrder.forEachIndexed { index, id ->
+                    toggleMap[id] = workingToggles[index]
+                }
+                savePrefs(prefs, workingOrder, toggleMap)
+                Toaster.s(R.string.settings_preference_saved_message)
+                hideDialog()
+            }
+        )
+    }
+    fun reset(context: Context) {
+        val prefs = context.preferences
+        val defaultToggles = buildButtonDefs().mapValues { it.value.defaultValue }
+        savePrefs(prefs, defaultMiniPlayerButtonOrder, defaultToggles)
+    }
+}

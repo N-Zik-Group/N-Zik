@@ -7,7 +7,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import app.n_zik.android.playback.services.artwork.SessionArtworkPlayer
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 @UnstableApi
 internal fun CoroutineScope.refreshDebouncedAutomotiveBrowse(

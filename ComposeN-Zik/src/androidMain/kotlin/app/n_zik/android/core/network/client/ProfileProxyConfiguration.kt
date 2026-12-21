@@ -11,19 +11,19 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.Route
 import timber.log.Timber
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.settings.encryptedPreferencesForProfile
-import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.core.settings.isProxyEnabledKey
-import app.n_zik.android.core.settings.proxyHostnameKey
-import app.n_zik.android.core.settings.proxyModeKey
-import app.n_zik.android.core.settings.proxyPasswordEncryptedKey
-import app.n_zik.android.core.settings.proxyPasswordKey
-import app.n_zik.android.core.settings.proxyUsernameKey
-import app.n_zik.android.core.settings.readProxyPort
-import app.n_zik.android.core.settings.validProxyPorts
-import app.n_zik.android.musicbrainz.MBNetwork
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.data.settings.encryptedPreferencesForProfile
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.isProxyEnabledKey
+import app.n_zik.android.data.settings.proxyHostnameKey
+import app.n_zik.android.data.settings.proxyModeKey
+import app.n_zik.android.data.settings.proxyPasswordEncryptedKey
+import app.n_zik.android.data.settings.proxyPasswordKey
+import app.n_zik.android.data.settings.proxyUsernameKey
+import app.n_zik.android.data.settings.readProxyPort
+import app.n_zik.android.data.settings.validProxyPorts
+import app.n_zik.android.musicbrainz.network.MBNetwork
 
 internal enum class ProfileProxyError { InvalidPort, InvalidHostname }
 

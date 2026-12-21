@@ -12,14 +12,14 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionResult
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.settings.persistentQueueKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.database.QueuedMediaItemTable
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.data.settings.persistentQueueKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.database.tables.QueuedMediaItemTable
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DataSource
@@ -75,7 +75,7 @@ class AutoSessionCallbackArtworkCancellationTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(Database)
         val queue = mockk<QueuedMediaItemTable>()
@@ -103,7 +103,7 @@ class AutoSessionCallbackArtworkCancellationTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns context
         val song = Song(
             id = "local:42", title = "Cancellable artwork", artistsText = "Artist",

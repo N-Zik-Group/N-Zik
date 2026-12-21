@@ -11,7 +11,7 @@ import org.robolectric.annotation.Implements
  * `Visualizer.getCaptureSizeRange()` (it is a raw native stub, not one of the `native_*` methods
  * `ShadowVisualizer` backs), so under plain Robolectric it silently returns `null` and NPEs
  * `VisualizerHelper`'s buffer-sizing field initializers (`ByteArray(Visualizer.getCaptureSizeRange()[1])`).
- * This fills in a fixed, realistic range so [utils.VisualizerHelper] instances can be
+ * This fills in a fixed, realistic range so [app.n_zik.android.nextvisualizer.audio.VisualizerHelper] instances can be
  * constructed in tests without touching real audio hardware.
  */
 @Implements(Visualizer::class, isInAndroidSdk = false)

@@ -9,22 +9,22 @@ import kotlinx.coroutines.flow.map
 
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.podcastEpisodeFallback
-import app.n_zik.android.core.database.podcastSourceBrowseId
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.models.autoDownloads
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.mappings.podcastEpisodeFallback
+import app.n_zik.android.data.database.mappings.podcastSourceBrowseId
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.automotive.models.access.autoDownloads
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.AutoDeviceGroupsBrowseHandler
-import app.n_zik.android.playback.services.automotive.browse.loadAutoFavorites
-import app.n_zik.android.playback.services.automotive.browse.loadAutoPlaylistSongs
-import app.n_zik.android.playback.services.automotive.browse.loadAutoTopPlaylist
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.AutoSearchState
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.browse.playlist.loadAutoFavorites
+import app.n_zik.android.playback.services.automotive.browse.playlist.loadAutoPlaylistSongs
+import app.n_zik.android.playback.services.automotive.browse.playlist.loadAutoTopPlaylist
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
+import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.media.withPodcastSourceFallback
+import app.n_zik.android.core.media.withPodcastSourceFallback
 
 /** Resolves playlist membership and media metadata for Android Auto playback requests. */
 @UnstableApi

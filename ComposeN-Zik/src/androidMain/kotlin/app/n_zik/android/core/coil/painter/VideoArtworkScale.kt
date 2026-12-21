@@ -3,10 +3,10 @@ package app.n_zik.android.core.coil.painter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.layout.ContentScale
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.core.settings.cropVideoThumbnailsKey
-import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.metadata.cleanPrefix
+import app.n_zik.android.data.settings.cropVideoThumbnailsKey
+import app.n_zik.android.data.settings.rememberPreference
 
 private val videoArtworkUrl = Regex("^https?://(?:[a-z0-9-]+\\.)?ytimg\\.com/(?:vi|vi_webp)/[^/?#]+/", RegexOption.IGNORE_CASE)
 

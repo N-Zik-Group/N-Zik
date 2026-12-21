@@ -18,11 +18,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.playback.services.automotive.session.queue.enrichAutoQueueDurations
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 private val storedDurationSelections = AtomicReference<StoredDurationSelectionOwner?>()
 private val unboundSelectionScope by lazy { NzikDispatchers.fireAndForget(NzikDispatchers.MEDIA) }

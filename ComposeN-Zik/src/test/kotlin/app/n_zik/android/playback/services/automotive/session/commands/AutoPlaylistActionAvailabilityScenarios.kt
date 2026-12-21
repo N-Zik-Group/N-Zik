@@ -26,26 +26,26 @@ import org.junit.Assert.assertTrue
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.screens.home.ondevice.getProfileLocalSongs
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.feature.home.screen.ondevice.getProfileLocalSongs
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.data.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.data.ondevice.scanDeviceLibrary
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.browse.AutoSuggestedQueueLoader
+import app.n_zik.android.playback.services.automotive.browse.home.AutoSuggestedQueueLoader
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.download
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.seed
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.song
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.utils.media.podcastBrowseId
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.showOnDevicePlaylistsKey
-import app.n_zik.android.widget.PlaylistQuickPickSource
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.core.media.podcastBrowseId
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.showOnDevicePlaylistsKey
+import app.n_zik.android.integration.widgets.playlist.PlaylistQuickPickSource
 
 internal fun AutoLibraryPlaylistActionsTest.capturedRowsDropMissingFiles() {
     val removed = song("local:101").copy(title = "A")
@@ -54,8 +54,8 @@ internal fun AutoLibraryPlaylistActionsTest.capturedRowsDropMissingFiles() {
     onDatabase {
         listOf(removed, remote, present).forEach { Database.songTable.upsert(it) }
     }
-    val deviceLibrary = "app.n_zik.android.core.ondevice.DeviceLibraryKt"
-    val localSongs = "app.n_zik.android.components.ui.screens.home.ondevice.ProfileLocalSongsKt"
+    val deviceLibrary = "app.n_zik.android.data.ondevice.DeviceLibraryKt"
+    val localSongs = "app.n_zik.android.feature.home.screen.ondevice.ProfileLocalSongsKt"
     mockkStatic(deviceLibrary, localSongs)
     var snapshot = DeviceLibrarySnapshot(songIds = setOf(removed.id, present.id))
     var scans = 0
@@ -191,7 +191,7 @@ internal fun AutoLibraryPlaylistActionsTest.deviceBrowseMatchesPlayback() {
     val detail = "${PlayerServiceModern.PLAYLIST}/1/${AutoMediaIdContract.ON_DEVICE_PLAYLIST_ROW}"
     val deviceSection = "${PlayerServiceModern.PLAYLIST}/1/${AutoMediaIdContract.PLAYLIST_SECTION_DEVICE}"
     var snapshot = DeviceLibrarySnapshot(songIds = setOf("local:101"))
-    val deviceLibrary = "app.n_zik.android.core.ondevice.DeviceLibraryKt"
+    val deviceLibrary = "app.n_zik.android.data.ondevice.DeviceLibraryKt"
     mockkStatic(deviceLibrary)
     every { any<Context>().isDeviceLibraryEnabled(any()) } returns true
     coEvery { any<Context>().scanDeviceLibrary(false) } answers { snapshot }
@@ -234,7 +234,7 @@ internal fun AutoLibraryPlaylistActionsTest.offlinePlaylistEligibility() {
     context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
     online = false
     downloadHelper.downloads.value = mapOf("downloaded" to download("downloaded"))
-    val deviceLibrary = "app.n_zik.android.core.ondevice.DeviceLibraryKt"
+    val deviceLibrary = "app.n_zik.android.data.ondevice.DeviceLibraryKt"
     mockkStatic(deviceLibrary)
     every { any<Context>().isDeviceLibraryEnabled(any()) } returns true
     coEvery { any<Context>().scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = setOf("local:101"))

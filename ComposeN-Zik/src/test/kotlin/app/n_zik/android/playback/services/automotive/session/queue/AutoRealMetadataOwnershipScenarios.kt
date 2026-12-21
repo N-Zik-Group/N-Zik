@@ -22,11 +22,11 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
 
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.models.Song
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.searchPage
+import app.n_zik.innertube.requests.search.searchPage
 
 internal fun AutoRealSessionQueueOwnershipTest.startsCapturedQueueWithSelectedMetadataOnly() {
     val songs = mockk<SongTable>()
@@ -94,7 +94,7 @@ internal fun AutoRealSessionQueueOwnershipTest.preservesQueueAfterVoiceProviderF
     val songs = mockk<SongTable>()
     every { Database.songTable } returns songs
     every { songs.findAllTitleArtistContains("failed voice") } returns flowOf(emptyList())
-    mockkStatic("app.n_zik.innertube.requests.SearchPageKt")
+    mockkStatic("app.n_zik.innertube.requests.search.SearchPageKt")
     coEvery { Innertube.searchPage<Innertube.SongItem>("failed voice", Innertube.SearchFilter.Song.value, any()) } throws IOException("provider unavailable")
     observed.selection = null
     first.setMediaItem(MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder()

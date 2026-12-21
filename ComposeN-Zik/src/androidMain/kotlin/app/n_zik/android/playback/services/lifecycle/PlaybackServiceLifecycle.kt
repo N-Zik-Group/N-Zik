@@ -17,27 +17,27 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.MainApplication
 import app.n_zik.android.awaitLibraryReady
-import app.n_zik.android.core.backup.LibraryStartupException
-import app.n_zik.android.core.backup.LibraryStartupState
-import app.n_zik.android.core.backup.isLibraryReady
-import app.n_zik.android.core.settings.closebackgroundPlayerKey
-import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.queueLoopTypeKey
-import app.n_zik.android.core.settings.skipSilenceKey
-import app.n_zik.android.download.services.MyDownloadService
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.player.QueueLoopType
-import app.n_zik.android.intents.broadcastPendingIntent
-import app.n_zik.android.intents.intent
-import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.data.backup.startup.LibraryStartupException
+import app.n_zik.android.data.backup.startup.LibraryStartupState
+import app.n_zik.android.data.backup.startup.isLibraryReady
+import app.n_zik.android.data.settings.closebackgroundPlayerKey
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.queueLoopTypeKey
+import app.n_zik.android.data.settings.skipSilenceKey
+import app.n_zik.android.data.downloads.services.MyDownloadService
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.feature.player.options.QueueLoopType
+import app.n_zik.android.app.intents.entry.broadcastPendingIntent
+import app.n_zik.android.app.intents.entry.intent
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.notifications.PlaybackStartupNotification
 import app.n_zik.android.playback.utils.NZikRadio
-import app.n_zik.android.core.recommendations.QuickPicksRepository
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.widget.MusicWidgetReceiver
-import app.n_zik.android.widget.TurntableWidgetReceiver
+import app.n_zik.android.data.recommendations.QuickPicksRepository
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.integration.widgets.MusicWidgetReceiver
+import app.n_zik.android.integration.widgets.TurntableWidgetReceiver
 
 @UnstableApi
 internal class PlaybackServiceLifecycle(

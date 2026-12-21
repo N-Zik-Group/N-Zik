@@ -20,18 +20,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import app.n_zik.android.core.database.AlbumBookmarkState
-import app.n_zik.android.core.database.AlbumTable
-import app.n_zik.android.core.database.ArtistBookmarkState
-import app.n_zik.android.core.database.ArtistTable
-import app.n_zik.android.core.database.BookmarkStateManager
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.LikeStateManager
-import app.n_zik.android.core.database.PlaylistBookmarkState
-import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.core.database.PlaylistTable
-import app.n_zik.android.core.database.SongLikeState
-import app.n_zik.android.core.database.SongPlaylistMapTable
+import app.n_zik.android.data.database.tables.AlbumBookmarkState
+import app.n_zik.android.data.database.tables.AlbumTable
+import app.n_zik.android.data.database.tables.ArtistBookmarkState
+import app.n_zik.android.data.database.tables.ArtistTable
+import app.n_zik.android.data.database.state.BookmarkStateManager
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.state.LikeStateManager
+import app.n_zik.android.data.database.tables.PlaylistBookmarkState
+import app.n_zik.android.data.database.state.PlaylistStateManager
+import app.n_zik.android.data.database.tables.PlaylistTable
+import app.n_zik.android.data.database.state.SongLikeState
+import app.n_zik.android.data.database.tables.SongPlaylistMapTable
 
 class StateManagerChunkingTest {
     @Before

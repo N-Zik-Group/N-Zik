@@ -5,7 +5,7 @@ import timber.log.Timber
 
 import app.n_zik.android.playback.services.streaming.playbackDataCache
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.publishPlayback
+import app.n_zik.innertube.transport.publishPlayback
 
 internal suspend fun publishYouTubePlaybackHistory(songId: String, generation: Long, allowed: () -> Boolean) {
     if (!allowed() || generation != Innertube.browseSessionGeneration.value) return

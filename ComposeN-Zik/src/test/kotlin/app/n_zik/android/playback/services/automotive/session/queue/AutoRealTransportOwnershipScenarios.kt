@@ -10,8 +10,8 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
 
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.transport.pauseWithFade
 import app.n_zik.android.playback.utils.fadeInEffect
 

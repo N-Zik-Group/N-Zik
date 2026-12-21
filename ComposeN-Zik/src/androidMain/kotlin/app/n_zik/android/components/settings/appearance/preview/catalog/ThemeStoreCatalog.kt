@@ -13,20 +13,22 @@ import kotlinx.serialization.json.Json
 import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.components.settings.appearance.preview.archive.StockPreviewIndexFileName
 import app.n_zik.android.components.settings.appearance.preview.creators.CreatorMedia
 import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfile
 import app.n_zik.android.components.settings.appearance.preview.creators.ThemeStoreCreatorDirectory
-import app.n_zik.android.components.settings.appearance.preview.format.ThemeAppearanceV2
-import app.n_zik.android.components.settings.appearance.preview.format.ThemeAppearanceV2MinimumVersionCode
-import app.n_zik.android.components.settings.appearance.preview.format.ThemeAppearanceV3
-import app.n_zik.android.components.settings.appearance.preview.format.ThemeAppearanceV3MinimumVersionCode
-import app.n_zik.android.components.settings.appearance.preview.gallery.ThemeStorePreviewCache
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV2
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV2MinimumVersionCode
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV3
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV3MinimumVersionCode
+import app.n_zik.android.feature.settings.components.appearance.preview.gallery.ThemeStorePreviewCache
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
-import app.n_zik.android.components.settings.appearance.preview.store.StoreAppearance
-import app.n_zik.android.components.settings.appearance.preview.store.StoreCardPreview
-import app.n_zik.android.components.settings.appearance.preview.store.toStoreGroups
+import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreAppearance
+import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreCardPreview
+import app.n_zik.android.feature.settings.components.appearance.preview.store.toStoreGroups
+import app.n_zik.android.feature.settings.components.appearance.preview.catalog.StoreFileNotFound
+import app.n_zik.android.feature.settings.components.appearance.preview.catalog.fetchStoreFile
 
 internal const val ThemeMetadataLimit = 512 * 1024
 private const val CatalogSnapshotLimit = 16 * 1024 * 1024
@@ -303,7 +305,7 @@ internal fun themeStoreCatalog(context: android.content.Context, offline: Boolea
         appVersionCode = BuildConfig.VERSION_CODE,
         bundledPolicy = { context.assets.open(BundledCatalogPolicy).use { it.readThemeBytes(ThemeMetadataLimit) } },
     ) { path, limit ->
-        if (offline || app.n_zik.android.core.network.OfflineMode.enabled(context)) {
+        if (offline || app.n_zik.android.core.network.offline.OfflineMode.enabled(context)) {
             throw java.io.IOException("Theme Store is offline")
         }
         fetchStoreFile(path, limit)

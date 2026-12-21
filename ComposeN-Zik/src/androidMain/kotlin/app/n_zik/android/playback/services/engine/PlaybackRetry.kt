@@ -22,12 +22,12 @@ import app.n_zik.android.playback.services.streaming.PlaybackRecoveryTarget
 import app.n_zik.android.playback.services.streaming.PlaybackTransportLoadFailure
 import app.n_zik.android.playback.services.streaming.streamUrlCache
 import app.n_zik.android.R
-import app.n_zik.android.utils.toast.Toaster
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.playback.exceptions.LoginRequiredException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.player.playNext
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.playback.controls.playNext
 
 /** Owns delayed retries on the playback UI scope and the load policy's exhaustion signal. */
 @UnstableApi

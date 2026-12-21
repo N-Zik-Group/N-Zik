@@ -23,15 +23,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.frame.ButtonRow
-import app.n_zik.android.components.dialog.common.frame.DialogButton
-import app.n_zik.android.components.dialog.common.frame.DialogFrame
-import app.n_zik.android.components.dialog.common.presence.DialogPresence
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.design.dialog.common.frame.ButtonRow
+import app.n_zik.android.design.dialog.common.frame.DialogButton
+import app.n_zik.android.design.dialog.common.frame.DialogFrame
+import app.n_zik.android.design.dialog.common.presence.DialogPresence
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.typography
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.core.settings.updateCancelledKey
+import app.n_zik.android.data.settings.updateCancelledKey
 
 object NewUpdateAvailableDialog {
 

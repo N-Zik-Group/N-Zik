@@ -27,8 +27,8 @@ import app.n_zik.android.playback.services.sabr.DigestUse
 import app.n_zik.android.playback.services.sabr.SabrIntegrity
 import app.n_zik.android.playback.services.streaming.probeCacheEntry
 import app.n_zik.android.playback.services.streaming.streamingRendition
-import app.n_zik.android.core.profiles.ReadOnlyProfileCache
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 /** Publishes a fresh revision even when two mutations leave the same byte total. */
 @UnstableApi

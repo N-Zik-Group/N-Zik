@@ -34,22 +34,22 @@ import app.n_zik.android.playback.services.streaming.playerResponseForMetadata
 import app.n_zik.android.playback.services.streaming.resolvedTechnicalFormat
 import app.n_zik.android.playback.services.streaming.storeStreamingRendition
 import app.n_zik.android.playback.services.streaming.streamingRendition
-import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ReadOnlyProfileCache
-import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
-import app.n_zik.android.download.utils.DownloadValidator
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.submission.RETIRED_DOWNLOAD_KEY
-import app.n_zik.android.download.utils.submission.cacheKey
-import app.n_zik.android.download.utils.downloadRequestEffectiveQuality
-import app.n_zik.android.download.utils.downloadRequestQuality
-import app.n_zik.android.download.utils.submission.storeDownloadTechnicalFormat
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
+import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
+import app.n_zik.android.data.downloads.utils.validation.DownloadValidator
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.utils.submission.RETIRED_DOWNLOAD_KEY
+import app.n_zik.android.data.downloads.utils.submission.cacheKey
+import app.n_zik.android.data.downloads.utils.metadata.downloadRequestEffectiveQuality
+import app.n_zik.android.data.downloads.utils.metadata.downloadRequestQuality
+import app.n_zik.android.data.downloads.utils.submission.storeDownloadTechnicalFormat
 import app.n_zik.android.models.Format
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.innertube.models.PlayerResponse
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.innertube.models.responses.PlayerResponse
 import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 
 private const val LOOKUP_TIMEOUT_MS = 12_000L

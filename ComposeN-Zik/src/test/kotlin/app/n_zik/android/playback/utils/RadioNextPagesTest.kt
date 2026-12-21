@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 
 class RadioNextPagesTest {
     @Test

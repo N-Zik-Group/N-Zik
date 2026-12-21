@@ -22,13 +22,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.frame.ButtonRow
-import app.n_zik.android.components.dialog.common.frame.DialogButton
-import app.n_zik.android.components.dialog.common.frame.DialogFrame
-import app.n_zik.android.components.dialog.common.presence.DialogPresence
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.ui.semiBold
+import app.n_zik.android.design.dialog.common.frame.ButtonRow
+import app.n_zik.android.design.dialog.common.frame.DialogButton
+import app.n_zik.android.design.dialog.common.frame.DialogFrame
+import app.n_zik.android.design.dialog.common.presence.DialogPresence
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.helpers.ui.semiBold
 
 /** Major update warning, on the shared [DialogFrame]: alert header, message and a single confirm [ButtonRow] pill. */
 object MajorUpdateWarningDialog {

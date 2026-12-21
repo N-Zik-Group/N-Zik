@@ -5,6 +5,9 @@ import app.n_zik.android.bridge.state.TrackDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+import app.n_zik.android.integration.bridge.library.LibraryProvider
+import app.n_zik.android.integration.bridge.library.LibraryQueries
+
 /** Kind of list a [ListRef] designates (contract §10.4, since 1.10.0). */
 @Serializable
 internal enum class ListKind {

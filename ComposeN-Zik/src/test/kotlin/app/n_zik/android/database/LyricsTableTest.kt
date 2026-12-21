@@ -2,18 +2,18 @@ package app.n_zik.android.database
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import app.n_zik.android.components.settings.data.CleanupResult
-import app.n_zik.android.components.settings.data.captureFetchedLyrics
-import app.n_zik.android.components.settings.data.clearFetchedLyrics
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.profiles.writeProfileEntries
+import app.n_zik.android.feature.settings.components.data.CleanupResult
+import app.n_zik.android.feature.settings.components.data.captureFetchedLyrics
+import app.n_zik.android.feature.settings.components.data.clearFetchedLyrics
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.data.profiles.preferences.writeProfileEntries
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.database.LyricsTable
-import app.n_zik.android.enums.lyrics.LyricsType
+import app.n_zik.android.data.database.tables.LyricsTable
+import app.n_zik.android.feature.lyrics.options.LyricsType
 import app.n_zik.android.models.Lyrics
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

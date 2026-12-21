@@ -16,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.PlaylistSourceState
-import app.n_zik.android.core.database.migration.v40to49.From45To46Migration
+import app.n_zik.android.data.database.migration.v40to49.From45To46Migration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

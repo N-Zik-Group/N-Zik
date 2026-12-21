@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.nextPage
+import app.n_zik.innertube.requests.playback.nextPage
 
 class RadioPlaybackStartTest {
     private val harness = NZikRadioTest()

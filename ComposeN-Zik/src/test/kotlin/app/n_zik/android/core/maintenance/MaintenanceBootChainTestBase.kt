@@ -19,11 +19,11 @@ import org.robolectric.shadows.ShadowProcess
 
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.migration.ConvergenceSummary
-import app.n_zik.android.core.profiles.bindSelectedProcessStorageProfile
-import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.core.settings.encryptedPreferences
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.data.migration.ConvergenceSummary
+import app.n_zik.android.data.profiles.storage.bindSelectedProcessStorageProfile
+import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
+import app.n_zik.android.data.settings.encryptedPreferences
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 internal abstract class MaintenanceBootChainTestBase {
     protected val context: Context = ApplicationProvider.getApplicationContext()
@@ -66,7 +66,7 @@ internal abstract class MaintenanceBootChainTestBase {
     }
 
     protected fun launchApp() {
-        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.data.settings.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns mockk<SharedPreferences>(relaxed = true)
         mockkObject(WorkManager.Companion)
         every { WorkManager.getInstance(any()) } returns mockk<WorkManager>(relaxed = true)

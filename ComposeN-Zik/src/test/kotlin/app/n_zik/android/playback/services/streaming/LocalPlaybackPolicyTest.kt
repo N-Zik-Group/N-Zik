@@ -10,11 +10,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.metadata.renamedSongTitle
-import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.data.metadata.renamedSongTitle
+import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk

@@ -21,28 +21,28 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
 import app.n_zik.android.playback.services.lifecycle.playbackField
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.core.metadata.renamedSongTitle
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.metadata.renamedSongTitle
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.resumePlaybackOnStartKey
-import app.n_zik.android.core.settings.persistentQueueKey
-import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.core.profiles.profilePreferences
-import app.n_zik.android.core.profiles.writeProfileEntries
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.resumePlaybackOnStartKey
+import app.n_zik.android.data.settings.persistentQueueKey
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.data.profiles.preferences.profilePreferences
+import app.n_zik.android.data.profiles.preferences.writeProfileEntries
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.profiles.coversDir
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.data.profiles.storage.coversDir
+import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -189,7 +189,7 @@ class PersistentQueueTest {
         try {
             file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             mockkObject(DatabaseInitializer.Companion)
-            mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+            mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
             every { DatabaseInitializer.Instance } returns db
             every { appContext() } returns context
             val titleCover = ArtworkContentProvider.uriFor("portable", revision = 17L)
@@ -205,7 +205,7 @@ class PersistentQueueTest {
             Database.transaction { insertIgnore(item, autoFix = false, preparedArtwork = preparedArtwork) }
             assertEquals(MODIFIED_PREFIX + Uri.fromFile(file), db.songTable.findByIdDirect("portable")?.thumbnailUrl)
         } finally {
-            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+            unmockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
             unmockkObject(DatabaseInitializer.Companion)
             bitmap.recycle()
             file.delete()
@@ -347,7 +347,7 @@ class PersistentQueueTest {
         val oldService = service(oldPlayer)
         mockkObject(DatabaseInitializer.Companion)
         mockkObject(NetworkQualityHelper)
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         try {
             every { DatabaseInitializer.Instance } returns db
             every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
@@ -413,7 +413,7 @@ class PersistentQueueTest {
         } finally {
             finishWriteBatch.complete(Unit)
             context.profilePreferences.edit().remove(activeProfileKey).commit()
-            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+            unmockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
             unmockkObject(NetworkQualityHelper)
             unmockkObject(DatabaseInitializer.Companion)
             context.preferences.edit().remove(parentalControlEnabledKey).remove(resumePlaybackOnStartKey)

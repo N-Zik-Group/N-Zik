@@ -13,18 +13,18 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
-import app.n_zik.android.playback.services.automotive.models.AutoSearchState
+import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.seedRewindPlaylists
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.upsertSong
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_LUCKY_SHUFFLE
-import app.n_zik.android.core.recommendations.QuickPicksRepository
+import app.n_zik.android.data.recommendations.QuickPicksRepository
 
 class TestApplication : Application()
 

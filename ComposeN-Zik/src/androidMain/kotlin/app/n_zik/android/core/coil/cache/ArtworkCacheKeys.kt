@@ -5,13 +5,12 @@ import android.net.Uri
 import androidx.collection.LruCache
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
-import app.n_zik.android.core.coil.ProfileArtworkCache
-import app.n_zik.android.core.coil.isYouTubeHighRes
-import app.n_zik.android.core.coil.learnablePlaylistArtworkId
-import app.n_zik.android.core.coil.size
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.coil.artwork.isYouTubeHighRes
+import app.n_zik.android.core.coil.artwork.learnablePlaylistArtworkId
+import app.n_zik.android.core.coil.artwork.size
+import app.n_zik.android.data.metadata.cleanPrefix
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 

@@ -7,7 +7,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.core.metadata.LOCAL_KEY_PREFIX
+import app.n_zik.android.data.metadata.LOCAL_KEY_PREFIX
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

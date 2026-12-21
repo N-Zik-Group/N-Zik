@@ -21,7 +21,7 @@ import org.junit.Before
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
-import app.n_zik.android.components.settings.common.updates.hasAutoUpdate
+import app.n_zik.android.feature.settings.components.common.updates.hasAutoUpdate
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.updater.models.GithubRelease
 

@@ -13,10 +13,10 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.R
 import app.n_zik.android.playback.utils.sessionTrackTitle
-import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import com.google.common.collect.ImmutableList
 import io.mockk.every
 import io.mockk.mockk

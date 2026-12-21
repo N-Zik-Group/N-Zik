@@ -9,15 +9,15 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.core.profiles.currentProfileEntries
-import app.n_zik.android.core.profiles.writeProfileEntries
-import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.data.profiles.preferences.currentProfileEntries
+import app.n_zik.android.data.profiles.preferences.writeProfileEntries
+import app.n_zik.android.data.profiles.preferences.profilePreferences
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.profiles.coversDir
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.profiles.storage.coversDir
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.mockkObject
@@ -211,7 +211,7 @@ class ArtworkProviderBoundedTest {
 
     @Test fun `generic mapped file serves actual pixels only to trusted caller in originating profile`() {
         val app = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         every { appContext() } returns app
         val previousEntries = app.currentProfileEntries()
         assertTrue(app.writeProfileEntries(previousEntries + listOf("source-profile" to "Source", "other-profile" to "Other")))

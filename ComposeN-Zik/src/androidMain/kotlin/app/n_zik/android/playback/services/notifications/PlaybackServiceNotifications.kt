@@ -16,13 +16,13 @@ import timber.log.Timber
 
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.download.services.MyDownloadService
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.intents.intent
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.services.MyDownloadService
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.app.intents.entry.intent
+import app.n_zik.android.data.settings.preferences
 
 @UnstableApi
 internal class PlaybackServiceNotifications(

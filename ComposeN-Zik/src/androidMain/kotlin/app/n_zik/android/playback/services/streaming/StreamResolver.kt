@@ -28,14 +28,14 @@ import app.n_zik.android.playback.services.engine.toStreamResolutionPlaybackExce
 import app.n_zik.android.playback.services.metadata.MetadataPlayerResponseTransport
 import app.n_zik.android.playback.services.metadata.saveFormatSafe
 import app.n_zik.android.playback.services.session.ResolvedSessionDuration
-import app.n_zik.android.core.metadata.LOCAL_KEY_PREFIX
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.data.metadata.LOCAL_KEY_PREFIX
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.media.AudioQualityFormat
-import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
+import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
+import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.core.media.options.AudioQualityFormat
+import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.exceptions.ExplicitContentException
@@ -43,12 +43,12 @@ import app.n_zik.android.playback.exceptions.StreamResolutionOfflineException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
 import app.n_zik.android.playback.exceptions.UnplayableException
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.hasYouTubeAuthCookie
-import app.n_zik.innertube.models.PlayerResponse
+import app.n_zik.innertube.session.hasYouTubeAuthCookie
+import app.n_zik.innertube.models.responses.PlayerResponse
 
 internal const val STREAM_RESOLVER_TAG = "StreamResolver"
 

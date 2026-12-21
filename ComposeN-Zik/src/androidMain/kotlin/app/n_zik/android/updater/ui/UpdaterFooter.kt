@@ -33,20 +33,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.backdrop.Backdrop
-import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
-import app.n_zik.android.components.settings.common.navigation.SettingsBottomPanel
-import app.n_zik.android.utils.toast.Toaster
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.glass.backdrop.Backdrop
+import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.feature.settings.components.common.navigation.SettingsBottomPanel
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.updater.models.GithubRelease
 import app.n_zik.android.updater.models.UpdateEndpoints
 import app.n_zik.android.updater.services.UpdateDownloadManager
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.utils.ui.bold
-import app.n_zik.android.utils.formatting.percentLabel
-import app.n_zik.android.utils.ui.semiBold
+import app.n_zik.android.design.helpers.ui.bold
+import app.n_zik.android.core.formatting.percentLabel
+import app.n_zik.android.design.helpers.ui.semiBold
 
 @Composable
 internal fun UpdaterFooter(

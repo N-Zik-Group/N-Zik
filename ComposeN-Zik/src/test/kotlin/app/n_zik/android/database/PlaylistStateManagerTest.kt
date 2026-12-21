@@ -7,9 +7,9 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.core.database.SongPlaylistMapTable
-import app.n_zik.android.playback.services.automotive.browse.savedPlaylistMetadataChanges
+import app.n_zik.android.data.database.state.PlaylistStateManager
+import app.n_zik.android.data.database.tables.SongPlaylistMapTable
+import app.n_zik.android.playback.services.automotive.browse.playlist.savedPlaylistMetadataChanges
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first

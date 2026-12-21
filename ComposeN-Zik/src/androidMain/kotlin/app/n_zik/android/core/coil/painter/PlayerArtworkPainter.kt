@@ -27,12 +27,12 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.n_zik.android.R
-import app.n_zik.android.components.player.artwork.DisplayedArtwork
-import app.n_zik.android.components.player.artwork.DisplayedArtworkResult
-import app.n_zik.android.components.player.artwork.SharedArtworkColors
-import app.n_zik.android.core.coil.ArtworkPresentation.rememberArtworkProfile
-import app.n_zik.android.core.coil.ArtworkPresentation.rememberArtworkResourcePainter
-import app.n_zik.android.core.coil.ArtworkPresentation.rememberArtworkRevision
+import app.n_zik.android.feature.player.components.artwork.DisplayedArtwork
+import app.n_zik.android.feature.player.components.artwork.DisplayedArtworkResult
+import app.n_zik.android.feature.player.components.artwork.SharedArtworkColors
+import app.n_zik.android.core.coil.artwork.ArtworkPresentation.rememberArtworkProfile
+import app.n_zik.android.core.coil.artwork.ArtworkPresentation.rememberArtworkResourcePainter
+import app.n_zik.android.core.coil.artwork.ArtworkPresentation.rememberArtworkRevision
 import app.n_zik.android.core.coil.ImageCacheFactory.LOADER
 import app.n_zik.android.core.coil.ImageCacheFactory.artworkCacheEpoch
 import app.n_zik.android.core.coil.ImageCacheFactory.artworkFileRevision
@@ -45,15 +45,14 @@ import app.n_zik.android.core.coil.ImageCacheFactory.requestCacheKey
 import app.n_zik.android.core.coil.cache.artworkRequestData
 import app.n_zik.android.core.coil.isFileArtwork
 import app.n_zik.android.core.coil.nextPainterArtwork
-import app.n_zik.android.core.coil.rememberDisplayArtworkSource
-import app.n_zik.android.core.coil.rememberThemedImageLoadingPainter
-import app.n_zik.android.core.coil.size
-import app.n_zik.android.core.coil.thumbnail
+import app.n_zik.android.core.coil.artwork.rememberDisplayArtworkSource
+import app.n_zik.android.core.coil.artwork.size
+import app.n_zik.android.core.coil.artwork.thumbnail
 import app.n_zik.android.core.coil.withFileRevision
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.data.metadata.cleanPrefix
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 private class PlayerArtworkContinuity(var painter: Painter? = null)
 

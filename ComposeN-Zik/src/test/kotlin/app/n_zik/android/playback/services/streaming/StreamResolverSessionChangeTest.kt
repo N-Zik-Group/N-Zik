@@ -14,8 +14,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.enums.media.AudioQualityFormat
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.media.options.AudioQualityFormat
 import app.n_zik.innertube.Innertube
 
 class StreamResolverSessionChangeTest {
@@ -50,7 +50,7 @@ class StreamResolverSessionChangeTest {
         val transport = mockk<Innertube.ExtractionTransport> {
             every { generation } returns 1L
         }
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        mockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         mockkObject(Innertube)
         try {
             every { appContext() } returns mockk<Context>(relaxed = true)
@@ -69,7 +69,7 @@ class StreamResolverSessionChangeTest {
         } finally {
             streamUrlCache.invalidate(videoId)
             unmockkObject(Innertube)
-            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+            unmockkStatic("app.n_zik.android.app.runtime.ApplicationContextKt")
         }
     }
 }

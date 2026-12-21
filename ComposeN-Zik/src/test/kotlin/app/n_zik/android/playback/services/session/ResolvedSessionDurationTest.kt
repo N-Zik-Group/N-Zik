@@ -3,7 +3,7 @@ package app.n_zik.android.playback.services.session
 import android.app.Application
 import app.n_zik.android.playback.services.streaming.PlaybackData
 import app.n_zik.android.playback.services.streaming.playbackDataCache
-import app.n_zik.innertube.models.PlayerResponse
+import app.n_zik.innertube.models.responses.PlayerResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

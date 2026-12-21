@@ -3,7 +3,7 @@ package app.n_zik.android.playback.services.automotive.models.artwork
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
 
 /** Pure JVM tests for [SessionMediaItemMapper.computeInSampleSize]: the power-of-two decode stride used to downscale embedded Android Auto artwork toward the 512px target without ever decoding above it. */
 class ArtworkDownsampleTest {

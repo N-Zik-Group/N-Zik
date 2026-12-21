@@ -14,7 +14,7 @@ import app.n_zik.android.playback.services.streaming.PlaybackData
 import app.n_zik.android.playback.services.streaming.PlaybackTransport
 import app.n_zik.android.playback.services.streaming.formatFromRepresentation
 import app.n_zik.android.models.Format
-import app.n_zik.innertube.models.PlayerResponse
+import app.n_zik.innertube.models.responses.PlayerResponse
 import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 
 class StoredPlaybackMetadataTest {

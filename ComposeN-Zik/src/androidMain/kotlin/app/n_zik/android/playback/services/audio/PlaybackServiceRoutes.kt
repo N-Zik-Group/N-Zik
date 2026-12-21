@@ -13,13 +13,13 @@ import androidx.media3.common.util.UnstableApi
 import timber.log.Timber
 
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.extensions.audiovolume.AudioVolumeObserver
-import app.n_zik.android.core.settings.isPauseOnHeadphoneDisconnectEnabled
+import app.n_zik.android.integration.audiovolume.AudioVolumeObserver
+import app.n_zik.android.data.settings.isPauseOnHeadphoneDisconnectEnabled
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
-import app.n_zik.android.intents.intent
-import app.n_zik.android.core.settings.isPauseOnVolumeZeroEnabledKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.resumePlaybackWhenDeviceConnectedKey
+import app.n_zik.android.app.intents.entry.intent
+import app.n_zik.android.data.settings.isPauseOnVolumeZeroEnabledKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.resumePlaybackWhenDeviceConnectedKey
 
 @UnstableApi
 internal class PlaybackServiceRoutes(
