@@ -2938,3 +2938,15 @@ Other:
 - test(android): synchronize playlist recovery and Rewind accessibility checks
   - Applied pending Compose state changes before checking the download action and advancing the Rewind exit animation by 64 ms.
   - Checked upgrades against the current library schema and isolated session download state between tests.
+Refactor:
+- refactor(innertube): group related response models and request helpers
+  - Kept public model names and packages while grouping related renderers and continuation data. Moved artist parsing and discovery caching beside their tests.
+- refactor(database): group Room migrations by starting version
+  - Kept the bodies and registration order of all 31 migrations in DatabaseInitializer.
+- refactor(android): group shared choices and utilities by responsibility
+  - Organized enums by domain while preserving the original binary names of Countries, PlayEventsType and SortOrder for Android state restoration.
+  - Separated duration formatting, permissions, network status and app information. Shared Quick Picks placement across Home, widgets and Android Auto.
+  - Grouped shared player controls, sheet and queue state with their consumers. Updated test packages and Kotlin mock targets.
+Other:
+- test(android): verify saved enum identities and clarify test ownership
+  - Added SavedEnumIdentityTest for the historical Home and Rewind class names. Separated download label checks and distinguished radio tests from the queue UI.

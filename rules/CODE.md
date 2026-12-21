@@ -1,6 +1,6 @@
 # Code Quality Rules
 
-**Version:** 1.18.1 | **Last updated:** 2026-12-21
+**Version:** 1.18.2 | **Last updated:** 2026-12-21
 
 ## Portable theme settings
 
@@ -116,9 +116,9 @@ New app Kotlin files belong under `app.n_zik.android.*`. Follow the owning exten
 | Player UI + lyrics             | `components/player/` + `components/player/lyrics/` |
 | App appearance and palette | `components/theme/` owns appearance resolution shared by startup and live settings. |
 | Settings components            | `components/settings/`                             |
-| Enums                          | `enums/`                                           |
+| Enums                          | `enums/{domain}/` for shared choices. Keep resource interfaces under `core/resources/`. |
 | Extensions (optional features) | package `extensions/{feature}/` under `app.n_zik.android` (the Gradle subprojects in `N-Zik/extensions/` are separate API modules — see `settings.gradle.kts`) |
-| Database tables & migrations   | `core/database/` (migrations in `core/database/migration/`; note: `core/migration/` holds 5 launch-time cleanup objects — NOT Room migrations) |
+| Database tables & migrations   | `core/database/` (migrations in `core/database/migration/` grouped by source version range; note: `core/migration/` holds 5 launch-time cleanup objects — NOT Room migrations) |
 | Wire-contract server (bridge)  | `bridge/` (`BridgeServer` + Core/Controller/Service, `DeviceAuthenticator`, `BridgeContract`, sub-pkgs `audio/`, `command/`, `library/`, `pairing/`, `state/` — the phone-side local server for the N-Zik-Desktop-Compagnon app) |
 | Listen Together                | `listentogether/` (+ `src/main/proto/listentogether.proto`) |
 | Widgets / shortcuts            | `widget/`, `shortcuts/`                             |
@@ -273,7 +273,7 @@ Rules:
 ## UI — Jetpack Compose + Material 3
 
 - All UI in Jetpack Compose (no XML layouts)
-- Use the existing theming system. Dynamic palettes live in `app.n_zik.android.ui.styling.ColorPalette`, animation in `app.n_zik.android.components.theme.AnimatedAppearance`, palette enums in `app.n_zik.android.enums`, and typography in `app.n_zik.android.ui.styling.Typography`.
+- Use the existing theming system. Dynamic palettes live in `app.n_zik.android.ui.styling.ColorPalette`, animation in `app.n_zik.android.components.theme.AnimatedAppearance`, palette enums in `app.n_zik.android.enums.appearance`, and typography in `app.n_zik.android.ui.styling.Typography`.
 - Animations under 300ms for snappy feel
 - Use `Modifier` for styling, chain for multiple effects
 - Keep composables small (single responsibility)
@@ -374,7 +374,7 @@ class LyricsScreenTest {
 
 ## Navigation
 
-- Routes are a legacy `enum class NavRoutes` (`app/n_zik/android/enums/NavRoutes.kt`) plus string route helpers (e.g. `rewindDeckRoute(year, month)` in `MainActivity`) — no sealed route class exists; do NOT invent one without explicit instruction
+- Routes are a legacy `enum class NavRoutes` (`app/n_zik/android/enums/navigation/NavRoutes.kt`) plus string route helpers (e.g. `rewindDeckRoute(year, month)` in `MainActivity`) — no sealed route class exists; do NOT invent one without explicit instruction
 - `core/navigation/` holds interceptors (e.g. `MiniPlayerQueueInterceptor`), NOT route definitions
 - No deep links without validation
 
