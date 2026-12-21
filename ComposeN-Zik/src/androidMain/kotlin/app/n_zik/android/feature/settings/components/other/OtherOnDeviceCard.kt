@@ -66,8 +66,8 @@ import app.n_zik.android.feature.settings.components.common.search.settingsSearc
 import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.design.loading.InlineCircularLoader
 import app.n_zik.android.design.loading.ShimmerSlot
-import app.n_zik.android.feature.home.screen.ondevice.blockedLocalFoldersFile
-import app.n_zik.android.feature.home.screen.ondevice.localSongRefreshRequests
+import app.n_zik.android.data.ondevice.blockedLocalFoldersFile
+import app.n_zik.android.data.ondevice.localSongRefreshRequests
 import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.data.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.data.ondevice.DeviceLibraryResults

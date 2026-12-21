@@ -1,8 +1,13 @@
 package app.n_zik.android.data.settings.options
 
 import androidx.annotation.StringRes
-import app.n_zik.android.core.resources.TextView
 import app.n_zik.android.R
+import app.n_zik.android.core.resources.TextView
+
+/** Keep the JVM enum name for saved state and the original preference key across upgrades. */
+typealias LocalRecommendationsNumber = LocalRecommandationsNumber
+
+const val LOCAL_RECOMMENDATIONS_NUMBER_KEY = "LocalRecommandationsNumber"
 
 enum class LocalRecommandationsNumber(
     @field:StringRes override val textId: Int,

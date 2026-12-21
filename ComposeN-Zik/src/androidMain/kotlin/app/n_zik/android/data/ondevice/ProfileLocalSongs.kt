@@ -1,18 +1,18 @@
-package app.n_zik.android.feature.home.screen.ondevice
+package app.n_zik.android.data.ondevice
 
+import java.io.File
 import android.content.Context
 import android.content.ContextWrapper
-import app.n_zik.android.feature.library.options.OnDeviceSongSortBy
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.core.device.getLocalSongs
-import app.n_zik.android.feature.profiles.screen.profileDataDir
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.updateAndGet
-import java.io.File
+import app.n_zik.android.core.device.getLocalSongs
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.profileDataDir
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.feature.library.options.OnDeviceSongSortBy
 
 internal fun blockedLocalFoldersFile(context: Context, profile: String): File {
     val directory = if (profile == DEFAULT_PROFILE_ID) context.filesDir else profileDataDir(context, profile)

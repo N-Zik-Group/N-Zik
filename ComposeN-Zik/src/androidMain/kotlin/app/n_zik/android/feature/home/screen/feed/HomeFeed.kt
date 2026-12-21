@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.withContext
-
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.design.pullrefresh.OfflineGatedPullRefresh
 import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
@@ -30,7 +29,7 @@ import app.n_zik.android.feature.settings.components.appearance.preview.renderin
 import app.n_zik.android.design.state.persist.LocalPersistMap
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.enums.Countries
-import app.n_zik.android.data.settings.options.LocalRecommandationsNumber
+import app.n_zik.android.data.settings.options.LocalRecommendationsNumber
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.parentalControlEnabledKey
@@ -43,6 +42,7 @@ import app.n_zik.android.feature.home.screen.feed.state.quickPicksResetRevision
 import app.n_zik.android.feature.home.screen.feed.state.rememberHomeFeedState
 import app.n_zik.android.feature.home.screen.loading.HomeInitialLoadEffect
 import app.n_zik.android.feature.home.screen.feed.content.HomeFeedContent
+import app.n_zik.android.data.settings.options.LOCAL_RECOMMENDATIONS_NUMBER_KEY
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalTextApi
@@ -73,11 +73,7 @@ fun HomeFeed(
         var playEventType by rememberPreference(playEventsTypeKey, PlayEventsType.MostPlayed)
         var selectedCountryCode by rememberPreference(selectedCountryCodeKey, Countries.ZZ)
         val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
-        val localRecommandationsNumber by rememberPreference(
-            key = "LocalRecommandationsNumber",
-            defaultValue = LocalRecommandationsNumber.SixQ
-        )
-        val localCount = localRecommandationsNumber.value
+        val localCount = rememberLocalRecommendationCount()
 
         val state = rememberHomeFeedState(
             playEventType = playEventType,
@@ -168,4 +164,10 @@ fun HomeFeed(
             )
         }
     }
+}
+
+@Composable
+internal fun rememberLocalRecommendationCount(): Int {
+    val number by rememberPreference(LOCAL_RECOMMENDATIONS_NUMBER_KEY, LocalRecommendationsNumber.SixQ)
+    return number.value
 }

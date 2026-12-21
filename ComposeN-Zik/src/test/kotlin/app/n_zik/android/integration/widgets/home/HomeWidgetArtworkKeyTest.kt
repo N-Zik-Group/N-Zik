@@ -3,9 +3,7 @@ package app.n_zik.android.integration.widgets.home
 import app.n_zik.android.integration.widgets.appearance.WidgetBadges
 import app.n_zik.android.integration.widgets.appearance.widgetArtworkPalette
 import app.n_zik.android.integration.widgets.appearance.widgetBadges
-
 import java.time.Duration
-
 import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -46,9 +44,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSystemClock
-
 import app.n_zik.android.R
-import app.n_zik.android.feature.home.screen.loading.HomeAccountIdentity
+import app.n_zik.android.data.recommendations.HomeAccountIdentity
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.feature.home.screen.shortcuts.WidgetShortcutSnapshot
 import app.n_zik.android.feature.home.screen.shortcuts.invalidateWidgetSelection

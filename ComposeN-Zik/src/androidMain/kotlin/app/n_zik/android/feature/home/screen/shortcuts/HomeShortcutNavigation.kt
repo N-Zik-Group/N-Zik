@@ -35,7 +35,7 @@ import app.n_zik.android.core.media.isExplicit
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.feature.home.screen.feed.sections.homeQueueLimit
-import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
+import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
 import app.n_zik.android.feature.home.screen.playback.shortcutTracks
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import app.n_zik.android.feature.home.screen.feed.state.countUsableQuickPicksSections
+import app.n_zik.android.data.recommendations.quickPicksAccountIdentity
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeWorkCoordinatorTest {

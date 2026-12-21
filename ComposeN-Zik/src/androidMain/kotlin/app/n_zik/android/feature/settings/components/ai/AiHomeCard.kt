@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
-
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
@@ -22,12 +21,13 @@ import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.feature.home.screen.shortcuts.ShortcutEditor
 import app.n_zik.android.components.ui.screens.home.shortcuts.rememberShortcutConfig
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.data.settings.options.LocalRecommandationsNumber
+import app.n_zik.android.data.settings.options.LocalRecommendationsNumber
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.data.settings.enableQuickPicksPageKey
 import app.n_zik.android.data.settings.playEventsTypeKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.showTipsKey
+import app.n_zik.android.data.settings.options.LOCAL_RECOMMENDATIONS_NUMBER_KEY
 
 @UnstableApi
 @Composable
@@ -40,9 +40,9 @@ internal fun AiHomeCard(search: Search) {
     val enableQuickPicksPage by rememberPreference(enableQuickPicksPageKey, true)
     var showTipsDialog by remember { mutableStateOf(false) }
     var showQuickSelectionDialog by remember { mutableStateOf(false) }
-    var localRecommandationsNumber by rememberPreference(
-        key = "LocalRecommandationsNumber",
-        defaultValue = LocalRecommandationsNumber.SixQ
+    var localRecommendationsNumber by rememberPreference(
+        key = LOCAL_RECOMMENDATIONS_NUMBER_KEY,
+        defaultValue = LocalRecommendationsNumber.SixQ
     )
     val profile = ImageCacheFactory.rememberArtworkProfile()
     val shortcuts = rememberShortcutConfig(profile)
@@ -110,7 +110,7 @@ internal fun AiHomeCard(search: Search) {
             }
 
             val songCount = pluralStringResource(
-                R.plurals.recommendations_quick_picks_song_count, localRecommandationsNumber.value, localRecommandationsNumber.value,
+                R.plurals.recommendations_quick_picks_song_count, localRecommendationsNumber.value, localRecommendationsNumber.value,
             )
             SettingsEntryVisibility(
                 visible = showTips && (search.inputValue.isBlank() ||
@@ -129,9 +129,9 @@ internal fun AiHomeCard(search: Search) {
             DialogPresence(visible = showQuickSelectionDialog) {
                 ValueSelectorDialog(
                     title = stringResource(R.string.quick_picks_song_count_label),
-                    selectedValue = localRecommandationsNumber,
-                    values = LocalRecommandationsNumber.values().toList(),
-                    onValueSelected = { localRecommandationsNumber = it },
+                    selectedValue = localRecommendationsNumber,
+                    values = LocalRecommendationsNumber.values().toList(),
+                    onValueSelected = { localRecommendationsNumber = it },
                     valueText = { option ->
                         pluralStringResource(R.plurals.recommendations_quick_picks_song_count, option.value, option.value)
                     },

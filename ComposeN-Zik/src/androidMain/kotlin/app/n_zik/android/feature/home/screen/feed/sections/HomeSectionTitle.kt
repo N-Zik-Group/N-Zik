@@ -32,7 +32,7 @@ import app.n_zik.android.design.glass.actions.GlassTitleActionRow
 import app.n_zik.android.app.navigation.header.sectionHeaderPadding
 import app.n_zik.android.app.navigation.rail.LocalSideRailContentInsets
 import app.n_zik.android.design.icons.shuffleButtonIcon
-import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
+import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.getEnum

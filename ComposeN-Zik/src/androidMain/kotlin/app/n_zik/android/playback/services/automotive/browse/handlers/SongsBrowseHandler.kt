@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.first
 import app.n_zik.android.R
 import app.n_zik.android.feature.settings.dialog.home.songsDefaultOrder
 import app.n_zik.android.feature.history.components.sortHistoryByText
-import app.n_zik.android.feature.home.screen.ondevice.getProfileLocalSongs
+import app.n_zik.android.data.ondevice.getProfileLocalSongs
 import app.n_zik.android.feature.home.screen.songs.eligibleTopSongs
 import app.n_zik.android.feature.home.screen.songs.historySongsFlow
 import app.n_zik.android.feature.home.screen.songs.projectHomeLibrarySongs

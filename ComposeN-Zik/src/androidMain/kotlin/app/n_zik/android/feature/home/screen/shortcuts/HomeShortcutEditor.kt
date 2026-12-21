@@ -30,7 +30,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
-
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DialogButton
@@ -43,8 +42,8 @@ import app.n_zik.android.feature.home.screen.activity.HomeActivityData
 import app.n_zik.android.feature.home.screen.activity.allowedTitle
 import app.n_zik.android.feature.home.screen.activity.homeActivityFlow
 import app.n_zik.android.feature.home.screen.activity.homeShortcuts
-import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
-import app.n_zik.android.feature.home.screen.loading.HomeAccountIdentity
+import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
+import app.n_zik.android.data.recommendations.HomeAccountIdentity
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography

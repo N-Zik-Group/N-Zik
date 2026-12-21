@@ -15,8 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.n_zik.android.feature.home.screen.ondevice.localSongRefreshRequests
-import app.n_zik.android.feature.home.screen.ondevice.withLocalFolderProfile
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.core.device.readDeviceLibrary

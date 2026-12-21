@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.home.screen.feed.state
 
+import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
@@ -50,8 +51,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
-import app.n_zik.android.feature.home.screen.loading.HomeAccountIdentity
-import app.n_zik.android.feature.home.screen.loading.quickPicksAccountIdentity
+import app.n_zik.android.data.recommendations.HomeAccountIdentity
+import app.n_zik.android.data.recommendations.quickPicksAccountIdentity
 
 /**
  * Robolectric unit tests for the offline gating in [HomeFeedState]:

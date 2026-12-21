@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.home.screen.feed.state
 
+import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
 import android.annotation.SuppressLint
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,35 +16,34 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.supervisorScope
 import timber.log.Timber
-
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
-import app.n_zik.android.data.database.Database
+import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutConfig
+import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutMode
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.asSong
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.recommendations.HomeAccountIdentity
+import app.n_zik.android.data.recommendations.QuickPicksRepository
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
+import app.n_zik.android.feature.home.screen.activity.HomeActivityData
+import app.n_zik.android.feature.home.screen.loading.HomeLoadCoordinator
+import app.n_zik.android.feature.home.screen.loading.HomeObservationOwner
+import app.n_zik.android.feature.home.screen.loading.QUICK_PICKS_HOME_SECTION_TARGET
+import app.n_zik.android.feature.home.screen.loading.ShelfReveals
+import app.n_zik.android.feature.home.screen.loading.loadHomeFeedAttempts
+import app.n_zik.android.integration.widgets.refreshQuickPicksWidget
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
 import app.n_zik.android.models.Song
-import app.n_zik.android.data.recommendations.QuickPicksRepository
-import app.n_zik.android.core.media.asSong
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.discovery.HomePage
 import app.n_zik.innertube.requests.discovery.chartsPageComplete
 import app.n_zik.innertube.requests.discovery.discoverPage
 import app.n_zik.innertube.requests.discovery.relatedPage
-import app.n_zik.android.feature.home.screen.activity.HomeActivityData
-import app.n_zik.android.feature.home.screen.loading.HomeAccountIdentity
-import app.n_zik.android.feature.home.screen.loading.HomeLoadCoordinator
-import app.n_zik.android.feature.home.screen.loading.HomeObservationOwner
-import app.n_zik.android.feature.home.screen.loading.QUICK_PICKS_HOME_SECTION_TARGET
-import app.n_zik.android.feature.home.screen.loading.ShelfReveals
-import app.n_zik.android.feature.home.screen.loading.loadHomeFeedAttempts
-import app.n_zik.android.feature.home.screen.loading.quickPicksAccountIdentity
-import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
-import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutConfig
-import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutMode
 
 @UnstableApi
 internal class HomeFeedState(
@@ -137,6 +137,7 @@ internal class HomeFeedState(
                 QuickPicksRepository.publishHome(
                     account, generation, profile, source, online, trendingList.value, slots,
                     pending = !loadedQuickPicks.value || slots.any { it == null },
+                    onChanged = ::refreshQuickPicksWidget,
                 )
             }
         }
@@ -406,13 +407,6 @@ internal fun shouldReplaceCachedQuickPicksHome(cached: HomePage, refreshed: Home
     val refreshedCount = countUsableQuickPicksSections(refreshed.sections)
     return refreshedCount > QUICK_PICKS_HOME_SECTION_TARGET ||
         refreshedCount >= countUsableQuickPicksSections(cached.sections)
-}
-
-internal fun currentHomeAccountIdentity(): HomeAccountIdentity {
-    val session = Innertube.youtubeSessionSnapshot()
-    return quickPicksAccountIdentity(
-        session.cookie.orEmpty(), Innertube.useLoginForBrowse, session.dataSyncId, session.authUser,
-    )
 }
 
 internal class HomeAccountCache {

@@ -52,6 +52,7 @@ import app.n_zik.android.integration.widgets.QuickPicksWidgetReceiver
 import app.n_zik.android.integration.widgets.TurntableWidgetReceiver
 import app.n_zik.android.integration.widgets.refreshHomeWidgets
 import app.n_zik.innertube.Innertube
+import app.n_zik.android.data.settings.options.LOCAL_RECOMMENDATIONS_NUMBER_KEY
 
 internal data class WidgetArtwork(
     val bitmap: Bitmap?,
@@ -129,7 +130,7 @@ internal object WidgetAppearance {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             when (key) {
                 null, iconLikeTypeKey, playEventsTypeKey, pauseListenHistoryKey, parentalControlEnabledKey,
-                useLoginForBrowseKey, ytCookieExpiredKey, "LocalRecommandationsNumber" -> refreshHomeWidgets(app)
+                useLoginForBrowseKey, ytCookieExpiredKey, LOCAL_RECOMMENDATIONS_NUMBER_KEY -> refreshHomeWidgets(app)
             }
             if ((key == null || key in setOf(uiRoundnessDpKey, thumbnailRoundnessDpKey, artistThumbnailRoundnessDpKey, cropVideoThumbnailsKey)) &&
                 !PlayerServiceModern.isRunning && hasWidgets(app)) {

@@ -16,11 +16,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.feature.home.screen.ondevice.getProfileLocalSongs
+import app.n_zik.android.data.ondevice.getProfileLocalSongs
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.isDeviceLibraryEnabled
@@ -173,7 +172,7 @@ internal class AutoSelectionExclusionScenarios(
             Database.songTable.upsert(songDis)
         }
         val deviceLibrary = "app.n_zik.android.data.ondevice.DeviceLibraryKt"
-        val localSongs = "app.n_zik.android.feature.home.screen.ondevice.ProfileLocalSongsKt"
+        val localSongs = "app.n_zik.android.data.ondevice.ProfileLocalSongsKt"
         mockkStatic(deviceLibrary, localSongs)
         try {
             every { any<Context>().isDeviceLibraryEnabled(any()) } returns true

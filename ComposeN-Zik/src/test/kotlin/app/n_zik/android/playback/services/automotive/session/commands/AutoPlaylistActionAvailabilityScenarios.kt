@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.automotive.session.commands
 
 import java.util.concurrent.TimeUnit
-
 import android.content.ContentResolver
 import android.content.Context
 import android.content.ContextWrapper
@@ -22,13 +21,12 @@ import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.feature.home.screen.ondevice.getProfileLocalSongs
+import app.n_zik.android.data.ondevice.getProfileLocalSongs
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.isDeviceLibraryEnabled
@@ -55,7 +53,7 @@ internal fun AutoLibraryPlaylistActionsTest.capturedRowsDropMissingFiles() {
         listOf(removed, remote, present).forEach { Database.songTable.upsert(it) }
     }
     val deviceLibrary = "app.n_zik.android.data.ondevice.DeviceLibraryKt"
-    val localSongs = "app.n_zik.android.feature.home.screen.ondevice.ProfileLocalSongsKt"
+    val localSongs = "app.n_zik.android.data.ondevice.ProfileLocalSongsKt"
     mockkStatic(deviceLibrary, localSongs)
     var snapshot = DeviceLibrarySnapshot(songIds = setOf(removed.id, present.id))
     var scans = 0

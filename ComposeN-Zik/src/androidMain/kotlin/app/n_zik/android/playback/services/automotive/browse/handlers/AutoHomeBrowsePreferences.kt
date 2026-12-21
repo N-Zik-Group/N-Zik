@@ -49,6 +49,7 @@ import app.n_zik.android.data.settings.showYtPlaylistsKey
 import app.n_zik.android.data.settings.useLoginForBrowseKey
 import app.n_zik.android.data.settings.ytCookieExpiredKey
 import app.n_zik.android.data.settings.ytCookieKey
+import app.n_zik.android.data.settings.options.LOCAL_RECOMMENDATIONS_NUMBER_KEY
 
 private val homeBrowsePreferenceKeys = setOf(
     showHistoryAlbumsKey, showHistoryArtistsKey, showHistoryPlaylistsKey,
@@ -63,7 +64,7 @@ private val homeBrowsePreferenceKeys = setOf(
     showOnDeviceAlbumsKey, showPinnedPlaylistsKey, showMonthlyPlaylistsKey, showYtPlaylistsKey,
     showOnDevicePlaylistsKey, excludeDislikedSongsKey, excludeDislikedArtistsKey, excludeDislikedAlbumsKey,
     Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.key, MaxTopPlaylistItemsKey, MaxTopPlaylistItemsCustomValueKey,
-    Preference.HISTORY_SORT_BY.key, Preference.HISTORY_SORT_ORDER.key, playEventsTypeKey, "LocalRecommandationsNumber",
+    Preference.HISTORY_SORT_BY.key, Preference.HISTORY_SORT_ORDER.key, playEventsTypeKey, LOCAL_RECOMMENDATIONS_NUMBER_KEY,
     excludeSongsWithDurationLimitKey, showFoldersOnDeviceKey, defaultFolderKey,
     "hometab_songs_enabled", "hometab_artists_enabled", "hometab_albums_enabled", "hometab_playlists_enabled",
 ) + buildSectionDefs().values.map { it.preferenceKey }

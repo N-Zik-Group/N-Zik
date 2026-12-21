@@ -3,7 +3,6 @@ package app.n_zik.android.integration.widgets
 import app.n_zik.android.integration.widgets.appearance.widgetArtworkPalette
 import app.n_zik.android.integration.widgets.appearance.widgetBadges
 import app.n_zik.android.integration.widgets.appearance.widgetLikedIcon
-
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -26,9 +25,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
-
-import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
-import app.n_zik.android.feature.home.screen.loading.HomeAccountIdentity
+import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
+import app.n_zik.android.data.recommendations.HomeAccountIdentity
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.components.ui.screens.home.shortcuts.QUICK_ACCESS_SIZE
 import app.n_zik.android.feature.home.screen.shortcuts.invalidateWidgetSelection

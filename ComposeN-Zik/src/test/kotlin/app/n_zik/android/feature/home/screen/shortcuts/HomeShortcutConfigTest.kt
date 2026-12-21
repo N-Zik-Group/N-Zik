@@ -25,7 +25,7 @@ import app.n_zik.android.feature.home.screen.activity.indicatorPlayer
 import app.n_zik.android.feature.home.screen.activity.isCurrentTrack
 import app.n_zik.android.feature.home.screen.activity.resolvePins
 import app.n_zik.android.feature.home.screen.feed.state.HomeShelfMemory
-import app.n_zik.android.feature.home.screen.loading.HomeAccountIdentity
+import app.n_zik.android.data.recommendations.HomeAccountIdentity
 import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.models.Song
 import app.n_zik.android.feature.history.screen.activity.HistoryActivity

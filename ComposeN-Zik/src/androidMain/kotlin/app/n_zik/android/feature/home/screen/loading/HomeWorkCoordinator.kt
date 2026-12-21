@@ -1,7 +1,5 @@
 package app.n_zik.android.feature.home.screen.loading
 
-import java.security.MessageDigest
-
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -11,36 +9,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-import app.n_zik.innertube.utils.parseCookieString
-
-/** Session identity stays in memory and never appears in diagnostics. */
-internal data class HomeAccountIdentity(
-    private val session: String?,
-    val useLoginForBrowse: Boolean,
-    private val channel: String?,
-    private val authUser: String?,
-) {
-    // Only the channel identifier is hashed. Session credentials never enter shortcut storage.
-    fun shortcutOwner(): String? {
-        if (session.isNullOrBlank()) return if (channel.isNullOrBlank()) "guest" else null
-        if (channel.isNullOrBlank()) return null
-        return MessageDigest.getInstance("SHA-256").digest(channel.toByteArray()).toHexString()
-    }
-
-    override fun toString(): String = "HomeAccountIdentity(redacted)"
-}
-
-internal fun quickPicksAccountIdentity(
-    cookie: String,
-    useLoginForBrowse: Boolean,
-    channel: String? = null,
-    authUser: String? = null,
-): HomeAccountIdentity {
-    val cookies = parseCookieString(cookie)
-    val session = cookies["SAPISID"] ?: cookies["__Secure-3PAPISID"] ?: cookies["__Secure-1PAPISID"]
-    return HomeAccountIdentity(session, useLoginForBrowse, channel, authUser)
-}
 
 /** Reentry shares work; refresh and changed request parameters queue the latest load. */
 internal class HomeLoadCoordinator(private val scope: CoroutineScope) {

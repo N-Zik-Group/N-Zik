@@ -103,6 +103,8 @@ import app.n_zik.android.data.settings.playlistSwipeRightActionKey
 import app.n_zik.android.data.settings.playlistindicatorKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.showFoldersOnDeviceKey
+import app.n_zik.android.data.ondevice.getProfileLocalSongs
+import app.n_zik.android.data.ondevice.localSongRefreshRequests
 
 @UnstableApi
 @ExperimentalFoundationApi

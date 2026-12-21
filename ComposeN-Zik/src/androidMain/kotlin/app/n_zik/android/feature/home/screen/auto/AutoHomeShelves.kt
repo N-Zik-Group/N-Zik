@@ -23,10 +23,10 @@ import app.n_zik.android.feature.home.screen.activity.allowedTitle
 import app.n_zik.android.feature.home.screen.activity.asShortcut
 import app.n_zik.android.feature.home.screen.feed.sections.homeSectionOrder
 import app.n_zik.android.feature.home.screen.feed.state.HomeFeedState
-import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
+import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
 import app.n_zik.android.feature.home.screen.feed.state.mergeHomeFeed
 import app.n_zik.android.feature.home.screen.feed.state.shelfKey
-import app.n_zik.android.feature.home.screen.loading.HomeAccountIdentity
+import app.n_zik.android.data.recommendations.HomeAccountIdentity
 import app.n_zik.android.feature.home.screen.online.availableShelves
 import app.n_zik.android.feature.home.screen.online.genericShelves
 import app.n_zik.android.feature.home.screen.online.youtubeShelves

@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.home.screen.shortcuts
 
 import java.util.concurrent.atomic.AtomicLong
-
 import android.content.Context
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
@@ -9,7 +8,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
@@ -26,8 +24,8 @@ import app.n_zik.android.feature.home.screen.activity.allowedTitle
 import app.n_zik.android.feature.home.screen.activity.asShortcut
 import app.n_zik.android.feature.home.screen.activity.homeActivityFlow
 import app.n_zik.android.feature.home.screen.activity.homeShortcuts
-import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
-import app.n_zik.android.feature.home.screen.loading.HomeAccountIdentity
+import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
+import app.n_zik.android.data.recommendations.HomeAccountIdentity
 import app.n_zik.android.components.ui.screens.home.shortcuts.HOME_SHORTCUTS_KEY
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.components.ui.screens.home.shortcuts.QUICK_ACCESS_SIZE

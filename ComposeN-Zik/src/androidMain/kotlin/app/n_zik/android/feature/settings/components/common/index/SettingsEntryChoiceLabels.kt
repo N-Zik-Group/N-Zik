@@ -4,7 +4,6 @@ import java.net.Proxy
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
-
 import app.n_zik.android.integration.bridge.server.AutoStopSettings
 import app.n_zik.android.feature.bridge.screen.BridgeAutoStopTarget
 import app.n_zik.android.feature.bridge.screen.bridgeAutoStopValueLabel
@@ -42,7 +41,7 @@ import app.n_zik.android.data.settings.options.ExoPlayerMinTimeForEvent
 import app.n_zik.android.design.theme.options.FontType
 import app.n_zik.android.design.theme.options.IconLikeType
 import app.n_zik.android.data.settings.options.Languages
-import app.n_zik.android.data.settings.options.LocalRecommandationsNumber
+import app.n_zik.android.data.settings.options.LocalRecommendationsNumber
 import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.feature.library.options.MaxStatisticsItems
 import app.n_zik.android.feature.library.options.MaxTopPlaylistItems
@@ -217,6 +216,6 @@ internal fun settingsEntryChoiceLabels(
         "ai.smart_recommendations.smart_recommendations_number" to
             RecommendationsNumber.entries.map { if (it == RecommendationsNumber.Adaptive) resolveString(R.string.recommendations_adaptive) else it.name },
         "ai.quick_picks.quick_selection_type" to
-            LocalRecommandationsNumber.entries.map { resolvePlural(R.plurals.recommendations_quick_picks_song_count, it.value) },
+            LocalRecommendationsNumber.entries.map { resolvePlural(R.plurals.recommendations_quick_picks_song_count, it.value) },
     ) + BridgeAutoStopTarget.entries.associate { it.id to bridgeAutoStopValues }
 }

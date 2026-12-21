@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import java.time.Duration
-
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
@@ -37,11 +36,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.shadows.ShadowSystemClock
-
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
-import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
+import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
 import app.n_zik.android.feature.home.screen.shortcuts.quickPickQueue
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.EventTable
@@ -50,7 +48,7 @@ import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.scanDeviceLibrary
 import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.data.settings.options.LocalRecommandationsNumber
+import app.n_zik.android.data.settings.options.LocalRecommendationsNumber
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
@@ -168,11 +166,12 @@ class QuickPicksBrowseHandlerConnectivityTest {
             CancellableAutoMediaItemMapper.mapSongToMediaItem(remote, AutoSessionConstants.ID_QUICK_PICKS, false)
         } returns remoteItem
         assertEquals(listOf(local), QuickPicksRepository.widgetSongs(context))
-        val source = QuickPicksRepository.Source(PlayEventsType.MostPlayed, LocalRecommandationsNumber.SixQ.value, false)
+        val source = QuickPicksRepository.Source(PlayEventsType.MostPlayed, LocalRecommendationsNumber.SixQ.value, false)
         fun publish(slots: List<Song?>) {
             QuickPicksRepository.publishHome(
                 currentHomeAccountIdentity(), Innertube.browseSessionGeneration.value, getActiveProfile(context),
                 source, true, listOf(local), slots, pending = slots.contains(null),
+                onChanged = ::refreshQuickPicksWidget,
             )
         }
         val middle = Song.makePlaceholder("middle").copy(title = "Second")

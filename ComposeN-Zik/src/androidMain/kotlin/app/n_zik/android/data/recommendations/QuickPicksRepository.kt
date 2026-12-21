@@ -21,8 +21,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
-import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
-import app.n_zik.android.feature.home.screen.loading.HomeAccountIdentity
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.data.metadata.hasExplicitPrefix
@@ -35,7 +33,7 @@ import app.n_zik.android.data.settings.playEventsTypeKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.quickPicsRelatedPageKey
 import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.data.settings.options.LocalRecommandationsNumber
+import app.n_zik.android.data.settings.options.LocalRecommendationsNumber
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -45,10 +43,10 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.asSong
-import app.n_zik.android.integration.widgets.refreshQuickPicksWidget
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.discovery.relatedPage
+import app.n_zik.android.data.settings.options.LOCAL_RECOMMENDATIONS_NUMBER_KEY
 
 /** Home publishes progressive slots. Other surfaces reuse their order, including a manual reshuffle. */
 object QuickPicksRepository {
@@ -139,7 +137,7 @@ object QuickPicksRepository {
         val prefs = context.preferences
         return Source(
             prefs.getEnum(playEventsTypeKey, PlayEventsType.MostPlayed),
-            prefs.getEnum("LocalRecommandationsNumber", LocalRecommandationsNumber.SixQ).value,
+            prefs.getEnum(LOCAL_RECOMMENDATIONS_NUMBER_KEY, LocalRecommendationsNumber.SixQ).value,
             prefs.getBoolean(parentalControlEnabledKey, false),
         )
     }
@@ -169,6 +167,7 @@ object QuickPicksRepository {
         history: List<Song>,
         slots: List<Song?>,
         pending: Boolean,
+        onChanged: (Context) -> Unit,
     ) {
         val context = appContext()
         val expected = Owner(account, generation, profile, source, online)
@@ -177,7 +176,7 @@ object QuickPicksRepository {
         val songs = slots.filterNotNull()
         if (pending && songs.isEmpty() && previous?.usable(expected) == true) return
         snapshots.update { Snapshot(expected, songs, history, pending) }
-        if (previous?.owner != expected || previous.songs != songs) refreshQuickPicksWidget(context)
+        if (previous?.owner != expected || previous.songs != songs) onChanged(context)
     }
 
     /** Returns the current order without starting a network request for an automotive action. */

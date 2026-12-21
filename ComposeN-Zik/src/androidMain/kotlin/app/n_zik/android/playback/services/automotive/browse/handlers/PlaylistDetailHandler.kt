@@ -15,7 +15,7 @@ import app.n_zik.android.feature.library.playlists.menu.online.OnlinePlaylistChe
 import app.n_zik.android.feature.library.playlists.menu.online.OnlinePlaylistContent
 import app.n_zik.android.feature.library.playlists.menu.online.fromOnlinePlaylist
 import app.n_zik.android.feature.library.playlists.menu.online.loadOnlinePlaylistContent
-import app.n_zik.android.feature.home.screen.ondevice.getProfileLocalSongs
+import app.n_zik.android.data.ondevice.getProfileLocalSongs
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.podcastEpisodeFallback
 import app.n_zik.android.data.database.mappings.podcastSourceBrowseId

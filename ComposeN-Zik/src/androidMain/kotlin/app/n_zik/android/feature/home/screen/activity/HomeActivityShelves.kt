@@ -21,7 +21,7 @@ import app.n_zik.android.feature.settings.components.appearance.preview.renderin
 import app.n_zik.android.feature.home.screen.feed.sections.showHomeHistoryKey
 import app.n_zik.android.feature.home.screen.feed.sections.showQuickAccessKey
 import app.n_zik.android.feature.home.screen.feed.state.HomeShelfMemory
-import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
+import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
 import app.n_zik.android.feature.home.screen.loading.ProgressiveShelfHost
 import app.n_zik.android.feature.home.screen.loading.shelfResponseArrived
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut

@@ -3,7 +3,6 @@ package app.n_zik.android.core.device
 import java.io.File
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
-
 import android.content.ContentUris
 import android.content.Context
 import android.media.MediaExtractor
@@ -24,10 +23,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.yield
 import timber.log.Timber
-
 import app.n_zik.android.awaitLibraryReady
-import app.n_zik.android.feature.home.screen.ondevice.LocalFolderProfileContext
-import app.n_zik.android.feature.home.screen.ondevice.localSongRefreshRequests
+import app.n_zik.android.data.ondevice.LocalFolderProfileContext
+import app.n_zik.android.data.ondevice.localSongRefreshRequests
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.ondevice.DeviceLibraryMediaObserver
 import app.n_zik.android.data.ondevice.DeviceLibraryResults
