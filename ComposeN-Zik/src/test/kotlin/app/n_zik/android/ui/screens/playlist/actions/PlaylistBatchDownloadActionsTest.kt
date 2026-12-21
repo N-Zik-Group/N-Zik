@@ -3,9 +3,9 @@ package app.n_zik.android.ui.screens.playlist.actions
 import android.app.Application
 import android.content.Context
 import android.net.Uri
-import android.os.Looper
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -34,7 +34,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.presence.DialogPresenceAnimationScenarios
@@ -87,7 +86,10 @@ class PlaylistBatchDownloadActionsTest {
             }
             fun awaitEnabled(enabled: Boolean) {
                 compose.waitUntil(5_000) {
-                    shadowOf(Looper.getMainLooper()).idle()
+                    // The recovery flow updates Compose state from the data dispatcher.
+                    compose.runOnUiThread { Snapshot.sendApplyNotifications() }
+                    compose.mainClock.advanceTimeByFrame()
+                    compose.waitForIdle()
                     recovery.subscriptionCount.value > 0 && download.isEnabled == enabled
                 }
             }
