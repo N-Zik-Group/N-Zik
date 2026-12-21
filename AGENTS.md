@@ -1,6 +1,6 @@
 # AGENTS.md — NZik
 
-**Version:** 1.19.6 | **Last updated:** 2026-12-21
+**Version:** 1.20.0 | **Last updated:** 2026-12-21
 
 **MANDATORY: Read this file + rules/*.md before any task.**
 
@@ -16,7 +16,7 @@
 
 ## ✅ Always Do
 
-- Keep app Kotlin code under `app.n_zik.android.*`. Use `app.n_zik.<module>.*` for the migrated extension modules.
+- Keep app Kotlin code under `app.n_zik.android.*`. The three Git submodules use `app.n_zik.android.<module>`. Gradle extensions use `app.n_zik.<module>` except MusicBrainz (`app.n_zik.android.musicbrainz`).
 - Use Timber with tags (no println/Log.d)
 - Dispatch coroutines on `NzikDispatchers` named dispatchers only (`UI`, `PLAYBACK`, `VISUALIZER`, `MEDIA`, `DATA` + Room executors); fire-and-forget scopes via `NzikDispatchers.fireAndForget()` (see rules/CODE.md "Coroutines & Dispatchers")
 - Use version catalog refs (`libs.versions.toml`)
@@ -83,9 +83,10 @@ BMad metadata skills named `bmod-*` describe modules; never invoke them. Discove
 
 ```
 N-Zik/                     ← git repo root (run gradlew/git from here)
+├── ComposeN-Zik/gradle/    Applied scripts for native packaging and unit tests
 ├── ComposeN-Zik/src/
 │   ├── androidMain/           AndroidManifest.xml + res (themes, drawables, fonts, raw, XML…) + localization/ (source/ and translations/<locale>/) + kotlin/ (`app/n_zik/android/`)
-│   ├── commonMain/            KMP shared logic (effectively one file — `app/n_zik/android/core/metadata/MediaPrefixes.kt`)
+│   ├── commonMain/            KMP shared logic (effectively one file - `app/n_zik/android/data/metadata/MediaPrefixes.kt`)
 │   ├── main/                  res (drawables, mipmap) + proto/listentogether.proto (protobuf source set for Listen Together)
 │   ├── test/                  Tests
 │   └── debug/                 Per-buildType source set — `debug` holds its own AndroidManifest.xml (the Compose test-harness activity); the other build types have no source set dir (see rules/BUILD.md)
@@ -102,17 +103,16 @@ N-Zik/                     ← git repo root (run gradlew/git from here)
 | What         | Where                                      |
 | ------------ | ------------------------------------------ |
 | Main code | `ComposeN-Zik/src/androidMain/kotlin/app/n_zik/android/` |
-| Database     | `app/n_zik/android/core/database/`, including `queries/` and `writes/` |
-| Repositories | collocated with their domain (e.g. `recognition/ShazamRepository.kt`) — no central `core/data/` exists |
-| DI           | no DI framework in the app module (Hilt and Koin declared in the catalog but never applied) — plain constructor injection + `object Dependencies` service locator in `MainApplication.kt` (process-lifetime `Application` access); introducing a DI framework requires user approval |
-| Navigation   | `app/n_zik/android/core/navigation/` — interceptors ONLY; routes are the legacy `NavRoutes` enum + string helpers (see rules/CODE.md Navigation) |
-| Player       | `app/n_zik/android/playback/services/` owns Media3 and the audio handoff. `PlaybackAudioEffects.kt` owns effect sessions, native effects and normalization. `CrossfadePositionScheduler.kt` owns position-based crossfade timing. |
-| Artwork      | `core/coil/ImageCacheFactory.kt` is the image request entry point. `ProfileArtworkCache.kt` owns profile disk storage and mutations. `components/player/artwork/SharedArtworkColors.kt` owns palette extraction. |
-| Contract server (wire) | `app/n_zik/android/bridge/` — the phone-side local server of the wire contract with the N-Zik-Desktop-Compagnon app (`BridgeServer` + Core/Controller/Service, `DeviceAuthenticator`, sub-pkgs `audio/`, `command/`, `library/`, `pairing/`, `state/`) — the spec is shared: `{project-root}/_bmad-output/specs/spec-n-zik-pc-bridge/contract/CONTRACT-v1.md` (contract 1.x, current 1.12.0) |
-| Listen Together      | `app/n_zik/android/listentogether/` owns transport and room playback. The app shares form event handling via `components/ui/screens/listentogether/ListenTogetherFormEvents.kt`. The wire format lives in `src/main/proto/listentogether.proto`. |
-| Widgets / shortcuts  | `app/n_zik/android/widget/` (including widget/appearance/), `app/n_zik/android/shortcuts/` |
-| UI | Screen packages under `components/ui/screens/` and existing domain packages under `ui/screens/` |
-| App startup and appearance | Android lifecycle in `MainActivity.kt`, launch setup in `startup/`, app composition in `components/ui/app/`, onboarding in `components/onboarding/`, intent parsing and delivery in `intents/`, notification channels in `core/notifications/`, and shared appearance in `components/theme/` |
+| App | Keep `MainActivity.kt` and `MainApplication.kt` at the package root. Use `app/startup/`, `app/intents/`, `app/shell/` and `app/navigation/` for launch, intent handling, composition and navigation. |
+| Features | Keep screens and their controls under `feature/`. Group albums, artists, playlists and songs in `feature/library/`. Keep repositories beside their domain, such as `feature/recognition/ShazamRepository.kt`. |
+| Shared UI | `design/` owns shared controls, Glass, menus, theme, styling, media items and state. Feature-specific controls stay with their feature. |
+| Data | `data/database/` owns tables, queries, migrations and writes. Keep the Room identity `core/database/DatabaseInitializer.kt` and existing entities in `models/`. Settings, profiles, downloads, backup and sync live under `data/`. |
+| DI | Use plain constructor injection and the existing `Dependencies` object in `MainApplication.kt` for process-lifetime application access. Adding a DI framework requires user approval. |
+| Playback | `playback/services/` owns Media3 and the audio handoff. `PlaybackAudioEffects.kt` owns effect sessions, native effects and normalization. `CrossfadePositionScheduler.kt` owns position-based crossfade timing. Player UI lives in `feature/player/`. |
+| Core | Shared networking, resources, dispatchers and notifications live in `core/`. `core/coil/ImageCacheFactory.kt` handles image requests, `core/coil/cache/ProfileArtworkCache.kt` owns profile disk storage and mutations, and `feature/player/components/artwork/SharedArtworkColors.kt` extracts palettes. |
+| Integrations | `integration/` owns external services, downloadable modules and widgets. Keep shortcuts in `app/shortcuts/`. |
+| Desktop Bridge | `integration/bridge/` owns the phone server. Keep `bridge/BridgeContract.kt` and existing serialized types in their original packages. The shared contract is `{project-root}/_bmad-output/specs/spec-n-zik-pc-bridge/contract/CONTRACT-v1.md` (1.x, current 1.12.0). |
+| Listen Together | `feature/listentogether/session/` owns transport and room playback. `feature/listentogether/screen/ListenTogetherFormEvents.kt` handles form events. Keep the wire format in `src/main/proto/listentogether.proto`. |
 | Tests        | `ComposeN-Zik/src/test/`                   |
 
 ---
@@ -125,7 +125,7 @@ N-Zik/                     ← git repo root (run gradlew/git from here)
 ./gradlew :ComposeN-Zik:testDebugUnitTest --tests "app.n_zik.android.SomeTest"  # Single test
 ```
 
-> **Build types:** 10 types (`debug`, `release64`, `release32`, `minified64`, `minified32`, `beta64`, `beta32`, `foss`, `dev64`, `dev32`) — `release` is disabled, so `assembleRelease` does NOT exist. No build bundles FFmpeg; it ships as a downloadable extension module (the `app.n_zik.android.modules/` system, Extensions page in Settings). ABI: `64` types ship only arm64-v8a + x86_64, `32` types only armeabi-v7a + x86, `foss` + `debug` are universal; `foss` also gets a `.foss` applicationId + no auto-update, `dev` builds get a dated version-name suffix — see rules/BUILD.md "Build Types".
+> **Build types:** 10 types (`debug`, `release64`, `release32`, `minified64`, `minified32`, `beta64`, `beta32`, `foss`, `dev64`, `dev32`) - `release` is disabled, so `assembleRelease` does NOT exist. No build bundles FFmpeg; it ships as a downloadable extension module (the `app.n_zik.android.integration.downloadable` system, Extensions page in Settings). ABI: `64` types ship only arm64-v8a + x86_64, `32` types only armeabi-v7a + x86, `foss` + `debug` are universal; `foss` also gets a `.foss` applicationId + no auto-update, `dev` builds get a dated version-name suffix - see rules/BUILD.md "Build Types".
 
 > **Windows:** run `gradlew.bat …` from the repo root `N-Zik/` (e.g. `gradlew.bat :ComposeN-Zik:assembleDebug`). The parent workspace has its own Git history and hosts `_bmad/` — all `git` and `gradlew` commands run from `N-Zik/`.
 

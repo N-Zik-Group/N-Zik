@@ -1,12 +1,13 @@
 {
   "repo_notes": [
     "N-Zik is a multilingual Android music app, built with Kotlin Multiplatform (KMP).",
-    "Prioritize documentation for 'composeApp' (UI/Core), 'modules' (Shared Logic), and 'extensions' (Data Providers).",
+    "Describe ComposeN-Zik (Android app), modules/ (three independent Git submodules) and extensions/ (five Gradle libraries).",
     "Tone: Technical yet pedagogical, suitable for contributors learning Kotlin/Compose.",
-    "Extensions are mapped in settings.gradle.kts and reside in 'extensions/' and 'modules/'.",
+    "Use settings.gradle.kts for the Gradle project names. Distinguish the five local libraries from the three Git submodules and the modules users can download in the app.",
     "Crowdin's GitHub integration uses crowdin.yml. Android reads the English XML catalogs from ComposeN-Zik/src/androidMain/localization/source/ and translations from localization/translations/<locale>/. Gradle generates the Android resource directories at build time.",
     "EXCLUDE: Do not document Desktop-specific logic or VLCJ implementations (Desktop support is out of scope).",
-    "Describe the current N-Zik implementation."
+    "Describe the current N-Zik implementation.",
+    "Anchor each technical page in the current entry points. Trace one normal path and one failure or fallback where applicable. Cite exact source and test files. Mark disabled features clearly and avoid claiming that a test or device check has run."
   ],
   "pages": [
     {
@@ -30,7 +31,7 @@
           "content": "Overview of the project's modular design using Kotlin Multiplatform."
         },
         {
-          "content": "Description of the relationship between composeApp, modules, and extensions."
+          "content": "Map app/ startup and navigation, feature/ screens, design/ shared UI, playback/ engine, data/ storage, integration/ adapters and core/ infrastructure under app.n_zik.android. Explain why existing Room and serialized types keep their package names."
         }
       ]
     },
@@ -42,7 +43,7 @@
           "content": "Detailed breakdown of internal modules in the 'modules/' directory."
         },
         {
-          "content": "Focus on 'innertube', 'discord', and 'metrolist' modules."
+          "content": "Cover BetterLyrics, DiscordRPC and Next-Visualizer under app.n_zik.android.betterlyrics, app.n_zik.android.discordrpc and app.n_zik.android.nextvisualizer."
         }
       ]
     },
@@ -54,16 +55,46 @@
           "content": "Overview of the extension system for external service integration."
         },
         {
-          "content": "List of directories used for extensions: 'extensions/'."
+          "content": "Describe extensions/innertube (:oldtube), kugou, lastfm, lrclib and musicbrainz. The app manages downloadable modules in integration/downloadable/."
         }
       ]
     },
     {
-      "title": "Extension: Piped",
+      "title": "Startup and navigation",
+      "parent": "Architecture",
+      "page_notes": [
+        {
+          "content": "Follow MainApplication.kt and MainActivity.kt through startup, intents, navigation and the app shell. Show where to add a destination and how to find its screen and tests."
+        }
+      ]
+    },
+    {
+      "title": "Storage, profiles and recovery",
+      "parent": "Architecture",
+      "page_notes": [
+        {
+          "content": "Explain profile isolation, Room tables and migrations, backup and restore, and recovery. Identify the types whose saved names constrain refactoring."
+        },
+        {
+          "content": "Use DatabaseRestoreJournalTest.kt and ProfileRegistryOffMainTest.kt to document failure and recovery behavior."
+        }
+      ]
+    },
+    {
+      "title": "Repository checks and tests",
+      "parent": "Architecture",
+      "page_notes": [
+        {
+          "content": "Show how to initialize submodules, build Debug, run filtered JVM tests and interpret the maintenance and organization reports. Distinguish automated coverage from device checks."
+        }
+      ]
+    },
+    {
+      "title": "Extension: MusicBrainz",
       "parent": "Extensions",
       "page_notes": [
         {
-          "content": "Documentation for the Piped API integration."
+          "content": "Explain MusicBrainz metadata requests and Wikipedia extracts."
         }
       ]
     },
@@ -90,7 +121,19 @@
       "parent": "Extensions",
       "page_notes": [
         {
-          "content": "Documentation for the internal YouTube (InnerTube) client integration (OldTube)."
+          "content": "Trace a browse request from Innertube.kt and YtMusic.kt through transport, response models and continuation handling. Explain guest requests and explicit account actions without assuming background synchronization."
+        },
+        {
+          "content": "Check YouTubeSyncBuildTest.kt before describing synchronization as available."
+        }
+      ]
+    },
+    {
+      "title": "Extension: Last.fm",
+      "parent": "Extensions",
+      "page_notes": [
+        {
+          "content": "Follow LastFm.kt through session creation, now playing updates, scrobbling and love status. Use synthetic examples without credentials."
         }
       ]
     },
@@ -107,7 +150,7 @@
       "parent": "Technology Stack",
       "page_notes": [
         {
-          "content": "Usage of Common, Android, and (previously) Desktop source sets."
+          "content": "Explain the Android target and the commonMain, androidMain, debug and test source sets. Trace how Gradle wires resources and test helpers."
         }
       ]
     },
@@ -176,11 +219,26 @@
       ]
     },
     {
-      "title": "ViMusic Toggle",
+      "title": "Glass surfaces and system bars",
       "parent": "Theme System",
       "page_notes": [
         {
-          "content": "Documentation for the toggle between N-Zik and classic ViMusic UI styles."
+          "content": "Trace the Glass surface modes, shared controls and visual previews. Explain which settings affect the top bar, status bar and Android navigation bar."
+        },
+        {
+          "content": "Trace GlassAreaModesTest.kt for supported surfaces and show how defaults differ from overrides."
+        }
+      ]
+    },
+    {
+      "title": "Theme Store",
+      "parent": "Theme System",
+      "page_notes": [
+        {
+          "content": "Follow ThemeStoreScreen.kt through catalog retrieval, previews, validation, installation and profile settings. Explain version compatibility."
+        },
+        {
+          "content": "Use ThemeStoreCatalogTest.kt and ThemePreviewFormatTest.kt for version handling. Distinguish the published catalog from local development."
         }
       ]
     },
@@ -198,7 +256,7 @@
       "parent": "UI & UX Features",
       "page_notes": [
         {
-          "content": "Technical details on real-time animations and shader-based visualizers (HypnoticCanvas)."
+          "content": "Follow NextVisualizer.kt from audio capture to the Next-Visualizer library. Explain how its canvas painters differ from shader backgrounds in PlayerShaderBackground.kt."
         }
       ]
     },
@@ -208,6 +266,39 @@
       "page_notes": [
         {
           "content": "How the app tracks and displays user listening habits."
+        }
+      ]
+    },
+    {
+      "title": "Home, library and search",
+      "parent": "UI & UX Features",
+      "page_notes": [
+        {
+          "content": "Describe Quick access, Quick picks, search suggestions, albums, artists, songs, podcasts and playlists. Trace a selection into playback and history."
+        },
+        {
+          "content": "Use HomeFeedStateOfflineTest.kt, QuickPicksRecommendationSlotsTest.kt and SearchSuggestionsContentTest.kt to explain offline state and suggestion behavior."
+        }
+      ]
+    },
+    {
+      "title": "Widgets and shortcuts",
+      "parent": "UI & UX Features",
+      "page_notes": [
+        {
+          "content": "Cover the player, turntable, playlist, Quick access and Quick picks widgets. Trace manifest receivers, refresh work and launcher shortcuts. Include troubleshooting for renamed components after updates."
+        },
+        {
+          "content": "Check AndroidManifest.xml and trace one widget refresh using PlaylistWidgetRefreshWorkerTest.kt and WidgetPreviewTest.kt."
+        }
+      ]
+    },
+    {
+      "title": "History and Rewind",
+      "parent": "UI & UX Features",
+      "page_notes": [
+        {
+          "content": "Explain recorded playback origins, collection history, listening statistics and the Rewind deck. Trace reminders and sharing."
         }
       ]
     },
@@ -247,6 +338,48 @@
       ]
     },
     {
+      "title": "Android Auto",
+      "parent": "Media Management",
+      "page_notes": [
+        {
+          "content": "Follow AutoBrowseTree.kt from the media session to browse categories, pagination, search, artwork and queue creation. Identify which layout decisions belong to the host."
+        },
+        {
+          "content": "Use QuickPicksBrowseHandlerTest.kt and AutoRealSessionQueueOwnershipTest.kt to distinguish browsing from playback."
+        }
+      ]
+    },
+    {
+      "title": "Lyrics and recognition",
+      "parent": "Media Management",
+      "page_notes": [
+        {
+          "content": "Follow LyricsFetchWorker.kt through provider selection, cache and timed lyric rendering. Document ShazamRepository.kt and the microphone permission separately."
+        }
+      ]
+    },
+    {
+      "title": "Listen Together and Bridge",
+      "parent": "Media Management",
+      "page_notes": [
+        {
+          "content": "Explain group playback, guest restrictions and reconnection separately from local Bridge pairing, permissions and command handling."
+        },
+        {
+          "content": "Use ListenTogetherGuestGuardPlayerTest.kt and BridgeServerTest.kt. Avoid including real pairing data."
+        }
+      ]
+    },
+    {
+      "title": "Network and data usage",
+      "parent": "Media Management",
+      "page_notes": [
+        {
+          "content": "Explain metered networks, roaming, Android Data Saver and download network preferences. Show how connection changes affect playback and pending downloads."
+        }
+      ]
+    },
+    {
       "title": "Project Context",
       "page_notes": [
         {
@@ -260,6 +393,15 @@
       "page_notes": [
         {
           "content": "Definitions for project-specific terms: Innertube, Source Sets, Syncing, Flavors."
+        }
+      ]
+    },
+    {
+      "title": "Releases and updates",
+      "parent": "Project Context",
+      "page_notes": [
+        {
+          "content": "Trace the version catalog, CI builds, Updater/changelogs, embedded release notes and Fastlane metadata. Explain the paths used by installed clients."
         }
       ]
     }

@@ -1,6 +1,6 @@
 # BMad Technical Reference
 
-**Version:** 2.0.2 | **Last updated:** 2026-12-20
+**Version:** 2.0.3 | **Last updated:** 2026-12-21
 
 Read this file before executing a BMad skill. Repository quality, security and human approval rules remain mandatory, subject to the host instruction hierarchy.
 
@@ -55,8 +55,8 @@ Use the existing project harness and source owners when planning work; setup doe
 | Concern | Owning source or verification |
 | --- | --- |
 | Build and tests | `ComposeN-Zik/build.gradle.kts`, `settings.gradle.kts`, `gradle/libs.versions.toml`; Gradle JVM tests use JUnit Platform, MockK and Robolectric, including Compose UI tests through the vintage engine |
-| Native app design | `ComposeN-Zik/src/androidMain/kotlin/app/n_zik/android/ui/styling/` for palette, dimensions and typography; `components/theme/` for shared runtime appearance |
-| Theme Store integration | `components/settings/appearance/preview/format/ThemePreviewFormat.kt` owns the portable codec; `components/settings/appearance/preview/catalog/ThemeStoreCatalog.kt` selects supported catalogs; coordinate with sibling Theme Store schemas and validators |
+| Native app design | `ComposeN-Zik/src/androidMain/kotlin/app/n_zik/android/design/styling/` for palette, dimensions and typography; `design/theme/` for shared runtime appearance |
+| Theme Store integration | `feature/settings/components/appearance/preview/format/ThemePreviewFormat.kt` owns the portable codec; `components/settings/appearance/preview/catalog/ThemeStoreCatalog.kt` selects supported catalogs; coordinate with sibling Theme Store schemas and validators |
 | Desktop integration | `bridge/BridgeContract.kt` and the shared contract referenced there; coordinate changes with the sibling desktop repository and preserve phone ownership of library/playback |
 | Localization | English thematic source XML under `src/androidMain/localization/source/`; Crowdin exports and Gradle generated resources follow CODE.md |
 

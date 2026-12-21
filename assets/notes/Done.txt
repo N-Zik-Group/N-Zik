@@ -2955,3 +2955,20 @@ Refactor:
 Other:
 - test(android): verify saved enum identities and clarify test ownership
   - Added SavedEnumIdentityTest for the historical Home and Rewind class names. Separated download label checks and distinguished radio tests from the queue UI.
+Fixed:
+- fix(android): resolve the native FFmpeg loader after moving downloadable modules
+  - Aligned the JNI export in module_loader.c with the JVM name of ModuleNativeLoader. The old export pointed to a different package and could prevent the module from loading.
+  - Added a regression check in AndroidComponentIdentityTest and verified the exported symbol in the four Debug APK native libraries.
+Refactor:
+- refactor(android): group the application and its tests by responsibility
+  - Kept MainActivity and MainApplication at the package root. Grouped code under app, core, data, design, feature, integration and playback.
+  - Updated manifest declarations, worker scheduling, Kotlin imports and test fixtures. Preserved Room, serialization and saved enum identities.
+  - Widget receivers and scheduled workers have new class names. After an upgrade, users may need to add their widgets again and check automatic backups and Rewind reminders.
+  - AndroidComponentIdentityTest now checks production components in every variant and reads the Debug manifest only in Debug builds.
+- refactor(modules): align Android library namespaces and organize extension helpers
+  - Moved Better Lyrics, DiscordRPC and Next-Visualizer to app.n_zik.android.betterlyrics, app.n_zik.android.discordrpc and app.n_zik.android.nextvisualizer. Consumers must update their imports.
+  - Grouped Innertube requests, browsing and transport code with their tests. Moved KuGou models, Last.fm request parameters and MusicBrainz helpers to dedicated packages.
+Other:
+- chore(maintenance): group build and repository checks and add an offline architecture browser
+  - Moved native packaging and test configuration scripts under ComposeN-Zik/gradle. Updated CI and maintenance paths.
+  - Added a searchable directory report for Mobile, extensions and submodules in build/maintenance/organization.html. Updated the wiki configuration and development guides.

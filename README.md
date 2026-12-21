@@ -70,6 +70,8 @@
 
 ## 📦 Available Builds
 
+> **Upgrading from a build with the previous Android component names?** You may need to remove existing N-Zik widgets and add them again from your home screen. Background jobs scheduled before the update may fail because Android can no longer find the old worker classes.
+
 - **Release64** & **Beta64** (`com.nevar.nzik`): Complete build with all components, 64-bit devices only (arm64-v8a + x86_64).
 - **Release32** & **Beta32** (`com.nevar.nzik`): Complete build with all components, 32-bit devices only (armeabi-v7a + x86).
 - **Minified64** (`com.nevar.nzik`): Lightweight R8-shrunk build, recommended for low-end devices, 64-bit devices only.
@@ -476,6 +478,8 @@ Android UI sources are in [the thematic catalogs](ComposeN-Zik/src/androidMain/l
 # 🤝 Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, verification and pull requests.
+
+In the [Android sources](ComposeN-Zik/src/androidMain/kotlin/app/n_zik/android/), start with `feature/` for screens, `design/` for shared controls and `app/` for startup and navigation. The player engine lives in `playback/`. Look in `data/` for storage and sync, `integration/` for widgets and external services, and `core/` for shared infrastructure. See the [package guide](rules/CODE.md#file-placement-mandatory) and [maintenance checks](.github/maintenance/README.md) for details.
 
 # 👀 Status
 

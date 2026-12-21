@@ -1,6 +1,6 @@
 # Code Quality Rules
 
-**Version:** 1.18.2 | **Last updated:** 2026-12-21
+**Version:** 1.19.0 | **Last updated:** 2026-12-21
 
 ## Portable theme settings
 
@@ -17,7 +17,7 @@
 - **Functions/camelCase**: `getSongById`, `updatePlaylist`, `handlePlaybackError`
 - **Constants/UPPER_SNAKE_CASE**: `LOCAL_KEY_PREFIX`, `MAX_RETRY_COUNT`
 - **Variables/camelCase**: `songList`, `isPlaying`, `currentPosition`
-- **Packages/lowercase**: `app.n_zik.android.playback`, `app.n_zik.android.core.database`
+- **Packages/lowercase**: `app.n_zik.android.playback`, `app.n_zik.android.data.database`
 
 ## Kotlin/Compose Anti-Patterns
 
@@ -106,35 +106,23 @@ New app Kotlin files belong under `app.n_zik.android.*`. Follow the owning exten
 
 | Component type                 | Location                                           |
 | ------------------------------ | -------------------------------------------------- |
-| Generic reusable dialogs       | `components/dialog/common/{responsibility}/`                        |
-| Domain-specific dialogs | `components/dialog/{domain}/` for dialogs shared across screens. Group settings and song dialogs by responsibility under their domain. Mirror dialog packages in tests. Keep screen-only UI in its screen package, such as Rescue profile selection. |
-| Menus | Keep FilterMenu, GridMenu, ListMenu and MenuConstants at the root of `components/menu/`. Group shared controls in `actions/`, `dropdown/`, `entries/`, `sheet/` and `state/`. Keep domain menus in their own subpackages and mirror ownership in tests. |
-| Library screens | Keep album and artist under `components/ui/screens/`, and local playlist, online playlist, history and info under `ui/screens/`. Keep screen entry points at each feature root and group internals by responsibility. |
-| Page-level screens             | `components/ui/screens/{screen}/` (exceptions: `components/onboarding/`, `updater/ui/UpdateScreen`, domain screen packages e.g. `components/musicbrainz/insights/`) |
-| ViewModels                     | co-located with their screen (`components/ui/screens/{screen}/`, or the domain screen package, e.g. `components/musicbrainz/insights/`) |
-| Repositories                   | collocated with their domain package (one repository per domain, e.g. `ShazamRepository` in `recognition/`) |
-| Player UI + lyrics             | `components/player/` + `components/player/lyrics/` |
-| App appearance and palette | `components/theme/` owns appearance resolution shared by startup and live settings. |
-| Settings components            | `components/settings/`                             |
-| Enums                          | `enums/{domain}/` for shared choices. Keep resource interfaces under `core/resources/`. |
-| Extensions (optional features) | package `extensions/{feature}/` under `app.n_zik.android` (the Gradle subprojects in `N-Zik/extensions/` are separate API modules — see `settings.gradle.kts`) |
-| Database tables & migrations   | `core/database/` (migrations in `core/database/migration/` grouped by source version range; note: `core/migration/` holds 5 launch-time cleanup objects — NOT Room migrations) |
-| Wire-contract server (bridge)  | `bridge/` (`BridgeServer` + Core/Controller/Service, `DeviceAuthenticator`, `BridgeContract`, sub-pkgs `audio/`, `command/`, `library/`, `pairing/`, `state/` — the phone-side local server for the N-Zik-Desktop-Compagnon app) |
-| Listen Together                | `listentogether/` (+ `src/main/proto/listentogether.proto`) |
-| Widgets / shortcuts            | `widget/`, `shortcuts/`                             |
-| Navigation UI | Use `components/navigation/graph/` for destinations and routes, `scaffold/` for Skeleton, `chrome/` for page insets and bars, `header/` for overlays and scrolling, `rail/` for the side rail and `floating/` for floating actions. Keep dock and navigation bar implementations in `dock/` and `nav/`. |
-| Tab components | Group files under `components/tab/` by responsibility in `import/`, `collection/`, `playback/`, `controls/`, `toolbar/` or `layout/`. Mirror these packages in tests. |
-| Domain component trees         | `components/import/`, `components/playlist/`, `components/song/`, and `components/musicbrainz/` — per-domain component packages (dialogs and menus have their own rows above) |
-| Core feature packages          | `core/rewind/` (playlist scheduling and generation), `core/youtube/`, `core/backup/`, `core/profiles/`, `core/rescue/`, and `core/coil/` |
-| Updater (in-app)               | `updater/` — `models/` (5 .kt), `services/` (2 .kt), `ui/` (`UpdateScreen`, see the Page-level screens row) |
-| Shared component files         | Shared controls in `components/ui/` subpackages, media rows in `ui/items/`. Keep feature-specific components with their owners, including `components/player/sheet/`, `components/search/overlay/` and `components/import/`. |
-| Playback utilities             | `playback/utils/` (audio helpers, `Shuffler`, `NZikRadio`, `BitmapProvider`, `SessionBitmapLoader`) |
-| UI header & sliders            | `components/ui/header/` for header actions and badges, `components/ui/sliders/` for sliders and seek bars. |
-| Network layer                  | `core/network/`                                    |
-| Services (player, download)    | `playback/services/`, `download/services/`         |
-| Dependency injection           | plain constructor injection (no DI framework in the app module); process-lifetime `Application` access goes through the `object Dependencies` service locator in `MainApplication.kt` |
-| Navigation (interceptors only — routes are the legacy `NavRoutes` enum + strings; see **Navigation** below) | `core/navigation/` |
-| Utilities                      | `utils/` by responsibility. Use `core/settings/` for preference storage and keys, `core/profiles/` for profile helpers, and `components/search/paging/` for shared search pages. |
+| App lifecycle and navigation | Keep `MainActivity.kt` and `MainApplication.kt` at the package root. Use `app/` for startup, shell, intents, shortcuts and runtime access. Keep destinations in `app/navigation/graph/`, interceptors in `policy/`, tabs in `tabs/` and navigation UI in `scaffold/`, `chrome/`, `header/`, `rail/`, `floating/`, `dock/` and `nav/` under `app/navigation/`. |
+| Feature screens | Use `feature/<domain>/screen/`. Keep ViewModels with their screens and group internals by responsibility. Library domains include `feature/library/albums/`, `artists/`, `playlists/`, `playlists/local/` and `songs/`. Keep onboarding in `feature/onboarding/components/` and metadata insights in `feature/metadata/components/insights/`. |
+| Dialogs | Use `design/dialog/common/<responsibility>/` for shared dialogs. Keep domain dialogs, actions and menus with the owning feature and mirror their packages in tests. Keep screen-only controls with the screen. |
+| Menus | Keep FilterMenu, GridMenu, ListMenu and MenuConstants at the root of `design/menu/`. Group shared controls in `actions/`, `dropdown/`, `entries/`, `sheet/` and `state/` under that root. |
+| Shared UI | Use `design/` for reusable controls, including `buttons/`, `header/`, `sliders/`, `icons/`, `items/` and `glass/`. Keep shared state in `design/state/`, runtime appearance in `design/theme/` and palettes and typography in `design/styling/`. |
+| Settings and options | Use `feature/settings/` for UI and `data/settings/` for storage and keys. Group choices with their owner, such as `design/theme/options/` or `feature/player/options/`. Preserve persisted identities in `enums/`. |
+| Player and lyrics | Use `feature/player/` for the visual player, including `feature/player/components/lyrics/`. Lyrics menus and options live in `feature/lyrics/`. Media3 services and playback utilities live in `playback/services/` and `playback/utils/`. |
+| Repositories | Keep one repository per domain with its owner, such as `feature/recognition/ShazamRepository.kt`. |
+| Database | Use `data/database/` for tables, queries, writes and migrations grouped by source version range. Keep `DatabaseInitializer`, `ImportSongTable` and `PlaylistSourceStateTable` in `core/database/` and existing Room model identities in `models/`. Launch-time cleanup lives in `data/migration/`. |
+| Data | Use `data/` for backup, profiles, downloads, sync, YouTube and data models. Keep download services under `data/downloads/services/`. Rewind scheduling and generation belong to `feature/rewind/data/`. |
+| Core | Use `core/` for shared networking, Coil, dispatchers, resources and recovery. Keep feature utilities with their feature, such as `feature/search/components/paging/`. |
+| Integrations | Use `integration/` for external services, `integration/downloadable/` for downloadable modules and `integration/widgets/` for widgets. The Gradle libraries under `extensions/` and Git submodules under `modules/` each own their namespaces. |
+| Bridge and Listen Together | `integration/bridge/` owns the phone server. Keep existing wire identities, including `bridge/BridgeContract.kt`. Use `feature/listentogether/session/` for room playback and transport and `src/main/proto/listentogether.proto` for the wire format. |
+| Updater | Keep `updater/` and `components/dialog/updater/` in place. |
+| Dependency injection | Use plain constructor injection and the existing `Dependencies` object in `MainApplication.kt` for process-lifetime application access. |
+
+Preserve existing Room and serialized class names when grouping files. Check component names in manifests, widget metadata, worker scheduling, static mocks and reflection against the actual package. A renamed widget provider can require users to add the widget again. WorkManager requests persisted with an old worker class name can fail.
 
 ## File size review
 
@@ -203,7 +191,7 @@ When a diff touches a file whose existing comments/KDoc violate the rules above 
 
 NEVER use `println`, `Log.d`, `System.out`, `e.printStackTrace()`. Use Timber with tags.
 
-> **Sanctioned exception:** `utils/logging/FileLoggingTree.kt` is itself a Timber `Tree` implementation and may use `android.util.Log` internally — do not flag or "fix" it.
+> **Sanctioned exception:** `core/logging/FileLoggingTree.kt` is itself a Timber `Tree` implementation and may use `android.util.Log` internally - do not flag or "fix" it.
 
 ```kotlin
 import timber.log.Timber
@@ -248,7 +236,7 @@ NEVER swallow exceptions silently. ALWAYS log with Timber.
 
 ## Coroutines & Dispatchers — NzikDispatchers (MANDATORY)
 
-All named threads/dispatchers in the app come from `NzikDispatchers` (`app.n_zik.android.utils.coroutines`) — the single source of truth for threading (issue #606). NEVER add new raw `Dispatchers.IO` / `Dispatchers.Default` / `Dispatchers.Main` / hand-rolled `Executors.*` usages in app code — use the named entries below.
+All named threads/dispatchers in the app come from `NzikDispatchers` (`app.n_zik.android.core.coroutines`) - the single source of truth for threading (issue #606). NEVER add new raw `Dispatchers.IO` / `Dispatchers.Default` / `Dispatchers.Main` / hand-rolled `Executors.*` usages in app code - use the named entries below.
 
 | Entry point                                            | Threads                       | Use for                                                                                                                        |
 | ------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -273,7 +261,7 @@ Rules:
 ## UI — Jetpack Compose + Material 3
 
 - All UI in Jetpack Compose (no XML layouts)
-- Use the existing theming system. Dynamic palettes live in `app.n_zik.android.ui.styling.ColorPalette`, animation in `app.n_zik.android.components.theme.AnimatedAppearance`, palette enums in `app.n_zik.android.enums.appearance`, and typography in `app.n_zik.android.ui.styling.Typography`.
+- Use the existing theming system. Dynamic palettes live in `app.n_zik.android.design.styling.ColorPalette`, animation in `app.n_zik.android.design.theme.AnimatedAppearance`, palette enums in `app.n_zik.android.design.theme.options`, and typography in `app.n_zik.android.design.styling.Typography`.
 - Animations under 300ms for snappy feel
 - Use `Modifier` for styling, chain for multiple effects
 - Keep composables small (single responsibility)
@@ -317,7 +305,7 @@ NEVER edit schema without explicit instruction. Never add, remove, or rename col
 - Use `@Query` with `Flow<T>` for reactive queries
 - Use `Database.transaction` or a DAO `@Transaction` for atomic writes. `Database.asyncTransaction` queues suspend callbacks in submission order and retries SQLite lock failures up to three attempts. Use `Database.awaitWriteBatch` and keep dependent cache, file, or command dispatch work in the same callback when it must finish before the next queued batch.
 - All DAO methods `suspend` (except Flow-returning queries)
-- Migration testing required before reporting — frozen schema JSON fixtures live in `ComposeN-Zik/src/test/resources/schemas/app.n_zik.android.core.database.DatabaseInitializer/` (40-42.json, used by the `From*To*MigrationTest` suite); the LIVE Room export directory is `ComposeN-Zik/schemas/` (`schemaDirectory`) — new version JSONs land there after a DB change (the `app.n_zik.android.core.database.DatabaseInitializer/` dir now holds 1–43.json complete, incl. the once-missing `33.json`; three extra historical export dirs also exist — `database.MusicDatabase/23.json`, `database.MusicDatabaseConstructor/23.json` and `app.n_zik.android.core.database.legacy.DatabaseInitializer/` (versions 1–27.json) — do NOT clean or regenerate any of them without the user)
+- Migration testing required before reporting - frozen schema JSON fixtures live in `ComposeN-Zik/src/test/resources/schemas/app.n_zik.android.core.database.DatabaseInitializer/` (40-45.json, used by the `From*To*MigrationTest` suite); the LIVE Room export directory is `ComposeN-Zik/schemas/` (`schemaDirectory`) - new version JSONs land there after a DB change (the `app.n_zik.android.core.database.DatabaseInitializer/` dir now holds 1–48.json complete, incl. the once-missing `33.json`; three extra historical export dirs also exist - `database.MusicDatabase/23.json`, `database.MusicDatabaseConstructor/23.json` and `app.n_zik.android.core.database.legacy.DatabaseInitializer/` (versions 1–27.json) - do NOT clean or regenerate any of them without the user)
 
 ### Migration Safety
 
@@ -374,8 +362,8 @@ class LyricsScreenTest {
 
 ## Navigation
 
-- Routes are a legacy `enum class NavRoutes` (`app/n_zik/android/enums/navigation/NavRoutes.kt`) plus string route helpers (e.g. `rewindDeckRoute(year, month)` in `MainActivity`) — no sealed route class exists; do NOT invent one without explicit instruction
-- `core/navigation/` holds interceptors (e.g. `MiniPlayerQueueInterceptor`), NOT route definitions
+- Routes are a legacy `enum class NavRoutes` (`app/n_zik/android/app/navigation/options/NavRoutes.kt`) plus string route helpers (e.g. `rewindDeckRoute(year, month)` in `MainActivity`) - no sealed route class exists; do NOT invent one without explicit instruction
+- `app/navigation/policy/` holds interceptors (e.g. `MiniPlayerQueueInterceptor`), NOT route definitions
 - No deep links without validation
 
 ## Translations (Crowdin)
