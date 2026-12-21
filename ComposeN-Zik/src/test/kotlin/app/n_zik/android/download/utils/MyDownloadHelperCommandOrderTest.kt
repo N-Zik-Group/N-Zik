@@ -1,5 +1,8 @@
 package app.n_zik.android.download.utils
 
+import app.n_zik.android.download.utils.progress.BatchDownloadProgress
+import app.n_zik.android.download.utils.submission.preloadDownloadMetadata
+
 import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
@@ -37,14 +40,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.core.coil.ArtworkPreloadResult
+import app.n_zik.android.core.coil.request.ArtworkPreloadResult
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.services.DOWNLOAD_REMOVE_TOKEN_EXTRA
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.core.settings.allowMobileDownloadsKey
-import app.n_zik.android.utils.artistTextOrDb
+import app.n_zik.android.utils.media.artistTextOrDb
 import app.n_zik.android.components.player.lyrics.downloadSyncedLyrics
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.playlist.loadPlaylistSource
@@ -87,7 +90,7 @@ class MyDownloadHelperCommandOrderTest {
         val previousMobile = prefs.all[allowMobileDownloadsKey] as? Boolean
 
         mockkObject(Database)
-        mockkStatic("app.n_zik.android.components.player.lyrics.SyncedLyricsDownloadKt", "app.n_zik.android.utils.MediaItemUtilsKt")
+        mockkStatic("app.n_zik.android.components.player.lyrics.SyncedLyricsDownloadKt", "app.n_zik.android.utils.media.MediaItemUtilsKt")
         mockkStatic(::isNetworkConnected)
         val originalSchedule = MyDownloadHelper.scheduleDownloadRequest
         try {
@@ -139,7 +142,7 @@ class MyDownloadHelperCommandOrderTest {
                 else putBoolean(allowMobileDownloadsKey, previousMobile)
             }.commit()
             MyDownloadHelper.scheduleDownloadRequest = originalSchedule
-            unmockkStatic("app.n_zik.android.components.player.lyrics.SyncedLyricsDownloadKt", "app.n_zik.android.utils.MediaItemUtilsKt")
+            unmockkStatic("app.n_zik.android.components.player.lyrics.SyncedLyricsDownloadKt", "app.n_zik.android.utils.media.MediaItemUtilsKt")
             unmockkStatic(::isNetworkConnected)
             unmockkObject(Database)
         }
@@ -161,7 +164,7 @@ class MyDownloadHelperCommandOrderTest {
         val scheduled = mutableListOf<DownloadRequest>()
         val originalSchedule = MyDownloadHelper.scheduleDownloadRequest
         mockkObject(ImageCacheFactory)
-        mockkStatic("app.n_zik.android.components.player.lyrics.SyncedLyricsDownloadKt", "app.n_zik.android.utils.MediaItemUtilsKt")
+        mockkStatic("app.n_zik.android.components.player.lyrics.SyncedLyricsDownloadKt", "app.n_zik.android.utils.media.MediaItemUtilsKt")
         try {
             coEvery { item.artistTextOrDb() } returns "Artist"
             coEvery { downloadSyncedLyrics(any(), any()) } just Runs
@@ -211,7 +214,7 @@ class MyDownloadHelperCommandOrderTest {
         } finally {
             scheduled.forEach(MyDownloadHelper::releaseDownloadAdd)
             MyDownloadHelper.scheduleDownloadRequest = originalSchedule
-            unmockkStatic("app.n_zik.android.components.player.lyrics.SyncedLyricsDownloadKt", "app.n_zik.android.utils.MediaItemUtilsKt")
+            unmockkStatic("app.n_zik.android.components.player.lyrics.SyncedLyricsDownloadKt", "app.n_zik.android.utils.media.MediaItemUtilsKt")
             unmockkObject(ImageCacheFactory)
         }
     }

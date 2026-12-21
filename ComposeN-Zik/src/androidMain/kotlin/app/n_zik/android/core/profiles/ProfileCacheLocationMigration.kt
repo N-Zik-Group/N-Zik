@@ -1,17 +1,15 @@
 package app.n_zik.android.core.profiles
 
-import android.content.Context
-import android.content.SharedPreferences
-import app.n_zik.android.enums.ExoPlayerCacheLocation
-import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
-import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.profiles.readProfileIds
-import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import java.io.File
 import java.util.UUID
+import android.content.Context
+import android.content.SharedPreferences
 import timber.log.Timber
+import app.n_zik.android.core.backup.DatabaseRestoreJournal
+import app.n_zik.android.core.rescue.ProfileResetSnapshot
+import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.enums.ExoPlayerCacheLocation
 
 internal object ProfileCacheLocationMigration {
     private const val REQUEST_PREFIX = "profile_cache_location_request_"

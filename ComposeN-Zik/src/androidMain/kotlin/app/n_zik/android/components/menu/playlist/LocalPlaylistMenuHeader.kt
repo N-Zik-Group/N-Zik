@@ -53,8 +53,8 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.secondary
+import app.n_zik.android.utils.ui.semiBold
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

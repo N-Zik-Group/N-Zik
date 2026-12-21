@@ -73,10 +73,10 @@ import app.n_zik.android.extensions.audiovolume.OnAudioVolumeChangedListener
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.NZikRadio
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.intents.intent
-import app.n_zik.android.utils.isExplicit
+import app.n_zik.android.utils.media.isExplicit
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.player.MenuQueueEdits
 import app.n_zik.innertube.models.NavigationEndpoint

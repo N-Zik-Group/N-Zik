@@ -1,7 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks.recommendations
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.media.PlaybackSurface
+import app.n_zik.android.utils.media.fromSurface
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.forcePlayFromBeginning
 import app.n_zik.android.components.ui.screens.home.feed.sections.homeQueueLimit
 import app.n_zik.android.components.ui.screens.home.feed.state.HomeFeedState

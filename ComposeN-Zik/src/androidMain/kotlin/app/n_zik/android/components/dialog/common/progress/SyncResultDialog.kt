@@ -22,7 +22,7 @@ import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.dialog.common.frame.InteractiveDialog
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.ui.medium
 
 class SyncResultDialog(
     private val activeState: MutableState<Boolean>,

@@ -51,10 +51,10 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.utils.downloadNetworkBlocked
 import app.n_zik.android.core.profiles.ScopedTemporaryFiles
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.download.utils.DownloadQuotaCache
+import app.n_zik.android.download.utils.cache.DownloadQuotaCache
 import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.storeDownloadTechnicalFormat
+import app.n_zik.android.download.utils.submission.storeDownloadTechnicalFormat
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException

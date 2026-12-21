@@ -1,5 +1,7 @@
 package app.n_zik.android.core.coil
 
+import app.n_zik.android.core.coil.painter.isVideoArtwork
+
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember

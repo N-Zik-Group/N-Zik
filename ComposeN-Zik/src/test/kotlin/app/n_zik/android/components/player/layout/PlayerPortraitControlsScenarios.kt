@@ -1,5 +1,13 @@
 package app.n_zik.android.components.player.layout
 
+import app.n_zik.android.core.settings.playerControlsTypeKey
+import app.n_zik.android.core.settings.playerInfoTypeKey
+import app.n_zik.android.core.settings.playerSwapControlsWithTimelineKey
+import app.n_zik.android.core.settings.playerTimelineSizeKey
+import app.n_zik.android.core.settings.playerTimelineTypeKey
+import app.n_zik.android.core.settings.playerTypeKey
+import app.n_zik.android.core.settings.showlyricsthumbnailKey
+import app.n_zik.android.core.settings.showthumbnailKey
 import kotlinx.coroutines.flow.MutableStateFlow
 
 import android.content.SharedPreferences
@@ -67,7 +75,7 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.PlayerTrackLinks
+import app.n_zik.android.utils.media.PlayerTrackLinks
 import app.n_zik.android.core.settings.preferences
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -104,16 +112,16 @@ internal class PlayerPortraitControlsScenarios(
         mockkObject(WaveformExtractor)
         coEvery { WaveformExtractor.getOrExtractWaveform(any(), any(), any()) } returns
             WaveformResult.Success(List(150) { 50 })
-        preferences.edit().putString(app.n_zik.android.core.settings.playerTypeKey, PlayerType.Essential.name)
-            .putString(app.n_zik.android.core.settings.playerInfoTypeKey, PlayerInfoType.Modern.name)
-            .putString(app.n_zik.android.core.settings.playerControlsTypeKey,
+        preferences.edit().putString(playerTypeKey, PlayerType.Essential.name)
+            .putString(playerInfoTypeKey, PlayerInfoType.Modern.name)
+            .putString(playerControlsTypeKey,
                 app.n_zik.android.enums.PlayerControlsType.Modern.name)
-            .putString(app.n_zik.android.core.settings.playerTimelineTypeKey,
+            .putString(playerTimelineTypeKey,
                 app.n_zik.android.enums.PlayerTimelineType.AudioWaves.name)
-            .putString(app.n_zik.android.core.settings.playerTimelineSizeKey, PlayerTimelineSize.Biggest.name)
-            .putBoolean(app.n_zik.android.core.settings.showlyricsthumbnailKey, true)
-            .putBoolean(app.n_zik.android.core.settings.showthumbnailKey, true)
-            .putBoolean(app.n_zik.android.core.settings.playerSwapControlsWithTimelineKey, false).commit()
+            .putString(playerTimelineSizeKey, PlayerTimelineSize.Biggest.name)
+            .putBoolean(showlyricsthumbnailKey, true)
+            .putBoolean(showthumbnailKey, true)
+            .putBoolean(playerSwapControlsWithTimelineKey, false).commit()
         compose.setContent { AppearanceProvider {
             val configuration = Configuration(LocalConfiguration.current).apply {
                 orientation = Configuration.ORIENTATION_PORTRAIT
@@ -245,8 +253,8 @@ internal class PlayerPortraitControlsScenarios(
         val nav = mockk<androidx.navigation.NavController>(relaxed = true)
         val media = MediaItem.Builder().setMediaId("compact-swap")
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Panel title").setArtist("Panel artist").build()).build()
-        preferences.edit().putBoolean(app.n_zik.android.core.settings.showlyricsthumbnailKey, false)
-            .putString(app.n_zik.android.core.settings.playerTimelineTypeKey,
+        preferences.edit().putBoolean(showlyricsthumbnailKey, false)
+            .putString(playerTimelineTypeKey,
                 app.n_zik.android.enums.PlayerTimelineType.Default.name).commit()
         compose.setContent { AppearanceProvider {
             CompositionLocalProvider(LocalPlayerServiceBinder provides binder,
@@ -273,7 +281,7 @@ internal class PlayerPortraitControlsScenarios(
                         showTimeline.value = true
                         showControls.value = true
                         preferences.edit().putBoolean(glassEnabledKey, glass)
-                            .putBoolean(app.n_zik.android.core.settings.playerSwapControlsWithTimelineKey, swapped).commit()
+                            .putBoolean(playerSwapControlsWithTimelineKey, swapped).commit()
                     }
                     if (glass) surface.assertExists() else surface.assertDoesNotExist()
                     val track = timeline.fetchSemanticsNode().boundsInRoot

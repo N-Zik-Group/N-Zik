@@ -40,7 +40,6 @@ import dev.kdrag0n.monet.theme.ColorScheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import app.n_zik.android.BuildConfig
 import app.n_zik.android.components.glass.material.neutralForeground
 import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.onboarding.persistNextOnboardingStep
@@ -58,6 +57,11 @@ import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.core.backup.LibraryStartupState
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.client.applyProfileProxy
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.hideStatusBarKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.useVolumeKeysToChangeSongKey
 import app.n_zik.android.download.services.withProfileDownloadCommandOwner
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.ColorPaletteName
@@ -82,16 +86,11 @@ import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.utils.configuration.shouldRecreateActivity
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.settings.hideStatusBarKey
 import app.n_zik.android.utils.invokeOnReady
-import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.setDefaultPalette
-import app.n_zik.android.utils.shouldRecreateActivity
-import app.n_zik.android.core.settings.useVolumeKeysToChangeSongKey
-import app.n_zik.android.widget.saveWidgetPalette
+import app.n_zik.android.widget.appearance.saveWidgetPalette
 
 @UnstableApi
 class MainActivity :

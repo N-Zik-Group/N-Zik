@@ -45,7 +45,7 @@ import app.n_zik.android.enums.PlayerTimelineType
 import app.n_zik.android.enums.PlayerType
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import app.n_zik.android.utils.PlayerTrackLinks
+import app.n_zik.android.utils.media.PlayerTrackLinks
 import app.n_zik.android.ui.screens.player.controls.Controls
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance

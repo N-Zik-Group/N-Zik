@@ -55,7 +55,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.RestoredDownloader
+import app.n_zik.android.download.utils.submission.RestoredDownloader
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.core.settings.allowMobileDownloadsKey

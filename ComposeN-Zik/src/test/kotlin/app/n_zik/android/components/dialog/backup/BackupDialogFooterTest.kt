@@ -33,7 +33,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.export.ExportBackupDialog
 import app.n_zik.android.core.backup.DatabaseBackup
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject

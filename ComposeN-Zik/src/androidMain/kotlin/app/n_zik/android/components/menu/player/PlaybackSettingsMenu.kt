@@ -23,13 +23,13 @@ import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.core.settings.DEFAULT_LOUDNESS_BASE_GAIN
-import app.n_zik.android.utils.bassBoostStrengthLabel
+import app.n_zik.android.utils.formatting.bassBoostStrengthLabel
 import app.n_zik.android.core.settings.bassboostEnabledKey
 import app.n_zik.android.core.settings.bassboostLevelKey
 import app.n_zik.android.core.settings.blurStrengthKey
 import app.n_zik.android.playback.utils.getDeviceVolume
 import app.n_zik.android.core.settings.loudnessBaseGainKey
-import app.n_zik.android.utils.percentLabel
+import app.n_zik.android.utils.formatting.percentLabel
 import app.n_zik.android.core.settings.playbackDurationKey
 import app.n_zik.android.core.settings.playbackPitchKey
 import app.n_zik.android.core.settings.playbackSpeedKey

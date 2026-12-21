@@ -8,7 +8,6 @@ import java.util.concurrent.TimeUnit
 import android.content.Context
 import timber.log.Timber
 
-import app.n_zik.android.core.profiles.getActiveProfile
 
 internal object ScopedTemporaryFiles {
     const val IMAGE_EDITOR = "image_edit"

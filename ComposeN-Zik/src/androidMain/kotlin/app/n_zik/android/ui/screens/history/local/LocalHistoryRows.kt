@@ -24,9 +24,9 @@ import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.screens.history.HistorySectionTitle
 import app.n_zik.android.ui.screens.history.activity.HistoryActivity
 import app.n_zik.android.ui.screens.history.activity.historyActivityRows
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.media.PlaybackSurface
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.media.fromSurface
 
 @OptIn(ExperimentalFoundationApi::class)
 internal fun LazyListScope.localHistoryRows(

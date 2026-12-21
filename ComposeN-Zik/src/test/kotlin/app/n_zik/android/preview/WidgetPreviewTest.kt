@@ -2,7 +2,6 @@ package app.n_zik.android.preview
 
 import java.io.File
 import kotlin.math.roundToInt
-
 import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -34,7 +33,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
 import app.n_zik.android.components.ui.screens.home.activity.HomeActivityData
@@ -43,19 +41,19 @@ import app.n_zik.android.components.ui.screens.home.shortcuts.QUICK_ACCESS_SIZE
 import app.n_zik.android.components.ui.screens.home.shortcuts.builtInShortcuts
 import app.n_zik.android.components.ui.screens.home.shortcuts.decodeShortcuts
 import app.n_zik.android.components.ui.screens.home.shortcuts.selection
-import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.putEnum
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.widget.NZikWidgetManager
 import app.n_zik.android.widget.PlaylistWidgetManager
 import app.n_zik.android.widget.PlaylistWidgetManager.QuickPick
 import app.n_zik.android.widget.WidgetPlaybackSnapshot
+import app.n_zik.android.widget.appearance.loadWidgetArtworkColors
+import app.n_zik.android.widget.appearance.widgetArtworkPalette
 import app.n_zik.android.widget.getOpenAppIntent
 import app.n_zik.android.widget.homeWidgetViews
-import app.n_zik.android.widget.loadWidgetArtworkColors
 import app.n_zik.android.widget.prepareHomeWidgetItems
-import app.n_zik.android.widget.widgetArtworkPalette
 import app.n_zik.android.widget.widgetIcon
 
 /** Renders the picker and store examples with the production RemoteViews and Theme Store demo data. */

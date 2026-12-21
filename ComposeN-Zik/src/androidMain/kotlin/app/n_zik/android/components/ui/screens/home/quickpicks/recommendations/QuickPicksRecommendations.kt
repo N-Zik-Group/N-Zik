@@ -71,12 +71,12 @@ import app.n_zik.android.ui.items.rememberSongRowArtistCredits
 import app.n_zik.android.ui.items.rememberSongRowMetadata
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.PlaybackSurface
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.media.fromSurface
+import app.n_zik.android.utils.ui.secondary
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 fun QuickPicksHeader(

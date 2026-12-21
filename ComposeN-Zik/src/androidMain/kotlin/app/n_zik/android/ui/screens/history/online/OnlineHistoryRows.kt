@@ -27,7 +27,7 @@ import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.screens.history.HistorySectionTitle
 import app.n_zik.android.ui.screens.history.historyDownloadState
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.innertube.requests.HistoryPage
 
 internal fun MediaItem.visibleInOnlineHistory(parental: Boolean, stored: Map<String, Song>?): Boolean {

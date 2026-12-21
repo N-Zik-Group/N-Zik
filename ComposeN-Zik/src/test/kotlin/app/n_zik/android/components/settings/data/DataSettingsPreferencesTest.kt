@@ -17,7 +17,7 @@ import app.n_zik.android.enums.ExoPlayerCacheLocation
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.core.backup.BackupManager
-import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
+import app.n_zik.android.core.coil.cache.PROFILE_IMAGE_CACHE_CUSTOM_MB
 import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.core.ondevice.SCAN_DEVICE_LIBRARY_ON_STARTUP_KEY
 import app.n_zik.android.core.settings.defaultFolderKey

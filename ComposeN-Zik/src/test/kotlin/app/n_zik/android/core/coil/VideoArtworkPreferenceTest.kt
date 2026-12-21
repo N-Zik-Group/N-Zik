@@ -1,5 +1,7 @@
 package app.n_zik.android.core.coil
 
+import app.n_zik.android.core.coil.painter.rememberVideoArtworkContentScale
+
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.layout.ContentScale

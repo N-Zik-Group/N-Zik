@@ -13,9 +13,9 @@ import app.n_zik.android.components.ui.screens.home.songs.projectHomeLibrarySong
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.PlaybackSurface
+import app.n_zik.android.utils.media.fromSurface
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.database.Database

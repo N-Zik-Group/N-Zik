@@ -23,7 +23,7 @@ import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 /** Action card for profile creation and archive import or export. */
 @Composable

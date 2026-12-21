@@ -8,7 +8,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.utils.addNext
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.enqueue
 import app.n_zik.android.utils.findMediaItemIndexById
 import app.n_zik.android.core.settings.jumpPreviousKey

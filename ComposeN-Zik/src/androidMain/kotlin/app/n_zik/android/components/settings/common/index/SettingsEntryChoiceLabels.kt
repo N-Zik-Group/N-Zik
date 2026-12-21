@@ -25,8 +25,8 @@ import app.n_zik.android.core.backup.ui.AutoBackupMonthlyDayOptions
 import app.n_zik.android.core.backup.ui.AutoBackupRetentionOptions
 import app.n_zik.android.core.backup.ui.AutoBackupScheduleHours
 import app.n_zik.android.core.backup.ui.autoBackupScheduleHourLabel
-import app.n_zik.android.utils.minutesLabel
-import app.n_zik.android.utils.secondsLabel
+import app.n_zik.android.utils.formatting.minutesLabel
+import app.n_zik.android.utils.formatting.secondsLabel
 import app.n_zik.android.enums.AlbumSwipeAction
 import app.n_zik.android.enums.AnimatedGradient
 import app.n_zik.android.enums.BackgroundProgress

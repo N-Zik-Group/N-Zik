@@ -47,7 +47,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.core.profiles.profilePreferences
 
 @RunWith(RobolectricTestRunner::class)

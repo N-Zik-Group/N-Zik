@@ -24,9 +24,9 @@ import app.n_zik.android.playback.services.automotive.session.queue.enrichAutoQu
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.session.SessionDurationMetadata
 import app.n_zik.android.ui.items.rememberSongRowArtistCredits
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.resolveTrackArtistName
+import app.n_zik.android.utils.media.resolveTrackArtistName
 
 internal data class PlayerQueueRow(
     val window: Timeline.Window,

@@ -8,8 +8,8 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.metadata.renamedSongTitle
-import app.n_zik.android.utils.isExplicit
-import app.n_zik.android.utils.podcastBrowseId
+import app.n_zik.android.utils.media.isExplicit
+import app.n_zik.android.utils.media.podcastBrowseId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

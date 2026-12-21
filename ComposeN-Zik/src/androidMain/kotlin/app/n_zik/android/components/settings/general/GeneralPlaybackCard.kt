@@ -39,7 +39,7 @@ import app.n_zik.android.core.settings.pauseBetweenSongsKey
 import app.n_zik.android.core.settings.pauseOnHeadphoneDisconnectKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.resumePlaybackWhenDeviceConnectedKey
-import app.n_zik.android.utils.secondsLabel
+import app.n_zik.android.utils.formatting.secondsLabel
 import app.n_zik.android.core.settings.skipMediaOnErrorKey
 
 /** Playback card: automatic resume/pause, error handling, exclusions and transitions. */

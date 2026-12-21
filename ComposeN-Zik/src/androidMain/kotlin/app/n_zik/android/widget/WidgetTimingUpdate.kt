@@ -1,5 +1,7 @@
 package app.n_zik.android.widget
 
+import app.n_zik.android.widget.appearance.WidgetAppearance
+
 import android.appwidget.AppWidgetManager
 import android.os.Build
 import android.os.Bundle

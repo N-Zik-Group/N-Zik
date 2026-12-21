@@ -24,7 +24,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Artist
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.splitArtistNames
+import app.n_zik.android.utils.media.splitArtistNames
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 

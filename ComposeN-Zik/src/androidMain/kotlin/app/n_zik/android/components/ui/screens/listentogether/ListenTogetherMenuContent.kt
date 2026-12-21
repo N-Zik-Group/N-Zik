@@ -34,7 +34,7 @@ import app.n_zik.android.components.ui.buttons.IconButton as ThemeIconButton
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 internal class LtMenuContent(
     val connectionState: ConnectionState,

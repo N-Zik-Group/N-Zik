@@ -1,5 +1,7 @@
 package app.n_zik.android.download.utils
 
+import app.n_zik.android.download.utils.startup.whenInitialized
+
 import java.io.Closeable
 import java.util.concurrent.ConcurrentHashMap
 

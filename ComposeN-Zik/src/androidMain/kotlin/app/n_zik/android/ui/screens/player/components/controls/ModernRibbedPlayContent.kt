@@ -32,7 +32,7 @@ import app.n_zik.android.components.glass.material.surfaceProgressTrackColor
 import app.n_zik.android.components.player.controls.PlayerTransportRibbedSurface
 import app.n_zik.android.components.player.controls.playerTransportPlayShape
 import app.n_zik.android.enums.PlayerPlayButtonType
-import app.n_zik.android.utils.dropShadow
+import app.n_zik.android.utils.ui.dropShadow
 
 @Composable
 internal fun BoxScope.ModernRibbedPlayContent(

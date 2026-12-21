@@ -2,7 +2,6 @@ package app.n_zik.android.components.ui.loading
 
 import kotlin.math.roundToInt
 import kotlin.random.Random
-
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
@@ -22,9 +21,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.shimmerEffect
 
 @Composable
 fun TextPlaceholder(modifier: Modifier = Modifier) {

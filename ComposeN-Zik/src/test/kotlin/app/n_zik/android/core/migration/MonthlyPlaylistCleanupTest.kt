@@ -7,7 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.utils.TestApplication
+import app.n_zik.android.utils.media.TestApplication
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After

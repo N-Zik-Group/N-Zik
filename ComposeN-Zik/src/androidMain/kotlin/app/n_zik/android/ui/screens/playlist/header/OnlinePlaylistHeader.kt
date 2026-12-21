@@ -46,12 +46,12 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.core.settings.disableScrollingTextKey
-import app.n_zik.android.utils.fadingEdge
-import app.n_zik.android.utils.formatAsTime
-import app.n_zik.android.utils.isLandscape
-import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.ui.fadingEdge
+import app.n_zik.android.utils.formatting.formatAsTime
+import app.n_zik.android.utils.configuration.isLandscape
+import app.n_zik.android.utils.ui.medium
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 internal fun OnlinePlaylistHeader(

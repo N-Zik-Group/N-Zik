@@ -47,7 +47,7 @@ import app.n_zik.android.components.ui.screens.rewind.slides.rewindCount
 import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.shimmerEffect
 
 /** Card artwork keeps Glass; native feedback lets overview drags scroll the parent page. */
 @Composable

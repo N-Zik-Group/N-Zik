@@ -54,7 +54,7 @@ import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.pauseListenHistoryKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 import app.n_zik.innertube.Innertube
 
 @Composable

@@ -1,16 +1,25 @@
 package app.n_zik.android.playback.services.automotive.session.artwork
 
+import java.util.concurrent.atomic.AtomicLong
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.MediaItem
-import app.n_zik.android.playback.services.automotive.session.selection.retainAvailableLocalTracks
-import app.n_zik.android.utils.podcastBrowseId
-import app.n_zik.android.utils.withPodcastSource
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.guava.future
+import timber.log.Timber
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.core.settings.persistentQueueKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
@@ -18,21 +27,12 @@ import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.session.selection.retainAvailableLocalTracks
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.core.settings.persistentQueueKey
-import app.n_zik.android.core.settings.preferences
-import com.google.common.util.concurrent.ListenableFuture
-import java.util.concurrent.atomic.AtomicLong
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.guava.future
-import timber.log.Timber
+import app.n_zik.android.utils.media.asSong
+import app.n_zik.android.utils.media.podcastBrowseId
+import app.n_zik.android.utils.media.withPodcastSource
 
 @UnstableApi
 internal fun loadAutoQueueResumption(

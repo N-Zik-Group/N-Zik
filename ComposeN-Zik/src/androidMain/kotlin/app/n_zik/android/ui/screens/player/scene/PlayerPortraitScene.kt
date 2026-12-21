@@ -59,7 +59,7 @@ import app.n_zik.android.ui.screens.player.controls.PlayerLegacyVideoControl
 import app.n_zik.android.ui.screens.player.controls.PlayerQueueDurationInformation
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayRendering
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.utils.mediaItems
 import app.n_zik.android.utils.positionAndDurationState
 

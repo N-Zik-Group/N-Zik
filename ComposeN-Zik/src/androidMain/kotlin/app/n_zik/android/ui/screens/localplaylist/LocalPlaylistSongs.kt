@@ -96,7 +96,7 @@ import app.n_zik.android.ui.screens.localplaylist.tracks.LocalPlaylistTrackList
 import app.n_zik.android.ui.screens.localplaylist.tracks.observeLocalPlaylist
 import app.n_zik.android.ui.screens.localplaylist.tracks.observeLocalPlaylistTracks
 import app.n_zik.android.ui.screens.localplaylist.tracks.rememberLocalPlaylistSongProjection
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.utils.enqueue
@@ -107,8 +107,8 @@ import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.recommendationsNumberKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.useLoginForBrowseKey
-import app.n_zik.android.utils.withHistorySource
-import app.n_zik.android.utils.withPodcastSourceFallback
+import app.n_zik.android.utils.media.withHistorySource
+import app.n_zik.android.utils.media.withPodcastSourceFallback
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubePlaylistSuggestions
 

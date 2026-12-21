@@ -1,5 +1,7 @@
 package app.n_zik.android.download.utils
 
+import app.n_zik.android.download.utils.submission.canAutoDownloadInState
+
 import android.content.SharedPreferences
 import androidx.media3.exoplayer.offline.Download
 import io.mockk.every

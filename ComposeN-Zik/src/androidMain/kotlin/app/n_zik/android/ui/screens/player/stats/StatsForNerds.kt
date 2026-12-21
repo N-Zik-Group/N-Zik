@@ -37,7 +37,7 @@ import app.n_zik.android.playback.services.cache.progressiveCacheCoverage
 import app.n_zik.android.playback.services.streaming.PlaybackSourceType
 import app.n_zik.android.playback.services.streaming.PlaybackTransportKind
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.percentLabel
+import app.n_zik.android.utils.formatting.percentLabel
 
 internal fun PlayerCoverIdentity.isReadyForStats(artworkDrawn: Boolean, showsDiscOnly: Boolean): Boolean =
     artworkUri.isBlank() || artworkUri == "null" || showsDiscOnly || artworkDrawn

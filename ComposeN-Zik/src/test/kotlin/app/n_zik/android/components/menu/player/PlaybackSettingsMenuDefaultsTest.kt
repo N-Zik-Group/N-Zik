@@ -57,8 +57,8 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.utils.bassBoostStrengthLabel
-import app.n_zik.android.utils.bassBoostStrengthUnits
+import app.n_zik.android.utils.formatting.bassBoostStrengthLabel
+import app.n_zik.android.utils.formatting.bassBoostStrengthUnits
 import app.n_zik.android.core.settings.bassboostLevelKey
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.playback.utils.getGlobalVolume

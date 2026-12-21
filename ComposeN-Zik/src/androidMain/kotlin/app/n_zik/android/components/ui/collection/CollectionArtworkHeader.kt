@@ -43,9 +43,9 @@ import app.n_zik.android.components.ui.text.FontSizeRange
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.fadingEdge
-import app.n_zik.android.utils.isLandscape
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.fadingEdge
+import app.n_zik.android.utils.configuration.isLandscape
+import app.n_zik.android.utils.ui.semiBold
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

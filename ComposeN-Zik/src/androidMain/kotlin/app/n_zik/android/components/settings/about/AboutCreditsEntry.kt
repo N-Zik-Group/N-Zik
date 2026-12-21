@@ -34,7 +34,7 @@ import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 internal fun AboutCreditsEntry() {

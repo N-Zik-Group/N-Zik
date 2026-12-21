@@ -14,7 +14,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.metadata.renamedSongTitle
-import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk

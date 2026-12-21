@@ -1,5 +1,7 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.utils.ui.color
+
 import app.n_zik.android.core.profiles.FACE_INITIALS_COLOR_COUNT
 import app.n_zik.android.core.profiles.FACE_SOURCE_DISCORD
 import app.n_zik.android.core.profiles.FACE_SOURCE_LASTFM

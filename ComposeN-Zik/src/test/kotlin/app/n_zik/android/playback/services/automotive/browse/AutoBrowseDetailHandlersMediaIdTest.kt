@@ -56,9 +56,9 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistDe
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.podcastBrowseId
+import app.n_zik.android.utils.media.podcastBrowseId
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.youtube.storeStatisticsAlbumPage
 import app.n_zik.innertube.Innertube

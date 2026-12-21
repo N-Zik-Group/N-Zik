@@ -27,8 +27,8 @@ import app.n_zik.android.playback.services.metadata.mergePageValue
 import app.n_zik.android.ui.screens.playlist.loading.PlaylistContinuationStop
 import app.n_zik.android.ui.screens.playlist.loading.loadPlaylistTrackContinuations
 import app.n_zik.android.ui.screens.playlist.loading.withCurrentPlaylistBrowse
-import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.withPlaybackAlbum
+import app.n_zik.android.utils.media.asSong
+import app.n_zik.android.utils.media.withPlaybackAlbum
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.PlaylistBrowseRequest
 import app.n_zik.innertube.YtMusic

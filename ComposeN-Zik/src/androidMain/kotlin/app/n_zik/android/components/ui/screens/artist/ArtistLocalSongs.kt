@@ -98,7 +98,7 @@ import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.utils.durationTextToMillis
@@ -110,7 +110,7 @@ import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.core.settings.playlistSwipeLeftActionKey
 import app.n_zik.android.core.settings.playlistSwipeRightActionKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.withHistorySource
+import app.n_zik.android.utils.media.withHistorySource
 import app.n_zik.innertube.requests.ArtistPage
 
 @OptIn(ExperimentalMaterial3Api::class)

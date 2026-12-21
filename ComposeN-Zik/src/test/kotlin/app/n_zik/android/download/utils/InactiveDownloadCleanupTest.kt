@@ -17,7 +17,7 @@ import app.n_zik.android.components.settings.data.DeferredProfileCleanup
 import app.n_zik.android.core.profiles.writeProfileEntries
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

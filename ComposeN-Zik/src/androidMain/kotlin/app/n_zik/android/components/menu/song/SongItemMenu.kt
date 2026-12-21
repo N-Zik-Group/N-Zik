@@ -87,7 +87,7 @@ import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import app.n_zik.android.core.profiles.getActiveProfile
@@ -96,9 +96,9 @@ import app.n_zik.android.core.settings.menuStyleKey
 import app.n_zik.android.core.settings.playerTimelineTypeKey
 import app.n_zik.android.core.settings.rememberEncryptedPreference
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.resolveTrackArtistName
-import app.n_zik.android.utils.withPlaybackAlbum
-import app.n_zik.android.utils.withPodcastSource
+import app.n_zik.android.utils.media.resolveTrackArtistName
+import app.n_zik.android.utils.media.withPlaybackAlbum
+import app.n_zik.android.utils.media.withPodcastSource
 
 @UnstableApi
 @ExperimentalFoundationApi

@@ -20,12 +20,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.core.backup.ProfileStateArchive
-import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
-import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.core.profiles.parseProfileEntries
-import app.n_zik.android.core.profiles.profileDisplayNameKey
+import app.n_zik.android.core.backup.archive.ProfileStateArchive
 
 class ProfileRegistryOffMainTest {
     @TempDir

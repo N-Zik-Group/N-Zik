@@ -8,7 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.n_zik.android.R
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile

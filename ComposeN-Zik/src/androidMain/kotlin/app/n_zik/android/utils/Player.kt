@@ -1,15 +1,5 @@
 package app.n_zik.android.utils
 
-import app.n_zik.android.playback.utils.restoreGlobalVolume
-
-import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
-import app.n_zik.android.core.settings.excludeDislikedArtistsKey
-import app.n_zik.android.core.settings.excludeDislikedSongsKey
-import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
-import app.n_zik.android.core.settings.preferences
-
-import app.n_zik.android.enums.DislikeMode
-
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.ui.util.fastDistinctBy
@@ -22,20 +12,30 @@ import androidx.media3.common.Player.REPEAT_MODE_OFF
 import androidx.media3.common.Player.REPEAT_MODE_ONE
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.R
-import app.n_zik.android.enums.DurationInMinutes
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
-import app.n_zik.android.core.utils.Toaster
-import timber.log.Timber
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.playback.utils.Shuffler
 import kotlinx.coroutines.withContext
+import timber.log.Timber
+import app.n_zik.android.R
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.streaming.upsertSongInfo
 import app.n_zik.android.playback.services.metadata.launchStoredDurationSelection
+import app.n_zik.android.playback.services.streaming.upsertSongInfo
+import app.n_zik.android.playback.utils.Shuffler
+import app.n_zik.android.playback.utils.restoreGlobalVolume
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.media.cleaned
+import app.n_zik.android.utils.media.withPlaybackAlbum
 
 val Player.currentWindow: Timeline.Window?
     get() = if (mediaItemCount == 0) null else currentTimeline.getWindow(currentMediaItemIndex, Timeline.Window())

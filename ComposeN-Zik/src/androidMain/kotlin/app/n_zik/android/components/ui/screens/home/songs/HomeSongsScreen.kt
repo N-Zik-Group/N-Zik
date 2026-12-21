@@ -94,7 +94,7 @@ import app.n_zik.android.components.menu.actions.PlayNext
 import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.core.settings.Preference
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.core.settings.builtInPlaylistKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.filterByKey

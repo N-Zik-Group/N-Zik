@@ -8,7 +8,7 @@ import androidx.media3.database.DatabaseProvider
 import androidx.media3.database.VersionTable
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.core.profiles.LegacyMediaAccess
+import app.n_zik.android.core.profiles.legacy.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.isProcessStorageProfile

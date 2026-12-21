@@ -12,8 +12,8 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.ui.screens.playlist.actions.removablePlaylistDownloads
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 

@@ -100,10 +100,10 @@ import app.n_zik.android.ui.screens.playlist.tracks.playlistQueueRows
 import app.n_zik.android.ui.screens.playlist.tracks.shouldShowEmptyTracks
 import app.n_zik.android.ui.screens.playlist.tracks.visiblePlaylistDuration
 import app.n_zik.android.ui.screens.playlist.tracks.visibleRecommendationCount
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.contentTranslationLanguage
-import app.n_zik.android.utils.contentTranslationTarget
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.media.asSong
+import app.n_zik.android.utils.configuration.contentTranslationLanguage
+import app.n_zik.android.utils.configuration.contentTranslationTarget
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import app.n_zik.android.core.settings.maxSongsInQueueKey
@@ -113,7 +113,7 @@ import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.download.utils.startPlaylistRowDownload
-import app.n_zik.android.utils.withHistorySource
+import app.n_zik.android.utils.media.withHistorySource
 import app.n_zik.innertube.Innertube
 
 @ExperimentalTextApi

@@ -28,7 +28,7 @@ import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.updater.models.UpdaterConstants
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 /** Stable<->Beta build transition warning, on the shared [DialogFrame]: alert header, message and a single confirm [ButtonRow] pill. */
 object BuildTransitionWarningDialog {

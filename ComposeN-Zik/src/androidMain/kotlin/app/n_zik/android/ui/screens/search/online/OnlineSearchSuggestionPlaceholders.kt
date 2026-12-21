@@ -33,9 +33,9 @@ import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.VideoItemPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.secondary
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.media.asSong
+import app.n_zik.android.utils.ui.secondary
 import app.n_zik.innertube.Innertube
 
 internal fun LazyListScope.onlineSuggestionPlaceholders(

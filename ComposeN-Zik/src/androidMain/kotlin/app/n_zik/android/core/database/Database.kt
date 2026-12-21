@@ -2,7 +2,6 @@ package app.n_zik.android.core.database
 
 import app.n_zik.android.core.database.writes.ArtistMappingReconcile
 import app.n_zik.android.core.database.writes.DatabaseWriteScheduler
-import app.n_zik.android.core.database.writes.LibraryWriteTracking
 import app.n_zik.android.core.database.writes.albumCreditWithTrackFallback
 import app.n_zik.android.core.database.writes.collectInsertArtwork
 import app.n_zik.android.core.database.writes.findUniqueEditedAlbumLink
@@ -39,15 +38,15 @@ import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.playlist.PlaylistInsertionPosition
 import app.n_zik.android.utils.playlist.PlaylistInsertionPreferences
 import app.n_zik.android.utils.playlist.supportsInsertionPosition
-import app.n_zik.android.utils.resolveTrackArtistName
-import app.n_zik.android.utils.usableTrackArtistName
+import app.n_zik.android.utils.media.resolveTrackArtistName
+import app.n_zik.android.utils.media.usableTrackArtistName
 
 object Database {
     /** Caches the active profile's file name on first access, using the default profile if the application has not initialized. */

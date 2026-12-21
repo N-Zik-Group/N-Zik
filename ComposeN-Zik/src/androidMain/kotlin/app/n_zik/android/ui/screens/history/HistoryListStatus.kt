@@ -30,7 +30,7 @@ import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.screens.history.activity.HistoryActivityPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 internal fun rememberHistoryListState(view: HistoryView, forceShimmer: Boolean): LazyListState =

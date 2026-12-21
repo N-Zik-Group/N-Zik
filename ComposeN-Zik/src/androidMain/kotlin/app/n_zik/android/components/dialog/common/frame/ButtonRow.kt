@@ -51,8 +51,8 @@ import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.medium
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.medium
+import app.n_zik.android.utils.ui.semiBold
 
 enum class DialogButtonPlacement { Auto, Start, Center, End }
 

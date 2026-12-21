@@ -20,7 +20,7 @@ import app.n_zik.android.components.dialog.common.frame.DialogFrame
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 internal fun DataStorageInfoDialog(

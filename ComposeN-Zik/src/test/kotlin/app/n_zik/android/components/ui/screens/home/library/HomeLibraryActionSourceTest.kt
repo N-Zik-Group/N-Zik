@@ -33,7 +33,7 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.historyEvent
+import app.n_zik.android.utils.media.historyEvent
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just

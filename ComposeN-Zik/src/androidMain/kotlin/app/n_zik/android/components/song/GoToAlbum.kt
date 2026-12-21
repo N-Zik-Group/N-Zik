@@ -27,7 +27,7 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.localTrackTag
+import app.n_zik.android.utils.media.localTrackTag
 
 @Composable
 internal fun rememberGoToAlbum(

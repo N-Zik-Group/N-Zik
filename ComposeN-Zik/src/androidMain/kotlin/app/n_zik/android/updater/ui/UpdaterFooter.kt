@@ -44,9 +44,9 @@ import app.n_zik.android.updater.models.GithubRelease
 import app.n_zik.android.updater.models.UpdateEndpoints
 import app.n_zik.android.updater.services.UpdateDownloadManager
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.utils.bold
-import app.n_zik.android.utils.percentLabel
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.bold
+import app.n_zik.android.utils.formatting.percentLabel
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 internal fun UpdaterFooter(

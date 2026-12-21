@@ -1,5 +1,11 @@
 package app.n_zik.android.download.utils
 
+import app.n_zik.android.download.utils.cache.DownloadQuotaCache
+import app.n_zik.android.download.utils.submission.DownloadAttemptIndex
+import app.n_zik.android.download.utils.submission.OFFLINE_DOWNLOAD_RETIRED_KEY
+import app.n_zik.android.download.utils.submission.cacheKey
+import app.n_zik.android.download.utils.submission.downloadAttemptCacheKey
+
 import java.io.File
 
 import android.content.Context

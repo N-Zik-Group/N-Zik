@@ -20,7 +20,7 @@ import app.n_zik.android.playback.services.sabr.DigestUse
 import app.n_zik.android.playback.services.sabr.matchesSabrDigest
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.download.utils.submission.cacheKey
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.models.Format

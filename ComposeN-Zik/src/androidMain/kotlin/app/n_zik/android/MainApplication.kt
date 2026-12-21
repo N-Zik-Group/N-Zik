@@ -35,7 +35,7 @@ import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.backup.LibraryStartup
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.coil.materializeImageCacheCustomMb
+import app.n_zik.android.core.coil.cache.materializeImageCacheCustomMb
 import app.n_zik.android.core.maintenance.startMaintenanceBootChain
 import app.n_zik.android.core.migration.MonthlyPlaylistCleanup
 import app.n_zik.android.core.migration.RemovedSettingsMigration
@@ -85,7 +85,7 @@ import app.n_zik.android.core.profiles.saveProfileLastUsed
 import app.n_zik.android.core.settings.useLoginForBrowseKey
 import app.n_zik.android.core.settings.ytCookieExpiredKey
 import app.n_zik.android.core.settings.ytCookieKey
-import app.n_zik.android.widget.WidgetAppearance
+import app.n_zik.android.widget.appearance.WidgetAppearance
 import app.n_zik.android.widget.observeWidgetPlaylists
 import app.n_zik.android.widget.refreshHomeWidgets
 import app.n_zik.innertube.Innertube

@@ -30,7 +30,7 @@ import app.n_zik.android.extensions.discord.templates.DiscordTemplateFieldAction
 import app.n_zik.android.extensions.discord.templates.DiscordTemplateRenderer
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 /** Uses sentence-case secondary text for Discord's advanced settings groups. */
 @Composable

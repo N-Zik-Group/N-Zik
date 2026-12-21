@@ -11,7 +11,7 @@ import app.n_zik.android.core.database.SongArtistMapTable
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.maintenance.DbCleanupLinkRecord
 import app.n_zik.android.core.rewind.RewindPostImportRegenerationWorker
-import app.n_zik.android.utils.usableTrackArtistName
+import app.n_zik.android.utils.media.usableTrackArtistName
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.utils.Toaster
 import kotlinx.coroutines.flow.first

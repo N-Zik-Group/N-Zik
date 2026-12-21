@@ -24,7 +24,7 @@ import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.withPodcastSourceFallback
+import app.n_zik.android.utils.media.withPodcastSourceFallback
 
 /** Resolves playlist membership and media metadata for Android Auto playback requests. */
 @UnstableApi

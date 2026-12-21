@@ -37,9 +37,9 @@ import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCol
 import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionResult
 import app.n_zik.android.components.settings.appearance.preview.archive.prepareSelectedThemeCollection
 import app.n_zik.android.core.backup.DatabaseBackup
-import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.backup.archive.ProfileStateArchive
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
 

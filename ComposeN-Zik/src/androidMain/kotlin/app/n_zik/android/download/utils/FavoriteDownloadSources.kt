@@ -18,7 +18,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.core.settings.autoDownloadSongKey
 import app.n_zik.android.core.settings.autoDownloadSongWhenAlbumBookmarkedKey
 import app.n_zik.android.core.settings.autoDownloadSongWhenLikedKey

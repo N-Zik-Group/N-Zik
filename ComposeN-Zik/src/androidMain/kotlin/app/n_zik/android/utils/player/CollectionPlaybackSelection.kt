@@ -1,27 +1,27 @@
 package app.n_zik.android.utils.player
 
+import java.util.UUID
 import android.content.Context
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.maxSongsInQueueKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
-import app.n_zik.android.utils.cleaned
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.settings.maxSongsInQueueKey
-import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.utils.media.cleaned
 import app.n_zik.innertube.Innertube
-import java.util.UUID
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private const val COLLECTION_SELECTION_TOKEN = "app.n_zik.collectionSelectionToken"
 

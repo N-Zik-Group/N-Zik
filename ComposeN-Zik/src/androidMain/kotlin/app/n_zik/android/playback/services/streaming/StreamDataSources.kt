@@ -30,7 +30,7 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ReadOnlyProfileCache
 import app.n_zik.android.download.utils.DownloadValidator
-import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.download.utils.submission.cacheKey
 import app.n_zik.android.download.utils.downloadRequestQuality
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge

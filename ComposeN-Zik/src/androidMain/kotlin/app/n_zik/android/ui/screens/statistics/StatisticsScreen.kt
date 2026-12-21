@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.statistics
 
+import app.n_zik.android.utils.ui.hideBarsInLandscapeMobile
 import app.n_zik.android.components.navigation.header.rememberTopContentInsetProvider
 
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -45,7 +46,7 @@ fun StatisticsScreen(
 
     PersistMapCleanup(tagPrefix = "${statisticsType.name}/")
 
-            val topContentInset = rememberTopContentInsetProvider(hasNavBar = !app.n_zik.android.utils.hideBarsInLandscapeMobile())
+            val topContentInset = rememberTopContentInsetProvider(hasNavBar = !hideBarsInLandscapeMobile())
 
             Skeleton(
                 navController,

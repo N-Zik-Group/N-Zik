@@ -92,8 +92,8 @@ import app.n_zik.android.components.settings.common.search.settingsSearchContent
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.core.settings.pauseSearchHistoryKey
-import app.n_zik.android.utils.percentLabel
-import app.n_zik.android.utils.precisePercentLabel
+import app.n_zik.android.utils.formatting.percentLabel
+import app.n_zik.android.utils.formatting.precisePercentLabel
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
 

@@ -52,7 +52,7 @@ import app.n_zik.android.updater.services.UpdateDownloadManager
 import app.n_zik.android.updater.services.Updater
 import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
 import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.utils.percentLabel
+import app.n_zik.android.utils.formatting.percentLabel
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.sync.syncStatus
 import app.n_zik.android.components.ui.buttons.UiIconButton as IconButton

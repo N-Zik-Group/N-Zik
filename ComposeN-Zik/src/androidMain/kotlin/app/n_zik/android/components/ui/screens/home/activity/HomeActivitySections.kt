@@ -74,15 +74,15 @@ import app.n_zik.android.ui.styling.favoritesOverlay
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.PlaybackSurface
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.currentMediaItemIdAsState
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.localHomeSection
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.media.fromSurface
+import app.n_zik.android.utils.media.localHomeSection
+import app.n_zik.android.utils.ui.semiBold
+import app.n_zik.android.utils.ui.shimmerEffect
 
 internal val quickPicksRowHeight = Dimensions.itemsVerticalPadding * 9
 internal val homeShelfCoverSize = 108.dp

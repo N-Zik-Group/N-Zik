@@ -34,7 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.shimmerEffect
 
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)

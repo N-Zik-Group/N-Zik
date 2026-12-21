@@ -25,10 +25,10 @@ import kotlinx.coroutines.test.setMain
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.media.PlaybackSurface
 import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.core.settings.discoverKey
-import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.core.settings.preferences
 
 @OptIn(ExperimentalCoroutinesApi::class)

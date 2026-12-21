@@ -37,8 +37,8 @@ import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.getDislikedIcon
 import app.n_zik.android.utils.getLikedIcon
-import app.n_zik.android.utils.isExplicit
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.media.isExplicit
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 internal fun RowScope.MiniPlayerTrackContent(

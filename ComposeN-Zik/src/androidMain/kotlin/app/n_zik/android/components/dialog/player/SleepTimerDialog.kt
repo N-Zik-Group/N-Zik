@@ -41,7 +41,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.formatAsDuration
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 private const val MINUTES_TO_MILLIS = 60 * 1000L
 private const val STEP_MINUTES = 5

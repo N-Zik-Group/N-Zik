@@ -1,7 +1,5 @@
 package app.n_zik.android.components.navigation.floating
 
-import app.n_zik.android.components.ui.buttons.PrimaryButton
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.MutableTransitionState
@@ -34,12 +32,13 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.actions.glassFloatingActionsBottomPadding
 import app.n_zik.android.components.ui.buttons.FabItem
 import app.n_zik.android.components.ui.buttons.MultiFloatingActionsButton
-import app.n_zik.android.utils.ScrollingInfo
+import app.n_zik.android.components.ui.buttons.PrimaryButton
 import app.n_zik.android.core.settings.floatActionIconOffsetXkey
 import app.n_zik.android.core.settings.floatActionIconOffsetYkey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.scrollingInfo
-import app.n_zik.android.utils.smoothScrollToTop
+import app.n_zik.android.utils.ui.ScrollingInfo
+import app.n_zik.android.utils.ui.scrollingInfo
+import app.n_zik.android.utils.ui.smoothScrollToTop
 
 /** Clearance follows the destination's actual mini-player and navigation reserves. */
 @Composable

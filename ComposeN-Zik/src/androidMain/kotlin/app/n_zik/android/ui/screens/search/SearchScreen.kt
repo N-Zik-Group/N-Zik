@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.search
 
+import app.n_zik.android.utils.ui.hideBarsInLandscapeMobile
 import app.n_zik.android.ui.screens.search.online.OnlineSearch
 
 import android.Manifest
@@ -209,7 +210,7 @@ fun SearchScreen(
             val onlineActionBubbles = if (offlineMode) emptyList() else listOf(micBubble(online = true), musicSearchBubble)
             val localActionBubbles = if (offlineMode) emptyList() else listOf(micBubble(online = false))
 
-            val topContentInset = rememberTopContentInsetProvider(hasNavBar = !offlineMode && !app.n_zik.android.utils.hideBarsInLandscapeMobile())
+            val topContentInset = rememberTopContentInsetProvider(hasNavBar = !offlineMode && !hideBarsInLandscapeMobile())
 
             Skeleton(
                 navController,

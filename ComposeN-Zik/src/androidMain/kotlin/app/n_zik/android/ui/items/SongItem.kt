@@ -77,12 +77,12 @@ import app.n_zik.android.utils.currentMediaItemIdAsState
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.utils.getDislikedIcon
 import app.n_zik.android.utils.getLikedIcon
-import app.n_zik.android.utils.localTrackTag
-import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.media.localTrackTag
+import app.n_zik.android.utils.ui.medium
 import app.n_zik.android.core.settings.playlistindicatorKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.secondary
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 fun SongText(

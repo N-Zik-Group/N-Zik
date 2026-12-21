@@ -3,7 +3,7 @@ package app.n_zik.android.components.maintenance
 import android.app.Application
 import app.n_zik.android.components.ui.screens.rewind.RewindReminderWorker
 import app.n_zik.android.components.ui.screens.rewind.RewindYearlyReminderWorker
-import app.n_zik.android.core.backup.AutoBackupScheduler
+import app.n_zik.android.core.backup.automatic.AutoBackupScheduler
 import app.n_zik.android.core.rewind.RewindPlaylistSchedule
 import app.n_zik.android.core.rewind.RewindMonthlyPlaylistWorker
 import app.n_zik.android.core.rewind.RewindPostImportRegenerationWorker

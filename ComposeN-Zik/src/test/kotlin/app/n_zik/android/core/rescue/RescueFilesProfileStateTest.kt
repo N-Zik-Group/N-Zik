@@ -1,5 +1,7 @@
 package app.n_zik.android.core.rescue
 
+import app.n_zik.android.core.rescue.files.RescueFiles
+
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -16,7 +18,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.backup.archive.ProfileStateArchive
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.ProfileStateArchiveTestFixtures.faceLine
 import app.n_zik.android.core.rescue.ProfileStateArchiveTestFixtures.nameLine

@@ -16,7 +16,7 @@ import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.core.profiles.findPlaylistThumbnail
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.setProfileShares
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File

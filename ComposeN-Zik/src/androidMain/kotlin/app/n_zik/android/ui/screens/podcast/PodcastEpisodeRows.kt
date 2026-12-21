@@ -20,8 +20,8 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
 import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.utils.asPodcastMediaItem
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asPodcastMediaItem
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.innertube.Innertube
 
 @OptIn(ExperimentalFoundationApi::class)

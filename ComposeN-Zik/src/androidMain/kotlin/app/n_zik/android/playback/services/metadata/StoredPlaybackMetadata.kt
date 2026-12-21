@@ -42,11 +42,11 @@ import app.n_zik.android.core.profiles.ReadOnlyProfileCache
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.RETIRED_DOWNLOAD_KEY
-import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.download.utils.submission.RETIRED_DOWNLOAD_KEY
+import app.n_zik.android.download.utils.submission.cacheKey
 import app.n_zik.android.download.utils.downloadRequestEffectiveQuality
 import app.n_zik.android.download.utils.downloadRequestQuality
-import app.n_zik.android.download.utils.storeDownloadTechnicalFormat
+import app.n_zik.android.download.utils.submission.storeDownloadTechnicalFormat
 import app.n_zik.android.models.Format
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.models.PlayerResponse

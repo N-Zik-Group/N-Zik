@@ -2,7 +2,7 @@ package app.n_zik.android.components.dialog.song.update
 
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
-import app.n_zik.android.utils.usableTrackArtistName
+import app.n_zik.android.utils.media.usableTrackArtistName
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.NavigationEndpoint

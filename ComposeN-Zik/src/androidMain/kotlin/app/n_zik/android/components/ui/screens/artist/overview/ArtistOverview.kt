@@ -99,10 +99,10 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.ExternalUris
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.contentTranslationChoices
-import app.n_zik.android.utils.contentTranslationLanguage
-import app.n_zik.android.utils.contentTranslationTarget
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.configuration.contentTranslationChoices
+import app.n_zik.android.utils.configuration.contentTranslationLanguage
+import app.n_zik.android.utils.configuration.contentTranslationTarget
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.utils.durationTextToMillis

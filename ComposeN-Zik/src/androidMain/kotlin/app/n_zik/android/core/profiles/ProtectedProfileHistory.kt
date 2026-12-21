@@ -1,8 +1,10 @@
 package app.n_zik.android.core.profiles
 
+import app.n_zik.android.core.profiles.legacy.LegacyMediaPublication
+
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.core.coil.ReadOnlyCoilCache
+import app.n_zik.android.core.coil.cache.ReadOnlyCoilCache
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import java.io.File
 import java.io.FileOutputStream

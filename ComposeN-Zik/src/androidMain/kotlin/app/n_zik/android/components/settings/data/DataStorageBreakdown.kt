@@ -63,7 +63,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.profiles.profileDisplayName
 import app.n_zik.android.core.profiles.resolveProfileDisplayName
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 private fun rememberScreenInteractive(context: Context): Boolean {

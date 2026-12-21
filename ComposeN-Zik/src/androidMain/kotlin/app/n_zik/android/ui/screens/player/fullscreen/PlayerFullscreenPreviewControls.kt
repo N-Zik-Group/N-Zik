@@ -26,9 +26,9 @@ import app.n_zik.android.ui.screens.player.scene.PlayerQueueObservation
 import app.n_zik.android.ui.screens.player.scene.PlayerSceneEnvironment
 import app.n_zik.android.ui.screens.player.scene.PlayerTrackState
 import app.n_zik.android.ui.screens.player.scene.PlayerTransportState
-import app.n_zik.android.utils.PlayerTrackLinks
+import app.n_zik.android.utils.media.PlayerTrackLinks
 import app.n_zik.android.utils.mediaItems
-import app.n_zik.android.utils.playerTrackLinks
+import app.n_zik.android.utils.media.playerTrackLinks
 import app.n_zik.android.utils.positionAndDurationState
 import app.n_zik.android.utils.shouldBePlaying
 

@@ -11,12 +11,12 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
-import app.n_zik.android.utils.alignInfosToDisplayOrder
-import app.n_zik.android.utils.artistLinksWithStoredFallback
-import app.n_zik.android.utils.localTrackTag
-import app.n_zik.android.utils.readMediaItemArtistLinks
-import app.n_zik.android.utils.usableTrackArtistName
+import app.n_zik.android.utils.media.ARTIST_LINKED_NAMES_EXTRA
+import app.n_zik.android.utils.media.alignInfosToDisplayOrder
+import app.n_zik.android.utils.media.artistLinksWithStoredFallback
+import app.n_zik.android.utils.media.localTrackTag
+import app.n_zik.android.utils.media.readMediaItemArtistLinks
+import app.n_zik.android.utils.media.usableTrackArtistName
 
 @Composable
 internal fun rememberTrackMenuArtists(

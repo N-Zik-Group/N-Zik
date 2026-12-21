@@ -1,8 +1,6 @@
 package app.n_zik.android.core.profiles
 
 import android.content.Context
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.profiles.isProfileIdSafe
 import java.io.File
 
 internal const val PLAYLIST_THUMBNAIL_ROOT = "playlist-thumbnails"

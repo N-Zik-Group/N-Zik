@@ -1,18 +1,14 @@
 package app.n_zik.android.core.database.writes
 
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.core.database.trackBrowseIdOrigin
-
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.albumPage
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.artistEntryNames
+import app.n_zik.android.core.database.trackBrowseIdOrigin
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
@@ -23,14 +19,16 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
-import app.n_zik.android.utils.readMediaItemArtistLinks
-import app.n_zik.android.utils.usableTrackArtistName
-import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
-import app.n_zik.android.utils.isUserEditedPlaybackAlbumId
+import app.n_zik.android.utils.media.ARTIST_LINKED_NAMES_EXTRA
+import app.n_zik.android.utils.media.asSong
+import app.n_zik.android.utils.media.isUserEditedPlaybackAlbumId
+import app.n_zik.android.utils.media.readMediaItemArtistLinks
+import app.n_zik.android.utils.media.usableTrackArtistName
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.albumPage
 
 @OptIn(UnstableApi::class)
 internal suspend fun Database.insertMediaItem(

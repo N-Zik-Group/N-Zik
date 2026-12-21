@@ -32,26 +32,26 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
-import app.n_zik.android.core.coil.imageCacheCustomMb
+import app.n_zik.android.core.coil.cache.PROFILE_IMAGE_CACHE_CUSTOM_MB
+import app.n_zik.android.core.coil.cache.imageCacheCustomMb
 import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileDownloadSpanBytes
 import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
+import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
+import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.CoilDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerCacheLocation
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
-import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
-import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.getEnum
 
 private val customCacheSizeRange = 32..10_000
 private val observedCacheKeys = setOf(

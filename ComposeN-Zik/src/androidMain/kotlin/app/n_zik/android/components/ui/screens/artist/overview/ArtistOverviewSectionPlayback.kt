@@ -12,8 +12,8 @@ import app.n_zik.android.ui.screens.playlist.loading.loadPlaylistFirstPage
 import app.n_zik.android.ui.screens.playlist.loading.loadPublicPlaylistFallback
 import app.n_zik.android.ui.screens.playlist.loading.shouldTryPublicFallback
 import app.n_zik.android.ui.screens.playlist.loading.withCurrentPlaylistBrowse
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.ArtistSection

@@ -1,5 +1,10 @@
 package app.n_zik.android.download.utils
 
+import app.n_zik.android.download.utils.cache.removeConfirmedCopy
+import app.n_zik.android.download.utils.cache.uncertainOwner
+import app.n_zik.android.download.utils.submission.cacheKey
+import app.n_zik.android.download.utils.submission.replacementSongId
+
 import java.io.Closeable
 import java.io.File
 
@@ -17,7 +22,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-import app.n_zik.android.core.profiles.LegacyMediaAccess
+import app.n_zik.android.core.profiles.legacy.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.downloadsDir

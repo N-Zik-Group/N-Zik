@@ -56,7 +56,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsCardContent
 import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.search.SettingsTargetRegistry
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
+import app.n_zik.android.core.coil.cache.PROFILE_IMAGE_CACHE_CUSTOM_MB
 import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileDataPrefs

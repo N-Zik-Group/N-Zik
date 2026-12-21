@@ -22,7 +22,7 @@ import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.coil.imageLoadingViewport
 import app.n_zik.android.core.coil.rememberImageLoadingViewportPainter
 import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 
 /** Places the artwork beside the content in landscape. */
 @Composable

@@ -66,7 +66,7 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.PlayerTrackLinks
+import app.n_zik.android.utils.media.PlayerTrackLinks
 import app.n_zik.android.core.settings.playerControlsTypeKey
 import app.n_zik.android.core.settings.playerInfoTypeKey
 import app.n_zik.android.core.settings.playerTimelineSizeKey

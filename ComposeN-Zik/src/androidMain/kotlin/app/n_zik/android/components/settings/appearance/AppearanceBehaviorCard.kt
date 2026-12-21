@@ -27,7 +27,7 @@ import app.n_zik.android.core.settings.playerSwipeSensitivityKey
 import app.n_zik.android.enums.PlayerSwipeSensitivity
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.core.settings.effectRotationKey
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.core.settings.playerTypeKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.showVisualizerStateKey

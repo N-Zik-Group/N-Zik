@@ -23,7 +23,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.components.dialog.media.MediaDownloadDialog
 import timber.log.Timber
 import kotlinx.coroutines.CancellationException

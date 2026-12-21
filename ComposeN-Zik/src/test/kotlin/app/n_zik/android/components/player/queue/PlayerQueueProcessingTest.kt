@@ -14,7 +14,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 import io.mockk.every
 import io.mockk.mockk
 import java.util.concurrent.CountDownLatch

@@ -68,14 +68,14 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.bold
+import app.n_zik.android.utils.ui.bold
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.localTrackTag
+import app.n_zik.android.utils.media.localTrackTag
 import app.n_zik.android.core.settings.playerControlsTypeKey
 import app.n_zik.android.core.settings.playerInfoShowIconsKey
-import app.n_zik.android.utils.playerTrackName
+import app.n_zik.android.utils.media.playerTrackName
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.splitArtistNames
+import app.n_zik.android.utils.media.splitArtistNames
 import app.n_zik.android.utils.textCopyToClipboard
 import app.n_zik.android.core.settings.textoutlineKey
 

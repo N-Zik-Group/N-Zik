@@ -66,8 +66,8 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.core.profiles.FaceAvatar
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.secondary
+import app.n_zik.android.utils.ui.shimmerEffect
 
 internal data class CreatorImageResolution(val model: Any? = null, val isResolving: Boolean = true)
 

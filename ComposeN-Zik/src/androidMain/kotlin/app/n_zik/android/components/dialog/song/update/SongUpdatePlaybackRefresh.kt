@@ -22,7 +22,7 @@ import app.n_zik.android.playback.services.streaming.committedExplicitMarker
 import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.setProvisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.setStoredModifiedTitleMarker
-import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.preferences

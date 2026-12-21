@@ -28,8 +28,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.media.PlaybackSurface
+import app.n_zik.android.utils.media.fromSurface
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -45,7 +45,7 @@ import app.n_zik.android.core.youtube.rememberYouTubeAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.core.sync.loadPrivateTracks

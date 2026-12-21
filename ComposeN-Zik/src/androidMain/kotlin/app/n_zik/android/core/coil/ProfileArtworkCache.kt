@@ -1,5 +1,12 @@
 package app.n_zik.android.core.coil
 
+import app.n_zik.android.core.coil.cache.ArtworkCacheKeys
+import app.n_zik.android.core.coil.cache.ArtworkDiskRevisions
+import app.n_zik.android.core.coil.cache.CleanupCoilCache
+import app.n_zik.android.core.coil.cache.ReadOnlyCoilCache
+import app.n_zik.android.core.coil.cache.configuredImageCacheBytes
+import app.n_zik.android.core.coil.cache.isRemoteArtworkSource
+
 import java.io.File
 import android.content.Context
 import coil3.disk.DiskCache

@@ -10,8 +10,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
-
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistCheckpoint
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistContent
@@ -21,13 +19,18 @@ import app.n_zik.android.components.ui.screens.home.ondevice.getProfileLocalSong
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.models.autoDownloads
 import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueCheckpointStore
 import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueScope
@@ -40,17 +43,13 @@ import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.models.autoCached
+import app.n_zik.android.playback.services.automotive.models.autoDownloads
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.playback.services.automotive.models.autoCached
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.core.settings.Preference
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.withPodcastSource
-import app.n_zik.android.utils.withPodcastSourceFallback
+import app.n_zik.android.utils.media.withPodcastSource
+import app.n_zik.android.utils.media.withPodcastSourceFallback
 import app.n_zik.innertube.Innertube
 
 class PlaylistDetailHandler internal constructor(

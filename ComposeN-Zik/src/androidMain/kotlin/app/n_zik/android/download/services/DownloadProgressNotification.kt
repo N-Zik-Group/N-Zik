@@ -17,7 +17,7 @@ import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.download.utils.MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID
 import app.n_zik.android.download.utils.downloadDisplayName
 import app.n_zik.android.download.utils.hasNotificationCancellation
-import app.n_zik.android.download.utils.isPendingStartupTransfer
+import app.n_zik.android.download.utils.startup.isPendingStartupTransfer
 import java.text.NumberFormat
 
 internal const val PAUSED_DOWNLOAD_NOTIFICATION_ID = FOREGROUND_NOTIFICATION_ID + 2

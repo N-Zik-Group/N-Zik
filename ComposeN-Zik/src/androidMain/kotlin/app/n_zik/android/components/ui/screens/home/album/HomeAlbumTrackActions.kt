@@ -13,10 +13,10 @@ import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.withHistorySource
-import app.n_zik.android.utils.withPlaybackAlbum
+import app.n_zik.android.utils.media.withHistorySource
+import app.n_zik.android.utils.media.withPlaybackAlbum
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import app.n_zik.android.components.ui.screens.home.screen.HomeSongAction

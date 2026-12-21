@@ -1,5 +1,8 @@
 package app.n_zik.android.download.utils
 
+import app.n_zik.android.download.utils.progress.withDownloadBatch
+import app.n_zik.android.download.utils.submission.preloadDownloadMetadata
+
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
@@ -19,7 +22,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.utils.ExternalUris
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isNetworkConnected
 

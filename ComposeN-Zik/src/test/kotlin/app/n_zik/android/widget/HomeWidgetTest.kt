@@ -1,5 +1,9 @@
 package app.n_zik.android.widget
 
+import app.n_zik.android.widget.appearance.WidgetAppearance
+import app.n_zik.android.widget.appearance.WidgetBadges
+import app.n_zik.android.widget.appearance.widgetBadgesFor
+
 import kotlin.math.abs
 import kotlin.math.roundToInt
 

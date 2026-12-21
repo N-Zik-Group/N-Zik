@@ -1,11 +1,13 @@
 package app.n_zik.android.core.rescue
 
+import app.n_zik.android.core.rescue.files.RescueFiles
+
 import android.content.Context
 import android.net.Uri
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.backup.archive.ProfileStateArchive
 
 internal object RescueProfileStateDocuments {
     private const val TAG = "RescueFiles"

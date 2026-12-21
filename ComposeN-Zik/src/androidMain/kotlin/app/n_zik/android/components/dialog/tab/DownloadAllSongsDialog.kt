@@ -16,7 +16,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.download.utils.unavailableBatchDownloadIds
+import app.n_zik.android.download.utils.submission.unavailableBatchDownloadIds
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.components.tab.toolbar.Descriptive

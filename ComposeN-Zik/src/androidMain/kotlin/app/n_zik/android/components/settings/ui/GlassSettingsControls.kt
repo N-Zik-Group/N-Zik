@@ -45,7 +45,7 @@ import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.percentLabel
+import app.n_zik.android.utils.formatting.percentLabel
 
 @Composable
 internal fun GlassSettingsHeading(config: GlassSettings, pinPreview: Boolean) {

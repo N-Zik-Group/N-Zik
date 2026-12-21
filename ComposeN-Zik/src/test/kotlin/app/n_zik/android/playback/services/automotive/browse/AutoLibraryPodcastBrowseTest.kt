@@ -56,7 +56,7 @@ import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.core.settings.Preference
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.utils.podcastBrowseId
+import app.n_zik.android.utils.media.podcastBrowseId
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.showMonthlyPlaylistsKey
 import app.n_zik.android.core.settings.showPinnedPlaylistsKey

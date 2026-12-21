@@ -2,7 +2,7 @@ package app.n_zik.android.core.migration
 
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.utils.usableTrackArtistName
+import app.n_zik.android.utils.media.usableTrackArtistName
 
 internal const val CONVERGENCE_SEPARATOR = ", "
 

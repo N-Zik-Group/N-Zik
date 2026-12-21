@@ -15,7 +15,7 @@ import app.n_zik.android.extensions.lastfm.LastFmActions
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.splitArtistNames
+import app.n_zik.android.utils.media.splitArtistNames
 
 internal fun songMenuActionOrder(
     song: Song,

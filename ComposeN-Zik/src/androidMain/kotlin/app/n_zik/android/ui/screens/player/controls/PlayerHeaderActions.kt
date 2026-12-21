@@ -10,7 +10,7 @@ import app.n_zik.android.components.player.actions.emptyPlayerActionBarTopSlot
 import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
 import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.components.player.actions.resolvePlayerActionBarTopSlots
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.showButtonPlayerMenuKey
 import app.n_zik.android.core.settings.showTopActionsBarKey

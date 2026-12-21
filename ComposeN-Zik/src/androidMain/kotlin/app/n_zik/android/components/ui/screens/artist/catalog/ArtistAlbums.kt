@@ -48,7 +48,7 @@ import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.secondary
+import app.n_zik.android.utils.ui.secondary
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.BrowseEndpoint

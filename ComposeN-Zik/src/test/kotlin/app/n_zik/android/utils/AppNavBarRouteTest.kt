@@ -1,5 +1,7 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.utils.ui.appNavBarPresentForRoute
+
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

@@ -1,9 +1,7 @@
 package app.n_zik.android.core.database.writes
 
-import app.n_zik.android.core.database.Database
-
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.utils.isGenericReleaseChannel
+import app.n_zik.android.utils.media.isGenericReleaseChannel
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.ArtistConjunctions
 import app.n_zik.innertube.models.NavigationEndpoint

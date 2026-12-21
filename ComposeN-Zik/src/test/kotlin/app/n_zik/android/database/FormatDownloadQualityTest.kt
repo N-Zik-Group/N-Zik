@@ -19,12 +19,12 @@ import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.FormatTable
 import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.cacheKey
-import app.n_zik.android.download.utils.downloadAttemptCacheKey
+import app.n_zik.android.download.utils.submission.cacheKey
+import app.n_zik.android.download.utils.submission.downloadAttemptCacheKey
 import app.n_zik.android.download.utils.encodeDownloadDisplayName
 import app.n_zik.android.download.utils.recoverCompletedDownloadFormat
-import app.n_zik.android.download.utils.stageReplacement
-import app.n_zik.android.download.utils.storeDownloadTechnicalFormat
+import app.n_zik.android.download.utils.submission.stageReplacement
+import app.n_zik.android.download.utils.submission.storeDownloadTechnicalFormat
 import app.n_zik.android.download.utils.publishCachedDownloadFormat
 import app.n_zik.android.download.utils.qualityRefreshTargets
 import app.n_zik.android.enums.DownloadQualityFormat

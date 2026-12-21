@@ -79,7 +79,7 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.ui.screens.info.informationPlaybackAction
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import app.n_zik.android.core.profiles.getActiveProfile

@@ -1,9 +1,10 @@
 package app.n_zik.android.utils
 
-import app.n_zik.android.models.Info
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
+import app.n_zik.android.models.Info
+import app.n_zik.android.utils.media.alignInfosToDisplayOrder
 
 /**
  * Contract for [alignInfosToDisplayOrder]: the profile-photo pager must follow

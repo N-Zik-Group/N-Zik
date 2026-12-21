@@ -12,9 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.ui.styling.PureBlackColorPalette
-import app.n_zik.android.utils.center
-import app.n_zik.android.utils.color
-import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.ui.center
+import app.n_zik.android.utils.ui.color
+import app.n_zik.android.utils.ui.medium
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.typography
 import androidx.compose.foundation.text.BasicText

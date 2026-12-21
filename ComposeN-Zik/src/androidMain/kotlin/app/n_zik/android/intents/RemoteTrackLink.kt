@@ -2,7 +2,7 @@ package app.n_zik.android.intents
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.nextPage
 import app.n_zik.innertube.requests.song

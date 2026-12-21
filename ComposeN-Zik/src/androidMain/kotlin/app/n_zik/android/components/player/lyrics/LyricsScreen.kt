@@ -92,8 +92,8 @@ import app.n_zik.android.utils.LocalPlaybackPositionClock
 import app.n_zik.android.core.settings.autoHideLyricsButtonsKey
 import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.core.settings.colorPaletteNameKey
-import app.n_zik.android.utils.contentTranslationLanguage
-import app.n_zik.android.utils.contentTranslationTarget
+import app.n_zik.android.utils.configuration.contentTranslationLanguage
+import app.n_zik.android.utils.configuration.contentTranslationTarget
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.defaultLyricsCoverDimmingOpacity
 import app.n_zik.android.core.settings.effectRotationKey
@@ -118,8 +118,8 @@ import app.n_zik.android.core.settings.otherLanguageAppLyricsKey
 import app.n_zik.android.core.settings.playerBackgroundColorsKey
 import app.n_zik.android.core.settings.playerEnableLyricsPopupMessageKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.resolvePlayerTrackName
-import app.n_zik.android.utils.resolveTrackArtistName
+import app.n_zik.android.utils.media.resolvePlayerTrackName
+import app.n_zik.android.utils.media.resolveTrackArtistName
 import app.n_zik.android.core.settings.romanizationEnabledKey
 import app.n_zik.android.core.settings.showBackgroundLyricsKey
 import app.n_zik.android.core.settings.showSecondLineKey

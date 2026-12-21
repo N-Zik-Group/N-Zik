@@ -45,7 +45,7 @@ import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.profiles.activeProfileKey
-import app.n_zik.android.utils.podcastBrowseId
+import app.n_zik.android.utils.media.podcastBrowseId
 import app.n_zik.android.core.profiles.profilePreferences
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.R

@@ -13,10 +13,10 @@ import app.n_zik.android.core.database.Converters
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.asPodcastMediaItem
-import app.n_zik.android.utils.podcastBrowseId
-import app.n_zik.android.utils.withPodcastSource
+import app.n_zik.android.utils.media.asSong
+import app.n_zik.android.utils.media.asPodcastMediaItem
+import app.n_zik.android.utils.media.podcastBrowseId
+import app.n_zik.android.utils.media.withPodcastSource
 import app.n_zik.innertube.Innertube
 import io.mockk.every
 import io.mockk.mockkObject

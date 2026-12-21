@@ -20,8 +20,8 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
-import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.ARTIST_LINKED_NAMES_EXTRA
+import app.n_zik.android.utils.media.asSong
 
 internal class DatabaseInsertIgnoreReconcileTest : DatabaseInsertIgnoreReconcileTestBase() {
     @Test
@@ -29,7 +29,7 @@ internal class DatabaseInsertIgnoreReconcileTest : DatabaseInsertIgnoreReconcile
         val stored = existingSong().copy(durationText = "3:48")
         coEvery { songTable.findByIdDirect("s1") } returns stored
         coEvery { Database.insertIgnore(any(), true, any(), false) } coAnswers { callOriginal() }
-        mockkStatic("app.n_zik.android.utils.MediaModelConversionsKt")
+        mockkStatic("app.n_zik.android.utils.media.MediaModelConversionsKt")
         every { any<MediaItem>().asSong } returns stored.copy(durationText = "0")
 
         Database.insertIgnore(MediaItem.Builder().setMediaId("s1").build(), true, null, false)
@@ -169,7 +169,7 @@ internal class DatabaseInsertIgnoreReconcileTest : DatabaseInsertIgnoreReconcile
             .setMediaId("s1")
             .setMediaMetadata(metadata)
             .build()
-        mockkStatic("app.n_zik.android.utils.MediaModelConversionsKt")
+        mockkStatic("app.n_zik.android.utils.media.MediaModelConversionsKt")
         every { any<MediaItem>().asSong } returns existingSong()
 
         Database.insertIgnore(item, autoFix = false)
@@ -234,7 +234,7 @@ internal class DatabaseInsertIgnoreReconcileTest : DatabaseInsertIgnoreReconcile
             .setMediaId("s1")
             .setMediaMetadata(metadata)
             .build()
-        mockkStatic("app.n_zik.android.utils.MediaModelConversionsKt")
+        mockkStatic("app.n_zik.android.utils.media.MediaModelConversionsKt")
         every { any<MediaItem>().asSong } returns existingSong()
 
         Database.insertIgnore(item, autoFix = false)

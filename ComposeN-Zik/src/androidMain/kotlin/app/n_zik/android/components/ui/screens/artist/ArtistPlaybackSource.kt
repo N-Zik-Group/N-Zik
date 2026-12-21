@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.compose.runtime.Immutable
 import androidx.media3.common.MediaItem
 
-import app.n_zik.android.utils.withHistorySource
+import app.n_zik.android.utils.media.withHistorySource
 
 @Immutable
 internal data class ArtistPlaybackSource(

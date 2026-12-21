@@ -35,9 +35,9 @@ import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.center
-import app.n_zik.android.utils.color
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.center
+import app.n_zik.android.utils.ui.color
+import app.n_zik.android.utils.ui.semiBold
 
 @OptIn(ExperimentalFoundationApi::class)
 internal fun LazyGridScope.statisticsPlaylistRows(

@@ -16,11 +16,11 @@ import app.n_zik.android.core.metadata.renamedSongTitle
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.isExplicit
-import app.n_zik.android.utils.withPlaybackAlbum
+import app.n_zik.android.utils.media.ARTIST_LINKED_NAMES_EXTRA
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.media.asSong
+import app.n_zik.android.utils.media.isExplicit
+import app.n_zik.android.utils.media.withPlaybackAlbum
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import org.junit.Assert.assertEquals

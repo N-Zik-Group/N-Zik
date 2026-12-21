@@ -27,8 +27,8 @@ import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
-import app.n_zik.android.utils.isExplicit
-import app.n_zik.android.utils.isVideo
+import app.n_zik.android.utils.media.isExplicit
+import app.n_zik.android.utils.media.isVideo
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.Innertube

@@ -1,5 +1,9 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.utils.formatting.compactPlayTimeLabel
+import app.n_zik.android.utils.formatting.formatAsTime
+import app.n_zik.android.utils.formatting.secondsLabel
+
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -1,5 +1,9 @@
 package app.n_zik.android.widget
 
+import app.n_zik.android.widget.appearance.widgetArtworkPalette
+import app.n_zik.android.widget.appearance.widgetBadges
+import app.n_zik.android.widget.appearance.widgetLikedIcon
+
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName

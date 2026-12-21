@@ -1,5 +1,7 @@
 package app.n_zik.android.core.backup
 
+import app.n_zik.android.core.backup.archive.BackupImageReferences
+
 import java.io.Closeable
 import java.io.File
 import java.io.FileOutputStream
@@ -19,8 +21,8 @@ import android.net.Uri
 import timber.log.Timber
 
 import app.n_zik.android.components.image.validateOwnedArtwork
-import app.n_zik.android.core.backup.BackupImageReferences.COVERS
-import app.n_zik.android.core.backup.BackupImageReferences.THUMBNAILS
+import app.n_zik.android.core.backup.archive.BackupImageReferences.COVERS
+import app.n_zik.android.core.backup.archive.BackupImageReferences.THUMBNAILS
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.LEGACY_PLAYLIST_THUMBNAIL_DIR
 import app.n_zik.android.core.profiles.ProfileDataItem
@@ -31,7 +33,7 @@ import app.n_zik.android.core.profiles.playlistThumbnailDir
 import app.n_zik.android.core.profiles.playlistThumbnailName
 import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.requireLibraryAccess
 

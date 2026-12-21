@@ -31,7 +31,7 @@ import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.core.backup.LibraryStartupException
 import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.core.notifications.channelId
-import app.n_zik.android.core.profiles.LegacyMediaAccess
+import app.n_zik.android.core.profiles.legacy.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
@@ -40,11 +40,11 @@ import app.n_zik.android.download.utils.MyDownloadHelper.batchCompleted
 import app.n_zik.android.download.utils.MyDownloadHelper.batchTotal
 import app.n_zik.android.download.utils.MyDownloadHelper.completeBatchAttempt
 import app.n_zik.android.download.utils.MyDownloadHelper.resetIdleBatch
-import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.download.utils.submission.cacheKey
 import app.n_zik.android.download.utils.downloadDisplayName
-import app.n_zik.android.download.utils.isPendingStartupTransfer
-import app.n_zik.android.download.utils.replacementSongId
-import app.n_zik.android.download.utils.whenInitialized
+import app.n_zik.android.download.utils.startup.isPendingStartupTransfer
+import app.n_zik.android.download.utils.submission.replacementSongId
+import app.n_zik.android.download.utils.startup.whenInitialized
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.LoginRequiredException

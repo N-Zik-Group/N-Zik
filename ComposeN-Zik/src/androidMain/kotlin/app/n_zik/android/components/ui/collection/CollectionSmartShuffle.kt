@@ -52,7 +52,7 @@ import app.n_zik.android.ui.screens.localplaylist.shuffle.isSmartShuffleSeed
 import app.n_zik.android.ui.screens.localplaylist.shuffle.loadLocalPlaylistRecommendations
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.excludeMediaItems
@@ -61,7 +61,7 @@ import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.core.settings.recommendationsNumberKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 import app.n_zik.innertube.Innertube
 
 internal class CollectionSmartShuffle(

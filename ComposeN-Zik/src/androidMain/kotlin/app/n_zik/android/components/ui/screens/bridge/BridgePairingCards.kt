@@ -65,8 +65,8 @@ import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.semiBold
+import app.n_zik.android.utils.ui.shimmerEffect
 
 private const val TAG = "BridgePairingUi"
 private const val COUNTDOWN_TICK_MS = 1_000L

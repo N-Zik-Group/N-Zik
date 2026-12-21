@@ -79,12 +79,12 @@ import app.n_zik.android.core.profiles.FACE_SOURCE_PROFILE
 import app.n_zik.android.core.profiles.FACE_SOURCE_YOUTUBE
 import app.n_zik.android.core.profiles.FaceAvatar
 import app.n_zik.android.core.profiles.ProfileFace
-import app.n_zik.android.utils.center
+import app.n_zik.android.utils.ui.center
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.faceAvatarSource
 import app.n_zik.android.core.settings.faceNameSource
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.ui.medium
 import app.n_zik.android.core.profiles.profileDisplayName
 import app.n_zik.android.core.profiles.resolveProfileDisplayName
 import app.n_zik.android.core.settings.saveFaceAvatarSource

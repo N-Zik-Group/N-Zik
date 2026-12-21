@@ -15,14 +15,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.navigation.header.HeaderNativeActionIconSize
 import app.n_zik.android.components.search.SearchSuggestionEditAction
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.secondary
+import app.n_zik.android.utils.ui.secondary
 
 @Composable
 internal fun OnlineSuggestionRow(

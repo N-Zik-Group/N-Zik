@@ -1,5 +1,14 @@
 package app.n_zik.android.download.utils
 
+import app.n_zik.android.download.utils.submission.DownloadCommandLedger
+import app.n_zik.android.download.utils.submission.forgetDownloadMetadata
+import app.n_zik.android.download.utils.submission.onMetadataPolicyChanged
+import app.n_zik.android.download.utils.submission.preloadDownloadMetadata
+import app.n_zik.android.download.utils.submission.prepareDownloadMetadataResume
+import app.n_zik.android.download.utils.submission.registerDownloadMetadata
+import app.n_zik.android.download.utils.submission.resumeDownloadMetadata
+import app.n_zik.android.download.utils.submission.stageReplacement
+
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
@@ -30,7 +39,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.components.player.lyrics.fetching.LyricsPreloadInterrupted
-import app.n_zik.android.core.coil.ArtworkPreloadResult
+import app.n_zik.android.core.coil.request.ArtworkPreloadResult
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.components.player.lyrics.downloadSyncedLyrics

@@ -53,7 +53,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.core.settings.Preference
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.shimmerEffect
 
 internal fun Playlist.matchesPickerQuery(query: String): Boolean =
     cleanName().contains(query, ignoreCase = true)

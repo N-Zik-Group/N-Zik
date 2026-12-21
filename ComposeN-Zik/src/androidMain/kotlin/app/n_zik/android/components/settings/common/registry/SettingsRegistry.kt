@@ -5,7 +5,7 @@ import android.content.Context
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.R
-import app.n_zik.android.utils.contentTranslationChoices
+import app.n_zik.android.utils.configuration.contentTranslationChoices
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncBuild
 import app.n_zik.android.components.settings.appearance.preview.THEME_STORE_CREATOR_TAB
 import app.n_zik.android.components.settings.appearance.preview.creators.ThemeStoreCreatorTarget

@@ -1,6 +1,5 @@
 package app.n_zik.android.components.ui.app
 
-
 import android.content.SharedPreferences
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.shape.CircleShape
@@ -10,7 +9,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
 import app.n_zik.android.components.theme.configuredApplicationPalette
@@ -20,20 +18,11 @@ import app.n_zik.android.components.theme.withColor
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.client.ProfileProxyError
 import app.n_zik.android.core.network.client.applyProfileProxy
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.Languages
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.BoundedCornerSize
-import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.core.settings.applyFontPaddingKey
 import app.n_zik.android.core.settings.artistThumbnailRoundnessDpKey
 import app.n_zik.android.core.settings.backgroundProgressKey
 import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.core.settings.colorPaletteNameKey
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.customColorKey
 import app.n_zik.android.core.settings.customThemeDark_Background0Key
 import app.n_zik.android.core.settings.customThemeDark_Background1Key
@@ -59,11 +48,10 @@ import app.n_zik.android.core.settings.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.core.settings.disablePlayerHorizontalSwipeKey
 import app.n_zik.android.core.settings.effectRotationKey
 import app.n_zik.android.core.settings.fontTypeKey
-import app.n_zik.android.utils.getEnum
+import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.hideStatusBarKey
 import app.n_zik.android.core.settings.isProxyEnabledKey
 import app.n_zik.android.core.settings.languageAppKey
-import app.n_zik.android.utils.localeListForAppLanguage
 import app.n_zik.android.core.settings.miniPlayerTypeKey
 import app.n_zik.android.core.settings.navigationBarPositionKey
 import app.n_zik.android.core.settings.navigationBarTypeKey
@@ -76,12 +64,22 @@ import app.n_zik.android.core.settings.proxyModeKey
 import app.n_zik.android.core.settings.proxyPortKey
 import app.n_zik.android.core.settings.proxyUsernameKey
 import app.n_zik.android.core.settings.restartActivityKey
-import app.n_zik.android.utils.shouldRecreateActivity
 import app.n_zik.android.core.settings.showSearchTabKey
 import app.n_zik.android.core.settings.showTotalTimeQueueKey
 import app.n_zik.android.core.settings.thumbnailRoundnessDpKey
 import app.n_zik.android.core.settings.transitionEffectKey
 import app.n_zik.android.core.settings.useSystemFontKey
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.Languages
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.BoundedCornerSize
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.configuration.localeListForAppLanguage
+import app.n_zik.android.utils.configuration.shouldRecreateActivity
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.widget.NZikWidgetManager
 
 internal fun MainActivity.mainActivityPreferenceChanges(

@@ -19,7 +19,7 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.playback.services.streaming.isCanonicalLocalPlaybackKey
-import app.n_zik.android.utils.playerTrackName
+import app.n_zik.android.utils.media.playerTrackName
 
 // The Room flow serializes attempts for the selected song.
 internal var globalLastKaraokeAttemptMediaId: String? = null

@@ -6,15 +6,15 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.ThemeP
 import app.n_zik.android.components.player.information.PlayerInformationGlassBlock
 import app.n_zik.android.components.player.information.PlayerInformationGlassRegion
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
-import app.n_zik.android.utils.PlayerTrackLinks
-import app.n_zik.android.utils.alignInfosToDisplayOrder
-import app.n_zik.android.utils.resolveTrackArtistName
+import app.n_zik.android.utils.media.PlayerTrackLinks
+import app.n_zik.android.utils.media.alignInfosToDisplayOrder
+import app.n_zik.android.utils.media.resolveTrackArtistName
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackArtistTag
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackTitleTag
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.localTrackTag
-import app.n_zik.android.utils.playerTrackName
-import app.n_zik.android.utils.resolvePlayerTrackName
+import app.n_zik.android.utils.media.localTrackTag
+import app.n_zik.android.utils.media.playerTrackName
+import app.n_zik.android.utils.media.resolvePlayerTrackName
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -58,8 +58,8 @@ import app.n_zik.android.utils.GetControls
 import app.n_zik.android.utils.GetSeekBar
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.download.utils.isDownloadedSong
-import app.n_zik.android.utils.isExplicit
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.media.isExplicit
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.core.settings.playerControlsTypeKey
 import app.n_zik.android.core.settings.playerInfoTypeKey
 import app.n_zik.android.core.settings.playerPlayButtonTypeKey

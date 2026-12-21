@@ -13,7 +13,7 @@ import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
 import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.setProvisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.setStoredModifiedTitleMarker
-import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
 
 @UnstableApi
 internal fun playerMenuSongId(item: MediaItem): String =

@@ -66,7 +66,7 @@ import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.completedDownloadRequestIds
+import app.n_zik.android.download.utils.submission.completedDownloadRequestIds
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.enums.QueueSwipeAction
@@ -85,7 +85,7 @@ import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.currentMediaItemIdAsState
 import app.n_zik.android.utils.currentWindow
-import app.n_zik.android.utils.normalizedSongId
+import app.n_zik.android.utils.media.normalizedSongId
 import app.n_zik.android.utils.player.QueueEditResult
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.reportQueueEdit

@@ -48,10 +48,10 @@ import app.n_zik.android.components.ui.sliders.SliderControl
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.bold
-import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.ui.bold
+import app.n_zik.android.utils.ui.medium
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 private const val MAX_LYRICS_OFFSET_MS = 9999
 private val lyricsOffsetRange = -MAX_LYRICS_OFFSET_MS..MAX_LYRICS_OFFSET_MS

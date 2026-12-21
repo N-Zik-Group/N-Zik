@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.ui.feedback.insetPressIndication
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.shimmerEffect
 
 @Composable
 internal fun ItemArtworkPlaceholder(thumbnailSize: Dp, card: Boolean, shape: Shape) {

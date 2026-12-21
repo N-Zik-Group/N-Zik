@@ -79,13 +79,13 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.topUiRoundnessShape
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
-import app.n_zik.android.utils.artistLinksWithStoredFallback
+import app.n_zik.android.utils.media.ARTIST_LINKED_NAMES_EXTRA
+import app.n_zik.android.utils.media.artistLinksWithStoredFallback
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.localTrackTag
+import app.n_zik.android.utils.media.localTrackTag
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.splitArtistNames
+import app.n_zik.android.utils.media.splitArtistNames
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.VideoOrSongInfo
 import app.n_zik.innertube.requests.songInfo

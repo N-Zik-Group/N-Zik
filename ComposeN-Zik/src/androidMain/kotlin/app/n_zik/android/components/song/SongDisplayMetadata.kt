@@ -11,13 +11,13 @@ import app.n_zik.android.models.Info
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.artistLinksWithStoredFallback
-import app.n_zik.android.utils.localTrackTag
+import app.n_zik.android.utils.media.artistLinksWithStoredFallback
+import app.n_zik.android.utils.media.localTrackTag
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.database.trackBrowseIdOrigin
-import app.n_zik.android.utils.resolveTrackArtistName
-import app.n_zik.android.utils.splitArtistNames
-import app.n_zik.android.utils.usableTrackArtistName
+import app.n_zik.android.utils.media.resolveTrackArtistName
+import app.n_zik.android.utils.media.splitArtistNames
+import app.n_zik.android.utils.media.usableTrackArtistName
 import kotlinx.coroutines.flow.Flow
 
 /** Observes metadata only while the row is composed and its lifecycle is active. */

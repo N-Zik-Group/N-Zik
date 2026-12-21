@@ -2,12 +2,20 @@ package app.n_zik.android.playback.services.cache
 
 import java.io.Closeable
 import java.io.File
-
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import kotlinx.coroutines.launch
-
+import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
+import app.n_zik.android.core.profiles.legacy.LegacyMediaAccess
+import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.download.DownloadCachePromotion
 import app.n_zik.android.playback.services.metadata.StoredPlaybackMetadata
@@ -16,17 +24,7 @@ import app.n_zik.android.playback.services.streaming.PlaybackData
 import app.n_zik.android.playback.services.streaming.PlaybackDataStore
 import app.n_zik.android.playback.services.streaming.playbackDataCache
 import app.n_zik.android.playback.services.streaming.streamMetadataLock
-import app.n_zik.android.core.profiles.LegacyMediaAccess
-import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.settings.preferences
 
 /** Selects a temporary directory when [dir] is null and a per-profile index when the cache is separate. */
 internal data class MediaCacheLocation(

@@ -9,12 +9,17 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.maxSongsInQueueKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.MaxSongs
@@ -24,16 +29,10 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
 import app.n_zik.android.utils.ToastRelay
-import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
-import app.n_zik.android.core.settings.excludeDislikedArtistsKey
-import app.n_zik.android.core.settings.excludeDislikedSongsKey
-import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.launchForcePlayAtIndex
-import app.n_zik.android.core.settings.maxSongsInQueueKey
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.mediaItems
-import app.n_zik.android.core.settings.preferences
 
 @OptIn(UnstableApi::class)
 object Shuffler {

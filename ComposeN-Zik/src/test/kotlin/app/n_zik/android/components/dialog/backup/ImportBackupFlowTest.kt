@@ -69,7 +69,7 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFil
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
 import app.n_zik.android.components.settings.appearance.preview.format.encodeThemeAppearance
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

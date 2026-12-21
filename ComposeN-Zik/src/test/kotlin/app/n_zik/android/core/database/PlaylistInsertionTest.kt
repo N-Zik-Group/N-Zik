@@ -27,7 +27,7 @@ import app.n_zik.android.models.HistoryAddition
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.screens.history.activity.historyActivities
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.core.settings.pauseListenHistoryKey
 import app.n_zik.android.utils.playlist.PlaylistInsertionPosition
 import app.n_zik.android.utils.playlist.importSongsToPlaylist

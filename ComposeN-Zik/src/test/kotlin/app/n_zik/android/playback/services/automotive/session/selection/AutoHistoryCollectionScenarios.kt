@@ -21,8 +21,8 @@ import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.seed
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.historyEvent
+import app.n_zik.android.utils.media.PlaybackSurface
+import app.n_zik.android.utils.media.historyEvent
 import app.n_zik.android.core.settings.homeAlbumsOrderKey
 import app.n_zik.android.core.settings.homeArtistsOrderKey
 import app.n_zik.android.core.settings.homePlaylistsOrderKey

@@ -18,9 +18,9 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.playback.utils.BitmapProvider
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.isExplicit
+import app.n_zik.android.utils.media.isExplicit
 import app.n_zik.android.widget.NZikWidgetManager
-import app.n_zik.android.widget.WidgetAppearance
+import app.n_zik.android.widget.appearance.WidgetAppearance
 import app.n_zik.android.widget.WidgetPlaybackSnapshot
 import app.n_zik.android.widget.WidgetTimingUpdate
 

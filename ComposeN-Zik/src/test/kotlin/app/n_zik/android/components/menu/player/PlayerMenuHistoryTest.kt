@@ -9,10 +9,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.historyEvent
-import app.n_zik.android.utils.withHistorySource
+import app.n_zik.android.utils.media.PlaybackSurface
+import app.n_zik.android.utils.media.fromSurface
+import app.n_zik.android.utils.media.historyEvent
+import app.n_zik.android.utils.media.withHistorySource
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

@@ -1,5 +1,9 @@
 package app.n_zik.android.modules
 
+import app.n_zik.android.modules.native.Df1GlobalPatcher
+import app.n_zik.android.modules.native.FfmpegVersionLog
+import app.n_zik.android.modules.native.ModuleNativeLoader
+
 import app.n_zik.android.core.runtime.appTextResources
 import android.os.Build
 import app.n_zik.android.BuildConfig

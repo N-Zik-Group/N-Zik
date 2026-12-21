@@ -1,4 +1,5 @@
 package app.n_zik.android.ui.screens.searchresult
+import app.n_zik.android.utils.ui.hideBarsInLandscapeMobile
 import android.annotation.SuppressLint
 import android.net.Uri
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -189,7 +190,7 @@ fun SearchResultScreen(
     }
 
 
-    val topContentInset = rememberTopContentInsetProvider(hasNavBar = !app.n_zik.android.utils.hideBarsInLandscapeMobile())
+    val topContentInset = rememberTopContentInsetProvider(hasNavBar = !hideBarsInLandscapeMobile())
 
     Skeleton(
         navController,

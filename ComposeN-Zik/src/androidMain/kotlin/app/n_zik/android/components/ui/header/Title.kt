@@ -1,14 +1,5 @@
 ﻿package app.n_zik.android.components.ui.header
 
-import app.n_zik.android.components.glass.actions.GlassSectionAction
-import app.n_zik.android.components.glass.actions.GlassSectionActions
-import app.n_zik.android.components.glass.actions.NativeSectionIconAction
-
-import androidx.compose.ui.draw.clip
-
-import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.components.glass.actions.GlassTitleActionRow
-
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -20,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -28,11 +20,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.utils.bold
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.components.glass.actions.GlassSectionAction
+import app.n_zik.android.components.glass.actions.GlassSectionActions
+import app.n_zik.android.components.glass.actions.GlassTitleActionRow
+import app.n_zik.android.components.glass.actions.NativeSectionIconAction
+import app.n_zik.android.components.navigation.header.sectionHeaderPadding
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.components.navigation.header.sectionHeaderPadding
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.ui.bold
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 fun Title(

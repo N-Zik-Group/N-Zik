@@ -22,7 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.ui.styling.primaryButton
-import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.ui.medium
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.restartActivityKey

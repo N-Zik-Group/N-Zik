@@ -1,5 +1,7 @@
 package app.n_zik.android.core.rescue
 
+import app.n_zik.android.core.rescue.files.RescueFiles
+
 import java.io.File
 import java.io.RandomAccessFile
 

@@ -29,9 +29,9 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isGenericReleaseChannel
-import app.n_zik.android.utils.splitArtistNames
-import app.n_zik.android.utils.usableTrackArtistName
+import app.n_zik.android.utils.media.isGenericReleaseChannel
+import app.n_zik.android.utils.media.splitArtistNames
+import app.n_zik.android.utils.media.usableTrackArtistName
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.nextPage

@@ -38,8 +38,8 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
-import app.n_zik.android.utils.color
-import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.ui.color
+import app.n_zik.android.utils.ui.medium
 
 @Composable
 internal fun StatsForNerdsOverlay(

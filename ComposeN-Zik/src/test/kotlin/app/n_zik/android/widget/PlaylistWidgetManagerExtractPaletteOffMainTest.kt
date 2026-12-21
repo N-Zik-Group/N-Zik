@@ -1,5 +1,9 @@
 package app.n_zik.android.widget
 
+import app.n_zik.android.widget.appearance.widgetIconTintArgb
+import app.n_zik.android.widget.appearance.widgetSecondaryTextArgb
+import app.n_zik.android.widget.appearance.widgetTextArgb
+
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
@@ -32,11 +36,15 @@ class PlaylistWidgetManagerExtractPaletteOffMainTest {
         return bitmap
     }
 
-    private class ProbeCompleteException : RuntimeException()    private class ThreadProbingContext(base: Context) : ContextWrapper(base) {        val firstPreferencesThreadName = AtomicReference<String?>(null)
+    private class ProbeCompleteException : RuntimeException()
+
+    private class ThreadProbingContext(base: Context) : ContextWrapper(base) {
+        val firstPreferencesThreadName = AtomicReference<String?>(null)
 
         override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
             firstPreferencesThreadName.compareAndSet(null, Thread.currentThread().name)
-            throw ProbeCompleteException()        }
+            throw ProbeCompleteException()
+        }
     }
 
     @Test

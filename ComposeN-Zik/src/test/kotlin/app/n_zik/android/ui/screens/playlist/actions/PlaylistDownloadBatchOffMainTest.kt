@@ -42,8 +42,8 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.download.utils.DownloadCommandLedger
-import app.n_zik.android.download.utils.DownloadSubmission
+import app.n_zik.android.download.utils.submission.DownloadCommandLedger
+import app.n_zik.android.download.utils.submission.DownloadSubmission
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.coroutines.NzikDispatchers

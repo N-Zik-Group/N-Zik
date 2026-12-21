@@ -32,8 +32,8 @@ import app.n_zik.android.ui.screens.player.artwork.PreparedPlayerArtwork
 import app.n_zik.android.ui.screens.player.controls.PlayerTrackInformation
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayRendering
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState
-import app.n_zik.android.utils.PlayerTrackLinks
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.media.PlayerTrackLinks
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.utils.mediaItems
 import app.n_zik.android.utils.playAtIndex
 import app.n_zik.android.utils.shouldBePlaying

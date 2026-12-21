@@ -2,7 +2,7 @@ package app.n_zik.android.enums
 
 import androidx.compose.runtime.Composable
 import app.n_zik.android.core.enums.TextView
-import app.n_zik.android.utils.secondsLabel
+import app.n_zik.android.utils.formatting.secondsLabel
 
 enum class ExoPlayerMinTimeForEvent(
     val asSeconds: Int

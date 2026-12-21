@@ -18,7 +18,7 @@ import com.kieronquinn.monetcompat.core.MonetCompat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.showStaleDownloadStartupWarning
+import app.n_zik.android.download.utils.startup.showStaleDownloadStartupWarning
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import timber.log.Timber
 
@@ -27,7 +27,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.settings.ensureDefaultColorPaletteMode
 import app.n_zik.android.core.settings.ensurePlayerBehaviorDefaults
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.applyDeferredImportedAppLanguage
+import app.n_zik.android.utils.configuration.applyDeferredImportedAppLanguage
 import app.n_zik.android.core.settings.closeWithBackButtonKey
 import app.n_zik.android.core.settings.isKeepScreenOnEnabledKey
 import app.n_zik.android.core.settings.preferences

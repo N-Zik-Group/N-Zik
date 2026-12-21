@@ -55,7 +55,7 @@ import app.n_zik.android.enums.lyrics.LyricsFontSize
 import app.n_zik.android.enums.lyrics.LyricsHighlight
 import app.n_zik.android.enums.lyrics.LyricsOutline
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.verticalFadingEdge
+import app.n_zik.android.utils.ui.verticalFadingEdge
 
 /** Builds a clipping path from line bounds without computing glyph outlines. */
 fun getFastPathForRange(layout: TextLayoutResult, startIdx: Int, endIdx: Int): Path {

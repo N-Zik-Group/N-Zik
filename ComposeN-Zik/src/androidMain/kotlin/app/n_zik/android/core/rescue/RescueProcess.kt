@@ -1,5 +1,7 @@
 package app.n_zik.android.core.rescue
 
+import app.n_zik.android.core.rescue.files.RescueFiles
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent

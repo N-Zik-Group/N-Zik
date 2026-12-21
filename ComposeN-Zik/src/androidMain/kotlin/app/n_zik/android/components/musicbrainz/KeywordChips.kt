@@ -18,8 +18,8 @@ import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.semiBold
+import app.n_zik.android.utils.ui.shimmerEffect
 
 /**
  * Displays genre/tag keywords as suggestion chips.

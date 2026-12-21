@@ -9,7 +9,7 @@ import app.n_zik.android.enums.RecommendationsNumber
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.relatedSongs
 

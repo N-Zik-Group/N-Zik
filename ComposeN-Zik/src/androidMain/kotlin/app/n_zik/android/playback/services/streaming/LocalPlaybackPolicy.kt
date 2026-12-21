@@ -21,9 +21,9 @@ import app.n_zik.android.core.metadata.hasExplicitClearPrefix
 import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.core.metadata.modifiedTitleMarker
 import app.n_zik.android.playback.exceptions.ExplicitContentException
-import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isExplicit
+import app.n_zik.android.utils.media.isExplicit
 import app.n_zik.android.core.metadata.withoutUntrustedExplicitClearPrefix
 
 private val canonicalRemoteId = Regex("[A-Za-z0-9_-]{11}")

@@ -18,10 +18,10 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.openListenTogetherInvite
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.withHistorySource
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.PlaybackSurface
+import app.n_zik.android.utils.media.fromSurface
+import app.n_zik.android.utils.media.withHistorySource
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.forcePlayFromBeginning

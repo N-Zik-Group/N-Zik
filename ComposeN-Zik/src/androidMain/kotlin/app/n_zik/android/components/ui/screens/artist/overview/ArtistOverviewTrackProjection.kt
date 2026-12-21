@@ -14,7 +14,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.components.search.paging.projectItemsPage
 import app.n_zik.android.components.search.paging.rememberItemsPageScope
 import app.n_zik.android.components.search.paging.rememberOnlineSearchTrackRows
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.ArtistPage
 import app.n_zik.innertube.requests.ArtistSection

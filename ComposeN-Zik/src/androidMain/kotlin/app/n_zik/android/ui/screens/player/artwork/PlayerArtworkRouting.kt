@@ -38,7 +38,7 @@ import app.n_zik.android.playback.utils.playPreviousIfAvailable
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState
 import app.n_zik.android.ui.screens.player.scene.PlayerArtworkPreferences
 import app.n_zik.android.ui.screens.player.scene.PlayerSceneEnvironment
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.utils.mediaItems
 
 internal class PlayerArtworkRouting(

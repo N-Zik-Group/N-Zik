@@ -1,12 +1,14 @@
 package app.n_zik.android.core.rescue
 
+import app.n_zik.android.core.rescue.files.RescueFiles
+
 import io.mockk.every
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 
-import app.n_zik.android.core.backup.SettingsArchiveCredentials
+import app.n_zik.android.core.backup.archive.SettingsArchiveCredentials
 import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.applySettingsWithGitHubFixture
 import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.editor
 import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.githubIdentityFixture

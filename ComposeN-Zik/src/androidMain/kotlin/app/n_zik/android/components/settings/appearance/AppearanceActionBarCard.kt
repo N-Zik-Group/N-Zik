@@ -30,17 +30,13 @@ import app.n_zik.android.components.settings.common.search.SearchableSettingsSec
 import app.n_zik.android.components.settings.common.search.settingsEntrySearchIndex
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.enums.PlayerActionBarWidth
-import app.n_zik.android.enums.PlayerOpeningMode
-import app.n_zik.android.enums.SongsNumber
 import app.n_zik.android.core.settings.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
 import app.n_zik.android.core.settings.actionspacedevenlyKey
-import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.core.settings.playerActionBarFollowsTimelineKey
 import app.n_zik.android.core.settings.playerActionBarWidthKey
 import app.n_zik.android.core.settings.playerOpeningModeKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.putEnum
+import app.n_zik.android.core.settings.putEnum
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.rememberQueueScrollPositionKey
 import app.n_zik.android.core.settings.showNextSongsInPlayerKey
@@ -50,6 +46,10 @@ import app.n_zik.android.core.settings.swipeUpQueueKey
 import app.n_zik.android.core.settings.tapqueueKey
 import app.n_zik.android.core.settings.topPaddingKey
 import app.n_zik.android.core.settings.transparentBackgroundPlayerActionBarKey
+import app.n_zik.android.enums.PlayerActionBarWidth
+import app.n_zik.android.enums.PlayerOpeningMode
+import app.n_zik.android.enums.SongsNumber
+import app.n_zik.android.utils.configuration.isLandscape
 
 @UnstableApi
 @Composable

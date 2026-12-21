@@ -9,7 +9,7 @@ import app.n_zik.android.components.menu.state.menuSongRows
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.cleaned
+import app.n_zik.android.utils.media.cleaned
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.playPreparedCollection
 import app.n_zik.android.utils.player.positionedQueueRemainder

@@ -52,12 +52,12 @@ import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.media.PlaybackSurface
 import app.n_zik.android.utils.getLikedIcon
-import app.n_zik.android.utils.homeSectionId
-import app.n_zik.android.utils.remoteSectionTitle
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.media.homeSectionId
+import app.n_zik.android.utils.media.remoteSectionTitle
+import app.n_zik.android.utils.ui.semiBold
+import app.n_zik.android.utils.ui.shimmerEffect
 
 @OptIn(ExperimentalFoundationApi::class)
 internal fun LazyListScope.historyActivityRows(

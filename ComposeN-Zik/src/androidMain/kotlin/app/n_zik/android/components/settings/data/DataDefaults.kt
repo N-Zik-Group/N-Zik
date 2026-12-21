@@ -2,29 +2,29 @@ package app.n_zik.android.components.settings.data
 
 import android.content.Context
 import androidx.core.content.edit
-import app.n_zik.android.enums.CoilDiskCacheMaxSize
-import app.n_zik.android.enums.ExoPlayerCacheLocation
-import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
-import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
+import app.n_zik.android.components.image.ORIGINAL_IMAGE_QUALITY_KEY
+import app.n_zik.android.components.image.readOriginalImageQuality
+import app.n_zik.android.core.backup.BackupManager
+import app.n_zik.android.core.backup.DatabaseRestoreJournal
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coil.cache.PROFILE_IMAGE_CACHE_CUSTOM_MB
+import app.n_zik.android.core.ondevice.applyDeviceLibraryDefaults
+import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.profileDownloadSpanBytes
+import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey
 import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
 import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.components.image.ORIGINAL_IMAGE_QUALITY_KEY
-import app.n_zik.android.components.image.readOriginalImageQuality
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.backup.BackupManager
-import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.core.ondevice.applyDeviceLibraryDefaults
-import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.profiles.profileDownloadSpanBytes
-import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.enums.CoilDiskCacheMaxSize
+import app.n_zik.android.enums.ExoPlayerCacheLocation
+import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
+import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
 
 // Keep the selected destination and its persisted SAF grant when resetting the schedule.
 private val autoBackupSettingKeys = setOf(

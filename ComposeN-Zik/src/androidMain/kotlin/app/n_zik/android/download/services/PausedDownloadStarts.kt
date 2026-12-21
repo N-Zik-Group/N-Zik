@@ -11,7 +11,7 @@ import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.Requirements
 
 import app.n_zik.android.R
-import app.n_zik.android.core.profiles.LegacyMediaAccess
+import app.n_zik.android.core.profiles.legacy.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.core.notifications.ensureStartupNotificationChannel

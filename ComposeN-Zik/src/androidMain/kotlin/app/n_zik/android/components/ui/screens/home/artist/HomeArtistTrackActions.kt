@@ -37,11 +37,11 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.components.menu.actions.Enqueue
 import app.n_zik.android.components.menu.actions.PlayNext
 import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
-import app.n_zik.android.utils.withHistorySource
+import app.n_zik.android.utils.media.withHistorySource
 
 internal data class HomeArtistTrackActions(
     val hasPlaybackTargets: () -> Boolean,

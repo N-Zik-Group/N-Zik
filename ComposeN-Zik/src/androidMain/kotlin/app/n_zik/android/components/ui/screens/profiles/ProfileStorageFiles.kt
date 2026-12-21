@@ -13,14 +13,14 @@ import timber.log.Timber
 import app.n_zik.android.components.glass.profile.GlassProfilePreferences
 import app.n_zik.android.components.image.keepsOriginalArtwork
 import app.n_zik.android.components.image.writeOwnedImageAtomically
-import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.backup.archive.ProfileStateArchive
 import app.n_zik.android.core.profiles.clearProfileShareFlags
 import app.n_zik.android.core.profiles.coilImageCacheDir
 import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.core.profiles.downloadsDir
 import app.n_zik.android.core.profiles.mediaCacheDir
 import app.n_zik.android.core.profiles.totalDirectorySize
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 

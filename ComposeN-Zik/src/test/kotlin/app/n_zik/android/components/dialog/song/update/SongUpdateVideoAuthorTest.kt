@@ -16,7 +16,7 @@ import app.n_zik.innertube.models.PlayerResponse
 
 import app.n_zik.android.core.database.writes.ArtistMappingReconcile
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 
 /** Uses runBlocking to await suspend provider calls from synchronous JUnit tests. */
 class SongUpdateVideoAuthorTest {

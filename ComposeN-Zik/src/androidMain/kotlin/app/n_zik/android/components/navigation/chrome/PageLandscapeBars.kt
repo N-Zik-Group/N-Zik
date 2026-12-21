@@ -6,8 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.components.navigation.rail.sideNavigationOwnsHeader
-import app.n_zik.android.utils.LandscapeBars
-import app.n_zik.android.utils.hidesBarsInLandscape
+import app.n_zik.android.utils.ui.LandscapeBars
+import app.n_zik.android.utils.ui.hidesBarsInLandscape
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import app.n_zik.android.extensions.discord.settings.DiscordUiState

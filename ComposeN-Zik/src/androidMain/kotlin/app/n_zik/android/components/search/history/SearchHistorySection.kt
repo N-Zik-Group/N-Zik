@@ -1,7 +1,5 @@
 package app.n_zik.android.components.search.history
 
-import app.n_zik.android.components.search.SearchHeaderVisibility
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -38,25 +36,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.controls.GlassControlOverflowColumn
 import app.n_zik.android.components.glass.actions.GlassSectionAction
 import app.n_zik.android.components.glass.actions.GlassSectionActions
 import app.n_zik.android.components.glass.actions.GlassTitleActionRow
 import app.n_zik.android.components.glass.actions.NativeSectionIconAction
-import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.glass.actions.glassNativeActionContour
+import app.n_zik.android.components.glass.controls.GlassControlOverflowColumn
+import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.glass.material.glassOverflowFade
+import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.header.HeaderActionCanvasSize
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.search.SearchHeaderVisibility
 import app.n_zik.android.components.ui.header.TitleMiniSection
-import app.n_zik.android.utils.secondary
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.utils.ui.secondary
 
 /** Filtered saved searches with animated entry and exit, query recall, and deletion. */
 @OptIn(ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)

@@ -36,7 +36,7 @@ import app.n_zik.android.core.settings.coverThumbnailAnimationKey
 import app.n_zik.android.core.settings.expandedplayerKey
 import app.n_zik.android.core.settings.expandedplayertoggleKey
 import app.n_zik.android.core.settings.fadingedgeKey
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.core.settings.noblurKey
 import app.n_zik.android.core.settings.playerBackgroundColorsKey
 import app.n_zik.android.core.settings.playerTypeKey

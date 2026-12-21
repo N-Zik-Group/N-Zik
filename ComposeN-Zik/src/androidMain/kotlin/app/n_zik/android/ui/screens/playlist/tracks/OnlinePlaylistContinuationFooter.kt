@@ -14,7 +14,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.ui.collection.CollectionRetryStatus
 import app.n_zik.android.ui.screens.playlist.loading.PlaylistContinuationStop
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.secondary
+import app.n_zik.android.utils.ui.secondary
 
 @Composable
 internal fun OnlinePlaylistContinuationFooter(

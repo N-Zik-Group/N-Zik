@@ -58,8 +58,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.historyEvent
-import app.n_zik.android.utils.localHomeSection
+import app.n_zik.android.utils.media.historyEvent
+import app.n_zik.android.utils.media.localHomeSection
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 

@@ -31,21 +31,20 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.player.artwork.playerTextOutlineColor
-import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
-import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.utils.DURATION_INDICATOR_HEIGHT
-import app.n_zik.android.utils.formatAsDuration
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.core.settings.showRemainingSongTimeKey
 import app.n_zik.android.core.settings.showSkipTimeButtonsKey
 import app.n_zik.android.core.settings.textoutlineKey
+import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
+import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.favoritesIcon
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.utils.DURATION_INDICATOR_HEIGHT
+import app.n_zik.android.utils.formatAsDuration
+import app.n_zik.android.utils.ui.semiBold
 
 /** Uses the current playback bounds at tap time. */
 @UnstableApi

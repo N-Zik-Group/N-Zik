@@ -7,7 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.security.crypto.MasterKey
 import app.n_zik.android.components.import.ImportSettings
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.clearEncryptedPreferencesCache
 import app.n_zik.android.core.settings.encryptedPreferences

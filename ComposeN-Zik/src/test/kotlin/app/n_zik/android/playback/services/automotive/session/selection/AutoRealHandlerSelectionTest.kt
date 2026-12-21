@@ -63,7 +63,7 @@ import app.n_zik.android.playback.services.automotive.session.contract.AutoMedia
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.core.settings.Preference
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.core.settings.parentalControlEnabledKey

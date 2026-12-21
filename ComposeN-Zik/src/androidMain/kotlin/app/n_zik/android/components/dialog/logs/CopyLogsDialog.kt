@@ -60,7 +60,7 @@ import app.n_zik.android.utils.debug.profileDiagnosticsDir
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.logDebugEnabledKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 import app.n_zik.android.utils.textCopyToClipboard
 
 /** Reads debug (0), crash (1) or both logs (2) from [logsDir]. */

@@ -27,7 +27,7 @@ import app.n_zik.android.components.ui.toggles.NzikCheckbox
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 /** Edits each lyrics mode's provider selection and applies the selections together. */
 @Composable

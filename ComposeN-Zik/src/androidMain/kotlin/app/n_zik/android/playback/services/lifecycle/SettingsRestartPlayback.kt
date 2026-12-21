@@ -4,7 +4,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.utils.isExplicit
+import app.n_zik.android.utils.media.isExplicit
 import app.n_zik.android.utils.mediaItems
 
 /** An in-memory handoff for an explicit restart, independent of persistent queue preferences. */

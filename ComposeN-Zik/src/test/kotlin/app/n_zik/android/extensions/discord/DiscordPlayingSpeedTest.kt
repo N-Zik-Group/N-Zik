@@ -1,5 +1,6 @@
 package app.n_zik.android.extensions.discord
 
+import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.extensions.discord.presence.DiscordPresenceManager
 import app.n_zik.android.extensions.discord.settings.DiscordAdvancedSettings
 import app.n_zik.android.extensions.discord.settings.DiscordUiState
@@ -150,7 +151,7 @@ class DiscordPlayingSpeedTest {
         val manager = newManager(UnconfinedTestDispatcher(testScheduler), connection)
         val source = mediaItem(title = "Unforgettable", artist = "French Montana")
         val flags = mockk<android.os.Bundle>(relaxed = true)
-        every { flags.getBoolean(app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG) } returns true
+        every { flags.getBoolean(EXPLICIT_BUNDLE_TAG) } returns true
         val explicit = source.buildUpon()
             .setMediaMetadata(source.mediaMetadata.buildUpon().setExtras(flags).build()).build()
         try {

@@ -100,7 +100,7 @@ import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.core.settings.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 
 internal val LocalPlayerActionAvailable = staticCompositionLocalOf { true }
 internal val LocalPlayerToolbarScrolling = staticCompositionLocalOf { false }

@@ -15,13 +15,13 @@ import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCol
 import app.n_zik.android.components.settings.appearance.preview.archive.prepareSelectedThemeCollection
 import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.backup.archive.ProfileStateArchive
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.notifications.ensureProfileChannels
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.core.profiles.archiveProfileEntries

@@ -5,8 +5,8 @@ import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.core.database.collectionFavoriteSongId
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.asPodcastMediaItem
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asPodcastMediaItem
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.innertube.Innertube
 
 internal fun podcastEpisodesForView(

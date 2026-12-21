@@ -1,6 +1,6 @@
 package app.n_zik.android.legacyoffmain.utils
 
-import app.n_zik.android.utils.splitArtistNames
+import app.n_zik.android.utils.media.splitArtistNames
 import app.n_zik.innertube.models.ArtistConjunctions
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals

@@ -102,8 +102,8 @@ import app.n_zik.android.core.settings.pauseSearchHistoryKey
 import app.n_zik.android.core.settings.playerTypeKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.secondary
+import app.n_zik.android.utils.ui.semiBold
 
 /** Searchable settings hub; an empty query displays the registry groups. */
 @Composable

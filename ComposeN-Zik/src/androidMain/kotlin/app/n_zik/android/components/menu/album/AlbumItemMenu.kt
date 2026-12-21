@@ -65,15 +65,15 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.utils.ToastRelay
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.menuStyleKey
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.withHistorySource
-import app.n_zik.android.utils.withPlaybackAlbum
+import app.n_zik.android.utils.media.withHistorySource
+import app.n_zik.android.utils.media.withPlaybackAlbum
 import app.n_zik.innertube.YtMusic
 
 @UnstableApi

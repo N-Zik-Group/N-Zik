@@ -36,8 +36,8 @@ import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.ui.styling.typography
 
 import app.n_zik.android.utils.conditional
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.secondary
+import app.n_zik.android.utils.ui.semiBold
 import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.core.coil.ImageCacheFactory
 import androidx.compose.ui.res.stringResource

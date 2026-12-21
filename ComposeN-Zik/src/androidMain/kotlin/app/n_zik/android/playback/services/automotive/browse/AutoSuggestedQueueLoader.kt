@@ -6,33 +6,32 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.enums.MaxSongs
-import app.n_zik.android.core.metadata.hasExplicitPrefix
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.home.activity.allowedTitle
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.database.podcastEpisodeFallback
+import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.AutoPlaylistArtwork
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.models.AutoPlaylistArtwork
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.selection.retainAvailableLocalTracks
+import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.withPodcastSourceFallback
+import app.n_zik.android.utils.media.withPodcastSourceFallback
 import app.n_zik.android.widget.PlaylistQuickPickSource
 
 /** Adapts the widget's shared selection to playable queues or existing browse destinations. */

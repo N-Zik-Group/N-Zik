@@ -11,8 +11,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import timber.log.Timber
-
-import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.bridge.AlbumDto
 import app.n_zik.android.bridge.AlbumLike
 import app.n_zik.android.bridge.ArtistDto
@@ -33,17 +31,32 @@ import app.n_zik.android.components.ui.screens.home.songs.eligibleTopSongs
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.canBookmarkPlaylist
 import app.n_zik.android.core.database.isPodcastBrowseId
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.cacheDatabaseProvider
 import app.n_zik.android.core.profiles.findPlaylistThumbnail
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.legacy.LegacyMediaAccess
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.settingsProfileFor
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
+import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
+import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.includeLocalSongsKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.core.youtube.YouTubeArtistProvenance
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DurationInMinutes
@@ -56,21 +69,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.cache.hasCompleteStreamingEntry
 import app.n_zik.android.playback.services.cache.mediaCacheLocation
-import app.n_zik.android.core.youtube.YouTubeArtistProvenance
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
-import app.n_zik.android.core.settings.excludeDislikedArtistsKey
-import app.n_zik.android.core.settings.excludeDislikedSongsKey
-import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
-import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
-import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.settings.includeLocalSongsKey
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.putEnum
 
 private const val TAG = "BridgeLibrary"
 

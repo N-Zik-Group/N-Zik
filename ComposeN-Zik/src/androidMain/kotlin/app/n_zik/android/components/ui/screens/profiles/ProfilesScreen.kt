@@ -39,7 +39,7 @@ import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription
 import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.backup.archive.ProfileStateArchive
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.notifications.ensureProfileChannels
 import app.n_zik.android.core.notifications.renameProfileChannels
@@ -49,7 +49,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.executeRegisteredProfileSwitch
 import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.profileStorageGeneration
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.shortcuts.registerAppShortcuts
 import app.n_zik.android.ui.styling.Dimensions
@@ -57,10 +57,10 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.core.profiles.FaceAvatar
 import app.n_zik.android.core.profiles.ProfileFace
-import app.n_zik.android.utils.center
+import app.n_zik.android.utils.ui.center
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.ui.medium
 import app.n_zik.android.core.profiles.profileDisplayName
 import app.n_zik.android.core.profiles.profileLastUsed
 import app.n_zik.android.core.profiles.readProfileEntriesOrThrow

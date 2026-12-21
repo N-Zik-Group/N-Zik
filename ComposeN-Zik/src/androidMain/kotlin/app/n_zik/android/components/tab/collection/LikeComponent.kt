@@ -14,7 +14,7 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.sync.FavoriteAction
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 
 @OptIn(UnstableApi::class)
 class LikeComponent private constructor(

@@ -28,7 +28,7 @@ import app.n_zik.android.enums.lyrics.LyricsFontSize
 import app.n_zik.android.enums.lyrics.LyricsHighlight
 import app.n_zik.android.enums.lyrics.LyricsOutline
 
-import app.n_zik.android.utils.verticalFadingEdge
+import app.n_zik.android.utils.ui.verticalFadingEdge
 import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
 import app.n_zik.android.components.player.lyrics.utils.HtmlDecoder

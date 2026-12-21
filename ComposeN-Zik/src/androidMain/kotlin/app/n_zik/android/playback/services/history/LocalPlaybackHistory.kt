@@ -8,24 +8,23 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.analytics.PlaybackStats
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.exoPlayerMinTimeForEventKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncPushHistoryKey
+import app.n_zik.android.core.sync.canPushToYTM
 import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.settings.DataStoreUtils
-import app.n_zik.android.core.sync.canPushToYTM
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.exoPlayerMinTimeForEventKey
-import app.n_zik.android.utils.historyEvent
-import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.core.settings.pauseListenHistoryKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.syncPushHistoryKey
-import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.utils.media.historyEvent
 import app.n_zik.innertube.Innertube
 
 @UnstableApi

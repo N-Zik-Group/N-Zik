@@ -56,8 +56,8 @@ import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.download.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
 import app.n_zik.android.download.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.percentLabel
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.formatting.percentLabel
+import app.n_zik.android.utils.ui.semiBold
 
 /** Shows installed modules and their update status. */
 @Composable

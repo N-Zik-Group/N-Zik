@@ -64,7 +64,7 @@ import app.n_zik.android.core.settings.effectRotationDefault
 import app.n_zik.android.core.settings.effectRotationKey
 import app.n_zik.android.core.settings.expandedplayertoggleKey
 import app.n_zik.android.download.utils.getDownloadState
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.utils.isNetworkAvailableComposable
 import app.n_zik.android.download.utils.isStreamingCached
 import app.n_zik.android.download.utils.manageDownload

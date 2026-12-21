@@ -43,7 +43,7 @@ import app.n_zik.android.ui.screens.player.miniplayer.MiniPlayer
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.components.tab.toolbar.Icon as ToolbarIcon
 
 object QueueToolBarState {

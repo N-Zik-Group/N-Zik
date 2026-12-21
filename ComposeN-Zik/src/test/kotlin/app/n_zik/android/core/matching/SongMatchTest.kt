@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.SongMatchOutcome
+import app.n_zik.android.utils.media.SongMatchOutcome
 
 class SongMatchTest {
     private val owner = ProfileStorageIdentity("default", "legacy")

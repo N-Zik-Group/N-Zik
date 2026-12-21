@@ -27,10 +27,10 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.medium
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.medium
+import app.n_zik.android.utils.ui.secondary
+import app.n_zik.android.utils.ui.semiBold
+import app.n_zik.android.utils.ui.shimmerEffect
 
 internal const val FullSongListPlaceholderCount = 12
 

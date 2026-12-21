@@ -63,10 +63,10 @@ import app.n_zik.android.recognition.AudioRecorder
 import app.n_zik.android.recognition.RecognizedTrack
 import app.n_zik.android.recognition.ShazamRepository
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.PlaybackSurface
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchPage
 import app.n_zik.innertube.utils.from

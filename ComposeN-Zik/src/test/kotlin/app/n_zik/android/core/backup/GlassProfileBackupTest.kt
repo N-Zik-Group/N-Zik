@@ -1,5 +1,8 @@
 package app.n_zik.android.core.backup
 
+import app.n_zik.android.core.backup.archive.SettingsPreferencesBridge
+import app.n_zik.android.core.backup.automatic.exportSettings
+
 import java.io.File
 import android.app.Application
 import android.content.Context
@@ -18,7 +21,7 @@ import app.n_zik.android.components.glass.policy.glassBlurKey
 import app.n_zik.android.components.import.ImportSettings
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic

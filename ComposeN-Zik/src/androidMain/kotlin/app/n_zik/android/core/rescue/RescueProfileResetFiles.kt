@@ -1,5 +1,9 @@
 package app.n_zik.android.core.rescue
 
+import app.n_zik.android.core.rescue.files.RescueDatabaseFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
+import app.n_zik.android.core.rescue.files.moveRescueFileReplacing
+
 import java.io.File
 import android.content.Context
 import timber.log.Timber

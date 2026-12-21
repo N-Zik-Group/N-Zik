@@ -33,7 +33,7 @@ import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.resolveTrackArtistName
+import app.n_zik.android.utils.media.resolveTrackArtistName
 
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi

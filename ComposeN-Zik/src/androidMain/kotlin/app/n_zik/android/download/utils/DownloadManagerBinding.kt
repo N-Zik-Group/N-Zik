@@ -1,7 +1,6 @@
 package app.n_zik.android.download.utils
 
 import java.util.concurrent.ConcurrentHashMap
-
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
@@ -21,11 +20,33 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
-import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.cacheDatabaseProvider
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.legacy.LegacyMediaAccess
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.download.utils.cache.DownloadCacheSpace
+import app.n_zik.android.download.utils.cache.DownloadRetiredCacheCleanup
+import app.n_zik.android.download.utils.cache.createDownloadCache
+import app.n_zik.android.download.utils.cache.recoverAbandonedDownloads
+import app.n_zik.android.download.utils.cache.removeRetiredDownloadKey
+import app.n_zik.android.download.utils.progress.DownloadProgressTicker
+import app.n_zik.android.download.utils.progress.DownloadProgressTracker
+import app.n_zik.android.download.utils.startup.StartupDownloadAccounting
+import app.n_zik.android.download.utils.startup.forDownloadQueue
+import app.n_zik.android.download.utils.startup.restoreDownloadsOnForeground
+import app.n_zik.android.download.utils.startup.whenInitialized
+import app.n_zik.android.download.utils.submission.DownloadAttemptIndex
+import app.n_zik.android.download.utils.submission.DownloadCommandLedger
+import app.n_zik.android.download.utils.submission.cacheKey
+import app.n_zik.android.download.utils.submission.forgetDownloadMetadata
+import app.n_zik.android.download.utils.submission.prepareDownloadMetadataResume
+import app.n_zik.android.download.utils.submission.replacementSongId
+import app.n_zik.android.download.utils.submission.restoreDownloadMetadata
+import app.n_zik.android.download.utils.submission.resumeDownloadMetadata
+import app.n_zik.android.download.utils.submission.stageReplacement
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.enums.downloadQualityFormatKey
 import app.n_zik.android.playback.services.download.DownloadStreamFormat
@@ -36,9 +57,6 @@ import app.n_zik.android.playback.services.streaming.streamUrlCache
 import app.n_zik.android.playback.services.streaming.upsertSongFormat
 import app.n_zik.android.playback.services.streaming.upsertSongInfo
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.settings.preferences
 
 /** Binds the process download index and Media3 callbacks under the helper's initialization monitor. */
 internal class DownloadManagerBinding(
@@ -66,7 +84,6 @@ internal class DownloadManagerBinding(
     private val startupManager = MutableStateFlow<DownloadManager?>(null)
     @Volatile private var downloadManagerOwner: ProfileDownloadCommands? = null
 
-    /** Non-null while the download-quality preferences listener is registered (registration guard). */
     private var downloadQualityPreferenceListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
     fun getDownloads() {
@@ -333,11 +350,7 @@ internal class DownloadManagerBinding(
         return verified
     }
 
-    fun syncDownloads(
-        download: Download,
-        owner: ProfileDownloadCommands?,
-        removed: Boolean,
-    ) {
+    fun syncDownloads(download: Download, owner: ProfileDownloadCommands?, removed: Boolean) {
         helper.downloads.update { map ->
             map.toMutableMap().apply {
                 if (removed || download.state == Download.STATE_REMOVING) {
@@ -364,12 +377,10 @@ internal class DownloadManagerBinding(
         }
     }
 
-    /** Uses the shared Media3 index unless the profile has a separate download directory. */
     private fun downloadIndexDbName(context: Context): String = helper.downloadCacheLocation(context).indexDbName
 
     private fun getDatabaseProvider(context: Context, dbName: String): DatabaseProvider {
-        if (!::databaseProvider.isInitialized) databaseProvider =
-            cacheDatabaseProvider(context, dbName)
+        if (!::databaseProvider.isInitialized) databaseProvider = cacheDatabaseProvider(context, dbName)
         return databaseProvider
     }
 
@@ -381,8 +392,7 @@ internal class DownloadManagerBinding(
     ): Boolean = attemptIndex.publishOfflineCopy(download, isOwnerCurrent, previousFailure, claimPublication)
 
     fun publishDownloadFormat(
-        context: Context,
-        download: Download,
+        context: Context, download: Download,
         owner: ProfileDownloadCommands?,
         sourceRequest: DownloadRequest = download.request,
         isCurrentIndexRow: () -> Boolean = { true },
@@ -420,10 +430,7 @@ internal class DownloadManagerBinding(
         if (!isCanonicalDownloadId(id)) return
         retiredCacheCleanup.schedule(download.request) {
             retireRedundantStreamingCopy(
-                cache = helper.downloadCache,
-                context = context,
-                download = download,
-                owner = owner,
+                cache = helper.downloadCache, context = context, download = download, owner = owner,
                 isRemovalPending = { ledger.isDownloadRemovalPending(owner, id) },
                 publishedDownload = { helper.downloads.value[id] },
                 indexedDownload = { attemptIndex.getDownload(id) },
@@ -433,8 +440,7 @@ internal class DownloadManagerBinding(
     }
 
     fun stageQualityReplacement(
-        context: Context,
-        owner: ProfileDownloadCommands,
+        context: Context, owner: ProfileDownloadCommands,
         request: DownloadRequest,
     ): DownloadRequest? {
         val previous = helper.downloads.value[request.id]?.takeIf { it.state == Download.STATE_COMPLETED } ?: return null
@@ -444,7 +450,6 @@ internal class DownloadManagerBinding(
         return stage
     }
 
-    /** Cancels any uncommitted replacement before removing the logical download. */
     fun cancelQualityReplacements(manager: DownloadManager, id: String) {
         notificationCancellation.markExplicitRemoval(id)
         for (stage in attemptIndex.cancelStagesFor(id)) {
@@ -454,8 +459,7 @@ internal class DownloadManagerBinding(
     }
 
     private fun onReplacementChanged(
-        context: Context,
-        manager: DownloadManager,
+        context: Context, manager: DownloadManager,
         download: Download,
         songId: String,
         owner: ProfileDownloadCommands?,
@@ -480,7 +484,6 @@ internal class DownloadManagerBinding(
         }
     }
 
-    /** Keeps future requests and the URL cache in sync with download quality changes. */
     private fun registerDownloadQualityPreferenceListener(context: Context) {
         if (downloadQualityPreferenceListener != null) return
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->

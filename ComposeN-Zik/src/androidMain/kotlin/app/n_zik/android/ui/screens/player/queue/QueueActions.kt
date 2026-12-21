@@ -33,8 +33,8 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.components.playlist.PositionLock
 import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.normalizedSongId
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.media.normalizedSongId
 
 internal class QueueActionPresentation(
     val buttons: List<Button>,

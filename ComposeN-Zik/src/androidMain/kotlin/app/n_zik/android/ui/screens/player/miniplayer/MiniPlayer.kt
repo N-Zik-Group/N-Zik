@@ -110,7 +110,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesOverlay
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.core.settings.backgroundProgressKey
 import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.core.settings.colorPaletteNameKey
@@ -118,9 +118,9 @@ import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.core.settings.disableScrollingTextKey
-import app.n_zik.android.utils.displayTrackTitle
+import app.n_zik.android.utils.media.displayTrackTitle
 import app.n_zik.android.core.settings.effectRotationKey
-import app.n_zik.android.utils.localTrackTag
+import app.n_zik.android.utils.media.localTrackTag
 import app.n_zik.android.core.settings.miniPlayerTypeKey
 import app.n_zik.android.core.settings.playerControlsColorsKey
 import app.n_zik.android.core.settings.rememberPreference

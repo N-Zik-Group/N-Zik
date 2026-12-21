@@ -25,10 +25,10 @@ import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
-import app.n_zik.android.utils.center
-import app.n_zik.android.utils.color
-import app.n_zik.android.utils.formatAsTime
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.center
+import app.n_zik.android.utils.ui.color
+import app.n_zik.android.utils.formatting.formatAsTime
+import app.n_zik.android.utils.ui.semiBold
 import androidx.compose.foundation.layout.BoxScope
 
 @Composable

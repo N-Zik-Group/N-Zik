@@ -1,7 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.songs
 
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.relatedSongs
 import kotlinx.coroutines.CancellationException

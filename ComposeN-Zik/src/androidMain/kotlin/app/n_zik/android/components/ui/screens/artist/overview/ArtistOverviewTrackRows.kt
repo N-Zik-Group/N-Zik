@@ -17,7 +17,7 @@ import app.n_zik.android.components.ui.swipe.playlistSwipeDownload
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi

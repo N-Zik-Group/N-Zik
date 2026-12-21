@@ -16,7 +16,7 @@ import app.n_zik.android.bridge.state.playingSample
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -43,7 +43,7 @@ class PlayerCommandExecutorTest {
         val missing = "missing"
         val table = mockk<SongTable>()
         mockkObject(Database)
-        val utils = "app.n_zik.android.utils.MediaModelConversionsKt"
+        val utils = "app.n_zik.android.utils.media.MediaModelConversionsKt"
         mockkStatic(utils)
         try {
             every { Database.songTable } returns table

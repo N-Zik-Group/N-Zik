@@ -2,7 +2,6 @@ package app.n_zik.android.download.utils
 
 import java.io.Closeable
 import java.util.UUID
-
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.datasource.cache.Cache
@@ -12,25 +11,34 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.LegacyMediaAccess
+import app.n_zik.android.core.network.isConnectionMetered
 import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.legacy.LegacyMediaAccess
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.download.utils.cache.removeRetiredDownloadKey
+import app.n_zik.android.download.utils.submission.DownloadCommandLedger
+import app.n_zik.android.download.utils.submission.canEnqueueDownload
+import app.n_zik.android.download.utils.submission.createDownloadRequest
+import app.n_zik.android.download.utils.submission.downloadAttemptCacheKey
+import app.n_zik.android.download.utils.submission.insertDownloadSong
+import app.n_zik.android.download.utils.submission.isExplicitDownloadItem
+import app.n_zik.android.download.utils.submission.matchesFailedDownload
+import app.n_zik.android.download.utils.submission.ownedFailedDownloadKey
+import app.n_zik.android.download.utils.submission.withCacheKey
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.enums.downloadQualityFormatKey
 import app.n_zik.android.playback.services.download.DownloadCachePromotion
+import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.streaming.isCurrentPlaybackCacheKey
 import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
-import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.streaming.streamUrlCache
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.network.isConnectionMetered
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
 
 /** Coordinates cached copy admission, publication and cancellation for the captured profile. */
 internal class OfflineDownloadCoordinator(

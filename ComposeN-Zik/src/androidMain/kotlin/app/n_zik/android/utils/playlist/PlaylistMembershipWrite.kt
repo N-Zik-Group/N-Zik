@@ -28,7 +28,7 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.core.sync.PlaylistEditThrottle
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.core.sync.canPushToYTM
 import app.n_zik.android.core.sync.canPushYouTubePlaylistSongs
 import app.n_zik.android.utils.isNetworkConnected

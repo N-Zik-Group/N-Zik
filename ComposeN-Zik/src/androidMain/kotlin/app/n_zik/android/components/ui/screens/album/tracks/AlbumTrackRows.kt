@@ -27,8 +27,8 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.align
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.align
+import app.n_zik.android.utils.ui.semiBold
 
 internal fun AlbumSwipeAction.trackIcon(bookmarkIcon: Int): Int? =
     if (this == AlbumSwipeAction.Bookmark) bookmarkIcon else getStateIcon(null)

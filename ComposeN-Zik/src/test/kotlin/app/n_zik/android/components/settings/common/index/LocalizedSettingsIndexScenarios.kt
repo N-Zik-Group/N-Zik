@@ -1,10 +1,14 @@
 package app.n_zik.android.components.settings.common.index
 
 import java.util.Locale
-import app.n_zik.android.utils.secondsLabel
-import app.n_zik.android.updater.models.UpdateEndpoints
 import android.content.Context
 import android.content.res.Configuration
+import android.net.Uri
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import app.n_zik.android.R
 import app.n_zik.android.components.settings.appearance.PlayerSongSwipeSetting
 import app.n_zik.android.components.settings.common.categories.settingsCardTargetId
 import app.n_zik.android.components.settings.common.registry.OrganizedSettingsCategories
@@ -30,18 +34,14 @@ import app.n_zik.android.components.settings.common.search.searchResultTitle
 import app.n_zik.android.components.settings.common.search.searchSettingsCardResults
 import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.components.ui.screens.bridge.BridgePairedDevicesSettingsTarget
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.utils.getEnum
+import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.playerTypeKey
 import app.n_zik.android.core.settings.preferences
-import android.net.Uri
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.enums.PresetsReverb
-import app.n_zik.android.R
+import app.n_zik.android.updater.models.UpdateEndpoints
+import app.n_zik.android.utils.formatting.secondsLabel
 
 internal class LocalizedSettingsIndexScenarios(
     private val context: Context,

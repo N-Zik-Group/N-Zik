@@ -50,7 +50,7 @@ import app.n_zik.android.components.glass.queue.LocalNativeQueueRows
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.shimmerEffect
 
 /** Custom text chips retain their original layout and one native clickable, including row scrolling. */
 @Composable

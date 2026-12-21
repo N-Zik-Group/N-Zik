@@ -3,7 +3,7 @@ package app.n_zik.android.components.settings.accounts
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.utils.percentLabel
+import app.n_zik.android.utils.formatting.percentLabel
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,7 +76,7 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.core.settings.rememberEncryptedPreference
-import app.n_zik.android.utils.secondsLabel
+import app.n_zik.android.utils.formatting.secondsLabel
 import app.n_zik.lastfm.LastFm
 
 internal const val LastFmSettingsLoginTarget = "embedded.lastfm.account_login"

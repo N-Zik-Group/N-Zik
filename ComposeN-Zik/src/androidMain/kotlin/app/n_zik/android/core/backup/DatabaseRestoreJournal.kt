@@ -1,5 +1,7 @@
 package app.n_zik.android.core.backup
 
+import app.n_zik.android.core.backup.archive.ProfileStateArchive
+
 import android.content.Context
 import android.os.Build
 import android.system.Os
@@ -7,10 +9,10 @@ import app.n_zik.android.components.settings.data.DeferredProfileCleanup
 import app.n_zik.android.core.profiles.isProfileIdSafe
 import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
-import app.n_zik.android.core.profiles.LegacyMediaAccess
-import app.n_zik.android.core.profiles.LegacyMediaPublication
-import app.n_zik.android.core.profiles.LegacyWaveformPublication
-import app.n_zik.android.core.profiles.LegacyImagePublication
+import app.n_zik.android.core.profiles.legacy.LegacyMediaAccess
+import app.n_zik.android.core.profiles.legacy.LegacyMediaPublication
+import app.n_zik.android.core.profiles.legacy.LegacyWaveformPublication
+import app.n_zik.android.core.profiles.legacy.LegacyImagePublication
 import app.n_zik.android.core.profiles.ProtectedProfileHistory
 import app.n_zik.android.core.profiles.bindSelectedProcessStorageProfile
 import app.n_zik.android.core.profiles.LEGACY_PLAYLIST_THUMBNAIL_DIR
@@ -18,7 +20,7 @@ import app.n_zik.android.core.profiles.PLAYLIST_THUMBNAIL_ROOT
 import app.n_zik.android.core.profiles.playlistThumbnailName
 import app.n_zik.android.download.utils.InactiveDownloadCleanup
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import java.io.Closeable
 import java.io.DataInputStream
 import java.io.DataOutputStream

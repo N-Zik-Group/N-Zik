@@ -30,9 +30,9 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.SongPlaylistMap
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asPodcastMediaItem
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.media.asPodcastMediaItem
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession

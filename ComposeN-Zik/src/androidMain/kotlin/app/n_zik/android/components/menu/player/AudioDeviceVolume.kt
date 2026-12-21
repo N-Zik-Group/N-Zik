@@ -35,8 +35,8 @@ import app.n_zik.android.components.ui.sliders.SliderControl
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.percentLabel
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.formatting.percentLabel
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 internal fun VolumeRow(

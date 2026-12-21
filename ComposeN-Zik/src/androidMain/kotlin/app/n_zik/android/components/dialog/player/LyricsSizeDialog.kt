@@ -25,7 +25,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.core.settings.lyricsSizeKey
 import app.n_zik.android.core.settings.lyricsSizeLKey
 import app.n_zik.android.core.settings.rememberPreference

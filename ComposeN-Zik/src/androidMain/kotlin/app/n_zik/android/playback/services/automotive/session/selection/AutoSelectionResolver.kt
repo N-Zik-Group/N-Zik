@@ -7,11 +7,10 @@ import androidx.media3.session.MediaSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
-
-import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.playback.services.automotive.session.queue.savedPlaylistPlaybackId
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.SongSortBy
@@ -33,16 +32,16 @@ import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_QUICK_PICKS
+import app.n_zik.android.playback.services.automotive.session.queue.savedPlaylistPlaybackId
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.repository.QuickPicksRepository
-import app.n_zik.android.utils.asSong
-import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
-import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isExcludedByDuration
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.withPlaybackAlbum
-import app.n_zik.android.utils.withPodcastSourceFallback
+import app.n_zik.android.utils.media.asSong
+import app.n_zik.android.utils.media.withPlaybackAlbum
+import app.n_zik.android.utils.media.withPodcastSourceFallback
 import app.n_zik.innertube.Innertube
 
 /** Resolves the selected browse item without owning its publication or application. */

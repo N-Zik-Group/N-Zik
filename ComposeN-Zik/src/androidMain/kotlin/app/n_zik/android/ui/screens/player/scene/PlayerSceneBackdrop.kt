@@ -88,7 +88,7 @@ import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkTransition
 import app.n_zik.android.ui.screens.player.artwork.PreparedPlayerArtwork
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 
 internal class PlayerSceneEnvironment(
     val playerExpanded: Boolean,

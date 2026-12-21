@@ -34,7 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-import app.n_zik.android.core.coil.ArtworkPresentedPainter
+import app.n_zik.android.core.coil.painter.ArtworkPresentedPainter
 import app.n_zik.android.components.settings.appearance.preview.capture.CaptureFrame
 import app.n_zik.android.components.settings.appearance.preview.capture.stagePreviewFrame
 

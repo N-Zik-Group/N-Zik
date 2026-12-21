@@ -46,10 +46,10 @@ import timber.log.Timber
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.presence.DialogPresence
-import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.backup.archive.ProfileStateArchive
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProtectedProfileHistory
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.core.rescue.RescueProcess
 import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.coroutines.NzikDispatchers

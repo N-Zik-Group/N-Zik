@@ -24,7 +24,7 @@ import app.n_zik.android.core.database.PlaylistTable
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.utils.historyEvent
+import app.n_zik.android.utils.media.historyEvent
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

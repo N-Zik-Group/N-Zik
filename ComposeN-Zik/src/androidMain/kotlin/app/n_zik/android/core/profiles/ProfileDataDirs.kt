@@ -1,7 +1,6 @@
 package app.n_zik.android.core.profiles
 
-import app.n_zik.android.requireLibraryAccess
-
+import java.io.File
 import android.content.Context
 import android.content.SharedPreferences
 import android.database.sqlite.SQLiteDatabase
@@ -9,17 +8,14 @@ import android.database.sqlite.SQLiteOpenHelper
 import androidx.media3.database.DatabaseProvider
 import androidx.media3.database.DefaultDatabaseProvider
 import androidx.media3.database.StandaloneDatabaseProvider
-import app.n_zik.android.enums.ExoPlayerCacheLocation
-import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
-import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
 import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.profiles.readProfileIds
-import java.io.File
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.enums.ExoPlayerCacheLocation
+import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
+import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
+import app.n_zik.android.requireLibraryAccess
 
 /**
  * The four shareable data items of a profile (spec-profile-data-separation, user decision

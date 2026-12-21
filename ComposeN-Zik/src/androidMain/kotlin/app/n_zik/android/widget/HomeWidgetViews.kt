@@ -1,5 +1,12 @@
 package app.n_zik.android.widget
 
+import app.n_zik.android.widget.appearance.WidgetAppearance
+import app.n_zik.android.widget.appearance.WidgetArtwork
+import app.n_zik.android.widget.appearance.WidgetRoundness
+import app.n_zik.android.widget.appearance.widgetIconTintArgb
+import app.n_zik.android.widget.appearance.widgetSecondaryTextArgb
+import app.n_zik.android.widget.appearance.widgetTextArgb
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -13,7 +20,7 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.home.shortcuts.QUICK_ACCESS_SIZE
 import app.n_zik.android.core.coil.displayArtworkSource
-import app.n_zik.android.core.coil.isVideoArtwork
+import app.n_zik.android.core.coil.painter.isVideoArtwork
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.cropVideoThumbnailsKey

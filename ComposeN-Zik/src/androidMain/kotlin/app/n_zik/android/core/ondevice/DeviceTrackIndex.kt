@@ -18,7 +18,7 @@ import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.splitArtistNames
+import app.n_zik.android.utils.media.splitArtistNames
 
 internal data class IndexedDeviceTrack(
     val song: Song,

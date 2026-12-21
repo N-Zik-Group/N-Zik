@@ -44,7 +44,7 @@ import app.n_zik.android.components.player.background.rememberCoverSpin
 import app.n_zik.android.core.settings.cropVideoThumbnailsKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.coil.isVideoArtwork
+import app.n_zik.android.core.coil.painter.isVideoArtwork
 import app.n_zik.android.core.coil.rememberDisplayArtworkSource
 import coil3.BitmapImage
 import coil3.compose.asPainter

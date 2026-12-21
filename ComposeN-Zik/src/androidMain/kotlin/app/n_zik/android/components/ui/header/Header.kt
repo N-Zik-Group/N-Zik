@@ -1,8 +1,5 @@
 package app.n_zik.android.components.ui.header
 
-import app.n_zik.android.components.ui.buttons.SecondaryButton
-
-
 import android.annotation.SuppressLint
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -25,21 +22,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
+import app.n_zik.android.components.ui.buttons.SecondaryButton
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.bold
-import app.n_zik.android.utils.conditional
-import app.n_zik.android.utils.medium
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.bold
+import app.n_zik.android.utils.ui.medium
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 fun Header(

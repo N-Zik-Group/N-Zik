@@ -15,10 +15,10 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.HOME_GROUP
 import app.n_zik.android.playback.services.automotive.browse.HOME_MOOD
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.hasHistorySource
-import app.n_zik.android.utils.withHistorySource
+import app.n_zik.android.utils.media.PlaybackSurface
+import app.n_zik.android.utils.media.fromSurface
+import app.n_zik.android.utils.media.hasHistorySource
+import app.n_zik.android.utils.media.withHistorySource
 
 internal class AutoCollectionSource(
     private val type: String,

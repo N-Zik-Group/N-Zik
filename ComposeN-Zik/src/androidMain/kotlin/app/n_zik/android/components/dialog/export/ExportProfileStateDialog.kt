@@ -11,7 +11,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.utils.Toaster
 import kotlinx.coroutines.launch

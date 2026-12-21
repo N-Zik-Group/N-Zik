@@ -47,7 +47,7 @@ import app.n_zik.android.core.settings.allowMobileDownloadsKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.download.utils.downloadNetworkBlocked
 import app.n_zik.android.core.backup.isLibraryReady
-import app.n_zik.android.download.utils.DOWNLOAD_STARTUP_HOLD
+import app.n_zik.android.download.utils.startup.DOWNLOAD_STARTUP_HOLD
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.OfflineDownloadPause
 

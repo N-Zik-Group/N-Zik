@@ -42,7 +42,7 @@ import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.localHomeSection
+import app.n_zik.android.utils.media.localHomeSection
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.HomePage
 

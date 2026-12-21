@@ -22,16 +22,16 @@ import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.components.search.paging.ItemsList
 import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.ui.components.themed.ItemsList
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 import app.n_zik.innertube.Innertube
 
 @Composable

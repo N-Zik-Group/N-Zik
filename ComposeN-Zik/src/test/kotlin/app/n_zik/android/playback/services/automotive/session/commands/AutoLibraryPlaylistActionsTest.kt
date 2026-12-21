@@ -46,7 +46,7 @@ import app.n_zik.android.playback.services.automotive.session.commands.AutoPlayl
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.song
 import app.n_zik.android.core.settings.Preference
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.historyEvent
+import app.n_zik.android.utils.media.historyEvent
 import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.showMonthlyPlaylistsKey

@@ -47,8 +47,8 @@ import androidx.compose.foundation.text.BasicText
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.hasPermission
-import app.n_zik.android.utils.isCompositionLaunched
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.isCompositionLaunched
+import app.n_zik.android.utils.ui.semiBold
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp

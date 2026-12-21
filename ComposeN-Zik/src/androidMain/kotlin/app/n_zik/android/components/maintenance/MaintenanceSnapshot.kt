@@ -1,16 +1,17 @@
 package app.n_zik.android.components.maintenance
 
 import java.io.File
-
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.work.WorkManager
+import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.withContext
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.profiles.profilePrefsFile
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.coil.configuredImageCacheBytes
+import app.n_zik.android.core.coil.cache.configuredImageCacheBytes
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.maintenance.MaintenanceConvergenceState
 import app.n_zik.android.core.maintenance.MaintenanceDbCleanupState
@@ -22,9 +23,17 @@ import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.allDataDirs
 import app.n_zik.android.core.profiles.coilImageCacheDir
 import app.n_zik.android.core.profiles.downloadsDir
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.settingsProfileFor
 import app.n_zik.android.core.profiles.totalDirectorySize
+import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.logDebugEnabledKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.sync.getLastSyncTime
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
@@ -35,17 +44,7 @@ import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.RoomRole
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.debug.profileDiagnosticsDir
-import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
-import app.n_zik.android.core.settings.encryptedPreferences
-import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.sync.getLastSyncTime
 import app.n_zik.android.utils.isIgnoringBatteryOptimizations
-import app.n_zik.android.core.settings.logDebugEnabledKey
-import app.n_zik.android.core.settings.preferences
-import kotlinx.coroutines.guava.await
-import kotlinx.coroutines.withContext
 
 private val CRASH_TIMESTAMP_REGEX = Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}")
 private const val CRASH_STACKTRACE_MARKER = "Stacktrace:"

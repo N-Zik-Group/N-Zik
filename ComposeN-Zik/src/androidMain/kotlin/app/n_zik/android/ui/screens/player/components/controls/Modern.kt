@@ -92,12 +92,12 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.core.settings.colorPaletteNameKey
-import app.n_zik.android.utils.doubleShadowDrop
+import app.n_zik.android.utils.ui.doubleShadowDrop
 import app.n_zik.android.core.settings.effectRotationKey
 import app.n_zik.android.core.settings.jumpPreviousKey
 import app.n_zik.android.core.settings.playerControlsColorsKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class)

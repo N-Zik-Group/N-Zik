@@ -9,7 +9,7 @@ import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.download.utils.submission.cacheKey
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 
 @UnstableApi

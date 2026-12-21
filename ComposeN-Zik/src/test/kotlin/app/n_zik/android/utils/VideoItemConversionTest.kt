@@ -1,8 +1,5 @@
 package app.n_zik.android.utils
 
-import app.n_zik.android.core.settings.parentalControlEnabledKey
-import app.n_zik.android.core.settings.preferences
-
 import android.app.Application
 import android.content.Context
 import androidx.media3.session.MediaConstants.EXTRAS_KEY_IS_EXPLICIT
@@ -12,10 +9,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.core.metadata.hasExplicitPrefix
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.streaming.playbackExplicitMarker
+import app.n_zik.android.utils.media.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.Thumbnail

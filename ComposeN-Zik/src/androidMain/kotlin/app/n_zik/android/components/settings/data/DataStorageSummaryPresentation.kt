@@ -36,15 +36,15 @@ import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 import app.n_zik.android.components.ui.loading.ShimmerSlot
-import app.n_zik.android.core.profiles.LegacySeparationStatus
+import app.n_zik.android.core.profiles.legacy.LegacySeparationStatus
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.isProcessStorageProfile
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.semiBold
+import app.n_zik.android.utils.ui.shimmerEffect
 
 @Composable
 internal fun StorageSeparationPending(profiles: List<ProfileStorageUsage>, selected: ProfileStorageUsage?) {

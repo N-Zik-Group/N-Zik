@@ -20,21 +20,21 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import app.n_zik.android.playback.services.streaming.ActivePlaybackSourceSessions
 import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.PresetsReverb
 import app.n_zik.android.core.settings.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.core.settings.audioReverbPresetKey
-import app.n_zik.android.utils.bassBoostStrengthUnits
 import app.n_zik.android.core.settings.bassboostEnabledKey
 import app.n_zik.android.core.settings.bassboostLevelKey
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getEnum
+import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.loudnessBaseGainKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.volumeBoostLevelKey
 import app.n_zik.android.core.settings.volumeNormalizationKey
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.PresetsReverb
+import app.n_zik.android.playback.services.streaming.ActivePlaybackSourceSessions
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.formatting.bassBoostStrengthUnits
 
 @UnstableApi
 internal class PlaybackAudioEffects(

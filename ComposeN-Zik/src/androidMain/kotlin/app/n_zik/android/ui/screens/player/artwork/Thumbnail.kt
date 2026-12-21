@@ -88,8 +88,8 @@ import app.n_zik.android.utils.DisposableListener
 import app.n_zik.android.core.settings.clickOnLyricsTextKey
 import app.n_zik.android.core.settings.coverThumbnailAnimationKey
 import app.n_zik.android.utils.currentWindow
-import app.n_zik.android.utils.doubleShadowDrop
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.ui.doubleShadowDrop
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.showCoverThumbnailAnimationKey

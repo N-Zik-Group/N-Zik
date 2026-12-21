@@ -20,7 +20,7 @@ import app.n_zik.android.components.dialog.common.frame.DefaultDialog
 import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 /** Shows matching or loading progress with optional dismissal and cancellation actions. */
 @Composable

@@ -2,10 +2,6 @@ package app.n_zik.android.core.profiles
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.ExoPlayerCacheLocation
-import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
-import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
-import app.n_zik.android.utils.getEnum
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -13,6 +9,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.enums.ExoPlayerCacheLocation
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

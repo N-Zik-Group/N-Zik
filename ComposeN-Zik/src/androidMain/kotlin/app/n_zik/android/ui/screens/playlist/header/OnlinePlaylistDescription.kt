@@ -41,12 +41,12 @@ import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.align
-import app.n_zik.android.utils.color
-import app.n_zik.android.utils.contentTranslationChoices
+import app.n_zik.android.utils.ui.align
+import app.n_zik.android.utils.ui.color
+import app.n_zik.android.utils.configuration.contentTranslationChoices
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.secondary
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 internal fun OnlinePlaylistDescription(

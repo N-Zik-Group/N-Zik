@@ -64,8 +64,8 @@ import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.core.settings.audioQualityFormatKey
 import app.n_zik.android.playback.utils.getBottomSheetDeviceIcon
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.semiBold
+import app.n_zik.android.utils.ui.shimmerEffect
 
 internal fun formatAudioDeviceBattery(context: Context, level: Int): String {
     val pattern = context.getString(R.string.audio_device_battery_format)

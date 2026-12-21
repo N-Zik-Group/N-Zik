@@ -23,7 +23,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.ui.medium
 
 @Composable
 internal fun OnlinePlaylistActions(

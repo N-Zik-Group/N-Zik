@@ -17,15 +17,15 @@ import app.n_zik.android.playback.services.engine.expiredUrlResponseCode
 import app.n_zik.android.playback.services.engine.isFatalCustomException
 import app.n_zik.android.playback.services.engine.isPlaybackCancellation
 import app.n_zik.android.playback.services.sabr.SabrIntegrity
-import app.n_zik.android.download.utils.DOWNLOAD_AUDIO_CHANNELS_KEY
-import app.n_zik.android.download.utils.DOWNLOAD_BITRATE_KEY
-import app.n_zik.android.download.utils.DOWNLOAD_FORMAT_REPRESENTATION_KEY
-import app.n_zik.android.download.utils.DOWNLOAD_LOUDNESS_KEY
-import app.n_zik.android.download.utils.DOWNLOAD_PERCEPTUAL_LOUDNESS_KEY
-import app.n_zik.android.download.utils.DOWNLOAD_SAMPLE_RATE_KEY
+import app.n_zik.android.download.utils.submission.DOWNLOAD_AUDIO_CHANNELS_KEY
+import app.n_zik.android.download.utils.submission.DOWNLOAD_BITRATE_KEY
+import app.n_zik.android.download.utils.submission.DOWNLOAD_FORMAT_REPRESENTATION_KEY
+import app.n_zik.android.download.utils.submission.DOWNLOAD_LOUDNESS_KEY
+import app.n_zik.android.download.utils.submission.DOWNLOAD_PERCEPTUAL_LOUDNESS_KEY
+import app.n_zik.android.download.utils.submission.DOWNLOAD_SAMPLE_RATE_KEY
 import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.download.utils.submission.cacheKey
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.models.Format
 

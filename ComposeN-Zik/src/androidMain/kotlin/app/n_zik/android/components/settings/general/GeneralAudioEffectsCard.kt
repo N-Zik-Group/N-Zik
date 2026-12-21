@@ -40,7 +40,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.core.settings.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.core.settings.audioReverbPresetKey
-import app.n_zik.android.utils.bassBoostStrengthLabel
+import app.n_zik.android.utils.formatting.bassBoostStrengthLabel
 import app.n_zik.android.core.settings.bassboostEnabledKey
 import app.n_zik.android.core.settings.bassboostLevelKey
 import app.n_zik.android.core.settings.handleAudioFocusEnabledKey

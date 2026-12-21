@@ -52,14 +52,14 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.core.settings.Preference.HOME_ALBUM_ITEM_SIZE
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.center
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.ui.center
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.withHistorySource
+import app.n_zik.android.utils.ui.secondary
+import app.n_zik.android.utils.ui.semiBold
+import app.n_zik.android.utils.media.withHistorySource
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

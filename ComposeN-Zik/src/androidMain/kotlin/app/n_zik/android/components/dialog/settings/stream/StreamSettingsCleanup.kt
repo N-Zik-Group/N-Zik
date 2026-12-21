@@ -13,7 +13,7 @@ import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup.Outcome
 import app.n_zik.android.playback.services.streaming.clearStreamCaches
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.normalizedSongId
+import app.n_zik.android.utils.media.normalizedSongId
 
 @UnstableApi
 internal fun invalidateStreamSettings(binder: PlayerServiceModern.Binder?) {

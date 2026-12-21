@@ -1,14 +1,5 @@
 package app.n_zik.android.core.sync
 
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.string
-
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.syncImportEpisodesKey
-import app.n_zik.android.core.settings.syncImportLibrarySongsKey
-import app.n_zik.android.core.settings.syncImportUploadedAlbumsKey
-import app.n_zik.android.core.settings.syncImportUploadedSongsKey
-
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -16,21 +7,28 @@ import android.widget.Toast
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncImportEpisodesKey
+import app.n_zik.android.core.settings.syncImportLibrarySongsKey
+import app.n_zik.android.core.settings.syncImportUploadedAlbumsKey
+import app.n_zik.android.core.settings.syncImportUploadedSongsKey
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Album
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.string
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YouTubeAction
 import app.n_zik.innertube.PrivateTrack
+import app.n_zik.innertube.YouTubeAction
+import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.refreshedPrivateTracks
 import app.n_zik.innertube.uploadPrivateTrack
-import app.n_zik.innertube.YtMusic
+import app.n_zik.android.utils.completed
 import app.n_zik.innertube.utils.completed
 
 internal suspend fun loadPrivateTracks(action: YouTubeAction, previous: List<PrivateTrack>, confirmed: Int) =

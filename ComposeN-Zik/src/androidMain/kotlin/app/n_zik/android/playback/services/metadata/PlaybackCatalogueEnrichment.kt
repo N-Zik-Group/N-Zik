@@ -35,10 +35,10 @@ import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isGenericReleaseChannel
-import app.n_zik.android.utils.selectOnlinePlaybackAlbumId
-import app.n_zik.android.utils.splitArtistNames
-import app.n_zik.android.utils.usableTrackArtistName
+import app.n_zik.android.utils.media.isGenericReleaseChannel
+import app.n_zik.android.utils.media.selectOnlinePlaybackAlbumId
+import app.n_zik.android.utils.media.splitArtistNames
+import app.n_zik.android.utils.media.usableTrackArtistName
 
 private val fetchingSongInfos = Collections.synchronizedSet(mutableSetOf<String>())
 private val fetchingArtists = Collections.synchronizedSet(mutableSetOf<String>())

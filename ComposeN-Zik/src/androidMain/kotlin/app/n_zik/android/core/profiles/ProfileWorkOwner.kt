@@ -3,8 +3,6 @@ package app.n_zik.android.core.profiles
 import android.content.Context
 import androidx.work.Data
 import androidx.work.workDataOf
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.core.profiles.isProfileIdSafe
 
 internal object ProfileWorkOwner {
     private const val PROFILE = "owner_profile"

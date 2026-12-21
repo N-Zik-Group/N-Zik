@@ -54,10 +54,10 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.updater.models.UpdaterConstants
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.utils.bold
-import app.n_zik.android.utils.contentTranslationTarget
+import app.n_zik.android.utils.ui.bold
+import app.n_zik.android.utils.configuration.contentTranslationTarget
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 @Composable
 internal fun ColumnScope.UpdaterReleaseNotes(

@@ -79,12 +79,12 @@ import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.core.settings.blackgradientKey
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.core.settings.disableScrollingTextKey
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.core.settings.miniQueueExpandedKey
 import app.n_zik.android.utils.playAtIndex
 import app.n_zik.android.core.settings.playerBackgroundColorsKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 import app.n_zik.android.core.settings.showNextSongsInPlayerKey
 import app.n_zik.android.core.settings.showalbumcoverKey
 import app.n_zik.android.core.settings.showlyricsthumbnailKey

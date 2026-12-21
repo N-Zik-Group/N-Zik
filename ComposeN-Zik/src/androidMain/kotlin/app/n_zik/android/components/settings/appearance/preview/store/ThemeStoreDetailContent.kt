@@ -1,5 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview.store
 
+import app.n_zik.android.core.settings.DataStoreUtils
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.text.format.Formatter
@@ -81,7 +82,7 @@ import app.n_zik.android.core.profiles.FaceAvatar
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.shimmerEffect
 
 private enum class DetailDialog { Customize, Reviews, Revisions, Remove, UpdateSettings, Withdraw }
 
@@ -191,7 +192,7 @@ internal fun ThemeStoreDetailContent(
                 undo = settings.applyTo(
                     context.preferences,
                     GlassProfilePreferences.preferences(context, profileId),
-                    app.n_zik.android.core.settings.DataStoreUtils.prefs(context),
+                    DataStoreUtils.prefs(context),
                 )
                 Toaster.i(R.string.theme_store_applied)
             }

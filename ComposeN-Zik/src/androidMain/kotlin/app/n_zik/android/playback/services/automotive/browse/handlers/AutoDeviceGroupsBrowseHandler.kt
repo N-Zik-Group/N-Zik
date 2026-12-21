@@ -3,36 +3,35 @@ package app.n_zik.android.playback.services.automotive.browse.handlers
 import android.content.Context
 import androidx.media3.common.MediaItem
 import kotlinx.coroutines.flow.first
-
 import app.n_zik.android.components.ui.screens.home.screen.loadHomeParentSongs
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
-import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showOnDeviceAlbumsKey
+import app.n_zik.android.core.settings.showOnDeviceArtistsKey
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.enums.ArtistSortBy
+import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
-import app.n_zik.android.enums.DurationInMinutes
-import app.n_zik.android.playback.services.automotive.DislikedExclusion
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
-import app.n_zik.android.utils.isExcludedByDuration
+import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_ALBUMS_ONDEVICE
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_ARTISTS_ONDEVICE
-import app.n_zik.android.core.settings.Preference
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.showOnDeviceAlbumsKey
-import app.n_zik.android.core.settings.showOnDeviceArtistsKey
+import app.n_zik.android.utils.isExcludedByDuration
+import app.n_zik.android.utils.media.asMediaItem
 
 /** Dedicated IDs keep device-only detail and playback separate from existing detail routes. */
 internal class AutoDeviceGroupsBrowseHandler(

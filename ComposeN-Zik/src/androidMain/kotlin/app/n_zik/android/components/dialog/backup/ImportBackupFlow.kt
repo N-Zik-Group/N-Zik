@@ -30,7 +30,7 @@ import app.n_zik.android.components.import.buildProfileTargetOptions
 import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionBackupState
 import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionImport
 import app.n_zik.android.components.settings.appearance.preview.archive.rememberThemeCollectionBackup
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.profiles.profileDisplayName

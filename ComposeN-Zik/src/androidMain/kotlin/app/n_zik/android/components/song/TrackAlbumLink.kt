@@ -15,9 +15,9 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isUserEditedPlaybackAlbumId
-import app.n_zik.android.utils.localTrackTag
-import app.n_zik.android.utils.selectOnlinePlaybackAlbumId
+import app.n_zik.android.utils.media.isUserEditedPlaybackAlbumId
+import app.n_zik.android.utils.media.localTrackTag
+import app.n_zik.android.utils.media.selectOnlinePlaybackAlbumId
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.nextPage
 import kotlinx.coroutines.CancellationException

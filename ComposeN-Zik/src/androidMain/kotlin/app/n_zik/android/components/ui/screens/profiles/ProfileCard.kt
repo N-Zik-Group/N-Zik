@@ -70,8 +70,8 @@ import app.n_zik.android.core.profiles.relativeTime
 import app.n_zik.android.core.profiles.resolveFaceAvatar
 import app.n_zik.android.core.profiles.resolveFaceName
 import app.n_zik.android.core.profiles.resolveProfileDisplayName
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.semiBold
+import app.n_zik.android.utils.ui.shimmerEffect
 import app.n_zik.android.core.settings.ytAccountNameKey
 import app.n_zik.android.core.settings.ytAccountThumbnailKey
 import app.n_zik.android.core.settings.ytCookieKey

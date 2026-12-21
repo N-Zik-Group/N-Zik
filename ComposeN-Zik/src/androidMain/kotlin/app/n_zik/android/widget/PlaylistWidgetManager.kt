@@ -1,5 +1,16 @@
 package app.n_zik.android.widget
 
+import app.n_zik.android.widget.appearance.WidgetAppearance
+import app.n_zik.android.widget.appearance.WidgetArtwork
+import app.n_zik.android.widget.appearance.WidgetBadges
+import app.n_zik.android.widget.appearance.loadWidgetArtworkColors
+import app.n_zik.android.widget.appearance.widgetArtworkPalette
+import app.n_zik.android.widget.appearance.widgetBadges
+import app.n_zik.android.widget.appearance.widgetIconTintArgb
+import app.n_zik.android.widget.appearance.widgetLikedIcon
+import app.n_zik.android.widget.appearance.widgetSecondaryTextArgb
+import app.n_zik.android.widget.appearance.widgetTextArgb
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName

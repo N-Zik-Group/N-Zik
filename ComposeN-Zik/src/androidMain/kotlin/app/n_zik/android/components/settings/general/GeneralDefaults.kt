@@ -2,14 +2,12 @@ package app.n_zik.android.components.settings.general
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.runtime.Composable
+import androidx.core.content.edit
+import androidx.core.os.LocaleListCompat
 import app.n_zik.android.components.dialog.settings.navigation.AppShortcutsSettingsDialog
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.DurationInMinutes
-import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.MaxSongs
-import app.n_zik.android.enums.PauseBetweenSongs
-import app.n_zik.android.enums.PipModule
-import app.n_zik.android.enums.PresetsReverb
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.settings.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.core.settings.audioReverbPresetKey
 import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
@@ -42,6 +40,8 @@ import app.n_zik.android.core.settings.pauseBetweenSongsKey
 import app.n_zik.android.core.settings.pauseOnHeadphoneDisconnectKey
 import app.n_zik.android.core.settings.persistentQueueKey
 import app.n_zik.android.core.settings.pipModuleKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
 import app.n_zik.android.core.settings.resumePlaybackOnStartKey
 import app.n_zik.android.core.settings.resumePlaybackWhenDeviceConnectedKey
 import app.n_zik.android.core.settings.skipMediaOnErrorKey
@@ -49,15 +49,14 @@ import app.n_zik.android.core.settings.skipSilenceKey
 import app.n_zik.android.core.settings.useVolumeKeysToChangeSongKey
 import app.n_zik.android.core.settings.volumeBoostLevelKey
 import app.n_zik.android.core.settings.volumeNormalizationKey
-
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.runtime.Composable
-import androidx.core.content.edit
-import androidx.core.os.LocaleListCompat
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.utils.shouldRecreateActivity
+import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.enums.PauseBetweenSongs
+import app.n_zik.android.enums.PipModule
+import app.n_zik.android.enums.PresetsReverb
+import app.n_zik.android.utils.configuration.shouldRecreateActivity
 
 /** Restores General settings without touching saved queue contents or account data. */
 internal fun applyGeneralDefaults(context: Context, resetLocales: Boolean = true) {

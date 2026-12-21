@@ -1,0 +1,499 @@
+@file:JvmName("RescueFilesKt")
+@file:JvmMultifileClass
+
+package app.n_zik.android.core.rescue.files
+
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import android.app.ActivityManager
+import android.content.Context
+import android.content.SharedPreferences
+import android.net.Uri
+import android.os.Process
+import android.provider.DocumentsContract
+import androidx.annotation.StringRes
+import timber.log.Timber
+import app.n_zik.android.R
+import app.n_zik.android.components.glass.profile.GlassProfilePreferences
+import app.n_zik.android.core.backup.DatabaseBackup
+import app.n_zik.android.core.backup.DatabaseRestoreJournal
+import app.n_zik.android.core.backup.archive.ProfileStateArchive
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProtectedProfileHistory
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.rescue.ProfileResetSnapshot
+import app.n_zik.android.core.rescue.RescueProfileOperations
+import app.n_zik.android.core.rescue.RescueProfileStateDocuments
+import app.n_zik.android.core.rescue.parseBackupProfileTag
+import app.n_zik.android.core.rescue.settings.RescueSettingRows
+import app.n_zik.android.core.rescue.settings.RescueSettingsArchive
+import app.n_zik.android.core.rescue.settings.RescueSettingsCsv
+import app.n_zik.android.core.rescue.settings.RescueSettingsSnapshot
+
+/** Owns Rescue file operations that run without Room and serializes mutations with app startup. */
+object RescueFiles {
+
+    private const val TAG = "RescueFiles"
+
+
+    @Volatile
+    private var rescueProfile: String? = null
+
+    @Volatile
+    private var settingsReloadRequired = false
+
+    /** Called under the journal lock before replacing settings files in the Rescue process. */
+    internal fun requireSettingsReload() {
+        settingsReloadRequired = true
+    }
+
+    private fun checkSettingsCurrent() {
+        if (settingsReloadRequired) {
+            throw ActionUnavailableException(R.string.recovery_reopen_after_restoring_settings)
+        }
+    }
+
+    private val profileSuffix: String
+        get() {
+            val profile = checkNotNull(rescueProfile) {
+                "RescueFiles.initialize(context) must be called first"
+            }
+
+            return if (profile != "default") "_$profile" else ""
+        }
+    private val DB_FILE_NAME: String
+        get() = "data$profileSuffix.db"
+
+    internal const val RESCUE_BACKUPS_DIR = "rescue_backups"
+
+    /** Android stores profile-specific preference files in the same unsuffixed directory. */
+    internal const val SHARED_PREFS_DIR = "shared_prefs"
+
+    fun initialize(context: Context) {
+        if (rescueProfile != null) return
+
+        synchronized(this) {
+            if (rescueProfile == null) {
+                rescueProfile = getActiveProfile(context)
+            }
+        }
+    }
+
+    /**
+     * Sets the rescue target profile - the profile the data actions (database and
+     * settings import/export, restore) operate on. In-memory only: nothing is moved
+     * and the app's active profile is never switched (switching stays an explicit
+     * choice in the profiles page). Call after [initialize].
+     */
+    internal fun setRescueProfile(profile: String) {
+        synchronized(this) {
+            checkNotNull(rescueProfile) { "RescueFiles.initialize(context) must be called first" }
+            rescueProfile = profile
+        }
+    }
+
+    /** The current rescue target profile (call after [initialize]). */
+    internal fun rescueTargetProfile(): String = checkNotNull(rescueProfile) {
+        "RescueFiles.initialize(context) must be called first"
+    }
+
+    // Process guard
+
+    /**
+     * Returns true when the main app process (not `:rescue`) is currently running.
+     * Write operations should be blocked when this is true.
+     */
+    fun isMainProcessRunning(context: Context): Boolean {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            ?: return false
+        val myPid = Process.myPid()
+        val packageName = context.packageName
+        return am.runningAppProcesses?.any { proc ->
+            proc.processName == packageName && proc.pid != myPid
+        } == true
+    }
+
+    // Export database
+
+    /**
+     * The database could not be checkpointed because another connection (typically the main app
+     * process) is using it. The export is refused rather than producing a file that silently
+     * lacks the transactions still in the WAL; the UI tells the user to close the app.
+     */
+    class DatabaseBusyException : IllegalStateException()
+
+    internal class ActionUnavailableException(@StringRes val messageRes: Int) : IllegalStateException()
+
+    /** Captures a rescue export through raw SQLite without starting Room. */
+    internal fun prepareDatabaseExport(context: Context): DatabaseBackup.Export =
+        DatabaseBackup.prepareRescueExport(context, rescueTargetProfile())
+
+    internal fun checkpointWal(dbFile: File) = RescueDatabaseFiles.checkpointWal(dbFile)
+
+    // Import database (with validation)
+
+    internal fun isValidSqliteHeader(headerBytes: ByteArray): Boolean =
+        RescueDatabaseFiles.isValidSqliteHeader(headerBytes)
+
+    /** Restores a SQLite or ZIP database backup into the profile selected for rescue. */
+    fun importDatabase(context: Context, uri: Uri): Result<Unit> = runCatching {
+        DatabaseBackup.restoreFromRescue(context, uri, rescueTargetProfile())
+        Timber.tag(TAG).i("Database imported successfully")
+    }
+
+    // Export settings (CSV)
+
+    /** Reports when encrypted credentials could not be processed and the UI should warn the user. */
+    data class SettingsOutcome(val encryptedSkipped: Boolean)
+
+    /** Exports profile settings to CSV and reports skipped encrypted credentials. */
+    fun exportSettings(
+        context: Context,
+        uri: Uri,
+        encryptedPrefsResult: Result<SharedPreferences>? = null,
+        includeYtb: Boolean = false,
+        includeDiscord: Boolean = false,
+        includeLastfm: Boolean = false,
+        includeProxy: Boolean = false, includeGitHub: Boolean = false,
+        profile: String = rescueTargetProfile(),
+        expectedGeneration: String? = null,
+    ): Result<SettingsOutcome> = RescueSettingsArchive.exportSettings(
+        context, uri, encryptedPrefsResult, includeYtb, includeDiscord, includeLastfm,
+        includeProxy, includeGitHub, profile, expectedGeneration,
+    )
+
+    internal fun writeSettingsCsv(outStream: OutputStream, entries: List<Triple<String, String, Any>>) =
+        RescueSettingsCsv.write(outStream, entries)
+
+    internal fun readSettingsCsv(inStream: InputStream): List<Triple<String, String, String>> =
+        RescueSettingsCsv.read(inStream)
+
+    // Import settings (CSV)
+
+    /** Imports CSV settings, routing credential keys exclusively to encrypted preferences. */
+    fun importSettings(
+        context: Context,
+        uri: Uri,
+        encryptedPrefsResult: Result<SharedPreferences>? = null,
+        profile: String = rescueTargetProfile(),
+        openEncryptedPreferences: () -> Result<SharedPreferences>? = { encryptedPrefsResult },
+    ): Result<SettingsOutcome> = RescueSettingsArchive.importSettings(
+        context, uri, profile, openEncryptedPreferences, ::checkSettingsCurrent,
+    )
+
+    /** Counters returned by [applySettingRows]. */
+    internal data class SettingsImportStats(val imported: Int, val encryptedSkipped: Int)
+
+    internal fun hasImportableSettings(
+        rows: List<Triple<String, String, String>>,
+        stats: SettingsImportStats,
+        hasSnapshots: Boolean,
+    ): Boolean =
+        RescueSettingRows.hasImportableSettings(rows, stats, hasSnapshots)
+
+    /** Stages settings without committing. Credential keys require an [encryptedEditor]. */
+    internal fun applySettingRows(
+        rows: List<Triple<String, String, String>>,
+        plainEditor: SharedPreferences.Editor,
+        encryptedEditor: SharedPreferences.Editor?,
+        strictValues: Boolean = false,
+        stageStorage: (String, String) -> Unit = { _, _ -> error("No storage migration target") },
+    ): SettingsImportStats =
+        RescueSettingRows.applySettingRows(rows, plainEditor, encryptedEditor, strictValues, stageStorage)
+
+    // Manual import and export use the same profile state archive as automatic backup.
+
+    /**
+     * Exports the combined profile state archive (the list + the base64 face of every
+     * profile that has one + the base's custom name when it was renamed) to the document at
+     * [uri] as a single .txt file. Errors when there is nothing to archive (no list file,
+     * no face, no renamed base: a fresh install).
+     */
+    fun exportProfileState(context: Context, uri: Uri): Result<Unit> =
+        RescueProfileStateDocuments.export(context, uri)
+
+    /**
+     * Imports the combined profile state archive from the document at [uri]: the list is
+     * validated and written atomically, the display names are restored and every face is
+     * materialized after a JPEG check. A legacy list-only .txt (no face lines) is still
+     * accepted - the faces are then simply absent. Returns the restored list size plus the
+     * number of faces and names actually written (a base-only archive restores 0 profiles,
+     * its face and/or name); errors when the file carries no valid profile at all.
+     */
+    fun importProfileState(context: Context, uri: Uri): Result<ProfileStateArchive.ApplyResult> =
+        RescueProfileStateDocuments.importArchive(context, uri) { apply -> runRescueMutation(context, apply) }
+
+    internal fun readProfileState(context: Context, uri: Uri): ProfileStateArchive.Archive =
+        RescueProfileStateDocuments.readProfileState(context, uri)
+
+    /** Previews the archive's import targets, including the base profile only if it was renamed. */
+    internal fun readProfileStateEntries(context: Context, uri: Uri): List<Pair<String, String>> =
+        RescueProfileStateDocuments.readProfileStateEntries(context, uri)
+
+    /** Deletes non-base profiles after taking the Rescue mutation lock. */
+    internal fun deleteProfiles(context: Context, ids: List<String>): Result<Int> =
+        runRescueMutation(context) {
+            ids.distinct().count { deleteRegisteredProfile(context, it, allowSelected = true) }
+        }
+
+    internal fun deleteRegisteredProfile(context: Context, id: String, allowSelected: Boolean = false): Boolean =
+        RescueProfileOperations.deleteRegisteredProfile(context, id, allowSelected)
+
+    /** Called under the storage lock before opening or registering profiles. */
+    internal fun resumeProfileDeletions(context: Context, beforeStorageBound: Boolean = false) =
+        RescueProfileOperations.resumeProfileDeletions(context, beforeStorageBound)
+
+    internal fun requireUnoccupiedProfileId(context: Context, id: String) =
+        RescueProfileOperations.requireUnoccupiedProfileId(context, id)
+
+    /** Resets profiles after saving their data in a reversible snapshot. */
+    internal fun resetProfiles(context: Context, ids: List<String>): Result<Int> =
+        runRescueMutation(context) { RescueProfileOperations.resetProfiles(context, ids) }
+
+    /** True when [profileId] carries a backup from a previous reset. */
+    fun hasProfileBackup(context: Context, profileId: String): Boolean =
+        RescueProfileOperations.hasProfileBackup(context, profileId)
+
+    /** Lists registered profiles with a reset backup. */
+    fun profileBackupIds(context: Context): Set<String> =
+        RescueProfileOperations.profileBackupIds(context)
+
+    /** Restores the selected profiles under the Rescue mutation lock. */
+    internal fun restoreProfiles(
+        context: Context,
+        ids: List<String>,
+        beforeRestore: () -> Unit = {},
+    ): Result<Int> =
+        runRescueMutation(context) { RescueProfileOperations.restoreProfiles(context, ids, beforeRestore) }
+
+    internal fun recoverProtectedProfileHistory(
+        context: Context,
+        archive: ProtectedProfileHistory.Archive,
+        target: ProfileStorageIdentity,
+    ): Result<Unit> = runCatching {
+        DatabaseRestoreJournal.withRescueMutation(context, allowLegacyRecovery = true) {
+            ProtectedProfileHistory.recover(context, archive, target)
+        }
+    }
+
+    /** Removes the profile's own data from both storage locations. */
+    internal fun deleteProfileDataFiles(context: Context, profileId: String): Int =
+        RescueProfileOperations.deleteProfileDataFiles(context, profileId)
+
+    /** The display name of the document at [uri], or `null` when it cannot be read — used to detect the profile tag carried by a backup/export file name. */
+    internal fun documentDisplayName(context: Context, uri: Uri): String? =
+        runCatching {
+            context.contentResolver.query(
+                uri, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()
+
+    /**
+     * The profile tag carried by a profiled backup or export file name, `null`
+     * when the name is not one of them (legacy unprofiled names, other files).
+     *
+     * Pure (unit-tested without Android): the backup timestamp
+     * (`yyyy-MM-dd_HHmmss`) anchors the match from the end, the app name anchors
+     * the prefix - everything between them is the profile ID.
+     */
+    internal fun backupProfileTagOf(fileName: String, appName: String): String? =
+        parseBackupProfileTag(fileName, appName)
+
+    /** Exports both diagnostic logs to the SAF URI and returns false when no logs exist. */
+    fun exportCrashLogs(context: Context, uri: Uri): Result<Boolean> = runCatching {
+        RescueDiagnosticLogs.export(context, uri, rescueTargetProfile())
+    }
+
+    /** Reports log availability for the selected profile, with optional historical fallback. */
+    fun hasLogs(context: Context, includeHistorical: Boolean = true): Boolean =
+        RescueDiagnosticLogs.hasLogs(context, rescueTargetProfile(), includeHistorical)
+
+    /** Deletes the selected profile's diagnostic logs under the Rescue mutation gate. */
+    fun deleteLogs(context: Context): Result<Unit> = runRescueMutation(context) {
+        RescueDiagnosticLogs.delete(context, rescueTargetProfile())
+    }
+
+    /** Clears verified streaming and image caches across the two internal roots. */
+    fun clearCache(context: Context): Result<Int> = runRescueMutation(context) {
+        RescueMediaCleanup.clearCache(context)
+    }
+
+    /** Clears offline records and spans without replacing the rest of the Media3 index. */
+    fun deleteDownloads(context: Context): Result<Int> = runRescueMutation(context) {
+        RescueMediaCleanup.deleteDownloads(context)
+    }
+
+    // Reset database (reversible)
+
+    /**
+     * Moves `data.db` (+ `-wal`, `-shm`) to `filesDir/rescue_backups/`.
+     * Only the last reset is kept (previous backup is overwritten).
+     * The app will start with a fresh empty database on next launch.
+     *
+     * The three files are moved together, untouched: no SQLite connection is opened, so nothing
+     * can be lost by a failed checkpoint and a corrupt database is never seen by the default
+     * error handler. Room replays the WAL when the backup is restored.
+     */
+    fun resetDatabase(context: Context): Result<Unit> = runRescueMutation(context) {
+        val dbFile = context.getDatabasePath(DB_FILE_NAME)
+        if (!dbFile.exists()) {
+            throw ActionUnavailableException(R.string.recovery_no_database_to_reset)
+        }
+
+        val backupDir = File(context.filesDir, RESCUE_BACKUPS_DIR)
+        backupDir.mkdirs()
+
+        moveDatabaseFiles(dbFile, File(backupDir, DB_FILE_NAME))
+
+        Timber.tag(TAG).i("Database reset: backed up to %s", backupDir.absolutePath)
+    }
+
+    internal fun moveDatabaseFiles(from: File, to: File) = RescueDatabaseFiles.moveDatabaseFiles(from, to)
+
+    /**
+     * Swaps the current database with the backup from [resetDatabase].
+     * The current database becomes the new backup.
+     */
+    fun restoreDatabase(context: Context): Result<Unit> = runRescueMutation(context) {
+        val backupFile = File(File(context.filesDir, RESCUE_BACKUPS_DIR), DB_FILE_NAME)
+        if (!backupFile.exists()) {
+            throw ActionUnavailableException(R.string.recovery_no_backup)
+        }
+
+        swapDatabaseFiles(context.getDatabasePath(DB_FILE_NAME), backupFile)
+        Timber.tag(TAG).i("Database restored from backup")
+    }
+
+    internal fun swapDatabaseFiles(dbFile: File, backupDb: File) = RescueDatabaseFiles.swapDatabaseFiles(
+        live = dbFile,
+        backup = backupDb,
+        parked = File(backupDb.parentFile, "$DB_FILE_NAME.swap"),
+        rollbackFailureMessage = "Could not put the parked database back: %s",
+    )
+
+    fun hasBackup(context: Context): Boolean {
+        return File(File(context.filesDir, RESCUE_BACKUPS_DIR), DB_FILE_NAME).exists()
+    }
+
+    // Reset settings
+
+    /**
+     * Backs up current settings, then clears both normal preferences and encrypted preferences.
+     * The app will use default values for everything on next launch.
+     */
+    fun resetSettings(
+        context: Context,
+        encryptedPrefsResult: Result<SharedPreferences>? = null,
+        profile: String = rescueTargetProfile(),
+        openEncryptedPreferences: () -> Result<SharedPreferences>? = { encryptedPrefsResult },
+    ): Result<Unit> = runRescueMutation(context) {
+        val suffix = if (profile == DEFAULT_PROFILE_ID) "" else "_$profile"
+        val glass = GlassProfilePreferences.preferences(context, profile)
+        check(glass.edit().commit()) { "Could not flush Glass settings" }
+        backupSettingsFiles(
+            sharedPrefsDir = File(context.applicationInfo.dataDir, SHARED_PREFS_DIR),
+            backupDir = File(context.filesDir, RESCUE_BACKUPS_DIR),
+            profile = profile
+        )
+
+        val plain = context.getSharedPreferences("preferences$suffix", Context.MODE_PRIVATE)
+        val editor = plain.edit()
+        plain.all.keys.filterNot(RescueSettingsSnapshot::isStorageKey).forEach(editor::remove)
+        check(editor.commit()) { "Could not clear normal preferences" }
+        Timber.tag(TAG).i("Normal preferences cleared")
+        check(glass.edit().clear().commit()) { "Could not clear Glass settings" }
+        context.deleteSharedPreferences("github_account_profile_$profile")
+
+        // Clear encrypted preferences
+        val encPrefs = openEncryptedPreferences()?.getOrNull()
+        if (encPrefs != null) {
+            encPrefs.edit().clear().commit()
+            Timber.tag(TAG).i("Encrypted preferences cleared")
+        } else {
+            // If keystore is broken, try to delete the file directly
+            runCatching {
+                context.deleteSharedPreferences("secure_preferences$suffix")
+                Timber.tag(TAG).i("Encrypted preferences file deleted (keystore unavailable)")
+            }.onFailure {
+                Timber.tag(TAG).e(it, "Failed to delete encrypted preferences file")
+            }
+        }
+    }
+
+    /**
+     * Swaps current settings with the backup from [resetSettings].
+     * The current settings become the new backup.
+     *
+     * The XML files are swapped on disk, behind the SharedPreferences instances the `:rescue`
+     * process already holds in memory: a later `commit()` would write that stale in-memory map
+     * back over the restored file. The caller must therefore end the `:rescue` process right
+     * after a successful restore.
+     */
+    fun restoreSettings(
+        context: Context,
+        profile: String = rescueTargetProfile(),
+        beforeRestore: () -> Unit = {},
+    ): Result<Unit> = runRescueMutation(context) {
+        val names = RescueSettingsSnapshot.fileNames(profile)
+        val plainFileName = names.first()
+        val backupDir = File(context.filesDir, RESCUE_BACKUPS_DIR)
+        if (names.none { File(backupDir, it).exists() }) {
+            throw ActionUnavailableException(R.string.recovery_no_settings_backup)
+        }
+
+        val sharedPrefsDir = File(context.applicationInfo.dataDir, SHARED_PREFS_DIR)
+        RescueSettingsSnapshot.preserveStorage(sharedPrefsDir.resolve(plainFileName), backupDir.resolve(plainFileName))
+        beforeRestore()
+        swapSettingsFiles(sharedPrefsDir, backupDir, profile)
+        Timber.tag(TAG).i("Settings restored from backup")
+    }
+
+    internal fun backupSettingsFiles(sharedPrefsDir: File, backupDir: File, profile: String = rescueTargetProfile()) =
+        RescueSettingsSnapshot.backup(sharedPrefsDir, backupDir, profile)
+
+    internal fun swapSettingsFiles(
+        sharedPrefsDir: File,
+        backupDir: File,
+        profile: String = rescueTargetProfile(),
+    ) = RescueSettingsSnapshot.swap(sharedPrefsDir, backupDir, profile)
+
+    fun hasSettingsBackup(context: Context): Boolean {
+        val backupDir = File(context.filesDir, RESCUE_BACKUPS_DIR)
+        return RescueSettingsSnapshot.fileNames(rescueTargetProfile()).any { File(backupDir, it).exists() }
+    }
+
+    /** Serializes rescue file changes with imports and main-process startup. */
+    private fun <T> runRescueMutation(context: Context, action: () -> T): Result<T> =
+        runCatching {
+            DatabaseRestoreJournal.withRescueMutation(context) {
+                checkSettingsCurrent()
+                action()
+            }
+        }
+
+    /** Deletes all backups (database, settings and the profile reset backups) from the rescue_backups directory. */
+    fun deleteBackups(context: Context): Result<Unit> = runRescueMutation(context) {
+        if (ProfileResetSnapshot.hasPendingOperation(context.filesDir.resolve("$RESCUE_BACKUPS_DIR/profiles"))) {
+            throw ActionUnavailableException(R.string.recovery_finish_pending_profile_operation)
+        }
+        val backupDir = File(context.filesDir, RESCUE_BACKUPS_DIR)
+        backupDir.takeIf(File::exists)?.let(DatabaseRestoreJournal::retireRescueBackups)
+    }.mapCatching { retired ->
+        if (retired != null) deleteBackupDir(retired)
+    }
+
+    /** Deletes [backupDir] entirely and throws if anything is left, so the UI never reports a false success. */
+    internal fun deleteBackupDir(backupDir: File) {
+        if (!backupDir.exists()) {
+            Timber.tag(TAG).d("No backups directory found to delete")
+            return
+        }
+        val deletedCount = deleteRescueDirectory(backupDir)
+        check(!backupDir.exists()) { "Failed to delete the backups directory" }
+        Timber.tag(TAG).i("Deleted backups directory (%d items)", deletedCount)
+    }
+}

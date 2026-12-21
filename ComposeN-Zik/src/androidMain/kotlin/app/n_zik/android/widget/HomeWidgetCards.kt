@@ -1,5 +1,7 @@
 package app.n_zik.android.widget
 
+import app.n_zik.android.widget.appearance.widgetLikedIcon
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory

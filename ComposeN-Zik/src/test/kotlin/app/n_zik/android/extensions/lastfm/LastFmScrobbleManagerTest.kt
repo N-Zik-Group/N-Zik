@@ -36,10 +36,10 @@ import org.junit.jupiter.api.Test
 
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.albumTitleOrDb
-import app.n_zik.android.utils.artistTextOrDb
+import app.n_zik.android.utils.media.albumTitleOrDb
+import app.n_zik.android.utils.media.artistTextOrDb
 import app.n_zik.android.core.settings.encryptedPreferences
-import app.n_zik.android.utils.titleOrDb
+import app.n_zik.android.utils.media.titleOrDb
 import app.n_zik.lastfm.LastFm
 import app.n_zik.lastfm.models.LastFmApiException
 
@@ -88,7 +88,7 @@ class LastFmScrobbleManagerTest {
         every { prefs.getInt(lastfmScrobbleThresholdPercentKey, 50) } returns 50
         every { prefs.getInt(lastfmMaxScrobbleDelaySecondsKey, 50) } returns 50
 
-        mockkStatic("app.n_zik.android.utils.MediaItemUtilsKt")
+        mockkStatic("app.n_zik.android.utils.media.MediaItemUtilsKt")
         coEvery { any<MediaItem>().artistTextOrDb() } returns "Artist"
         coEvery { any<MediaItem>().titleOrDb() } returns "Title"
         coEvery { any<MediaItem>().albumTitleOrDb() } returns "Album"

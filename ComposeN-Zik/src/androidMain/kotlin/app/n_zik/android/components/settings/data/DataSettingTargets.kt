@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.data
 
-import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
+import app.n_zik.android.core.coil.cache.PROFILE_IMAGE_CACHE_CUSTOM_MB
 import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey
 import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
 import app.n_zik.android.core.settings.exoPlayerCustomCacheKey

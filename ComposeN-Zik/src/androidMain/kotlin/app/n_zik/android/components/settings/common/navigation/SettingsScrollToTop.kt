@@ -14,8 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import app.n_zik.android.components.navigation.floating.FloatingActions
-import app.n_zik.android.utils.ScrollingInfo
-import app.n_zik.android.utils.smoothScrollToTop
+import app.n_zik.android.utils.ui.ScrollingInfo
+import app.n_zik.android.utils.ui.smoothScrollToTop
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 
 @Composable

@@ -10,7 +10,7 @@ import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.playback.services.artwork.withSessionDisplayTitle
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
+import app.n_zik.android.utils.media.ARTIST_LINKED_NAMES_EXTRA
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

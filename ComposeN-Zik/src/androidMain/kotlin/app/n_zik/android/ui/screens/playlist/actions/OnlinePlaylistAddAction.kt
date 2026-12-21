@@ -26,8 +26,8 @@ import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.screens.playlist.loading.PlaylistBrowseScope
 import app.n_zik.android.ui.screens.playlist.loading.completeImportTracks
 import app.n_zik.android.ui.screens.playlist.loading.hasCompleteTracks
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.PlaylistPage
 

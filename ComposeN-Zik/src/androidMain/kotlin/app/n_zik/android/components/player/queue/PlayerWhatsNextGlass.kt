@@ -63,7 +63,7 @@ import app.n_zik.android.components.player.background.rememberPlayerBackdropRegi
 import app.n_zik.android.components.player.controls.playerActionPanelBounds
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.enums.PlayerActionBarWidth
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 
 internal val LocalPlayerWhatsNextTextColor = compositionLocalOf<Color?> { null }
 

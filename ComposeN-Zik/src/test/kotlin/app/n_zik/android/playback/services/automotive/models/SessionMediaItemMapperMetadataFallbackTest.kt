@@ -11,7 +11,7 @@ import app.n_zik.android.playback.services.session.SessionMetadataFallbacks
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackArtistTag
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackTitleTag
 import app.n_zik.android.playback.services.metadata.withCurrentTrackIdentity
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asSong
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll

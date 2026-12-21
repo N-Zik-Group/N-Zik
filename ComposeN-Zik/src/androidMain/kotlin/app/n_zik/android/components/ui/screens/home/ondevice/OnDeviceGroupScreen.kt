@@ -83,23 +83,23 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.PlaybackSurface
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.excludeMediaItems
 import app.n_zik.android.utils.forcePlayAtIndex
-import app.n_zik.android.utils.formatAsTime
-import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.formatting.formatAsTime
+import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.ui.medium
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.core.settings.playerPositionKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.withHistorySource
+import app.n_zik.android.utils.media.withHistorySource
 
 
 @UnstableApi

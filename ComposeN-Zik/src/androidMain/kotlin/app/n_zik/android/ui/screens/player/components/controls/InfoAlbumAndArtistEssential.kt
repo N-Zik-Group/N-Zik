@@ -65,8 +65,8 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.HorizontalfadingEdge2
-import app.n_zik.android.utils.bold
+import app.n_zik.android.utils.ui.HorizontalfadingEdge2
+import app.n_zik.android.utils.ui.bold
 import app.n_zik.android.core.settings.buttonStateKey
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers

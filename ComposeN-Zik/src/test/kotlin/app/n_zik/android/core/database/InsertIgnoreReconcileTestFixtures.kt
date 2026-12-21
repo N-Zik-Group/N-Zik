@@ -6,8 +6,8 @@ import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import app.n_zik.android.core.database.InsertIgnoreReconcileTestFixtures.existingSong
-import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.ARTIST_LINKED_NAMES_EXTRA
+import app.n_zik.android.utils.media.asSong
 import io.mockk.every
 import io.mockk.mockkStatic
 
@@ -35,7 +35,7 @@ internal object InsertIgnoreReconcileTestFixtures {
         val metadata = MediaMetadata.Builder()
             .setExtras(extras)
             .build()
-        mockkStatic("app.n_zik.android.utils.MediaModelConversionsKt")
+        mockkStatic("app.n_zik.android.utils.media.MediaModelConversionsKt")
         every { any<MediaItem>().asSong } returns existingSong()
         return MediaItem.Builder()
             .setMediaId("s1")
@@ -52,7 +52,7 @@ internal object InsertIgnoreReconcileTestFixtures {
         val metadata = MediaMetadata.Builder()
             .setExtras(extras)
             .build()
-        mockkStatic("app.n_zik.android.utils.MediaModelConversionsKt")
+        mockkStatic("app.n_zik.android.utils.media.MediaModelConversionsKt")
         every { any<MediaItem>().asSong } returns existingSong()
         return MediaItem.Builder()
             .setMediaId("s1")

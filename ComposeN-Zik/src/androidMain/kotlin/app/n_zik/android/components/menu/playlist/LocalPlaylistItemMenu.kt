@@ -83,7 +83,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.utils.ToastRelay
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.menuStyleKey
@@ -91,8 +91,8 @@ import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.playlist.launchPlaylistSourceRefresh
 import app.n_zik.android.utils.playlist.supportsInsertionPosition
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.withHistorySource
-import app.n_zik.android.utils.withPodcastSourceFallback
+import app.n_zik.android.utils.media.withHistorySource
+import app.n_zik.android.utils.media.withPodcastSourceFallback
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.podcastHeader

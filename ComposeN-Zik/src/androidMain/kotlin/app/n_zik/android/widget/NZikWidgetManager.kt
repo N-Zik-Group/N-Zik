@@ -1,5 +1,12 @@
 package app.n_zik.android.widget
 
+import app.n_zik.android.widget.appearance.WidgetAppearance
+import app.n_zik.android.widget.appearance.WidgetArtwork
+import app.n_zik.android.widget.appearance.loadWidgetArtworkColors
+import app.n_zik.android.widget.appearance.widgetArtworkPalette
+import app.n_zik.android.widget.appearance.widgetIconTintArgb
+import app.n_zik.android.widget.appearance.widgetTextArgb
+
 import kotlin.math.roundToInt
 
 import android.appwidget.AppWidgetManager
@@ -56,8 +63,7 @@ object NZikWidgetManager {
         duration: Long = 0,
         currentPosition: Long = 0,
         artworkUri: String? = null,
-        playback: WidgetPlaybackSnapshot =
-            WidgetPlaybackSnapshot(duration, currentPosition, SystemClock.elapsedRealtime(), isPlaying),
+        playback: WidgetPlaybackSnapshot = WidgetPlaybackSnapshot(duration, currentPosition, SystemClock.elapsedRealtime(), isPlaying),
         timingUpdates: MutableList<WidgetTimingUpdate>? = null,
         idle: Boolean = false,
     ) {
@@ -145,8 +151,7 @@ object NZikWidgetManager {
         currentPosition: Long,
         palette: ColorPalette,
         artworkUri: String?,
-        playback: WidgetPlaybackSnapshot =
-            WidgetPlaybackSnapshot(duration, currentPosition, SystemClock.elapsedRealtime(), isPlaying),
+        playback: WidgetPlaybackSnapshot = WidgetPlaybackSnapshot(duration, currentPosition, SystemClock.elapsedRealtime(), isPlaying),
     ): RemoteViews {
         val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
         val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
@@ -375,8 +380,7 @@ object NZikWidgetManager {
         currentPosition: Long,
         palette: ColorPalette,
         artworkUri: String?,
-        playback: WidgetPlaybackSnapshot =
-            WidgetPlaybackSnapshot(duration, currentPosition, SystemClock.elapsedRealtime(), isPlaying),
+        playback: WidgetPlaybackSnapshot = WidgetPlaybackSnapshot(duration, currentPosition, SystemClock.elapsedRealtime(), isPlaying),
     ): RemoteViews {
         val views = createTurntableRemoteViews(context, isPlaying, likeState, duration, palette)
         val density = context.resources.displayMetrics.density

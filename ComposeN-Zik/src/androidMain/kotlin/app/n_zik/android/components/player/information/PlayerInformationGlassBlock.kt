@@ -37,7 +37,7 @@ import app.n_zik.android.components.player.actions.playerActionToolbarWidth
 import app.n_zik.android.components.player.actions.playerLandscapeInformationWidth
 import app.n_zik.android.components.player.background.rememberPlayerBackdropRegionColor
 import app.n_zik.android.components.player.controls.LocalPlayerTransportGeometry
-import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.configuration.isLandscape
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop

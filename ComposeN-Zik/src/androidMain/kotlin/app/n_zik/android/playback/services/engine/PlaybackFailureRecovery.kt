@@ -23,7 +23,7 @@ import app.n_zik.android.core.maintenance.MaintenanceStateStore
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.cacheKey
+import app.n_zik.android.download.utils.submission.cacheKey
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.LoginRequiredException
 import app.n_zik.android.playback.exceptions.PlayableFormatNonSupported

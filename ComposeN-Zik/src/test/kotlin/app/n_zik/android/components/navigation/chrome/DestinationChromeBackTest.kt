@@ -49,7 +49,7 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.core.settings.checkUpdateStateKey
-import app.n_zik.android.utils.LandscapeBars
+import app.n_zik.android.utils.ui.LandscapeBars
 import app.n_zik.android.core.settings.lastBuildTypeKey
 import app.n_zik.android.core.settings.lastVersionCodeKey
 import app.n_zik.android.core.settings.navigationBarPositionKey

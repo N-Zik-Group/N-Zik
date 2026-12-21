@@ -20,7 +20,7 @@ import app.n_zik.android.core.settings.localPlaylistSortMenuOrderKey
 import app.n_zik.android.core.settings.menuStyleKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.semiBold
 
 class PlaylistSongsSort private constructor(
     menuState: MenuState,

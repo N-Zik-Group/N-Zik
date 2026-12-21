@@ -9,11 +9,11 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.queueMediaItemsOffMain
-import app.n_zik.android.utils.withHistorySource
-import app.n_zik.android.utils.withPlaybackAlbum
+import app.n_zik.android.utils.media.withHistorySource
+import app.n_zik.android.utils.media.withPlaybackAlbum
 
 @UnstableApi
 internal class AlbumSelectionActions(

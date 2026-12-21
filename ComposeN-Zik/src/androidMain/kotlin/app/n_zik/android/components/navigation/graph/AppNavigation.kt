@@ -1,5 +1,8 @@
 package app.n_zik.android.components.navigation.graph
 
+import app.n_zik.android.utils.ui.LANDSCAPE_BARS_ANIMATION_MS
+import app.n_zik.android.utils.ui.hideBarsInLandscapeMobile
+import app.n_zik.android.utils.ui.isLandscapeBarlessScreen
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -248,13 +251,13 @@ fun AppNavigation(
 
     // Phone in landscape on the Songs/Album/Artist/Library tabs: the app header is hidden until
     // the toggle button slides it in (and it slides out again on the next tap or scroll)
-    val isBarlessScreen = app.n_zik.android.utils.isLandscapeBarlessScreen() && !hasSideNavBarVisible
-    val hideTopBar = app.n_zik.android.utils.hideBarsInLandscapeMobile() && !hasSideNavBarVisible
+    val isBarlessScreen = isLandscapeBarlessScreen() && !hasSideNavBarVisible
+    val hideTopBar = hideBarsInLandscapeMobile() && !hasSideNavBarVisible
     // Kept as State objects and only read while laying out: the slide moves the content every
     // frame, and reading it here in composition would recompose the whole nav graph each frame
     val headerProgress = animateFloatAsState(
         targetValue = if (hideTopBar) 0f else 1f,
-        animationSpec = tween(app.n_zik.android.utils.LANDSCAPE_BARS_ANIMATION_MS, easing = FastOutSlowInEasing),
+        animationSpec = tween(LANDSCAPE_BARS_ANIMATION_MS, easing = FastOutSlowInEasing),
         label = "landscapeHeaderProgress"
     )
     // Rewind is a full-screen deck: the header slides up out of the screen on a jelly spring

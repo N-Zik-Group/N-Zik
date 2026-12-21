@@ -1,7 +1,5 @@
 package app.n_zik.android.utils
 
-import app.n_zik.android.download.utils.download
-
 internal fun MutableMap<String, String>.addStringIdentityAliasesFirst() {
     putAll(aliases0())
     putAll(aliases1())

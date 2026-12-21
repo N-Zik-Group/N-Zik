@@ -24,18 +24,18 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
 
-import app.n_zik.android.utils.color
+import app.n_zik.android.utils.ui.color
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.medium
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.ui.medium
+import app.n_zik.android.utils.ui.secondary
+import app.n_zik.android.utils.ui.semiBold
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.utils.ui.shimmerEffect
 import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.components.ui.buttons.HeaderIconButton

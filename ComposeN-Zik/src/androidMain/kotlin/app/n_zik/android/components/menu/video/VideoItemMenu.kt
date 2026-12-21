@@ -90,8 +90,8 @@ import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.ui.screens.info.informationPlaybackAction
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import app.n_zik.android.core.profiles.getActiveProfile
@@ -100,8 +100,8 @@ import app.n_zik.android.core.settings.menuStyleKey
 import app.n_zik.android.core.settings.playerTimelineTypeKey
 import app.n_zik.android.core.settings.rememberEncryptedPreference
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.resolveTrackArtistName
-import app.n_zik.android.utils.splitArtistNames
+import app.n_zik.android.utils.media.resolveTrackArtistName
+import app.n_zik.android.utils.media.splitArtistNames
 
 @UnstableApi
 @ExperimentalFoundationApi

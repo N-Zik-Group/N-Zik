@@ -3,11 +3,11 @@ package app.n_zik.android.extensions.discord.presence
 import android.content.Context
 import androidx.media3.common.MediaItem
 import app.n_zik.android.R
-import app.n_zik.android.utils.albumTitleOrDb
-import app.n_zik.android.utils.artistTextOrDb
+import app.n_zik.android.utils.media.albumTitleOrDb
+import app.n_zik.android.utils.media.artistTextOrDb
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.utils.isExplicit
+import app.n_zik.android.utils.media.isExplicit
 
 internal suspend fun discordMediaInfo(context: Context, mediaItem: MediaItem): DiscordMediaInfo {
     val cleanTitle = cleanPrefix(mediaItem.mediaMetadata.title?.toString() ?: "").takeIf { it.isNotBlank() }

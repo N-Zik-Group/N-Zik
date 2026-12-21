@@ -104,13 +104,13 @@ import app.n_zik.android.ui.screens.history.online.onlineHistoryRows
 import app.n_zik.android.ui.screens.history.online.rememberYouTubeHistory
 import app.n_zik.android.ui.screens.history.online.visibleInOnlineHistory
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.media.PlaybackSurface
 import app.n_zik.android.core.settings.Preference
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asMediaItem
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.core.settings.historySortMenuOrderKey
 import app.n_zik.android.core.settings.historyTypeKey
 import app.n_zik.android.core.settings.parentalControlEnabledKey

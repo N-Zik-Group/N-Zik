@@ -50,10 +50,10 @@ import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.PlayerTrackLinks
-import app.n_zik.android.utils.formatAsTime
-import app.n_zik.android.utils.playerTrackLinks
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.media.PlayerTrackLinks
+import app.n_zik.android.utils.formatting.formatAsTime
+import app.n_zik.android.utils.media.playerTrackLinks
+import app.n_zik.android.utils.ui.semiBold
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalTextApi::class, ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)

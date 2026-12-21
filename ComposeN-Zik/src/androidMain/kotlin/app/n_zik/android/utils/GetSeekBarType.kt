@@ -1,9 +1,5 @@
 package app.n_zik.android.utils
 
-import app.n_zik.android.core.settings.playerTimelineTypeKey
-import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.core.settings.transparentbarKey
-
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +29,7 @@ import app.n_zik.android.components.glass.material.surfaceGlyphColor
 import app.n_zik.android.components.glass.material.surfaceProgressTrackColor
 import app.n_zik.android.components.player.information.PlayerDurationBounds
 import app.n_zik.android.components.player.information.playerSeekBarBounds
+import app.n_zik.android.components.player.timeline.DurationIndicator
 import app.n_zik.android.components.player.timeline.PENDING_SEEK_POLL_INTERVAL_MS
 import app.n_zik.android.components.player.timeline.PlayerSeekGlass
 import app.n_zik.android.components.player.timeline.PlayerTimelineSlot
@@ -48,6 +45,9 @@ import app.n_zik.android.components.ui.sliders.SeekBarColored
 import app.n_zik.android.components.ui.sliders.SeekBarCustom
 import app.n_zik.android.components.ui.sliders.SeekBarThin
 import app.n_zik.android.components.ui.sliders.SeekBarWaved
+import app.n_zik.android.core.settings.playerTimelineTypeKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.transparentbarKey
 import app.n_zik.android.enums.PlayerTimelineType
 import app.n_zik.android.extensions.audiobar.utils.waveformDurationHint
 import app.n_zik.android.extensions.audiobar.views.ProgressPercentage
@@ -56,11 +56,11 @@ import app.n_zik.android.extensions.audiobar.views.SeekBarVisualizer
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.ui.UiMedia
-import app.n_zik.android.themed.n_zik.screen.player.timeline.DurationIndicator
 import app.n_zik.android.ui.styling.collapsedPlayerProgressBar
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.ui.color
 
 const val DURATION_INDICATOR_HEIGHT = 20
 

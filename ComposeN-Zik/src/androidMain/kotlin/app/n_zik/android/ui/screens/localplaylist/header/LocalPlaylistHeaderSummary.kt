@@ -22,7 +22,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.components.ui.icons.IconInfo
 import app.n_zik.android.ui.screens.localplaylist.tracks.visiblePlaylistSummary
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.formatAsTime
+import app.n_zik.android.utils.formatting.formatAsTime
 
 @Composable
 internal fun RowScope.LocalPlaylistHeaderSummary(

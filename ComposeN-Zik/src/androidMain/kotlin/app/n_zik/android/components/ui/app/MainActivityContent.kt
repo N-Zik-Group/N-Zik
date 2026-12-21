@@ -1,5 +1,8 @@
 package app.n_zik.android.components.ui.app
 
+import app.n_zik.android.utils.ui.LandscapeBars
+import app.n_zik.android.utils.ui.hideBarsInLandscapeMobile
+import app.n_zik.android.utils.ui.isLandscapeBarlessScreen
 import java.util.Locale
 import android.annotation.SuppressLint
 import android.content.res.Configuration
@@ -65,6 +68,18 @@ import app.n_zik.android.components.ui.screens.home.screen.OPEN_SEARCH_SHORTCUT
 import app.n_zik.android.core.navigation.MiniPlayerQueueInterceptor
 import app.n_zik.android.core.navigation.rememberScaffoldScrollConnection
 import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.animatedGradientKey
+import app.n_zik.android.core.settings.audioQualityFormatKey
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.enablePictureInPictureAutoKey
+import app.n_zik.android.core.settings.enablePictureInPictureKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.playerPositionKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.download.utils.InitDownloader
 import app.n_zik.android.enums.AnimatedGradient
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.ColorPaletteMode
@@ -84,19 +99,7 @@ import app.n_zik.android.ui.screens.player.scene.rememberPlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.download.utils.InitDownloader
-import app.n_zik.android.core.settings.animatedGradientKey
-import app.n_zik.android.core.settings.audioQualityFormatKey
-import app.n_zik.android.core.settings.colorPaletteModeKey
-import app.n_zik.android.core.settings.colorPaletteNameKey
 import app.n_zik.android.utils.currentMediaItemIdAsState
-import app.n_zik.android.core.settings.enablePictureInPictureAutoKey
-import app.n_zik.android.core.settings.enablePictureInPictureKey
-import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.settings.playerPositionKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.innertube.utils.LocalePreferenceItem
 import app.n_zik.innertube.utils.LocalePreferences
 
@@ -210,12 +213,12 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
     // are hidden until the toggle button reveals them, so scroll-hide does not apply there
     val dockNavigationPosition = NavigationBarPosition.current()
     val hasSideNavigation = sideNavigationOwnsHeader(dockNavigationPosition)
-    val isLandscapeBarless = app.n_zik.android.utils.isLandscapeBarlessScreen() && !hasSideNavigation
-    val areBarsHidden = app.n_zik.android.utils.hideBarsInLandscapeMobile() && !hasSideNavigation
+    val isLandscapeBarless = isLandscapeBarlessScreen() && !hasSideNavigation
+    val areBarsHidden = hideBarsInLandscapeMobile() && !hasSideNavigation
 
     // Every time such a screen is entered (or left) the bars start put away again
     LaunchedEffect(isLandscapeBarless) {
-        app.n_zik.android.utils.LandscapeBars.hide()
+        LandscapeBars.hide()
     }
     // Top navigation remains pinned while the header scrolls out.
     val topNavHeight = if (rememberGlassSettings().usesGlassMaterial(GlassArea.Nav))

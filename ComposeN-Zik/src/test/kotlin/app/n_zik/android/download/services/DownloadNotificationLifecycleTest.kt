@@ -52,7 +52,7 @@ import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.core.notifications.channelId
-import app.n_zik.android.download.utils.DOWNLOAD_STARTUP_HOLD
+import app.n_zik.android.download.utils.startup.DOWNLOAD_STARTUP_HOLD
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.OfflineDownloadPause
 

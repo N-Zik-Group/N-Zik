@@ -1,9 +1,5 @@
 package app.n_zik.android.core.profiles
 
-import app.n_zik.android.core.settings.faceAvatarSource
-import app.n_zik.android.core.settings.faceNameSource
-import app.n_zik.android.utils.color
-
 /** Face source values stored under `faceNameSource` / `faceAvatarSource`. */
 const val FACE_SOURCE_PROFILE = "profil"
 const val FACE_SOURCE_YOUTUBE = "youtube"

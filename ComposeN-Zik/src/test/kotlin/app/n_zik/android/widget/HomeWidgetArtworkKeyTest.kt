@@ -1,5 +1,9 @@
 package app.n_zik.android.widget
 
+import app.n_zik.android.widget.appearance.WidgetBadges
+import app.n_zik.android.widget.appearance.widgetArtworkPalette
+import app.n_zik.android.widget.appearance.widgetBadges
+
 import java.time.Duration
 
 import android.app.Application

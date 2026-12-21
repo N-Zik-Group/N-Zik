@@ -42,7 +42,7 @@ import org.robolectric.annotation.Config
  *
  * The status row polls the main process once per second. Liveness comes from
  * [RescueProcess.isMainProcessLikelyAlive]: below 31 (where
- * [app.n_zik.android.core.rescue.RescueFiles.isMainProcessRunning] is trustworthy) an
+ * [app.n_zik.android.core.rescue.files.RescueFiles.isMainProcessRunning] is trustworthy) an
  * observed-dead process discards the pending kill flag; from 31 on (where
  * getRunningAppProcesses() is restricted to the calling process) the alive marker — refreshed
  * by the main process itself every ~5 s — decides, and the flag consumed by the kill receiver

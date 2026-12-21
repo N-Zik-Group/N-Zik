@@ -19,15 +19,15 @@ import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.ui.screens.profiles.plainProfilePrefs
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.core.backup.SettingsPreferencesBridge
+import app.n_zik.android.core.backup.archive.SettingsPreferencesBridge
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.deferImportedAppLanguage
+import app.n_zik.android.utils.configuration.deferImportedAppLanguage
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.languageAppKey
 

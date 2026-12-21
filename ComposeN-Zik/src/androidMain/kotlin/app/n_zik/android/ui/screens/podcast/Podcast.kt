@@ -94,8 +94,8 @@ import app.n_zik.android.ui.items.rememberSongRowArtistCredits
 import app.n_zik.android.ui.items.rememberSongRowMetadata
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.asPodcastMediaItem
-import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.media.asPodcastMediaItem
+import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.core.profiles.getActiveProfile
@@ -109,7 +109,7 @@ import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.showFloatingIconKey
 import app.n_zik.android.download.utils.startPlaylistRowDownload
-import app.n_zik.android.utils.withHistorySource
+import app.n_zik.android.utils.media.withHistorySource
 import app.n_zik.innertube.Innertube
 
 

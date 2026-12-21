@@ -17,7 +17,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.export.rememberDatabaseExport
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.backup.DatabaseBackup
-import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Keep the settings picker independent of the main process import UI. */
