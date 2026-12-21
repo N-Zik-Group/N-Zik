@@ -2979,3 +2979,16 @@ Refactor:
 Other:
 - chore(maintenance): exclude Kotlin imports from the 500-line review threshold
   - Shared comment and string masking with the organization check. Count package declarations, comments and blank lines and report the physical location of the 501st counted line.
+Refactor:
+- refactor(extensions): separate Innertube helpers and clarify Last.fm model names
+  - Split page completion, cookie parsing and hashing into focused files. Kept the UtilsKt and DataKt JVM entry points and added facade coverage.
+- refactor(android): group playback, connectivity and download helpers by responsibility
+  - Grouped radio, audio and artwork helpers. Moved connectivity code and its tests together and removed the intermediate downloads/utils package.
+  - Updated static mocks, toolbar filenames and shared song dialogs. Removed the unused AlbumModifier and its maintenance exception.
+- refactor(accounts): share session and playlist operations outside settings screens
+  - Grouped account controls by provider and moved GitHub storage, YouTube eligibility and playlist mirror locks into shared code. Preserved serialized names and the sync policy.
+- refactor(storage): separate image and profile cleanup from screens
+  - Kept file locking and rollback in the storage layer. Separated artwork color invalidation, Rewind capture expiry and preview cleanup from display logic.
+- refactor(home): share profile state and keep recommendation preferences compatible
+  - Moved account identity and local library state out of Home. Kept the historical LocalRecommandationsNumber key and enum identity.
+  - Added HomeRecommendationCountTest to verify changes in Home, Android Auto and widgets.
