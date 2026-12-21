@@ -352,13 +352,27 @@ class OrganizationTest(unittest.TestCase):
                            ("Mixed", "enum class Mixed { ON }\nclass Other")):
             self.write(MAIN + f"device/{name}.kt", "package app.n_zik.android.device\n" + code)
         layout = self.scan()["layout"]
-        for folder in ("enums", "utils", "playback/utils"):
+        for folder in ("utils", "playback/utils"):
             self.assertEqual(layout["directories"][MAIN + folder]["location"], "conventional")
         self.assertEqual(layout["summary"]["review"]["DenseDirectory"], 1)
-        self.assertEqual(layout["summary"]["review"]["GenericBucket"], 0)
-        self.assertEqual(layout["summary"]["review"]["GenericRole"], 0)
+        self.assertEqual(layout["summary"]["review"]["GenericBucket"], 1)
+        self.assertEqual(layout["summary"]["review"]["GenericRole"], 1)
         self.assertEqual([r["path"] for r in layout["review"] if r["rule"] == "EnumLocation"],
-                         [MAIN + "device/Item.kt"])
+                         [MAIN + "device/Item.kt", MAIN + "enums/Mode.kt", MAIN + "enums/lyrics/Scope.kt"])
+
+    def test_only_exact_saved_enum_identities_are_accepted(self):
+        for path in org.organization_layout.SAVED_ENUM_PATHS:
+            self.write(path, f"package app.n_zik.android.enums\nenum class {Path(path).stem} {{ A }}")
+        self.assertFalse(self.scan()["discrepancies"])
+        invalid = {
+            "enums/Fourth.kt": "package app.n_zik.android.enums\nenum class Fourth { A }",
+            "core/options/Countries.kt": "package app.n_zik.android.enums\nenum class Countries { A }",
+            "core/options/SortOrder.kt": "package app.n_zik.android.core.options\nenum class SortOrder { A }",
+            "data/settings/options/Countries.kt": "package app.n_zik.android.enums\nclass Countries",
+        }
+        for path, code in invalid.items():
+            self.write(MAIN + path, code)
+        self.assertEqual({MAIN + path for path in invalid}, {row["path"] for row in self.scan()["discrepancies"]})
 
     def test_layout_accepted_only(self):
         folder = TEST + "painters/misc"

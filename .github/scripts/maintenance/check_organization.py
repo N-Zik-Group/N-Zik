@@ -159,7 +159,10 @@ def inventory(root):
         elif "dottedDirectories" in row:
             discrepancies.append(dict(evidence, rule="PackagePathMismatch",
                                       dottedDirectories=row["dottedDirectories"]))
-        elif expected is not None and expected != package:
+        elif path in organization_layout.SAVED_ENUM_PATHS:
+            if package != "app.n_zik.android.enums" or path not in enums:
+                discrepancies.append(dict(evidence, rule="PackagePathMismatch"))
+        elif package == "app.n_zik.android.enums" or (expected is not None and expected != package):
             discrepancies.append(dict(evidence, rule="PackagePathMismatch"))
 
         for name, line in imports[path]:

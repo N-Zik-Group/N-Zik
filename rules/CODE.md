@@ -1,6 +1,6 @@
 # Code Quality Rules
 
-**Version:** 1.19.1 | **Last updated:** 2026-12-21
+**Version:** 1.19.2 | **Last updated:** 2026-12-21
 
 ## Portable theme settings
 
@@ -111,7 +111,7 @@ New app Kotlin files belong under `app.n_zik.android.*`. Follow the owning exten
 | Dialogs | Use `design/dialog/common/<responsibility>/` for shared dialogs. Keep domain dialogs, actions and menus with the owning feature and mirror their packages in tests. Keep screen-only controls with the screen. |
 | Menus | Keep FilterMenu, GridMenu, ListMenu and MenuConstants at the root of `design/menu/`. Group shared controls in `actions/`, `dropdown/`, `entries/`, `sheet/` and `state/` under that root. |
 | Shared UI | Use `design/` for reusable controls, including `buttons/`, `header/`, `sliders/`, `icons/`, `items/` and `glass/`. Keep shared state in `design/state/`, runtime appearance in `design/theme/` and palettes and typography in `design/styling/`. |
-| Settings and options | Use `feature/settings/` for UI and `data/settings/` for storage and keys. Group choices with their owner, such as `design/theme/options/` or `feature/player/options/`. Preserve persisted identities in `enums/`. |
+| Settings and options | Use `feature/settings/` for UI and `data/settings/` for storage and keys. Group choices with their owner, such as `design/theme/options/` or `feature/player/options/`. Only `data/settings/options/Countries.kt`, `data/recommendations/options/PlayEventsType.kt`, `core/options/SortOrder.kt` keep package `app.n_zik.android.enums` so Android can deserialize legacy state before Compose restores it. |
 | Player and lyrics | Use `feature/player/` for the visual player, including `feature/player/components/lyrics/`. Lyrics menus and options live in `feature/lyrics/`. Media3 services and playback utilities live in `playback/services/` and `playback/utils/`. |
 | Repositories | Keep one repository per domain with its owner, such as `feature/recognition/ShazamRepository.kt`. |
 | Database | Use `data/database/` for tables, queries, writes and migrations grouped by source version range. Keep `DatabaseInitializer`, `ImportSongTable` and `PlaylistSourceStateTable` in `core/database/` and existing Room model identities in `models/`. Launch-time cleanup lives in `data/migration/`. |

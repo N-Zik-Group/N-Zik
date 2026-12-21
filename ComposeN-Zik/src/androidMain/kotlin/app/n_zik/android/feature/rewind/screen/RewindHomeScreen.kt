@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.rewind.screen
 
+import app.n_zik.android.design.state.saveable.TolerantEnumStateSaver
+
 import java.time.Month
 import java.time.Year
 import java.time.format.TextStyle
@@ -75,8 +77,8 @@ fun RewindHomeScreen(
     }
     // Saveable so the selected year survives a round-trip into the deck
     var selectedYear by rememberSaveable { mutableIntStateOf(-1) }
-    var yearsOrder by rememberSaveable { mutableStateOf(SortOrder.Ascending) }
-    var monthsOrder by rememberSaveable { mutableStateOf(SortOrder.Ascending) }
+    var yearsOrder by rememberSaveable(saver = TolerantEnumStateSaver(SortOrder.Ascending)) { mutableStateOf(SortOrder.Ascending) }
+    var monthsOrder by rememberSaveable(saver = TolerantEnumStateSaver(SortOrder.Ascending)) { mutableStateOf(SortOrder.Ascending) }
 
     LaunchedEffect(Unit) {
         viewModel.load()

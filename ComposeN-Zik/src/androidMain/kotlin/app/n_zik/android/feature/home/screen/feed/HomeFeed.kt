@@ -1,6 +1,8 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.feature.home.screen.feed
 
+import app.n_zik.android.design.state.saveable.TolerantEnumStateSaver
+
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -83,8 +85,8 @@ fun HomeFeed(
             resetRevision = resetRevision,
         )
 
-        var lastPlayEventType by rememberSaveable { mutableStateOf(playEventType) }
-        var lastSelectedCountry by rememberSaveable { mutableStateOf(selectedCountryCode) }
+        var lastPlayEventType by rememberSaveable(saver = TolerantEnumStateSaver(playEventType)) { mutableStateOf(playEventType) }
+        var lastSelectedCountry by rememberSaveable(saver = TolerantEnumStateSaver(selectedCountryCode)) { mutableStateOf(selectedCountryCode) }
         var currentYouTubeLoggedIn by rememberSaveable { mutableStateOf(false) }
 
         if (preview == null) HomeInitialLoadEffect(

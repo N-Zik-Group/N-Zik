@@ -136,7 +136,14 @@ def _normalize(name):
     return re.sub(r"[-_. ]", "", name.casefold())
 
 
-CONVENTIONAL = {"app.n_zik.android." + name for name in ("utils", "playback.utils", "enums")}
+# Android resolves these class names before the Compose saver runs.
+SAVED_ENUM_PATHS = {
+    "ComposeN-Zik/src/androidMain/kotlin/app/n_zik/android/data/settings/options/Countries.kt",
+    "ComposeN-Zik/src/androidMain/kotlin/app/n_zik/android/data/recommendations/options/PlayEventsType.kt",
+    "ComposeN-Zik/src/androidMain/kotlin/app/n_zik/android/core/options/SortOrder.kt",
+}
+
+CONVENTIONAL = {"app.n_zik.android." + name for name in ("utils", "playback.utils")}
 
 
 def _directory_review(directories, modules, rows):
@@ -299,10 +306,9 @@ def _source_review(rows, imports, symbols, enums):
         if "quickpicks" in parent.parts and "Home" in stem:
             yield dict(evidence, rule="LegacyHome", reason="Home filename under quickpicks")
         if module == ":ComposeN-Zik":
-            if (path in enums and parent.name != "options"
-                    and not (row["expected"] + ".").startswith("app.n_zik.android.enums.")):
+            if path in enums and parent.name != "options":
                 yield dict(evidence, rule="EnumLocation", related=related,
-                           reason="Standalone enum outside domain options or retained enums")
+                           reason="Standalone enum outside domain options")
             if row["expected"] in CONVENTIONAL:
                 continue
         if parent.name in BUCKETS and stem.endswith(("Utils", "Helper", "Extensions")):
