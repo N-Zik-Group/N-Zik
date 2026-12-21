@@ -80,7 +80,6 @@ import app.n_zik.android.design.theme.options.ColorPaletteName
 import app.n_zik.android.feature.player.options.PlayerControlsColors
 import app.n_zik.android.feature.player.options.PlayerPlayButtonType
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.feature.listentogether.session.guest.guestLockedAlpha
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.utils.handleTransportPrevious
 import app.n_zik.android.playback.utils.playNextIfAvailable
@@ -158,7 +157,6 @@ fun ControlsModern(
     // Locked controls are also visibly disabled (spec-listen-together-guest-lock-hardening).
     val listenTogetherGuestLock by app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
     val context = LocalContext.current
-    val guestLockAlpha = guestLockedAlpha(listenTogetherGuestLock)
     val skipAvailability by rememberPlayerSkipAvailability(player)
     val previousEnabled = !listenTogetherGuestLock && skipAvailability.previous
     val nextEnabled = !listenTogetherGuestLock && skipAvailability.next

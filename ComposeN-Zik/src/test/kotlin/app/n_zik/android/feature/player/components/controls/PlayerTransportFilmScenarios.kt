@@ -24,7 +24,6 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.Player
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
@@ -39,7 +38,6 @@ import app.n_zik.android.data.settings.preferences
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 internal class PlayerTransportFilmScenarios(
     private val compose: ComposeContentTestRule,
-    private val player: Player,
     private val preferences: SharedPreferences,
     private val material: PlayerTransportMaterialScenarios,
 ) {

@@ -3,8 +3,6 @@
 package app.n_zik.android.feature.player.screen.controls
 
 import androidx.annotation.OptIn
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +39,6 @@ import app.n_zik.android.feature.player.options.PlayerBackgroundColors
 import app.n_zik.android.feature.player.options.PlayerControlsType
 import app.n_zik.android.feature.player.options.PlayerPlayButtonType
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.design.state.saveable.TolerantBoolStateSaver
 import app.n_zik.android.feature.player.screen.components.controls.ControlsEssential
 import app.n_zik.android.feature.player.screen.components.controls.ControlsModern
 import app.n_zik.android.design.styling.ColorPalette
@@ -65,12 +61,6 @@ fun GetControls(
     val playerPlayButtonType by rememberPreference(
         playerPlayButtonTypeKey,
         PlayerPlayButtonType.CircularRibbed
-    )
-    // Issue #881 (gh-881): tolerant saver (spec M5).
-    var isRotated by rememberSaveable(saver = TolerantBoolStateSaver("getControls.isRotated")) { mutableStateOf(false) }
-    val rotationAngle by animateFloatAsState(
-        targetValue = if (isRotated) 360F else 0f,
-        animationSpec = tween(durationMillis = 200), label = ""
     )
     val playerBackgroundColors by rememberPreference(
         playerBackgroundColorsKey,

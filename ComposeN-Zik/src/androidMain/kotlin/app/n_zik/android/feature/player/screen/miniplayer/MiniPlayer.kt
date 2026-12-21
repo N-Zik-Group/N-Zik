@@ -116,7 +116,6 @@ import app.n_zik.android.data.settings.colorPaletteModeKey
 import app.n_zik.android.data.settings.colorPaletteNameKey
 import app.n_zik.android.design.helpers.ui.conditional
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.core.media.displayTrackTitle
 import app.n_zik.android.data.settings.effectRotationKey
@@ -260,7 +259,6 @@ fun MiniPlayer(
         targetValue = if (isRotated) 360F else 0f,
         animationSpec = tween(durationMillis = 200), label = ""
     )
-    val disableClosingPlayerSwipingDown by rememberPreference(disableClosingPlayerSwipingDownKey, false)
 
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 

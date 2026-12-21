@@ -23,7 +23,6 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.Player
 import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -64,13 +63,12 @@ import app.n_zik.android.data.settings.preferences
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 internal class PlayerTransportMaterialScenarios(
     private val compose: ComposeContentTestRule,
-    private val player: Player,
     private val binder: PlayerServiceModern.Binder,
     private val preferences: SharedPreferences,
 ) {
 
     private val playerTransportFilmScenarios by lazy {
-        PlayerTransportFilmScenarios(compose, player, preferences, this)
+        PlayerTransportFilmScenarios(compose, preferences, this)
     }
 
     fun `native ribbed press keeps artwork and ripple inside the actual silhouette`() {

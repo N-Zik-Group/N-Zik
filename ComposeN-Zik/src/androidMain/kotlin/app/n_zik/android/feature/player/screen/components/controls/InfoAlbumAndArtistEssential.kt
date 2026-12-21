@@ -56,7 +56,6 @@ import app.n_zik.android.feature.player.components.information.rememberPlayerTit
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.sync.YouTubeSync
-import app.n_zik.android.data.settings.options.ButtonState
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.feature.player.options.PlayerControlsType
 import app.n_zik.android.data.models.library.Info
@@ -67,12 +66,10 @@ import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.helpers.ui.HorizontalfadingEdge2
 import app.n_zik.android.design.helpers.ui.bold
-import app.n_zik.android.data.settings.buttonStateKey
 import app.n_zik.android.design.helpers.ui.conditional
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.playerControlsTypeKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.settings.showthumbnailKey
 import app.n_zik.android.core.clipboard.textCopyToClipboard
 import app.n_zik.android.data.settings.textoutlineKey
 
@@ -103,10 +100,8 @@ fun InfoAlbumAndArtistEssential(
     val artistColor = playerTrackLabelColor(artistIds?.isEmpty() != true, artistSurface)
 
     val playerControlsType by rememberPreference(playerControlsTypeKey, PlayerControlsType.Essential)
-    var showthumbnail by rememberPreference(showthumbnailKey, true)
     var selectedArtists by remember(mediaId, artistIds) { mutableStateOf<List<Info>?>(null) }
     var textoutline by rememberPreference(textoutlineKey, false)
-    val buttonState by rememberPreference(buttonStateKey, ButtonState.Idle)
 
     PlayerInformationFavoriteBackdrop(playerControlsType == PlayerControlsType.Modern) { titleBackdrop, favoriteBackdrop ->
     Row(

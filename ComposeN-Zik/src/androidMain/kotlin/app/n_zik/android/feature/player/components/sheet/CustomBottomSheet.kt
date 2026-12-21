@@ -14,7 +14,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -120,7 +119,6 @@ fun CustomBottomSheet(
     val layoutDirection = LocalLayoutDirection.current
     val leftInset = if (layoutDirection == LayoutDirection.Rtl) endInset else startInset
     val rightInset = if (layoutDirection == LayoutDirection.Rtl) startInset else endInset
-    val scope = rememberCoroutineScope()
     val glass = rememberGlassSettings()
     val miniPlayerGlass = glass.usesGlassMaterial(GlassArea.MiniPlayer)
     val transition = rememberPlayerSheetGlassTransition(state)

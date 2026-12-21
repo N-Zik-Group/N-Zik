@@ -91,7 +91,6 @@ class PlayerTransportGlassTest {
     private val playerTransportMaterialScenarios by lazy {
         PlayerTransportMaterialScenarios(
             compose,
-            player,
             binder,
             preferences,
         )

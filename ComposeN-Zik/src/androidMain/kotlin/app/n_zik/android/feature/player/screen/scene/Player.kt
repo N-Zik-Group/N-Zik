@@ -36,7 +36,6 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.first
@@ -231,7 +230,6 @@ fun Player(
 
     val transport = rememberPlayerTransportState(player, playerUpdateTrigger)
     val positionAndDurationState = transport.positionAndDuration
-    val durationState = transport.duration
 
     val windowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
