@@ -17,7 +17,7 @@ import app.n_zik.android.components.ui.screens.home.feed.state.resetQuickPicks
 import app.n_zik.android.components.ui.screens.home.feed.state.shouldReplaceCachedQuickPicksHome
 import app.n_zik.android.components.ui.screens.home.feed.state.shouldSkipQuickPicksLoad
 import app.n_zik.android.components.ui.screens.home.quickpicks.recommendations.quickPicksLoadingSlots
-import app.n_zik.android.components.ui.screens.home.quickpicks.recommendations.visibleQuickPicksSlots
+import app.n_zik.android.core.recommendations.visibleQuickPicksSlots
 
 class HomeLoadGuardTest {
     @Test

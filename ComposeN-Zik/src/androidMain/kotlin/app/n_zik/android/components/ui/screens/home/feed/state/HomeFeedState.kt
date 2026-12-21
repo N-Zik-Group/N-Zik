@@ -23,7 +23,7 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
-import app.n_zik.android.repository.QuickPicksRepository
+import app.n_zik.android.core.recommendations.QuickPicksRepository
 import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile

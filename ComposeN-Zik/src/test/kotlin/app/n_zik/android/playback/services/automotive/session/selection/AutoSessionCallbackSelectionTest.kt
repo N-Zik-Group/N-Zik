@@ -24,7 +24,7 @@ import app.n_zik.android.playback.services.automotive.session.selection.AutoSele
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.seedRewindPlaylists
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.upsertSong
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_LUCKY_SHUFFLE
-import app.n_zik.android.repository.QuickPicksRepository
+import app.n_zik.android.core.recommendations.QuickPicksRepository
 
 class TestApplication : Application()
 

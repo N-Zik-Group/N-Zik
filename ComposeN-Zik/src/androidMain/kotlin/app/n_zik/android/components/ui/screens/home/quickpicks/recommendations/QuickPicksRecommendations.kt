@@ -1,5 +1,6 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks.recommendations
 
+import app.n_zik.android.core.recommendations.QUICK_PICKS_GRID_ROWS
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.ScrollableDefaults

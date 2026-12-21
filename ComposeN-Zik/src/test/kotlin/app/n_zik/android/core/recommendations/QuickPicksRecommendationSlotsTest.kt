@@ -1,4 +1,4 @@
-package app.n_zik.android.components.ui.screens.home.quickpicks.recommendations
+package app.n_zik.android.core.recommendations
 
 import app.n_zik.android.models.Song
 import org.junit.jupiter.api.Assertions.assertEquals

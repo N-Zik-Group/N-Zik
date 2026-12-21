@@ -34,7 +34,7 @@ import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.notifications.PlaybackStartupNotification
 import app.n_zik.android.playback.utils.NZikRadio
-import app.n_zik.android.repository.QuickPicksRepository
+import app.n_zik.android.core.recommendations.QuickPicksRepository
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.widget.MusicWidgetReceiver
 import app.n_zik.android.widget.TurntableWidgetReceiver

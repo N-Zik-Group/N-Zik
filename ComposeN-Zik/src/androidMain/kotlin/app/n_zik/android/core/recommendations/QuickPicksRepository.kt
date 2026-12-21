@@ -1,4 +1,4 @@
-package app.n_zik.android.repository
+package app.n_zik.android.core.recommendations
 
 import java.lang.ref.WeakReference
 import kotlin.time.Duration.Companion.days
@@ -23,8 +23,6 @@ import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
 import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity
 import app.n_zik.android.components.ui.screens.home.loading.HomeAccountIdentity
-import app.n_zik.android.components.ui.screens.home.quickpicks.recommendations.QUICK_PICKS_GRID_ROWS
-import app.n_zik.android.components.ui.screens.home.quickpicks.recommendations.fillQuickPicksRecommendationSlots
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.core.metadata.hasExplicitPrefix

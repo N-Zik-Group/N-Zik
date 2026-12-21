@@ -25,7 +25,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.library.BuiltInPlaylist
 import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.repository.QuickPicksRepository
+import app.n_zik.android.core.recommendations.QuickPicksRepository
 import app.n_zik.android.utils.media.PlaybackSurface
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers

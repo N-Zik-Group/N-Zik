@@ -11,7 +11,7 @@ import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 
 import app.n_zik.android.enums.PlayEventsType
 
-import app.n_zik.android.repository.QuickPicksRepository
+import app.n_zik.android.core.recommendations.QuickPicksRepository
 import app.n_zik.android.models.Song
 
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn

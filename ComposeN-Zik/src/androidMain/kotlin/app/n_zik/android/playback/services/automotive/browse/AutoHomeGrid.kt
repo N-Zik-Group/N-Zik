@@ -37,7 +37,7 @@ import app.n_zik.android.playback.services.automotive.models.CancellableAutoMedi
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.repository.QuickPicksRepository
+import app.n_zik.android.core.recommendations.QuickPicksRepository
 import app.n_zik.android.ui.screens.history.activity.displaySourceTitle
 import app.n_zik.android.core.settings.pauseListenHistoryKey
 import app.n_zik.android.core.settings.preferences

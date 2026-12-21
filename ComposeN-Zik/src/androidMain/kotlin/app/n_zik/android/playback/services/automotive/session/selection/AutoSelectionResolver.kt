@@ -37,7 +37,7 @@ import app.n_zik.android.playback.services.automotive.session.contract.AutoSessi
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_QUICK_PICKS
 import app.n_zik.android.playback.services.automotive.session.queue.savedPlaylistPlaybackId
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.repository.QuickPicksRepository
+import app.n_zik.android.core.recommendations.QuickPicksRepository
 import app.n_zik.android.utils.isExcludedByDuration
 import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.media.withPlaybackAlbum

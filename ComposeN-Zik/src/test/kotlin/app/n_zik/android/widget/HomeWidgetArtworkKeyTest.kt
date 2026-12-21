@@ -56,7 +56,7 @@ import app.n_zik.android.components.ui.screens.home.shortcuts.widgetShortcutSnap
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
-import app.n_zik.android.repository.QuickPicksRepository
+import app.n_zik.android.core.recommendations.QuickPicksRepository
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences

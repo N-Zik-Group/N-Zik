@@ -81,7 +81,7 @@ import app.n_zik.android.components.ui.screens.home.online.genericYtmSectionItem
 import app.n_zik.android.components.ui.screens.home.online.homeShelvesPending
 import app.n_zik.android.components.ui.screens.home.quickpicks.recommendations.QuickPicksGrid
 import app.n_zik.android.components.ui.screens.home.quickpicks.recommendations.quickPicksTipsItems
-import app.n_zik.android.components.ui.screens.home.quickpicks.recommendations.visibleQuickPicksSlots
+import app.n_zik.android.core.recommendations.visibleQuickPicksSlots
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
