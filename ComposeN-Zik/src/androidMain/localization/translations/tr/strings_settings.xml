@@ -629,9 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">Kapatıldığında, aramalar hesabınız olmadan misafir olarak gönderilir, bu aramalar YouTube arama geçmişinizde ve önerilerinizde yer almaz</string>
     <string name="settings_youtube_search_paused_description">Arama geçmişi duraklatıldığında aramalar misafir modunda gerçekleştirilir. Geçmiş yeniden etkinleştirildiğinde seçiminiz geri yüklenecektir.</string>
     <string name="settings_youtube_authenticated_search_label">Aramalar için hesabı kullan</string>
-    <string name="settings_youtube_logout_browser_retained">Your Google account may stay signed in to the built-in browser. Anyone using this profile may be able to sign back in without a password.</string>
-    <string name="settings_youtube_logout_forget">Forget this browser sign-in</string>
-    <string name="settings_youtube_logout_forget_description">Clear cookies and site data for this browser profile, including all its YouTube channels. Other browser profiles will stay signed in.</string>
+    <string name="settings_youtube_logout_browser_retained">Google hesabınız yerleşik tarayıcıda oturum açık kalabilir. Bu profili kullanan herkes, şifre girmeden yeniden oturum açabilir.</string>
+    <string name="settings_youtube_logout_forget">Bu tarayıcıda oturum açma işlemini unut</string>
+    <string name="settings_youtube_logout_forget_description">Bu tarayıcı profiline ait çerezleri ve site verilerini, tüm YouTube kanalları da dahil olmak üzere sil. Diğer tarayıcı profillerinde oturum açık kalacaktır.</string>
     <string name="settings_youtube_logout_confirmation">N-Zik\'te YouTube Music\'ten çıkış mı yapıyorsunuz? Yerel kitaplığınız ve indirdiğiniz içerikler bu cihazda kalacaktır.</string>
     <string name="settings_youtube_connection_required_description">Bu seçeneği etkinleştirmek için önce YouTube\'a bağlanın</string>
     <string name="settings_youtube_library_sync_content_description">Çalma listeleri, albümler, sanatçılar, geçmiş, beğeniler vb.</string>
@@ -661,11 +661,11 @@
     <string name="video_subtitle_size_description">Müzik videolarındaki altyazıların boyutunu ayarlayın.</string>
     <string name="video_subtitle_background">Altyazı arka planı</string>
     <string name="video_subtitle_background_description">Daha iyi kontrast elde etmek için altyazıların arkasına koyu renkli bir arka plan ekleyin.</string>
-    <string name="glass_top_bar">Top bar</string>
-    <string name="glass_top_bar_description">Style the full N-Zik header, including the status bar. The effect disappears when the header collapses.</string>
-    <string name="glass_system_status_bar">Status bar</string>
-    <string name="glass_system_status_bar_description">Keep the effect behind the Android clock and status icons when the header collapses.</string>
-    <string name="glass_system_status_bar_managed">Included in Top bar. Disable Top bar to style the status bar separately.</string>
-    <string name="glass_system_navigation_bar">Android navigation bar</string>
-    <string name="glass_system_navigation_bar_description">Style the area behind the Android navigation buttons or gesture handle.</string>
+    <string name="glass_top_bar">Üst çubuk</string>
+    <string name="glass_top_bar_description">Durum çubuğu da dahil olmak üzere N-Zik başlığının tamamını biçimlendirin. Başlık daraltıldığında bu efekt kaybolur.</string>
+    <string name="glass_system_status_bar">Durum çubuğu</string>
+    <string name="glass_system_status_bar_description">Başlık daraltıldığında Android saati ve durum simgelerinin arkasındaki efektin korunmasını sağlayın.</string>
+    <string name="glass_system_status_bar_managed">Üst çubuğa dahil edilmiştir. Durum çubuğunu ayrı olarak biçimlendirmek için Üst çubuğu devre dışı bırakın.</string>
+    <string name="glass_system_navigation_bar">Android gezinme çubuğu</string>
+    <string name="glass_system_navigation_bar_description">Android gezinme düğmelerinin veya hareket çubuğunun arkasındaki alanı biçimlendirin.</string>
 </resources>
