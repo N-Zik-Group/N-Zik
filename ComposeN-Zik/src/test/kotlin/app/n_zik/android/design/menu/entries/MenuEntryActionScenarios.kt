@@ -37,7 +37,7 @@ import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.menu.GridMenu
 import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.actions.collectionQueueActions

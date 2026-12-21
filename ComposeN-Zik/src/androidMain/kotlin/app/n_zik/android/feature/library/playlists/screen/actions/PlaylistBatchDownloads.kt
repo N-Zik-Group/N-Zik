@@ -19,7 +19,7 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.dialog.common.presence.AboveMenuDialogPresence
-import app.n_zik.android.design.dialog.tab.requestBatchDownloadRemoval
+import app.n_zik.android.design.dialog.common.downloads.requestBatchDownloadRemoval
 import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.feature.settings.components.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon

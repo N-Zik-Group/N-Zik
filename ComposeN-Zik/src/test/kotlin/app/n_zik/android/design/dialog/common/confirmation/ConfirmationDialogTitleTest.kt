@@ -42,8 +42,8 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.feature.library.media.dialog.runAdmittedDownloadBatch
-import app.n_zik.android.design.dialog.tab.DeleteSongDialog
-import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.actions.DeleteSongDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.app.navigation.tabs.collection.SmartTrash

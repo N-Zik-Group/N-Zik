@@ -32,8 +32,8 @@ import app.n_zik.android.feature.library.playlists.dialog.PlaylistInsertionDialo
 import app.n_zik.android.feature.library.playlists.dialog.RenamePlaylistAuthorDialog
 import app.n_zik.android.feature.library.playlists.dialog.RenamePlaylistDialog
 import app.n_zik.android.feature.library.playlists.dialog.canChangePlaylistBrowseId
-import app.n_zik.android.design.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.menu.GridMenu
 import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.actions.collectionQueueActions

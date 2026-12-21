@@ -1,4 +1,4 @@
-package app.n_zik.android.design.dialog.tab
+package app.n_zik.android.design.dialog.common.actions
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.media3.common.util.UnstableApi

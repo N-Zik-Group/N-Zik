@@ -12,8 +12,8 @@ import timber.log.Timber
 import app.n_zik.android.feature.player.components.queue.QueueSmartShuffle
 import app.n_zik.android.design.dialog.common.presence.RenderAboveMenu
 import app.n_zik.android.feature.backup.exporting.dialog.ExportSongsToCSVDialog
-import app.n_zik.android.design.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.feature.library.playlists.menu.actions.rememberCollectionAddAction
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.feature.settings.components.ui.ToolbarAction

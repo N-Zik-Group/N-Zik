@@ -33,7 +33,7 @@ import app.n_zik.android.feature.library.songs.dialog.library.ChangeCoverDialog
 import app.n_zik.android.feature.library.songs.dialog.library.RenameSongDialog
 import app.n_zik.android.feature.library.songs.dialog.metadata.EditMetadataDialog
 import app.n_zik.android.feature.library.songs.dialog.update.UpdateSongDialog
-import app.n_zik.android.design.dialog.tab.DeleteSongDialog
+import app.n_zik.android.design.dialog.common.actions.DeleteSongDialog
 import app.n_zik.android.design.menu.GridMenu
 import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.actions.rememberListenOnMenuAction

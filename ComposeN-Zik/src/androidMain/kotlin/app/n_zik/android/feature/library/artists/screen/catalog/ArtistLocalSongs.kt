@@ -50,8 +50,8 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.feature.library.artists.components.FollowButton
 import app.n_zik.android.design.dialog.common.presence.RenderAboveMenu
-import app.n_zik.android.design.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback

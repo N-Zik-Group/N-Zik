@@ -30,8 +30,8 @@ import org.junit.Assert.assertTrue
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.feature.library.media.dialog.runAdmittedDownloadBatch
-import app.n_zik.android.design.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.app.runtime.appContext

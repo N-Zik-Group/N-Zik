@@ -48,8 +48,8 @@ import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumTitleDialog
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.presence.RenderAboveMenu
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
-import app.n_zik.android.design.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.glass.actions.GlassFloatingActions
 import app.n_zik.android.design.glass.actions.glassFloatingActionContent
 import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop

@@ -7,8 +7,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
-import app.n_zik.android.design.dialog.tab.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.data.database.Converters
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands

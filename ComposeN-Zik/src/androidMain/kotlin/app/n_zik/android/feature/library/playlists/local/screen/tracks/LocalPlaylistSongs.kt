@@ -31,8 +31,8 @@ import app.n_zik.android.feature.backup.exporting.dialog.ExportSongsToCSVDialog
 import app.n_zik.android.feature.library.playlists.dialog.PlaylistInsertionDialog
 import app.n_zik.android.feature.library.playlists.dialog.canChangePlaylistBrowseId
 import app.n_zik.android.feature.library.songs.dialog.update.UpdateSongDialog
-import app.n_zik.android.design.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial

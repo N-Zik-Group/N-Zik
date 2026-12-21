@@ -6,8 +6,8 @@ import app.n_zik.android.feature.backup.exporting.dialog.CacheExportUi
 import app.n_zik.android.feature.backup.exporting.dialog.ExportSongsToCSVDialog
 import app.n_zik.android.feature.library.playlists.dialog.ImportPlaylistFormatDialog
 import app.n_zik.android.feature.library.songs.dialog.update.UpdateSongDialog
-import app.n_zik.android.design.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.app.navigation.tabs.collection.SmartTrash

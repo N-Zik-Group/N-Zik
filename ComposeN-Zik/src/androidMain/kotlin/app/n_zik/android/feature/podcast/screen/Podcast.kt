@@ -43,8 +43,8 @@ import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.dialog.common.presence.AboveMenuDialogPresence
 import app.n_zik.android.design.dialog.common.presence.RenderAboveMenu
 import app.n_zik.android.feature.library.playlists.dialog.ImportPlaylistDialog
-import app.n_zik.android.design.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.menu.actions.isCurrentMenu
 import app.n_zik.android.feature.library.playlists.menu.actions.CollectionImportStatus
 import app.n_zik.android.feature.library.playlists.menu.actions.rememberCollectionAddAction

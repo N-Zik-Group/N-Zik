@@ -24,8 +24,8 @@ import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumBrowseIdDialog
 import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumCoverDialog
 import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumTitleDialog
 import app.n_zik.android.feature.library.artists.dialog.ChangeArtistBrowseIdDialog
-import app.n_zik.android.design.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.menu.GridMenu
 import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.actions.OpenEntityMenuAction
