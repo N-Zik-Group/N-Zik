@@ -1,29 +1,36 @@
 package app.n_zik.android.feature.maintenance.components
 
 import java.io.File
+
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.work.WorkManager
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.withContext
+
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.feature.profiles.screen.profilePrefsFile
-import app.n_zik.android.data.backup.BackupManager
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.cache.configuredImageCacheBytes
-import app.n_zik.android.data.database.Database
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.debug.profileDiagnosticsDir
 import app.n_zik.android.core.maintenance.MaintenanceConvergenceState
 import app.n_zik.android.core.maintenance.MaintenanceDbCleanupState
 import app.n_zik.android.core.maintenance.MaintenanceDedupState
 import app.n_zik.android.core.maintenance.MaintenanceDownloadRevalidationState
 import app.n_zik.android.core.maintenance.MaintenanceDownloadSelfHealState
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
+import app.n_zik.android.core.permissions.isIgnoringBatteryOptimizations
+import app.n_zik.android.data.backup.BackupManager
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.profilePrefsFile
 import app.n_zik.android.data.profiles.storage.ProfileDataItem
 import app.n_zik.android.data.profiles.storage.allDataDirs
 import app.n_zik.android.data.profiles.storage.coilImageCacheDir
 import app.n_zik.android.data.profiles.storage.downloadsDir
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.data.profiles.storage.settingsProfileFor
 import app.n_zik.android.data.profiles.storage.totalDirectorySize
@@ -32,19 +39,14 @@ import app.n_zik.android.data.settings.encryptedPreferences
 import app.n_zik.android.data.settings.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.logDebugEnabledKey
+import app.n_zik.android.data.settings.options.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.sync.getLastSyncTime
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.data.settings.options.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.integration.lastfm.LastFmActions
-import app.n_zik.android.integration.musicbrainz.MBMetadataHelper
 import app.n_zik.android.feature.listentogether.session.transport.ConnectionState
 import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
 import app.n_zik.android.feature.listentogether.session.transport.RoomRole
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.debug.profileDiagnosticsDir
-import app.n_zik.android.core.permissions.isIgnoringBatteryOptimizations
+import app.n_zik.android.integration.lastfm.LastFmActions
+import app.n_zik.android.integration.musicbrainz.MBMetadataHelper
 
 private val CRASH_TIMESTAMP_REGEX = Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}")
 private const val CRASH_STACKTRACE_MARKER = "Stacktrace:"

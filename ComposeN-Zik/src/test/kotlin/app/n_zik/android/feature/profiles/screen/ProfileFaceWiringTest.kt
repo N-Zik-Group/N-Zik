@@ -1,9 +1,27 @@
 package app.n_zik.android.feature.profiles.screen
 
+import java.io.File
+import java.nio.file.Files
+
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_PROFILE
+import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_YOUTUBE
+import app.n_zik.android.data.profiles.preferences.FaceAvatar
+import app.n_zik.android.data.profiles.preferences.loadProfileFace
+import app.n_zik.android.data.profiles.preferences.profilePrefsFile
+import app.n_zik.android.data.profiles.preferences.profileSecurePrefs
 import app.n_zik.android.data.settings.discordAvatarKey
 import app.n_zik.android.data.settings.discordPersonalAccessTokenKey
 import app.n_zik.android.data.settings.discordUsernameKey
@@ -15,19 +33,6 @@ import app.n_zik.android.data.settings.ytCookieKey
 import app.n_zik.android.integration.lastfm.lastfmAvatarUrlKey
 import app.n_zik.android.integration.lastfm.lastfmSessionKey
 import app.n_zik.android.integration.lastfm.lastfmUsernameKey
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_PROFILE
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_YOUTUBE
-import app.n_zik.android.data.profiles.preferences.FaceAvatar
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkAll
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
-import java.io.File
-import java.nio.file.Files
 
 /**
  * Tests the prefs-to-face wiring of the real [loadProfileFace] (spec-profiles-page-face)
@@ -71,7 +76,7 @@ class ProfileFaceWiringTest {
         every { securePrefs.getString(lastfmUsernameKey, "") } returns ""
         every { securePrefs.getString(lastfmAvatarUrlKey, "") } returns ""
         // The keystore-backed secure prefs are mocked (a JVM has no keystore).
-        mockkStatic("app.n_zik.android.feature.profiles.screen.ProfileSecurePrefsKt")
+        mockkStatic("app.n_zik.android.data.profiles.preferences.ProfileSecurePrefsKt")
         every { profileSecurePrefs(any(), "work") } returns securePrefs
     }
 

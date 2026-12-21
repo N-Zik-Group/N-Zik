@@ -4,6 +4,7 @@ import java.net.URI
 import java.net.URL
 import java.net.URLEncoder
 import javax.net.ssl.HttpsURLConnection
+
 import android.content.Context
 import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
@@ -18,16 +19,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.accounts.githubContributionBlock
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.profileSecurePrefs
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.data.settings.accounts.GitHubAccountStorage
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.feature.profiles.screen.profileSecurePrefs
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.prepareCreatorThemeStoreFork
 
 private const val clientId = "Ov23lidRTeOCWplQz9iZ"

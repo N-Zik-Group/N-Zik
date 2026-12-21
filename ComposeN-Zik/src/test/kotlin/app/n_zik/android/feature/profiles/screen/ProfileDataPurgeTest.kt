@@ -1,12 +1,9 @@
 package app.n_zik.android.feature.profiles.screen
 
+import java.io.File
+
 import android.content.Context
 import android.content.SharedPreferences
-import app.n_zik.android.data.profiles.preferences.profilePreferences
-import app.n_zik.android.data.profiles.storage.ProfileDataItem
-import app.n_zik.android.data.profiles.preferences.profileShareKey
-import app.n_zik.android.data.profiles.preferences.profileShares
-import app.n_zik.android.data.profiles.preferences.setProfileShares
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -14,7 +11,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
+
+import app.n_zik.android.data.profiles.preferences.profilePreferences
+import app.n_zik.android.data.profiles.preferences.profileShareKey
+import app.n_zik.android.data.profiles.preferences.profileShares
+import app.n_zik.android.data.profiles.preferences.purgeProfileData
+import app.n_zik.android.data.profiles.preferences.setProfileShares
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
 
 /**
  * Tests the profile-data purge run on the profiles-page deletion (spec-profile-data-separation):

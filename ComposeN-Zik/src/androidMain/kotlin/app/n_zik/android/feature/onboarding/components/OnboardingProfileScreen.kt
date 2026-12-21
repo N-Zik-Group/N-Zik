@@ -3,11 +3,6 @@
 
 package app.n_zik.android.feature.onboarding.components
 
-import app.n_zik.android.design.glass.controls.PageIconButton
-import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
-import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
-import app.n_zik.android.feature.settings.components.common.controls.settingsCardAlignedInset
-
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,44 +47,49 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.input.InputDialog
-import app.n_zik.android.design.glass.controls.GlassTextField as TextField
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.image.PickedImageEditor
-import app.n_zik.android.design.image.ProfilePhotoWriteQueue
-import app.n_zik.android.feature.profiles.screen.AccountLoginState
-import app.n_zik.android.feature.profiles.screen.ProfileCardAvatar
-import app.n_zik.android.feature.profiles.screen.loadAccountLoginState
-import app.n_zik.android.feature.profiles.screen.profileAvatarSource
-import app.n_zik.android.feature.profiles.screen.removeProfileAvatarFile
-import app.n_zik.android.feature.profiles.screen.saveProfileAvatarFromUri
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
 import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_DISCORD
 import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_LASTFM
 import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_PROFILE
 import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_YOUTUBE
 import app.n_zik.android.data.profiles.preferences.ProfileFace
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.disableScrollingTextKey
-import app.n_zik.android.data.settings.faceAvatarSource
-import app.n_zik.android.data.settings.faceNameSource
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.preferences.isProfileNameValid
+import app.n_zik.android.data.profiles.preferences.profileAvatarSource
 import app.n_zik.android.data.profiles.preferences.profileDisplayName
 import app.n_zik.android.data.profiles.preferences.readProfileIds
-import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.data.profiles.preferences.removeProfileAvatarFile
 import app.n_zik.android.data.profiles.preferences.resolveFaceAvatar
 import app.n_zik.android.data.profiles.preferences.resolveFaceName
 import app.n_zik.android.data.profiles.preferences.resolveProfileDisplayName
-import app.n_zik.android.data.settings.saveFaceAvatarSource
-import app.n_zik.android.data.settings.saveFaceNameSource
+import app.n_zik.android.data.profiles.preferences.saveProfileAvatarFromUri
 import app.n_zik.android.data.profiles.preferences.saveProfileDisplayName
 import app.n_zik.android.data.profiles.preferences.takenProfileNames
+import app.n_zik.android.data.settings.disableScrollingTextKey
+import app.n_zik.android.data.settings.faceAvatarSource
+import app.n_zik.android.data.settings.faceNameSource
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.data.settings.saveFaceAvatarSource
+import app.n_zik.android.data.settings.saveFaceNameSource
+import app.n_zik.android.design.dialog.common.input.InputDialog
+import app.n_zik.android.design.glass.controls.GlassTextField as TextField
+import app.n_zik.android.design.glass.controls.PageIconButton
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.image.PickedImageEditor
+import app.n_zik.android.design.image.ProfilePhotoWriteQueue
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.feature.profiles.screen.AccountLoginState
+import app.n_zik.android.feature.profiles.screen.ProfileCardAvatar
+import app.n_zik.android.feature.profiles.screen.loadAccountLoginState
+import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
+import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
+import app.n_zik.android.feature.settings.components.common.controls.settingsCardAlignedInset
 
 /** Configures the base profile identity at the end of onboarding. */
 @Composable
@@ -391,7 +391,6 @@ fun OnboardingProfileScreen(
                                             }
                                         }
                                         photoVersion++
-                                        Timber.tag("Onboarding").i("Base clone photo removed")
                                     }
                                 }
                             ) {

@@ -26,45 +26,49 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.app.navigation.scaffold.Skeleton
+import app.n_zik.android.app.shortcuts.registerAppShortcuts
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.notifications.ensureProfileChannels
+import app.n_zik.android.core.notifications.renameProfileChannels
+import app.n_zik.android.core.rescue.files.RescueFiles
+import app.n_zik.android.data.backup.archive.ProfileStateArchive
+import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.profiles.ProfileNameChange
+import app.n_zik.android.data.profiles.ProfileRegistry
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.FaceAvatar
+import app.n_zik.android.data.profiles.preferences.ProfileFace
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.loadProfileFace
+import app.n_zik.android.data.profiles.preferences.notifyProfileFaceChanged
+import app.n_zik.android.data.profiles.preferences.profileDataSizes
+import app.n_zik.android.data.profiles.preferences.profileDisplayName
+import app.n_zik.android.data.profiles.preferences.profileLastUsed
+import app.n_zik.android.data.profiles.preferences.profilePrefsFile
+import app.n_zik.android.data.profiles.preferences.profileSharedItems
+import app.n_zik.android.data.profiles.preferences.readProfileEntriesOrThrow
+import app.n_zik.android.data.profiles.preferences.resolveProfileDisplayName
+import app.n_zik.android.data.profiles.runtime.executeRegisteredProfileSwitch
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.profileStorageGeneration
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.feature.backup.exporting.dialog.ExportProfileStateDialog
-import app.n_zik.android.feature.settings.dialog.shared.SettingsInputDialog
-import app.n_zik.android.feature.backup.importing.components.ImportProfileState
-import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
-import app.n_zik.android.app.navigation.scaffold.Skeleton
-import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageDescription
-import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageTitle
-import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
-import app.n_zik.android.data.backup.archive.ProfileStateArchive
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.notifications.ensureProfileChannels
-import app.n_zik.android.core.notifications.renameProfileChannels
-import app.n_zik.android.data.profiles.ProfileNameChange
-import app.n_zik.android.data.profiles.ProfileRegistry
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.runtime.executeRegisteredProfileSwitch
-import app.n_zik.android.data.profiles.preferences.profileSharedItems
-import app.n_zik.android.data.profiles.storage.profileStorageGeneration
-import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.app.shortcuts.registerAppShortcuts
+import app.n_zik.android.design.helpers.ui.center
+import app.n_zik.android.design.helpers.ui.medium
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.profiles.preferences.FaceAvatar
-import app.n_zik.android.data.profiles.preferences.ProfileFace
-import app.n_zik.android.design.helpers.ui.center
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.design.helpers.ui.medium
-import app.n_zik.android.data.profiles.preferences.profileDisplayName
-import app.n_zik.android.data.profiles.preferences.profileLastUsed
-import app.n_zik.android.data.profiles.preferences.readProfileEntriesOrThrow
-import app.n_zik.android.data.profiles.preferences.resolveProfileDisplayName
+import app.n_zik.android.feature.backup.exporting.dialog.ExportProfileStateDialog
+import app.n_zik.android.feature.backup.importing.components.ImportProfileState
+import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageDescription
+import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageTitle
+import app.n_zik.android.feature.settings.dialog.shared.SettingsInputDialog
 
 @Composable
 fun ProfileScreen(
@@ -167,7 +171,7 @@ fun ProfileScreen(
                                 else renameProfileChannels(app, result.id)
                             }.onFailure { Timber.tag("ProfilesScreen").w(it, "Could not update profile channels") }
                         }
-                        if (!created) profileFaceUpdateTrigger++
+                        if (!created) notifyProfileFaceChanged()
                         refresh++
                         onSaved()
                     }

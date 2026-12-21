@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.rescue.screen
 
+import java.io.File
+
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
@@ -14,15 +16,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.R
-import app.n_zik.android.feature.profiles.screen.profileSecurePrefs
 import es.dmoral.toasty.Toasty
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
-import java.io.File
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -30,6 +29,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.R
+import app.n_zik.android.data.profiles.preferences.profileSecurePrefs
 
 /** Seeds the second profile before the activity composes (the application onCreate
  * runs before the rule's activity launch). Public on purpose: Robolectric
@@ -89,7 +91,7 @@ class RescueScreenResetSettingsTargetTest {
         // A relaxed mock would answer clear() with a fresh child mock, and the
         // subsequent commit() would land on that child instead of workEditor.
         every { workEditor.clear() } returns workEditor
-        mockkStatic("app.n_zik.android.feature.profiles.screen.ProfileSecurePrefsKt")
+        mockkStatic("app.n_zik.android.data.profiles.preferences.ProfileSecurePrefsKt")
         every { profileSecurePrefs(any(), "work") } returns workSecure
         // The success toast resumes on the compose test dispatcher's worker thread
         // (no Looper prepared there): stub it out — the store clearing is the assertion.

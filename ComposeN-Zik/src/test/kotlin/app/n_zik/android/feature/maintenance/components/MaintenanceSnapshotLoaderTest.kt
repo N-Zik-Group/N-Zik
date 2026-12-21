@@ -1,31 +1,12 @@
 package app.n_zik.android.feature.maintenance.components
 
+import java.io.File
+
 import android.content.Context
 import android.os.Looper
 import androidx.core.content.edit
-import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.core.debug.profileDiagnosticsDir
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.settings.logDebugEnabledKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.profiles.preferences.profilePreferences
-import app.n_zik.android.MainApplication
-import app.n_zik.android.feature.profiles.screen.profilePrefsFile
-import app.n_zik.android.data.backup.BackupManager
-import app.n_zik.android.R
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.data.profiles.storage.ProfileDataItem
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.data.profiles.preferences.setProfileShares
-import app.n_zik.android.data.settings.options.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.settings.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.data.profiles.preferences.setActiveProfile
-import app.n_zik.android.data.profiles.preferences.profileShareKey
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
 import androidx.media3.datasource.cache.Cache
+import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -45,7 +26,28 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.io.File
+
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.debug.profileDiagnosticsDir
+import app.n_zik.android.data.backup.BackupManager
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.profilePreferences
+import app.n_zik.android.data.profiles.preferences.profilePrefsFile
+import app.n_zik.android.data.profiles.preferences.profileShareKey
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.profiles.preferences.setProfileShares
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.data.settings.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.data.settings.logDebugEnabledKey
+import app.n_zik.android.data.settings.options.ExoPlayerDiskDownloadCacheMaxSize
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
 
 /**
  * Chunk-isolation tests for [loadMaintenanceSnapshot] (spec "Maintenance — état de

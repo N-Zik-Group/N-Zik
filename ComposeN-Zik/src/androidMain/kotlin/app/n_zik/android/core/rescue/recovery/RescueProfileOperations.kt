@@ -1,9 +1,5 @@
 package app.n_zik.android.core.rescue.recovery
 
-import app.n_zik.android.core.rescue.files.RescueDatabaseFiles
-import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.core.rescue.files.deleteRescueDirectory
-
 import java.io.File
 import java.io.IOException
 
@@ -11,32 +7,35 @@ import android.content.Context
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.songs.dialog.lyrics.LyricsEditorDrafts
-import app.n_zik.android.design.glass.profile.GlassProfilePreferences
-import app.n_zik.android.feature.profiles.screen.evictProfileSecurePrefs
-import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.core.coil.cache.ProfileArtworkCache
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.notifications.deleteProfileChannels
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.preferences.clearProfileShareFlags
-import app.n_zik.android.data.profiles.storage.invalidateProfileStorageIdentity
-import app.n_zik.android.data.profiles.storage.isProcessStorageProfile
-import app.n_zik.android.data.profiles.storage.profileIndexDbFile
-import app.n_zik.android.data.profiles.storage.profileStorageGeneration
-import app.n_zik.android.data.profiles.storage.resolveProfileDataDirNames
+import app.n_zik.android.core.rescue.files.RescueDatabaseFiles
+import app.n_zik.android.core.rescue.files.RescueFiles
+import app.n_zik.android.core.rescue.files.deleteRescueDirectory
+import app.n_zik.android.core.rescue.snapshot.ProfileResetSnapshot
+import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
 import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.data.profiles.preferences.activeProfileKey
-import app.n_zik.android.data.settings.clearEncryptedPreferencesCache
 import app.n_zik.android.data.profiles.preferences.clearProfileFaceEntries
+import app.n_zik.android.data.profiles.preferences.clearProfileShareFlags
 import app.n_zik.android.data.profiles.preferences.currentProfileEntries
+import app.n_zik.android.data.profiles.preferences.evictProfileSecurePrefs
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.preferences.isProfileIdSafe
 import app.n_zik.android.data.profiles.preferences.profilePreferences
 import app.n_zik.android.data.profiles.preferences.readProfileIds
 import app.n_zik.android.data.profiles.preferences.writeProfileEntries
-import app.n_zik.android.core.rescue.snapshot.ProfileResetSnapshot
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.invalidateProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.isProcessStorageProfile
+import app.n_zik.android.data.profiles.storage.profileIndexDbFile
+import app.n_zik.android.data.profiles.storage.profileStorageGeneration
+import app.n_zik.android.data.profiles.storage.resolveProfileDataDirNames
+import app.n_zik.android.data.settings.clearEncryptedPreferencesCache
+import app.n_zik.android.design.glass.profile.GlassProfilePreferences
+import app.n_zik.android.feature.library.songs.dialog.lyrics.LyricsEditorDrafts
 
 internal object RescueProfileOperations {
     private const val TAG = "RescueFiles"

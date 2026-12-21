@@ -5,12 +5,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import app.n_zik.android.Dependencies
-import app.n_zik.android.R
-import app.n_zik.android.feature.profiles.screen.loadActiveProfileFace
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.profiles.preferences.FaceAvatar
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -22,6 +16,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.Dependencies
+import app.n_zik.android.R
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.profiles.preferences.FaceAvatar
+import app.n_zik.android.data.profiles.preferences.loadActiveProfileFace
 import app.n_zik.android.feature.rewind.screen.data.RewindData
 import app.n_zik.android.feature.rewind.screen.data.RewindDataFetcher
 import app.n_zik.android.feature.rewind.screen.data.RewindPeriod

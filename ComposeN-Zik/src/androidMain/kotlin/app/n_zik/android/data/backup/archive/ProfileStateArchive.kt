@@ -9,32 +9,34 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.Base64
 import java.util.UUID
+
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import timber.log.Timber
+
 import app.n_zik.android.R
-import app.n_zik.android.feature.profiles.screen.profileAvatarFile
-import app.n_zik.android.feature.profiles.screen.profileFaceUpdateTrigger
-import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.core.notifications.ensureProfileChannels
+import app.n_zik.android.core.rescue.files.RescueFiles
+import app.n_zik.android.core.rescue.snapshot.ProfileResetSnapshot
+import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
 import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.data.profiles.storage.ProfileDataItem
 import app.n_zik.android.data.profiles.preferences.activeProfileKey
 import app.n_zik.android.data.profiles.preferences.archiveProfileEntries
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.preferences.isProfileIdSafe
+import app.n_zik.android.data.profiles.preferences.notifyProfileFaceChanged
 import app.n_zik.android.data.profiles.preferences.parseProfileEntries
+import app.n_zik.android.data.profiles.preferences.profileAvatarFile
 import app.n_zik.android.data.profiles.preferences.profileDisplayName
 import app.n_zik.android.data.profiles.preferences.profileDisplayNameKey
 import app.n_zik.android.data.profiles.preferences.profilePreferences
 import app.n_zik.android.data.profiles.preferences.profileShareKey
 import app.n_zik.android.data.profiles.preferences.readProfileIds
 import app.n_zik.android.data.profiles.preferences.uniqueArchiveName
-import app.n_zik.android.core.rescue.snapshot.ProfileResetSnapshot
-import app.n_zik.android.core.rescue.files.RescueFiles
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
 
 /** Combined profile list, custom faces and optional base name. Legacy lists remain readable. */
 object ProfileStateArchive {
@@ -334,7 +336,7 @@ object ProfileStateArchive {
                 onInstalled()
                 resumePendingNames(context)
                 newIds.forEach { ensureProfileChannels(context, it) }
-                profileFaceUpdateTrigger++
+                notifyProfileFaceChanged()
                 ApplyResult(archive.entries.size, faces.size, restoredNames)
             } finally {
                 ProfileResetSnapshot.deleteVerifiedTree(stage)

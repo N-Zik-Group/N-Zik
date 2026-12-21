@@ -20,17 +20,17 @@ import org.junit.Before
 import org.junit.Rule
 
 import app.n_zik.android.R
+import app.n_zik.android.data.profiles.preferences.profileSecurePrefs
+import app.n_zik.android.data.settings.discordPersonalAccessTokenKey
+import app.n_zik.android.data.settings.ytCookieKey
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.feature.profiles.screen.profileSecurePrefs
-import app.n_zik.android.design.theme.options.FontType
-import app.n_zik.android.integration.lastfm.lastfmSessionKey
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.typographyOf
-import app.n_zik.android.data.settings.discordPersonalAccessTokenKey
-import app.n_zik.android.data.settings.ytCookieKey
+import app.n_zik.android.design.theme.options.FontType
+import app.n_zik.android.integration.lastfm.lastfmSessionKey
 
 internal abstract class OnboardingProfileScreenWiringTestBase {
     @get:Rule
@@ -64,7 +64,7 @@ internal abstract class OnboardingProfileScreenWiringTestBase {
         every { secure.getString(ytCookieKey, "") } returns cookie
         every { secure.getString(discordPersonalAccessTokenKey, "") } returns ""
         every { secure.getString(lastfmSessionKey, "") } returns ""
-        mockkStatic("app.n_zik.android.feature.profiles.screen.ProfileSecurePrefsKt")
+        mockkStatic("app.n_zik.android.data.profiles.preferences.ProfileSecurePrefsKt")
         every { profileSecurePrefs(any(), "default") } returns secure
     }
 

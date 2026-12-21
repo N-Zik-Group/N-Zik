@@ -26,19 +26,20 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.profileAvatarFile
+import app.n_zik.android.data.profiles.preferences.profileDisplayNameKey
+import app.n_zik.android.data.profiles.preferences.writeProfileEntries
+import app.n_zik.android.data.settings.faceAvatarSourceKey
+import app.n_zik.android.data.settings.faceNameSourceKey
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassQuality
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.feature.profiles.screen.profileAvatarFile
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.settings.faceAvatarSourceKey
-import app.n_zik.android.data.settings.faceNameSourceKey
-import app.n_zik.android.data.profiles.preferences.profileDisplayNameKey
-import app.n_zik.android.data.profiles.preferences.writeProfileEntries
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

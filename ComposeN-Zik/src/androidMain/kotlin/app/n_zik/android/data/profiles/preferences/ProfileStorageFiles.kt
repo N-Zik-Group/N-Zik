@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.profiles.screen
+package app.n_zik.android.data.profiles.preferences
 
 import java.io.File
 import java.io.IOException
@@ -14,8 +14,6 @@ import app.n_zik.android.data.backup.archive.ProfileStateArchive
 import app.n_zik.android.data.images.decodeLimitedBitmap
 import app.n_zik.android.data.images.keepsOriginalArtwork
 import app.n_zik.android.data.images.writeOwnedImageAtomically
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.profiles.preferences.clearProfileShareFlags
 import app.n_zik.android.data.profiles.storage.coilImageCacheDir
 import app.n_zik.android.data.profiles.storage.coversDir
 import app.n_zik.android.data.profiles.storage.downloadsDir
@@ -48,9 +46,20 @@ fun purgeProfileData(context: Context, profileId: String) {
 
 /** Removes the custom photo while preserving the profile's other files. */
 fun removeProfileAvatarFile(context: Context, profileId: String) {
-    val removed = runCatching { profileAvatarFile(context, profileId).delete() }
-        .onFailure { Timber.tag("ProfileCard").w(it, "Could not remove the profile photo of %s", profileId) }
-    if (removed.getOrNull() == true) profileFaceUpdateTrigger++
+    val removed = try {
+        val avatar = profileAvatarFile(context, profileId)
+        if (!avatar.exists()) return
+        avatar.delete()
+    } catch (failure: SecurityException) {
+        Timber.tag("ProfileFace").w(failure, "Profile photo removal denied")
+        return
+    }
+    if (removed) {
+        notifyProfileFaceChanged()
+        Timber.tag("ProfileFace").i("Profile photo removed")
+    } else {
+        Timber.tag("ProfileFace").w("Could not remove profile photo")
+    }
 }
 
 /** Longest side of a re-encoded face photo in pixels. */
@@ -69,7 +78,7 @@ suspend fun saveProfileAvatarFromUri(context: Context, profileId: String, uri: U
             require(ProfileStateArchive.isValidAvatar(bytes)) { "Image exceeds profile backup limits or uses an unsupported format" }
             writeOwnedImageAtomically(file) { it.write(bytes) }
             ArtworkRevisions.invalidateFile(file)
-            profileFaceUpdateTrigger++
+            notifyProfileFaceChanged()
             return@runCatching
         }
         val source = decodeLimitedBitmap(bytes, AVATAR_MAX_SIDE_PX)
@@ -79,7 +88,7 @@ suspend fun saveProfileAvatarFromUri(context: Context, profileId: String, uri: U
                 check(source.compress(Bitmap.CompressFormat.JPEG, AVATAR_JPEG_QUALITY, output))
             }
             ArtworkRevisions.invalidateFile(file)
-            profileFaceUpdateTrigger++
+            notifyProfileFaceChanged()
         } finally {
             source.recycle()
         }

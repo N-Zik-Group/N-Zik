@@ -6,6 +6,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.Base64
+import java.util.concurrent.CancellationException
 
 import io.mockk.every
 import io.mockk.verify
@@ -13,13 +14,15 @@ import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.data.backup.archive.ProfileStateArchive
-import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.core.rescue.snapshot.ProfileStateArchiveTestFixtures.faceLine
 import app.n_zik.android.core.rescue.snapshot.ProfileStateArchiveTestFixtures.nameLine
+import app.n_zik.android.data.backup.archive.ProfileStateArchive
+import app.n_zik.android.data.profiles.preferences.profileFaceUpdateTrigger
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 
 /** Covers profile-state archives independently of the active rescue target. */
 internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
@@ -130,6 +133,7 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
 
     @Test
     fun importRestoresTheNamesFileTheDisplayNamesAndTheFaces() {
+        val revision = profileFaceUpdateTrigger
         val source = File(tmp, "in.txt").apply {
             writeText("work\tBoulot\njane\n${faceLine("work", jpeg)}\n${faceLine("jane", jpeg)}\n")
         }
@@ -139,6 +143,7 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
 
         assertTrue(result.isSuccess)
         assertEquals(2, result.getOrNull()?.profiles)
+        assertEquals(revision + 1, profileFaceUpdateTrigger)
         assertEquals(2, result.getOrNull()?.faces, "both listed faces are written")
         assertEquals("work\tBoulot\njane", File(filesDir, "Profiles_names.txt").readText())
         assertEquals("Boulot", store["displayName_work"])
@@ -159,6 +164,24 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
         assertEquals(0, result.getOrNull()?.faces, "a list-only archive carries no faces")
         assertEquals("work\tBoulot\njane", File(filesDir, "Profiles_names.txt").readText())
         assertFalse(File(filesDir, "profiles/work/avatar.jpg").exists())
+    }
+
+    @Test
+    fun `cancelled profile installation does not publish a revision or switch profile`() {
+        File(filesDir, "Profiles_names.txt").writeText("work\tWork")
+        store["activeProfile"] = "work"
+        val identity = profileStorageIdentity(context, "work")
+        val revision = profileFaceUpdateTrigger
+        val archive = ProfileStateArchive.readArchive("jane\n".byteInputStream())
+        assertThrows(CancellationException::class.java) {
+            ProfileStateArchive.apply(context, archive) { throw CancellationException() }
+        }
+        assertEquals(revision, profileFaceUpdateTrigger)
+        assertEquals("work", store["activeProfile"])
+        ProfileStateArchive.recover(context)
+        assertEquals(revision, profileFaceUpdateTrigger)
+        assertEquals("work", store["activeProfile"])
+        assertEquals(identity, profileStorageIdentity(context, "work"))
     }
 
     @Test

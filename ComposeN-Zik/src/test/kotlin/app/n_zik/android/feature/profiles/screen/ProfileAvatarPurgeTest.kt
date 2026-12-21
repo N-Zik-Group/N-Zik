@@ -1,13 +1,16 @@
 package app.n_zik.android.feature.profiles.screen
 
+import java.io.File
+import java.nio.file.Files
+
 import android.content.Context
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.nio.file.Files
+
+import app.n_zik.android.data.profiles.preferences.deleteProfileAvatar
 
 /** Tests the profile-files purge run on profile deletion (spec-profiles-page-face, matrix row DELETE): [deleteProfileAvatar] removes only the deleted profile's own files directory (its custom face photo), leaves every other profile's files untouched, and tolerates a profile that never had any files. */
 class ProfileAvatarPurgeTest {

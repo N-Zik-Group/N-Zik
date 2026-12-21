@@ -1,6 +1,7 @@
 package app.n_zik.android.design.glass.profile
 
 import java.io.File
+
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.text.BasicText
@@ -19,6 +20,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.purgeProfileData
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassAreaMode
 import app.n_zik.android.design.glass.policy.GlassContextArea
@@ -39,10 +45,6 @@ import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.rememberGlassStore
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.design.glass.policy.validGlassPreferenceValue
-import app.n_zik.android.feature.profiles.screen.purgeProfileData
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.profiles.preferences.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

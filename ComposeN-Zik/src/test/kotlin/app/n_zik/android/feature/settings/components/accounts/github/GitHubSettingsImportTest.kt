@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.settings.components.accounts.github
 
 import java.io.File
+
 import android.app.Application
 import android.content.Context
 import android.net.Uri
@@ -22,14 +23,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.profileSecurePrefs
 import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import app.n_zik.android.data.profiles.preferences.writeProfileEntries
 import app.n_zik.android.data.settings.clearEncryptedPreferencesCache
 import app.n_zik.android.data.settings.encryptedPreferences
 import app.n_zik.android.feature.backup.importing.components.ImportSettings
-import app.n_zik.android.feature.profiles.screen.profileSecurePrefs
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -44,7 +46,7 @@ class GitHubSettingsImportTest {
     fun setup() {
         assertTrue(context.writeProfileEntries(listOf("work" to "Work")))
         setActiveProfile("default", context)
-        mockkStatic("app.n_zik.android.feature.profiles.screen.ProfileSecurePrefsKt")
+        mockkStatic("app.n_zik.android.data.profiles.preferences.ProfileSecurePrefsKt")
         every { profileSecurePrefs(any(), any()) } answers { secrets(secondArg()) }
         seedAccount("default", 456, "active")
         seedAccount("work", 123, "previous")

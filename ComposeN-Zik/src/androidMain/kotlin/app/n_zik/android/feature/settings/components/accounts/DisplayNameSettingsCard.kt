@@ -1,12 +1,5 @@
 package app.n_zik.android.feature.settings.components.accounts
 
-import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.feature.settings.components.common.controls.LocalSettingsCardRowOutset
-import app.n_zik.android.feature.settings.components.common.controls.settingsCardRowHorizontalPadding
-import app.n_zik.android.feature.settings.components.common.search.SearchableSettingsSectionHeading
-import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
-import app.n_zik.android.feature.profiles.screen.ProfileCardAvatar
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,52 +35,61 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.frame.ButtonRow
-import app.n_zik.android.design.dialog.common.frame.DefaultDialog
-import app.n_zik.android.design.dialog.common.frame.DialogButton
-import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
-import app.n_zik.android.feature.settings.dialog.shared.SettingsInputDialog
-import app.n_zik.android.design.glass.controls.PageIconButton
-import app.n_zik.android.design.image.PickedImageEditor
-import app.n_zik.android.design.image.ProfilePhotoWriteQueue
-import app.n_zik.android.data.images.keepsOriginalArtwork
-import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
-import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
-import app.n_zik.android.feature.profiles.screen.AccountLoginState
-import app.n_zik.android.feature.profiles.screen.faceSourceIcon
-import app.n_zik.android.feature.profiles.screen.faceSourceLabel
-import app.n_zik.android.feature.profiles.screen.loadAccountLoginState
-import app.n_zik.android.feature.profiles.screen.loadProfileFace
-import app.n_zik.android.feature.profiles.screen.profileAvatarSource
-import app.n_zik.android.feature.profiles.screen.profileFaceUpdateTrigger
-import app.n_zik.android.feature.profiles.screen.removeProfileAvatarFile
-import app.n_zik.android.feature.profiles.screen.saveProfileAvatarFromUri
+import app.n_zik.android.app.shortcuts.registerAppShortcuts
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.notifications.renameProfileChannels
+import app.n_zik.android.data.images.keepsOriginalArtwork
 import app.n_zik.android.data.profiles.ProfileNameChange
 import app.n_zik.android.data.profiles.ProfileRegistry
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.storage.profileStorageIdentity
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.app.shortcuts.registerAppShortcuts
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
 import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_DISCORD
 import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_LASTFM
 import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_PROFILE
 import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_YOUTUBE
 import app.n_zik.android.data.profiles.preferences.FaceAvatar
 import app.n_zik.android.data.profiles.preferences.ProfileFace
-import app.n_zik.android.design.helpers.ui.center
-import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.loadProfileFace
+import app.n_zik.android.data.profiles.preferences.notifyProfileFaceChanged
+import app.n_zik.android.data.profiles.preferences.profileAvatarSource
+import app.n_zik.android.data.profiles.preferences.profileDisplayName
+import app.n_zik.android.data.profiles.preferences.profileFaceUpdateTrigger
+import app.n_zik.android.data.profiles.preferences.removeProfileAvatarFile
+import app.n_zik.android.data.profiles.preferences.resolveProfileDisplayName
+import app.n_zik.android.data.profiles.preferences.saveProfileAvatarFromUri
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.data.settings.faceAvatarSource
 import app.n_zik.android.data.settings.faceNameSource
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.design.helpers.ui.medium
-import app.n_zik.android.data.profiles.preferences.profileDisplayName
-import app.n_zik.android.data.profiles.preferences.resolveProfileDisplayName
 import app.n_zik.android.data.settings.saveFaceAvatarSource
 import app.n_zik.android.data.settings.saveFaceNameSource
+import app.n_zik.android.design.dialog.common.frame.ButtonRow
+import app.n_zik.android.design.dialog.common.frame.DefaultDialog
+import app.n_zik.android.design.dialog.common.frame.DialogButton
+import app.n_zik.android.design.dialog.common.presence.DialogPresence
+import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.design.glass.controls.PageIconButton
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.helpers.ui.center
+import app.n_zik.android.design.helpers.ui.medium
+import app.n_zik.android.design.image.PickedImageEditor
+import app.n_zik.android.design.image.ProfilePhotoWriteQueue
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.feature.profiles.screen.AccountLoginState
+import app.n_zik.android.feature.profiles.screen.ProfileCardAvatar
+import app.n_zik.android.feature.profiles.screen.faceSourceIcon
+import app.n_zik.android.feature.profiles.screen.faceSourceLabel
+import app.n_zik.android.feature.profiles.screen.loadAccountLoginState
+import app.n_zik.android.feature.settings.components.common.controls.LocalSettingsCardRowOutset
+import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
+import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
+import app.n_zik.android.feature.settings.components.common.controls.settingsCardRowHorizontalPadding
+import app.n_zik.android.feature.settings.components.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
+import app.n_zik.android.feature.settings.dialog.shared.SettingsInputDialog
 
 private data class ProfileFaceCardData(
     val account: AccountLoginState,
@@ -303,7 +305,6 @@ fun ProfileFaceCard(
                                     }
                                     photoVersion++
                                     faceVersion++
-                                    Timber.tag("ProfileFace").i("Profile photo removed for %s", activeId)
                                 }
                             }
                         ) {
@@ -338,7 +339,7 @@ fun ProfileFaceCard(
                         nameSource = value
                         app.saveFaceNameSource(value)
                         // The resolved face name can change: let the header re-resolve it.
-                        profileFaceUpdateTrigger++
+                        notifyProfileFaceChanged()
                         Timber.tag("ProfileFace").i("Face name source -> $value")
                     }
                 )
@@ -362,7 +363,7 @@ fun ProfileFaceCard(
                         avatarSource = value
                         app.saveFaceAvatarSource(value)
                         // The resolved face avatar can change: let the header re-resolve it.
-                        profileFaceUpdateTrigger++
+                        notifyProfileFaceChanged()
                         Timber.tag("ProfileFace").i("Face avatar source -> $value")
                     }
                 )
@@ -387,7 +388,7 @@ fun ProfileFaceCard(
                                                 .onFailure { Timber.tag("ProfileFace").w(it, "Could not update profile channels") }
                                         }
                                         faceVersion++
-                                        profileFaceUpdateTrigger++
+                                        notifyProfileFaceChanged()
                                     }
                                     ProfileNameChange.InvalidName -> showErrorPopup = true
                                     ProfileNameChange.Unchanged -> Unit

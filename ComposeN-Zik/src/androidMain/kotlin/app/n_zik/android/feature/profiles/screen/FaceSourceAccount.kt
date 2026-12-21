@@ -3,7 +3,13 @@ package app.n_zik.android.feature.profiles.screen
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+
 import app.n_zik.android.R
+import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_DISCORD
+import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_LASTFM
+import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_PROFILE
+import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_YOUTUBE
+import app.n_zik.android.data.profiles.preferences.profileSecurePrefs
 import app.n_zik.android.data.settings.discordAvatarKey
 import app.n_zik.android.data.settings.discordPersonalAccessTokenKey
 import app.n_zik.android.data.settings.discordUsernameKey
@@ -13,10 +19,6 @@ import app.n_zik.android.data.settings.ytCookieKey
 import app.n_zik.android.integration.lastfm.lastfmAvatarUrlKey
 import app.n_zik.android.integration.lastfm.lastfmSessionKey
 import app.n_zik.android.integration.lastfm.lastfmUsernameKey
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_DISCORD
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_LASTFM
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_PROFILE
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_YOUTUBE
 import app.n_zik.innertube.session.hasYouTubeAuthCookie
 
 /**

@@ -1,31 +1,31 @@
 package app.n_zik.android.design.helpers.toast
 
-import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.R
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.design.header.TitleMiniSection
-import app.n_zik.android.feature.profiles.screen.loadActiveProfileFace
-import app.n_zik.android.feature.profiles.screen.profileFaceUpdateTrigger
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
 
+import app.n_zik.android.R
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.string
+import app.n_zik.android.data.profiles.preferences.loadActiveProfileFace
+import app.n_zik.android.data.profiles.preferences.profileFaceUpdateTrigger
+import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.design.header.TitleMiniSection
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 
 @Composable
 fun WelcomeMessage() {

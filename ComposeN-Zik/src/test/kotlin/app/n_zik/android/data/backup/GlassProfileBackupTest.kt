@@ -1,38 +1,39 @@
 package app.n_zik.android.data.backup
 
-import app.n_zik.android.data.backup.archive.SettingsPreferencesBridge
-import app.n_zik.android.data.backup.automatic.exportSettings
-
 import java.io.File
+
 import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.profiles.preferences.setActiveProfile
-import app.n_zik.android.data.profiles.preferences.writeProfileEntries
-import app.n_zik.android.design.glass.profile.GlassProfilePreferences
-import app.n_zik.android.design.glass.policy.GlassStore
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassAreaMode
-import app.n_zik.android.design.glass.policy.mode
-import app.n_zik.android.design.glass.policy.glassOptimizationEnabledKey
-import app.n_zik.android.design.glass.policy.glassBlurKey
-import app.n_zik.android.feature.backup.importing.components.ImportSettings
-import app.n_zik.android.feature.profiles.screen.profileSecurePrefs
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.core.rescue.files.RescueFiles
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.core.rescue.files.RescueFiles
+import app.n_zik.android.data.backup.archive.SettingsPreferencesBridge
+import app.n_zik.android.data.backup.automatic.exportSettings
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.profileSecurePrefs
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.profiles.preferences.writeProfileEntries
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassAreaMode
+import app.n_zik.android.design.glass.policy.GlassStore
+import app.n_zik.android.design.glass.policy.glassBlurKey
+import app.n_zik.android.design.glass.policy.glassOptimizationEnabledKey
+import app.n_zik.android.design.glass.policy.mode
+import app.n_zik.android.design.glass.profile.GlassProfilePreferences
+import app.n_zik.android.feature.backup.importing.components.ImportSettings
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -90,13 +91,13 @@ class GlassProfileBackupTest {
                 profileDataPrefs(context, "work"), "work"))
         }
         work.setFloat(glassBlurKey, 21f)
-        mockkStatic("app.n_zik.android.feature.profiles.screen.ProfileSecurePrefsKt")
+        mockkStatic("app.n_zik.android.data.profiles.preferences.ProfileSecurePrefsKt")
         try {
             every { profileSecurePrefs(context, "work") } returns
                 context.getSharedPreferences("glass_test_secure_work", Context.MODE_PRIVATE)
             file.inputStream().use { ImportSettings.onImport(context, it, "work") }
         } finally {
-            unmockkStatic("app.n_zik.android.feature.profiles.screen.ProfileSecurePrefsKt")
+            unmockkStatic("app.n_zik.android.data.profiles.preferences.ProfileSecurePrefsKt")
         }
         assertEquals(15f, work.read().blur, 0f)
         assertEquals(6f, base.read().blur, 0f)

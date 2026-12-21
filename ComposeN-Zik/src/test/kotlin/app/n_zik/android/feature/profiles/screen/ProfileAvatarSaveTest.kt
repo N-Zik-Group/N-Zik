@@ -1,45 +1,33 @@
 package app.n_zik.android.feature.profiles.screen
 
-import android.content.ContentResolver
-
-import android.content.Context
-
-import android.graphics.Bitmap
-
-import android.graphics.BitmapFactory
-
-import android.net.Uri
-
-import io.mockk.every
-
-import io.mockk.mockk
-
-import kotlinx.coroutines.test.runTest
-
-import org.junit.Assert.assertEquals
-
-import org.junit.Assert.assertFalse
-
-import org.junit.Assert.assertTrue
-
-import org.junit.Test
-
-import org.junit.runner.RunWith
-
-import org.robolectric.RobolectricTestRunner
-
-import app.n_zik.android.design.image.PosixAtomicFileShadow
-import org.robolectric.annotation.Config
-
 import java.io.ByteArrayInputStream
-
 import java.io.ByteArrayOutputStream
-
 import java.io.File
-
 import java.nio.file.Files
 
+import android.content.ContentResolver
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+import app.n_zik.android.data.profiles.preferences.AVATAR_JPEG_QUALITY
+import app.n_zik.android.data.profiles.preferences.AVATAR_MAX_SIDE_PX
+import app.n_zik.android.data.profiles.preferences.profileAvatarSource
+import app.n_zik.android.data.profiles.preferences.profileFaceUpdateTrigger
+import app.n_zik.android.data.profiles.preferences.removeProfileAvatarFile
+import app.n_zik.android.data.profiles.preferences.saveProfileAvatarFromUri
+import app.n_zik.android.design.image.PosixAtomicFileShadow
 
 /**
 
@@ -224,6 +212,17 @@ class ProfileAvatarSaveTest {
 
     @Test
 
+    fun failedDeletionDoesNotPublishAvatarChange() {
+        val files = tempFiles()
+        val blocked = File(files, "profiles/work/avatar.jpg").apply { mkdirs() }
+        File(blocked, "keep").writeText("keep")
+        val revision = profileFaceUpdateTrigger
+        removeProfileAvatarFile(contextWith(files, mockk()), "work")
+        assertTrue(blocked.exists())
+        assertEquals(revision, profileFaceUpdateTrigger)
+    }
+
+    @Test
     fun removePhotoDeletesOnlyThePhotoFile() {
 
         val files = tempFiles()

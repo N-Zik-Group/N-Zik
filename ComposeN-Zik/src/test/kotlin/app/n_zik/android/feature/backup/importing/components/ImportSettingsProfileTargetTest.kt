@@ -1,14 +1,12 @@
 package app.n_zik.android.feature.backup.importing.components
 
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+
 import android.content.Context
 import android.content.SharedPreferences
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.settings.ytAuthUserKey
-import app.n_zik.android.data.settings.ytCookieKey
-import app.n_zik.android.data.settings.ytDataSyncIdKey
-import app.n_zik.android.data.settings.ytVisitorDataKey
-import app.n_zik.android.feature.profiles.screen.profileSecurePrefs
-import app.n_zik.android.data.migration.RemovedSettingsMigration
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -17,10 +15,14 @@ import io.mockk.verify
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.io.ByteArrayInputStream
-import java.io.File
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
+
+import app.n_zik.android.data.migration.RemovedSettingsMigration
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.profileSecurePrefs
+import app.n_zik.android.data.settings.ytAuthUserKey
+import app.n_zik.android.data.settings.ytCookieKey
+import app.n_zik.android.data.settings.ytDataSyncIdKey
+import app.n_zik.android.data.settings.ytVisitorDataKey
 
 /** Tests the profile targeting of the settings import (the "Import into which profile?" flow): [ImportSettings.onImport] routes every row into the requested profile's own prefs — the profiled plain prefs plus the profiled secure prefs — and leaves the base profile's prefs untouched when the target is not the base one, so a backup can be imported into an inactive profile. */
 class ImportSettingsProfileTargetTest {
@@ -58,7 +60,7 @@ class ImportSettingsProfileTargetTest {
         every { context.getSharedPreferences("preferences", Context.MODE_PRIVATE) } returns basePlain
         every { context.getSharedPreferences("preferences_work", Context.MODE_PRIVATE) } returns targetPlain
         // The keystore-backed secure prefs are mocked (a JVM has no keystore)
-        mockkStatic("app.n_zik.android.feature.profiles.screen.ProfileSecurePrefsKt")
+        mockkStatic("app.n_zik.android.data.profiles.preferences.ProfileSecurePrefsKt")
         every { profileSecurePrefs(any(), "work") } returns targetSecure
     }
 

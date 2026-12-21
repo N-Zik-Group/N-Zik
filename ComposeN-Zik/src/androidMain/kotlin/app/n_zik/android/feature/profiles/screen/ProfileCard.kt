@@ -2,6 +2,7 @@ package app.n_zik.android.feature.profiles.screen
 
 import java.io.File
 import java.util.Date
+
 import android.content.Context
 import android.icu.text.RelativeDateTimeFormatter
 import android.text.format.DateFormat
@@ -19,10 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,108 +32,31 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.data.profiles.preferences.FACE_INITIALS_COLOR_COUNT
+import app.n_zik.android.data.profiles.preferences.FaceAvatar
+import app.n_zik.android.data.profiles.preferences.ProfileFace
+import app.n_zik.android.data.profiles.preferences.RelativeUnit
+import app.n_zik.android.data.profiles.preferences.faceInitials
+import app.n_zik.android.data.profiles.preferences.faceInitialsColorIndex
+import app.n_zik.android.data.profiles.preferences.relativeTime
+import app.n_zik.android.data.profiles.storage.ProfileDataItem
 import app.n_zik.android.design.glass.controls.PageIconButton
 import app.n_zik.android.design.glass.controls.glassChipBackground
 import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.feature.maintenance.components.formatBytes
-import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.helpers.ui.shimmerEffect
 import app.n_zik.android.design.icons.iconBadgeBackground
-import app.n_zik.android.design.loading.ShimmerSlot
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.data.profiles.storage.ProfileDataItem
-import app.n_zik.android.integration.lastfm.lastfmAvatarUrlKey
-import app.n_zik.android.integration.lastfm.lastfmSessionKey
-import app.n_zik.android.integration.lastfm.lastfmUsernameKey
 import app.n_zik.android.design.loading.ItemTextPlaceholder
+import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.profiles.preferences.FACE_INITIALS_COLOR_COUNT
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_PROFILE
-import app.n_zik.android.data.profiles.preferences.FaceAvatar
-import app.n_zik.android.data.profiles.preferences.ProfileFace
-import app.n_zik.android.data.profiles.preferences.RelativeUnit
-import app.n_zik.android.data.settings.discordAvatarKey
-import app.n_zik.android.data.settings.discordPersonalAccessTokenKey
-import app.n_zik.android.data.settings.discordUsernameKey
-import app.n_zik.android.data.settings.faceAvatarSourceKey
-import app.n_zik.android.data.profiles.preferences.faceInitials
-import app.n_zik.android.data.profiles.preferences.faceInitialsColorIndex
-import app.n_zik.android.data.settings.faceNameSourceKey
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.profiles.preferences.profileDisplayName
-import app.n_zik.android.data.profiles.preferences.relativeTime
-import app.n_zik.android.data.profiles.preferences.resolveFaceAvatar
-import app.n_zik.android.data.profiles.preferences.resolveFaceName
-import app.n_zik.android.data.profiles.preferences.resolveProfileDisplayName
-import app.n_zik.android.design.helpers.ui.semiBold
-import app.n_zik.android.design.helpers.ui.shimmerEffect
-import app.n_zik.android.data.settings.ytAccountNameKey
-import app.n_zik.android.data.settings.ytAccountThumbnailKey
-import app.n_zik.android.data.settings.ytCookieKey
-import app.n_zik.innertube.session.hasYouTubeAuthCookie
-
-/** Invalidates the always-composed header when the active profile face changes. */
-var profileFaceUpdateTrigger by mutableIntStateOf(0)
-
-/**
- * Resolves the face of [profileId]: its own face sources (plain profiled prefs), its
- * display name, its own account state (per-profile secure prefs) and its own photo.
- * Every chunk is guarded — a failing read blanks its chunk and the fallbacks keep the
- * face rendering something.
- */
-fun loadProfileFace(context: Context, profileId: String, defaultName: String): ProfileFace {
-    val app = context.applicationContext
-    val prefs = plainProfilePrefs(app, profileId)
-    val nameSource = prefs.getString(faceNameSourceKey, FACE_SOURCE_PROFILE) ?: FACE_SOURCE_PROFILE
-    val avatarSource = prefs.getString(faceAvatarSourceKey, FACE_SOURCE_PROFILE) ?: FACE_SOURCE_PROFILE
-
-    val profileName = resolveProfileDisplayName(profileId, app.profileDisplayName(profileId), defaultName)
-
-    val secure = runCatching { profileSecurePrefs(app, profileId) }.getOrNull()
-    val ytLoggedIn = runCatching {
-        hasYouTubeAuthCookie(secure?.getString(ytCookieKey, ""))
-    }.getOrDefault(false)
-    val ytName = secure?.getString(ytAccountNameKey, "").orEmpty()
-    val ytAvatar = secure?.getString(ytAccountThumbnailKey, "")?.takeIf { it.isNotBlank() }.orEmpty()
-    val discordLoggedIn = secure?.getString(discordPersonalAccessTokenKey, "")?.isNotBlank() == true
-    val discordName = secure?.getString(discordUsernameKey, "").orEmpty()
-    val discordAvatar = secure?.getString(discordAvatarKey, "")?.takeIf { it.isNotBlank() }.orEmpty()
-    val lastfmLoggedIn = secure?.getString(lastfmSessionKey, "")?.isNotBlank() == true
-    val lastfmName = secure?.getString(lastfmUsernameKey, "").orEmpty()
-    val lastfmAvatar = secure?.getString(lastfmAvatarUrlKey, "")?.takeIf { it.isNotBlank() }.orEmpty()
-
-    return ProfileFace(
-        name = resolveFaceName(
-            source = nameSource,
-            profileName = profileName,
-            ytLoggedIn = ytLoggedIn,
-            ytName = ytName,
-            discordLoggedIn = discordLoggedIn,
-            discordName = discordName,
-            lastfmLoggedIn = lastfmLoggedIn,
-            lastfmName = lastfmName,
-            defaultName = defaultName,
-        ),
-        avatar = resolveFaceAvatar(
-            source = avatarSource,
-            profileName = profileName,
-            profilePhoto = app.profileAvatarSource(profileId),
-            ytLoggedIn = ytLoggedIn,
-            ytAvatar = ytAvatar,
-            discordLoggedIn = discordLoggedIn,
-            discordAvatar = discordAvatar,
-            lastfmLoggedIn = lastfmLoggedIn,
-            lastfmAvatar = lastfmAvatar,
-        ),
-    )
-}
-
-/** Face of the active profile (Welcome greeting, Rewind deck, Accounts card). */
-fun loadActiveProfileFace(context: Context, defaultName: String): ProfileFace =
-    loadProfileFace(context, getActiveProfile(context), defaultName)
+import app.n_zik.android.feature.maintenance.components.formatBytes
+import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
 
 /** The relative "last used" label of [lastUsed] (epoch millis), null when the profile was never used (the caller shows "Never"). */
 fun lastUsedRelativeText(context: Context, lastUsed: Long?, nowMillis: Long = System.currentTimeMillis()): String? {

@@ -1,10 +1,6 @@
 package app.n_zik.android.feature.rewind.screen.deck
 
 import android.app.Application
-import app.n_zik.android.R
-import app.n_zik.android.feature.profiles.screen.loadActiveProfileFace
-import app.n_zik.android.data.profiles.preferences.FaceAvatar
-import app.n_zik.android.data.profiles.preferences.ProfileFace
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -28,6 +24,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
+import app.n_zik.android.R
+import app.n_zik.android.data.profiles.preferences.FaceAvatar
+import app.n_zik.android.data.profiles.preferences.ProfileFace
+import app.n_zik.android.data.profiles.preferences.loadActiveProfileFace
 import app.n_zik.android.feature.rewind.screen.data.RewindDataFetcher
 import app.n_zik.android.feature.rewind.screen.data.RewindPeriod
 import app.n_zik.android.feature.rewind.screen.data.emptyRewindData
@@ -70,7 +70,7 @@ class RewindDeckViewModelTest {
         application = mockk(relaxed = true)
         every { application.getString(R.string.profile_base_name) } returns "NzikFan"
         fetcher = mockk()
-        mockkStatic("app.n_zik.android.feature.profiles.screen.ProfileCardKt")
+        mockkStatic("app.n_zik.android.data.profiles.preferences.ProfileFacePreferencesKt")
         every { loadActiveProfileFace(any(), any()) } returns
             ProfileFace("Test Fan", FaceAvatar.Initials("Test Fan"))
     }

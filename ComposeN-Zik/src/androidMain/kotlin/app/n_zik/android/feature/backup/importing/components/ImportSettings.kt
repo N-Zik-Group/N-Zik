@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.backup.importing.components
 
 import java.io.InputStream
+
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
@@ -12,23 +13,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.confirmation.RestartAppDialog
-import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
-import app.n_zik.android.feature.profiles.screen.plainProfilePrefs
-import app.n_zik.android.feature.profiles.screen.profileSecurePrefs
-import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
+import app.n_zik.android.core.configuration.deferImportedAppLanguage
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.data.backup.archive.SettingsPreferencesBridge
+import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.plainProfilePrefs
+import app.n_zik.android.data.profiles.preferences.profileSecurePrefs
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
-import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.data.settings.options.Languages
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.configuration.deferImportedAppLanguage
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.settings.languageAppKey
+import app.n_zik.android.data.settings.options.Languages
+import app.n_zik.android.design.dialog.common.confirmation.RestartAppDialog
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
 
 class ImportSettings private constructor(
     launcher: ManagedActivityResultLauncher<Array<String>, Uri?>

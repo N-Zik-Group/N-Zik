@@ -13,8 +13,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.data.profiles.preferences.purgeProfileData
 import app.n_zik.android.design.glass.policy.glassBlurKey
-import app.n_zik.android.feature.profiles.screen.purgeProfileData
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
