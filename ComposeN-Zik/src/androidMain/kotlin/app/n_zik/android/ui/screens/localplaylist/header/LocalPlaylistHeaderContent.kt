@@ -21,7 +21,7 @@ import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.Playlist
+import app.n_zik.android.ui.items.Playlist
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 

@@ -17,7 +17,7 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
-import app.n_zik.android.ui.components.themed.HeaderIconButton
+import app.n_zik.android.components.ui.buttons.HeaderIconButton
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R

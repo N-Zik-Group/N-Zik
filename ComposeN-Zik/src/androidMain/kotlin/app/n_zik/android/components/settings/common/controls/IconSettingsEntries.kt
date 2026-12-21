@@ -38,9 +38,9 @@ import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.ui.feedback.horizontalLayoutOutset
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.loading.ShimmerSlot
-import app.n_zik.android.ui.components.themed.HeaderIconButton
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.ui.buttons.HeaderIconButton
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

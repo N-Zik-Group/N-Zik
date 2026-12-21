@@ -34,9 +34,9 @@ import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.glass.actions.GlassSectionAction
 import app.n_zik.android.components.glass.actions.GlassSectionActions
 import app.n_zik.android.components.glass.actions.NativeSectionIconAction
-import app.n_zik.android.ui.components.themed.DownloadStateIconButton
-import app.n_zik.android.ui.components.themed.Title2Actions
-import app.n_zik.android.ui.components.themed.Title3Actions
+import app.n_zik.android.components.ui.buttons.download.DownloadStateIconButton
+import app.n_zik.android.components.ui.header.Title2Actions
+import app.n_zik.android.components.ui.header.Title3Actions
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

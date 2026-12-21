@@ -44,7 +44,7 @@ import app.n_zik.android.components.ui.screens.rewind.slides.RewindPlaylistArtwo
 import app.n_zik.android.components.ui.screens.rewind.slides.formatRewindNumber
 import app.n_zik.android.components.ui.screens.rewind.slides.rewindCollageFrame
 import app.n_zik.android.components.ui.screens.rewind.slides.rewindCount
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect

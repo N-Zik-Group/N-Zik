@@ -46,7 +46,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
-import app.n_zik.android.ui.components.themed.IconButton
+import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.uiRoundnessShape

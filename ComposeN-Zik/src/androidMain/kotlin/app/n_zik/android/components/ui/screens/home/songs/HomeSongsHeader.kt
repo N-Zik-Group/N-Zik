@@ -15,7 +15,7 @@ import app.n_zik.android.components.ui.collection.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.screens.home.header.CollapsibleTitleRow
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.FilterBy
-import app.n_zik.android.ui.components.themed.HeaderInfo
+import app.n_zik.android.components.ui.header.HeaderInfo
 
 @Composable
 internal fun HomeSongsHeader(

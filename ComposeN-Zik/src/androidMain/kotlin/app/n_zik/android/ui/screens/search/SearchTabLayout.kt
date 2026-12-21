@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
+import app.n_zik.android.components.ui.header.HeaderWithIcon
 import app.n_zik.android.ui.styling.Dimensions
 
 @Composable

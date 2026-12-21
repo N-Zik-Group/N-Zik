@@ -38,7 +38,7 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.ThemeP
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerTimelineSize
-import app.n_zik.android.themed.n_zik.screen.player.ActionBar
+import app.n_zik.android.components.player.actions.ActionBar
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

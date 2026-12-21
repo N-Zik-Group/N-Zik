@@ -47,7 +47,7 @@ import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.components.ui.screens.album.Translate
 import app.n_zik.android.musicbrainz.models.ExternalLink
 import app.n_zik.android.musicbrainz.utils.cleanWikipediaText
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

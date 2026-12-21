@@ -40,7 +40,7 @@ import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.ui.screens.home.feed.sections.displayLabel
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.items.ItemArtworkPlaceholder
 import app.n_zik.android.ui.items.ItemContainer
 import app.n_zik.android.ui.items.RenderThumbnail

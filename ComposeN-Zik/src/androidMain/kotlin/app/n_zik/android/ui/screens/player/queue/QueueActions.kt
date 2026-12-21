@@ -31,8 +31,8 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.components.playlist.PositionLock
+import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.normalizedSongId
 

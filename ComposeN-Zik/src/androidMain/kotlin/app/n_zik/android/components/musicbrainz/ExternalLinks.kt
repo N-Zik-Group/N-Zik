@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.musicbrainz.models.ExternalLink
-import app.n_zik.android.ui.components.themed.IconButton
+import app.n_zik.android.components.ui.buttons.IconButton
 
 /**
  * Row of clickable external link icons (social networks, streaming services).

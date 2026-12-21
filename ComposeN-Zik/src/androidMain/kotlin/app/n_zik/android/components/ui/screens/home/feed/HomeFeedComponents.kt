@@ -64,7 +64,7 @@ import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.PlaylistItem

@@ -18,8 +18,8 @@ import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.PlayNext
+import app.n_zik.android.components.menu.actions.Enqueue
+import app.n_zik.android.components.menu.actions.PlayNext
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.MenuQueueEdits

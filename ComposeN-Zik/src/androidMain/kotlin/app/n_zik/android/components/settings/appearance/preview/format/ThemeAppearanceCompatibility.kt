@@ -10,8 +10,8 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.StoreThe
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
+import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.utils.showTopActionsBarKey
 
 /** Reuses a different envelope only when it decodes to the same selected settings. */

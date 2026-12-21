@@ -78,8 +78,8 @@ import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.ui.components.themed.adaptiveThumbnailContent
+import app.n_zik.android.components.menu.actions.PlayNext
+import app.n_zik.android.components.ui.layout.adaptiveThumbnailContent
 import app.n_zik.android.ui.items.rememberSongRowMetadata
 import app.n_zik.android.ui.screens.playlist.actions.OnlinePlaylistActions
 import app.n_zik.android.ui.screens.playlist.actions.rememberOnlinePlaylistAddAction

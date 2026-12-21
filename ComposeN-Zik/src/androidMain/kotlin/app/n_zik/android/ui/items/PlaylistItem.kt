@@ -47,8 +47,8 @@ import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.ui.components.themed.HeaderIconButton
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.buttons.HeaderIconButton
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.onOverlay

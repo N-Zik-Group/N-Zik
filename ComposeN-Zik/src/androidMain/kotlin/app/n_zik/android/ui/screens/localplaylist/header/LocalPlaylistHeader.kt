@@ -17,7 +17,7 @@ import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.toolbar.GlassToolbarColumn
 import app.n_zik.android.components.glass.toolbar.GlassToolbarRow
 import app.n_zik.android.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
+import app.n_zik.android.components.ui.header.HeaderWithIcon
 
 @Composable
 internal fun LocalPlaylistHeader(

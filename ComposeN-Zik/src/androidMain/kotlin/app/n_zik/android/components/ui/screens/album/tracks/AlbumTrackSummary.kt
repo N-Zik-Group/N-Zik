@@ -17,7 +17,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffleCount
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.durationTextToMillis

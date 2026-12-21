@@ -63,7 +63,7 @@ import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.BackdropEffectScope
 import app.n_zik.android.components.glass.backdrop.drawPlainBackdrop
 import app.n_zik.android.components.glass.policy.glassOpticsEnabled
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
+import app.n_zik.android.components.navigation.floating.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

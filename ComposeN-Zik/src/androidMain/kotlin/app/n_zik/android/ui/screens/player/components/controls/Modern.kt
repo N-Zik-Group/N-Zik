@@ -84,7 +84,7 @@ import app.n_zik.android.listentogether.guestLockedAlpha
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.utils.handleTransportPrevious
 import app.n_zik.android.playback.utils.playNextIfAvailable
-import app.n_zik.android.ui.components.themed.CustomElevatedButton
+import app.n_zik.android.components.ui.buttons.CustomElevatedButton
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.colorPalette

@@ -14,7 +14,7 @@ import app.n_zik.android.enums.PipModule
 import app.n_zik.android.extensions.pip.PipModuleContainer
 import app.n_zik.android.extensions.pip.PipModuleCover
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.themed.CrossfadeContainer
+import app.n_zik.android.components.ui.layout.CrossfadeContainer
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.screens.player.components.MusicVideoPresentation
 import app.n_zik.android.ui.screens.player.components.PlayerMusicVideo

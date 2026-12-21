@@ -77,7 +77,7 @@ import app.n_zik.android.playback.services.engine.isRawConnectionFailure
 import app.n_zik.android.playback.services.engine.isStreamResolutionOffline
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
-import app.n_zik.android.ui.components.themed.RotateThumbnailCoverAnimation
+import app.n_zik.android.components.player.artwork.RotateThumbnailCoverAnimation
 import app.n_zik.android.ui.screens.player.overlay.PlayerSpeedBoostBadge
 import app.n_zik.android.ui.screens.player.stats.StatsCoverAvailability
 import app.n_zik.android.ui.screens.player.stats.StatsForNerds

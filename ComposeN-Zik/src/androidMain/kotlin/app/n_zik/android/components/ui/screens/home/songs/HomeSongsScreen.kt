@@ -88,10 +88,10 @@ import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
-import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.components.playlist.PositionLock
+import app.n_zik.android.components.menu.actions.Enqueue
+import app.n_zik.android.components.menu.actions.PlayNext
+import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.asMediaItem

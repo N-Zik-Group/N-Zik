@@ -6,10 +6,10 @@ import androidx.compose.runtime.getValue
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
-import app.n_zik.android.themed.n_zik.screen.player.emptyPlayerActionBarTopSlot
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
-import app.n_zik.android.themed.n_zik.screen.player.resolvePlayerActionBarTopSlots
+import app.n_zik.android.components.player.actions.emptyPlayerActionBarTopSlot
+import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
+import app.n_zik.android.components.player.actions.resolvePlayerActionBarTopSlots
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showButtonPlayerMenuKey

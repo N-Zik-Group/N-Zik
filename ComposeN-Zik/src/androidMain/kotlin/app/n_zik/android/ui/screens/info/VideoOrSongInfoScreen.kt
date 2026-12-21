@@ -72,8 +72,8 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Info
 import app.n_zik.android.playback.services.streaming.isCanonicalRemotePlaybackKey
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.screens.player.components.ClipCommentsPanel
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape

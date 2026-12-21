@@ -61,7 +61,7 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

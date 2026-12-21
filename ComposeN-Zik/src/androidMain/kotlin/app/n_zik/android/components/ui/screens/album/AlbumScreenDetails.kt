@@ -95,10 +95,10 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
-import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.components.menu.actions.Enqueue
+import app.n_zik.android.components.navigation.floating.MultiFloatingActionsContainer
+import app.n_zik.android.components.menu.actions.PlayNext
+import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.px

@@ -88,10 +88,10 @@ import app.n_zik.android.enums.Languages
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
-import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.components.menu.actions.Enqueue
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.menu.actions.PlayNext
+import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.items.rememberSongRowMetadata
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.artistThumbnailShape

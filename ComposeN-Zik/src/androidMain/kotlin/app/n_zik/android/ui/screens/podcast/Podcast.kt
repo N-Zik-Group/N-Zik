@@ -87,9 +87,9 @@ import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.components.navigation.floating.FloatingActionsContainerWithScrollToTop
+import app.n_zik.android.components.menu.actions.PlayNext
+import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.items.rememberSongRowArtistCredits
 import app.n_zik.android.ui.items.rememberSongRowMetadata
 import app.n_zik.android.ui.styling.Dimensions

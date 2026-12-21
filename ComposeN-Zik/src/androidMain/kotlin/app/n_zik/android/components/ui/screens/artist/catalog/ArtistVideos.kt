@@ -30,7 +30,7 @@ import app.n_zik.android.components.ui.swipe.playlistSwipeDownload
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.ui.components.themed.Title
+import app.n_zik.android.components.ui.header.Title
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.VideoItemPlaceholder
 import app.n_zik.android.components.search.paging.ItemsPage

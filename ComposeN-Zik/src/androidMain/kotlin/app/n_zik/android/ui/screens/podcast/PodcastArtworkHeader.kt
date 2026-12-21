@@ -29,9 +29,9 @@ import app.n_zik.android.components.ui.loading.ShimmerFade
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.resize
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.ui.components.themed.AutoResizeText
-import app.n_zik.android.ui.components.themed.FontSizeRange
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.ui.text.AutoResizeText
+import app.n_zik.android.components.ui.text.FontSizeRange
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography

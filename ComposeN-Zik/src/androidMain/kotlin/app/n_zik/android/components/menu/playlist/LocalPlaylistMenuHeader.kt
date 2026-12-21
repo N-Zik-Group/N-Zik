@@ -42,7 +42,7 @@ import app.n_zik.android.core.profiles.findPlaylistThumbnail
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import app.n_zik.android.ui.components.themed.IconButton
+import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon

@@ -26,9 +26,9 @@ import app.n_zik.android.enums.PlaylistsType
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isUnmatchedImport
-import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.components.menu.actions.Enqueue
+import app.n_zik.android.components.menu.actions.PlayNext
+import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain

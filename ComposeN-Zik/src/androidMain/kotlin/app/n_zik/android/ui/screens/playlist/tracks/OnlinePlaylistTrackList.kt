@@ -40,7 +40,7 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
+import app.n_zik.android.components.navigation.floating.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.screens.playlist.loading.PlaylistTrackLoad
 import app.n_zik.android.ui.styling.Dimensions

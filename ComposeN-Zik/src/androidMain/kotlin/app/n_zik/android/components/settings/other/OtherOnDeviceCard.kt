@@ -83,7 +83,7 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.utils.PathUtils
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers

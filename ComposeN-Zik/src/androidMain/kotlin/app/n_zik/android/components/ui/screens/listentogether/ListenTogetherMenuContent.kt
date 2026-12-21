@@ -30,7 +30,7 @@ import app.n_zik.android.listentogether.ConnectionState
 import app.n_zik.android.listentogether.JoinRequestPayload
 import app.n_zik.android.listentogether.SuggestionReceivedPayload
 import app.n_zik.android.listentogether.UserInfo
-import app.n_zik.android.ui.components.themed.IconButton as ThemeIconButton
+import app.n_zik.android.components.ui.buttons.IconButton as ThemeIconButton
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

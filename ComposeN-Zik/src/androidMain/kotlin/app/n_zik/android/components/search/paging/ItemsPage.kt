@@ -47,7 +47,7 @@ import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.ContentType
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
+import app.n_zik.android.components.navigation.floating.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.parentalControlEnabledKey

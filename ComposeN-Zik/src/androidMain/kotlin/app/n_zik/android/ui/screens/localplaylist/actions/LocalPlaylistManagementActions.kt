@@ -31,10 +31,10 @@ import app.n_zik.android.core.profiles.playlistThumbnailProfile
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.ui.components.themed.Bookmark
-import app.n_zik.android.ui.components.themed.Playlist
-import app.n_zik.android.ui.components.themed.ResetThumbnail
-import app.n_zik.android.ui.components.themed.ThumbnailPicker
+import app.n_zik.android.components.menu.actions.Bookmark
+import app.n_zik.android.ui.items.Playlist
+import app.n_zik.android.components.menu.actions.ResetThumbnail
+import app.n_zik.android.components.menu.actions.ThumbnailPicker
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.resetPlaylistThumbnail
 

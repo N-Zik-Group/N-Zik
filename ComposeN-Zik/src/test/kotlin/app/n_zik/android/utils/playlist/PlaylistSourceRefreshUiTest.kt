@@ -51,7 +51,7 @@ import app.n_zik.android.enums.FontType
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.themed.Synchronize
+import app.n_zik.android.components.menu.actions.Synchronize
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

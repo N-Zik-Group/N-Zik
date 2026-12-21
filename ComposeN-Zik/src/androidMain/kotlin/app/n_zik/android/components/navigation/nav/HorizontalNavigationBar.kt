@@ -61,8 +61,8 @@ import app.n_zik.android.ui.styling.navigationSurfaceColor
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.NavigationBarType
-import app.n_zik.android.ui.components.themed.Button
-import app.n_zik.android.ui.components.themed.TextIconButton
+import app.n_zik.android.components.ui.buttons.Button
+import app.n_zik.android.components.ui.buttons.TextIconButton
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.toast.trackBottomNavigationForToasts
 import app.n_zik.android.components.glass.policy.rememberGlassSettings

@@ -31,10 +31,10 @@ import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
 import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
 import app.n_zik.android.utils.showButtonPlayerSmartShuffleKey
 import app.n_zik.android.utils.showMiniPlayerSmartShuffleKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.themed.n_zik.screen.player.readPlayerActionBarTopSlots
-import app.n_zik.android.themed.n_zik.screen.player.resolvePlayerActionBarOrder
+import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
+import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.components.player.actions.readPlayerActionBarTopSlots
+import app.n_zik.android.components.player.actions.resolvePlayerActionBarOrder
 import app.n_zik.android.enums.AnimatedGradient
 import app.n_zik.android.enums.CarouselSize
 import app.n_zik.android.enums.PlayerBackgroundColors

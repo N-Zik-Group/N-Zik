@@ -60,8 +60,8 @@ import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.PlayNext
+import app.n_zik.android.components.menu.actions.Enqueue
+import app.n_zik.android.components.menu.actions.PlayNext
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

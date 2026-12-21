@@ -40,7 +40,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.theme.appearanceBackground
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
+import app.n_zik.android.components.ui.header.HeaderWithIcon
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers

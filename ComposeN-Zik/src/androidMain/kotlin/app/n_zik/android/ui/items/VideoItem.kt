@@ -36,9 +36,9 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.shimmerEffect
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.ui.components.themed.HeaderIconButton
+import app.n_zik.android.components.ui.buttons.HeaderIconButton
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.getLikedIcon
 import app.n_zik.android.utils.getDislikedIcon

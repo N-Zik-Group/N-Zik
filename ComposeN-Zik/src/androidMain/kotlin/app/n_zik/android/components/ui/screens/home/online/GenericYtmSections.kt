@@ -49,8 +49,8 @@ import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.TextPlaceholder
-import app.n_zik.android.ui.components.themed.TitleMiniSection
+import app.n_zik.android.components.ui.loading.TextPlaceholder
+import app.n_zik.android.components.ui.header.TitleMiniSection
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.PlaylistItem

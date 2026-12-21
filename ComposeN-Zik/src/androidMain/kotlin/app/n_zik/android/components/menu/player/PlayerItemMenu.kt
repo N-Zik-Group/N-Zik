@@ -76,7 +76,7 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.ui.screens.info.informationPlaybackAction
 import app.n_zik.android.utils.asSong

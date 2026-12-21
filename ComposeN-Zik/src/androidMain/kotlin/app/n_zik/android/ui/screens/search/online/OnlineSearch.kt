@@ -66,8 +66,8 @@ import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.SearchDisplayOrder
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.TitleMiniSection
+import app.n_zik.android.components.navigation.floating.FloatingActionsContainerWithScrollToTop
+import app.n_zik.android.components.ui.header.TitleMiniSection
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.PlaylistItem

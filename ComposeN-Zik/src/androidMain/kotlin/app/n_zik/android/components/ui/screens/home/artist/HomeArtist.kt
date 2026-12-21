@@ -80,7 +80,7 @@ import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Artist
-import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
+import app.n_zik.android.components.playlist.PositionLock
 import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance

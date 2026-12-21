@@ -39,7 +39,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.feedback.GlassRippleProvider
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.ui.components.themed.HeaderIconButton
+import app.n_zik.android.components.ui.buttons.HeaderIconButton
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

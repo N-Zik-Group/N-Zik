@@ -78,7 +78,7 @@ import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.screens.playlist.loading.loadPlaylistTrackContinuations
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.ToastRelay

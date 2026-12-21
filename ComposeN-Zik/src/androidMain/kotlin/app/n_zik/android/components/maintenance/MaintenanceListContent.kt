@@ -37,7 +37,7 @@ import app.n_zik.android.components.ui.buttons.UiTextButton as TextButton
 import app.n_zik.android.components.ui.header.clampedLabelMaxWidth
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.loading.ShimmerSlot
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

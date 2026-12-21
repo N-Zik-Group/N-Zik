@@ -54,8 +54,8 @@ import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.header.HeaderActionCanvasSize
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
-import app.n_zik.android.ui.components.themed.TitleMiniSection
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.ui.header.TitleMiniSection
 import app.n_zik.android.utils.secondary
 
 /** Filtered saved searches with animated entry and exit, query recall, and deletion. */

@@ -37,7 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.ui.components.themed.IconButton
+import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.ui.screens.player.miniplayer.rememberMiniPlayerButtons
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.playerControlsColorsKey

@@ -92,7 +92,7 @@ import app.n_zik.android.enums.HistoryType
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
+import app.n_zik.android.components.ui.header.HeaderWithIcon
 import app.n_zik.android.ui.items.rememberSongRowArtistCredits
 import app.n_zik.android.ui.items.rememberSongRowMetadataFlow
 import app.n_zik.android.ui.screens.history.activity.displaySourceTitle

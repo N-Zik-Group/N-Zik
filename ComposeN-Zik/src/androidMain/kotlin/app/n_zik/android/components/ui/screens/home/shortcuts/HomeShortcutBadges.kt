@@ -53,7 +53,7 @@ import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.NowPlayingSongIndicator
+import app.n_zik.android.ui.items.NowPlayingSongIndicator
 import app.n_zik.android.ui.items.RenderThumbnail
 import app.n_zik.android.ui.items.ThumbnailRenderer
 import app.n_zik.android.ui.items.rememberPlaylistSongThumbnails

@@ -82,8 +82,8 @@ import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatchedImport
-import app.n_zik.android.ui.components.themed.IconButton
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.components.ui.buttons.IconButton
+import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon

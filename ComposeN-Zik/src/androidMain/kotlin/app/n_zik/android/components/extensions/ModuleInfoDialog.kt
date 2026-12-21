@@ -16,7 +16,7 @@ import app.n_zik.android.components.dialog.common.frame.ButtonRow
 import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.dialog.common.frame.DialogFrame
 import app.n_zik.android.components.ui.loading.ShimmerSlot
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 

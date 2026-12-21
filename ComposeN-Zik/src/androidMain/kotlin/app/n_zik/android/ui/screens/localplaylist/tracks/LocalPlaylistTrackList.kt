@@ -64,10 +64,10 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.ui.components.themed.Playlist
+import app.n_zik.android.components.playlist.PositionLock
+import app.n_zik.android.components.navigation.floating.FloatingActionsContainerWithScrollToTop
+import app.n_zik.android.components.menu.actions.PlayNext
+import app.n_zik.android.ui.items.Playlist
 import app.n_zik.android.ui.screens.localplaylist.actions.PlaylistSongsSort
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette

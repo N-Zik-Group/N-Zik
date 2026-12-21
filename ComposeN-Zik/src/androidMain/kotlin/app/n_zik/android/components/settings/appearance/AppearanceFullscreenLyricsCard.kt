@@ -20,7 +20,7 @@ import app.n_zik.android.utils.showButtonPlayerDiscoverKey
 import app.n_zik.android.utils.showButtonPlayerDownloadKey
 import app.n_zik.android.utils.showButtonPlayerLoopKey
 import app.n_zik.android.utils.showButtonPlayerLyricsKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
+import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.utils.showButtonPlayerMenuKey
 import app.n_zik.android.utils.showButtonPlayerShuffleKey
 import app.n_zik.android.utils.showButtonPlayerSleepTimerKey

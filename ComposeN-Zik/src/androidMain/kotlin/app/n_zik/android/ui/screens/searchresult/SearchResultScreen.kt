@@ -43,7 +43,7 @@ import app.n_zik.android.components.navigation.header.rememberTopContentInsetPro
 import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.ui.components.themed.Title
+import app.n_zik.android.components.ui.header.Title
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

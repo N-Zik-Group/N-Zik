@@ -27,8 +27,8 @@ import app.n_zik.android.components.glass.material.glassMoodCardBackground
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
-import app.n_zik.android.ui.components.themed.TextPlaceholder
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.ui.loading.TextPlaceholder
 import app.n_zik.android.utils.shimmerEffect
 
 @Composable

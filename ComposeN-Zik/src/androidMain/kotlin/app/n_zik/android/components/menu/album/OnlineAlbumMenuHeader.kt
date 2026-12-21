@@ -34,7 +34,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.models.Album
-import app.n_zik.android.ui.components.themed.IconButton
+import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon

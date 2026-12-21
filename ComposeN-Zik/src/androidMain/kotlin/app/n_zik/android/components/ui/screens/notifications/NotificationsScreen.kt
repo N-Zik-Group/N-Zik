@@ -61,8 +61,8 @@ import app.n_zik.android.components.ui.swipe.swipeActionThreshold
 import app.n_zik.android.core.navigation.LocalRevealScaffold
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.ui.header.HeaderWithIcon
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography

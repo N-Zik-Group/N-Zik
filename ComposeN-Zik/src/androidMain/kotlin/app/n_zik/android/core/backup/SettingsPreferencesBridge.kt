@@ -27,7 +27,7 @@ import app.n_zik.android.core.profiles.profileDownloadSpanBytes
 import app.n_zik.android.core.rescue.RescueSettingsCsv
 import app.n_zik.android.enums.ExoPlayerCacheLocation
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
+import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.utils.allowMobileDownloadsKey
 import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.closeWithBackButtonKey

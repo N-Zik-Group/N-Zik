@@ -27,8 +27,8 @@ import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.visibleActions
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.themed.n_zik.screen.player.ActionBar
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarActions
+import app.n_zik.android.components.player.actions.ActionBar
+import app.n_zik.android.components.player.actions.playerActionBarActions
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkTransition
 import app.n_zik.android.ui.screens.player.components.PlayerAudioVideoToggle
 import app.n_zik.android.ui.screens.player.controls.PlayerBottomActionsSurface

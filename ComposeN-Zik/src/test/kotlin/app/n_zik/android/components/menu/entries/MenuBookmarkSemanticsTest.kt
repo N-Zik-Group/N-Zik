@@ -23,8 +23,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.R
-import app.n_zik.android.ui.components.themed.Bookmark
-import app.n_zik.android.ui.components.themed.IconButton
+import app.n_zik.android.components.menu.actions.Bookmark
+import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

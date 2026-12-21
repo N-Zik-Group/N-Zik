@@ -18,7 +18,7 @@ import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.entries.MenuSectionTitle
 import app.n_zik.android.components.menu.entries.menuToggleSemantics
 import app.n_zik.android.listentogether.ConnectionState
-import app.n_zik.android.ui.components.themed.IconButton as ThemeIconButton
+import app.n_zik.android.components.ui.buttons.IconButton as ThemeIconButton
 import app.n_zik.android.ui.styling.ColorPalette
 
 internal fun LazyGridScope.GridLtMenuContent(content: LtMenuContent, palette: ColorPalette) {

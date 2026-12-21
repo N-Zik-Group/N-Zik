@@ -63,8 +63,8 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.ui.components.themed.HeaderIconButton
-import app.n_zik.android.ui.components.themed.NowPlayingSongIndicator
+import app.n_zik.android.components.ui.buttons.HeaderIconButton
+import app.n_zik.android.ui.items.NowPlayingSongIndicator
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon

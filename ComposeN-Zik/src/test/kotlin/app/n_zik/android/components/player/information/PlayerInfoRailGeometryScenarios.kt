@@ -45,7 +45,7 @@ import androidx.navigation.NavController
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.ui.UiMedia
-import app.n_zik.android.ui.components.themed.IconButton
+import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistModern
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.BoundedCornerSize

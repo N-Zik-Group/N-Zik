@@ -46,7 +46,7 @@ import app.n_zik.android.components.glass.overlay.OverlayFade
 import app.n_zik.android.components.glass.overlay.overlayViewportShape
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.themed.SecondaryTextButton
+import app.n_zik.android.components.ui.buttons.SecondaryTextButton
 import app.n_zik.android.utils.hasPermission
 import app.n_zik.android.utils.isCompositionLaunched
 import app.n_zik.android.utils.rememberPreference

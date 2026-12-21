@@ -29,7 +29,7 @@ import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.ui.components.themed.Playlist
+import app.n_zik.android.ui.items.Playlist
 import app.n_zik.android.ui.screens.localplaylist.actions.PlaylistSongsSort
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile

@@ -45,7 +45,7 @@ import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
+import app.n_zik.android.components.ui.header.HeaderWithIcon
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.albumGridPlaceholders
 import app.n_zik.android.ui.screens.mood.retainLastDiscoveryResult

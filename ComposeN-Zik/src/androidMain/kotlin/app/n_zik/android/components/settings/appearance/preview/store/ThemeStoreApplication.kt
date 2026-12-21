@@ -18,8 +18,8 @@ import app.n_zik.android.components.settings.appearance.preview.format.themeAppe
 import app.n_zik.android.components.settings.appearance.preview.format.themeSchemaMinimumVersionCode
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
+import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.actionExpandedKey

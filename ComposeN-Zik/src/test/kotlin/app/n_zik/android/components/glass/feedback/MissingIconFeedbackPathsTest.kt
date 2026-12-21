@@ -1,5 +1,6 @@
 package app.n_zik.android.components.glass.feedback
 
+import app.n_zik.android.components.ui.buttons.IconButton
 import java.util.concurrent.TimeUnit
 import android.app.Application
 import android.graphics.drawable.RippleDrawable
@@ -105,10 +106,10 @@ class MissingIconFeedbackPathsTest {
             CompositionLocalProvider(LocalAppearance provides Appearance.restore(listOf(null, null, 12f, 8f, 48f)),
                 LocalGlassPreviewSettings provides GlassSettings(enabled = false)) {
                 Column {
-                    app.n_zik.android.ui.components.themed.IconButton(
+                    IconButton(
                         { clicks[0]++ }, R.drawable.play, Color.White,
                         Modifier.testTag("resource.action").padding(11.dp).size(20.dp))
-                    app.n_zik.android.ui.components.themed.IconButton(
+                    IconButton(
                         { clicks[1]++ }, Icons.Default.Computer, Color.White,
                         Modifier.testTag("vector.action").padding(11.dp).size(20.dp))
                 }

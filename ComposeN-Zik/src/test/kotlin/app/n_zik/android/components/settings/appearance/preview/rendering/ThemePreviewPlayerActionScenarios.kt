@@ -10,9 +10,9 @@ import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.utils.playerActionBarButtonOrderKey
 import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
 import app.n_zik.android.utils.playerActionBarWidthKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
-import app.n_zik.android.themed.n_zik.screen.player.resolvePlayerActionBarOrder
+import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
+import app.n_zik.android.components.player.actions.resolvePlayerActionBarOrder
 import app.n_zik.android.components.settings.appearance.preview.format.ThemeAppearanceV2
 import app.n_zik.android.components.settings.appearance.preview.format.ThemeAppearanceV3
 import app.n_zik.android.components.settings.appearance.preview.format.ThemeCategory

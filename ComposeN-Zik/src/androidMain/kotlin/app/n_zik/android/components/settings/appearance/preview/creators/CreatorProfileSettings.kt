@@ -34,7 +34,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.R
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
+import app.n_zik.android.components.ui.header.HeaderWithIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @Composable

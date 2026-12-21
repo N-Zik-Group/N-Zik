@@ -32,7 +32,7 @@ import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
 import app.n_zik.android.enums.AlbumsType
 import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.models.Album
-import app.n_zik.android.ui.components.themed.HeaderInfo
+import app.n_zik.android.components.ui.header.HeaderInfo
 
 @Composable
 internal fun HomeAlbumsHeader(

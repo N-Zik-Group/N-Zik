@@ -23,7 +23,7 @@ import app.n_zik.android.components.dialog.settings.home.HomeSongsToolbarSetting
 import app.n_zik.android.components.settings.common.categories.settingsCardTargetId
 import app.n_zik.android.components.settings.common.index.SettingsNestedEntryTargets
 import app.n_zik.android.components.settings.common.registry.categoryId
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
+import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.preferences
 

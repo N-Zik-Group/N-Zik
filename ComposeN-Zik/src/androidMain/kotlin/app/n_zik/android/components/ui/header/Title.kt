@@ -1,0 +1,220 @@
+﻿package app.n_zik.android.components.ui.header
+
+import app.n_zik.android.components.glass.actions.GlassSectionAction
+import app.n_zik.android.components.glass.actions.GlassSectionActions
+import app.n_zik.android.components.glass.actions.NativeSectionIconAction
+
+import androidx.compose.ui.draw.clip
+
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.components.glass.actions.GlassTitleActionRow
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import app.n_zik.android.R
+import app.n_zik.android.utils.bold
+import app.n_zik.android.utils.semiBold
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.components.navigation.header.sectionHeaderPadding
+
+@Composable
+fun Title(
+    title: String,
+    modifier: Modifier = Modifier,
+    verticalPadding: Dp = 12.dp,
+    @DrawableRes icon: Int? = R.drawable.arrow_forward,
+    enableClick: Boolean = true,
+    onClick: (() -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+) {
+    val titleAlignment = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left
+    val hasTrailingActions = trailingIcon != null || (onClick != null && enableClick)
+    GlassTitleActionRow(
+        modifier = modifier.fillMaxWidth(),
+        verticalPadding = verticalPadding,
+        hasTrailingActions = hasTrailingActions,
+        contentPadding = sectionHeaderPadding(verticalPadding, hasTrailingActions),
+        onClick = onClick?.let { action -> { if (enableClick) action() } },
+    ) {
+        Text(
+            text = title,
+            style = TextStyle(
+                fontSize = typography().l.semiBold.fontSize,
+                fontWeight = typography().l.semiBold.fontWeight,
+                color = colorPalette().text,
+                textAlign = titleAlignment,
+                textDirection = TextDirection.Content,
+            ),
+            modifier = Modifier.weight(1f)
+
+        )
+
+        if (onClick != null && enableClick) {
+            GlassSectionActions(actions = listOf(GlassSectionAction(
+                icon = icon ?: R.drawable.arrow_forward,
+                contentDescription = title,
+                nativeColor = colorPalette().text,
+                onClick = onClick,
+            )))
+        }
+        if (trailingIcon != null) {
+            Spacer(Modifier.width(8.dp))
+            trailingIcon()
+        }
+    }
+}
+
+@Composable
+fun Title2Actions(
+    title: String,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon1: Int? = R.drawable.arrow_forward,
+    @DrawableRes icon2: Int? = R.drawable.arrow_forward,
+    enableClick: Boolean = true,
+    onClick1: (() -> Unit)? = null,
+    onClick2: (() -> Unit)? = null,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(uiRoundnessShape()).clickable(enabled = onClick1 != null) {
+                if (enableClick)
+                    onClick1?.invoke()
+            }
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+    ) {
+        Text(
+            text = title,
+            style = TextStyle(
+                fontSize = typography().l.semiBold.fontSize,
+                fontWeight = typography().l.semiBold.fontWeight,
+                color = colorPalette().text,
+                textAlign = TextAlign.Start
+            ),
+            modifier = Modifier.weight(1f)
+
+        )
+        if (onClick2 != null && enableClick) {
+            NativeSectionIconAction(
+                icon = icon2 ?: R.drawable.arrow_forward,
+                contentDescription = null,
+                endSpacing = 12.dp,
+                color = colorPalette().text,
+                onClick = onClick2,
+            )
+        }
+
+        if (onClick1 != null && enableClick) {
+            NativeSectionIconAction(
+                icon = icon1 ?: R.drawable.arrow_forward,
+                contentDescription = null,
+                color = colorPalette().text,
+                onClick = onClick1,
+            )
+        }
+
+    }
+}
+
+@Composable
+fun Title3Actions(
+    title: String,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon1: Int? = R.drawable.arrow_forward,
+    @DrawableRes icon2: Int? = R.drawable.arrow_forward,
+    @DrawableRes icon3: Int? = R.drawable.arrow_forward,
+    enableClick: Boolean = true,
+    onClick1: (() -> Unit)? = null,
+    onClick2: (() -> Unit)? = null,
+    onClick3: (() -> Unit)? = null,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(uiRoundnessShape()).clickable(enabled = onClick1 != null) {
+                if (enableClick)
+                    onClick1?.invoke()
+            }
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+    ) {
+        Text(
+            text = title,
+            style = TextStyle(
+                fontSize = typography().l.semiBold.fontSize,
+                fontWeight = typography().l.semiBold.fontWeight,
+                color = colorPalette().text,
+                textAlign = TextAlign.Start
+            ),
+            modifier = Modifier.weight(1f)
+        )
+        if (onClick3 != null && enableClick) {
+            NativeSectionIconAction(
+                icon = icon3 ?: R.drawable.arrow_forward,
+                contentDescription = null,
+                endSpacing = 12.dp,
+                color = colorPalette().text,
+                onClick = onClick3,
+            )
+        }
+
+        if (onClick2 != null && enableClick) {
+            NativeSectionIconAction(
+                icon = icon2 ?: R.drawable.arrow_forward,
+                contentDescription = null,
+                endSpacing = 12.dp,
+                color = colorPalette().text,
+                onClick = onClick2,
+            )
+        }
+
+        if (onClick1 != null && enableClick) {
+            NativeSectionIconAction(
+                icon = icon1 ?: R.drawable.arrow_forward,
+                contentDescription = null,
+                color = colorPalette().text,
+                onClick = onClick1,
+            )
+        }
+    }
+}
+
+@Composable
+fun TitleMiniSection(
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = title,
+        style = TextStyle(
+            fontSize = typography().xs.bold.fontSize,
+            fontWeight = typography().xs.bold.fontWeight,
+            color = colorPalette().text,
+            textAlign = TextAlign.Start
+        ),
+        modifier = modifier.padding(top = 5.dp)
+    )
+}
+
+
+
+
+

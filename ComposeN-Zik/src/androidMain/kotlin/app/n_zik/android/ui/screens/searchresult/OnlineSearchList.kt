@@ -61,7 +61,7 @@ import app.n_zik.android.enums.ContentType
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.PlaylistSwipeAction
-import app.n_zik.android.ui.components.themed.HeaderIconButton
+import app.n_zik.android.components.ui.buttons.HeaderIconButton
 import app.n_zik.android.ui.items.ItemArtworkPlaceholder
 import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.SongItemPlaceholder

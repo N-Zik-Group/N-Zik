@@ -36,7 +36,7 @@ import app.n_zik.android.components.ui.screens.home.grid.MoodGridItemColored
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.toUiMood
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
+import app.n_zik.android.components.ui.header.HeaderWithIcon
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography

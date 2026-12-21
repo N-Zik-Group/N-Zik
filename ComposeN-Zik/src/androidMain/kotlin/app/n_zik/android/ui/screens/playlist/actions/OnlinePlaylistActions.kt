@@ -17,7 +17,7 @@ import app.n_zik.android.components.ui.collection.CollectionButtonToolbar
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.ui.components.themed.HeaderIconButton
+import app.n_zik.android.components.ui.buttons.HeaderIconButton
 import app.n_zik.android.ui.screens.playlist.tracks.DisabledPlaylistAction
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon

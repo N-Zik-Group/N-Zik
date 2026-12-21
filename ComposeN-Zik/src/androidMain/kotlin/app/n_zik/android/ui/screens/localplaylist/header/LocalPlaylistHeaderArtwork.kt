@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.Dp
 import app.n_zik.android.components.ui.loading.ArtworkShimmerSlot
 import app.n_zik.android.components.ui.screens.home.ondevice.OnDeviceCoverBadge
 import app.n_zik.android.models.Playlist as PlaylistModel
-import app.n_zik.android.ui.components.themed.Playlist
+import app.n_zik.android.ui.items.Playlist
 import app.n_zik.android.ui.items.ItemArtworkPlaceholder
 import app.n_zik.android.ui.items.ItemContainer
 import app.n_zik.android.ui.styling.thumbnailShape

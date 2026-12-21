@@ -53,7 +53,7 @@ import app.n_zik.android.components.player.actions.rememberPlayerActionToolbarLa
 import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerTimelineSize
 import app.n_zik.android.enums.SongsNumber
-import app.n_zik.android.themed.n_zik.screen.player.PagerViewPort
+import app.n_zik.android.components.player.actions.PagerViewPort
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode

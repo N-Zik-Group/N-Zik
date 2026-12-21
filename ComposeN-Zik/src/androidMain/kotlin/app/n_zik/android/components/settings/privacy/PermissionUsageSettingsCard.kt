@@ -43,7 +43,7 @@ import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageEvent
 import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference

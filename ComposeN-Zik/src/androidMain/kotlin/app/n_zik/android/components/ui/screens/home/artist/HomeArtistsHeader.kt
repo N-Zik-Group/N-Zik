@@ -25,7 +25,7 @@ import app.n_zik.android.components.ui.screens.home.header.CollapsibleTitleRow
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
 import app.n_zik.android.enums.ArtistsType
 import app.n_zik.android.enums.FilterBy
-import app.n_zik.android.ui.components.themed.HeaderInfo
+import app.n_zik.android.components.ui.header.HeaderInfo
 
 @Composable
 internal fun HomeArtistsHeader(

@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.components.ui.sliders.Slider
 import app.n_zik.android.R
-import app.n_zik.android.ui.components.themed.IDialog
+import app.n_zik.android.components.dialog.common.actions.IDialog
 
 /** Slider entry with a manual value entry dialog. */
 @Composable

@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.items
 
+import app.n_zik.android.components.ui.buttons.IconButton
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -37,7 +38,7 @@ fun ExplicitBadge(
             modifier = modifier.clip(uiRoundnessShape()),
         )
     } else {
-        app.n_zik.android.ui.components.themed.IconButton(
+        IconButton(
             icon = R.drawable.explicit, color = color, onClick = {}, modifier = modifier,
         )
     }

@@ -29,7 +29,7 @@ import app.n_zik.android.components.menu.sheet.MenuFrame
 import app.n_zik.android.components.menu.state.LocalMenuScrollState
 import app.n_zik.android.components.ui.feedback.PressFeedbackHorizontalInset
 import app.n_zik.android.components.ui.feedback.horizontalLayoutOutset
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

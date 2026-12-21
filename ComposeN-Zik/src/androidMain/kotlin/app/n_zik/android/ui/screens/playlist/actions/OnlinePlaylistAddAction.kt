@@ -22,7 +22,7 @@ import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.screens.playlist.loading.PlaylistBrowseScope
 import app.n_zik.android.ui.screens.playlist.loading.completeImportTracks
 import app.n_zik.android.ui.screens.playlist.loading.hasCompleteTracks

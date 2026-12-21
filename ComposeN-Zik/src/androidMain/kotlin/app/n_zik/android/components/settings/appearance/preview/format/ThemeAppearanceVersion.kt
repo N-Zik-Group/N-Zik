@@ -41,8 +41,8 @@ import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
 import app.n_zik.android.utils.playerActionBarWidthKey
 import app.n_zik.android.utils.showMiniPlayerSmartShuffleKey
 import app.n_zik.android.utils.showButtonPlayerSmartShuffleKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
+import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.components.settings.appearance.preview.store.FirstThemeStoreVersionCode
 
 private const val SPARSE_BOTTOM_ACTION_SPACING_MINIMUM_VERSION_CODE = 101

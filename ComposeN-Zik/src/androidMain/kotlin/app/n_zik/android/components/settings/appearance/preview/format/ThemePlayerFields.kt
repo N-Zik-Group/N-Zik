@@ -40,10 +40,10 @@ import app.n_zik.android.enums.lyrics.LyricsFontSize
 import app.n_zik.android.enums.lyrics.LyricsHighlight
 import app.n_zik.android.enums.lyrics.LyricsOutline
 import app.n_zik.android.enums.lyrics.LyricsType
-import app.n_zik.android.themed.n_zik.screen.player.defaultPlayerActionBarTopSlots
-import app.n_zik.android.themed.n_zik.screen.player.emptyPlayerActionBarTopSlot
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
+import app.n_zik.android.components.player.actions.defaultPlayerActionBarTopSlots
+import app.n_zik.android.components.player.actions.emptyPlayerActionBarTopSlot
+import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.utils.DEFAULT_HOLD_TO_SPEED_UP_RATE
 import app.n_zik.android.utils.DEFAULT_VIDEO_SUBTITLE_SIZE
 import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT

@@ -40,7 +40,7 @@ import app.n_zik.android.components.search.SearchSuggestionEditAction
 import app.n_zik.android.components.ui.buttons.FabItem
 import app.n_zik.android.components.ui.buttons.MultiFabState
 import app.n_zik.android.components.ui.buttons.SmallFloatingActionButtonRow
-import app.n_zik.android.ui.components.themed.PrimaryButton
+import app.n_zik.android.components.ui.buttons.PrimaryButton
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

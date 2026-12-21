@@ -1,5 +1,6 @@
 package app.n_zik.android.components.glass.controls
 
+import app.n_zik.android.components.ui.buttons.IconButton
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -158,7 +159,7 @@ class GlassDescriptionControlsTest {
                     Row {
                         // The original mini-player composition: same icon, tint, size,
                         // processed container and background modifier, including native clips.
-                        app.n_zik.android.ui.components.themed.IconButton(
+                        IconButton(
                             icon = explicitBadgeIconId(settings),
                             color = DefaultDarkColorPalette.text,
                             onClick = {},

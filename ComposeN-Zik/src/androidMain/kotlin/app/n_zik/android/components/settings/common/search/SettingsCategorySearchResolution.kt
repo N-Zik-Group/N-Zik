@@ -40,7 +40,7 @@ import app.n_zik.android.components.settings.common.reset.resetScopeForTarget
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.themed.n_zik.screen.player.readPlayerActionBarTopSlots
+import app.n_zik.android.components.player.actions.readPlayerActionBarTopSlots
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.expandedplayerKey

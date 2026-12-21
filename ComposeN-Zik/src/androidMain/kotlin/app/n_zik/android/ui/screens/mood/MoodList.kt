@@ -65,8 +65,8 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Mood
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.header.HeaderWithIcon
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.ui.items.ArtistItem

@@ -17,7 +17,7 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.RecommendationsNumber
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
-import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
+import app.n_zik.android.components.playlist.PositionLock
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubePlaylistSuggestions

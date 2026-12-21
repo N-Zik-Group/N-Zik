@@ -42,7 +42,7 @@ import app.n_zik.android.components.ui.buttons.MultiFloatingActionsButton
 import app.n_zik.android.components.ui.buttons.SmallFloatingActionButtonRow
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.components.themed.PrimaryButton
+import app.n_zik.android.components.ui.buttons.PrimaryButton
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.DefaultLightColorPalette

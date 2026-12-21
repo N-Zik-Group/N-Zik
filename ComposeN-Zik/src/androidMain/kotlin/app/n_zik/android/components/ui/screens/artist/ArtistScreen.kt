@@ -73,7 +73,7 @@ import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.components.search.paging.ItemsPageScope
 import app.n_zik.android.components.search.paging.rememberItemsPageScope

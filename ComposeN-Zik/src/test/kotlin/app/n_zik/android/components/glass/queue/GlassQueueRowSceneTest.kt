@@ -105,7 +105,7 @@ class GlassQueueRowSceneTest {
                         SideEffect { scene = registry; underlay = base }
                         QueueGlassRowObjects(0, elevated.value == 0) {
                             Box(Modifier.offset(140.dp, 28.dp).size(24.dp).glassQueueObjectBackdrop()) {
-                                app.n_zik.android.ui.components.themed.IconButton(
+                                app.n_zik.android.components.ui.buttons.IconButton(
                                     icon = app.n_zik.android.R.drawable.reorder, color = Color.Green, onClick = {})
                             }
                             CompositionLocalProvider(LocalQueueRowBackdrop provides base) {
@@ -118,7 +118,7 @@ class GlassQueueRowSceneTest {
                         QueueGlassRowObjects(1, elevated.value == 1) {
                             // The consuming row's sibling handle shares its exclusion owner.
                             Box(Modifier.offset(112.dp, 28.dp).size(24.dp).glassQueueObjectBackdrop()) {
-                                app.n_zik.android.ui.components.themed.IconButton(
+                                app.n_zik.android.components.ui.buttons.IconButton(
                                     icon = app.n_zik.android.R.drawable.reorder, color = Color.Cyan, onClick = {})
                             }
                             CompositionLocalProvider(LocalQueueRowBackdrop provides base) {
@@ -130,7 +130,7 @@ class GlassQueueRowSceneTest {
                         }
                         QueueGlassRowObjects(2) {
                             Box(Modifier.offset(80.dp, 28.dp).size(24.dp).glassQueueObjectBackdrop()) {
-                                app.n_zik.android.ui.components.themed.IconButton(
+                                app.n_zik.android.components.ui.buttons.IconButton(
                                     icon = app.n_zik.android.R.drawable.reorder, color = Color.Magenta, onClick = {})
                             }
                         }

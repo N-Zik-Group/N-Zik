@@ -13,8 +13,8 @@ import app.n_zik.android.components.glass.actions.GlassFloatingActions
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.navigation.floating.FloatingActionSiblingSpace
 import app.n_zik.android.components.navigation.chrome.sideAwareLandscapeBarsToggleButton
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
+import app.n_zik.android.components.navigation.floating.FloatingActionsContainerWithScrollToTop
+import app.n_zik.android.components.navigation.floating.MultiFloatingActionsContainer
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFloatingIconKey
 

@@ -20,8 +20,8 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.settings.common.controls.SettingsEntry
 import app.n_zik.android.components.ui.loading.ShimmerSlot
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography

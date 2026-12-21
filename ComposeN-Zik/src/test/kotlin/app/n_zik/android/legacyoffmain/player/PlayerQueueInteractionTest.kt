@@ -46,7 +46,7 @@ import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
+import app.n_zik.android.components.playlist.PositionLock
 import app.n_zik.android.Dependencies
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerAwareWindowInsets

@@ -28,8 +28,8 @@ import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.enums.SwipeAnimationNoThumbnail
 import app.n_zik.android.enums.ThumbnailCoverType
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
-import app.n_zik.android.themed.n_zik.screen.player.resolvePlayerActionBarTopSlots
+import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
+import app.n_zik.android.components.player.actions.resolvePlayerActionBarTopSlots
 import app.n_zik.android.utils.carouselKey
 import app.n_zik.android.utils.carouselSizeKey
 import app.n_zik.android.utils.coverThumbnailAnimationKey

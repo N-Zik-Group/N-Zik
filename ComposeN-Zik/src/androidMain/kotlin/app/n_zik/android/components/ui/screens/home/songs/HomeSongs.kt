@@ -74,7 +74,7 @@ import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
-import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
+import app.n_zik.android.components.playlist.PositionLock
 import app.n_zik.android.ui.items.LocalSongRowCachedIds
 import app.n_zik.android.ui.items.LocalSongRowDownloads
 import app.n_zik.android.ui.items.rememberSongRowArtistCredits

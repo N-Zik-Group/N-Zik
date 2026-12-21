@@ -37,9 +37,9 @@ import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.resize
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.ui.components.themed.AutoResizeText
-import app.n_zik.android.ui.components.themed.FontSizeRange
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.text.AutoResizeText
+import app.n_zik.android.components.ui.text.FontSizeRange
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.screens.playlist.tracks.visibleRecommendationCount
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette

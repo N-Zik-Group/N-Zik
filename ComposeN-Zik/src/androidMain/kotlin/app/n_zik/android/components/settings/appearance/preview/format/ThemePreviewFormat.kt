@@ -33,10 +33,10 @@ import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.enums.QueueSwipeAction
 import app.n_zik.android.enums.SearchDisplayOrder
 import app.n_zik.android.enums.TransitionEffect
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
-import app.n_zik.android.themed.n_zik.screen.player.resolveLegacyPlayerActionBarTopSlots
-import app.n_zik.android.themed.n_zik.screen.player.resolvePlayerActionBarTopSlots
+import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
+import app.n_zik.android.components.player.actions.resolveLegacyPlayerActionBarTopSlots
+import app.n_zik.android.components.player.actions.resolvePlayerActionBarTopSlots
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.DefaultLightColorPalette
 import app.n_zik.android.utils.Preference

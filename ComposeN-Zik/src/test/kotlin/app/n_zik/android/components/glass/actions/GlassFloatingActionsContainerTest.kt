@@ -48,8 +48,8 @@ import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.navigation.floating.FloatingActionSiblingSpace
 import app.n_zik.android.components.navigation.floating.movableFloatingAction
 import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.components.themed.FloatingActions
-import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
+import app.n_zik.android.components.navigation.floating.FloatingActions
+import app.n_zik.android.components.navigation.floating.MultiFloatingActionsContainer
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

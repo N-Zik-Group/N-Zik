@@ -86,7 +86,7 @@ import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
+import app.n_zik.android.components.navigation.floating.MultiFloatingActionsContainer
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.px

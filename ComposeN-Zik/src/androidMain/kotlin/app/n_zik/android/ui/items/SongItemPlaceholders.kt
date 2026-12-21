@@ -24,8 +24,8 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.themed.IconButton
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.components.ui.buttons.IconButton
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.secondary

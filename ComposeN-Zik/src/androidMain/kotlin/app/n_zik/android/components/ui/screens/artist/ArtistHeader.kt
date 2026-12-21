@@ -10,7 +10,7 @@ import app.n_zik.android.components.ui.collection.CollectionArtworkShareButton
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.models.Artist
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.ExternalUris

@@ -1,5 +1,6 @@
 package app.n_zik.android.components.glass.dialog
 
+import app.n_zik.android.components.ui.buttons.IconButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -134,7 +135,7 @@ internal fun GlassDialogIconButton(
 ) {
     val settings = rememberGlassSettings()
     if (!settings.usesGlassDialogButtonMaterial()) {
-        app.n_zik.android.ui.components.themed.IconButton(onClick, icon, color, modifier, enabled)
+        IconButton(onClick, icon, color, modifier, enabled)
         return
     }
     val shape = uiRoundnessShape()

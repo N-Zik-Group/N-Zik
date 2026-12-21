@@ -24,8 +24,8 @@ import app.n_zik.android.components.ui.loading.LazyShimmer
 import app.n_zik.android.components.ui.loading.ShimmerRows
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.ui.components.themed.TitleMiniSection
+import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
+import app.n_zik.android.components.ui.header.TitleMiniSection
 import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder

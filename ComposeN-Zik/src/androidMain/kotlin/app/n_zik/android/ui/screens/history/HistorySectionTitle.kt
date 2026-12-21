@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.utils.shimmerEffect
-import app.n_zik.android.ui.components.themed.Title
+import app.n_zik.android.components.ui.header.Title
 
 @Composable
 internal fun HistorySectionTitle(title: String, modifier: Modifier = Modifier, shimmer: Boolean = false) {

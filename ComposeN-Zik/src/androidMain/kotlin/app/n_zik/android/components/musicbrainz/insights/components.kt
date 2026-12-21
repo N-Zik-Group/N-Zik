@@ -31,8 +31,8 @@ import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
-import app.n_zik.android.ui.components.themed.TextPlaceholder
+import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
+import app.n_zik.android.components.ui.loading.TextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

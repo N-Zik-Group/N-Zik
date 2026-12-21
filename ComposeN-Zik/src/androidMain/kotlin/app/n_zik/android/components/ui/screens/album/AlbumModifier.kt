@@ -8,7 +8,7 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.ui.components.themed.IDialog
+import app.n_zik.android.components.dialog.common.actions.IDialog
 
 class AlbumModifier private constructor(
     private val activeState: MutableState<Boolean>,
