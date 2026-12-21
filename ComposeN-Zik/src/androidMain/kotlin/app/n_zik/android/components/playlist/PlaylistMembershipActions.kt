@@ -1,26 +1,31 @@
 package app.n_zik.android.components.playlist
 
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.canEditPlaylistMembership
-import app.n_zik.android.core.database.canRefreshPlaylist
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.enums.QueueSwipeAction
-import app.n_zik.android.models.Playlist
-
-import app.n_zik.android.utils.PlaylistEditThrottle
-import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.playlistPushAllowed
-import app.n_zik.android.utils.playlistYouTubeAccount
-import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.utils.completed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.canEditPlaylistMembership
+import app.n_zik.android.core.database.canRefreshPlaylist
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.enums.QueueSwipeAction
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.utils.PlaylistEditThrottle
+import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.playlist.playlistPushAllowed
+import app.n_zik.android.utils.playlist.playlistSourceLock
+import app.n_zik.android.utils.playlist.playlistYouTubeAccount
+import app.n_zik.android.utils.playlist.readPlaylistSourceState
+import app.n_zik.android.utils.playlist.resolvePlaylistOccurrence
+import app.n_zik.android.utils.playlist.snapshot
+import app.n_zik.android.utils.playlist.storedYouTubePlaylistPushId
+import app.n_zik.android.utils.playlist.writePlaylistSourceState
+import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.utils.completed
 
 /** Deleting the saved source is distinct from removing its selected songs. */
 fun canOfferPlaylistDeleteAction(playlist: Playlist?, selectionActive: Boolean, hasStoredSelection: Boolean): Boolean =

@@ -1,8 +1,7 @@
-package app.n_zik.android.components.playlist
+package app.n_zik.android.components.ui.swipe
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import app.n_zik.android.components.ui.swipe.SwipeActionGate
 
 class SwipeActionGateTest {
     @Test fun `one pointer action remains latched after pointer release until actual settling finishes`() {

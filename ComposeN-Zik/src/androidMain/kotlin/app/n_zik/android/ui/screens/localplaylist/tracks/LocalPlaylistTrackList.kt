@@ -34,7 +34,6 @@ import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
-import app.n_zik.android.components.playlist.PlaylistSongsSort
 import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
 import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
@@ -69,6 +68,7 @@ import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.Playlist
+import app.n_zik.android.ui.screens.localplaylist.actions.PlaylistSongsSort
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.asMediaItem

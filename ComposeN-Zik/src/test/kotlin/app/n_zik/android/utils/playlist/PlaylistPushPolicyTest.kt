@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.utils.playlist
 
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue

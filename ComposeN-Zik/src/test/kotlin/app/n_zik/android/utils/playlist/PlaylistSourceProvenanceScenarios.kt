@@ -1,4 +1,4 @@
-package app.n_zik.android.components.playlist
+package app.n_zik.android.utils.playlist
 
 import androidx.media3.common.util.UnstableApi
 import io.mockk.every
@@ -10,16 +10,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.playlist.importSongsToPlaylist
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.syncPushPlaylistKey
 
 @UnstableApi
+// JUnit callers need synchronous completion of the Room transactions.
 internal fun PlaylistSourceRefreshTest.importMatchingLegacyProvenance() = runBlocking {
     val owner = requireNotNull(ProfileWorkOwner.capture(context))
     val matched = saved(editable = true)

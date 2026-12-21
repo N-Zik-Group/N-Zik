@@ -1,52 +1,49 @@
-package app.n_zik.android.components.playlist
+package app.n_zik.android.utils.playlist
 
 import java.security.MessageDigest
-
 import android.content.Context
 import androidx.media3.common.MediaItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.canRefreshPlaylist
+import app.n_zik.android.R
+import app.n_zik.android.components.playlist.loadCompletePodcastEpisodes
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.PlaylistSourceState
+import app.n_zik.android.core.database.canRefreshPlaylist
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.core.database.isReadOnlyPlaylistSource
-import app.n_zik.android.core.database.PlaylistSourceState
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.SongPlaylistMap
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.R
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.playlistYouTubeAccount
-import app.n_zik.android.utils.youtubePlaylistPushId
-import app.n_zik.innertube.hasYouTubeAuthCookie
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YouTubeSession
+import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.hasYouTubeAuthCookie
 import app.n_zik.innertube.normalizeYouTubeDataSyncId
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
 import app.n_zik.innertube.utils.collectPlaylistSongs
 import app.n_zik.innertube.utils.completed
 import app.n_zik.innertube.utils.hasCompleteMembership
-import app.n_zik.innertube.YouTubeSession
-import app.n_zik.innertube.YtMusic
 
 /** Fetches the complete source before permitting any local membership changes. */
 internal suspend fun loadPlaylistSource(browseId: String): List<MediaItem>? = readPlaylistSource(browseId)?.items

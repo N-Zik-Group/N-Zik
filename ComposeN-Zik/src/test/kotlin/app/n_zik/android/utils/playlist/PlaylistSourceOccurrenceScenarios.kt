@@ -1,10 +1,4 @@
-package app.n_zik.android.components.playlist
-
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
+package app.n_zik.android.utils.playlist
 
 import androidx.media3.common.util.UnstableApi
 import io.mockk.coEvery
@@ -12,10 +6,16 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-
+import app.n_zik.android.components.playlist.PlaylistRemovalResult
+import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileWorkOwner
@@ -25,6 +25,7 @@ import app.n_zik.android.utils.syncPushPlaylistKey
 import app.n_zik.innertube.YtMusic
 
 @UnstableApi
+// JUnit callers need synchronous completion of the Room transactions.
 internal fun PlaylistSourceRefreshTest.appliesExactRemoval() = runBlocking {
     every { isYouTubeSyncEnabled() } returns true
     mockkStatic(::isNetworkConnected)

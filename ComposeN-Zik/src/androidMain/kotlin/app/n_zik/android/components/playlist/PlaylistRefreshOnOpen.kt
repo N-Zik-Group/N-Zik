@@ -21,6 +21,7 @@ import app.n_zik.android.core.database.isReadOnlyPlaylistSource
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
+import app.n_zik.android.utils.playlist.launchPlaylistSourceRefresh
 import app.n_zik.android.utils.rememberPreference
 
 /** Toolbar and menu action share the same profile-scoped per-playlist preference. */

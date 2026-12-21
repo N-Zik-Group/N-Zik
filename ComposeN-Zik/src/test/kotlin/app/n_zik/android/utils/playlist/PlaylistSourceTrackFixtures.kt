@@ -1,4 +1,4 @@
-package app.n_zik.android.components.playlist
+package app.n_zik.android.utils.playlist
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata

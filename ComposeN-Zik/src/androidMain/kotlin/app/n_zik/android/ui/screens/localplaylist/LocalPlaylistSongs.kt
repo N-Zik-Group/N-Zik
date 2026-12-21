@@ -39,12 +39,8 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.menu.actions.openExternalMenuLink
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.withMenuClick
-import app.n_zik.android.components.playlist.PinPlaylist
-import app.n_zik.android.components.playlist.PlaylistSongsSort
 import app.n_zik.android.components.playlist.RefreshPlaylistOnOpening
-import app.n_zik.android.components.playlist.Reposition
 import app.n_zik.android.components.playlist.canEditPlaylistMembershipInView
-import app.n_zik.android.components.playlist.launchPlaylistSourceRefresh
 import app.n_zik.android.components.playlist.playlistRefreshOnOpenAction
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
@@ -84,6 +80,9 @@ import app.n_zik.android.ui.components.themed.Synchronize
 import app.n_zik.android.ui.screens.localplaylist.actions.LoadLocalPlaylistCover
 import app.n_zik.android.ui.screens.localplaylist.actions.LocalPlaylistDeletionAction
 import app.n_zik.android.ui.screens.localplaylist.actions.LocalPlaylistToolbar
+import app.n_zik.android.ui.screens.localplaylist.actions.PinPlaylist
+import app.n_zik.android.ui.screens.localplaylist.actions.PlaylistSongsSort
+import app.n_zik.android.ui.screens.localplaylist.actions.ShufflePlaylistPositions
 import app.n_zik.android.ui.screens.localplaylist.actions.localPlaylistSongMatching
 import app.n_zik.android.ui.screens.localplaylist.actions.localPlaylistSourceLink
 import app.n_zik.android.ui.screens.localplaylist.actions.queueLocalPlaylistSelection
@@ -102,6 +101,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.enqueue
 import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.playlist.launchPlaylistSourceRefresh
 import app.n_zik.android.utils.playlist.supportsInsertionPosition
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.recommendationsNumberKey
@@ -272,7 +272,7 @@ fun LocalPlaylistSongs(
         coroutineScope = coroutineScope,
         navController = navController,
     )
-    val renumberDialog = Reposition(
+    val renumberDialog = ShufflePlaylistPositions(
         playlistId = playlistId,
         owner = profileOwner,
         available = preview == null && playlist?.id == playlistId && playlistTracks.size >= 2,

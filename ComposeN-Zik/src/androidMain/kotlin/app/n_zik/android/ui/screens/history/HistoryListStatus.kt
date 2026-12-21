@@ -28,7 +28,6 @@ import app.n_zik.android.components.ui.loading.ShimmerHost
 import app.n_zik.android.components.ui.loading.ShimmerTransition
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.screens.history.activity.HistoryActivityPlaceholder
-import app.n_zik.android.ui.screens.history.activity.HistoryView
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.semiBold

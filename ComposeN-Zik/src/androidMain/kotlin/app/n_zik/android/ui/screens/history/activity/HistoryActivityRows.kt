@@ -59,8 +59,6 @@ import app.n_zik.android.utils.remoteSectionTitle
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.shimmerEffect
 
-internal enum class HistoryView { Activity, Songs, YouTube }
-
 @OptIn(ExperimentalFoundationApi::class)
 internal fun LazyListScope.historyActivityRows(
     rows: List<HistoryActivity>,

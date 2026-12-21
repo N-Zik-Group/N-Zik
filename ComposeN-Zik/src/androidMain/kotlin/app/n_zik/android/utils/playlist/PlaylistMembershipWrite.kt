@@ -1,26 +1,14 @@
-package app.n_zik.android.utils
+package app.n_zik.android.utils.playlist
 
 import android.content.Context
 import androidx.media3.common.MediaItem
-import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.utils.completed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.runtime.appTextResources
-import app.n_zik.android.components.playlist.playlistSourceLock
-import app.n_zik.android.components.playlist.readPlaylistSourceState
-import app.n_zik.android.components.playlist.resolvePlaylistOccurrence
-import app.n_zik.android.components.playlist.snapshot
-import app.n_zik.android.components.playlist.storedYouTubePlaylistPushId
-import app.n_zik.android.components.playlist.writePlaylistSourceState
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistAddResult
@@ -30,12 +18,24 @@ import app.n_zik.android.core.database.canAddTracksToPlaylist
 import app.n_zik.android.core.database.canEditPlaylistMembership
 import app.n_zik.android.core.database.canRefreshPlaylist
 import app.n_zik.android.core.database.playlistLinkKind
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.utils.PlaylistEditThrottle
+import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.canPushToYTM
+import app.n_zik.android.utils.canPushYouTubePlaylistSongs
+import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.syncPushPlaylistKey
+import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.utils.completed
 
 private const val MAX_YOUTUBE_PLAYLIST_SONGS = 5_000
 

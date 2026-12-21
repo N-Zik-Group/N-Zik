@@ -27,7 +27,6 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.components.playlist.loadCompletePodcastEpisodes
-import app.n_zik.android.components.playlist.refreshPlaylistSource
 import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
@@ -41,6 +40,7 @@ import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.playlist.refreshPlaylistSource
 import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.utils.withPodcastSource
 import app.n_zik.innertube.Innertube

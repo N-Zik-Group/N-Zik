@@ -1,4 +1,4 @@
-package app.n_zik.android.components.playlist
+package app.n_zik.android.ui.screens.localplaylist.actions
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -25,7 +25,7 @@ import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
-internal class Reposition private constructor(
+internal class ShufflePlaylistPositions private constructor(
     activeState: MutableState<Boolean>,
     busyState: MutableState<Boolean>,
     private val available: State<Boolean>,
@@ -36,8 +36,8 @@ internal class Reposition private constructor(
 
     companion object {
         @Composable
-        operator fun invoke(playlistId: Long, owner: ProfileStorageIdentity?, available: Boolean): Reposition =
-            Reposition(
+        operator fun invoke(playlistId: Long, owner: ProfileStorageIdentity?, available: Boolean): ShufflePlaylistPositions =
+            ShufflePlaylistPositions(
                 remember(playlistId, owner) { mutableStateOf(false) },
                 remember(playlistId, owner) { mutableStateOf(false) },
                 rememberUpdatedState(available),
@@ -95,7 +95,7 @@ internal class Reposition private constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                Timber.tag("Reposition").e(error, "Unable to shuffle playlist positions")
+                Timber.tag("ShufflePlaylistPositions").e(error, "Unable to shuffle playlist positions")
                 Toaster.e(R.string.common_error_title)
             } finally {
                 busy = false

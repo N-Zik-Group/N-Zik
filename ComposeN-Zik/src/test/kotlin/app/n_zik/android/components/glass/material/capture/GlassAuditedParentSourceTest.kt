@@ -39,8 +39,8 @@ import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.components.playlist.LocalPlaylistHeaderSurfaceScope
-import app.n_zik.android.components.playlist.localPlaylistHeaderSurface
+import app.n_zik.android.ui.screens.localplaylist.header.LocalPlaylistHeaderSurfaceScope
+import app.n_zik.android.ui.screens.localplaylist.header.localPlaylistHeaderSurface
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

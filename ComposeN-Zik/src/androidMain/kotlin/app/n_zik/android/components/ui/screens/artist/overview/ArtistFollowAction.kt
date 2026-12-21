@@ -1,8 +1,7 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
-package app.n_zik.android.components.ui.screens.artist
+package app.n_zik.android.components.ui.screens.artist.overview
 
 import androidx.compose.runtime.Composable
-
 import app.n_zik.android.components.artist.ArtistFollowButton
 import app.n_zik.android.components.artist.FollowButton
 

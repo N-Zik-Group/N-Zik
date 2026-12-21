@@ -3,6 +3,14 @@ package app.n_zik.android.components.playlist
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.playlist.loadOnlinePlaylistContent
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
@@ -18,17 +26,10 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.importSongsToPlaylist
 import app.n_zik.android.utils.playlist.mergeCsvImportSongs
+import app.n_zik.android.utils.playlist.playlistYouTubeAccount
 import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
+import app.n_zik.android.utils.playlist.seedImportedPlaylistSource
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.playlistYouTubeAccount
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 /** Saves a copy of a complete collection already loaded by the detail screen. */
 internal fun launchLoadedPlaylistImport(

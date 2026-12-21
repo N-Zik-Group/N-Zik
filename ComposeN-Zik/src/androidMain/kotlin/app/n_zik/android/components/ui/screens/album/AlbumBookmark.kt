@@ -1,91 +1,39 @@
 package app.n_zik.android.components.ui.screens.album
 
-import app.n_zik.android.core.sync.showFavoriteChange
-import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
-
-import app.n_zik.android.components.glass.controls.GlassDescriptionTranslate
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.R
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.tab.toolbar.Descriptive
-import app.n_zik.android.components.tab.toolbar.DualIcon
-import app.n_zik.android.components.tab.toolbar.DynamicColor
-import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.components.navigation.header.TabToolBar
-import app.n_zik.android.ui.components.themed.IDialog
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.utils.syncPushAlbumBookmarkKey
-import app.n_zik.android.utils.getSyncDirection
-import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.enums.SyncDirection
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.preferences
-import app.n_zik.innertube.YtMusic
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.flow.first
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-
-class AlbumModifier private constructor(
-    private val activeState: MutableState<Boolean>,
-    private val onAction: Database.(String) -> Unit,
-    override val iconId: Int,
-    override val messageId: Int,
-    override var value: String,
-): MenuIcon, Descriptive, IDialog {
-
-    companion object {
-        @JvmStatic
-        @Composable
-        fun init(
-            onAction: Database.(String) -> Unit,
-            iconId: Int,
-            messageId: Int,
-            value: String,
-            placeholder: String
-        ): AlbumModifier = AlbumModifier(
-            remember { mutableStateOf(false) },
-            onAction,
-            iconId,
-            messageId,
-            value
-        )
-    }
-
-    override val menuIconTitle: String
-        @Composable
-        get() = stringResource( messageId )
-
-    override var isActive: Boolean = activeState.value
-        set(value) {
-            activeState.value = value
-            field = value
-        }
-    override val dialogTitle: String
-        @Composable
-        get() = menuIconTitle
-
-    override fun onShortClick() = super.onShortClick()
-
-    override fun onSet(newValue: String) =
-        Database.asyncTransaction { onAction(newValue) }
-}
+import timber.log.Timber
+import app.n_zik.android.R
+import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.DualIcon
+import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.sync.showFavoriteChange
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.enums.SyncDirection
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.excludeDislikedAlbumsKey
+import app.n_zik.android.utils.getSyncDirection
+import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.syncPushAlbumBookmarkKey
+import app.n_zik.innertube.YtMusic
 
 @Composable
 fun AlbumBookmark(
@@ -94,12 +42,12 @@ fun AlbumBookmark(
 ): MenuIcon = object : MenuIcon, Descriptive, DualIcon {
     val preview = LocalThemePreview.current
     val likeState by remember(albumId, preview) {
-        if (preview != null) kotlinx.coroutines.flow.flowOf(null) else Database.albumTable.likeState( albumId )
+        if (preview != null) flowOf(null) else Database.albumTable.likeState( albumId )
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
 
     val album by remember(albumId, preview) {
-        if (preview != null) kotlinx.coroutines.flow.flowOf(null) else Database.albumTable.findById( albumId )
+        if (preview != null) flowOf(null) else Database.albumTable.findById( albumId )
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
 
@@ -136,7 +84,7 @@ fun AlbumBookmark(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                timber.log.Timber.w(error, "Unable to update the album bookmark")
+                Timber.tag("AlbumBookmark").w(error, "Unable to update the album bookmark")
                 0
             }
             if (changed == 0) {
@@ -182,43 +130,3 @@ fun AlbumBookmark(
         }
     }
 }
-
-class Translate private constructor(
-    activeState: MutableState<Boolean>,
-    private val onLongClickAction: () -> Unit
-): DynamicColor, Descriptive {
-
-    companion object {
-        @JvmStatic
-        @Composable
-        fun init(onLongClick: () -> Unit) = Translate(
-            rememberSaveable { mutableStateOf(false) },
-            onLongClick
-        )
-    }
-
-    var isActive by activeState
-
-    override val iconId: Int = R.drawable.translate
-    override val messageId: Int = R.string.common_translation_title
-
-    override var isFirstColor by activeState
-
-    @Composable
-    override fun ToolBarButton() {
-        GlassDescriptionTranslate(color, ::onShortClick, ::onLongClick) {
-            TabToolBar.Icon(
-                icon = icon,
-                tint = color,
-                onClick = ::onShortClick,
-                onLongClick = ::onLongClick,
-                contentDescription = stringResource(R.string.common_action_translate),
-                onLongClickLabel = stringResource(R.string.library_action_choose_translation_language),
-            )
-        }
-    }
-
-    override fun onShortClick() { isFirstColor = !isFirstColor }
-    override fun onLongClick() { onLongClickAction() }
-}
-

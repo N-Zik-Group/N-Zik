@@ -1,20 +1,20 @@
-package app.n_zik.android.components.playlist
+package app.n_zik.android.utils.playlist
 
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.runBlocking
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.utils.preferences
 
 internal class PlaylistSourceRefreshFixture {
     val context: Context = ApplicationProvider.getApplicationContext()

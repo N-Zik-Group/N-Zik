@@ -95,17 +95,13 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.items.rememberSongRowArtistCredits
 import app.n_zik.android.ui.items.rememberSongRowMetadataFlow
-import app.n_zik.android.ui.screens.history.activity.HistoryView
 import app.n_zik.android.ui.screens.history.activity.displaySourceTitle
 import app.n_zik.android.ui.screens.history.activity.historyActivities
 import app.n_zik.android.ui.screens.history.local.localHistoryRows
 import app.n_zik.android.ui.screens.history.local.projectLocalHistory
 import app.n_zik.android.ui.screens.history.online.OnlineHistoryRow
-import app.n_zik.android.ui.screens.history.online.historyDownloadState
 import app.n_zik.android.ui.screens.history.online.onlineHistoryRows
 import app.n_zik.android.ui.screens.history.online.rememberYouTubeHistory
-import app.n_zik.android.ui.screens.history.online.showEmptyHistory
-import app.n_zik.android.ui.screens.history.online.showsHistorySort
 import app.n_zik.android.ui.screens.history.online.visibleInOnlineHistory
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.PlaybackSurface

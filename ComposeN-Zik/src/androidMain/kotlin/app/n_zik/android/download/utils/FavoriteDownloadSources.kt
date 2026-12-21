@@ -8,13 +8,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.components.playlist.loadPlaylistSource
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.playlistLinkKind
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
@@ -26,6 +24,7 @@ import app.n_zik.android.utils.autoDownloadSongWhenAlbumBookmarkedKey
 import app.n_zik.android.utils.autoDownloadSongWhenLikedKey
 import app.n_zik.android.utils.autoDownloadSongWhenPlaylistBookmarkedKey
 import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.playlist.loadPlaylistSource
 import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.YtMusic
 

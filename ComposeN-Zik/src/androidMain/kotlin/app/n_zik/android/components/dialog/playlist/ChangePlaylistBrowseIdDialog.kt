@@ -44,7 +44,6 @@ import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconBu
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.graph.RETIRED_PLAYLIST_BROWSE_KEY_PREFIX
-import app.n_zik.android.components.playlist.changeStoredPlaylistBrowseId
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.loading.LazyShimmer
@@ -64,6 +63,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.playlist.changeStoredPlaylistBrowseId
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchPage
 import app.n_zik.innertube.utils.from

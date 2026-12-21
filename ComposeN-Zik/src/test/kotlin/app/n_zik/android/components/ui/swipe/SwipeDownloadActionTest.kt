@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
-import app.n_zik.android.ui.screens.history.online.historyDownloadState
+import app.n_zik.android.ui.screens.history.historyDownloadState
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

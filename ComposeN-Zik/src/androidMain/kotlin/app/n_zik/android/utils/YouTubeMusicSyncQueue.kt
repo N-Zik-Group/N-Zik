@@ -1,13 +1,5 @@
 package app.n_zik.android.utils
 
-import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.innertube.YouTubeSession
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
@@ -20,6 +12,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.R
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.boundProcessStorageIdentity
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.playlist.playlistYouTubeAccount
+import app.n_zik.android.utils.playlist.pushQueuedYouTubePlaylists
+import app.n_zik.innertube.YouTubeSession
 
 sealed class SyncOperation {
     data object FullSync : SyncOperation()
@@ -235,7 +237,7 @@ private suspend fun executeOperation(operation: SyncOperation, account: SyncAcco
             }
         }
 
-        // Push operations (App → YTM) — respect direction + individual toggles
+        // Push requires both the selected direction and the individual switches.
         is SyncOperation.PushLikedSongs -> if (canPushToYTM()) trackSyncItem({ item -> copy(pushLikedSongs = item) }) {
             pushYTMLikedSongs(operation.force, account.owner, account.session, account::isCurrent)
         }

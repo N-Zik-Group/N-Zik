@@ -21,8 +21,10 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.playlistPushAllowed
-import app.n_zik.android.utils.playlistYouTubeAccount
+import app.n_zik.android.utils.playlist.playlistPushAllowed
+import app.n_zik.android.utils.playlist.playlistYouTubeAccount
+import app.n_zik.android.utils.playlist.verifiedPlaylistMirrorAccountKey
+import app.n_zik.android.utils.playlist.youtubePlaylistMirrorLock
 import app.n_zik.innertube.YtMusic
 
 @Composable

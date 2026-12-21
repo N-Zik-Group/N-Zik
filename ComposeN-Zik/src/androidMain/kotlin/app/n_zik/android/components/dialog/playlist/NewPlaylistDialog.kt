@@ -39,9 +39,9 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getSyncDirection
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.playlistYouTubeAccount
+import app.n_zik.android.utils.playlist.playlistYouTubeAccount
+import app.n_zik.android.utils.playlist.pushNewYouTubePlaylist
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.pushNewYouTubePlaylist
 import app.n_zik.android.utils.syncPushPlaylistKey
 
 class NewPlaylistDialog private constructor(

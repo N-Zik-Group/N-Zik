@@ -1,17 +1,10 @@
-package app.n_zik.android.components.playlist
+package app.n_zik.android.playback.utils
 
 import android.app.Application
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.utils.Shuffler
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
@@ -25,12 +18,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 @UnstableApi
 // runBlocking bridges JUnit entrypoints to the suspend Room APIs.
-class RepositionTest {
+class ShufflerPositionsPersistenceTest {
     private lateinit var db: DatabaseInitializer
     private val owner = ProfileStorageIdentity("default", "shuffle-profile")
 

@@ -16,8 +16,6 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.toolbar.GlassToolbarColumn
 import app.n_zik.android.components.glass.toolbar.GlassToolbarRow
-import app.n_zik.android.components.playlist.LocalPlaylistHeaderSurfaceScope
-import app.n_zik.android.components.playlist.localPlaylistHeaderSurface
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 

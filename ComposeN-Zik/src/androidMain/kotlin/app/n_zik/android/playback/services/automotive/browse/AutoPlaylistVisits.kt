@@ -9,8 +9,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
-import app.n_zik.android.components.playlist.refreshPlaylistSource
 import app.n_zik.android.components.podcast.repairEditablePodcastOrigins
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SavedPlaylistSongMetadata
@@ -22,6 +20,7 @@ import app.n_zik.android.playback.services.automotive.session.contract.AutoMedia
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
+import app.n_zik.android.utils.playlist.refreshPlaylistSource
 
 internal fun isAutoSavedPlaylistParent(parentId: String): Boolean =
     parentId == PlayerServiceModern.ROOT || parentId == PlayerServiceModern.PLAYLIST ||

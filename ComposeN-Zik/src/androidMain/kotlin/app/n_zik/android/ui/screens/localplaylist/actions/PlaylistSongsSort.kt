@@ -1,4 +1,4 @@
-package app.n_zik.android.components.playlist
+package app.n_zik.android.ui.screens.localplaylist.actions
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicText

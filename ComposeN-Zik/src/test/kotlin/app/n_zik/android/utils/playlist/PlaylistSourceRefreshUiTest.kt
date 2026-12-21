@@ -1,4 +1,4 @@
-package app.n_zik.android.components.playlist
+package app.n_zik.android.utils.playlist
 
 import android.app.Application
 import androidx.compose.foundation.layout.Box
@@ -40,6 +40,9 @@ import app.n_zik.android.R
 import app.n_zik.android.components.image.PosixAtomicFileShadow
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.components.playlist.PlaylistRefreshOnOpenAction
+import app.n_zik.android.components.playlist.RefreshPlaylistOnOpening
+import app.n_zik.android.components.playlist.playlistRefreshOnOpenAction
 import app.n_zik.android.components.tab.playback.Radio
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.swipe.SwipeableContent
@@ -53,7 +56,6 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
 import app.n_zik.android.utils.preferences
 
 @RunWith(RobolectricTestRunner::class)

@@ -1,15 +1,15 @@
-package app.n_zik.android.components.playlist
+package app.n_zik.android.ui.screens.localplaylist.actions
 
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.metadata.PINNED_PREFIX
-import app.n_zik.android.models.Playlist
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.DynamicColor
 import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.metadata.PINNED_PREFIX
+import app.n_zik.android.models.Playlist
 
 class PinPlaylist(
     private val readPlaylist: () -> Playlist?,
@@ -41,4 +41,3 @@ class PinPlaylist(
         playlistTable.togglePin( playlistId )
     }
 }
-

@@ -75,9 +75,7 @@ import app.n_zik.android.components.ui.collection.trackRows
 import app.n_zik.android.components.ui.icons.shuffleButtonIconRes
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.components.ui.screens.album.Translate
-import app.n_zik.android.components.ui.screens.artist.ArtistOverviewFollowAction
 import app.n_zik.android.components.ui.screens.artist.ArtistPlaybackSource
-import app.n_zik.android.components.ui.screens.artist.artistOverviewInfoAndCommunity
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
@@ -118,7 +116,6 @@ import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.ArtistPage
-
 
 @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
 @UnstableApi

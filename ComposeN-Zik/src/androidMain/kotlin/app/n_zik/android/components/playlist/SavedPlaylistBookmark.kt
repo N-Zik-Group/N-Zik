@@ -1,6 +1,12 @@
 package app.n_zik.android.components.playlist
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.playlist.canPushPlaylistBookmark
 import app.n_zik.android.core.database.Database
@@ -9,12 +15,9 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import timber.log.Timber
+import app.n_zik.android.utils.playlist.bindCreatedYouTubePlaylistMirror
+import app.n_zik.android.utils.playlist.playlistSourceLock
+import app.n_zik.android.utils.playlist.youtubePlaylistMirrorLock
 
 /** Commits music playlist bookmarks from both the saved list and its details. */
 internal fun launchSavedPlaylistBookmarkToggle(

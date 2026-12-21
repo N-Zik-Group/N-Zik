@@ -1,24 +1,22 @@
-package app.n_zik.android.components.ui.screens.artist
-
-import androidx.navigation.NavController
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+package app.n_zik.android.components.ui.screens.artist.overview
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavController
 import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
-
-import app.n_zik.innertube.requests.ArtistPage
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.core.runtime.appTextResources
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import app.n_zik.android.R
 import app.n_zik.android.components.musicbrainz.InfoAndCommunity
 import app.n_zik.android.components.ui.screens.album.Translate
+import app.n_zik.android.core.runtime.appTextResources
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Artist
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.innertube.requests.ArtistPage
 
 internal fun LazyListScope.artistInfoAndCommunity(
     localArtist: Artist?,

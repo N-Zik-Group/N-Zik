@@ -1,35 +1,16 @@
 package app.n_zik.android.ui.screens.history.activity
 
 import java.time.ZoneOffset
-import io.mockk.every
-import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.core.database.ext.EventWithSong
 import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
-import app.n_zik.android.enums.HistorySortOrder
-import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Event
 import app.n_zik.android.models.HistoryAddition
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.screens.history.local.projectLocalHistory
 
 class HistoryActivityTest {
-    @Test
-    fun `parental song history excludes modified and uppercase markers before device grouping`() {
-        val safe = play(first.copy(title = "Clean"), 1)
-        val events = listOf(safe, play(second.copy(title = "E:Hidden"), 2), play(second.copy(title = "modified:e:Hidden"), 3))
-        val sort = mockk<Sort<HistorySortOrder>> {
-            every { sortBy } returns HistorySortOrder.OnDevice
-            every { sortOrder } returns SortOrder.Ascending
-        }
-        fun visible(parental: Boolean) = projectLocalHistory(mockk(), events, emptySet(), sort, parental).values.flatten()
-        assertEquals(listOf(safe), visible(true))
-        assertEquals(events, visible(false))
-    }
-
     @Test
     fun `parental activity checks songs additions and source names before grouping`() {
         val safe = first.copy(title = "Clean")

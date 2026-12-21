@@ -1,39 +1,20 @@
 package app.n_zik.android.core.database
 
 import androidx.compose.runtime.snapshotFlow
-import app.n_zik.android.components.playlist.verifiedPlaylistMirrorAccountKey
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.playlistYouTubeAccount
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.utils.playlist.playlistYouTubeAccount
+import app.n_zik.android.utils.playlist.verifiedPlaylistMirrorAccountKey
 
-/**
- * Centralized reactive manager for artist/album/playlist bookmark states.
- *
- * Instead of each Item composable querying the database individually (N queries for N items),
- * this manager provides batch loading: query once for a list of IDs.
- *
- * Usage in Composable:
- *   val bookmarkStatesMap by remember(ids) {
- *       BookmarkStateManager.getArtistBookmarkStates(ids)
- *   }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
- *   val bookmarkState = bookmarkStatesMap[id]  // true=bookmarked, false=disliked, null=neutral
- */
+/** Observes bookmark states in batches to avoid a query per item. */
 object BookmarkStateManager {
 
-    /**
-     * Maximum number of IDs per SQL `IN` clause. SQLite versions below
-     * 3.32 (most legacy devices, e.g. Android 10) cap
-     * SQLITE_MAX_VARIABLE_NUMBER at 999; 500 keeps a safe margin below it.
-     *
-     * Trade-off: each invalidation of the tracked table re-runs one query per
-     * chunk (ceil(N/500) queries for N ids, all small and index-friendly),
-     * instead of a single oversized query.
-     */
+    // Stay below the 999 bind parameters supported by older SQLite versions.
     private const val CHUNK_SIZE = 500
 
     private fun <T> chunkedFlows(

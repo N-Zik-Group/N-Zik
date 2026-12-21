@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.utils.playlist
 
 import app.n_zik.innertube.InnertubeHttpException
 import app.n_zik.innertube.requests.PlaylistPage

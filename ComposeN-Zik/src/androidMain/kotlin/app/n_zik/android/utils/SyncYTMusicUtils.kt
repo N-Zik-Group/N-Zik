@@ -8,30 +8,32 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.appRunningInBackground
-import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
-import app.n_zik.android.components.playlist.PlaylistMirrorSyncResult
-import app.n_zik.android.components.playlist.refreshYouTubePlaylistMirror
-import app.n_zik.android.components.playlist.syncYouTubePlaylistMirror
-import app.n_zik.android.components.playlist.verifiedPlaylistMirrorAccountKey
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.core.metadata.PINNED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.SyncDirection
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.components.tab.toolbar.Descriptive
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.playlist.PlaylistMirrorSyncResult
+import app.n_zik.android.utils.playlist.pendingYouTubePlaylistRemoteId
+import app.n_zik.android.utils.playlist.playlistYouTubeAccount
+import app.n_zik.android.utils.playlist.refreshYouTubePlaylistMirror
+import app.n_zik.android.utils.playlist.syncYouTubePlaylistMirror
+import app.n_zik.android.utils.playlist.verifiedPlaylistMirrorAccountKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
 import app.n_zik.innertube.requests.LibraryContinuationPage
@@ -60,10 +62,7 @@ fun canPushToYTM(): Boolean = getSyncDirection() != SyncDirection.YT_TO_APP
 fun isBackgroundGuardActive(): Boolean =
     appContext().preferences.getBoolean(syncBackgroundGuardKey, true) && appRunningInBackground
 
-/**
- * Prevents rapid successive edits to the same playlist on YouTube.
- * Tracks last edit time per playlist and enforces a minimum delay.
- */
+/** Spaces out remote edits to the same playlist. */
 object PlaylistEditThrottle {
     private const val THROTTLE_MS = 500L
     private val lastEditTime = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -361,11 +360,7 @@ fun isSyncCooldownElapsed(): Boolean {
     return System.currentTimeMillis() - lastSync > cooldownMs
 }
 
-/**
- * Extracts the value from a Result, throwing if the failure is a retriable error
- * (network timeout, DNS failure, connection refused, etc.) for the sync queue to retry.
- * Non-retriable errors return null.
- */
+/** Propagates retriable failures to the sync queue and returns null for other errors. */
 internal fun <T> Result<T>.getOrThrowRetriable(): T? {
     return fold(
         onSuccess = { it },

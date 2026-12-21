@@ -37,8 +37,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
-import app.n_zik.android.components.playlist.loadPlaylistSource
 import app.n_zik.android.core.coil.ArtworkPreloadResult
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
@@ -49,6 +47,7 @@ import app.n_zik.android.utils.allowMobileDownloadsKey
 import app.n_zik.android.utils.artistTextOrDb
 import app.n_zik.android.utils.downloadSyncedLyrics
 import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.playlist.loadPlaylistSource
 import app.n_zik.android.utils.preferences
 
 @UnstableApi

@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.utils.playlist
 
 import androidx.media3.common.MediaItem
 import kotlinx.coroutines.CancellationException
@@ -7,26 +7,30 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.components.playlist.bindCreatedYouTubePlaylistMirror
-import app.n_zik.android.components.playlist.playlistSourceLock
-import app.n_zik.android.components.playlist.verifiedPlaylistMirrorAccountKey
-import app.n_zik.android.components.playlist.youtubePlaylistMirrorLock
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.backup.PlaylistRestoreState
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistAddResult
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.extensions.youtubelogin.readYouTubeSession
 import app.n_zik.android.models.Playlist
+import app.n_zik.android.utils.PlaylistEditThrottle
+import app.n_zik.android.utils.SyncDetailCapture
+import app.n_zik.android.utils.SyncStatusDetail
+import app.n_zik.android.utils.canPushToYTM
+import app.n_zik.android.utils.canPushYouTubePlaylistSongs
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.syncPushPlaylistKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
 import app.n_zik.innertube.YtMusic

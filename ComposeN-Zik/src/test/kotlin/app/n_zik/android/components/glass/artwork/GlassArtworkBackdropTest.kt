@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
@@ -24,13 +25,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.backdrop.drawPlainBackdrop
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.components.playlist.LocalPlaylistHeaderSurfaceScope
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.enums.FontType
+import app.n_zik.android.ui.screens.localplaylist.header.LocalPlaylistHeaderSurfaceScope
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
@@ -100,7 +101,7 @@ class GlassArtworkBackdropTest {
                 }
             }
         }
-        org.junit.Assert.assertNotEquals(DefaultDarkColorPalette.background0, DefaultDarkColorPalette.background1)
+        assertNotEquals(DefaultDarkColorPalette.background0, DefaultDarkColorPalette.background1)
         assertSample(DefaultDarkColorPalette.background1)
     }
 

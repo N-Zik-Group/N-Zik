@@ -27,7 +27,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.components.ui.loading.rememberShimmerTransition
-import app.n_zik.android.ui.screens.history.activity.HistoryView
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

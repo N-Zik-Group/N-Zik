@@ -17,8 +17,6 @@ import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.ui.header.HeaderIconAction
 import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
 import app.n_zik.android.components.ui.swipe.playlistSwipeDownload
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.HistoryType
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
@@ -27,6 +25,7 @@ import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
 import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.screens.history.HistorySectionTitle
+import app.n_zik.android.ui.screens.history.historyDownloadState
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.requests.HistoryPage
@@ -36,16 +35,6 @@ internal fun MediaItem.visibleInOnlineHistory(parental: Boolean, stored: Map<Str
     if (stored == null) return false
     return isExplicitForPlayback(stored[mediaId]?.title?.committedExplicitMarker(), this) != true
 }
-
-internal fun HistoryType.showsHistorySort() = this == HistoryType.History
-
-internal fun showEmptyHistory(loading: Boolean, failed: Boolean, searching: Boolean, noRows: Boolean) =
-    noRows && !loading && !failed && !searching
-
-@androidx.annotation.OptIn(UnstableApi::class)
-internal fun historyDownloadState(state: Int?) =
-    if (state == Download.STATE_COMPLETED) DownloadedStateMedia.DOWNLOADED
-    else DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
 
 internal class OnlineHistoryRow(val event: HistoryPage.Event, val mediaItem: MediaItem)
 
