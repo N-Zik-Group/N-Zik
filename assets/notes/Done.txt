@@ -3021,3 +3021,22 @@ Other:
   - NetworkQualityHelperObserveConnectionTest checks the existing retry, sharing across 100 subscriptions and cleanup of the recovered callback.
 - test(resources): verify shuffle and statistics drawables render
   - Checked distinct resource IDs and visible pixels. Renamed the green screen preview frame to distinguish it from the transparent frame.
+
+Fixed:
+- fix(playlists): preserve CSV order when local sources share a destination
+  - PlaylistCsvImport groups normalized source IDs before collecting songs. Interleaved Spotify and RiPlay rows retain file order while distinct remote playlists stay separate.
+  - PlaylistInsertionTest checks incomplete headers and a profile switch during parsing. PlaylistServiceImportScenarios checks original row indices and stored positions when rows are skipped or repeated.
+
+Refactor:
+- refactor(playlists): separate document launchers from CSV and service imports
+  - Moved the launchers to feature/library/playlists/import. PlaylistCsvImport and PlaylistServiceImport retain the existing transaction, cancellation and ownership checks.
+- refactor(audio): group waveform decoding, caching and tests under audiobar/waveform
+  - Updated playback, download and maintenance callers while preserving native decoder linkage and retry behavior.
+- refactor(ui): share reaction icons and simplify metadata component paths
+  - Lists, player controls and widgets use design/icons. KeywordChips now sits directly under feature/metadata/components.
+- refactor(android): remove unused state, animations and imports
+  - Removed redundant work in HomeSongs, Essential and GetControlsType. Kept the active matching action in HomeSongsScreen and retained indirectly referenced resources.
+
+Other:
+- test(search): verify album lookups leave the main thread
+  - GoToLinkResolveOffMainTest now starts the album case on Main and requires a recorded network thread before comparing thread names with JUnit Jupiter.
