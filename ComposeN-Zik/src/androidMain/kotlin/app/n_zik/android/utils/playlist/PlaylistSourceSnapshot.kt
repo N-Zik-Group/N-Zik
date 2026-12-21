@@ -3,6 +3,7 @@ package app.n_zik.android.utils.playlist
 import java.io.FileNotFoundException
 import android.content.Context
 import android.system.Os
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
@@ -19,6 +20,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 
 @Serializable
+@SerialName("app.n_zik.android.components.playlist.PlaylistSourceSnapshot")
 internal data class PlaylistSourceSnapshot(
     val songIds: Set<String> = emptySet(),
     val localAdditions: Set<String> = emptySet(),

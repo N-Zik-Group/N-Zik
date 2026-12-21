@@ -62,6 +62,13 @@ import app.n_zik.innertube.requests.PlaylistPage
 @androidx.media3.common.util.UnstableApi
 class PlaylistSourceRefreshTest {
 
+    @Test fun `playlist source snapshot retains its original serial name`() {
+        assertEquals(
+            "app.n_zik.android.components.playlist.PlaylistSourceSnapshot",
+            PlaylistSourceSnapshot.serializer().descriptor.serialName,
+        )
+    }
+
     private val playlistAccountMirrorScenarios by lazy {
         PlaylistAccountMirrorScenarios(fixture)
     }
