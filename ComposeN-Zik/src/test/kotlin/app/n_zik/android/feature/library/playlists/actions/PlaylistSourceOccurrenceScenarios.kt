@@ -16,7 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import app.n_zik.android.feature.library.playlists.components.PlaylistRemovalResult
 import app.n_zik.android.feature.library.playlists.components.removeStoredPlaylistSongs
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.core.network.connectivity.isNetworkConnected

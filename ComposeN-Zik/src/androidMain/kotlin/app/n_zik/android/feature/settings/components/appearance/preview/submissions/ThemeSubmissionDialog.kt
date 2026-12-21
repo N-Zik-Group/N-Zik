@@ -53,8 +53,8 @@ import app.n_zik.android.design.glass.policy.glassRenderer
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.app.navigation.header.rememberHeaderProfileFace
-import app.n_zik.android.feature.settings.components.accounts.GitHubAccount
-import app.n_zik.android.feature.settings.components.accounts.rememberGitHubPublicationAuthorization
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
+import app.n_zik.android.feature.settings.components.accounts.github.rememberGitHubPublicationAuthorization
 import app.n_zik.android.feature.settings.components.appearance.preview.archive.cacheThemeArchivePreviews
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility

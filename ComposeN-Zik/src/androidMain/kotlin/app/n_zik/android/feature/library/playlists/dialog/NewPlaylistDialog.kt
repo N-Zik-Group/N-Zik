@@ -25,7 +25,7 @@ import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.input.InputDialogConstraints
 import app.n_zik.android.design.dialog.common.input.TextInputDialog
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.data.database.Database
@@ -39,8 +39,8 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.sync.getSyncDirection
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
-import app.n_zik.android.feature.library.playlists.actions.pushNewYouTubePlaylist
+import app.n_zik.android.data.sync.playlistYouTubeAccount
+import app.n_zik.android.data.sync.pushNewYouTubePlaylist
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncPushPlaylistKey
 

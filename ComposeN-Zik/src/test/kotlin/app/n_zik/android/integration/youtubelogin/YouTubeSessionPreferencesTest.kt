@@ -2,7 +2,6 @@ package app.n_zik.android.integration.youtubelogin
 
 import android.app.Application
 import android.content.Context
-
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -10,9 +9,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.MainApplication
-import app.n_zik.android.feature.settings.components.accounts.useLoginForSearchKey
+import app.n_zik.android.feature.settings.components.accounts.youtube.useLoginForSearchKey
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.data.settings.autosyncLikesKey
 import app.n_zik.android.data.settings.enableYouTubeLoginKey

@@ -42,8 +42,8 @@ import app.n_zik.android.design.dialog.common.frame.DialogButtonPlacement
 import app.n_zik.android.design.dialog.common.input.InputDialog
 import app.n_zik.android.design.glass.controls.GlassTextField as TextField
 import app.n_zik.android.design.glass.controls.PageIconButton
-import app.n_zik.android.feature.settings.components.accounts.GitHubAccount
-import app.n_zik.android.feature.settings.components.accounts.rememberGitHubPublicationAuthorization
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
+import app.n_zik.android.feature.settings.components.accounts.github.rememberGitHubPublicationAuthorization
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreReview
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreReviewSummary
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme

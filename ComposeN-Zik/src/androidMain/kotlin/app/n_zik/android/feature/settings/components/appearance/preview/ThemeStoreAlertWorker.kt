@@ -12,7 +12,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import app.n_zik.android.feature.settings.components.accounts.GitHubAccount
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.feature.settings.components.appearance.preview.catalog.expireThemeStoreIndex
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog

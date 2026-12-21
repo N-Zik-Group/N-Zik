@@ -15,10 +15,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.media.SongMatchOutcome
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.media.getAlbumVersionFromVideo
-import app.n_zik.android.core.media.getAlbumVersionFromVideoGlobal
 
 private const val TAG = "SongMatchRunner"
 private const val REQUEST_STAGGER_MS = 800L

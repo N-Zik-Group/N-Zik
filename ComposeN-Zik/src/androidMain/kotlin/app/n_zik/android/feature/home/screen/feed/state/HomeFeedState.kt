@@ -17,7 +17,7 @@ import kotlinx.coroutines.supervisorScope
 import timber.log.Timber
 
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.enums.Countries

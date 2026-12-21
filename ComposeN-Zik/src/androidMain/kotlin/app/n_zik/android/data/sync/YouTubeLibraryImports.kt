@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.preferences

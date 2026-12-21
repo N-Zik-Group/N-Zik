@@ -22,9 +22,9 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.feature.library.playlists.actions.playlistPushAllowed
-import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
-import app.n_zik.android.feature.library.playlists.actions.verifiedPlaylistMirrorAccountKey
-import app.n_zik.android.feature.library.playlists.actions.youtubePlaylistMirrorLock
+import app.n_zik.android.data.sync.playlistYouTubeAccount
+import app.n_zik.android.data.sync.verifiedPlaylistMirrorAccountKey
+import app.n_zik.android.data.sync.youtubePlaylistMirrorLock
 import app.n_zik.innertube.YtMusic
 
 @Composable

@@ -4,11 +4,11 @@ import java.net.Proxy
 import android.content.Context
 import android.content.SharedPreferences
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.discordSettingsSearchFallback
-import app.n_zik.android.feature.settings.components.accounts.githubSettingsSearchFallback
-import app.n_zik.android.feature.settings.components.accounts.isUsableYouTubeSession
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncBuild
-import app.n_zik.android.feature.settings.components.accounts.lastFmSettingsSearchFallback
+import app.n_zik.android.feature.settings.components.accounts.discord.discordSettingsSearchFallback
+import app.n_zik.android.feature.settings.components.accounts.github.githubSettingsSearchFallback
+import app.n_zik.android.integration.youtubelogin.isUsableYouTubeSession
+import app.n_zik.android.data.sync.isYouTubeSyncBuild
+import app.n_zik.android.feature.settings.components.accounts.lastfm.lastFmSettingsSearchFallback
 import app.n_zik.android.feature.settings.components.appearance.cards.appearanceBehaviorSearchFallback
 import app.n_zik.android.feature.settings.components.common.index.RewindMasterSettingsTarget
 import app.n_zik.android.feature.settings.components.common.index.RewindNotificationSectionTarget

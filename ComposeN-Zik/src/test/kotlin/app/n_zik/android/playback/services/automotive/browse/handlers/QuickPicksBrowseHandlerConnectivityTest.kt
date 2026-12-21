@@ -40,7 +40,7 @@ import org.robolectric.shadows.ShadowSystemClock
 
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
 import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
 import app.n_zik.android.feature.home.screen.shortcuts.quickPickQueue
 import app.n_zik.android.data.database.Database
@@ -101,7 +101,7 @@ class QuickPicksBrowseHandlerConnectivityTest {
         coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = setOf(local.id))
         originalDownloads = downloads.downloads
         downloads.downloads = MutableStateFlow(emptyMap())
-        mockkStatic("app.n_zik.android.feature.settings.components.accounts.AccountsSettingsKt")
+        mockkStatic("app.n_zik.android.integration.youtubelogin.YouTubeLoginStateKt")
         every { isYouTubeLoggedIn() } returns false
         mockkStatic("app.n_zik.innertube.requests.discovery.RelatedPageKt")
         coEvery { Innertube.relatedPage(any(), any()) } returns emptyRelatedPage()

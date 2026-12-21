@@ -8,7 +8,7 @@ import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import app.n_zik.android.feature.settings.components.accounts.useLoginForSearchKey
+import app.n_zik.android.feature.settings.components.accounts.youtube.useLoginForSearchKey
 import app.n_zik.android.design.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.core.network.offline.fullOfflineModeKey
 import app.n_zik.android.data.profiles.preferences.activeProfileKey

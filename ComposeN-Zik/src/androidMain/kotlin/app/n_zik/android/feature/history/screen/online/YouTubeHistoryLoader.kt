@@ -18,7 +18,7 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.data.youtube.actions.rememberYouTubeAction
 import app.n_zik.android.feature.library.options.HistoryType

@@ -2,79 +2,43 @@ package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import android.content.Context
-
 import androidx.core.content.edit
-
 import androidx.test.core.app.ApplicationProvider
-
 import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
-
 import app.n_zik.android.enums.PlayEventsType
-
 import app.n_zik.android.data.recommendations.QuickPicksRepository
 import app.n_zik.android.models.Song
-
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
 import app.n_zik.android.data.settings.preferences
-
 import app.n_zik.android.data.settings.parentalControlEnabledKey
-
 import app.n_zik.android.data.settings.playEventsTypeKey
-
 import app.n_zik.android.Dependencies
-
 import app.n_zik.android.MainApplication
-
 import app.n_zik.android.data.database.Database
-
 import app.n_zik.android.data.database.tables.EventTable
-
 import app.n_zik.android.data.downloads.MyDownloadHelper
-
 import app.n_zik.android.playback.services.automotive.browse.TestApplication
-
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-
 import app.n_zik.innertube.Innertube
-
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
-
 import app.n_zik.innertube.requests.discovery.relatedPage
-
 import io.mockk.coEvery
-
 import io.mockk.coVerify
-
 import io.mockk.every
-
 import io.mockk.mockk
-
 import io.mockk.mockkObject
-
 import io.mockk.mockkStatic
-
 import io.mockk.unmockkAll
-
 import kotlinx.coroutines.flow.flowOf
-
 import kotlinx.coroutines.runBlocking
-
 import org.junit.After
-
 import org.junit.Assert.assertEquals
-
 import org.junit.Assert.assertFalse
-
 import org.junit.Assert.assertTrue
-
 import org.junit.Before
-
 import org.junit.Test
-
 import org.junit.runner.RunWith
-
 import org.robolectric.RobolectricTestRunner
-
 import org.robolectric.annotation.Config
 
 /**
@@ -141,7 +105,7 @@ class QuickPicksBrowseHandlerTest {
 
         mockkStatic("app.n_zik.innertube.requests.discovery.RelatedPageKt")
 
-        mockkStatic("app.n_zik.android.feature.settings.components.accounts.AccountsSettingsKt")
+        mockkStatic("app.n_zik.android.integration.youtubelogin.YouTubeLoginStateKt")
         every { isYouTubeLoggedIn() } returns false
 
     }

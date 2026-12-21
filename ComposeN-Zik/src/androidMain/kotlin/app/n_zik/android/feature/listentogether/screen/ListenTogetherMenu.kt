@@ -28,8 +28,8 @@ import app.n_zik.android.design.menu.entries.menuToggleClick
 import app.n_zik.android.design.menu.state.LocalMenuEntry
 import app.n_zik.android.design.menu.state.LocalMenuScrollState
 import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.feature.settings.components.accounts.ServerChooserSheet
-import app.n_zik.android.feature.settings.components.accounts.UsernameSheet
+import app.n_zik.android.feature.settings.components.accounts.listentogether.ServerChooserSheet
+import app.n_zik.android.feature.settings.components.accounts.listentogether.UsernameSheet
 import app.n_zik.android.app.navigation.policy.screenEnter
 import app.n_zik.android.app.navigation.policy.screenExit
 import app.n_zik.android.app.navigation.policy.screenPopEnter

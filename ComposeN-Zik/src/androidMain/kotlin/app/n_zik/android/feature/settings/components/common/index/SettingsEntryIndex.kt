@@ -1,10 +1,9 @@
 package app.n_zik.android.feature.settings.components.common.index
 
 import androidx.annotation.PluralsRes
-
 import app.n_zik.android.R
 import app.n_zik.android.feature.settings.dialog.toolbar.appearanceToolbarSettingsDialogs
-import app.n_zik.android.feature.settings.components.accounts.DiscordButtonField
+import app.n_zik.android.feature.settings.components.accounts.discord.DiscordButtonField
 import app.n_zik.android.feature.settings.components.common.controls.AutoHideLyricsButtonsTarget
 import app.n_zik.android.feature.settings.components.common.controls.AutoHideVideoButtonsTarget
 import app.n_zik.android.feature.settings.components.common.controls.VideoQualityTarget

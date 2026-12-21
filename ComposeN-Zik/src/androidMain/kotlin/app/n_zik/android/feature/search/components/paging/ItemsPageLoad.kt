@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
-import app.n_zik.android.feature.settings.components.accounts.useLoginForSearchKey
+import app.n_zik.android.feature.settings.components.accounts.youtube.useLoginForSearchKey
 import app.n_zik.android.design.state.persist.persist
 import app.n_zik.android.data.profiles.preferences.activeProfileKey
 import app.n_zik.android.data.profiles.preferences.getActiveProfile

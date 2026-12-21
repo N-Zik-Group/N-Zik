@@ -42,7 +42,7 @@ import app.n_zik.android.feature.library.playlists.dialog.NewPlaylistDialog
 import app.n_zik.android.feature.settings.dialog.shared.SettingsInputDialog
 import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
 import app.n_zik.android.feature.library.playlists.components.PlaylistLinkImportResult
-import app.n_zik.android.feature.settings.components.accounts.useLoginForSearchKey
+import app.n_zik.android.feature.settings.components.accounts.youtube.useLoginForSearchKey
 import app.n_zik.android.feature.settings.components.common.reset.SettingsResetCard
 import app.n_zik.android.feature.player.screen.components.video.ManualVideoSearch
 import app.n_zik.android.data.settings.preferences

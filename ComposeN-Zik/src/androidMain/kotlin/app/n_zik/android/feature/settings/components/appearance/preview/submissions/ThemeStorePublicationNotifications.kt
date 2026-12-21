@@ -13,7 +13,7 @@ import app.n_zik.android.core.notifications.THEME_STORE_PUBLICATIONS_CHANNEL_ID
 import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
 import app.n_zik.android.MainActivity
 import timber.log.Timber
-import app.n_zik.android.feature.settings.components.accounts.GitHubAccount
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeUpdateMode

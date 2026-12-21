@@ -52,7 +52,7 @@ import app.n_zik.android.feature.library.playlists.components.launchLocalPlaylis
 import app.n_zik.android.feature.library.playlists.components.launchSavedPlaylistBookmarkToggle
 import app.n_zik.android.feature.library.playlists.components.playlistRefreshOnOpenAction
 import app.n_zik.android.feature.podcast.components.launchSavedPodcastBookmarkToggle
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.app.navigation.tabs.playback.SongShuffler
 import app.n_zik.android.app.navigation.tabs.toolbar.Button
 import app.n_zik.android.app.navigation.tabs.toolbar.Clickable

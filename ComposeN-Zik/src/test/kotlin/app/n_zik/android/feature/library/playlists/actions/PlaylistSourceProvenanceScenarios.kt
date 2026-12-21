@@ -10,7 +10,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.snapshot
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.models.Song

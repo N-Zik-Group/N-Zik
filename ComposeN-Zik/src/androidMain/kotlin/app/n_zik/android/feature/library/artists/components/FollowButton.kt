@@ -36,7 +36,7 @@ import app.n_zik.android.design.glass.policy.forArea
 import app.n_zik.android.design.glass.policy.glassSurfaceDarkness
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.app.navigation.tabs.toolbar.Button
 import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.design.toolbar.toolbarInformation

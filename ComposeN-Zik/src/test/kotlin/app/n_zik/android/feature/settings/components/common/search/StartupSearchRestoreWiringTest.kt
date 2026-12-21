@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.settings.components.common.search
 
 import java.util.concurrent.TimeUnit
-
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
@@ -25,7 +24,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowProcess
-
 import app.n_zik.android.MainApplication
 import app.n_zik.android.data.backup.startup.LibraryStartupState
 import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
@@ -34,7 +32,7 @@ import app.n_zik.android.data.settings.encryptedPreferences
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.ytCookieKey
 import app.n_zik.innertube.Innertube
-import app.n_zik.android.feature.settings.components.accounts.useLoginForSearchKey
+import app.n_zik.android.feature.settings.components.accounts.youtube.useLoginForSearchKey
 
 /** Checks search preferences at startup with a saved session and an independent login switch. */
 @RunWith(RobolectricTestRunner::class)

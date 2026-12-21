@@ -62,7 +62,7 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.normalizedSongId
 import app.n_zik.android.feature.library.playlists.actions.addPlaylistItemsFromMenu
-import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
+import app.n_zik.android.data.sync.playlistYouTubeAccount
 
 internal class PlaylistPickerMutation {
     var isCreating by mutableStateOf(false)

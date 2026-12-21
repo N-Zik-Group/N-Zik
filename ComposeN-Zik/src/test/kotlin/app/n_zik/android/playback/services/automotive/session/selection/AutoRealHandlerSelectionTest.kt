@@ -37,7 +37,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.feature.settings.dialog.home.buildSectionDefs
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.data.database.mappings.trackBrowseIdOriginKey
@@ -275,7 +275,7 @@ class AutoRealHandlerSelectionTest {
         context.preferences.edit().apply {
             buildSectionDefs().values.forEach { putBoolean(it.preferenceKey, it.id == "tips") }
         }.commit()
-        mockkStatic("app.n_zik.android.feature.settings.components.accounts.AccountsSettingsKt")
+        mockkStatic("app.n_zik.android.integration.youtubelogin.YouTubeLoginStateKt")
         every { isYouTubeLoggedIn() } returns false
         mockkStatic("app.n_zik.innertube.requests.discovery.RelatedPageKt")
         val ids = listOf("related-c", "related-a", "related-b")

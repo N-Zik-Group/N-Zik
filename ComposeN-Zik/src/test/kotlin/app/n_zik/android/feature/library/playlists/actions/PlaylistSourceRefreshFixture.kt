@@ -11,7 +11,7 @@ import io.mockk.unmockkAll
 import kotlinx.coroutines.runBlocking
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.data.settings.preferences

@@ -7,9 +7,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.withContext
-
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoginEnabled
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoginEnabled
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.integration.youtubelogin.readYouTubeSession

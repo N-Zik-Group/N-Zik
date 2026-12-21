@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.GitHubAccount
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
 import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.data.backup.archive.SettingsArchiveCredentials
 import app.n_zik.android.data.backup.archive.SettingsPreferencesBridge

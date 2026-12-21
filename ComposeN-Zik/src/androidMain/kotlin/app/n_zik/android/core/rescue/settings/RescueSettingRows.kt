@@ -2,7 +2,7 @@ package app.n_zik.android.core.rescue.settings
 
 import android.content.SharedPreferences
 import timber.log.Timber
-import app.n_zik.android.feature.settings.components.accounts.parseGitHubBackupIdentity
+import app.n_zik.android.data.settings.accounts.parseGitHubBackupIdentity
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.data.backup.archive.SettingsArchiveCredentials
 import app.n_zik.android.data.backup.archive.SettingsPreferencesBridge

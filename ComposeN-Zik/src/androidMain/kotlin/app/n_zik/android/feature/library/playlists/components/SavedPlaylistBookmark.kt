@@ -15,9 +15,9 @@ import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.feature.library.playlists.actions.bindCreatedYouTubePlaylistMirror
-import app.n_zik.android.feature.library.playlists.actions.playlistSourceLock
-import app.n_zik.android.feature.library.playlists.actions.youtubePlaylistMirrorLock
+import app.n_zik.android.data.sync.bindCreatedYouTubePlaylistMirror
+import app.n_zik.android.data.sync.playlistSourceLock
+import app.n_zik.android.data.sync.youtubePlaylistMirrorLock
 
 /** Commits music playlist bookmarks from both the saved list and its details. */
 internal fun launchSavedPlaylistBookmarkToggle(

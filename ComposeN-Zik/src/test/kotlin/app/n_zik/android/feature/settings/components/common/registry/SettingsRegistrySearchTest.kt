@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.isLastFmSettingsAvailable
+import app.n_zik.android.feature.settings.components.accounts.lastfm.isLastFmSettingsAvailable
 import app.n_zik.android.feature.settings.components.appearance.cards.PlayerSongSwipeSetting
 import app.n_zik.android.feature.settings.components.common.index.RewindNotificationSectionTarget
 import app.n_zik.android.feature.settings.components.common.index.RewindPlaylistSectionTarget

@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import app.n_zik.android.awaitLibraryReady
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
 import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
 import app.n_zik.android.feature.home.screen.loading.HomeAccountIdentity
 import app.n_zik.android.data.database.Database

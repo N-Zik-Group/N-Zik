@@ -8,7 +8,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.PlaylistLinkKind
 import app.n_zik.android.data.database.mappings.findMusicBookmarkRows
@@ -28,8 +27,6 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.core.media.completed
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
-import app.n_zik.android.feature.library.playlists.actions.verifiedPlaylistMirrorAccountKey
 import app.n_zik.android.core.media.string
 import app.n_zik.innertube.session.YouTubeSession
 import app.n_zik.innertube.YtMusic

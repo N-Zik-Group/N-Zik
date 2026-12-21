@@ -1,7 +1,6 @@
 package app.n_zik.android
 
 import java.io.File
-
 import android.app.ActivityManager
 import android.app.Application
 import android.content.ComponentName
@@ -24,12 +23,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.app.runtime.appTextResources
 import app.n_zik.android.core.notifications.installAppNotificationChannels
 import app.n_zik.android.design.image.PickedImageEditor
-import app.n_zik.android.feature.settings.components.accounts.applyUseLoginForSearch
-import app.n_zik.android.feature.settings.components.accounts.searchPolicyListener
+import app.n_zik.android.feature.settings.components.accounts.youtube.applyUseLoginForSearch
+import app.n_zik.android.feature.settings.components.accounts.youtube.searchPolicyListener
 import app.n_zik.android.data.backup.database.DatabaseBackup
 import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.data.backup.startup.LibraryStartup

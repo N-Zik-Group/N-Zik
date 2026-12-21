@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.creators
 
 import java.util.concurrent.ConcurrentHashMap
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -22,10 +21,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.ViewModel
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
-
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.app.navigation.scaffold.Skeleton
-import app.n_zik.android.feature.settings.components.accounts.GitHubAccount
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
 import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreLastSync
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry

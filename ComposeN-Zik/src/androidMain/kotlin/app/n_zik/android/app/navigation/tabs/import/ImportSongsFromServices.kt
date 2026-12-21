@@ -32,7 +32,7 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.formatting.formatAsDuration
 import app.n_zik.android.feature.library.playlists.actions.importServiceSongsToPlaylist
 import app.n_zik.android.feature.library.playlists.actions.importSongsToPlaylist
-import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
+import app.n_zik.android.data.sync.playlistYouTubeAccount
 import app.n_zik.android.feature.library.playlists.actions.recordServiceImportPositions
 import app.n_zik.android.core.media.splitArtistNames
 

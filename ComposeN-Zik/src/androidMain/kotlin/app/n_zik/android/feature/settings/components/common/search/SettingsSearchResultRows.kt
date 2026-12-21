@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.feature.settings.components.accounts.isLastFmSettingsAvailable
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncBuild
+import app.n_zik.android.feature.settings.components.accounts.lastfm.isLastFmSettingsAvailable
+import app.n_zik.android.data.sync.isYouTubeSyncBuild
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsCardContent
 import app.n_zik.android.feature.settings.components.common.controls.SettingsCardSurface

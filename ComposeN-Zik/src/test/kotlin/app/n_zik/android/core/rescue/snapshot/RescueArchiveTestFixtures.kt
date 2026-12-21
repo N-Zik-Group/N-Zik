@@ -1,7 +1,6 @@
 package app.n_zik.android.core.rescue.snapshot
 
 import app.n_zik.android.core.rescue.files.RescueFiles
-
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -11,7 +10,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import org.json.JSONObject
-import app.n_zik.android.feature.settings.components.accounts.parseGitHubBackupIdentity
+import app.n_zik.android.data.settings.accounts.parseGitHubBackupIdentity
 
 internal object RescueArchiveTestFixtures {
     val githubIdentityFixture = """{"id":123,"login":"fixture-user"}"""

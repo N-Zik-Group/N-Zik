@@ -8,8 +8,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.data.sync.writePlaylistSourceState
+import app.n_zik.android.data.sync.snapshot
+import app.n_zik.android.data.sync.readPlaylistSourceState
+import app.n_zik.android.data.sync.playlistSourceLock
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.PlaylistAddResult
 import app.n_zik.android.data.database.mappings.PlaylistLinkKind
@@ -36,6 +40,7 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncPushPlaylistKey
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.utils.completed
+import app.n_zik.android.data.sync.playlistYouTubeAccount
 
 private const val MAX_YOUTUBE_PLAYLIST_SONGS = 5_000
 

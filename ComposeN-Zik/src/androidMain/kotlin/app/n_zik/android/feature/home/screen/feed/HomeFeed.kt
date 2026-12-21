@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.design.pullrefresh.OfflineGatedPullRefresh
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.design.state.persist.LocalPersistMap
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper

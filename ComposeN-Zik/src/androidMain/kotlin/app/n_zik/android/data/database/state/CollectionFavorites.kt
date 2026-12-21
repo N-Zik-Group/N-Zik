@@ -8,7 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.design.helpers.toast.Toaster
@@ -17,7 +17,7 @@ import app.n_zik.android.data.sync.canPushToYTM
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
+import app.n_zik.android.data.sync.playlistYouTubeAccount
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncPushSongLikeKey
 import app.n_zik.innertube.session.YouTubeSession

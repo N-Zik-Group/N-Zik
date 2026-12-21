@@ -2,7 +2,7 @@ package app.n_zik.android.feature.settings.components.common.registry
 
 import android.content.Context
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.discordSettingsCardTitle
+import app.n_zik.android.feature.settings.components.accounts.discord.discordSettingsCardTitle
 import app.n_zik.android.feature.settings.components.common.search.matchesSettingsTerms
 import app.n_zik.android.feature.settings.components.common.search.normalizedSettingsText
 

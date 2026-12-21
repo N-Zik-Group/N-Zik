@@ -11,7 +11,6 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.appRunningInBackground
 import app.n_zik.android.feature.library.playlists.menu.actions.withSourcePlaylistOwner
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.data.database.Database
@@ -40,11 +39,8 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.feature.library.playlists.actions.PlaylistMirrorSyncResult
-import app.n_zik.android.feature.library.playlists.actions.pendingYouTubePlaylistRemoteId
-import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
 import app.n_zik.android.feature.library.playlists.actions.refreshYouTubePlaylistMirror
 import app.n_zik.android.feature.library.playlists.actions.syncYouTubePlaylistMirror
-import app.n_zik.android.feature.library.playlists.actions.verifiedPlaylistMirrorAccountKey
 import app.n_zik.android.core.media.string
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.session.YouTubeSession

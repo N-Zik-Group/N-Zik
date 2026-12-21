@@ -14,7 +14,7 @@ import app.n_zik.android.design.menu.state.overlayMenuSongs
 import app.n_zik.android.feature.library.playlists.components.PodcastContinuationFailure
 import app.n_zik.android.feature.library.playlists.components.PodcastPageCheckpoint
 import app.n_zik.android.feature.library.playlists.components.loadCompletePodcastPage
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.mappings.isPodcastBrowseId
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.models.Song

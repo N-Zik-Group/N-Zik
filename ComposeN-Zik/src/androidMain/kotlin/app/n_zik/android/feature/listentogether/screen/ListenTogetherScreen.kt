@@ -39,7 +39,7 @@ import app.n_zik.android.design.glass.controls.PageButton as Button
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.app.navigation.scaffold.Skeleton
-import app.n_zik.android.feature.settings.components.accounts.ListenTogetherSettingsCard
+import app.n_zik.android.feature.settings.components.accounts.listentogether.ListenTogetherSettingsCard
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageDescription
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageTitle
 import app.n_zik.android.design.helpers.toast.Toaster

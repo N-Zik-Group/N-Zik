@@ -10,13 +10,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.feature.settings.components.accounts.GitHubAccountCard
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccountCard
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.feature.settings.components.common.controls.LocalSettingsCardGroupTitle

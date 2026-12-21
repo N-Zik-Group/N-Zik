@@ -12,10 +12,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
-
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
@@ -56,7 +55,7 @@ internal abstract class AutoBrowseRewindDislikedSectionsTestBase {
         every { mainApplication.applicationContext } returns app
         Dependencies.init(mainApplication)
         context = app
-        mockkStatic("app.n_zik.android.feature.settings.components.accounts.AccountsSettingsKt")
+        mockkStatic("app.n_zik.android.data.sync.YouTubeSyncEligibilityKt")
         every { isYouTubeSyncEnabled() } returns false
         mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
@@ -75,7 +74,7 @@ internal abstract class AutoBrowseRewindDislikedSectionsTestBase {
     @After
     fun tearDown() {
         unmockkObject(NetworkQualityHelper)
-        unmockkStatic("app.n_zik.android.feature.settings.components.accounts.AccountsSettingsKt")
+        unmockkStatic("app.n_zik.android.data.sync.YouTubeSyncEligibilityKt")
         profileDataPrefs(context, getActiveProfile(context)).edit().apply {
             originalDeviceLibraryEnabled?.let { putBoolean(DEVICE_LIBRARY_ENABLED_KEY, it) }
                 ?: remove(DEVICE_LIBRARY_ENABLED_KEY)

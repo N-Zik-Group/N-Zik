@@ -12,7 +12,7 @@ import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
 import app.n_zik.android.data.settings.encryptedPreferences
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.data.database.Database
@@ -126,7 +126,7 @@ class HomeFeedStateOfflineTest {
         // isYouTubeLoggedIn() reads EncryptedSharedPreferences (AndroidKeyStore —
         // unavailable on the Robolectric JVM); the offline load never needs a
         // logged-in session.
-        mockkStatic("app.n_zik.android.feature.settings.components.accounts.AccountsSettingsKt")
+        mockkStatic("app.n_zik.android.integration.youtubelogin.YouTubeLoginStateKt")
         every { isYouTubeLoggedIn() } returns false
         // Account identity also reads the encrypted cookie; JVM tests substitute
         // isolated preferences because AndroidKeyStore is unavailable here.

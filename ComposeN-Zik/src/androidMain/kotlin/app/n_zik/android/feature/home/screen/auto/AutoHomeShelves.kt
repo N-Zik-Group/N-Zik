@@ -18,7 +18,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.feature.settings.dialog.home.buildSectionDefs
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
 import app.n_zik.android.feature.home.screen.activity.allowedTitle
 import app.n_zik.android.feature.home.screen.activity.asShortcut
 import app.n_zik.android.feature.home.screen.feed.sections.homeSectionOrder

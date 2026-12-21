@@ -19,9 +19,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.LastFmSettingsLogoutTarget
-import app.n_zik.android.feature.settings.components.accounts.discordSettingsSearchFallback
-import app.n_zik.android.feature.settings.components.accounts.lastFmSettingsSearchFallback
+import app.n_zik.android.feature.settings.components.accounts.lastfm.LastFmSettingsLogoutTarget
+import app.n_zik.android.feature.settings.components.accounts.discord.discordSettingsSearchFallback
+import app.n_zik.android.feature.settings.components.accounts.lastfm.lastFmSettingsSearchFallback
 import app.n_zik.android.feature.settings.components.appearance.cards.PlayerSongSwipeSetting
 import app.n_zik.android.feature.settings.components.common.index.AboutSettingsEntryTargets
 import app.n_zik.android.feature.settings.components.common.index.EmbeddedSettingsEntryTargets

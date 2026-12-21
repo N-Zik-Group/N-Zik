@@ -22,7 +22,7 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.SongArtistMap
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.settings.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.Dependencies

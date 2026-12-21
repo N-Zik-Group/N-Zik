@@ -16,8 +16,8 @@ import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
-import app.n_zik.android.feature.settings.components.accounts.GitHubAccount
-import app.n_zik.android.feature.settings.components.accounts.rememberGitHubPublicationAuthorization
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
+import app.n_zik.android.feature.settings.components.accounts.github.rememberGitHubPublicationAuthorization
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorPublicationAccountMismatch
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorPublicationBlocked

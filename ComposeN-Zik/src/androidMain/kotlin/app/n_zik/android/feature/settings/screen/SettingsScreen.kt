@@ -21,13 +21,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.withContext
-
 import app.n_zik.android.design.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.feature.search.components.feedback.SearchResultsViewport
 import app.n_zik.android.feature.settings.components.about.About
 import app.n_zik.android.feature.settings.components.accounts.AccountsSettings
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoginEnabled
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoginEnabled
 import app.n_zik.android.feature.settings.components.ai.AIRecommendationSettings
 import app.n_zik.android.feature.settings.components.appearance.AppearanceSettings
 import app.n_zik.android.feature.settings.components.common.categories.SettingsCategoryPage

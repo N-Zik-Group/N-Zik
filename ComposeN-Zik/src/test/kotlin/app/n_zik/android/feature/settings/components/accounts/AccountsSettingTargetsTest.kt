@@ -6,11 +6,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.R
 import app.n_zik.android.feature.settings.components.common.search.AllSettingsEntryTargets
 import app.n_zik.android.feature.settings.components.common.registry.SettingsCards
 import app.n_zik.android.integration.discord.settings.discordAdvancedSettingKeys
+import app.n_zik.android.feature.settings.components.accounts.discord.DiscordButtonField
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

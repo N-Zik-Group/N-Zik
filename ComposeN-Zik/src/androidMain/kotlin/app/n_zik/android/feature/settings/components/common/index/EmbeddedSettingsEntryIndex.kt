@@ -1,12 +1,12 @@
 package app.n_zik.android.feature.settings.components.common.index
 
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.LastFmSettingsLoginTarget
-import app.n_zik.android.feature.settings.components.accounts.LastFmSettingsLogoutTarget
-import app.n_zik.android.feature.settings.components.accounts.GITHUB_SETTINGS_APP_INSTALLATION_TARGET
-import app.n_zik.android.feature.settings.components.accounts.GITHUB_SETTINGS_BACKGROUND_CHECKS_TARGET
-import app.n_zik.android.feature.settings.components.accounts.GITHUB_SETTINGS_SIGN_IN_TARGET
-import app.n_zik.android.feature.settings.components.accounts.GITHUB_SETTINGS_SIGN_OUT_TARGET
+import app.n_zik.android.feature.settings.components.accounts.lastfm.LastFmSettingsLoginTarget
+import app.n_zik.android.feature.settings.components.accounts.lastfm.LastFmSettingsLogoutTarget
+import app.n_zik.android.feature.settings.components.accounts.github.GITHUB_SETTINGS_APP_INSTALLATION_TARGET
+import app.n_zik.android.feature.settings.components.accounts.github.GITHUB_SETTINGS_BACKGROUND_CHECKS_TARGET
+import app.n_zik.android.feature.settings.components.accounts.github.GITHUB_SETTINGS_SIGN_IN_TARGET
+import app.n_zik.android.feature.settings.components.accounts.github.GITHUB_SETTINGS_SIGN_OUT_TARGET
 
 internal const val RewindPlaylistSectionTarget = "embedded.rewind.playlists_section"
 internal const val RewindNotificationSectionTarget = "embedded.rewind.notifications_section"

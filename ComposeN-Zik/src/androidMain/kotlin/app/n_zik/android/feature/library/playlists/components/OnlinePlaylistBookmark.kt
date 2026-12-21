@@ -34,11 +34,11 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.feature.library.playlists.actions.bindCreatedYouTubePlaylistMirror
-import app.n_zik.android.feature.library.playlists.actions.playlistSourceLock
-import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
-import app.n_zik.android.feature.library.playlists.actions.verifiedPlaylistMirrorAccountKey
-import app.n_zik.android.feature.library.playlists.actions.youtubePlaylistMirrorLock
+import app.n_zik.android.data.sync.bindCreatedYouTubePlaylistMirror
+import app.n_zik.android.data.sync.playlistSourceLock
+import app.n_zik.android.data.sync.playlistYouTubeAccount
+import app.n_zik.android.data.sync.verifiedPlaylistMirrorAccountKey
+import app.n_zik.android.data.sync.youtubePlaylistMirrorLock
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.session.YouTubeSession
 import app.n_zik.innertube.YtMusic

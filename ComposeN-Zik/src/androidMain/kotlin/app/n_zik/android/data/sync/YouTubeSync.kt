@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.history.recordFavoriteAddition
 import app.n_zik.android.data.database.state.collectionFavoriteSongId

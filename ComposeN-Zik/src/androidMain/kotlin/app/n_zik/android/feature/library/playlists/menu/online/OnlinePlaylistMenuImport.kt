@@ -8,7 +8,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.feature.library.playlists.actions.seedImportedPlaylistSource
+import app.n_zik.android.data.sync.seedImportedPlaylistSource
 
 internal suspend fun Database.importOnlinePlaylist(
     playlist: Playlist,

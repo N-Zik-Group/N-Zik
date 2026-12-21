@@ -25,13 +25,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.data.sync.seedImportedPlaylistSource
+import app.n_zik.android.data.sync.snapshot
+import app.n_zik.android.data.sync.PlaylistSourceSnapshot
 import app.n_zik.android.R
 import app.n_zik.android.core.database.PlaylistSourceState
 import app.n_zik.android.design.image.PosixAtomicFileShadow
 import app.n_zik.android.feature.library.playlists.components.PlaylistRemovalResult
 import app.n_zik.android.feature.library.playlists.components.launchLoadedPlaylistImport
 import app.n_zik.android.feature.library.playlists.components.removeStoredPlaylistSongs
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.canEditStoredPlaylistMembership
 import app.n_zik.android.data.database.mappings.editStoredPlaylistMembership
@@ -56,6 +59,8 @@ import app.n_zik.innertube.session.YouTubeSession
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.playlist.PlaylistContinuationPage
 import app.n_zik.innertube.requests.playlist.PlaylistPage
+import app.n_zik.android.data.sync.playlistYouTubeAccount
+import app.n_zik.android.data.sync.publishIfPlaylistStillLocal
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, shadows = [PosixAtomicFileShadow::class])

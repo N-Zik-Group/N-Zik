@@ -8,7 +8,7 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.analytics.PlaybackStats
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.settings.DataStoreUtils

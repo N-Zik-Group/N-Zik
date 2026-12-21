@@ -1,71 +1,39 @@
 package app.n_zik.android.feature.onboarding.components
 
 import android.app.Application
-
 import android.content.Context
-
 import android.content.SharedPreferences
-
 import androidx.compose.foundation.shape.CircleShape
-
 import androidx.compose.runtime.CompositionLocalProvider
-
 import androidx.compose.ui.graphics.Color
-
 import androidx.compose.ui.test.junit4.createComposeRule
-
 import androidx.compose.ui.test.onNodeWithText
-
 import androidx.compose.ui.test.performClick
-
 import androidx.compose.ui.test.performScrollTo
-
 import androidx.test.core.app.ApplicationProvider
-
 import app.n_zik.android.design.theme.options.FontType
-
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
 import app.n_zik.android.design.styling.Appearance
-
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
-
 import app.n_zik.android.design.styling.LocalAppearance
-
 import app.n_zik.android.design.styling.typographyOf
-
 import app.n_zik.android.data.settings.discordPersonalAccessTokenKey
-
 import app.n_zik.android.data.settings.encryptedPreferences
-
 import app.n_zik.android.R
-
 import app.n_zik.android.design.dialog.common.confirmation.RestartAppDialog
-
 import io.mockk.every
 import app.n_zik.android.data.settings.ytAccountName
-
 import io.mockk.mockk
-
 import io.mockk.mockkStatic
-
 import io.mockk.unmockkAll
-
 import org.junit.After
-
 import org.junit.Assert.assertFalse
-
 import org.junit.Assert.assertTrue
-
 import org.junit.Before
-
 import org.junit.Rule
-
 import org.junit.Test
-
 import org.junit.runner.RunWith
-
 import org.robolectric.RobolectricTestRunner
-
 import org.robolectric.annotation.Config
 
 
@@ -151,7 +119,7 @@ class OnboardingAccountsScreenWiringTest {
 
         // initialized on the plain test Application)
 
-        mockkStatic("app.n_zik.android.feature.settings.components.accounts.AccountsSettingsKt")
+        mockkStatic("app.n_zik.android.integration.youtubelogin.YouTubeLoginStateKt")
         every { isYouTubeLoggedIn() } returns false
 
         mockkStatic("app.n_zik.android.data.settings.PreferenceAccessorsKt")

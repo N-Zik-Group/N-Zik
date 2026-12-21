@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncBuild
+import app.n_zik.android.data.sync.isYouTubeSyncBuild
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity

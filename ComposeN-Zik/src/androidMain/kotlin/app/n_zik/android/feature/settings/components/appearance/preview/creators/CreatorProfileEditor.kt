@@ -56,9 +56,9 @@ import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.glass.controls.GlassTextField as TextField
 import app.n_zik.android.design.glass.controls.PageButton
 import app.n_zik.android.design.image.PickedImageEditor
-import app.n_zik.android.feature.settings.components.accounts.GitHubAccount
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
 import app.n_zik.android.components.settings.accounts.githubContributionBlock
-import app.n_zik.android.feature.settings.components.accounts.rememberGitHubPublicationAuthorization
+import app.n_zik.android.feature.settings.components.accounts.github.rememberGitHubPublicationAuthorization
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeTextLength
 import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreLoadingLine

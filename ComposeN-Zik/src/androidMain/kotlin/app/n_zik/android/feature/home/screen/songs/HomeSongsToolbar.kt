@@ -9,7 +9,7 @@ import app.n_zik.android.feature.library.songs.dialog.update.UpdateSongDialog
 import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.menu.state.MenuState
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.app.navigation.tabs.collection.SmartTrash
 import app.n_zik.android.app.navigation.tabs.collection.canUseSmartTrash
 import app.n_zik.android.app.navigation.tabs.collection.isGlobalStreamingCleanup

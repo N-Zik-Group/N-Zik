@@ -34,7 +34,7 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.formatting.formatAsDuration
 import app.n_zik.android.feature.library.playlists.actions.importCsvSongs
 import app.n_zik.android.feature.library.playlists.actions.importSongsToPlaylist
-import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
+import app.n_zik.android.data.sync.playlistYouTubeAccount
 import app.n_zik.android.feature.library.playlists.actions.saveImportedPlaylistSort
 import app.n_zik.android.feature.library.playlists.actions.youtubePlaylistPushId
 import app.n_zik.android.data.settings.preferences

@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.confirmation.RestartAppDialog
-import app.n_zik.android.feature.settings.components.accounts.GitHubAccount
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
 import app.n_zik.android.feature.profiles.screen.plainProfilePrefs
 import app.n_zik.android.feature.profiles.screen.profileSecurePrefs
 import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal

@@ -1,12 +1,10 @@
 package app.n_zik.android.integration.youtubelogin
 
 import android.content.SharedPreferences
-
 import androidx.core.content.edit
-
 import app.n_zik.android.MainApplication
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.feature.settings.components.accounts.allowsAccountSearch
+import app.n_zik.android.feature.settings.components.accounts.youtube.allowsAccountSearch
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.playback.services.streaming.clearStreamCaches
 import app.n_zik.android.data.settings.autosyncAlbumsKey

@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.lifecycle
 
 import java.util.concurrent.TimeUnit
-
 import android.app.Application
 import android.app.Service
 import android.content.Context
@@ -48,7 +47,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.audio.PlaybackAudioEffects
 import app.n_zik.android.playback.services.cache.MediaCacheLocation
@@ -61,7 +59,7 @@ import app.n_zik.android.MainActivity
 import app.n_zik.android.MainApplication
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.awaitLibraryReady
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.backup.startup.LibraryStartup
 import app.n_zik.android.data.backup.startup.LibraryStartupException
 import app.n_zik.android.data.backup.startup.LibraryStartupState

@@ -30,6 +30,7 @@ import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.data.settings.isDiscordPresenceEnabledKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.session.YouTubeSession
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
 
 /** Disable account usage while retaining the saved sign-in, provider settings and sync cursors. */
 internal fun applyAccountsDefaults(context: Context) {

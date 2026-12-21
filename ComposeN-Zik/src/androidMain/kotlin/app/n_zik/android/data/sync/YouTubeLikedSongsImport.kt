@@ -9,7 +9,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
@@ -26,7 +25,6 @@ import app.n_zik.android.integration.youtubelogin.readYouTubeSession
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
 import app.n_zik.android.core.media.string
 import app.n_zik.innertube.session.YouTubeSession
 import app.n_zik.innertube.YtMusic

@@ -39,9 +39,9 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.R
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.design.menu.state.MenuState
-import app.n_zik.android.feature.settings.components.accounts.ListenTogetherSettingsCard
-import app.n_zik.android.feature.settings.components.accounts.ServerChooserSheet
-import app.n_zik.android.feature.settings.components.accounts.UsernameSheet
+import app.n_zik.android.feature.settings.components.accounts.listentogether.ListenTogetherSettingsCard
+import app.n_zik.android.feature.settings.components.accounts.listentogether.ServerChooserSheet
+import app.n_zik.android.feature.settings.components.accounts.listentogether.UsernameSheet
 import app.n_zik.android.feature.settings.components.common.search.searchSettingsEntries
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.feature.listentogether.session.transport.ConnectionState

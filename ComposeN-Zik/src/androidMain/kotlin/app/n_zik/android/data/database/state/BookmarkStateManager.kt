@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
-import app.n_zik.android.feature.library.playlists.actions.verifiedPlaylistMirrorAccountKey
+import app.n_zik.android.data.sync.playlistYouTubeAccount
+import app.n_zik.android.data.sync.verifiedPlaylistMirrorAccountKey
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.isBookmarked
 import app.n_zik.android.data.database.mappings.playlistBookmarkAliases

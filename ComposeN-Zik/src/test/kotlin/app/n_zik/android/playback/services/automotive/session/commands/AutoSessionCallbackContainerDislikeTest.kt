@@ -13,7 +13,7 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.Dependencies
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.MainApplication
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer

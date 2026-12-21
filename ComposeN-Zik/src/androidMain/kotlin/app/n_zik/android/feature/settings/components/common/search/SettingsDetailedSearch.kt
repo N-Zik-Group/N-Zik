@@ -20,9 +20,9 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.R
 import app.n_zik.android.feature.search.components.history.filterSearchHistory
 import app.n_zik.android.feature.search.components.history.normalizeSearchText
-import app.n_zik.android.feature.settings.components.accounts.DiscordButtonField
-import app.n_zik.android.feature.settings.components.accounts.isLastFmSettingsAvailable
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncBuild
+import app.n_zik.android.feature.settings.components.accounts.discord.DiscordButtonField
+import app.n_zik.android.feature.settings.components.accounts.lastfm.isLastFmSettingsAvailable
+import app.n_zik.android.data.sync.isYouTubeSyncBuild
 import app.n_zik.android.feature.settings.components.appearance.cards.PlayerSongSwipeSetting
 import app.n_zik.android.feature.settings.components.common.categories.settingsCardTargetId
 import app.n_zik.android.feature.settings.components.common.index.AboutAuthorSettingsTarget

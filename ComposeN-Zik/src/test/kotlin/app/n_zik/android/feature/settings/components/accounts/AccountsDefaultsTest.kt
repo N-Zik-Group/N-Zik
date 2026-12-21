@@ -39,6 +39,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.feature.settings.components.accounts.github.GITHUB_BACKGROUND_CHECKS_KEY
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
+import app.n_zik.android.feature.settings.components.accounts.youtube.useLoginForSearchKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

@@ -9,7 +9,7 @@ import app.n_zik.android.integration.bridge.server.AutoStopSettings
 import app.n_zik.android.feature.bridge.screen.BridgeAutoStopTarget
 import app.n_zik.android.feature.bridge.screen.bridgeAutoStopValueLabel
 import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherServers
-import app.n_zik.android.feature.settings.components.accounts.DiscordButtonField
+import app.n_zik.android.feature.settings.components.accounts.discord.DiscordButtonField
 import app.n_zik.android.feature.settings.components.common.controls.VideoQualityTarget
 import app.n_zik.android.feature.settings.components.common.controls.VideoSubtitleLanguageTarget
 import app.n_zik.android.feature.settings.components.common.controls.VideoSubtitleSizeTarget

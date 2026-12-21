@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.Uri
 import app.n_zik.android.R
 import app.n_zik.android.feature.library.playlists.components.PlaylistBookmarkRequest
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.sync.showFavoriteChange

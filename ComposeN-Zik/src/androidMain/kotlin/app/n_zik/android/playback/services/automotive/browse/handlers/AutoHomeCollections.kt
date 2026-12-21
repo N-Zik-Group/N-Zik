@@ -9,7 +9,7 @@ import timber.log.Timber
 import app.n_zik.android.design.menu.libraryOriginFilters
 import app.n_zik.android.design.menu.originIconRes
 import app.n_zik.android.design.menu.originLabelRes
-import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.queries.sortDisliked
 import app.n_zik.android.data.database.queries.sortHistory

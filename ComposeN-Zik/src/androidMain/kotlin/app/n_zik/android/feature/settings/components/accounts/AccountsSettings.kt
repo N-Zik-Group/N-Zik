@@ -1,16 +1,6 @@
 package app.n_zik.android.feature.settings.components.accounts
 
-import app.n_zik.android.feature.settings.components.common.controls.SettingsCardSlot
-import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
-import app.n_zik.android.feature.settings.components.common.navigation.settingsTopContentPadding
-import app.n_zik.android.feature.settings.components.common.registry.visibleCardTitleRes
-import app.n_zik.android.feature.settings.components.common.reset.RestartPlayerService
-import app.n_zik.android.feature.settings.components.common.search.filterSettingsSearchHistory
-import app.n_zik.android.feature.settings.components.common.search.rememberSettingsSearchFocus
-import app.n_zik.android.feature.settings.components.common.search.settingsSearchContent
-import app.n_zik.android.feature.settings.components.common.search.settingsSearchDescription
-import app.n_zik.android.feature.settings.components.common.search.settingsSearchTitle
-
+import kotlin.math.roundToInt
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
@@ -36,27 +26,34 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import kotlinx.coroutines.flow.first
+import app.n_zik.android.R
 import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.data.settings.enableYouTubeLoginKey
-import app.n_zik.android.data.settings.enableYouTubeSyncKey
-import app.n_zik.android.data.settings.encryptedPreferences
+import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.data.settings.pauseSearchHistoryKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.settings.useLoginForBrowseKey
-import app.n_zik.android.data.settings.ytCookieExpiredKey
-import app.n_zik.android.data.settings.ytCookieKey
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.R
-import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.feature.search.components.history.SearchHistorySection
 import app.n_zik.android.feature.search.components.history.SearchHistoryStore
 import app.n_zik.android.feature.search.components.history.rememberSearchHistory
-import app.n_zik.android.app.navigation.tabs.controls.Search
-import app.n_zik.innertube.session.hasYouTubeAuthCookie
-import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.first
+import app.n_zik.android.feature.settings.components.accounts.discord.AccountsDiscordCard
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccountCard
+import app.n_zik.android.feature.settings.components.accounts.lastfm.LastFmSettingsCard
+import app.n_zik.android.feature.settings.components.accounts.lastfm.isLastFmSettingsAvailable
+import app.n_zik.android.feature.settings.components.accounts.listentogether.ListenTogetherSettingsCard
+import app.n_zik.android.feature.settings.components.accounts.youtube.AccountsSyncCards
+import app.n_zik.android.feature.settings.components.accounts.youtube.AccountsYouTubeCard
+import app.n_zik.android.feature.settings.components.common.controls.SettingsCardSlot
+import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
+import app.n_zik.android.feature.settings.components.common.navigation.settingsTopContentPadding
+import app.n_zik.android.feature.settings.components.common.registry.visibleCardTitleRes
+import app.n_zik.android.feature.settings.components.common.reset.RestartPlayerService
+import app.n_zik.android.feature.settings.components.common.search.filterSettingsSearchHistory
+import app.n_zik.android.feature.settings.components.common.search.rememberSettingsSearchFocus
+import app.n_zik.android.feature.settings.components.common.search.settingsSearchContent
+import app.n_zik.android.feature.settings.components.common.search.settingsSearchDescription
+import app.n_zik.android.feature.settings.components.common.search.settingsSearchTitle
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -152,8 +149,6 @@ fun AccountsSettings(
             cardsContainer = { cards -> settingsSearchContent(searchFocus, hasResults = hasSearchResults, query = search.inputValue) { cards() } },
         )
 
-
-
     }
 }
 
@@ -208,29 +203,3 @@ internal fun AccountsSettingsContent(
         if (selectedCards == null) RestartPlayerService()
     }
 }
-
-fun isYouTubeLoginEnabled(): Boolean {
-    val isYouTubeLoginEnabled = appContext().encryptedPreferences.getBoolean(enableYouTubeLoginKey, false)
-    return isYouTubeLoginEnabled
-}
-
-internal fun isYouTubeSyncBuild(buildType: String = BuildConfig.BUILD_TYPE): Boolean =
-    buildType == "debug" || buildType == "dev64" || buildType == "dev32"
-
-fun isYouTubeSyncEnabled(): Boolean {
-    if (!isYouTubeSyncBuild()) return false
-    val isYouTubeSyncEnabled = appContext().encryptedPreferences.getBoolean(enableYouTubeSyncKey, false)
-    val useLoginForBrowse = appContext().preferences.getBoolean(useLoginForBrowseKey, true)
-    return isYouTubeSyncEnabled && isYouTubeLoggedIn() && isYouTubeLoginEnabled() && useLoginForBrowse
-}
-
-fun isYouTubeLoggedIn(): Boolean {
-    val context = appContext()
-    return isUsableYouTubeSession(
-        cookie = context.encryptedPreferences.getString(ytCookieKey, null),
-        expired = context.preferences.getBoolean(ytCookieExpiredKey, false),
-    )
-}
-
-internal fun isUsableYouTubeSession(cookie: String?, expired: Boolean): Boolean =
-    !expired && hasYouTubeAuthCookie(cookie)
