@@ -21,11 +21,11 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.extensions.youtubelogin.readYouTubeSession
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.utils.PlaylistEditThrottle
-import app.n_zik.android.utils.SyncDetailCapture
-import app.n_zik.android.utils.SyncStatusDetail
-import app.n_zik.android.utils.canPushToYTM
-import app.n_zik.android.utils.canPushYouTubePlaylistSongs
+import app.n_zik.android.core.sync.PlaylistEditThrottle
+import app.n_zik.android.core.sync.SyncDetailCapture
+import app.n_zik.android.core.sync.SyncStatusDetail
+import app.n_zik.android.core.sync.canPushToYTM
+import app.n_zik.android.core.sync.canPushYouTubePlaylistSongs
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.encryptedPreferences
 import app.n_zik.android.utils.isNetworkConnected

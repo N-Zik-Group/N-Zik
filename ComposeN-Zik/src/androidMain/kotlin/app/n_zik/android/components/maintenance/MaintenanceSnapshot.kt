@@ -40,7 +40,7 @@ import app.n_zik.android.core.settings.encryptedPreferences
 import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.getLastSyncTime
+import app.n_zik.android.core.sync.getLastSyncTime
 import app.n_zik.android.utils.isIgnoringBatteryOptimizations
 import app.n_zik.android.core.settings.logDebugEnabledKey
 import app.n_zik.android.core.settings.preferences

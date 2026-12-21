@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import android.media.AudioDeviceInfo
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isBluetoothAudioType
+import app.n_zik.android.playback.utils.isBluetoothAudioType
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext

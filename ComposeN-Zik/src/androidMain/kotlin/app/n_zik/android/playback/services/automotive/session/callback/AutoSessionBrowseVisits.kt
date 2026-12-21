@@ -19,11 +19,11 @@ import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisitRe
 import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisits
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoFavoritesParent
 import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
-import app.n_zik.android.utils.LikedSongsImportOwner
+import app.n_zik.android.core.sync.LikedSongsImportOwner
 import app.n_zik.android.core.settings.autosyncLikesKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.importYTMLikedSongs
+import app.n_zik.android.core.sync.importYTMLikedSongs
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.showFavoritesPlaylistKey
 

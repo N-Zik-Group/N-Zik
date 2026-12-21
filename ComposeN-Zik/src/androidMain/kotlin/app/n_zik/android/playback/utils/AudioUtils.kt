@@ -1,7 +1,6 @@
-package app.n_zik.android.utils
+package app.n_zik.android.playback.utils
 
 import kotlin.math.round
-
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Context.AUDIO_SERVICE

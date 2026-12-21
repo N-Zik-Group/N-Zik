@@ -61,7 +61,7 @@ import app.n_zik.android.utils.bassBoostStrengthLabel
 import app.n_zik.android.utils.bassBoostStrengthUnits
 import app.n_zik.android.core.settings.bassboostLevelKey
 import app.n_zik.android.core.settings.disableScrollingTextKey
-import app.n_zik.android.utils.getGlobalVolume
+import app.n_zik.android.playback.utils.getGlobalVolume
 import app.n_zik.android.core.settings.loudnessBaseGainKey
 import app.n_zik.android.core.settings.playbackPitchKey
 import app.n_zik.android.core.settings.playbackSpeedKey
@@ -69,7 +69,7 @@ import app.n_zik.android.core.settings.playbackVolumeKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.profiles.profilePreferences
 import app.n_zik.android.core.profiles.setActiveProfile
-import app.n_zik.android.utils.setGlobalVolume
+import app.n_zik.android.playback.utils.setGlobalVolume
 import app.n_zik.android.core.settings.volumeBoostLevelKey
 import app.n_zik.android.core.settings.volumeNormalizationKey
 

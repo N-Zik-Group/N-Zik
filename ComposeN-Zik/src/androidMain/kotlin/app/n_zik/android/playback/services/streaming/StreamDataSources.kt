@@ -38,7 +38,7 @@ import app.n_zik.android.models.Format
 import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.isConnectionMetered
-import app.n_zik.android.utils.okHttpDataSourceFactory
+import app.n_zik.android.core.network.okHttpDataSourceFactory
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences
 

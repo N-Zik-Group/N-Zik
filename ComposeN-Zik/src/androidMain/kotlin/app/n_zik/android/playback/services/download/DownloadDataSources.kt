@@ -59,7 +59,7 @@ import app.n_zik.android.models.Format
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.okHttpUpstreamDataSourceFactory
+import app.n_zik.android.core.network.okHttpUpstreamDataSourceFactory
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.Innertube

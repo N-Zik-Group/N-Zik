@@ -1,13 +1,15 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.sync
 
-import app.n_zik.android.R
-import app.n_zik.innertube.YtMusic
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import kotlinx.coroutines.CancellationException
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.withContext
+import app.n_zik.android.R
+import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.string
+import app.n_zik.innertube.YtMusic
 
 internal suspend fun saveYouTubePodcast(podcastId: String): Boolean = withContext(NzikDispatchers.DATA) {
     if (!isYouTubeSyncEnabled() || !canPushToYTM() || !isNetworkConnected(appContext())) return@withContext false

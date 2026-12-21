@@ -84,7 +84,7 @@ import app.n_zik.android.ui.screens.player.scene.rememberPlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.InitDownloader
+import app.n_zik.android.download.utils.InitDownloader
 import app.n_zik.android.core.settings.animatedGradientKey
 import app.n_zik.android.core.settings.audioQualityFormatKey
 import app.n_zik.android.core.settings.colorPaletteModeKey

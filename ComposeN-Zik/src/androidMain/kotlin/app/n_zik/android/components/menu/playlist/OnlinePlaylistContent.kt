@@ -32,7 +32,7 @@ import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.canPushToYTM
+import app.n_zik.android.core.sync.canPushToYTM
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.playlist.shouldPushPlaylistChanges
 import app.n_zik.android.core.settings.preferences

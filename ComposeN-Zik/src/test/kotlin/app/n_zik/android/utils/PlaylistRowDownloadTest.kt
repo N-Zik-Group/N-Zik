@@ -1,16 +1,11 @@
 package app.n_zik.android.utils
 
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.download.utils.download
-
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.media3.common.MediaItem
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.core.utils.Toaster
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -23,6 +18,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
+import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.download.utils.startPlaylistRowDownload
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

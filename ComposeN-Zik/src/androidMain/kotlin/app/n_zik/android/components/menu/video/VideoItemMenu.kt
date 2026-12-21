@@ -95,7 +95,7 @@ import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.getDownloadStateMedia
+import app.n_zik.android.download.utils.getDownloadStateMedia
 import app.n_zik.android.core.settings.menuStyleKey
 import app.n_zik.android.core.settings.playerTimelineTypeKey
 import app.n_zik.android.core.settings.rememberEncryptedPreference

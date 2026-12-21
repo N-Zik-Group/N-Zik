@@ -22,7 +22,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.youtube.rememberYouTubeAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isYouTubeSyncVideoId
+import app.n_zik.android.core.sync.isYouTubeSyncVideoId
 import app.n_zik.innertube.YouTubeRating
 import app.n_zik.innertube.rateVideo
 import app.n_zik.innertube.readRating

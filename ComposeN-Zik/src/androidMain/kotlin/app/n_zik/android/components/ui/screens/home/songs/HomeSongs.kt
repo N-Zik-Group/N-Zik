@@ -111,7 +111,7 @@ import app.n_zik.android.core.settings.homeSongsDownloadedSortMenuOrderKey
 import app.n_zik.android.core.settings.homeSongsFavoritesSortMenuOrderKey
 import app.n_zik.android.core.settings.homeSongsHistorySortMenuOrderKey
 import app.n_zik.android.core.settings.homeSongsTopSortMenuOrderKey
-import app.n_zik.android.utils.importYTMLikedSongs
+import app.n_zik.android.core.sync.importYTMLikedSongs
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.launchMobileCollectionPlayback
@@ -120,7 +120,7 @@ import app.n_zik.android.core.settings.playlistSwipeLeftActionKey
 import app.n_zik.android.core.settings.playlistSwipeRightActionKey
 import app.n_zik.android.core.settings.playlistindicatorKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.startPlaylistRowDownload
+import app.n_zik.android.download.utils.startPlaylistRowDownload
 import app.n_zik.innertube.Innertube
 
 @UnstableApi

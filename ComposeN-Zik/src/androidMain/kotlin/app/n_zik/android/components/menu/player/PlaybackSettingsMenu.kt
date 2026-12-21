@@ -27,7 +27,7 @@ import app.n_zik.android.utils.bassBoostStrengthLabel
 import app.n_zik.android.core.settings.bassboostEnabledKey
 import app.n_zik.android.core.settings.bassboostLevelKey
 import app.n_zik.android.core.settings.blurStrengthKey
-import app.n_zik.android.utils.getDeviceVolume
+import app.n_zik.android.playback.utils.getDeviceVolume
 import app.n_zik.android.core.settings.loudnessBaseGainKey
 import app.n_zik.android.utils.percentLabel
 import app.n_zik.android.core.settings.playbackDurationKey
@@ -35,8 +35,8 @@ import app.n_zik.android.core.settings.playbackPitchKey
 import app.n_zik.android.core.settings.playbackSpeedKey
 import app.n_zik.android.core.settings.playbackVolumeKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.setDeviceVolume
-import app.n_zik.android.utils.setGlobalVolume
+import app.n_zik.android.playback.utils.setDeviceVolume
+import app.n_zik.android.playback.utils.setGlobalVolume
 import app.n_zik.android.core.settings.volumeBoostLevelKey
 import app.n_zik.android.core.settings.volumeNormalizationKey
 

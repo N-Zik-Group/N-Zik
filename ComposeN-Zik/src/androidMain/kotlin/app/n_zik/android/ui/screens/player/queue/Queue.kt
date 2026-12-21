@@ -95,7 +95,7 @@ import app.n_zik.android.core.settings.queueTypeKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.rememberQueueScrollPositionKey
 import app.n_zik.android.utils.shouldBePlaying
-import app.n_zik.android.utils.startPlaylistRowDownload
+import app.n_zik.android.download.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.windows
 import app.n_zik.android.listentogether.listenTogetherGuestLock as roomGuestLock
 

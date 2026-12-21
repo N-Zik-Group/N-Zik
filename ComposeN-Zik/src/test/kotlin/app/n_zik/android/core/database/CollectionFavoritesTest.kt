@@ -20,7 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.removeMatchingYouTubeLikes
+import app.n_zik.android.core.sync.removeMatchingYouTubeLikes
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.innertube.YouTubeSession
 

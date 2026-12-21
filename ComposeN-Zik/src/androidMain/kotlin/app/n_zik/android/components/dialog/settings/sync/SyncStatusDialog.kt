@@ -31,8 +31,8 @@ import app.n_zik.android.components.dialog.common.frame.InteractiveDialog
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.SyncStatusDetail
-import app.n_zik.android.utils.syncStatus
+import app.n_zik.android.core.sync.SyncStatusDetail
+import app.n_zik.android.core.sync.syncStatus
 
 internal fun syncItemStateLabel(state: String): Int = when (state) {
     "syncing" -> R.string.sync_running_status

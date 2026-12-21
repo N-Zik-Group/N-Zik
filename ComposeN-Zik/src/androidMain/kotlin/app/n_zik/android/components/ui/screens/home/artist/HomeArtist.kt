@@ -86,7 +86,7 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.core.settings.Preference.HOME_ARTIST_ITEM_SIZE
-import app.n_zik.android.utils.YouTubeArtistProvenance
+import app.n_zik.android.core.youtube.YouTubeArtistProvenance
 import app.n_zik.android.core.settings.artistTypeKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey

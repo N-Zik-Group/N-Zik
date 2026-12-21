@@ -22,7 +22,7 @@ import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.playback.services.streaming.clearStreamCaches
-import app.n_zik.android.utils.cancelAllSyncs
+import app.n_zik.android.core.sync.cancelAllSyncs
 import app.n_zik.android.core.settings.enableYouTubeLoginKey
 import app.n_zik.android.core.settings.enableYouTubeSyncKey
 import app.n_zik.android.core.settings.encryptedPreferences

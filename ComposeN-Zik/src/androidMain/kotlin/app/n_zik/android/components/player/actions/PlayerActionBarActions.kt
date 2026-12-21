@@ -55,7 +55,7 @@ import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.screens.player.queue.LocalQueueSmartShuffle
 import app.n_zik.android.ui.screens.player.queue.showPlayerSmartShuffle
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
+import app.n_zik.android.download.utils.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -63,11 +63,11 @@ import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.core.settings.effectRotationDefault
 import app.n_zik.android.core.settings.effectRotationKey
 import app.n_zik.android.core.settings.expandedplayertoggleKey
-import app.n_zik.android.utils.getDownloadState
+import app.n_zik.android.download.utils.getDownloadState
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.isNetworkAvailableComposable
-import app.n_zik.android.utils.isStreamingCached
-import app.n_zik.android.utils.manageDownload
+import app.n_zik.android.download.utils.isStreamingCached
+import app.n_zik.android.download.utils.manageDownload
 import app.n_zik.android.core.settings.playerActionBarButtonOrderKey
 import app.n_zik.android.core.settings.playerTypeKey
 import app.n_zik.android.core.settings.playlistindicatorKey

@@ -1,9 +1,4 @@
-package app.n_zik.android.utils
-
-import app.n_zik.android.core.settings.artistScreenTabIndexKey
-import app.n_zik.android.core.settings.rememberPreference
-
-import app.n_zik.android.core.database.artistEntryNames
+package app.n_zik.android.core.youtube
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,24 +7,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.compose.persist.persist
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.albumPage
-import app.n_zik.innertube.requests.artistPage
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Artist
-import app.n_zik.android.core.database.queries.storeAlbumSourceMembership
-import app.n_zik.android.core.profiles.ProfileWorkOwner
 import androidx.compose.ui.platform.LocalContext
-import app.n_zik.android.playback.services.metadata.mergePageValue
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import app.n_zik.android.compose.persist.persist
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.artistEntryNames
+import app.n_zik.android.core.database.queries.storeAlbumSourceMembership
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.settings.artistScreenTabIndexKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Artist
+import app.n_zik.android.playback.services.metadata.mergePageValue
+import app.n_zik.android.utils.collect
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.albumPage
+import app.n_zik.innertube.requests.artistPage
 
 @Composable
 fun UpdateYoutubeArtist(browseId: String) {

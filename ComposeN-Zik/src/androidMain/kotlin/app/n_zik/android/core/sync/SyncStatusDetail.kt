@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.sync
 
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes

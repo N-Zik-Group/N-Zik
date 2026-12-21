@@ -1,18 +1,18 @@
-package app.n_zik.android.utils
-
-import app.n_zik.android.core.settings.lyricsTypeKey
-import app.n_zik.android.core.settings.preferences
+package app.n_zik.android.components.player.lyrics
 
 import kotlinx.coroutines.flow.first
-
-import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.player.lyrics.fetching.LyricsFetchWorker
 import app.n_zik.android.components.player.lyrics.fetching.LyricsPreloadInterrupted
 import app.n_zik.android.components.player.lyrics.provider.LyricsProvider
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.lyricsTypeKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.models.Song
+import app.n_zik.android.utils.durationTextToMillis
 
 /** Preloads the active profile's preferred lyrics without replacing an existing edit. */
 internal suspend fun downloadSyncedLyrics(song: Song, eligible: () -> Boolean) {

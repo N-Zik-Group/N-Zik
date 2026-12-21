@@ -60,7 +60,7 @@ import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.storeStatisticsAlbumPage
+import app.n_zik.android.core.youtube.storeStatisticsAlbumPage
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.NavigationEndpoint

@@ -6,7 +6,6 @@ import androidx.media3.common.MediaMetadata
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
-
 import app.n_zik.android.components.menu.libraryOriginFilters
 import app.n_zik.android.components.menu.originIconRes
 import app.n_zik.android.components.menu.originLabelRes
@@ -19,6 +18,17 @@ import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.filterByKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showFavoritesAlbumKey
+import app.n_zik.android.core.settings.showFavoritesArtistKey
+import app.n_zik.android.core.settings.showHistoryAlbumsKey
+import app.n_zik.android.core.settings.showHistoryArtistsKey
+import app.n_zik.android.core.youtube.YouTubeArtistProvenance
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.enums.ArtistSortBy
 import app.n_zik.android.enums.DislikeMode
@@ -28,17 +38,6 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.settings.Preference
-import app.n_zik.android.utils.YouTubeArtistProvenance
-import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
-import app.n_zik.android.core.settings.excludeDislikedArtistsKey
-import app.n_zik.android.core.settings.filterByKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.showFavoritesAlbumKey
-import app.n_zik.android.core.settings.showFavoritesArtistKey
-import app.n_zik.android.core.settings.showHistoryAlbumsKey
-import app.n_zik.android.core.settings.showHistoryArtistsKey
 
 private const val ORIGIN_SEPARATOR = "_ORIGIN_"
 

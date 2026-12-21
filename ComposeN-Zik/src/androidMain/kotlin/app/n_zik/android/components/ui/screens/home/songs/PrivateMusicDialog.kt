@@ -48,10 +48,10 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.loadPrivateTracks
+import app.n_zik.android.core.sync.loadPrivateTracks
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.uploadPrivateTrack
+import app.n_zik.android.core.sync.uploadPrivateTrack
 import app.n_zik.innertube.PrivateTrack
 import app.n_zik.innertube.YouTubeAction
 import app.n_zik.innertube.deletePrivateTrack

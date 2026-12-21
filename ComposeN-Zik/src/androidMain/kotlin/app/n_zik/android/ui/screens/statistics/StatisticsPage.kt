@@ -73,8 +73,8 @@ import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.UpdateYoutubeAlbum
-import app.n_zik.android.utils.UpdateYoutubeArtist
+import app.n_zik.android.core.youtube.UpdateYoutubeAlbum
+import app.n_zik.android.core.youtube.UpdateYoutubeArtist
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.color

@@ -30,7 +30,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.utils.downloadSyncedLyrics
+import app.n_zik.android.components.player.lyrics.downloadSyncedLyrics
 
 /** Scheduling failures must still surface the download error without a Room connection. */
 @RunWith(RobolectricTestRunner::class)
@@ -54,7 +54,7 @@ class MyDownloadHelperScheduleFailureToastTest {
     @Test
     fun `a failed download scheduling shows the download-domain toast`() {
         mockkObject(Toaster)
-        mockkStatic("app.n_zik.android.utils.SyncedLyricsDownloadKt")
+        mockkStatic("app.n_zik.android.components.player.lyrics.SyncedLyricsDownloadKt")
         coEvery { downloadSyncedLyrics(any(), any()) } just Runs
 
         lateinit var rejected: DownloadRequest

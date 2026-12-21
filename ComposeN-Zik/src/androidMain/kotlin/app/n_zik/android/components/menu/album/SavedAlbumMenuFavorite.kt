@@ -13,7 +13,7 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.SyncDirection
 import app.n_zik.android.models.Album
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getSyncDirection
+import app.n_zik.android.core.sync.getSyncDirection
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.syncPushAlbumBookmarkKey

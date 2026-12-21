@@ -27,19 +27,19 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.enums.SyncDirection
 import app.n_zik.android.extensions.youtubelogin.resetYouTubeSyncChoices
-import app.n_zik.android.utils.SyncOperation
-import app.n_zik.android.utils.SyncStatus
-import app.n_zik.android.utils.cancelAllSyncs
+import app.n_zik.android.core.sync.SyncOperation
+import app.n_zik.android.core.sync.SyncStatus
+import app.n_zik.android.core.sync.cancelAllSyncs
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getLastSyncTime
+import app.n_zik.android.core.sync.getLastSyncTime
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.queueSync
+import app.n_zik.android.core.sync.queueSync
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.syncBackgroundGuardKey
 import app.n_zik.android.core.settings.syncCooldownKey
 import app.n_zik.android.core.settings.syncDirectionKey
 import app.n_zik.android.core.settings.syncShowDetailsKey
-import app.n_zik.android.utils.syncStatus
+import app.n_zik.android.core.sync.syncStatus
 
 /** Owns the SyncOverviewCard controls. */
 @Composable

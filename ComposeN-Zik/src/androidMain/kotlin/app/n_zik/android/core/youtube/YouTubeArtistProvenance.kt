@@ -1,6 +1,21 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.youtube
 
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
+import app.n_zik.android.components.settings.accounts.isYouTubeSyncBuild
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
+import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.settings.enableYouTubeLoginKey
 import app.n_zik.android.core.settings.enableYouTubeSyncKey
 import app.n_zik.android.core.settings.encryptedPreferences
@@ -9,15 +24,7 @@ import app.n_zik.android.core.settings.useLoginForBrowseKey
 import app.n_zik.android.core.settings.ytAuthUserKey
 import app.n_zik.android.core.settings.ytCookieKey
 import app.n_zik.android.core.settings.ytDataSyncIdKey
-
-import android.content.Context
-import android.content.SharedPreferences
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncBuild
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
-import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.sync.clearArtistSyncCooldown
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.enums.SyncDirection
 import app.n_zik.android.models.Artist
@@ -26,13 +33,6 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.hasYouTubeAuthCookie
 import app.n_zik.innertube.requests.LibraryContinuationPage
 import app.n_zik.innertube.requests.LibraryPage
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import timber.log.Timber
 
 private const val VerifiedKey = "youtubeArtistProvenanceVerified"
 private val SessionKeys = setOf(enableYouTubeSyncKey, enableYouTubeLoginKey, ytCookieKey, ytDataSyncIdKey, ytAuthUserKey)

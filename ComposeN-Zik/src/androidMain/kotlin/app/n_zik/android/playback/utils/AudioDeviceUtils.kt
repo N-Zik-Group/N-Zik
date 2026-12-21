@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.playback.utils
 
 import android.media.AudioDeviceInfo
 import androidx.compose.material.icons.Icons

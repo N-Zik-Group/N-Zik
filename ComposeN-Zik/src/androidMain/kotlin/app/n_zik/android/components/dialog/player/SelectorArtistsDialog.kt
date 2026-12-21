@@ -3,7 +3,7 @@ package app.n_zik.android.components.dialog.player
 import app.n_zik.android.components.dialog.common.frame.ButtonRow
 import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.dialog.common.frame.DialogFrame
-import app.n_zik.android.utils.YouTubeArtistProvenance
+import app.n_zik.android.core.youtube.YouTubeArtistProvenance
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background

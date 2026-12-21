@@ -22,7 +22,7 @@ import app.n_zik.android.enums.NotificationButtons
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.settings.crossfadeDurationKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.manageDownload
+import app.n_zik.android.download.utils.manageDownload
 import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.runtime.appTextResources
@@ -230,7 +230,7 @@ class PlayerServiceModernNotificationIdentityTest {
 
     @Test
     fun `download command captures B state instead of the stale cached A state`() {
-        mockkStatic("app.n_zik.android.utils.DownloadUtilsKt")
+        mockkStatic("app.n_zik.android.download.utils.DownloadUtilsKt")
         every { manageDownload(any(), any(), any()) } just Runs
         val b = item("B")
         service.currentMediaItem.value = b

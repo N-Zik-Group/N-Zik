@@ -27,7 +27,7 @@ import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.artistTextOrDb
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.downloadSyncedLyrics
+import app.n_zik.android.components.player.lyrics.downloadSyncedLyrics
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.core.network.isConnectionMetered
 import app.n_zik.android.core.settings.preferences

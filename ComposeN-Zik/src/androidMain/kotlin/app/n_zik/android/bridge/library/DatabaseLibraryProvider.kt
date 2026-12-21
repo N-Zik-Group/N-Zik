@@ -56,7 +56,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.cache.hasCompleteStreamingEntry
 import app.n_zik.android.playback.services.cache.mediaCacheLocation
-import app.n_zik.android.utils.YouTubeArtistProvenance
+import app.n_zik.android.core.youtube.YouTubeArtistProvenance
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.core.settings.excludeDislikedArtistsKey

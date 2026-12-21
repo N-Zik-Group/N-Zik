@@ -27,7 +27,7 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.core.settings.enableYouTubeLoginKey
 import app.n_zik.android.core.settings.enableYouTubeSyncKey
-import app.n_zik.android.utils.cancelAllSyncs
+import app.n_zik.android.core.sync.cancelAllSyncs
 import app.n_zik.android.core.settings.syncImportHistoryKey
 import app.n_zik.android.core.settings.useLoginForBrowseKey
 import app.n_zik.android.core.settings.encryptedPreferences

@@ -18,7 +18,7 @@ import app.n_zik.android.utils.playNext
 import app.n_zik.android.utils.playPrevious
 import app.n_zik.android.core.settings.playbackSpeedKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.restoreGlobalVolume
+import app.n_zik.android.playback.utils.restoreGlobalVolume
 import app.n_zik.android.bridge.AddPosition
 import app.n_zik.android.bridge.AudioOutput
 import app.n_zik.android.bridge.BridgeContract

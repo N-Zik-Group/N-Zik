@@ -1,10 +1,4 @@
-package app.n_zik.android.utils
-
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.syncPushAlbumBookmarkKey
-import app.n_zik.android.core.settings.syncPushArtistFollowKey
-import app.n_zik.android.core.settings.syncPushEpisodeKey
-import app.n_zik.android.core.settings.syncPushSongLikeKey
+package app.n_zik.android.core.sync
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -23,11 +17,20 @@ import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncPushAlbumBookmarkKey
+import app.n_zik.android.core.settings.syncPushArtistFollowKey
+import app.n_zik.android.core.settings.syncPushEpisodeKey
+import app.n_zik.android.core.settings.syncPushSongLikeKey
+import app.n_zik.android.core.youtube.YouTubeArtistProvenance
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
+import app.n_zik.android.utils.completed
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount
 import app.n_zik.android.utils.playlist.verifiedPlaylistMirrorAccountKey
+import app.n_zik.android.utils.string
 import app.n_zik.innertube.YouTubeSession
 import app.n_zik.innertube.YtMusic
 

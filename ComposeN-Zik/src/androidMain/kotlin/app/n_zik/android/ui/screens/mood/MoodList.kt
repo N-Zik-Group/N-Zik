@@ -97,7 +97,7 @@ import app.n_zik.android.core.settings.playlistSwipeRightActionKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.startPlaylistRowDownload
+import app.n_zik.android.download.utils.startPlaylistRowDownload
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.BrowseResult
 import app.n_zik.innertube.requests.browseCategory

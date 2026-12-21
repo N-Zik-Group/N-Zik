@@ -26,9 +26,9 @@ import app.n_zik.android.components.ui.icons.nativeControlIndication
 import app.n_zik.android.components.ui.icons.reservedIconActionCanvas
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
-import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
-import app.n_zik.android.utils.getDownloadProgress
+import app.n_zik.android.download.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
+import app.n_zik.android.download.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
+import app.n_zik.android.download.utils.getDownloadProgress
 
 @UnstableApi
 @Composable

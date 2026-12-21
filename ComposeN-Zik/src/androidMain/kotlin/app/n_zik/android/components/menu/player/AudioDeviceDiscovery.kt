@@ -19,7 +19,7 @@ import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.utils.isBluetoothAudioType
+import app.n_zik.android.playback.utils.isBluetoothAudioType
 
 @Immutable
 data class AudioDevice(

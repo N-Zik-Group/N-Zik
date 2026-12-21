@@ -1,20 +1,18 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.coil
 
+import kotlin.math.roundToInt
+import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.playback.services.automotive.models.ArtworkBitmapDecoder
 import com.google.common.util.concurrent.ListenableFuture
-
 import kotlinx.coroutines.CoroutineScope
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.guava.future
 import app.n_zik.android.R
-import android.content.ContentResolver
-import kotlin.math.roundToInt
+import app.n_zik.android.playback.services.automotive.models.ArtworkBitmapDecoder
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @UnstableApi
 class CoilBitmapLoader(

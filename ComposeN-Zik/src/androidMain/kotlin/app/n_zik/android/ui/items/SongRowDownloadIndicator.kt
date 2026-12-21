@@ -24,11 +24,11 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
-import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
-import app.n_zik.android.utils.downloadedStateMedia
-import app.n_zik.android.utils.getDownloadProgress
-import app.n_zik.android.utils.getDownloadState
+import app.n_zik.android.download.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
+import app.n_zik.android.download.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
+import app.n_zik.android.download.utils.downloadedStateMedia
+import app.n_zik.android.download.utils.getDownloadProgress
+import app.n_zik.android.download.utils.getDownloadState
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @UnstableApi

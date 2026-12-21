@@ -13,7 +13,7 @@ import app.n_zik.android.core.settings.autosyncAlbumsKey
 import app.n_zik.android.core.settings.autosyncArtistsKey
 import app.n_zik.android.core.settings.autosyncLikesKey
 import app.n_zik.android.core.settings.autosyncPlaylistsKey
-import app.n_zik.android.utils.cancelAllSyncs
+import app.n_zik.android.core.sync.cancelAllSyncs
 import app.n_zik.android.core.settings.enableYouTubeLoginKey
 import app.n_zik.android.core.settings.enableYouTubeSyncKey
 import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger

@@ -1,4 +1,7 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.sync
+
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.string
 
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.syncImportEpisodesKey

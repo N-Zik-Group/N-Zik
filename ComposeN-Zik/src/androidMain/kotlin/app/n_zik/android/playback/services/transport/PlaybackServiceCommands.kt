@@ -23,11 +23,11 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.DurationInMilliseconds
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.fadeInEffect
+import app.n_zik.android.playback.utils.fadeInEffect
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.manageDownload
+import app.n_zik.android.download.utils.manageDownload
 import app.n_zik.android.core.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.utils.player.MenuQueueEdits
 import app.n_zik.android.core.settings.preferences

@@ -13,7 +13,7 @@ import org.robolectric.Shadows.shadowOf
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.transport.pauseWithFade
-import app.n_zik.android.utils.fadeInEffect
+import app.n_zik.android.playback.utils.fadeInEffect
 
 internal fun AutoRealSessionQueueOwnershipTest.assertLatestTransport(stop: Boolean, explicit: Boolean) {
     gatedId = if (explicit) "explicit" else "saved"

@@ -14,7 +14,7 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.enums.QueueSwipeAction
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.utils.PlaylistEditThrottle
+import app.n_zik.android.core.sync.PlaylistEditThrottle
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.playlist.playlistPushAllowed
 import app.n_zik.android.utils.playlist.playlistSourceLock

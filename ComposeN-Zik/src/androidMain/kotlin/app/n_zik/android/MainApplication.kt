@@ -70,7 +70,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.debug.installStartupDiagnostics
 import app.n_zik.android.core.settings.enableYouTubeLoginKey
 import app.n_zik.android.core.settings.encryptedPreferences
-import app.n_zik.android.utils.YouTubeArtistProvenance
+import app.n_zik.android.core.youtube.YouTubeArtistProvenance
 import app.n_zik.android.extensions.youtubelogin.expireYouTubeLogin
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.mbCircuitFailuresKey

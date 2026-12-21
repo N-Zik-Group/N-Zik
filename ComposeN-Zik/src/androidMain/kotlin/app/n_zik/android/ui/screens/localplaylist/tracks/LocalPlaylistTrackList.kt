@@ -83,7 +83,7 @@ import app.n_zik.android.core.settings.queueSwipeLeftActionKey
 import app.n_zik.android.core.settings.queueSwipeRightActionKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.showFloatingIconKey
-import app.n_zik.android.utils.startPlaylistRowDownload
+import app.n_zik.android.download.utils.startPlaylistRowDownload
 
 @UnstableApi
 @ExperimentalFoundationApi

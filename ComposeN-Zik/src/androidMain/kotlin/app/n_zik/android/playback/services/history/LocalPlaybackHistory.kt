@@ -16,7 +16,7 @@ import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.settings.DataStoreUtils
-import app.n_zik.android.utils.canPushToYTM
+import app.n_zik.android.core.sync.canPushToYTM
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.exoPlayerMinTimeForEventKey
 import app.n_zik.android.utils.historyEvent

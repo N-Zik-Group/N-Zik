@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.core.coil.ArtworkPreloadResult
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.utils.downloadSyncedLyrics
+import app.n_zik.android.components.player.lyrics.downloadSyncedLyrics
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

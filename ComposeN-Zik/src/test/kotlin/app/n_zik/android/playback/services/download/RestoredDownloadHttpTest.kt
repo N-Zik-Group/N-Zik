@@ -59,7 +59,7 @@ import app.n_zik.android.download.utils.RestoredDownloader
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.core.settings.allowMobileDownloadsKey
-import app.n_zik.android.utils.okHttpUpstreamDataSourceFactory
+import app.n_zik.android.core.network.okHttpUpstreamDataSourceFactory
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.YouTubeSession
@@ -275,7 +275,7 @@ class RestoredDownloadHttpTest {
         val provider = StandaloneDatabaseProvider(context)
         val cache = SimpleCache(temp.newFolder(), NoOpCacheEvictor(), provider)
         val client = OkHttpClient.Builder().callTimeout(5, TimeUnit.SECONDS).build()
-        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt", "app.n_zik.android.utils.DataSourceKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt", "app.n_zik.android.core.network.DataSourceKt")
         try {
             every { appContext() } returns context
             context.preferences.edit().putBoolean(allowMobileDownloadsKey, true).commit()
@@ -309,7 +309,7 @@ class RestoredDownloadHttpTest {
             context.preferences.edit().remove(allowMobileDownloadsKey).commit()
             unmockkStatic(::captureStreamNetworkScope)
             MyDownloadHelper.songUrlCache.invalidate(videoId)
-            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt", "app.n_zik.android.utils.DataSourceKt")
+            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt", "app.n_zik.android.core.network.DataSourceKt")
             client.connectionPool.evictAll()
             cache.release()
             provider.close()

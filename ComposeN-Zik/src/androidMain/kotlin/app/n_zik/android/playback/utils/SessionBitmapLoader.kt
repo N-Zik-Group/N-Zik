@@ -9,7 +9,7 @@ import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.utils.CoilBitmapLoader
+import app.n_zik.android.core.coil.CoilBitmapLoader
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.models.ArtworkBitmapDecoder
 import app.n_zik.android.utils.coroutines.NzikDispatchers

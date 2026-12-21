@@ -62,7 +62,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.core.settings.audioQualityFormatKey
-import app.n_zik.android.utils.getBottomSheetDeviceIcon
+import app.n_zik.android.playback.utils.getBottomSheetDeviceIcon
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.shimmerEffect

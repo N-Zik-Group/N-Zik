@@ -8,8 +8,8 @@ import android.os.Build
 import android.content.Context
 import android.media.MediaRouter2
 import timber.log.Timber
-import app.n_zik.android.utils.isBluetoothAudioType
-import app.n_zik.android.utils.getAudioDeviceIcon
+import app.n_zik.android.playback.utils.isBluetoothAudioType
+import app.n_zik.android.playback.utils.getAudioDeviceIcon
 import android.media.MediaRoute2Info
 import android.media.AudioPlaybackConfiguration
 import android.media.RouteDiscoveryPreference

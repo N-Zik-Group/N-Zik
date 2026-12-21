@@ -1,5 +1,7 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.sync.withSyncRetry
+
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest

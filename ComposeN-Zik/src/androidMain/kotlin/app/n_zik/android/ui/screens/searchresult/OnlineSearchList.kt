@@ -85,7 +85,7 @@ import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.core.settings.playlistSwipeLeftActionKey
 import app.n_zik.android.core.settings.playlistSwipeRightActionKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.startPlaylistRowDownload
+import app.n_zik.android.download.utils.startPlaylistRowDownload
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.MusicShelfRenderer
 import app.n_zik.innertube.requests.searchPage

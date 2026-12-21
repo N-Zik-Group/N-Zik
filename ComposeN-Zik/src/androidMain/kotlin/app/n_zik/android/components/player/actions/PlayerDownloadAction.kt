@@ -26,10 +26,10 @@ import app.n_zik.android.components.ui.toolbar.ToolbarGlyph
 import app.n_zik.android.components.ui.toolbar.toolbarInformation
 import app.n_zik.android.components.ui.buttons.download.DownloadStateIconButton
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
-import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
-import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
-import app.n_zik.android.utils.getDownloadProgress
+import app.n_zik.android.download.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
+import app.n_zik.android.download.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
+import app.n_zik.android.download.utils.DOWNLOAD_STATE_ABSENT
+import app.n_zik.android.download.utils.getDownloadProgress
 
 /** Active downloads retain cancellation and the same determinate/indeterminate progress. */
 @UnstableApi

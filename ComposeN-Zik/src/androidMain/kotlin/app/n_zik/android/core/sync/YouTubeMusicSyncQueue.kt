@@ -1,8 +1,4 @@
-package app.n_zik.android.utils
-
-import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.syncShowDetailsKey
+package app.n_zik.android.core.sync
 
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
@@ -22,9 +18,13 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncShowDetailsKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount
 import app.n_zik.android.utils.playlist.pushQueuedYouTubePlaylists
+import app.n_zik.android.utils.string
 import app.n_zik.innertube.YouTubeSession
 
 sealed class SyncOperation {

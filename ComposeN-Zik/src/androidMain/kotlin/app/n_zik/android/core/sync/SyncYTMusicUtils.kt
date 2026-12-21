@@ -1,14 +1,4 @@
-package app.n_zik.android.utils
-
-import app.n_zik.android.core.settings.autosyncAlbumsKey
-import app.n_zik.android.core.settings.autosyncArtistsKey
-import app.n_zik.android.core.settings.autosyncKey
-import app.n_zik.android.core.settings.autosyncPlaylistsKey
-import app.n_zik.android.core.settings.encryptedPreferences
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.syncBackgroundGuardKey
-import app.n_zik.android.core.settings.syncCooldownKey
-import app.n_zik.android.core.settings.syncDirectionKey
+package app.n_zik.android.core.sync
 
 import android.content.Context
 import android.widget.Toast
@@ -32,8 +22,19 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.settings.autosyncAlbumsKey
+import app.n_zik.android.core.settings.autosyncArtistsKey
+import app.n_zik.android.core.settings.autosyncKey
+import app.n_zik.android.core.settings.autosyncPlaylistsKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncBackgroundGuardKey
+import app.n_zik.android.core.settings.syncCooldownKey
+import app.n_zik.android.core.settings.syncDirectionKey
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.core.youtube.YouTubeArtistProvenance
+import app.n_zik.android.core.youtube.completeYouTubeArtistLibrary
 import app.n_zik.android.enums.SyncDirection
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
@@ -44,11 +45,12 @@ import app.n_zik.android.utils.playlist.playlistYouTubeAccount
 import app.n_zik.android.utils.playlist.refreshYouTubePlaylistMirror
 import app.n_zik.android.utils.playlist.syncYouTubePlaylistMirror
 import app.n_zik.android.utils.playlist.verifiedPlaylistMirrorAccountKey
+import app.n_zik.android.utils.string
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
 import app.n_zik.innertube.requests.LibraryContinuationPage
 import app.n_zik.innertube.requests.LibraryPage
-import app.n_zik.innertube.utils.completed
+import app.n_zik.android.utils.completed
 
 private val youtubeSyncVideoId = Regex("[A-Za-z0-9_-]{11}")
 

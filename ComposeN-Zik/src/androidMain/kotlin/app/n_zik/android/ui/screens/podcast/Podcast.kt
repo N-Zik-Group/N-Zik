@@ -108,7 +108,7 @@ import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.showFloatingIconKey
-import app.n_zik.android.utils.startPlaylistRowDownload
+import app.n_zik.android.download.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.withHistorySource
 import app.n_zik.innertube.Innertube
 

@@ -44,7 +44,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.getDeviceVolume
+import app.n_zik.android.playback.utils.getDeviceVolume
 import app.n_zik.android.utils.semiBold
 
 @Composable
