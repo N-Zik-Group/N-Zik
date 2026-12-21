@@ -1,32 +1,10 @@
 package app.n_zik.android.integration.bridge.server
 
-import app.n_zik.android.integration.bridge.audio.AudioOutputController
-
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
-import app.n_zik.android.data.settings.encryptedPreferences
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.integration.bridge.audio.AudioLibrary
-import app.n_zik.android.integration.bridge.command.BridgeCommandExecutor
-import app.n_zik.android.bridge.command.ListCommandExecutor
-import app.n_zik.android.integration.bridge.command.CommandResult
-import app.n_zik.android.integration.bridge.library.LibraryProvider
-import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
-import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
-import app.n_zik.android.bridge.pairing.OfferResult
-import app.n_zik.android.bridge.pairing.PairedDevice
-import app.n_zik.android.bridge.pairing.PairedDeviceStore
-import app.n_zik.android.integration.bridge.pairing.PairingCode
-import app.n_zik.android.integration.bridge.pairing.PairingCodeManager
-import app.n_zik.android.bridge.pairing.PairingOffer
-import app.n_zik.android.bridge.pairing.PairingOfferSender
-import app.n_zik.android.integration.bridge.pairing.PairingQrPayload
-import app.n_zik.android.bridge.pairing.SharedPreferencesPairedDeviceStorage
-import app.n_zik.android.integration.bridge.state.BridgeStateHub
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
@@ -34,8 +12,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -48,9 +26,30 @@ import timber.log.Timber
 
 import app.n_zik.android.bridge.ActiveDevice
 import app.n_zik.android.bridge.AudioOutput
-import app.n_zik.android.integration.bridge.BridgeServerService
+import app.n_zik.android.bridge.command.ListCommandExecutor
+import app.n_zik.android.bridge.pairing.OfferResult
+import app.n_zik.android.bridge.pairing.PairedDevice
+import app.n_zik.android.bridge.pairing.PairedDeviceStore
+import app.n_zik.android.bridge.pairing.PairingOffer
 import app.n_zik.android.bridge.settings.UiSettingsDto
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.encryptedPreferences
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.integration.bridge.BridgeServerService
+import app.n_zik.android.integration.bridge.audio.AudioLibrary
+import app.n_zik.android.integration.bridge.audio.AudioOutputController
+import app.n_zik.android.integration.bridge.command.BridgeCommandExecutor
+import app.n_zik.android.integration.bridge.command.CommandResult
+import app.n_zik.android.integration.bridge.library.LibraryProvider
+import app.n_zik.android.integration.bridge.pairing.InMemoryPairedDeviceStorage
+import app.n_zik.android.integration.bridge.pairing.JsonPairedDeviceStore
+import app.n_zik.android.integration.bridge.pairing.PairingCode
+import app.n_zik.android.integration.bridge.pairing.PairingCodeManager
+import app.n_zik.android.integration.bridge.pairing.PairingOfferSender
+import app.n_zik.android.integration.bridge.pairing.PairingQrPayload
+import app.n_zik.android.integration.bridge.pairing.SharedPreferencesPairedDeviceStorage
 import app.n_zik.android.integration.bridge.state.BridgeState
+import app.n_zik.android.integration.bridge.state.BridgeStateHub
 
 private const val TAG = "BridgeController"
 

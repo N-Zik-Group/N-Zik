@@ -17,12 +17,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 
 import app.n_zik.android.bridge.BridgeJson
-import app.n_zik.android.integration.bridge.server.BridgeServerCore
+import app.n_zik.android.bridge.pairing.IssuedDevice
 import app.n_zik.android.integration.bridge.audio.AudioRoutesTestFixtures.FakeAudioLibrary
 import app.n_zik.android.integration.bridge.audio.AudioRoutesTestFixtures.NOW
-import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
-import app.n_zik.android.bridge.pairing.IssuedDevice
-import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
+import app.n_zik.android.integration.bridge.pairing.InMemoryPairedDeviceStorage
+import app.n_zik.android.integration.bridge.pairing.JsonPairedDeviceStore
+import app.n_zik.android.integration.bridge.server.BridgeServerCore
 
 internal abstract class AudioRoutesTestBase {
     protected val clock = AtomicLong(NOW)

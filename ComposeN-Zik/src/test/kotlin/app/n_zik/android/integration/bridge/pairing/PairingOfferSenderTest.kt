@@ -1,21 +1,21 @@
 package app.n_zik.android.integration.bridge.pairing
 
-import app.n_zik.android.bridge.BridgeJson
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
+import app.n_zik.android.bridge.BridgeJson
 import app.n_zik.android.bridge.pairing.OfferResult
 import app.n_zik.android.bridge.pairing.PairingOffer
-import app.n_zik.android.bridge.pairing.PairingOfferSender
 
 class PairingOfferSenderTest {
 

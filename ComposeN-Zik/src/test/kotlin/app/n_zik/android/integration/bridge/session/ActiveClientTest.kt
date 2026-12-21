@@ -1,21 +1,8 @@
 package app.n_zik.android.integration.bridge.session
 
-import app.n_zik.android.integration.bridge.audio.AudioByteSource
-import app.n_zik.android.integration.bridge.audio.AudioLibrary
-import app.n_zik.android.integration.bridge.audio.AudioOpenResult
-import app.n_zik.android.integration.bridge.audio.AudioStream
-import app.n_zik.android.integration.bridge.audio.AudioTrackInfo
-import app.n_zik.android.integration.bridge.audio.asAudioStream
-import app.n_zik.android.integration.bridge.command.BridgeCommand
-import app.n_zik.android.integration.bridge.command.BridgeCommandExecutor
-import app.n_zik.android.integration.bridge.command.CommandResult
-import app.n_zik.android.integration.bridge.library.ArtworkResult
-import app.n_zik.android.integration.bridge.library.LibraryProvider
-import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
-import app.n_zik.android.bridge.pairing.IssuedDevice
-import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
-import app.n_zik.android.integration.bridge.state.BridgeStateHub
-import app.n_zik.android.bridge.state.TrackLike
+import java.io.ByteArrayInputStream
+import java.net.Socket
+
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
@@ -44,20 +31,35 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.io.ByteArrayInputStream
-import java.net.Socket
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import app.n_zik.android.integration.bridge.network.BridgeWebSocketHandshakeFixture.rawUpgrade
+
 import app.n_zik.android.bridge.ActiveDevice
 import app.n_zik.android.bridge.AudioQuality
 import app.n_zik.android.bridge.BridgeContract
 import app.n_zik.android.bridge.BridgeJson
-import app.n_zik.android.integration.bridge.BridgeServer
 import app.n_zik.android.bridge.BridgeStopCode
+import app.n_zik.android.bridge.pairing.IssuedDevice
+import app.n_zik.android.bridge.state.TrackLike
+import app.n_zik.android.integration.bridge.BridgeServer
+import app.n_zik.android.integration.bridge.audio.AudioByteSource
+import app.n_zik.android.integration.bridge.audio.AudioLibrary
+import app.n_zik.android.integration.bridge.audio.AudioOpenResult
+import app.n_zik.android.integration.bridge.audio.AudioStream
+import app.n_zik.android.integration.bridge.audio.AudioTrackInfo
+import app.n_zik.android.integration.bridge.audio.asAudioStream
+import app.n_zik.android.integration.bridge.command.BridgeCommand
+import app.n_zik.android.integration.bridge.command.BridgeCommandExecutor
+import app.n_zik.android.integration.bridge.command.CommandResult
+import app.n_zik.android.integration.bridge.library.ArtworkResult
+import app.n_zik.android.integration.bridge.library.LibraryProvider
+import app.n_zik.android.integration.bridge.network.BridgeWebSocketHandshakeFixture.rawUpgrade
+import app.n_zik.android.integration.bridge.pairing.InMemoryPairedDeviceStorage
+import app.n_zik.android.integration.bridge.pairing.JsonPairedDeviceStore
 import app.n_zik.android.integration.bridge.server.BridgeServerCore
+import app.n_zik.android.integration.bridge.state.BridgeStateHub
 
 private const val TRACK = "abcdefghijk"
 private val AUDIO_BYTES = ByteArray(1_000) { it.toByte() }

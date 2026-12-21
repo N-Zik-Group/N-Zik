@@ -6,9 +6,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
-import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
-
 class PairedDeviceStoreTest {
 
     private val storage = InMemoryPairedDeviceStorage()

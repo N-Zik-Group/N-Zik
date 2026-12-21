@@ -1,18 +1,7 @@
 package app.n_zik.android.integration.bridge
 
-import app.n_zik.android.integration.bridge.audio.AudioLibrary
-import app.n_zik.android.integration.bridge.audio.AudioOpenResult
-import app.n_zik.android.integration.bridge.audio.AudioTrackInfo
-import app.n_zik.android.integration.bridge.library.LibraryProvider
-import app.n_zik.android.integration.bridge.library.SongFilter
-import app.n_zik.android.integration.bridge.library.SongSort
-import app.n_zik.android.integration.bridge.library.TopPeriod
-import app.n_zik.android.integration.bridge.library.libSong
-import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
-import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
-import app.n_zik.android.integration.bridge.state.BridgeStateHub
-import app.n_zik.android.bridge.state.TrackDto
-import app.n_zik.android.integration.bridge.state.playingSample
+import java.net.ServerSocket
+
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
@@ -40,7 +29,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import java.net.ServerSocket
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -49,6 +37,15 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+import app.n_zik.android.bridge.AudioQuality
+import app.n_zik.android.bridge.BridgeContract
+import app.n_zik.android.bridge.BridgeErrorCode
+import app.n_zik.android.bridge.BridgeJson
+import app.n_zik.android.bridge.BridgeStopCode
+import app.n_zik.android.bridge.state.TrackDto
+import app.n_zik.android.integration.bridge.audio.AudioLibrary
+import app.n_zik.android.integration.bridge.audio.AudioOpenResult
+import app.n_zik.android.integration.bridge.audio.AudioTrackInfo
 import app.n_zik.android.integration.bridge.command.appliedCommand
 import app.n_zik.android.integration.bridge.command.authenticationBeforeParsing
 import app.n_zik.android.integration.bridge.command.executorOutcomeMapping
@@ -56,8 +53,15 @@ import app.n_zik.android.integration.bridge.command.invalidRequestsAreRejected
 import app.n_zik.android.integration.bridge.command.lateWebSocketError
 import app.n_zik.android.integration.bridge.command.oversizedStreamIsRejected
 import app.n_zik.android.integration.bridge.command.unavailableAndStopping
+import app.n_zik.android.integration.bridge.library.LibraryProvider
+import app.n_zik.android.integration.bridge.library.SongFilter
+import app.n_zik.android.integration.bridge.library.SongSort
+import app.n_zik.android.integration.bridge.library.TopPeriod
+import app.n_zik.android.integration.bridge.library.libSong
 import app.n_zik.android.integration.bridge.pairing.AuthResult
 import app.n_zik.android.integration.bridge.pairing.DeviceAuthenticator
+import app.n_zik.android.integration.bridge.pairing.InMemoryPairedDeviceStorage
+import app.n_zik.android.integration.bridge.pairing.JsonPairedDeviceStore
 import app.n_zik.android.integration.bridge.pairing.closesRevokedSocket
 import app.n_zik.android.integration.bridge.pairing.rateLimitsSixthAttempt
 import app.n_zik.android.integration.bridge.pairing.rejectsClosedPairing
@@ -68,19 +72,16 @@ import app.n_zik.android.integration.bridge.pairing.validatesControllerOffer
 import app.n_zik.android.integration.bridge.pairing.validatesManualCode
 import app.n_zik.android.integration.bridge.server.BridgeServerController
 import app.n_zik.android.integration.bridge.server.BridgeServerCore
+import app.n_zik.android.integration.bridge.state.BridgeStateHub
 import app.n_zik.android.integration.bridge.state.answerSnapshotRequest
 import app.n_zik.android.integration.bridge.state.closeSilentClient
 import app.n_zik.android.integration.bridge.state.echoClientPing
 import app.n_zik.android.integration.bridge.state.ignoreInvalidClientMessages
 import app.n_zik.android.integration.bridge.state.keepRevisionOnHeartbeat
+import app.n_zik.android.integration.bridge.state.playingSample
 import app.n_zik.android.integration.bridge.state.sendConsecutiveDeltas
 import app.n_zik.android.integration.bridge.state.sendEmptySnapshot
 import app.n_zik.android.integration.bridge.state.sendInitialSnapshot
-import app.n_zik.android.bridge.AudioQuality
-import app.n_zik.android.bridge.BridgeContract
-import app.n_zik.android.bridge.BridgeErrorCode
-import app.n_zik.android.bridge.BridgeJson
-import app.n_zik.android.bridge.BridgeStopCode
 
 class BridgeServerTest {
 

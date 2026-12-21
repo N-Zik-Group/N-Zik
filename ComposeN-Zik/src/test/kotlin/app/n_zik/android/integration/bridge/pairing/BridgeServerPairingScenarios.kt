@@ -5,12 +5,6 @@ import java.net.ServerSocket
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeout
 
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
@@ -21,6 +15,12 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -29,18 +29,16 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 
-import app.n_zik.android.integration.bridge.pairing.BridgePairingTestFixtures.PairingFixture
-import app.n_zik.android.integration.bridge.pairing.BridgePairingTestFixtures.validate
-import app.n_zik.android.integration.bridge.state.BridgeStateHub
 import app.n_zik.android.bridge.BridgeContract
 import app.n_zik.android.bridge.BridgeJson
+import app.n_zik.android.bridge.pairing.OfferResult
 import app.n_zik.android.integration.bridge.BridgeServerTest
+import app.n_zik.android.integration.bridge.pairing.BridgePairingTestFixtures.PairingFixture
+import app.n_zik.android.integration.bridge.pairing.BridgePairingTestFixtures.validate
 import app.n_zik.android.integration.bridge.server.BridgeServerController
 import app.n_zik.android.integration.bridge.server.BridgeServerCore
 import app.n_zik.android.integration.bridge.state.BridgeState
-import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
-import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
-import app.n_zik.android.bridge.pairing.OfferResult
+import app.n_zik.android.integration.bridge.state.BridgeStateHub
 
 private const val REQUEST_ID = "q1w2e3r4t5y6u7i8o9p0aa"
 

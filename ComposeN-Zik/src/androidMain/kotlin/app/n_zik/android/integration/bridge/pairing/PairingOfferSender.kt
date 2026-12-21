@@ -1,39 +1,17 @@
-package app.n_zik.android.bridge.pairing
+package app.n_zik.android.integration.bridge.pairing
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+
+import kotlinx.serialization.json.Json
 import timber.log.Timber
 
-import app.n_zik.android.integration.bridge.pairing.PairingQrPayload
+import app.n_zik.android.bridge.pairing.OfferResult
+import app.n_zik.android.bridge.pairing.PairingOffer
 
 private const val TAG = "BridgePairingOffer"
 private const val OFFER_PATH = "/nzik-pair/v1/offer"
-
-/** Body of `POST /nzik-pair/v1/offer` (contract §4.4). */
-@Serializable
-data class PairingOffer(
-    val v: Int = PairingQrPayload.VERSION,
-    val requestId: String,
-    val code: String,
-    val serverIps: List<String>,
-    val serverPort: Int,
-    val serverName: String,
-)
-
-/** Outcome of [PairingOfferSender.send]. */
-sealed interface OfferResult {
-    /** The PC answered `200`: it now calls `pairing/validate`. */
-    data class Accepted(val ip: String) : OfferResult
-    /** The PC answered `410`: its QR expired or was already used, a new scan is needed. */
-    data object Expired : OfferResult
-    /** Some candidate answered with another status, none accepted the offer. */
-    data class Refused(val status: Int) : OfferResult
-    /** No candidate could be reached. */
-    data object Unreachable : OfferResult
-}
 
 /**
  * Pushes the offer to the PC's temporary listener. A raw HTTP/1.1 socket is used on purpose:

@@ -1,11 +1,7 @@
 package app.n_zik.android.integration.bridge.server
 
-import app.n_zik.android.integration.bridge.command.BridgeCommand
-import app.n_zik.android.integration.bridge.command.BridgeCommandExecutor
-import app.n_zik.android.integration.bridge.command.CommandResult
-import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
-import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
-import app.n_zik.android.integration.bridge.state.BridgeStateHub
+import java.util.concurrent.atomic.AtomicInteger
+
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -18,23 +14,28 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
-import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 import app.n_zik.android.bridge.ActiveDevice
+import app.n_zik.android.integration.bridge.command.BridgeCommand
+import app.n_zik.android.integration.bridge.command.BridgeCommandExecutor
+import app.n_zik.android.integration.bridge.command.CommandResult
 import app.n_zik.android.integration.bridge.pairing.AuthResult
 import app.n_zik.android.integration.bridge.pairing.DeviceAuthenticator
+import app.n_zik.android.integration.bridge.pairing.InMemoryPairedDeviceStorage
+import app.n_zik.android.integration.bridge.pairing.JsonPairedDeviceStore
+import app.n_zik.android.integration.bridge.state.BridgeStateHub
 
 private const val MINUTE = 60_000L
 private val PC_A = ActiveDevice(deviceId = "a", deviceName = "PC-A")

@@ -32,19 +32,20 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+
 import app.n_zik.android.bridge.AudioOutput
 import app.n_zik.android.bridge.BridgeJson
-import app.n_zik.android.integration.bridge.server.BridgeServerCore
 import app.n_zik.android.bridge.BridgeStopCode
+import app.n_zik.android.bridge.state.BridgeServerMessage
 import app.n_zik.android.integration.bridge.command.CommandResult
 import app.n_zik.android.integration.bridge.command.LateFailureTracker
 import app.n_zik.android.integration.bridge.command.PlayerAccess
 import app.n_zik.android.integration.bridge.command.PlayerCommandExecutor
 import app.n_zik.android.integration.bridge.command.PlayerSettings
 import app.n_zik.android.integration.bridge.command.Sampled
-import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
-import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
-import app.n_zik.android.bridge.state.BridgeServerMessage
+import app.n_zik.android.integration.bridge.pairing.InMemoryPairedDeviceStorage
+import app.n_zik.android.integration.bridge.pairing.JsonPairedDeviceStore
+import app.n_zik.android.integration.bridge.server.BridgeServerCore
 import app.n_zik.android.integration.bridge.state.BridgeStateHub
 import app.n_zik.android.integration.bridge.state.playingSample
 

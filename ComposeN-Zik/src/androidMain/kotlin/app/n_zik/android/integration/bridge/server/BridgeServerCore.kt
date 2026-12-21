@@ -1,32 +1,8 @@
 package app.n_zik.android.integration.bridge.server
 
-import app.n_zik.android.integration.bridge.audio.handleBridgeAudio
-import app.n_zik.android.integration.bridge.audio.handleBridgeAudioForge
-import app.n_zik.android.integration.bridge.http.AuthOutcome
-import app.n_zik.android.integration.bridge.http.authenticateBridgeHeader
-import app.n_zik.android.integration.bridge.http.createBridgeGuard
-import app.n_zik.android.integration.bridge.session.BridgeSessionStream
-import app.n_zik.android.integration.bridge.session.serverStoppedFrame
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
-import app.n_zik.android.integration.bridge.audio.AudioLibrary
-import app.n_zik.android.integration.bridge.audio.AudioTokens
-import app.n_zik.android.integration.bridge.command.BridgeCommandExecutor
-import app.n_zik.android.bridge.command.ListCommandExecutor
-import app.n_zik.android.integration.bridge.command.handleCommand
-import app.n_zik.android.integration.bridge.command.handleListCommand
-import app.n_zik.android.integration.bridge.library.LibraryProvider
-import app.n_zik.android.integration.bridge.library.SongRecommendations
-import app.n_zik.android.integration.bridge.library.SongRecommendationsState
-import app.n_zik.android.integration.bridge.library.registerLibraryRoutes
-import app.n_zik.android.integration.bridge.library.respondArtwork
-import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
-import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
-import app.n_zik.android.bridge.pairing.PairedDeviceStore
-import app.n_zik.android.integration.bridge.pairing.PairingCodeManager
-import app.n_zik.android.integration.bridge.pairing.PairingRateLimiter
-import app.n_zik.android.integration.bridge.pairing.handlePairingValidation
-import app.n_zik.android.integration.bridge.state.BridgeStateHub
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
@@ -56,8 +32,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 import timber.log.Timber
 
 import app.n_zik.android.bridge.ActiveDevice
@@ -69,9 +43,35 @@ import app.n_zik.android.bridge.ConflictActiveClientResponse
 import app.n_zik.android.bridge.ErrorResponse
 import app.n_zik.android.bridge.MetaResponse
 import app.n_zik.android.bridge.ServerStoppedFrame
-import app.n_zik.android.integration.bridge.pairing.DeviceAuthenticator
-import app.n_zik.android.integration.bridge.pairing.StoreDeviceAuthenticator
+import app.n_zik.android.bridge.command.ListCommandExecutor
+import app.n_zik.android.bridge.pairing.PairedDeviceStore
 import app.n_zik.android.bridge.settings.UiSettingsDto
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.integration.bridge.audio.AudioLibrary
+import app.n_zik.android.integration.bridge.audio.AudioTokens
+import app.n_zik.android.integration.bridge.audio.handleBridgeAudio
+import app.n_zik.android.integration.bridge.audio.handleBridgeAudioForge
+import app.n_zik.android.integration.bridge.command.BridgeCommandExecutor
+import app.n_zik.android.integration.bridge.command.handleCommand
+import app.n_zik.android.integration.bridge.command.handleListCommand
+import app.n_zik.android.integration.bridge.http.AuthOutcome
+import app.n_zik.android.integration.bridge.http.authenticateBridgeHeader
+import app.n_zik.android.integration.bridge.http.createBridgeGuard
+import app.n_zik.android.integration.bridge.library.LibraryProvider
+import app.n_zik.android.integration.bridge.library.SongRecommendations
+import app.n_zik.android.integration.bridge.library.SongRecommendationsState
+import app.n_zik.android.integration.bridge.library.registerLibraryRoutes
+import app.n_zik.android.integration.bridge.library.respondArtwork
+import app.n_zik.android.integration.bridge.pairing.DeviceAuthenticator
+import app.n_zik.android.integration.bridge.pairing.InMemoryPairedDeviceStorage
+import app.n_zik.android.integration.bridge.pairing.JsonPairedDeviceStore
+import app.n_zik.android.integration.bridge.pairing.PairingCodeManager
+import app.n_zik.android.integration.bridge.pairing.PairingRateLimiter
+import app.n_zik.android.integration.bridge.pairing.StoreDeviceAuthenticator
+import app.n_zik.android.integration.bridge.pairing.handlePairingValidation
+import app.n_zik.android.integration.bridge.session.BridgeSessionStream
+import app.n_zik.android.integration.bridge.session.serverStoppedFrame
+import app.n_zik.android.integration.bridge.state.BridgeStateHub
 
 internal const val BRIDGE_SERVER_TAG = "BridgeServer"
 private val DeviceIdKey = AttributeKey<String>("BridgeDeviceId")

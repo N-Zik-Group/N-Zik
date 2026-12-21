@@ -7,8 +7,6 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 
 import app.n_zik.android.integration.bridge.server.BridgeServerCore
-import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
-import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
 
 internal object BridgePairingTestFixtures {
     class PairingFixture {
