@@ -1,6 +1,7 @@
-package app.n_zik.innertube.utils
+@file:JvmName("UtilsKt")
+@file:JvmMultifileClass
 
-import java.security.MessageDigest
+package app.n_zik.innertube.utils
 
 import io.ktor.utils.io.CancellationException
 import kotlinx.coroutines.delay
@@ -52,16 +53,3 @@ infix operator fun <T : Innertube.Item> Innertube.ItemsPage<T>?.plus(other: Inne
         items = (this?.items?.plus(other.items ?: emptyList()) ?: other.items)
             ?.distinctBy { if (it.key.isEmpty()) System.identityHashCode(it).toString() else it.key }
     )
-
-fun parseCookieString(cookie: String): Map<String, String> =
-    cookie.split("; ")
-        .filter { it.isNotEmpty() }
-        .mapNotNull { part ->
-            val splitIndex = part.indexOf('=')
-            if (splitIndex == -1) null
-            else part.substring(0, splitIndex).trim() to part.substring(splitIndex + 1).trim()
-        }
-        .toMap()
-
-fun ByteArray.toHex(): String = joinToString(separator = "") { eachByte -> "%02x".format(eachByte) }
-fun sha1(str: String): String = MessageDigest.getInstance("SHA-1").digest(str.toByteArray()).toHex()

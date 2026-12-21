@@ -1,3 +1,5 @@
+@file:JvmName("DataKt")
+
 package app.n_zik.lastfm.models
 
 import kotlinx.serialization.SerialName

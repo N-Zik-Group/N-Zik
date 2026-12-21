@@ -2,8 +2,6 @@ package app.n_zik.innertube.models.renderers
 
 import kotlinx.serialization.Serializable
 
-import app.n_zik.innertube.models.common.Icon
-
 @Serializable
 data class Badges(
     val musicInlineBadgeRenderer: MusicInlineBadgeRenderer?,
@@ -17,5 +15,4 @@ data class Badges(
             val iconType: String,
         )
     }
-
 }
