@@ -1,5 +1,22 @@
 package app.n_zik.android.core.database
 
+import app.n_zik.android.core.database.queries.ALBUMS_WITHOUT_MUSICBRAINZ_DATA
+import app.n_zik.android.core.database.queries.ALBUM_BOOKMARK_STATES
+import app.n_zik.android.core.database.queries.ALBUM_LIKE_STATE
+import app.n_zik.android.core.database.queries.ALL_BOOKMARKED_ALBUMS
+import app.n_zik.android.core.database.queries.ALL_LIBRARY_ALBUMS
+import app.n_zik.android.core.database.queries.ALL_TRACKS_IN_LIBRARY_ALBUMS
+import app.n_zik.android.core.database.queries.AlbumHistoryQueries
+import app.n_zik.android.core.database.queries.AlbumOrderQueries
+import app.n_zik.android.core.database.queries.DislikedAlbumTrackDuration
+import app.n_zik.android.core.database.queries.IS_ALBUM_BOOKMARKED
+import app.n_zik.android.core.database.queries.ROTATE_ALBUM_LIKE_STATE
+import app.n_zik.android.core.database.queries.SET_ALBUM_BOOKMARK_STATE
+import app.n_zik.android.core.database.queries.SET_ALBUM_LIKE_STATE
+import app.n_zik.android.core.database.queries.TOGGLE_ALBUM_BOOKMARK
+import app.n_zik.android.core.database.queries.dispatchBookmarkedAlbums
+import app.n_zik.android.core.database.queries.dispatchLibraryAlbums
+
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy

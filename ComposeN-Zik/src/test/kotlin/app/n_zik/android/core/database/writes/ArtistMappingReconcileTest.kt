@@ -1,4 +1,4 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.writes
 
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.ArtistConjunctions

@@ -16,7 +16,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.coil.thumbnail
-import app.n_zik.android.core.database.ArtistMappingReconcile
+import app.n_zik.android.core.database.writes.ArtistMappingReconcile
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.ondevice.deviceTag

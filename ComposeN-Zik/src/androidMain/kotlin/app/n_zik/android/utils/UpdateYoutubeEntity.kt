@@ -20,7 +20,7 @@ import app.n_zik.innertube.requests.artistPage
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
-import app.n_zik.android.core.database.storeAlbumSourceMembership
+import app.n_zik.android.core.database.queries.storeAlbumSourceMembership
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.playback.services.metadata.mergePageValue

@@ -1,7 +1,9 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.queries
 
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
+import app.n_zik.android.core.database.AlbumListening
+import app.n_zik.android.core.database.ArtistListening
 
 /** Listening history grouped by the original album source, including deleted entries. */
 interface AlbumHistoryQueries {

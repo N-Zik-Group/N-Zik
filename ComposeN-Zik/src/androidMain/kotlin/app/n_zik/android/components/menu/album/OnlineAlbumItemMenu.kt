@@ -65,7 +65,7 @@ import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.icons.shuffleButtonIconRes
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.core.database.storeAlbumSourceMembership
+import app.n_zik.android.core.database.queries.storeAlbumSourceMembership
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.core.network.OfflineMode

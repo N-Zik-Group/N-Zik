@@ -1,5 +1,7 @@
 package app.n_zik.android.core.database
 
+import app.n_zik.android.core.database.queries.sortHistory
+
 import android.app.Application
 import android.content.Context
 import androidx.room.Room

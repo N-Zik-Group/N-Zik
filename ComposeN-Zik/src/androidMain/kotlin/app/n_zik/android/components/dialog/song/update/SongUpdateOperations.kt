@@ -9,7 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
-import app.n_zik.android.core.database.ArtistMappingReconcile
+import app.n_zik.android.core.database.writes.ArtistMappingReconcile
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.metadata.modifiedTitleMarker

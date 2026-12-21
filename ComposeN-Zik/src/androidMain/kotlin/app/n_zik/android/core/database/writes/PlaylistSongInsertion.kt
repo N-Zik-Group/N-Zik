@@ -1,5 +1,9 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.writes
 
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.isYouTubePlaylistSource
+import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.core.database.recordPlaylistAdditions
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX

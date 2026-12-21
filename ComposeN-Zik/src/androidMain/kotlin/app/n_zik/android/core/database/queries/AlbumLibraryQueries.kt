@@ -1,4 +1,4 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.queries
 
 internal const val ALL_BOOKMARKED_ALBUMS = """
         SELECT DISTINCT *

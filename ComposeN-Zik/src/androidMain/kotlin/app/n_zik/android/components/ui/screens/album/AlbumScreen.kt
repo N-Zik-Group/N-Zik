@@ -73,7 +73,7 @@ import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.core.database.storeAlbumSourceTracks
+import app.n_zik.android.core.database.queries.storeAlbumSourceTracks
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.utils.NetworkQualityHelper

@@ -14,7 +14,7 @@ import app.n_zik.android.components.menu.actions.navigateToMenuEntity
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.core.database.ArtistMappingReconcile
+import app.n_zik.android.core.database.writes.ArtistMappingReconcile
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.trackBrowseIdOrigin
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX

@@ -40,7 +40,7 @@ import app.n_zik.android.components.menu.playlist.loadOnlinePlaylistContent
 import app.n_zik.android.components.playlist.PodcastPageCheckpoint
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.database.storeAlbumSourceTracks
+import app.n_zik.android.core.database.queries.storeAlbumSourceTracks
 import app.n_zik.android.core.database.trackBrowseIdOriginKey
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper

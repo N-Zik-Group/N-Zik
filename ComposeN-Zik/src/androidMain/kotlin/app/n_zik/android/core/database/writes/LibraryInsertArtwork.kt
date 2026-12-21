@@ -1,4 +1,4 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.writes
 
 import android.net.Uri
 import androidx.annotation.OptIn

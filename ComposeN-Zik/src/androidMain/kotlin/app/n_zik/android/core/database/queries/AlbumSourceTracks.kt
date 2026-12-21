@@ -1,4 +1,6 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.queries
+
+import app.n_zik.android.core.database.Database
 
 import app.n_zik.android.models.SongAlbumMap
 import app.n_zik.android.playback.services.isLocal

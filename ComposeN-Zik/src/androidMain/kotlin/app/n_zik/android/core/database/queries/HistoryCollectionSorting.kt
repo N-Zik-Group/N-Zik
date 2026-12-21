@@ -1,10 +1,13 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.queries
 
 import androidx.room.Embedded
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-
+import app.n_zik.android.core.database.AlbumListening
+import app.n_zik.android.core.database.AlbumTable
+import app.n_zik.android.core.database.ArtistListening
+import app.n_zik.android.core.database.ArtistTable
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.enums.ArtistSortBy
 import app.n_zik.android.enums.SortOrder

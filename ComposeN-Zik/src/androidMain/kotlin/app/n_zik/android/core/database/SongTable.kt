@@ -1,5 +1,22 @@
 package app.n_zik.android.core.database
 
+import app.n_zik.android.core.database.queries.CLEAR_ALL_DISLIKED_SONGS
+import app.n_zik.android.core.database.queries.FIND_LIKED_SONG_IDS
+import app.n_zik.android.core.database.queries.IS_SONG_LIKED
+import app.n_zik.android.core.database.queries.IS_SONG_LIKED_DIRECT
+import app.n_zik.android.core.database.queries.ROTATE_SONG_LIKE_STATE
+import app.n_zik.android.core.database.queries.SET_SONG_LIKED_AT
+import app.n_zik.android.core.database.queries.SET_SONG_LIKE_STATE
+import app.n_zik.android.core.database.queries.SONG_LIKED_AT
+import app.n_zik.android.core.database.queries.SONG_LIKE_STATE
+import app.n_zik.android.core.database.queries.SONG_LIKE_STATES
+import app.n_zik.android.core.database.queries.SongOrderQueries
+import app.n_zik.android.core.database.queries.TOGGLE_SONG_DISLIKE
+import app.n_zik.android.core.database.queries.TOGGLE_SONG_LIKE
+import app.n_zik.android.core.database.queries.dispatchAllSongs
+import app.n_zik.android.core.database.queries.dispatchCachedSongs
+import app.n_zik.android.core.database.queries.dispatchFavoriteSongs
+
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Embedded
@@ -42,9 +59,7 @@ data class PlaybackTrackRow(
 @RewriteQueriesToDropUnusedColumns
 interface SongTable {
 
-    /**
-     * @return all records from this table
-     */
+    /** all records from this table */
     @Query("""
         SELECT DISTINCT * 
         FROM Song 
@@ -58,15 +73,11 @@ interface SongTable {
         dislikedOnly: Boolean = false,
     ): Flow<List<Song>>
 
-    /**
-     * @return the total number of rows in this table
-     */
+    /** the total number of rows in this table */
     @Query("SELECT COUNT(*) FROM Song")
     suspend fun countAll(): Int
 
-    /**
-     * @return all records that have [Song.id] start with [LOCAL_KEY_PREFIX]
-     */
+    /** all records that have [Song.id] start with [LOCAL_KEY_PREFIX] */
     @Query("""
         SELECT DISTINCT * 
         FROM Song 
@@ -93,9 +104,7 @@ interface SongTable {
     """)
     fun allDisliked( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
 
-    /**
-     * @return all disliked song IDs
-     */
+    /** all disliked song IDs */
     @Query("""
         SELECT DISTINCT id
         FROM Song
@@ -103,9 +112,7 @@ interface SongTable {
     """)
     suspend fun getAllDislikedIds(): List<String>
 
-    /**
-     * @return all song IDs from disliked artists
-     */
+    /** all song IDs from disliked artists */
     @Query("""
         SELECT DISTINCT S.id
         FROM Song S
@@ -115,9 +122,7 @@ interface SongTable {
     """)
     suspend fun getSongsByDislikedArtists(): List<String>
 
-    /**
-     * @return all song IDs from disliked albums
-     */
+    /** all song IDs from disliked albums */
     @Query("""
         SELECT DISTINCT S.id
         FROM Song S
@@ -127,19 +132,11 @@ interface SongTable {
     """)
     suspend fun getSongsByDislikedAlbums(): List<String>
 
-    /**
-     * Delete all songs with [Song.totalPlayTimeMs] equal to `0`
-     *
-     * @return number of rows affected by this operation
-     */
+    /** Deletes songs with no play time and returns the affected row count. */
     @Query("DELETE FROM Song WHERE totalPlayTimeMs = 0")
     suspend fun clearHiddenSongs(): Int
 
-    /**
-     * @param songId of album to look for
-     *
-     * @return [Song] that has [Song.id] matches [songId]
-     */
+    /** Finds the song with the given ID. */
     @Query("SELECT DISTINCT * FROM Song WHERE id = :songId")
     fun findById( songId: String ): Flow<Song?>
 

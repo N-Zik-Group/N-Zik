@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.first
 import timber.log.Timber
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.core.database.storeAlbumSourceTracks
+import app.n_zik.android.core.database.queries.storeAlbumSourceTracks
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.download.utils.MyDownloadHelper

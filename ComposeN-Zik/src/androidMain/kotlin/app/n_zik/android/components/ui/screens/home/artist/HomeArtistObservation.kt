@@ -19,8 +19,8 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.ThemeP
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.sortDisliked
-import app.n_zik.android.core.database.sortHistory
+import app.n_zik.android.core.database.queries.sortDisliked
+import app.n_zik.android.core.database.queries.sortHistory
 import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.isDeviceArtistId

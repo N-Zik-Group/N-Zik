@@ -1,4 +1,8 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.writes
+
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.artistEntryNames
+import app.n_zik.android.core.database.trackBrowseIdOrigin
 
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem

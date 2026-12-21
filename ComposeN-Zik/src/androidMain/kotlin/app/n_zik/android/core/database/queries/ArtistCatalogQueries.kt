@@ -1,4 +1,4 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.queries
 
 internal const val ALBUMS_BY_ARTIST = """
         SELECT DISTINCT A.*

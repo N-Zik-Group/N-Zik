@@ -1,5 +1,20 @@
 package app.n_zik.android.core.database
 
+import app.n_zik.android.core.database.queries.ALBUMS_BY_ARTIST
+import app.n_zik.android.core.database.queries.ARTIST_BOOKMARK_STATES
+import app.n_zik.android.core.database.queries.ARTIST_LIKE_STATE
+import app.n_zik.android.core.database.queries.ArtistHistoryQueries
+import app.n_zik.android.core.database.queries.ArtistOrderQueries
+import app.n_zik.android.core.database.queries.BOOKMARKED_ALBUM_COUNT_BY_ARTIST
+import app.n_zik.android.core.database.queries.ROTATE_ARTIST_LIKE_STATE
+import app.n_zik.android.core.database.queries.SET_ARTIST_FOLLOW_STATE
+import app.n_zik.android.core.database.queries.TOGGLE_ARTIST_BOOKMARK
+import app.n_zik.android.core.database.queries.TOGGLE_ARTIST_FOLLOW
+import app.n_zik.android.core.database.queries.TOP_ALBUMS_BY_ARTIST
+import app.n_zik.android.core.database.queries.TOP_SONGS_BY_ARTIST
+import app.n_zik.android.core.database.queries.dispatchFollowedArtists
+import app.n_zik.android.core.database.queries.dispatchLibraryArtists
+
 import android.database.SQLException
 import androidx.room.Dao
 import androidx.room.Insert

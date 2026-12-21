@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.media3.common.MediaItem
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackArtistTag
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackTitleTag
-import app.n_zik.android.core.database.ArtistMappingReconcile
+import app.n_zik.android.core.database.writes.ArtistMappingReconcile
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.trackBrowseIdOrigin
 import app.n_zik.android.utils.coroutines.NzikDispatchers

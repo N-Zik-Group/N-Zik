@@ -1,12 +1,13 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.queries
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.take
+import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.take
 
 internal fun SongTable.dispatchAllSongs(
     sortBy: SongSortBy,

@@ -1,4 +1,4 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.queries
 
 import app.n_zik.android.core.ondevice.DEVICE_ARTIST_PREFIX
 import app.n_zik.android.models.Artist

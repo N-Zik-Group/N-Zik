@@ -23,10 +23,10 @@ import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.song.isArtistIdForSong
 import app.n_zik.android.components.song.searchExactTrackSongs
-import app.n_zik.android.core.database.ArtistMappingReconcile
+import app.n_zik.android.core.database.writes.ArtistMappingReconcile
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.core.database.storeAlbumSourceMembership
+import app.n_zik.android.core.database.queries.storeAlbumSourceMembership
 import app.n_zik.android.core.migration.NameConvergence
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileStorageIdentity

@@ -1,11 +1,12 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.queries
 
-import app.n_zik.android.enums.AlbumSortBy
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.models.Album
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.take
+import app.n_zik.android.core.database.AlbumTable
+import app.n_zik.android.enums.AlbumSortBy
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Album
 
 internal fun AlbumTable.dispatchBookmarkedAlbums(
     sortBy: AlbumSortBy,

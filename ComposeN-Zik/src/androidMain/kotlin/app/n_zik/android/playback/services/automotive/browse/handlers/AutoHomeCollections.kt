@@ -12,8 +12,8 @@ import app.n_zik.android.components.menu.originIconRes
 import app.n_zik.android.components.menu.originLabelRes
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.sortDisliked
-import app.n_zik.android.core.database.sortHistory
+import app.n_zik.android.core.database.queries.sortDisliked
+import app.n_zik.android.core.database.queries.sortHistory
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.isDeviceArtistId

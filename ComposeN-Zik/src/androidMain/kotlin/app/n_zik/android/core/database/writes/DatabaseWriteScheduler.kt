@@ -1,9 +1,8 @@
-package app.n_zik.android.core.database
+package app.n_zik.android.core.database.writes
 
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
-
 import android.database.sqlite.SQLiteDatabaseLockedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -12,6 +11,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import app.n_zik.android.core.database.Database
 
 /** Runs ordered write batches separately from Room's executors. */
 internal class DatabaseWriteScheduler(
