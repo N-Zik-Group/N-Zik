@@ -6,7 +6,6 @@ import java.io.File
 import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
-
 import android.app.Application
 import android.content.ContentResolver
 import android.content.Context
@@ -42,8 +41,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-
-import app.n_zik.android.design.image.ownedCoverMutationMutex
+import app.n_zik.android.data.images.ownedCoverMutationMutex
 import app.n_zik.android.data.backup.backupJpeg
 import app.n_zik.android.data.backup.openBackupFixture
 import app.n_zik.android.data.database.Database

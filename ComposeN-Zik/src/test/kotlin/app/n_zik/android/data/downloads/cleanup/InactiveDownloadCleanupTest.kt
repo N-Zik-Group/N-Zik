@@ -1,7 +1,6 @@
 package app.n_zik.android.data.downloads.cleanup
 
 import java.io.File
-
 import android.app.Application
 import android.content.ContextWrapper
 import android.database.sqlite.SQLiteDatabase
@@ -23,16 +22,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-
-import app.n_zik.android.feature.settings.components.data.CleanupAction
-import app.n_zik.android.feature.settings.components.data.CleanupResult
-import app.n_zik.android.feature.settings.components.data.DeferredProfileCleanup
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
+import app.n_zik.android.data.profiles.cleanup.CleanupAction
+import app.n_zik.android.data.profiles.cleanup.CleanupResult
+import app.n_zik.android.data.profiles.cleanup.DeferredProfileCleanup
 import app.n_zik.android.data.profiles.preferences.profilePreferences
-import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import app.n_zik.android.data.profiles.preferences.writeProfileEntries
-import app.n_zik.android.core.rescue.files.RescueFiles
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

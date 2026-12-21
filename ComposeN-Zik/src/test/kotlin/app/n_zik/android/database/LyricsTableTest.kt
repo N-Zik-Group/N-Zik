@@ -2,9 +2,9 @@ package app.n_zik.android.database
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import app.n_zik.android.feature.settings.components.data.CleanupResult
-import app.n_zik.android.feature.settings.components.data.captureFetchedLyrics
-import app.n_zik.android.feature.settings.components.data.clearFetchedLyrics
+import app.n_zik.android.data.profiles.cleanup.CleanupResult
+import app.n_zik.android.feature.settings.components.data.space.captureFetchedLyrics
+import app.n_zik.android.feature.settings.components.data.space.clearFetchedLyrics
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.data.profiles.preferences.writeProfileEntries

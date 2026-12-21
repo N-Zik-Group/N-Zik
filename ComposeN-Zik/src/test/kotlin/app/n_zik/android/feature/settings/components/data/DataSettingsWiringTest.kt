@@ -73,6 +73,8 @@ import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.typographyOf
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.feature.settings.components.data.cleanup.DataSettingsCleanupScenarios
+import app.n_zik.android.feature.settings.components.data.space.DataSettingsStorageScenarios
 
 /** Behavioral wiring for the migrated Data page, using semantic selectors. */
 @RunWith(RobolectricTestRunner::class)

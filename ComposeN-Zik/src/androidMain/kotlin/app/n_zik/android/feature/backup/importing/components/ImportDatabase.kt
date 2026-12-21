@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.confirmation.RestartAppDialog
-import app.n_zik.android.design.image.ownedCoverMutationMutex
+import app.n_zik.android.data.images.ownedCoverMutationMutex
 import app.n_zik.android.data.backup.database.DatabaseBackup
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile

@@ -4,7 +4,6 @@ import app.n_zik.android.core.coil.cache.artworkRequestData
 import app.n_zik.android.core.coil.cache.isContentArtwork
 import app.n_zik.android.core.coil.painter.ArtworkPresentedPainter
 import app.n_zik.android.core.coil.painter.rememberVideoArtworkContentScale
-
 import android.content.SharedPreferences
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -42,12 +41,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-
 import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.design.glass.material.surfaces.glassImageRim
-import app.n_zik.android.feature.player.components.artwork.SharedArtworkColors
+import app.n_zik.android.core.coil.cache.ArtworkColorCache
 import app.n_zik.android.core.coil.ImageCacheFactory.LOADER
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
 import app.n_zik.android.core.coil.ImageCacheFactory.artworkSourceRevision
@@ -122,7 +120,7 @@ internal object ArtworkPresentation {
     internal fun ObserveDisplayedArtwork() {
         val profile = rememberArtworkProfile()
         DisposableEffect(profile) {
-            val remove = SharedArtworkColors.displayed.showPlayer(profile)
+            val remove = ArtworkColorCache.displayed.showPlayer(profile)
             onDispose(remove)
         }
     }

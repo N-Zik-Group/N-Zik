@@ -6,8 +6,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
-import app.n_zik.android.feature.settings.components.data.captureLibraryStreamingCleanup
+import app.n_zik.android.feature.settings.components.data.cleanup.captureLibraryStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup.Outcome

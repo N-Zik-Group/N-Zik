@@ -6,27 +6,24 @@ import java.io.IOException
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import timber.log.Timber
 
-import app.n_zik.android.design.glass.profile.GlassProfilePreferences
-import app.n_zik.android.design.image.keepsOriginalArtwork
-import app.n_zik.android.design.image.writeOwnedImageAtomically
+import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.data.backup.archive.ProfileStateArchive
+import app.n_zik.android.data.images.decodeLimitedBitmap
+import app.n_zik.android.data.images.keepsOriginalArtwork
+import app.n_zik.android.data.images.writeOwnedImageAtomically
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
 import app.n_zik.android.data.profiles.preferences.clearProfileShareFlags
 import app.n_zik.android.data.profiles.storage.coilImageCacheDir
 import app.n_zik.android.data.profiles.storage.coversDir
 import app.n_zik.android.data.profiles.storage.downloadsDir
 import app.n_zik.android.data.profiles.storage.mediaCacheDir
+import app.n_zik.android.data.profiles.storage.profileDataDir
 import app.n_zik.android.data.profiles.storage.totalDirectorySize
-import app.n_zik.android.core.rescue.files.RescueFiles
+import app.n_zik.android.design.glass.profile.GlassProfilePreferences
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-
-/** Directory of a profile's own files (its custom face photo lives at `<dir>/avatar.jpg`). */
-fun profileDataDir(context: Context, profileId: String): File =
-    File(context.filesDir, "profiles/${profileId}")
 
 /** The custom face photo file of a profile (`filesDir/profiles/<id>/avatar.jpg`). */
 fun profileAvatarFile(context: Context, profileId: String): File =
@@ -88,32 +85,6 @@ suspend fun saveProfileAvatarFromUri(context: Context, profileId: String, uri: U
         }
     }.onFailure { Timber.tag("ProfileCard").e(it, "Could not save the profile avatar of %s", profileId) }
         .isSuccess
-
-/** Bounds the output via sampled decode and exact scaling. Returns null for invalid images. */
-internal fun decodeLimitedBitmap(bytes: ByteArray, maxSide: Int): Bitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-    val width = bounds.outWidth
-    val height = bounds.outHeight
-    if (width <= 0 || height <= 0) return null
-    val longest = maxOf(width, height)
-    var sampleSize = 1
-    while (longest / (sampleSize * 2) >= maxSide) sampleSize *= 2
-    val decoded = BitmapFactory.decodeByteArray(
-        bytes, 0, bytes.size,
-        BitmapFactory.Options().apply { inSampleSize = sampleSize }
-    ) ?: return null
-    if (decoded.width <= maxSide && decoded.height <= maxSide) return decoded
-    val scale = maxSide.toFloat() / maxOf(decoded.width, decoded.height)
-    val scaled = Bitmap.createScaledBitmap(
-        decoded,
-        (decoded.width * scale).toInt().coerceAtLeast(1),
-        (decoded.height * scale).toInt().coerceAtLeast(1),
-        true
-    ) ?: return decoded
-    decoded.recycle()
-    return scaled
-}
 
 /** Plain prefs of a profile: `preferences` for the base, `preferences_<id>` otherwise. */
 internal fun plainProfilePrefs(context: Context, profileId: String): SharedPreferences =

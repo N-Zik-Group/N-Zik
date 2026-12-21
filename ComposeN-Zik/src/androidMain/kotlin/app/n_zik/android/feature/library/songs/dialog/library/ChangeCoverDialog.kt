@@ -15,7 +15,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.CoroutineScope
 import app.n_zik.android.design.dialog.common.cover.CoverEditTarget
 import app.n_zik.android.design.dialog.common.cover.StagedCoverDialog
-import app.n_zik.android.design.image.saveOwnedImage
+import app.n_zik.android.data.images.saveOwnedImage
 import app.n_zik.android.models.Song
 
 class ChangeCoverDialog private constructor(

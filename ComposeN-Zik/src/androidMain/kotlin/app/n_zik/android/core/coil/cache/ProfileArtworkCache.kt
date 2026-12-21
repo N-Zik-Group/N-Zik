@@ -11,7 +11,6 @@ import okio.Path.Companion.toOkioPath
 import timber.log.Timber
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.metadata.cleanPrefix
-import app.n_zik.android.feature.player.components.artwork.SharedArtworkColors
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
 import app.n_zik.android.data.profiles.storage.ProfileDataItem
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
@@ -107,7 +106,7 @@ internal object ProfileArtworkCache {
         diskRevisions.refresh(sources.filter(::isRemoteArtworkSource).flatMapTo(mutableSetOf()) { url ->
             NetworkQuality.entries.map { artworkCacheKeys.artworkBaseKey(url, it) }
         })
-        SharedArtworkColors.invalidateSources(sources, profile)
+        ArtworkColorCache.invalidateSources(sources, profile)
         val localSources = sources.filter(ImageCacheFactory::isLocalArtworkSource)
         if (localSources.isNotEmpty()) ArtworkRevisions.invalidateSources(localSources, profile)
         else if (sources.any(::isRemoteArtworkSource)) ArtworkRevisions.notifyRemoteRefresh()

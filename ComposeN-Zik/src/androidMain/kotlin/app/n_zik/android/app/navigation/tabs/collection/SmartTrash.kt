@@ -17,9 +17,9 @@ import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.feature.settings.components.common.reset.LocalSettingsPlayerRestart
 import app.n_zik.android.feature.settings.components.common.reset.SettingsPlayerRestart
-import app.n_zik.android.feature.settings.components.data.CleanupResult
-import app.n_zik.android.feature.settings.components.data.captureLibraryStreamingCleanup
-import app.n_zik.android.feature.settings.components.data.cleanConfirmedStreamingFromLibrary
+import app.n_zik.android.data.profiles.cleanup.CleanupResult
+import app.n_zik.android.feature.settings.components.data.cleanup.captureLibraryStreamingCleanup
+import app.n_zik.android.feature.settings.components.data.cleanup.cleanConfirmedStreamingFromLibrary
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.storage.ProfileDataItem
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity

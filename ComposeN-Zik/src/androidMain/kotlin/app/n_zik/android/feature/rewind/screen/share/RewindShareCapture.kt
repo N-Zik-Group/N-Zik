@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
+import app.n_zik.android.data.profiles.cleanup.RewindCaptureMaxAgeMs
 import app.n_zik.android.data.profiles.storage.ScopedTemporaryFiles
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.feature.rewind.screen.data.RewindPeriod
@@ -39,18 +40,11 @@ import app.n_zik.android.feature.rewind.screen.rewindCaptureMode
 import app.n_zik.android.feature.rewind.screen.rewindShareCaptureActive
 
 private const val RewindCaptureDirectory = ScopedTemporaryFiles.REWIND_CAPTURE
-private const val RewindCaptureMaxAgeMs = 24L * 60L * 60L * 1000L
-private val rewindCaptureName = Regex(
-    """NZik_Rewind_(?:GLOBAL|[0-9]{4}(?:_(?:0[1-9]|1[0-2]))?)_(?:0[0-9]|1[0-6]|[0-9]{13})[.]png"""
-)
 private val rewindCaptureLock = Mutex()
 
 /** Keeps cached captures available until the current share or folder export finishes using them. */
 internal suspend fun <T> withRewindCaptures(block: suspend () -> T): T =
     rewindCaptureLock.withLock { block() }
-
-internal fun isExpiredRewindCapture(file: File, now: Long = System.currentTimeMillis()): Boolean =
-    rewindCaptureName.matches(file.name) && file.lastModified() in 1L until now - RewindCaptureMaxAgeMs
 
 private fun rewindCaptureDirectory(context: Context): File = ScopedTemporaryFiles.requireWritableDirectory(
     ScopedTemporaryFiles.directory(context, RewindCaptureDirectory, ScopedTemporaryFiles.activeOwner(context))

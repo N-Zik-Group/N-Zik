@@ -3,6 +3,8 @@ package app.n_zik.android.data.profiles.storage
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 import android.content.Context
@@ -20,6 +22,16 @@ internal object ScopedTemporaryFiles {
     private const val SABR_AUDIO = "nzik-sabr-staging"
     private val sabrStageName = Regex("capture_[0-9]+\\.part")
     private val activeSabrStages = mutableSetOf<File>()
+
+    private val activeImageEdits = ConcurrentHashMap.newKeySet<String>()
+
+    fun retainImageEdit(id: String) { activeImageEdits.add(id) }
+
+    fun releaseImageEdit(id: String) { activeImageEdits.remove(id) }
+
+    fun isAbandonedImageEdit(file: File): Boolean =
+        file.name !in activeImageEdits &&
+            runCatching { UUID.fromString(file.name).toString() == file.name }.getOrDefault(false)
 
     private val artworkName = Regex("artwork_[-0-9]+\\.jpg")
     private val maximumAge = TimeUnit.HOURS.toMillis(24)

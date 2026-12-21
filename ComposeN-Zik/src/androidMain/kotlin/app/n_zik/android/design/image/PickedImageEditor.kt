@@ -65,7 +65,6 @@ internal object PickedImageEditor {
     private const val TAG = "PickedImageEditor"
     private val sessions = ConcurrentHashMap<String, EditSession>()
     private val directoryPaths = ConcurrentHashMap<String, File>()
-    private val ownedDirectories = ConcurrentHashMap.newKeySet<String>()
 
     internal class EditSession(
         val id: String,
@@ -180,7 +179,7 @@ internal object PickedImageEditor {
         val folder = directoryPaths.remove(id) ?: context.cacheDir.canonicalFile.resolve("image_edit/$id")
         runCatching { ProfileResetSnapshot.deleteVerifiedTree(folder) }
             .onFailure { Timber.tag(TAG).w(it, "Could not remove an image edit directory") }
-        ownedDirectories.remove(id)
+        ScopedTemporaryFiles.releaseImageEdit(id)
     }
 
     internal fun directory(context: Context, id: String): File = directoryPaths.computeIfAbsent(id) {
@@ -190,12 +189,8 @@ internal object PickedImageEditor {
         root.resolve(id).also { check(it.canonicalFile == it) }
     }
 
-    internal fun isAbandonedDirectory(file: File): Boolean =
-        file.name !in ownedDirectories &&
-            runCatching { UUID.fromString(file.name).toString() == file.name }.getOrDefault(false)
-
     internal fun retainDirectory(id: String) {
-        ownedDirectories.add(id)
+        ScopedTemporaryFiles.retainImageEdit(id)
     }
 
     /** Sweeps abandoned process state without touching live editors or unapplied image drafts. */
@@ -203,7 +198,7 @@ internal object PickedImageEditor {
         val owner = ScopedTemporaryFiles.activeOwner(context)
         val root = ScopedTemporaryFiles.directory(context, ScopedTemporaryFiles.IMAGE_EDITOR, owner)
         if (root.canonicalFile != root) return@withContext
-        root.listFiles()?.filter(::isAbandonedDirectory)?.forEach {
+        root.listFiles()?.filter(ScopedTemporaryFiles::isAbandonedImageEdit)?.forEach {
             runCatching { ProfileResetSnapshot.deleteVerifiedTree(it) }
                 .onFailure { error -> Timber.tag(TAG).w(error, "Could not remove an abandoned image edit directory") }
         }

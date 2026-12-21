@@ -33,9 +33,9 @@ import app.n_zik.android.feature.library.options.BuiltInPlaylist
 import app.n_zik.android.data.settings.options.CacheType
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.feature.library.options.FilterBy
-import app.n_zik.android.feature.settings.components.data.CacheSpaceIndicator
-import app.n_zik.android.feature.settings.components.data.rememberDownloadCacheLimit
-import app.n_zik.android.feature.settings.components.data.rememberStreamingCacheLimit
+import app.n_zik.android.feature.settings.components.data.space.CacheSpaceIndicator
+import app.n_zik.android.feature.settings.components.data.space.rememberDownloadCacheLimit
+import app.n_zik.android.feature.settings.components.data.space.rememberStreamingCacheLimit
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.data.settings.excludeDislikedSongsKey

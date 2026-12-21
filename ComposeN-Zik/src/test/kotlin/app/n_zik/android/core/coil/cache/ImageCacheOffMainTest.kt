@@ -5,8 +5,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
-
-import app.n_zik.android.feature.settings.components.data.runStorageCleanupOffMain
+import app.n_zik.android.feature.settings.components.data.cleanup.runStorageCleanupOffMain
 import app.n_zik.android.core.coil.artwork.size
 
 class ImageCacheOffMainTest {

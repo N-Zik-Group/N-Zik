@@ -13,7 +13,7 @@ import java.util.zip.ZipOutputStream
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeDocumentLimit
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.catalog.readThemeBytes
-import app.n_zik.android.feature.settings.components.appearance.preview.gallery.withPreviewWrites
+import app.n_zik.android.data.profiles.cleanup.withPreviewWrites
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 

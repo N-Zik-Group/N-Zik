@@ -22,6 +22,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import app.n_zik.android.core.coil.cache.ArtworkColorKey
+import app.n_zik.android.core.coil.cache.ArtworkColorRepository
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -141,7 +143,7 @@ class ArtworkColorSnapshotTest {
     @Test fun `many consumers share actual bitmap loading and quantization across all policy combinations`() = runBlocking {
         val scope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
         try {
-            val repository = ArtworkColorRepository(scope)
+            val repository = ArtworkColorRepository<ArtworkColorSnapshot>(scope)
             val key = ArtworkColorKey("default", "same-cover", "1", 0)
             val gate = CompletableDeferred<Unit>()
             val loads = AtomicInteger()

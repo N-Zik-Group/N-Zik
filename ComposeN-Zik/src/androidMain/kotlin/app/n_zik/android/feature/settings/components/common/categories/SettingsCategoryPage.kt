@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.settings.components.common.categories
 
 import kotlin.math.roundToInt
-
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -56,7 +55,6 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-
 import app.n_zik.android.R
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.glass.policy.GlassArea
@@ -117,7 +115,7 @@ import app.n_zik.android.feature.settings.components.common.search.settingsCateg
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchCard
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.feature.settings.components.common.search.settingsTargetPrerequisiteMessage
-import app.n_zik.android.feature.settings.components.data.isStorageCleanupSearchTarget
+import app.n_zik.android.feature.settings.components.data.cleanup.isStorageCleanupSearchTarget
 import app.n_zik.android.feature.settings.components.data.rememberDataResetAction
 import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.app.navigation.policy.LocalPageNavigationEntry

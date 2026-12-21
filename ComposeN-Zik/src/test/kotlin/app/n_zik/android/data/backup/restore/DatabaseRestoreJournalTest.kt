@@ -4,9 +4,9 @@ import android.app.Application
 import android.content.ContextWrapper
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
 import app.n_zik.android.data.profiles.preferences.setActiveProfile
-import app.n_zik.android.feature.settings.components.data.CleanupAction
-import app.n_zik.android.feature.settings.components.data.DeferredProfileCleanup
-import app.n_zik.android.feature.settings.components.data.captureFiles
+import app.n_zik.android.data.profiles.cleanup.CleanupAction
+import app.n_zik.android.data.profiles.cleanup.DeferredProfileCleanup
+import app.n_zik.android.data.profiles.cleanup.captureFiles
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import java.io.DataOutputStream
 import java.io.File
@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.data.backup.database.DatabaseBackup
 
 @RunWith(RobolectricTestRunner::class)

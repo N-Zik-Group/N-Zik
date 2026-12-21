@@ -54,8 +54,8 @@ import app.n_zik.android.feature.settings.components.common.reset.SettingsResetL
 import app.n_zik.android.feature.settings.components.common.reset.SettingsResetPlaybackTarget
 import app.n_zik.android.feature.settings.components.common.reset.SettingsResetPrivacyTarget
 import app.n_zik.android.feature.settings.components.common.reset.SettingsResetRewindTarget
-import app.n_zik.android.feature.settings.components.data.CleanupAction
-import app.n_zik.android.feature.settings.components.data.storageCleanupSearchLabels
+import app.n_zik.android.data.profiles.cleanup.CleanupAction
+import app.n_zik.android.feature.settings.components.data.cleanup.storageCleanupSearchLabels
 import app.n_zik.android.feature.settings.components.ui.GlassSearchOptions
 import app.n_zik.android.feature.settings.components.ui.GlassSearchParent
 import app.n_zik.android.feature.settings.components.ui.GlassSectionGroupTitles

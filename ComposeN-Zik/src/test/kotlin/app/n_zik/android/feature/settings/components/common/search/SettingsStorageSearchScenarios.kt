@@ -2,7 +2,6 @@ package app.n_zik.android.feature.settings.components.common.search
 
 import java.io.File
 import java.time.Duration
-
 import android.Manifest
 import android.app.Application
 import android.content.Context
@@ -28,10 +27,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows
 import org.robolectric.shadows.ShadowStatFs
-
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.data.measureStorage
-import app.n_zik.android.feature.settings.components.data.partitionStorage
+import app.n_zik.android.feature.settings.components.data.space.measureStorage
+import app.n_zik.android.feature.settings.components.data.space.partitionStorage
 import app.n_zik.android.data.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.data.ondevice.hasDeviceAudioPermission
 import app.n_zik.android.data.profiles.storage.profileDataPrefs

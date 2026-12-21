@@ -20,7 +20,7 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.parseSto
 import app.n_zik.android.components.settings.appearance.preview.catalog.readThemeBytes
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
 import app.n_zik.android.feature.settings.components.appearance.preview.format.parseThemeAppearance
-import app.n_zik.android.feature.settings.components.appearance.preview.gallery.withPreviewWrites
+import app.n_zik.android.data.profiles.cleanup.withPreviewWrites
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreOrigin

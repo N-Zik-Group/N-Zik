@@ -53,9 +53,9 @@ import app.n_zik.android.design.image.CoverImageExport
 import app.n_zik.android.design.image.CoverImageExportActivity
 import app.n_zik.android.design.image.PickedImageEditor
 import app.n_zik.android.design.image.PreparedImage
-import app.n_zik.android.design.image.keepsOriginalArtwork
-import app.n_zik.android.design.image.ownedCoverMutationMutex
-import app.n_zik.android.design.image.restoreOwnedCover
+import app.n_zik.android.data.images.keepsOriginalArtwork
+import app.n_zik.android.data.images.ownedCoverMutationMutex
+import app.n_zik.android.data.images.restoreOwnedCover
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX

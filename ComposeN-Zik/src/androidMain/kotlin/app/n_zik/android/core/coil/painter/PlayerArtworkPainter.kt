@@ -27,9 +27,9 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.n_zik.android.R
-import app.n_zik.android.feature.player.components.artwork.DisplayedArtwork
-import app.n_zik.android.feature.player.components.artwork.DisplayedArtworkResult
-import app.n_zik.android.feature.player.components.artwork.SharedArtworkColors
+import app.n_zik.android.core.coil.cache.DisplayedArtwork
+import app.n_zik.android.core.coil.cache.DisplayedArtworkResult
+import app.n_zik.android.core.coil.cache.ArtworkColorCache
 import app.n_zik.android.core.coil.artwork.ArtworkPresentation.rememberArtworkProfile
 import app.n_zik.android.core.coil.artwork.ArtworkPresentation.rememberArtworkResourcePainter
 import app.n_zik.android.core.coil.artwork.ArtworkPresentation.rememberArtworkRevision
@@ -202,7 +202,7 @@ internal fun rememberPlayerArtworkPainter(
     )
     if (publishArtworkColors && colorSource != null && requestedData != null) {
         DisposableEffect(colorSource, painter, requestedData, cacheKey) {
-            val remove = SharedArtworkColors.displayed.register(colorSource, painter.state.mapNotNull { frame ->
+            val remove = ArtworkColorCache.displayed.register(colorSource, painter.state.mapNotNull { frame ->
                 when (frame) {
                     is State.Success -> if (matches(frame.result.request)) {
                         (frame.result.image as? BitmapImage)?.let {

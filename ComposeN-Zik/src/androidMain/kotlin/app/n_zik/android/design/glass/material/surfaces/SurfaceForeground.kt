@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
+import app.n_zik.android.core.coil.cache.ArtworkColorCache
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.theme.paletteDarkness
 import app.n_zik.android.design.theme.withColor
@@ -257,9 +258,10 @@ internal class PlayerForegroundMemo(private val capacity: Int = 96) {
     fun clear() = synchronized(endpoints) { endpoints.clear() }
 }
 
-private val playerForegroundMemo = PlayerForegroundMemo()
+private val playerForegroundMemo = PlayerForegroundMemo().also { memo ->
+    ArtworkColorCache.onClear = memo::clear
+}
 
-internal fun invalidatePlayerForegroundMemo() = playerForegroundMemo.clear()
 
 internal fun measuredPlayerTextForeground(original: Color, surface: Color, minimum: Float = TextContrast): Color =
     measuredPlayerForeground(original, surface, minimum)

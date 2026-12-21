@@ -1,7 +1,6 @@
 package app.n_zik.android.data.backup.database
 
 import app.n_zik.android.data.backup.archive.BackupImageReferences
-
 import java.io.Closeable
 import java.io.File
 import java.io.FileOutputStream
@@ -12,15 +11,13 @@ import java.util.zip.CheckedInputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
-
 import android.content.Context
 import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteDatabaseLockedException
 import android.net.Uri
 import timber.log.Timber
-
-import app.n_zik.android.design.image.validateOwnedArtwork
+import app.n_zik.android.data.images.validateOwnedArtwork
 import app.n_zik.android.data.backup.archive.BackupImageReferences.COVERS
 import app.n_zik.android.data.backup.archive.BackupImageReferences.THUMBNAILS
 import app.n_zik.android.data.database.Database

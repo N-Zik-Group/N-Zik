@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.submissions
 
 import java.util.UUID
-
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -38,7 +37,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.json.JSONObject
 import timber.log.Timber
-
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
@@ -80,7 +78,7 @@ import app.n_zik.android.feature.settings.components.appearance.preview.format.t
 import app.n_zik.android.feature.settings.components.appearance.preview.format.themeAppearanceSchemaFor
 import app.n_zik.android.feature.settings.components.appearance.preview.format.themeSchemaMinimumVersionCode
 import app.n_zik.android.feature.settings.components.appearance.preview.format.themeSubmissionCapability
-import app.n_zik.android.feature.settings.components.appearance.preview.gallery.withPreviewWrites
+import app.n_zik.android.data.profiles.cleanup.withPreviewWrites
 import app.n_zik.android.feature.settings.components.appearance.preview.store.FirstThemeStoreVersionCode
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.feature.settings.components.appearance.preview.store.canonicalStoreTag

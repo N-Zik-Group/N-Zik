@@ -32,7 +32,7 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeSto
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
 import app.n_zik.android.feature.settings.components.appearance.preview.downloads.ThemeDownloadNotification
 import app.n_zik.android.feature.settings.components.appearance.preview.downloads.downloadForOffline
-import app.n_zik.android.feature.settings.components.appearance.preview.gallery.withPreviewWrites
+import app.n_zik.android.data.profiles.cleanup.withPreviewWrites
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreSupport
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary

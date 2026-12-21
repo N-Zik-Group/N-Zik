@@ -53,7 +53,7 @@ import app.n_zik.android.design.dialog.common.frame.DialogFrame
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.StringListDialog
 import app.n_zik.android.feature.settings.dialog.shared.SettingsInputDialog
-import app.n_zik.android.design.image.writeOwnedImageAtomically
+import app.n_zik.android.data.images.writeOwnedImageAtomically
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsEntryVisibility

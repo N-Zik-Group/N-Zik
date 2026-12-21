@@ -7,7 +7,6 @@ import app.n_zik.android.feature.settings.components.common.controls.settingsCar
 import app.n_zik.android.feature.settings.components.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.feature.profiles.screen.ProfileCardAvatar
-
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,7 +51,7 @@ import app.n_zik.android.feature.settings.dialog.shared.SettingsInputDialog
 import app.n_zik.android.design.glass.controls.PageIconButton
 import app.n_zik.android.design.image.PickedImageEditor
 import app.n_zik.android.design.image.ProfilePhotoWriteQueue
-import app.n_zik.android.design.image.keepsOriginalArtwork
+import app.n_zik.android.data.images.keepsOriginalArtwork
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.profiles.screen.AccountLoginState

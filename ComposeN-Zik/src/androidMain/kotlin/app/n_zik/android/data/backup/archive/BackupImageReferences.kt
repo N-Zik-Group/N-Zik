@@ -4,8 +4,8 @@ import java.io.File
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
-import app.n_zik.android.design.image.OWNED_COVER_EXTENSION_PATTERN
-import app.n_zik.android.design.image.validateOwnedArtwork
+import app.n_zik.android.data.images.OWNED_COVER_EXTENSION_PATTERN
+import app.n_zik.android.data.images.validateOwnedArtwork
 import app.n_zik.android.data.backup.database.backupTableColumns
 import app.n_zik.android.data.backup.database.openBackupDatabase
 import app.n_zik.android.data.backup.database.playlistNames

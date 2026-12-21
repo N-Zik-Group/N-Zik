@@ -6,8 +6,8 @@ import android.os.Looper
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.feature.player.components.artwork.ArtworkColorKey
-import app.n_zik.android.feature.player.components.artwork.ArtworkColorRepository
+import app.n_zik.android.core.coil.cache.ArtworkColorKey
+import app.n_zik.android.core.coil.cache.ArtworkColorRepository
 import app.n_zik.android.feature.player.components.artwork.ArtworkColorSnapshot
 import app.n_zik.android.feature.player.components.artwork.ArtworkDisplayColors
 import app.n_zik.android.design.styling.Appearance
@@ -296,7 +296,7 @@ class DynamicAppearanceOwnerTest {
         val raw = ArtworkColorSnapshot(
             lightPalette = null, darkPalette = null, lightColors = null, darkColors = null,
             fallbackDominant = Color.White, isMonochrome = true)
-        val repository = ArtworkColorRepository(backgroundScope)
+        val repository = ArtworkColorRepository<ArtworkColorSnapshot>(backgroundScope)
         val source = ArtworkColorKey("default", "white", "1", 0)
         var analyses = 0
         val owner = DynamicAppearanceOwner(preferences, this, { false }, { _, _ -> error("compatibility loader unused") },

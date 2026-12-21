@@ -2,7 +2,6 @@ package app.n_zik.android.feature.settings.components.data
 
 import app.n_zik.android.feature.settings.components.common.navigation.settingsTopContentPadding
 import app.n_zik.android.feature.settings.components.common.reset.RestartPlayerService
-
 import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -46,6 +45,8 @@ import app.n_zik.android.feature.settings.components.common.search.settingsSearc
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTitle
 import app.n_zik.android.feature.settings.components.common.registry.visibleCardTitleRes
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.data.backup.DataBackupCard
+import app.n_zik.android.feature.settings.components.data.space.DataStorageCard
 
 /** Coordinates the Data cards, page search and the existing history deep link. */
 @UnstableApi

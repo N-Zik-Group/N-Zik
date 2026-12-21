@@ -5,7 +5,7 @@ import java.io.IOException
 import android.content.Context
 import android.net.Uri
 import timber.log.Timber
-import app.n_zik.android.design.image.OWNED_COVER_EXTENSION_PATTERN
+import app.n_zik.android.data.images.OWNED_COVER_EXTENSION_PATTERN
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.data.profiles.storage.ProfileDataItem

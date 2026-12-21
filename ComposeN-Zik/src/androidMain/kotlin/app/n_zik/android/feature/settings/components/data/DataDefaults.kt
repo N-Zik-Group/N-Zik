@@ -2,8 +2,8 @@ package app.n_zik.android.feature.settings.components.data
 
 import android.content.Context
 import androidx.core.content.edit
-import app.n_zik.android.design.image.ORIGINAL_IMAGE_QUALITY_KEY
-import app.n_zik.android.design.image.readOriginalImageQuality
+import app.n_zik.android.data.images.ORIGINAL_IMAGE_QUALITY_KEY
+import app.n_zik.android.data.images.readOriginalImageQuality
 import app.n_zik.android.data.backup.BackupManager
 import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.core.coil.ImageCacheFactory

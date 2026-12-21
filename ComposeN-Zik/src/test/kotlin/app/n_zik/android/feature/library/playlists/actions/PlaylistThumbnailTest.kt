@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 import io.mockk.just
 import io.mockk.Runs
 import android.net.Uri
-import app.n_zik.android.design.image.ownedCoverMutationMutex
+import app.n_zik.android.data.images.ownedCoverMutationMutex
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject

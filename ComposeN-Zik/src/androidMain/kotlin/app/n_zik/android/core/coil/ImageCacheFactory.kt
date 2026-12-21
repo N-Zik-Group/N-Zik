@@ -1,19 +1,5 @@
 package app.n_zik.android.core.coil
 
-import app.n_zik.android.core.coil.cache.ArtworkCacheKeys
-import app.n_zik.android.core.coil.cache.isContentArtwork
-import app.n_zik.android.core.coil.cache.isRemoteArtworkSource
-import app.n_zik.android.core.coil.painter.PlayerArtworkDecodeInterceptor
-import app.n_zik.android.core.coil.painter.PlayerArtworkDecodeScope
-import app.n_zik.android.core.coil.painter.rememberPlayerArtworkPainter
-import app.n_zik.android.core.coil.request.ArtworkNetworkQuality
-import app.n_zik.android.core.coil.request.ArtworkPreloadResult
-import app.n_zik.android.core.coil.request.ArtworkQualityCooldown
-import app.n_zik.android.core.coil.request.buildArtworkThumbnailRequest
-import app.n_zik.android.core.coil.request.buildPainterArtworkRequest
-import app.n_zik.android.core.coil.request.loadArtworkBitmap
-import app.n_zik.android.core.coil.request.preloadArtwork
-
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -44,22 +30,11 @@ import coil3.request.crossfade
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import timber.log.Timber
 
 import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.metadata.cleanPrefix
-import app.n_zik.android.design.image.keepsOriginalArtwork
-import app.n_zik.android.feature.player.components.artwork.ArtworkSource
-import app.n_zik.android.feature.player.components.artwork.SharedArtworkColors
-import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.storage.coilImageCacheDir
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
-import app.n_zik.android.design.styling.thumbnailShape
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.core.coil.artwork.ArtworkPresentation
 import app.n_zik.android.core.coil.artwork.ORIGINAL_SOURCE_SIZE
 import app.n_zik.android.core.coil.artwork.displayArtworkSource
@@ -67,8 +42,30 @@ import app.n_zik.android.core.coil.artwork.getNextYouTubeFallback
 import app.n_zik.android.core.coil.artwork.learnablePlaylistArtworkId
 import app.n_zik.android.core.coil.artwork.signedRemoteArtworkSource
 import app.n_zik.android.core.coil.artwork.size
-import app.n_zik.android.core.coil.artwork.thumbnail
+import app.n_zik.android.core.coil.cache.ArtworkCacheKeys
+import app.n_zik.android.core.coil.cache.ArtworkColorCache
+import app.n_zik.android.core.coil.cache.ArtworkSource
 import app.n_zik.android.core.coil.cache.ProfileArtworkCache
+import app.n_zik.android.core.coil.cache.isContentArtwork
+import app.n_zik.android.core.coil.cache.isRemoteArtworkSource
+import app.n_zik.android.core.coil.painter.PlayerArtworkDecodeInterceptor
+import app.n_zik.android.core.coil.painter.PlayerArtworkDecodeScope
+import app.n_zik.android.core.coil.painter.rememberPlayerArtworkPainter
+import app.n_zik.android.core.coil.request.ArtworkNetworkQuality
+import app.n_zik.android.core.coil.request.ArtworkPreloadResult
+import app.n_zik.android.core.coil.request.ArtworkQualityCooldown
+import app.n_zik.android.core.coil.request.buildArtworkThumbnailRequest
+import app.n_zik.android.core.coil.request.buildPainterArtworkRequest
+import app.n_zik.android.core.coil.request.loadArtworkBitmap
+import app.n_zik.android.core.coil.request.preloadArtwork
+import app.n_zik.android.core.network.client.NetworkClientFactory
+import app.n_zik.android.data.images.keepsOriginalArtwork
+import app.n_zik.android.data.metadata.cleanPrefix
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.coilImageCacheDir
+import app.n_zik.android.design.styling.thumbnailShape
+import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
 
 @OptIn(ExperimentalCoilApi::class)
 object ImageCacheFactory {
@@ -175,21 +172,8 @@ object ImageCacheFactory {
         displayArtworkSource(url, profile)?.let(::cleanPrefix)?.takeUnless { it.isBlank() || it == "null" }
             ?.let { currentArtworkSource(it, profile) }
 
-    /** Aliases share invalidation, while extraction still distinguishes crops and exact source URIs. */
-    internal fun artworkColorIdentity(url: String?, profile: String): String? {
-        val cleaned = url?.let(::cleanPrefix)?.takeUnless { it.isBlank() || it == "null" } ?: return null
-        val source = signedRemoteArtworkSource(cleaned, profile) ?: cleaned
-        if (source.startsWith("file:", ignoreCase = true)) return Uri.parse(source).path ?: source
-        val remote = source.toHttpUrlOrNull() ?: return source
-        val path = remote.pathSegments
-        if (remote.host == "i.ytimg.com" && path.size >= 3 &&
-            path.first() in setOf("vi", "pl_c", "podcasts_artwork")
-        ) return "https://i.ytimg.com/${path[0]}/${path[1]}"
-        if (remote.host == "yt3.ggpht.com" || remote.host == "googleusercontent.com" ||
-            remote.host.endsWith(".googleusercontent.com")
-        ) return source.thumbnail(ORIGINAL_SOURCE_SIZE)
-        return source
-    }
+    internal fun artworkColorIdentity(url: String?, profile: String): String? =
+        ArtworkColorCache.identity(url, profile)
 
     internal fun currentArtworkSource(uri: String, profile: String): ArtworkSource {
         val signedRemote = signedRemoteArtworkSource(uri, profile)
@@ -236,7 +220,7 @@ object ImageCacheFactory {
             Timber.tag("ImageCacheFactory").w("Unable to evict image cache key (%s)", error.javaClass.simpleName)
         }
         // Publish only after pixel eviction so palette readers cannot reuse the evicted pixels.
-        if (invalidateColors) SharedArtworkColors.invalidateSources(setOf(url), profile)
+        if (invalidateColors) ArtworkColorCache.invalidateSources(setOf(url), profile)
     }
 
     internal fun refreshArtworkSourcesOrThrow(urls: Set<String>, profile: String) =
@@ -457,7 +441,7 @@ object ImageCacheFactory {
         },
         notifyArtworkInvalidated = {
             playerArtworkCacheEpoch.update { it + 1 }
-            if (it) invalidateClearedArtwork() else SharedArtworkColors.invalidate()
+            if (it) invalidateClearedArtwork() else ArtworkColorCache.invalidate()
         },
     )
 
@@ -479,7 +463,7 @@ object ImageCacheFactory {
         },
         notifyArtworkInvalidated = {
             playerArtworkCacheEpoch.update { it + 1 }
-            if (it) invalidateClearedArtwork() else SharedArtworkColors.invalidate()
+            if (it) invalidateClearedArtwork() else ArtworkColorCache.invalidate()
         },
     )
 
@@ -487,7 +471,7 @@ object ImageCacheFactory {
         diskRevisions.clear()
         ArtworkRevisions.invalidate()
         storeVersion.update { it + 1 }
-        SharedArtworkColors.invalidate()
+        ArtworkColorCache.invalidate()
     }
 
     fun getCacheSize(): Long = try { DISK_CACHE.size } catch (e: Exception) { 0L }

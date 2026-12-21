@@ -2,10 +2,10 @@ package app.n_zik.android.feature.library.playlists.actions
 
 import android.content.Context
 import android.net.Uri
-import app.n_zik.android.design.image.ownedCoverMutationMutex
-import app.n_zik.android.design.image.saveOwnedImage
-import app.n_zik.android.design.image.restoreOwnedCover
-import app.n_zik.android.design.image.writeOwnedImageAtomically
+import app.n_zik.android.data.images.ownedCoverMutationMutex
+import app.n_zik.android.data.images.saveOwnedImage
+import app.n_zik.android.data.images.restoreOwnedCover
+import app.n_zik.android.data.images.writeOwnedImageAtomically
 import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity

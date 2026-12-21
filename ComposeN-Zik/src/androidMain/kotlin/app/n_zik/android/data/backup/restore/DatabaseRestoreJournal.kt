@@ -1,11 +1,10 @@
 package app.n_zik.android.data.backup.restore
 
 import app.n_zik.android.data.backup.archive.ProfileStateArchive
-
 import android.content.Context
 import android.os.Build
 import android.system.Os
-import app.n_zik.android.feature.settings.components.data.DeferredProfileCleanup
+import app.n_zik.android.data.profiles.cleanup.DeferredProfileCleanup
 import app.n_zik.android.data.profiles.preferences.isProfileIdSafe
 import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.data.profiles.storage.ProfileCacheLocationMigration
@@ -33,7 +32,6 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 import timber.log.Timber
-
 import app.n_zik.android.data.backup.database.DatabaseBackup
 
 /** Serializes database replacement with startup and rolls back an interrupted installation. */
