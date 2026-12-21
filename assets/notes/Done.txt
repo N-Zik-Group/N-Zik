@@ -2924,3 +2924,17 @@ Refactor:
   - Moved 81 Kotlin sources and 30 test files. Grouped menu actions, dropdowns, entries, sheets and state while keeping FilterMenu, GridMenu, ListMenu and MenuConstants shared.
   - Grouped album tracks and selection, artist catalog and overview, playlist actions and loading, and local and online history alongside their tests.
   - Moved LegacyDisplayPrefixRenderingTest and VideoOrSongInfoScreenLoadOffMainTest beside the information screen tests. Updated callers and the component placement guide.
+Refactor:
+- refactor(android): group library, search and themed controls by feature
+  - Moved playlist actions, artist and album helpers, search history and paging beside their screens and tests.
+  - Kept the original serialization name of PlaylistSourceSnapshot after moving it to utils.playlist.
+- refactor(core): separate profile, storage and playback responsibilities
+  - Grouped preference accessors, backup archives, image caches, library queries and writes. Kept LibraryWriteTracking in the database package for reflective access.
+  - Separated Bridge sessions and audio from network handling, and grouped Listen Together playback, rooms and transport.
+- refactor(integration): organize extension and module internals
+  - Separated Innertube clients, browsing and commands. Grouped Discord gateway and artwork code and renamed the BetterLyrics API model file.
+  - Updated workflow script paths, maintenance references and test packages.
+Other:
+- test(android): synchronize playlist recovery and Rewind accessibility checks
+  - Applied pending Compose state changes before checking the download action and advancing the Rewind exit animation by 64 ms.
+  - Checked upgrades against the current library schema and isolated session download state between tests.

@@ -1,6 +1,6 @@
 # Code Quality Rules
 
-**Version:** 1.18.0 | **Last updated:** 2026-12-20
+**Version:** 1.18.1 | **Last updated:** 2026-12-21
 
 ## Portable theme settings
 
@@ -128,13 +128,13 @@ New app Kotlin files belong under `app.n_zik.android.*`. Follow the owning exten
 | Core feature packages          | `core/rewind/` (playlist scheduling and generation), `core/youtube/`, `core/backup/`, `core/profiles/`, `core/rescue/`, and `core/coil/` |
 | Updater (in-app)               | `updater/` — `models/` (5 .kt), `services/` (2 .kt), `ui/` (`UpdateScreen`, see the Page-level screens row) |
 | Shared component files         | Shared controls in `components/ui/` subpackages, media rows in `ui/items/`. Keep feature-specific components with their owners, including `components/player/sheet/`, `components/search/overlay/` and `components/import/`. |
-| Playback utilities             | `playback/utils/` (4 .kt — `Shuffler`, `NZikRadio`, `BitmapProvider`, `SessionBitmapLoader`) |
+| Playback utilities             | `playback/utils/` (audio helpers, `Shuffler`, `NZikRadio`, `BitmapProvider`, `SessionBitmapLoader`) |
 | UI header & sliders            | `components/ui/header/` for header actions and badges, `components/ui/sliders/` for sliders and seek bars. |
 | Network layer                  | `core/network/`                                    |
 | Services (player, download)    | `playback/services/`, `download/services/`         |
 | Dependency injection           | plain constructor injection (no DI framework in the app module); process-lifetime `Application` access goes through the `object Dependencies` service locator in `MainApplication.kt` |
 | Navigation (interceptors only — routes are the legacy `NavRoutes` enum + strings; see **Navigation** below) | `core/navigation/` |
-| Utilities                      | `utils/`                                           |
+| Utilities                      | `utils/` by responsibility. Use `core/settings/` for preference storage and keys, `core/profiles/` for profile helpers, and `components/search/paging/` for shared search pages. |
 
 ## File size review
 

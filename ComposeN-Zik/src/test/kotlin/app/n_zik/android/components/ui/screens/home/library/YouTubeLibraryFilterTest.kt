@@ -2,10 +2,6 @@ package app.n_zik.android.components.ui.screens.home.library
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.core.rewind.RewindPlaylists
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -13,6 +9,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.models.Playlist
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

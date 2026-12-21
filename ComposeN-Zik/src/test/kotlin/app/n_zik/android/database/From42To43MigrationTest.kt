@@ -8,6 +8,7 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.database.LIBRARY_SCHEMA_VERSION
 import app.n_zik.android.core.database.migration.From42To43Migration
 import app.n_zik.android.core.database.migration.From43To44Migration
 import app.n_zik.android.core.database.migration.From44To45Migration
@@ -50,7 +51,7 @@ class From42To43MigrationTest {
         try {
             db.query("PRAGMA user_version", null).use { c ->
                 c.moveToFirst()
-                assertEquals(47, c.getInt(0))
+                assertEquals(LIBRARY_SCHEMA_VERSION, c.getInt(0))
             }
             db.query("SELECT name FROM sqlite_master WHERE name IN ('SearchQuery', 'index_SearchQuery_query')", null).use {
                 assertFalse(it.moveToFirst())

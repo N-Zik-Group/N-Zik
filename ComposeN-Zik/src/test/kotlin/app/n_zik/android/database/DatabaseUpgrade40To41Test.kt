@@ -8,6 +8,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.database.LIBRARY_SCHEMA_VERSION
 import app.n_zik.android.core.database.migration.From40To41Migration
 import app.n_zik.android.core.database.migration.From41To42Migration
 import app.n_zik.android.core.database.migration.From42To43Migration
@@ -89,7 +90,7 @@ class DatabaseUpgrade40To41Test {
             .build()
 
         try {
-            assertEquals(47, db.query("PRAGMA user_version", null).use { it.moveToFirst(); it.getInt(0) })
+            assertEquals(LIBRARY_SCHEMA_VERSION, db.query("PRAGMA user_version", null).use { it.moveToFirst(); it.getInt(0) })
 
             db.query("SELECT songId, type, data, isEdited, lastFetchedAt FROM Lyrics", null).use { c ->
                 assertEquals(1, c.count)

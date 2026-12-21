@@ -1,4 +1,4 @@
-package app.n_zik.android.ui.components.themed
+package app.n_zik.android.components.search.paging
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.layout.Box
