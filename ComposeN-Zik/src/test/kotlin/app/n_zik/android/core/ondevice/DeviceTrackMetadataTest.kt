@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.utils.localAudioTitle
+import app.n_zik.android.core.device.localAudioTitle
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song

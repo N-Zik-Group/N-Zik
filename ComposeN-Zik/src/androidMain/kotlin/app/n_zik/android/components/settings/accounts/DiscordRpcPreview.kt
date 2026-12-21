@@ -61,7 +61,7 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.media.albumTitleWithFallback
 import app.n_zik.android.utils.media.artistTextWithFallback
-import app.n_zik.android.utils.getVersionName
+import app.n_zik.android.utils.configuration.getVersionName
 import app.n_zik.android.utils.media.isExplicit
 
 /** Previews the live presence or a pinned playback state with the current templates. */

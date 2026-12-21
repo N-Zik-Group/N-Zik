@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.player.queue
 
+import app.n_zik.android.components.player.queue.QueueToolBarState
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -38,6 +39,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.flowOf
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import timber.log.Timber
+import app.n_zik.android.components.player.queue.LocalQueueSmartShuffle
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -80,11 +82,11 @@ import app.n_zik.android.components.navigation.floating.FloatingActionsContainer
 import app.n_zik.android.ui.items.rememberSongRowMetadata
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.DisposableListener
+import app.n_zik.android.utils.player.DisposableListener
 import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.currentMediaItemIdAsState
-import app.n_zik.android.utils.currentWindow
+import app.n_zik.android.utils.player.currentMediaItemIdAsState
+import app.n_zik.android.utils.player.currentWindow
 import app.n_zik.android.utils.media.normalizedSongId
 import app.n_zik.android.utils.player.QueueEditResult
 import app.n_zik.android.utils.player.enqueueFromSwipe
@@ -94,9 +96,9 @@ import app.n_zik.android.core.settings.queueSwipeRightActionKey
 import app.n_zik.android.core.settings.queueTypeKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.rememberQueueScrollPositionKey
-import app.n_zik.android.utils.shouldBePlaying
+import app.n_zik.android.utils.player.shouldBePlaying
 import app.n_zik.android.download.utils.startPlaylistRowDownload
-import app.n_zik.android.utils.windows
+import app.n_zik.android.utils.player.windows
 import app.n_zik.android.listentogether.listenTogetherGuestLock as roomGuestLock
 
 @ExperimentalTextApi

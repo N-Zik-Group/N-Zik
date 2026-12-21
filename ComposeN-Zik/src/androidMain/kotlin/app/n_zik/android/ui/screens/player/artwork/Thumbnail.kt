@@ -84,13 +84,13 @@ import app.n_zik.android.ui.screens.player.stats.StatsForNerds
 import app.n_zik.android.ui.screens.player.stats.isReadyForStats
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
-import app.n_zik.android.utils.DisposableListener
+import app.n_zik.android.utils.player.DisposableListener
 import app.n_zik.android.core.settings.clickOnLyricsTextKey
 import app.n_zik.android.core.settings.coverThumbnailAnimationKey
-import app.n_zik.android.utils.currentWindow
+import app.n_zik.android.utils.player.currentWindow
 import app.n_zik.android.utils.ui.doubleShadowDrop
 import app.n_zik.android.utils.configuration.isLandscape
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.showCoverThumbnailAnimationKey
 import app.n_zik.android.core.settings.showlyricsthumbnailKey

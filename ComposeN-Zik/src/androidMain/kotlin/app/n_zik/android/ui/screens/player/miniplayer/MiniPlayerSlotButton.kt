@@ -64,18 +64,18 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.playback.utils.seekPreviousIfAvailable
 import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
-import app.n_zik.android.ui.screens.player.queue.LocalQueueSmartShuffle
+import app.n_zik.android.components.player.queue.LocalQueueSmartShuffle
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.download.utils.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.core.settings.discoverKey
-import app.n_zik.android.utils.getDislikedIcon
+import app.n_zik.android.components.player.controls.getDislikedIcon
 import app.n_zik.android.download.utils.getDownloadState
-import app.n_zik.android.utils.getLikedIcon
-import app.n_zik.android.utils.getUnlikedIcon
+import app.n_zik.android.components.player.controls.getLikedIcon
+import app.n_zik.android.components.player.controls.getUnlikedIcon
 import app.n_zik.android.intents.intent
-import app.n_zik.android.utils.isNetworkAvailableComposable
+import app.n_zik.android.utils.network.isNetworkAvailableComposable
 import app.n_zik.android.download.utils.isStreamingCached
 import app.n_zik.android.download.utils.manageDownload
 import app.n_zik.android.core.settings.rememberPreference
@@ -83,7 +83,7 @@ import app.n_zik.android.core.settings.saveLyricsStateKey
 import app.n_zik.android.core.settings.saveVisualizerStateKey
 import app.n_zik.android.core.settings.showLyricsStateKey
 import app.n_zik.android.core.settings.showVisualizerStateKey
-import app.n_zik.android.utils.shuffleQueue
+import app.n_zik.android.utils.player.shuffleQueue
 import app.n_zik.android.core.settings.visualizerEnabledKey
 
 @androidx.annotation.OptIn(UnstableApi::class)

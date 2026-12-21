@@ -47,7 +47,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import app.n_zik.android.utils.media.PlayerTrackLinks
 import app.n_zik.android.ui.screens.player.controls.Controls
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

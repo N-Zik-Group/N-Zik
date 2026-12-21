@@ -39,8 +39,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.GetSeekBar
-import app.n_zik.android.utils.formatAsDuration
+import app.n_zik.android.components.player.timeline.GetSeekBar
+import app.n_zik.android.utils.formatting.formatAsDuration
 import app.n_zik.android.core.settings.playerTimelineTypeKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.showSkipTimeButtonsKey

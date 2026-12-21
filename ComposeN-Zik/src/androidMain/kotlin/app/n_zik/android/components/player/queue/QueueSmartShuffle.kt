@@ -1,4 +1,4 @@
-package app.n_zik.android.ui.screens.player.queue
+package app.n_zik.android.components.player.queue
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect

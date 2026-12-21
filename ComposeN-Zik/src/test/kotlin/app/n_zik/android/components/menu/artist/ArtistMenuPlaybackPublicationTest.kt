@@ -2,7 +2,7 @@ package app.n_zik.android.components.menu.artist
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import app.n_zik.android.utils.launchForcePlayAtIndex
+import app.n_zik.android.utils.player.launchForcePlayAtIndex
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -25,11 +25,11 @@ class ArtistMenuPlaybackPublicationTest {
     private val request = CompletableDeferred<Unit>()
 
     @BeforeEach fun prepare() {
-        mockkStatic("app.n_zik.android.utils.PlayerKt")
+        mockkStatic("app.n_zik.android.utils.player.PlayerKt")
         every { player.launchForcePlayAtIndex(any(), 0, any(), capture(applied)) } returns request
     }
 
-    @AfterEach fun release() = unmockkStatic("app.n_zik.android.utils.PlayerKt")
+    @AfterEach fun release() = unmockkStatic("app.n_zik.android.utils.player.PlayerKt")
 
     @Test fun reportsPublishedCountOnlyAfterApplication() = runTest {
         val result = async(start = CoroutineStart.UNDISPATCHED) { player.playArtistMenuSongs(listOf(track, track)) { true } }

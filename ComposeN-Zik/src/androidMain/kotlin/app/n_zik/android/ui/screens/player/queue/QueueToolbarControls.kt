@@ -41,11 +41,11 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.player.QueueLoopType
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.DisposableListener
+import app.n_zik.android.utils.player.DisposableListener
 import app.n_zik.android.core.settings.discoverKey
 import app.n_zik.android.core.settings.queueLoopTypeKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.utils.shuffleQueue
+import app.n_zik.android.utils.player.shuffleQueue
 import app.n_zik.android.utils.ui.smoothScrollToTop
 
 @SuppressLint("ComposableNaming")
@@ -367,4 +367,3 @@ fun QueueArrow(
 
     override fun onShortClick() = onShortClick()
 }
-

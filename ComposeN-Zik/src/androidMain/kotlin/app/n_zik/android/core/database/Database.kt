@@ -28,7 +28,7 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.isDeviceArtistId
-import app.n_zik.android.core.utils.PropUtils
+import app.n_zik.android.core.metadata.PropUtils
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Format
@@ -40,7 +40,7 @@ import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.playlist.PlaylistInsertionPosition
 import app.n_zik.android.utils.playlist.PlaylistInsertionPreferences

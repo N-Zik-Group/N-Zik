@@ -60,7 +60,7 @@ import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.enums.appearance.ThumbnailType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.controls.Controls
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.ui.screens.player.artwork.Thumbnail
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

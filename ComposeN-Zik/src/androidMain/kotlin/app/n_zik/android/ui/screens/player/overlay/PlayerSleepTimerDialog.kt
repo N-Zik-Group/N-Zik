@@ -13,7 +13,7 @@ import app.n_zik.android.components.dialog.player.SleepTimerDialog
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.transport.endOfSongRemainingMs
-import app.n_zik.android.utils.DisposableListener
+import app.n_zik.android.utils.player.DisposableListener
 
 @UnstableApi
 @Composable

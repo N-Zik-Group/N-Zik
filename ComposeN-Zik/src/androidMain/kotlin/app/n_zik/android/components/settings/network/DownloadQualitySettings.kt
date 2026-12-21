@@ -29,7 +29,7 @@ import app.n_zik.android.enums.media.downloadQualityFormatKey
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 import app.n_zik.android.core.settings.rememberPreference
 
 /** Download quality selector with the optional effective automatic quality supplied by its host. */

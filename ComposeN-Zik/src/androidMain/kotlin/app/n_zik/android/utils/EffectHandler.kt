@@ -89,5 +89,3 @@ fun transition(): AnimatedContentTransitionScope<Int>.() -> ContentTransform {
         }
     }
 }
-
-

@@ -79,7 +79,7 @@ import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.ui.center
 import app.n_zik.android.utils.ui.color
 import app.n_zik.android.core.settings.disableScrollingTextKey
-import app.n_zik.android.utils.forcePlayAtIndex
+import app.n_zik.android.utils.player.forcePlayAtIndex
 import app.n_zik.android.utils.formatting.formatAsTime
 import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.core.settings.maxStatisticsItemsCustomValueKey

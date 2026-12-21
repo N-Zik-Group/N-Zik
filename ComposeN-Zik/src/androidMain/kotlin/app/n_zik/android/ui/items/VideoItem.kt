@@ -26,7 +26,7 @@ import app.n_zik.android.ui.styling.overlay
 
 import app.n_zik.android.utils.ui.color
 import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.ui.medium
@@ -40,8 +40,8 @@ import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.components.ui.buttons.HeaderIconButton
 import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.utils.getLikedIcon
-import app.n_zik.android.utils.getDislikedIcon
+import app.n_zik.android.components.player.controls.getLikedIcon
+import app.n_zik.android.components.player.controls.getDislikedIcon
 
 @Composable
 fun VideoItem(
@@ -210,7 +210,3 @@ private fun VideoDurationBadge(duration: String, modifier: Modifier) {
             .padding(horizontal = 4.dp, vertical = 2.dp),
     )
 }
-
-
-
-

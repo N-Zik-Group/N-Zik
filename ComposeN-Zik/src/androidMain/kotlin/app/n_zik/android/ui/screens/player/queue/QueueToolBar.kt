@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.player.queue
 
+import app.n_zik.android.components.player.queue.QueueToolBarState
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -22,10 +23,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -37,38 +35,12 @@ import app.n_zik.android.components.glass.queue.GlassQueueToolbar
 import app.n_zik.android.components.glass.queue.GlassQueueToolbarActions
 import app.n_zik.android.components.glass.queue.QueueEmbeddedMini
 import app.n_zik.android.components.glass.queue.queueToolbarBottomInset
-import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.ui.loading.InlineCircularLoader
 import app.n_zik.android.ui.screens.player.miniplayer.MiniPlayer
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.configuration.isLandscape
-import app.n_zik.android.components.tab.toolbar.Icon as ToolbarIcon
-
-object QueueToolBarState {
-    var mediaItemCount by mutableIntStateOf(0)
-    var recommendationCount by mutableIntStateOf(0)
-    var smartShuffleLoading by mutableStateOf(false)
-    internal var selectionActive by mutableStateOf(false)
-    internal var dragInProgress by mutableStateOf(false)
-    var buttons: List<Button> by mutableStateOf(emptyList())
-    var queueArrow: ToolbarIcon? = null
-    var onBarClick: () -> Unit = {}
-    var isVisible by mutableIntStateOf(0)
-
-    fun reset() {
-        mediaItemCount = 0
-        recommendationCount = 0
-        smartShuffleLoading = false
-        selectionActive = false
-        dragInProgress = false
-        buttons = emptyList()
-        queueArrow = null
-        onBarClick = {}
-        isVisible = 0
-    }
-}
 
 @SuppressLint("SuspiciousIndentation")
 @Composable

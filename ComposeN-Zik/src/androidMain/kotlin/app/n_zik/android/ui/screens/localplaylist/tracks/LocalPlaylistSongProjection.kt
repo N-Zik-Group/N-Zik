@@ -21,7 +21,7 @@ import app.n_zik.android.models.SongPlaylistMap
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
 import app.n_zik.android.ui.items.rememberSongRowMetadata
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 
 internal data class LocalPlaylistSummary(val songCount: Int, val durationMs: Long, val recommendationCount: Int)
 

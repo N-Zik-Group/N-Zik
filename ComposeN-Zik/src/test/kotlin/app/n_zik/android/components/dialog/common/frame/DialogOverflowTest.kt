@@ -28,7 +28,7 @@ import app.n_zik.android.components.dialog.common.selection.ToggleItem
 import app.n_zik.android.components.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.dialog.player.SleepTimerDialog
-import app.n_zik.android.utils.formatAsDuration
+import app.n_zik.android.utils.formatting.formatAsDuration
 
 /** Regression coverage for dialog bounds, wrapping footer actions and single-line labels. */
 @RunWith(RobolectricTestRunner::class)

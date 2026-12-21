@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.utils.player
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -17,6 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.utils.formatting.durationTextToMillis
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
@@ -210,7 +211,6 @@ fun Player.addNext(mediaItems: List<MediaItem>, context: Context? = null) {
 
 }
 
-
 fun Player.enqueue(mediaItem: MediaItem, context: Context? = null) {
      if (context != null && excludeMediaItem(mediaItem, context)) return
 
@@ -220,7 +220,6 @@ fun Player.enqueue(mediaItem: MediaItem, context: Context? = null) {
         addMediaItem(mediaItemCount, mediaItem.cleaned)
     }
 }
-
 
 @UnstableApi
 fun Player.enqueue(mediaItems: List<MediaItem>, context: Context? = null) {
@@ -234,7 +233,6 @@ fun Player.enqueue(mediaItems: List<MediaItem>, context: Context? = null) {
         addMediaItems(mediaItemCount, filteredMediaItems.map { it.cleaned })
     }
 }
-
 
 fun Player.findMediaItemIndexById(mediaId: String): Int {
     // Strip prefix for robust comparison

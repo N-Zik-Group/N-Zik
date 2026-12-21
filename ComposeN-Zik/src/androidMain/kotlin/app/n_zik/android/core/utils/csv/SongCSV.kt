@@ -3,7 +3,7 @@ package app.n_zik.android.core.utils.csv
 import com.github.doyaaaaaken.kotlincsv.client.ICsvFileWriter
 import app.n_zik.android.core.metadata.hasExplicitClearPrefix
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 
 data class SongCSV(
     val songId: String,
@@ -35,5 +35,3 @@ data class SongCSV(
         writer.flush()      // Always flush after write to prevent overlapping
     }
 }
-
-

@@ -34,7 +34,7 @@ import app.n_zik.android.components.ui.buttons.SecondaryButton
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.android.utils.ui.bold
 import app.n_zik.android.utils.ui.medium
 import app.n_zik.android.utils.ui.semiBold
@@ -219,5 +219,3 @@ fun HeaderInfo (
         modifier = Modifier.width( spacer )
     )
 }
-
-

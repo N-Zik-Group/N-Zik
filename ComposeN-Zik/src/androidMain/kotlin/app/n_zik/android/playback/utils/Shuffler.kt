@@ -30,9 +30,9 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.launchForcePlayAtIndex
+import app.n_zik.android.utils.player.launchForcePlayAtIndex
 import app.n_zik.android.utils.media.asMediaItem
-import app.n_zik.android.utils.mediaItems
+import app.n_zik.android.utils.player.mediaItems
 
 @OptIn(UnstableApi::class)
 object Shuffler {

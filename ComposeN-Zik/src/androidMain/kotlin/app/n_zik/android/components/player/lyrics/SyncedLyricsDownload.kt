@@ -12,7 +12,7 @@ import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 
 /** Preloads the active profile's preferred lyrics without replacing an existing edit. */
 internal suspend fun downloadSyncedLyrics(song: Song, eligible: () -> Boolean) {

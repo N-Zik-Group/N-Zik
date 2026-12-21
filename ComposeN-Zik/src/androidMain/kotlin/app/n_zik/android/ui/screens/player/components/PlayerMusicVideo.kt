@@ -39,7 +39,7 @@ import app.n_zik.android.playback.services.engine.isExpiredUrlError
 import app.n_zik.android.playback.services.video.resolvePlayerVideo
 import app.n_zik.android.playback.services.video.videoQualityForNetwork
 import app.n_zik.android.core.settings.DEFAULT_VIDEO_QUALITY
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 import app.n_zik.android.core.settings.playerLastModeWasVideoKey
 import app.n_zik.android.core.settings.playerOpeningModeKey
 import app.n_zik.android.core.settings.rememberPreference

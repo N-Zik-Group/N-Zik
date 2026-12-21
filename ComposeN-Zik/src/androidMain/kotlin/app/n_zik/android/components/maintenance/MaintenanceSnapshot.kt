@@ -44,7 +44,7 @@ import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.RoomRole
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.debug.profileDiagnosticsDir
-import app.n_zik.android.utils.isIgnoringBatteryOptimizations
+import app.n_zik.android.utils.permissions.isIgnoringBatteryOptimizations
 
 private val CRASH_TIMESTAMP_REGEX = Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}")
 private const val CRASH_STACKTRACE_MARKER = "Stacktrace:"

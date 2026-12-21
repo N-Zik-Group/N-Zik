@@ -211,6 +211,3 @@ fun SeekBarCustom(
             (value.toFloat() - minimumValue) / (maximumValue - minimumValue))
     }
 }
-
-
-

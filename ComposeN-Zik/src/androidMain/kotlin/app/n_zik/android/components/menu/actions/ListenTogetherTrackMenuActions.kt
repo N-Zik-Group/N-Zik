@@ -20,7 +20,7 @@ import app.n_zik.android.listentogether.RoomRole
 import app.n_zik.android.listentogether.TrackInfo
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 
 /** Builds the room actions for an online track from the current room membership. */
 @Composable

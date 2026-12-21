@@ -1,4 +1,4 @@
-﻿package app.n_zik.android.core.utils
+﻿package app.n_zik.android.core.device
 
 import androidx.compose.ui.draw.clip
 
@@ -163,8 +163,3 @@ object PathUtils {
         }
     }
 }
-
-
-
-
-

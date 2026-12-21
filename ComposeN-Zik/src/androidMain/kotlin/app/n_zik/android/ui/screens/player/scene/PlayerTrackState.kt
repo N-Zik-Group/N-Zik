@@ -17,11 +17,11 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.components.player.background.PlayerM3EOccurrences
-import app.n_zik.android.utils.DisposableListener
-import app.n_zik.android.utils.mediaItems
-import app.n_zik.android.utils.playbackStateState
-import app.n_zik.android.utils.positionAndDurationState
-import app.n_zik.android.utils.shouldBePlaying
+import app.n_zik.android.utils.player.DisposableListener
+import app.n_zik.android.utils.player.mediaItems
+import app.n_zik.android.utils.player.playbackStateState
+import app.n_zik.android.utils.player.positionAndDurationState
+import app.n_zik.android.utils.player.shouldBePlaying
 
 internal class PlayerTrackState(
     val mediaItemState: MutableState<MediaItem?>,

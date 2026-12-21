@@ -33,10 +33,10 @@ import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybac
 import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.discoverKey
-import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.player.forcePlay
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.mediaItems
+import app.n_zik.android.utils.network.isNetworkConnected
+import app.n_zik.android.utils.player.mediaItems
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.Innertube

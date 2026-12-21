@@ -4,7 +4,7 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.ui.unit.Dp
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just

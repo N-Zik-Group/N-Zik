@@ -30,7 +30,7 @@ import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.playback.services.diagnostics.PlaybackServiceDiagnostics
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.skipMediaOnErrorKey
 

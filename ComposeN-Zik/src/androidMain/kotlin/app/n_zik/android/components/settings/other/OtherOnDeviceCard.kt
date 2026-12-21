@@ -81,7 +81,7 @@ import app.n_zik.android.core.ondevice.scanDeviceLibraryResult
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.utils.PathUtils
+import app.n_zik.android.core.device.PathUtils
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
@@ -89,7 +89,7 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.defaultFolderKey
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.isAtLeastAndroid10
+import app.n_zik.android.utils.configuration.isAtLeastAndroid10
 import app.n_zik.android.core.settings.showFoldersOnDeviceKey
 
 @UnstableApi

@@ -71,12 +71,12 @@ import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.favoritesOverlay
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.currentMediaItemIdAsState
+import app.n_zik.android.utils.player.currentMediaItemIdAsState
 import app.n_zik.android.core.settings.disableScrollingTextKey
-import app.n_zik.android.utils.getDislikedIcon
-import app.n_zik.android.utils.getLikedIcon
+import app.n_zik.android.components.player.controls.getDislikedIcon
+import app.n_zik.android.components.player.controls.getLikedIcon
 import app.n_zik.android.utils.media.localTrackTag
 import app.n_zik.android.utils.ui.medium
 import app.n_zik.android.core.settings.playlistindicatorKey

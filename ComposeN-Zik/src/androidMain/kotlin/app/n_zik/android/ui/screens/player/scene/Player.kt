@@ -87,9 +87,9 @@ import app.n_zik.android.core.settings.discoverKey
 import app.n_zik.android.core.settings.expandedplayerKey
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.configuration.isLandscape
-import app.n_zik.android.utils.mediaItems
+import app.n_zik.android.utils.player.mediaItems
 import app.n_zik.android.utils.media.playerTrackLinks
-import app.n_zik.android.utils.positionAndDurationState
+import app.n_zik.android.utils.player.positionAndDurationState
 import app.n_zik.android.core.settings.queueLoopTypeKey
 import app.n_zik.android.core.settings.queueTypeKey
 import app.n_zik.android.core.settings.rememberPreference

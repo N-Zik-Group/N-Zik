@@ -36,7 +36,7 @@ import app.n_zik.android.ui.screens.player.scene.PlayerSceneBackdrop
 import app.n_zik.android.ui.screens.player.scene.PlayerSceneEnvironment
 import app.n_zik.android.ui.screens.player.scene.PlayerTrackState
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.mediaItems
+import app.n_zik.android.utils.player.mediaItems
 
 @UnstableApi
 @OptIn(ExperimentalFoundationApi::class)

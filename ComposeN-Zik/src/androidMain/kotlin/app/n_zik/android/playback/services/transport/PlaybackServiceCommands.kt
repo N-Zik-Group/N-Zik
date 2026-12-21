@@ -27,11 +27,11 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.notifications.playbackNotificationDownloadState
 import app.n_zik.android.playback.utils.fadeInEffect
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 import app.n_zik.android.utils.media.isExplicit
 import app.n_zik.android.utils.player.MenuQueueEdits
-import app.n_zik.android.utils.shuffleQueue
-import app.n_zik.android.utils.toggleRepeatMode
+import app.n_zik.android.utils.player.shuffleQueue
+import app.n_zik.android.utils.player.toggleRepeatMode
 
 @UnstableApi
 internal class PlaybackServiceCommands(

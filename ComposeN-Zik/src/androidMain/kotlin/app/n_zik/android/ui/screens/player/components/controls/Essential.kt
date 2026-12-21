@@ -98,7 +98,7 @@ import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.core.settings.colorPaletteNameKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.effectRotationKey
-import app.n_zik.android.utils.getUnlikedIcon
+import app.n_zik.android.components.player.controls.getUnlikedIcon
 import app.n_zik.android.core.settings.jumpPreviousKey
 import app.n_zik.android.core.settings.playerBackgroundColorsKey
 import app.n_zik.android.core.settings.playerControlsColorsKey

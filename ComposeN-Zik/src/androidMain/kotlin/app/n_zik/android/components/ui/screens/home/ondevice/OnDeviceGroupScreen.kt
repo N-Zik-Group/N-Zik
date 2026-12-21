@@ -87,9 +87,9 @@ import app.n_zik.android.utils.media.PlaybackSurface
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey
-import app.n_zik.android.utils.durationTextToMillis
-import app.n_zik.android.utils.excludeMediaItems
-import app.n_zik.android.utils.forcePlayAtIndex
+import app.n_zik.android.utils.formatting.durationTextToMillis
+import app.n_zik.android.utils.player.excludeMediaItems
+import app.n_zik.android.utils.player.forcePlayAtIndex
 import app.n_zik.android.utils.formatting.formatAsTime
 import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.core.profiles.getActiveProfile

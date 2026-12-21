@@ -27,10 +27,10 @@ import app.n_zik.android.ui.screens.player.scene.PlayerSceneEnvironment
 import app.n_zik.android.ui.screens.player.scene.PlayerTrackState
 import app.n_zik.android.ui.screens.player.scene.PlayerTransportState
 import app.n_zik.android.utils.media.PlayerTrackLinks
-import app.n_zik.android.utils.mediaItems
+import app.n_zik.android.utils.player.mediaItems
 import app.n_zik.android.utils.media.playerTrackLinks
-import app.n_zik.android.utils.positionAndDurationState
-import app.n_zik.android.utils.shouldBePlaying
+import app.n_zik.android.utils.player.positionAndDurationState
+import app.n_zik.android.utils.player.shouldBePlaying
 
 @UnstableApi
 @OptIn(ExperimentalTextApi::class, ExperimentalFoundationApi::class, ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class)

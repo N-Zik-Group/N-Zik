@@ -73,7 +73,7 @@ import app.n_zik.android.utils.ui.center
 import app.n_zik.android.utils.ui.color
 import app.n_zik.android.utils.formatting.compactPlayTimeLabel
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.player.forcePlay
 import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.ui.secondary
 import app.n_zik.android.utils.ui.semiBold

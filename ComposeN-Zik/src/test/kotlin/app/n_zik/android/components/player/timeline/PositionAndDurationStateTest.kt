@@ -20,11 +20,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.components.player.miniplayer.MiniPlayerProgressSample
-import app.n_zik.android.utils.LocalPlaybackPositionClock
-import app.n_zik.android.utils.PlaybackPositionClock
-import app.n_zik.android.utils.playbackPositionClock
-import app.n_zik.android.utils.positionAndDurationState
-import app.n_zik.android.utils.rememberPlaybackPositionClock
+import app.n_zik.android.utils.player.LocalPlaybackPositionClock
+import app.n_zik.android.utils.player.PlaybackPositionClock
+import app.n_zik.android.utils.player.playbackPositionClock
+import app.n_zik.android.utils.player.positionAndDurationState
+import app.n_zik.android.utils.player.rememberPlaybackPositionClock
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

@@ -1,5 +1,6 @@
 package app.n_zik.android.components.ui.app
 
+import app.n_zik.android.enums.navigation.NavigationBarType
 import app.n_zik.android.utils.ui.LandscapeBars
 import app.n_zik.android.utils.ui.hideBarsInLandscapeMobile
 import app.n_zik.android.utils.ui.isLandscapeBarlessScreen
@@ -95,11 +96,11 @@ import app.n_zik.android.extensions.pip.supportsPictureInPicture
 import app.n_zik.android.playback.services.diagnostics.UiFrameClockDiagnostics
 import app.n_zik.android.ui.saveable.TolerantAppearanceStateSaver
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
-import app.n_zik.android.ui.screens.player.scene.rememberPlayerSheetState
+import app.n_zik.android.components.player.sheet.rememberPlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.currentMediaItemIdAsState
+import app.n_zik.android.utils.player.currentMediaItemIdAsState
 import app.n_zik.innertube.utils.LocalePreferenceItem
 import app.n_zik.innertube.utils.LocalePreferences
 
@@ -285,7 +286,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
 
         // Calculate player padding before initializing playerSheetState
         val isFloatingNavBar = NavigationBarPosition.BottomFloating.isCurrent()
-        val isIconOnlyNav = app.n_zik.android.enums.navigation.NavigationBarType.IconOnly.isCurrent()
+        val isIconOnlyNav = NavigationBarType.IconOnly.isCurrent()
         val navBarBottomPad = Dimensions.navBarBottomPadding(isFloatingNavBar)
         val bottomNavigationImeLift = rememberBottomNavigationImeLift(dockNavigationPosition)
         // Use the active route so layout does not depend on the Discord destination listener.

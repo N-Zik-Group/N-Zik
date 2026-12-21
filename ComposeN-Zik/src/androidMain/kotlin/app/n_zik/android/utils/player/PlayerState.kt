@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.utils.player
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import app.n_zik.android.components.player.miniplayer.MiniPlayerProgressSample
+import app.n_zik.android.utils.EqualizerIntentBundleAccessor
 import app.n_zik.android.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -192,6 +193,3 @@ fun Player.playbackStateState(key1: Any? = null): State<Int> {
 
     return state
 }
-
-
-

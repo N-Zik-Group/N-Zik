@@ -101,8 +101,8 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey
-import app.n_zik.android.utils.durationTextToMillis
-import app.n_zik.android.utils.formatAsDuration
+import app.n_zik.android.utils.formatting.durationTextToMillis
+import app.n_zik.android.utils.formatting.formatAsDuration
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.player.playNextFromSwipe

@@ -193,5 +193,3 @@ object Toaster {
 
     fun noInternet() = this.e( R.string.common_error_no_connection )
 }
-
-

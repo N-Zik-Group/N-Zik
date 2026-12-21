@@ -35,7 +35,7 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.ui.styling.typography
 
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.android.utils.ui.secondary
 import app.n_zik.android.utils.ui.semiBold
 import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
@@ -249,7 +249,3 @@ fun ArtistItemPlaceholder(
         }
     }
 }
-
-
-
-

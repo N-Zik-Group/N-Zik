@@ -1,4 +1,4 @@
-package app.n_zik.android.core.utils
+package app.n_zik.android.core.device
 
 import java.io.File
 import java.io.IOException
@@ -46,8 +46,8 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.core.metadata.withoutUntrustedExplicitClearPrefix
 import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.utils.isAtLeastAndroid10
-import app.n_zik.android.utils.isAtLeastAndroid11
+import app.n_zik.android.utils.configuration.isAtLeastAndroid10
+import app.n_zik.android.utils.configuration.isAtLeastAndroid11
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 private val PROJECTION by lazy {

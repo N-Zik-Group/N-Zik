@@ -39,7 +39,7 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.media.PlaybackSurface
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.player.forcePlay
 import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences

@@ -1,4 +1,4 @@
-package app.n_zik.android.core.utils
+package app.n_zik.android.utils.formatting
 
 import java.text.DateFormat
 import java.text.SimpleDateFormat
@@ -41,5 +41,3 @@ object TimeDateUtils {
     fun timeNoDelimiter(): String = timeFormatNoDelimiter().format( Date() )
 
 }
-
-

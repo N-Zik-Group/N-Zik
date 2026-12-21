@@ -35,7 +35,7 @@ import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 
 abstract class TextInputDialog(
     @MagicConstant(valuesFromClass = InputDialogConstraints::class)

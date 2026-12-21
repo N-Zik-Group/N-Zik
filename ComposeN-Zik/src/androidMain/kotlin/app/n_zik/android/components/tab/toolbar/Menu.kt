@@ -21,5 +21,3 @@ interface Menu {
 
     fun openMenu() = menuState.display { MenuComponent() }
 }
-
-

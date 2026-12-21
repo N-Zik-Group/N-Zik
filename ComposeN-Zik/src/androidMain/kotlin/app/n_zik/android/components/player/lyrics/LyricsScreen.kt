@@ -88,7 +88,7 @@ import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.ui.saveable.TolerantStringStateSaver
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.utils.LocalPlaybackPositionClock
+import app.n_zik.android.utils.player.LocalPlaybackPositionClock
 import app.n_zik.android.core.settings.autoHideLyricsButtonsKey
 import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.core.settings.colorPaletteNameKey

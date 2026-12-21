@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.components.player.timeline
 
 import android.os.SystemClock
 import androidx.annotation.OptIn
@@ -24,21 +24,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.delay
+import app.n_zik.android.utils.player.shouldBePlaying
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.components.glass.material.surfaceGlyphColor
 import app.n_zik.android.components.glass.material.surfaceProgressTrackColor
 import app.n_zik.android.components.player.information.PlayerDurationBounds
 import app.n_zik.android.components.player.information.playerSeekBarBounds
-import app.n_zik.android.components.player.timeline.DurationIndicator
-import app.n_zik.android.components.player.timeline.PENDING_SEEK_POLL_INTERVAL_MS
-import app.n_zik.android.components.player.timeline.PlayerSeekGlass
-import app.n_zik.android.components.player.timeline.PlayerTimelineSlot
-import app.n_zik.android.components.player.timeline.playerSeekGestureCleanup
-import app.n_zik.android.components.player.timeline.rememberCurrentSeekEndCallback
-import app.n_zik.android.components.player.timeline.rememberCurrentSeekValueCallback
-import app.n_zik.android.components.player.timeline.rememberPlayerSeekIsPlaying
-import app.n_zik.android.components.player.timeline.shouldReleasePendingSeekPosition
-import app.n_zik.android.components.player.timeline.skipBasePosition
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.ui.sliders.SeekBar
 import app.n_zik.android.components.ui.sliders.SeekBarColored

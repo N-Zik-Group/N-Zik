@@ -1,6 +1,5 @@
 package app.n_zik.android.utils
 
-import app.n_zik.android.core.resources.StringResourceIdentity
 import java.util.concurrent.CopyOnWriteArrayList
 import android.content.res.Resources
 import android.widget.Toast
@@ -8,6 +7,7 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import timber.log.Timber
+import app.n_zik.android.core.resources.StringResourceIdentity
 import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.runtime.appTextResources

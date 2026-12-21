@@ -54,7 +54,7 @@ import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.excludeDislikedArtistsKey
 import app.n_zik.android.core.sync.getSyncDirection
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.syncPushArtistFollowKey
 import app.n_zik.innertube.YtMusic
@@ -239,7 +239,3 @@ internal fun ArtistFollowButton(
             )
         }
 }
-
-
-
-

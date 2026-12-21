@@ -1,7 +1,8 @@
 @file:OptIn(UnstableApi::class)
 
-package app.n_zik.android.utils
+package app.n_zik.android.components.player.controls
 
+import app.n_zik.android.utils.player.shouldBePlaying
 import app.n_zik.android.core.settings.menuStyleKey
 import app.n_zik.android.core.settings.playbackSpeedKey
 import app.n_zik.android.core.settings.playerBackgroundColorsKey
@@ -34,9 +35,6 @@ import app.n_zik.android.components.glass.material.SurfaceForegroundContent
 import app.n_zik.android.components.menu.player.PlaybackSettingsMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.player.background.rememberPlayerBackdropRegionColor
-import app.n_zik.android.components.player.controls.PlayerTransportCenter
-import app.n_zik.android.components.player.controls.playerTransportBackdrop
-import app.n_zik.android.components.player.controls.playerTransportLayout
 import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.enums.player.PlayerBackgroundColors
 import app.n_zik.android.enums.player.PlayerControlsType
@@ -94,9 +92,6 @@ fun GetControls(
         ) }
     }
 
-
-
-
     var transportRegion by remember { mutableStateOf<Rect?>(null) }
     val surface = rememberPlayerBackdropRegionColor(transportRegion, useLocalSample = true)
     val transportContent: @Composable () -> Unit = {
@@ -145,5 +140,3 @@ fun GetControls(
     }
     SurfaceForegroundContent(surface, content = transportContent)
 }
-
-

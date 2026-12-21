@@ -47,7 +47,7 @@ import app.n_zik.android.components.glass.overlay.overlayViewportShape
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.components.ui.buttons.SecondaryTextButton
-import app.n_zik.android.utils.hasPermission
+import app.n_zik.android.utils.permissions.hasPermission
 import app.n_zik.android.utils.ui.isCompositionLaunched
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.ui.semiBold
@@ -161,6 +161,3 @@ fun NextVisualizer(
         }
     }
 }
-
-
-

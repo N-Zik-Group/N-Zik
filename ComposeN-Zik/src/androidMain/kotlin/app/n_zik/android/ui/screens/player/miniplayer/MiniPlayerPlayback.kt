@@ -13,8 +13,8 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 
-import app.n_zik.android.utils.DisposableListener
-import app.n_zik.android.utils.shouldBePlaying
+import app.n_zik.android.utils.player.DisposableListener
+import app.n_zik.android.utils.player.shouldBePlaying
 
 @Stable
 internal class MiniPlayerPlayback(

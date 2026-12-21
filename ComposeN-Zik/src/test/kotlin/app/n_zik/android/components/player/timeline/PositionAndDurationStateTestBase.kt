@@ -11,8 +11,8 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 
-import app.n_zik.android.utils.POSITION_POLL_INTERVAL_MS
-import app.n_zik.android.utils.positionAndDurationState
+import app.n_zik.android.utils.player.POSITION_POLL_INTERVAL_MS
+import app.n_zik.android.utils.player.positionAndDurationState
 
 internal abstract class PositionAndDurationStateTestBase {
     @get:Rule

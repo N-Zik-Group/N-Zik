@@ -24,7 +24,7 @@ import app.n_zik.android.components.player.miniplayer.MiniPlayerQueueScene
 import app.n_zik.android.components.player.layout.PlayerCoveredPage
 import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.enums.navigation.NavigationBarPosition
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 
 @Composable
 @RequiresApi(Build.VERSION_CODES.O)

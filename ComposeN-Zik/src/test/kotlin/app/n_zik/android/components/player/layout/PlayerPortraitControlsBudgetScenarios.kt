@@ -1,5 +1,7 @@
 package app.n_zik.android.components.player.layout
 
+import app.n_zik.android.enums.player.PlayerTimelineType
+import app.n_zik.android.enums.player.PlayerControlsType
 import app.n_zik.android.core.settings.playerControlsTypeKey
 import app.n_zik.android.core.settings.playerInfoShowIconsKey
 import app.n_zik.android.core.settings.playerInfoTypeKey
@@ -33,7 +35,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.common.Player
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -58,7 +59,7 @@ import app.n_zik.android.enums.player.PlayerTimelineSize
 import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.controls.Controls
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.utils.media.PlayerTrackLinks
 import app.n_zik.android.core.settings.preferences
@@ -67,7 +68,6 @@ import app.n_zik.android.core.settings.preferences
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
 internal class PlayerPortraitControlsBudgetScenarios(
     private val compose: ComposeContentTestRule,
-    private val player: Player,
     private val binder: PlayerServiceModern.Binder,
     private val preferences: SharedPreferences,
     private val controls: PlayerPortraitControlsScenarios,
@@ -164,10 +164,10 @@ internal class PlayerPortraitControlsBudgetScenarios(
                             .apply {
                                 if (swappedPreset) {
                                     putString(playerControlsTypeKey,
-                                        app.n_zik.android.enums.player.PlayerControlsType.Essential.name)
+                                        PlayerControlsType.Essential.name)
                                     putString(playerTimelineSizeKey, PlayerTimelineSize.Expanded.name)
                                     putString(playerTimelineTypeKey,
-                                        app.n_zik.android.enums.player.PlayerTimelineType.Default.name)
+                                        PlayerTimelineType.Default.name)
                                     putString(playerPlayButtonTypeKey, PlayerPlayButtonType.Disabled.name)
                                     putBoolean(playerInfoShowIconsKey, false)
                                 }

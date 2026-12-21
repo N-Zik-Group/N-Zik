@@ -1,14 +1,10 @@
-package app.n_zik.android.components.player.layout
+package app.n_zik.android.components.player.sheet
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
-import app.n_zik.android.ui.screens.player.scene.collapsedAnchor
-import app.n_zik.android.ui.screens.player.scene.dismissedAnchor
-import app.n_zik.android.ui.screens.player.scene.expandedAnchor
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals

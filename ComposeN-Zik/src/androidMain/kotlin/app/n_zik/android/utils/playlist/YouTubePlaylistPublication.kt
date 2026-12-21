@@ -28,7 +28,7 @@ import app.n_zik.android.core.sync.canPushToYTM
 import app.n_zik.android.core.sync.canPushYouTubePlaylistSongs
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.encryptedPreferences
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.syncPushPlaylistKey
 import app.n_zik.innertube.Innertube

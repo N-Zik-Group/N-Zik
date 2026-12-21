@@ -109,7 +109,7 @@ import app.n_zik.android.core.settings.Preference
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.player.forcePlay
 import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.core.settings.historySortMenuOrderKey
 import app.n_zik.android.core.settings.historyTypeKey

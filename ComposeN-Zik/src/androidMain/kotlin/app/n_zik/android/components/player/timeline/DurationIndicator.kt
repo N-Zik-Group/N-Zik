@@ -42,8 +42,8 @@ import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.DURATION_INDICATOR_HEIGHT
-import app.n_zik.android.utils.formatAsDuration
+import app.n_zik.android.components.player.timeline.DURATION_INDICATOR_HEIGHT
+import app.n_zik.android.utils.formatting.formatAsDuration
 import app.n_zik.android.utils.ui.semiBold
 
 /** Uses the current playback bounds at tap time. */

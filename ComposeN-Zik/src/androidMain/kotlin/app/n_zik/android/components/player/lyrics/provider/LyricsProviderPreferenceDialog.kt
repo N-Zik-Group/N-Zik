@@ -1,8 +1,8 @@
 package app.n_zik.android.components.player.lyrics.provider
 
-import app.n_zik.android.enums.lyrics.LyricsProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import app.n_zik.android.enums.lyrics.LyricsProvider
 import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.enums.lyrics.LyricsType
 

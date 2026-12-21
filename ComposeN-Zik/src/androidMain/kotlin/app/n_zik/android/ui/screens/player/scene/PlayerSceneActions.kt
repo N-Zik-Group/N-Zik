@@ -38,7 +38,7 @@ import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState
 import app.n_zik.android.core.settings.actionExpandedKey
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.utils.configuration.isLandscape
-import app.n_zik.android.utils.mediaItems
+import app.n_zik.android.utils.player.mediaItems
 import app.n_zik.android.core.settings.rememberPreference
 
 internal class PlayerSceneActions(

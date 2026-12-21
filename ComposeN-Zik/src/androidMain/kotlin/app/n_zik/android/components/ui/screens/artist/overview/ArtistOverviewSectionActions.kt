@@ -18,7 +18,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.player.forcePlay
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.ArtistSection
 

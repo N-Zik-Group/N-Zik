@@ -1,6 +1,5 @@
 package app.n_zik.android.components.player.lyrics.provider
 
-import app.n_zik.android.enums.lyrics.LyricsProvider
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +18,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.enums.lyrics.LyricsProvider
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.frame.ButtonRow
 import app.n_zik.android.components.dialog.common.frame.DefaultDialog

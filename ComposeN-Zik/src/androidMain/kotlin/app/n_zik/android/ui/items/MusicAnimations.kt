@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.enums.appearance.MusicAnimationType
-import app.n_zik.android.utils.DisposableListener
+import app.n_zik.android.utils.player.DisposableListener
 import app.n_zik.android.core.settings.nowPlayingIndicatorKey
 import app.n_zik.android.core.settings.rememberPreference
 
@@ -196,6 +196,3 @@ fun MusicAnimation(
     }
 
 }
-
-
-

@@ -1,6 +1,5 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks.recommendations
 
-import app.n_zik.android.core.recommendations.QUICK_PICKS_GRID_ROWS
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -37,6 +36,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.flowOf
+import app.n_zik.android.core.recommendations.QUICK_PICKS_GRID_ROWS
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.actions.GlassActionGroup

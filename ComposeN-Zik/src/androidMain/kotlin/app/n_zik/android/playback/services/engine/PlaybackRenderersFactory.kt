@@ -14,7 +14,7 @@ import app.n_zik.android.bridge.AudioOutput
 import app.n_zik.android.bridge.BridgeServerController
 import app.n_zik.android.playback.audio.MuteAudioProcessor
 import app.n_zik.android.playback.audio.MuteAudioProcessorChain
-import app.n_zik.android.utils.isAtLeastAndroid10
+import app.n_zik.android.utils.configuration.isAtLeastAndroid10
 import app.n_zik.android.core.settings.minimumSilenceDurationKey
 import app.n_zik.android.core.settings.preferences
 

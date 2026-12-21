@@ -39,7 +39,7 @@ import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState
 import app.n_zik.android.ui.screens.player.scene.PlayerArtworkPreferences
 import app.n_zik.android.ui.screens.player.scene.PlayerSceneEnvironment
 import app.n_zik.android.utils.configuration.isLandscape
-import app.n_zik.android.utils.mediaItems
+import app.n_zik.android.utils.player.mediaItems
 
 internal class PlayerArtworkRouting(
     val showLandscapeArtworkColumn: Boolean,

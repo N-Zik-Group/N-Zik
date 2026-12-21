@@ -16,7 +16,7 @@ import app.n_zik.android.MainActivity
 import app.n_zik.android.components.player.miniplayer.presentMiniplayerCollapsed
 import app.n_zik.android.components.player.miniplayer.presentMiniplayerThenExpand
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.core.settings.keepPlayerMinimizedKey
 import app.n_zik.android.core.settings.preferences
 

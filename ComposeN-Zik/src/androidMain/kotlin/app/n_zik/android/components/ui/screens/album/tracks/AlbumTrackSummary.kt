@@ -20,7 +20,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 import app.n_zik.android.utils.formatting.formatAsTime
 import app.n_zik.android.utils.ui.medium
 

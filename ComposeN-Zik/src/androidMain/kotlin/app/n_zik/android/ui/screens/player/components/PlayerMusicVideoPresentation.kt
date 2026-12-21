@@ -96,7 +96,7 @@ import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.player.actions.rememberOverlayButtons
 import app.n_zik.android.core.settings.autoHideVideoButtonsKey
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.core.database.Database
@@ -104,10 +104,10 @@ import app.n_zik.android.enums.player.PlayerTimelineSize
 import app.n_zik.android.models.ui.toUiMedia
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.screens.player.stats.StatsForNerds
-import app.n_zik.android.utils.GetControls
-import app.n_zik.android.utils.GetSeekBar
+import app.n_zik.android.components.player.controls.GetControls
+import app.n_zik.android.components.player.timeline.GetSeekBar
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.playbackPositionClock
+import app.n_zik.android.utils.player.playbackPositionClock
 import app.n_zik.android.core.settings.playerSwapControlsWithTimelineKey
 import app.n_zik.android.core.settings.playerTimelineSizeKey
 import app.n_zik.android.core.settings.rememberPreference

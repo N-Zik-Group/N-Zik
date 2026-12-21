@@ -26,8 +26,8 @@ import app.n_zik.android.components.settings.common.search.SearchableSettingsSec
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.core.rewind.updateRewindWorkPreference
 import app.n_zik.android.core.settings.DataStoreUtils
-import app.n_zik.android.utils.hasPermission
-import app.n_zik.android.utils.isAtLeastAndroid13
+import app.n_zik.android.utils.permissions.hasPermission
+import app.n_zik.android.utils.configuration.isAtLeastAndroid13
 import app.n_zik.android.core.settings.rememberDataStoreBooleanPreference
 import timber.log.Timber
 

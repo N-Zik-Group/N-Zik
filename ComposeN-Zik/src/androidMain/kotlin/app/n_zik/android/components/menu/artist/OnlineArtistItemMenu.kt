@@ -72,7 +72,7 @@ import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.utils.PropUtils
+import app.n_zik.android.core.metadata.PropUtils
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.enums.appearance.MenuStyle
@@ -90,7 +90,7 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.media.asSong
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.core.settings.excludeDislikedArtistsKey

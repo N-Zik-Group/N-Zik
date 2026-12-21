@@ -5,7 +5,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.utils.addNext
+import app.n_zik.android.utils.player.addNext
 import app.n_zik.android.utils.media.cleaned
 import app.n_zik.android.utils.media.normalizedSongId
 

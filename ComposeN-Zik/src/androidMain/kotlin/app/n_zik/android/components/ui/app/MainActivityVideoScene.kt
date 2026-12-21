@@ -15,13 +15,13 @@ import app.n_zik.android.extensions.pip.PipModuleContainer
 import app.n_zik.android.extensions.pip.PipModuleCover
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.components.ui.layout.CrossfadeContainer
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.ui.screens.player.components.MusicVideoPresentation
 import app.n_zik.android.ui.screens.player.components.PlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.rememberPlayerMusicVideo
-import app.n_zik.android.utils.PlaybackPositionClock
+import app.n_zik.android.utils.player.PlaybackPositionClock
 import app.n_zik.android.core.settings.pipModuleKey
-import app.n_zik.android.utils.rememberPlaybackPositionClock
+import app.n_zik.android.utils.player.rememberPlaybackPositionClock
 import app.n_zik.android.core.settings.rememberPreference
 import timber.log.Timber
 

@@ -5,7 +5,7 @@ import app.n_zik.android.components.dialog.settings.player.PlayerActionBarSettin
 import app.n_zik.android.components.dialog.settings.toolbar.appearanceToolbarSettingsDialogs
 import app.n_zik.android.components.dialog.settings.toolbar.interfaceToolbarSettingsDialogs
 import app.n_zik.android.shortcuts.supportsLauncherShortcuts
-import app.n_zik.android.utils.isAtLeastAndroid12
+import app.n_zik.android.utils.configuration.isAtLeastAndroid12
 
 /** Searchable card with its legacy tab, focus target and keyword resources. */
 data class SettingsCardRegistryEntry(

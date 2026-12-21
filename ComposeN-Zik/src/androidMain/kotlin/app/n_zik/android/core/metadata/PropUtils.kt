@@ -1,6 +1,5 @@
-package app.n_zik.android.core.utils
+package app.n_zik.android.core.metadata
 
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import org.jetbrains.annotations.Contract
 
 object PropUtils {
@@ -24,5 +23,3 @@ object PropUtils {
         else
             fetPropVal
 }
-
-

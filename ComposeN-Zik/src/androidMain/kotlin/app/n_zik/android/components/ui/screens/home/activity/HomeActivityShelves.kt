@@ -38,7 +38,7 @@ import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.ui.screens.history.activity.HistoryActivity
 import app.n_zik.android.utils.media.PlaybackSurface
 import app.n_zik.android.utils.media.asMediaItem
-import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.player.forcePlay
 import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.innertube.requests.HomePage

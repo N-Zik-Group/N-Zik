@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 
 fun Modifier.verticalFadingEdge() =
     graphicsLayer(alpha = 0.95f)
@@ -120,5 +120,3 @@ fun Modifier.HorizontalfadingEdge2(fade: Float) = this
             drawContent()
             drawRect(brush = Fade, blendMode = BlendMode.DstIn)
         }
-
-

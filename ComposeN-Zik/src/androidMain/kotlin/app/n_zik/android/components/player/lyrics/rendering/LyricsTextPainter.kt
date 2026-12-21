@@ -52,7 +52,7 @@ import app.n_zik.android.enums.lyrics.LyricsHighlight
 import app.n_zik.android.enums.lyrics.LyricsOutline
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 
 @Composable
 fun LyricsTextPainter(

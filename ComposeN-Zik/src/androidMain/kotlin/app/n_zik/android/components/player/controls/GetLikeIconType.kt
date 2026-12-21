@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.components.player.controls
 
 import app.n_zik.android.core.settings.iconLikeTypeKey
 import app.n_zik.android.core.settings.rememberPreference

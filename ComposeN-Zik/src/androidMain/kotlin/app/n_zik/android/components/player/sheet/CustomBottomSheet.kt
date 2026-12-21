@@ -49,7 +49,7 @@ import app.n_zik.android.components.player.layout.rememberPlayerSheetGlassTransi
 import app.n_zik.android.components.player.miniplayer.LocalMiniPlayerFeedbackOverflow
 import app.n_zik.android.components.player.miniplayer.MiniPlayerFeedbackOverflow
 import app.n_zik.android.components.player.miniplayer.rememberMiniPlayerPlacementMotion
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.uiRoundnessShape

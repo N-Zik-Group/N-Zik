@@ -46,7 +46,7 @@ import app.n_zik.android.core.settings.bassboostLevelKey
 import app.n_zik.android.core.settings.handleAudioFocusEnabledKey
 import app.n_zik.android.core.settings.loudnessBaseGainKey
 import app.n_zik.android.core.settings.minimumSilenceDurationKey
-import app.n_zik.android.utils.rememberEqualizerLauncher
+import app.n_zik.android.utils.player.rememberEqualizerLauncher
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.skipSilenceKey
 import app.n_zik.android.core.settings.volumeBoostLevelKey

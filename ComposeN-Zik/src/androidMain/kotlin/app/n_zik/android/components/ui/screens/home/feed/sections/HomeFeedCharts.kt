@@ -70,7 +70,7 @@ import app.n_zik.android.utils.ui.bold
 import app.n_zik.android.utils.ui.center
 import app.n_zik.android.utils.ui.color
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.player.forcePlay
 import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.utils.media.localHomeSection
 import app.n_zik.android.utils.ui.semiBold

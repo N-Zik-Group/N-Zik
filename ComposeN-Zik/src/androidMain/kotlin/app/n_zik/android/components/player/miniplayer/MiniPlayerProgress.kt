@@ -8,8 +8,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.Player
-import app.n_zik.android.utils.playbackPositionClock
-import app.n_zik.android.utils.POSITION_POLL_INTERVAL_MS
+import app.n_zik.android.utils.player.playbackPositionClock
+import app.n_zik.android.utils.player.POSITION_POLL_INTERVAL_MS
 import kotlinx.coroutines.flow.collectLatest
 
 internal data class MiniPlayerProgressSample(

@@ -172,5 +172,3 @@ internal fun CacheSpaceIndicator(
         }
     }
 }
-
-

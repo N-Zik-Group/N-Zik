@@ -7,7 +7,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 import app.n_zik.android.core.settings.preferences
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -33,14 +33,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/**
- * Offline audit (2026-10-22, F3/F4 + A5a): an offline radio spends no network attempt —
- * Explicit starts reject offline playback before activating Radio and report "No Connection"
- * once. Auto-fill makes no DNS-failing fetch per track
- * transition (F4); the queue fills when the network is back (auto-fill retry). Plus the A5a
- * predicate: offline => "No Connection" instead of the generic fetch-error string (only
- * reachable on a mid-fetch drop, since the offline fetch itself is skipped up front).
- */
+/** Verifies offline rejection, mid-fetch disconnects and automatic retries after reconnection. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NZikRadioOfflineTest {
 
@@ -52,8 +45,7 @@ class NZikRadioOfflineTest {
 
     @BeforeEach
     fun setup() {
-        // The trace/inject paths hop to NzikDispatchers.UI (Dispatchers.Main) — drive them
-        // deterministically (same seam as NZikRadioTest).
+        // Drive UI dispatch synchronously for deterministic assertions.
         Dispatchers.setMain(UnconfinedTestDispatcher())
         context = mockk(relaxed = true)
         sharedPreferences = mockk(relaxed = true)
@@ -71,12 +63,9 @@ class NZikRadioOfflineTest {
         every { Toaster.e(any<Int>()) } just Runs
         every { Toaster.noInternet() } just Runs
 
-        // Offline (the subject of this file)
-        mockkStatic("app.n_zik.android.utils.UtilsKt")
+        mockkStatic("app.n_zik.android.utils.network.NetworkStatusKt")
         every { isNetworkConnected(context) } returns false
 
-        // Deterministic fetch: the job runs to completion synchronously on the test thread
-        // (same seam as NZikRadioTest.setupFetchHarness).
         nZikRadio = NZikRadio(context, binder, CoroutineScope(Dispatchers.Unconfined)) { }
         nZikRadio.fetchDispatcher = UnconfinedTestDispatcher()
         mockkStatic("app.n_zik.innertube.requests.NextPageKt")
@@ -90,8 +79,6 @@ class NZikRadioOfflineTest {
 
     private fun mediaItem(id: String) = MediaItem.Builder().setMediaId(id).build()
 
-    // --- A5a predicate ---
-
     @Test
     fun `an empty radio fetch is a network failure while offline`() {
         assertTrue(isRadioFetchNetworkFailure(context))
@@ -103,8 +90,6 @@ class NZikRadioOfflineTest {
 
         assertFalse(isRadioFetchNetworkFailure(context))
     }
-
-    // --- F4: the offline auto-fill spends no network attempt ---
 
     @Test
     fun `an offline autoFillQueue skips the innertube fetch entirely (F4)`() {
@@ -133,11 +118,9 @@ class NZikRadioOfflineTest {
         verify(exactly = 1) { Toaster.noInternet() }
     }
 
-    // --- A5a: the mid-fetch drop (the only path where the offline branch is reachable) ---
-
     @Test
     fun `an explicit radio fetch that drops mid-fetch reports no connection (A5a)`() {
-        // Online at launch (the F4 guard passes), then the network drops before the fetch returns.
+        // Online at launch, then the network drops before the fetch returns.
         var networkChecks = 0
         every { isNetworkConnected(context) } answers {
             networkChecks++
@@ -150,8 +133,6 @@ class NZikRadioOfflineTest {
         verify(exactly = 1) { Toaster.noInternet() }
         verify(exactly = 0) { Toaster.e(any<Int>()) }
     }
-
-    // --- F4 recovery: the skipped fetch runs once the network is back ---
 
     @Test
     fun `the skipped radio fetch runs once the network is back (F4)`() {

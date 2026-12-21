@@ -48,8 +48,8 @@ import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayRendering
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.configuration.isLandscape
-import app.n_zik.android.utils.mediaItems
-import app.n_zik.android.utils.positionAndDurationState
+import app.n_zik.android.utils.player.mediaItems
+import app.n_zik.android.utils.player.positionAndDurationState
 
 @UnstableApi
 @OptIn(ExperimentalTextApi::class, ExperimentalFoundationApi::class, ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class)

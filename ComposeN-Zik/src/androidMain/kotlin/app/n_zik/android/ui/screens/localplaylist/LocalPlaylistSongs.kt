@@ -99,7 +99,7 @@ import app.n_zik.android.ui.screens.localplaylist.tracks.rememberLocalPlaylistSo
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey
-import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.player.enqueue
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.playlist.launchPlaylistSourceRefresh
 import app.n_zik.android.utils.playlist.supportsInsertionPosition

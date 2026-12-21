@@ -5,7 +5,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 import app.n_zik.android.utils.setLikeState
 import kotlinx.serialization.Serializable
 
@@ -52,5 +52,3 @@ data class Song(
         return if(totalPlayTimeMs > 0) this.totalPlayTimeMs.toDouble() / totalPlayTimeMs.toDouble() else 0.0
     }
 }
-
-

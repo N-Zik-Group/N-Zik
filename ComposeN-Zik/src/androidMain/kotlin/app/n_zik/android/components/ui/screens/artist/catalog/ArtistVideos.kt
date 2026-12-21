@@ -40,7 +40,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.core.settings.disableScrollingTextKey
-import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.player.forcePlay
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.core.settings.rememberPreference

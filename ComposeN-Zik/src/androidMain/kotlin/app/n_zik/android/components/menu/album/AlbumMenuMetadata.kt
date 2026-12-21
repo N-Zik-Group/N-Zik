@@ -15,7 +15,7 @@ import app.n_zik.android.components.menu.entries.distinctMenuMetadataSubtitle
 import app.n_zik.android.components.menu.entries.menuMetadataValue
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.ui.secondary

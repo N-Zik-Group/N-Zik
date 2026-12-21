@@ -19,12 +19,12 @@ import app.n_zik.android.components.ui.screens.home.ondevice.localSongRefreshReq
 import app.n_zik.android.components.ui.screens.home.ondevice.withLocalFolderProfile
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.utils.readDeviceLibrary
+import app.n_zik.android.core.device.readDeviceLibrary
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.defaultFolderKey
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.isAtLeastAndroid13
+import app.n_zik.android.utils.configuration.isAtLeastAndroid13
 import app.n_zik.android.core.settings.showFoldersOnDeviceKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flow

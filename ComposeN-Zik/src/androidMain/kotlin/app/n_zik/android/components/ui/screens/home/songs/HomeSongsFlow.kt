@@ -25,7 +25,7 @@ import app.n_zik.android.playback.services.cache.hasAvailableStreamingEntry
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 
 @UnstableApi
 internal fun homeSongsFlow(

@@ -19,7 +19,7 @@ import app.n_zik.android.enums.library.MaxSongs
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.player.forcePlay
 import app.n_zik.android.utils.media.cleaned
 import app.n_zik.innertube.Innertube
 

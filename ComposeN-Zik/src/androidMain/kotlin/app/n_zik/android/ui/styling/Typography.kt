@@ -197,6 +197,3 @@ fun typographyOf(color: Color, useSystemFont: Boolean, applyFontPadding: Boolean
         xlxl = textStyle.copy(fontSize = 34.sp)
     )
 }
-
-
-

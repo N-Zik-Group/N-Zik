@@ -38,7 +38,7 @@ import app.n_zik.android.core.profiles.FACE_SOURCE_DISCORD
 import app.n_zik.android.core.profiles.FACE_SOURCE_LASTFM
 import app.n_zik.android.core.profiles.FACE_SOURCE_PROFILE
 import app.n_zik.android.core.profiles.FACE_SOURCE_YOUTUBE
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.android.utils.ui.semiBold
 
 /** The four face sources, in selector order - the name source and the avatar

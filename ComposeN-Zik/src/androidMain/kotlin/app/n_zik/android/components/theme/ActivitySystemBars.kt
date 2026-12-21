@@ -9,7 +9,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
-import app.n_zik.android.utils.isAtLeastAndroid8
+import app.n_zik.android.utils.configuration.isAtLeastAndroid8
 
 internal class ActivitySystemBars(
     private val currentWindow: () -> Window,

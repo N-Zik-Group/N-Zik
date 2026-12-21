@@ -324,4 +324,3 @@ interface PlaylistTable {
     }.map( sortOrder::applyTo ).take( limit )
     //</editor-fold>
 }
-

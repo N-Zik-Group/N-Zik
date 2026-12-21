@@ -40,6 +40,7 @@ import dev.kdrag0n.monet.theme.ColorScheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import app.n_zik.android.enums.media.DownloadedStateMedia
 import app.n_zik.android.components.glass.material.neutralForeground
 import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.onboarding.persistNextOnboardingStep
@@ -82,7 +83,7 @@ import app.n_zik.android.startup.initializeLaunchPreferences
 import app.n_zik.android.startup.initializeLibraryWindow
 import app.n_zik.android.startup.observeWindowPreferences
 import app.n_zik.android.startup.registerStartupCookieWarning
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
@@ -488,4 +489,4 @@ val LocalIsShowingLyrics = staticCompositionLocalOf<MutableState<Boolean>> { err
 val LocalIsShowingVisualizer = staticCompositionLocalOf<MutableState<Boolean>> { error("No LocalIsShowingVisualizer provided") }
 val LocalTopBarOffset = staticCompositionLocalOf<State<Float>> { mutableStateOf(0f) }
 val LocalBottomBarOffset = staticCompositionLocalOf<State<Float>> { mutableStateOf(0f) }
-val LocalDownloadStatesMap = staticCompositionLocalOf<Map<String, app.n_zik.android.enums.media.DownloadedStateMedia>> { emptyMap() }
+val LocalDownloadStatesMap = staticCompositionLocalOf<Map<String, DownloadedStateMedia>> { emptyMap() }

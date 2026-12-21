@@ -1,5 +1,8 @@
 package app.n_zik.android.components.player.timeline
 
+import app.n_zik.android.components.player.controls.GetControls
+import app.n_zik.android.enums.player.PlayerTimelineType
+import app.n_zik.android.enums.player.PlayerControlsType
 import app.n_zik.android.core.settings.playerControlsTypeKey
 import app.n_zik.android.core.settings.playerInfoTypeKey
 import app.n_zik.android.core.settings.playerPlayButtonTypeKey
@@ -59,7 +62,7 @@ import app.n_zik.android.LocalPlayerSheetState
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import app.n_zik.android.utils.media.PlayerTrackLinks
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.enums.player.PlayerInfoType
 import app.n_zik.android.enums.player.PlayerTimelineSize
@@ -94,7 +97,6 @@ class PlayerControlsTimelineLayoutTest {
     private val playerPortraitControlsScenarios by lazy {
         PlayerPortraitControlsScenarios(
             compose,
-            player,
             binder,
             preferences,
         )
@@ -134,13 +136,13 @@ class PlayerControlsTimelineLayoutTest {
         compose.setContent { playerPortraitControlsScenarios.AppearanceProvider {
             Box(Modifier.requiredWidth(width.value).testTag("viewport")) {
                 Column(Modifier.padding(horizontal = inset.value)) {
-                    app.n_zik.android.utils.GetControls(binder, binder.player, { 0L }, false, false, null,
+                    GetControls(binder, binder.player, { 0L }, false, false, null,
                         "transport-layout", {}, DefaultDarkColorPalette, timelineHorizontalInset = inset.value)
                 }
             }
         } }
-        for (w in listOf(360.dp, 640.dp)) for (size in app.n_zik.android.enums.player.PlayerTimelineSize.entries)
-            for (variant in app.n_zik.android.enums.player.PlayerControlsType.entries)
+        for (w in listOf(360.dp, 640.dp)) for (size in PlayerTimelineSize.entries)
+            for (variant in PlayerControlsType.entries)
                 for (style in PlayerPlayButtonType.entries) {
                     compose.runOnIdle {
                         width.value = w; inset.value = size.size.dp
@@ -149,7 +151,7 @@ class PlayerControlsTimelineLayoutTest {
                             .putBoolean(glassEnabledKey, false).commit()
                     }
                     val native = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot }
-                    assertEquals(if (variant == app.n_zik.android.enums.player.PlayerControlsType.Modern) 3 else 5, native.size)
+                    assertEquals(if (variant == PlayerControlsType.Modern) 3 else 5, native.size)
                     val viewport = compose.onNodeWithTag("viewport").fetchSemanticsNode().boundsInRoot
                     assertTrue("Native buttons stay visible $w $size $variant $style", native.all {
                         it.width > 0 && it.left >= viewport.left && it.right <= viewport.right
@@ -162,9 +164,9 @@ class PlayerControlsTimelineLayoutTest {
                     // centered play hit target and 54dp skip frames around 34dp targets.
                     // SpaceEvenly distributes the frames; clickable glyph gaps include
                     // their inner padding. Assert the native frames' actual arrangement.
-                    val disabledModern = variant == app.n_zik.android.enums.player.PlayerControlsType.Modern &&
+                    val disabledModern = variant == PlayerControlsType.Modern &&
                         style == PlayerPlayButtonType.Disabled
-                    val essential = variant == app.n_zik.android.enums.player.PlayerControlsType.Essential
+                    val essential = variant == PlayerControlsType.Essential
                     // Small Essential controls draw and accept input on 46dp canvases, but
                     // keep their original 26dp Row slots. Intrinsic fitting reserves the canvas.
                     val frameWidths = if (disabledModern) List(3) { with(compose.density) { 54.dp.toPx() } }
@@ -241,7 +243,7 @@ class PlayerControlsTimelineLayoutTest {
                             .putString(playerInfoTypeKey, info.name)
                             .putString(playerTimelineSizeKey, size.name)
                             .putString(playerTimelineTypeKey,
-                                app.n_zik.android.enums.player.PlayerTimelineType.Default.name)
+                                PlayerTimelineType.Default.name)
                             .putBoolean(glassEnabledKey, enabled).commit()
                     }
                     val panel = compose.onNodeWithTag("short.panel").fetchSemanticsNode().boundsInRoot
@@ -332,8 +334,8 @@ class PlayerControlsTimelineLayoutTest {
         } }
         for (size in if (focused) listOf(PlayerTimelineSize.Small) else PlayerTimelineSize.entries)
             for (info in if (focused) listOf(PlayerInfoType.Essential) else PlayerInfoType.entries)
-            for (controls in if (focused) listOf(app.n_zik.android.enums.player.PlayerControlsType.Modern)
-                else app.n_zik.android.enums.player.PlayerControlsType.entries)
+            for (controls in if (focused) listOf(PlayerControlsType.Modern)
+                else PlayerControlsType.entries)
                 for (swapped in listOf(false, true)) for (enabled in listOf(false, true)) {
                     compose.runOnIdle {
                         glass.value = enabled
@@ -344,7 +346,7 @@ class PlayerControlsTimelineLayoutTest {
                             .putString(playerTimelineSizeKey, size.name)
                             .putBoolean(playerSwapControlsWithTimelineKey, swapped)
                             .putString(playerTimelineTypeKey,
-                                app.n_zik.android.enums.player.PlayerTimelineType.Default.name).commit()
+                                PlayerTimelineType.Default.name).commit()
                     }
                     fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
                     val transport = bounds("player.transport.row")
@@ -385,7 +387,7 @@ class PlayerControlsTimelineLayoutTest {
                                 it.center.x >= bounds("center.viewport").left && it.center.x <= bounds("center.viewport").right
                         }
                     assertEquals("Actual transport click targets retain their configured count $context",
-                        if (controls == app.n_zik.android.enums.player.PlayerControlsType.Modern) 3 else 5, transportButtons.size)
+                        if (controls == PlayerControlsType.Modern) 3 else 5, transportButtons.size)
                     val visibleCenter = (transportButtons.minOf { it.top } + transportButtons.maxOf { it.bottom }) / 2f
                     assertEquals("Actual transport glyph/button union is vertically centered $context",
                         expectedTop + transport.height / 2f, visibleCenter, 2f)
@@ -421,7 +423,7 @@ class PlayerControlsTimelineLayoutTest {
                         compose.mainClock.autoAdvance = true
                     }
                     if (size == PlayerTimelineSize.Small && info == PlayerInfoType.Essential &&
-                        controls == app.n_zik.android.enums.player.PlayerControlsType.Essential && !swapped) {
+                        controls == PlayerControlsType.Essential && !swapped) {
                         val viewport = bounds("center.viewport")
                         val before = transportButtons.map { it.translate(-viewport.left, -viewport.top) }
                         for (progress in listOf(0f, .25f, .75f, 1f, .75f, .25f, 0f)) {

@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 
 @Composable
 internal fun ColumnScope.PlayerLandscapeTimelineLayout(

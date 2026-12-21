@@ -31,7 +31,7 @@ import app.n_zik.android.core.migration.NameConvergence
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
-import app.n_zik.android.core.utils.PropUtils
+import app.n_zik.android.core.metadata.PropUtils
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.utils.coroutines.NzikDispatchers

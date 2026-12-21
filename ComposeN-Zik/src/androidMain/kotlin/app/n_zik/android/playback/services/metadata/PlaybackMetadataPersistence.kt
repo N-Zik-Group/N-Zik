@@ -10,8 +10,8 @@ import app.n_zik.android.playback.services.session.sessionArtistTrackId
 import app.n_zik.android.playback.services.streaming.upsertSongInfo
 import app.n_zik.android.components.song.isArtistIdForSong
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.utils.durationTextToMillis
-import app.n_zik.android.utils.formatAsDuration
+import app.n_zik.android.utils.formatting.durationTextToMillis
+import app.n_zik.android.utils.formatting.formatAsDuration
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.media.isGenericReleaseChannel
 import androidx.media3.common.Player

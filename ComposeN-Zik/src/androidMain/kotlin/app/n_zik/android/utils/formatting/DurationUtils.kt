@@ -1,4 +1,4 @@
-package app.n_zik.android.core.utils
+package app.n_zik.android.utils.formatting
 
 object DurationUtils {
 
@@ -15,5 +15,3 @@ object DurationUtils {
     fun isHumanReadable( duration: String ) =
         hhmmssRegex.matches( duration ) || mmssRegex.matches( duration )
 }
-
-

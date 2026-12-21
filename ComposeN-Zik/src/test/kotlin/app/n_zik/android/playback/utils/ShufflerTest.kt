@@ -31,7 +31,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.core.settings.excludeDislikedArtistsKey
 import app.n_zik.android.core.settings.excludeDislikedSongsKey
-import app.n_zik.android.utils.launchForcePlayAtIndex
+import app.n_zik.android.utils.player.launchForcePlayAtIndex
 import app.n_zik.android.core.settings.maxSongsInQueueKey
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,7 +83,7 @@ internal class ShufflerTest : ShufflerTestBase() {
             } returns MaxSongs.`100`.name
 
             val captured = slot<List<MediaItem>>()
-            mockkStatic("app.n_zik.android.utils.PlayerKt")
+            mockkStatic("app.n_zik.android.utils.player.PlayerKt")
             every { player.launchForcePlayAtIndex(capture(captured), 0, any(), any()) } answers {
                 if (arg<() -> Boolean>(invocation.args.lastIndex - 1)()) lastArg<() -> Unit>()()
                 CompletableDeferred(Unit)
@@ -125,7 +125,7 @@ internal class ShufflerTest : ShufflerTestBase() {
             every {
                 sharedPreferences.getString(excludeDislikedAlbumsKey, DislikeMode.Enabled.name)
             } returns DislikeMode.Disabled.name
-            mockkStatic("app.n_zik.android.utils.PlayerKt")
+            mockkStatic("app.n_zik.android.utils.player.PlayerKt")
             every { player.launchForcePlayAtIndex(any(), 0, any(), any()) } returns CompletableDeferred(Unit)
             var completed = false
 
@@ -141,7 +141,7 @@ internal class ShufflerTest : ShufflerTestBase() {
             every { sharedPreferences.getString(excludeDislikedAlbumsKey, DislikeMode.Enabled.name) } returns DislikeMode.Disabled.name
             mockkObject(ToastRelay)
             every { ToastRelay.s(R.string.player_shuffled_song_count_format, any()) } just Runs
-            mockkStatic("app.n_zik.android.utils.PlayerKt")
+            mockkStatic("app.n_zik.android.utils.player.PlayerKt")
             every { player.mediaItemCount } returns 1
             every { player.launchForcePlayAtIndex(any(), 0, any(), any()) } answers {
                 lastArg<() -> Unit>()()
@@ -158,7 +158,7 @@ internal class ShufflerTest : ShufflerTestBase() {
             every { sharedPreferences.getString(excludeDislikedSongsKey, DislikeMode.Enabled.name) } returns DislikeMode.Disabled.name
             every { sharedPreferences.getString(excludeDislikedArtistsKey, DislikeMode.Enabled.name) } returns DislikeMode.Disabled.name
             every { sharedPreferences.getString(excludeDislikedAlbumsKey, DislikeMode.Enabled.name) } returns DislikeMode.Disabled.name
-            mockkStatic("app.n_zik.android.utils.PlayerKt")
+            mockkStatic("app.n_zik.android.utils.player.PlayerKt")
             every { player.launchForcePlayAtIndex(any(), 0, any(), any()) } answers {
                 listenTogetherGuestLock.value = true
                 try {
@@ -189,7 +189,7 @@ internal class ShufflerTest : ShufflerTestBase() {
             every {
                 sharedPreferences.getString(excludeDislikedAlbumsKey, DislikeMode.Enabled.name)
             } returns DislikeMode.Disabled.name
-            mockkStatic("app.n_zik.android.utils.PlayerKt")
+            mockkStatic("app.n_zik.android.utils.player.PlayerKt")
             val events = mutableListOf<String>()
             every { binder.stopRadio() } answers { events.add("stopRadio") }
             every { player.launchForcePlayAtIndex(any(), 0, any(), any()) } answers {
@@ -218,7 +218,7 @@ internal class ShufflerTest : ShufflerTestBase() {
             every {
                 sharedPreferences.getString(excludeDislikedAlbumsKey, DislikeMode.Enabled.name)
             } returns DislikeMode.Disabled.name
-            mockkStatic("app.n_zik.android.utils.PlayerKt")
+            mockkStatic("app.n_zik.android.utils.player.PlayerKt")
             every { player.launchForcePlayAtIndex(any(), 0, any(), any()) } answers {
                 if (arg<() -> Boolean>(invocation.args.lastIndex - 1)()) lastArg<() -> Unit>()()
                 CompletableDeferred(Unit)

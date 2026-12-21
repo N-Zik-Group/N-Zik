@@ -16,7 +16,7 @@ import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.utils.media.asMediaItem
-import app.n_zik.android.utils.forcePlayFromBeginning
+import app.n_zik.android.utils.player.forcePlayFromBeginning
 import app.n_zik.android.components.ui.screens.home.feed.sections.homeQueueLimit
 import app.n_zik.android.components.ui.screens.home.feed.state.HomeFeedState
 

@@ -47,7 +47,7 @@ import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.extensions.contributors.countDevelopers
 import app.n_zik.android.extensions.contributors.countTranslators
-import app.n_zik.android.utils.isAtLeastAndroid12
+import app.n_zik.android.utils.configuration.isAtLeastAndroid12
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

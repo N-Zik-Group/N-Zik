@@ -9,11 +9,11 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import java.util.concurrent.atomic.AtomicReference
-import app.n_zik.android.utils.addNext
-import app.n_zik.android.utils.enqueue
-import app.n_zik.android.utils.excludeMediaItem
-import app.n_zik.android.utils.excludeMediaItems
-import app.n_zik.android.utils.launchForcePlayAtIndex
+import app.n_zik.android.utils.player.addNext
+import app.n_zik.android.utils.player.enqueue
+import app.n_zik.android.utils.player.excludeMediaItem
+import app.n_zik.android.utils.player.excludeMediaItems
+import app.n_zik.android.utils.player.launchForcePlayAtIndex
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -54,7 +54,7 @@ class PlayerQueueOffMainTest {
 
     @BeforeEach
     fun setup() {
-        mockkStatic("app.n_zik.android.utils.PlayerKt")
+        mockkStatic("app.n_zik.android.utils.player.PlayerKt")
     }
 
     @AfterEach

@@ -1,8 +1,8 @@
 package app.n_zik.android.playback.utils
 
 import androidx.media3.common.Player
-import app.n_zik.android.utils.playNext
-import app.n_zik.android.utils.playPrevious
+import app.n_zik.android.utils.player.playNext
+import app.n_zik.android.utils.player.playPrevious
 
 /** Check before the entire seek/prepare/resume chain, including stale notification taps. */
 fun Player.playNextIfAvailable(): Boolean {

@@ -6,8 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.media3.common.Player
 
-import app.n_zik.android.utils.playNext
-import app.n_zik.android.utils.playPrevious
+import app.n_zik.android.utils.player.playNext
+import app.n_zik.android.utils.player.playPrevious
 
 internal fun Modifier.playerTrackSwipe(
     player: Player,

@@ -1,4 +1,4 @@
-package app.n_zik.android.ui.screens.player.scene
+package app.n_zik.android.components.player.sheet
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.Animatable
@@ -230,7 +230,3 @@ fun rememberPlayerSheetState(
         )
     }
 }
-
-
-
-

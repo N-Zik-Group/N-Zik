@@ -34,9 +34,9 @@ import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayRendering
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState
 import app.n_zik.android.utils.media.PlayerTrackLinks
 import app.n_zik.android.utils.configuration.isLandscape
-import app.n_zik.android.utils.mediaItems
-import app.n_zik.android.utils.playAtIndex
-import app.n_zik.android.utils.shouldBePlaying
+import app.n_zik.android.utils.player.mediaItems
+import app.n_zik.android.utils.player.playAtIndex
+import app.n_zik.android.utils.player.shouldBePlaying
 
 internal class PlayerSceneSlots(
     val thumbnail: @Composable () -> Unit,

@@ -31,7 +31,7 @@ import app.n_zik.android.core.sync.PlaylistEditThrottle
 import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.core.sync.canPushToYTM
 import app.n_zik.android.core.sync.canPushYouTubePlaylistSongs
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.syncPushPlaylistKey
 import app.n_zik.innertube.YtMusic

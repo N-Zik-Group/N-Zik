@@ -17,7 +17,7 @@ import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.innertube.Innertube
 
 @Composable

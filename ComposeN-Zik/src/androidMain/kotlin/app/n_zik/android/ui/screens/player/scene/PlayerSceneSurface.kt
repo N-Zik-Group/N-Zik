@@ -28,7 +28,7 @@ import app.n_zik.android.enums.player.BackgroundProgress
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkLayers
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.favoritesOverlay
-import app.n_zik.android.utils.positionAndDurationState
+import app.n_zik.android.utils.player.positionAndDurationState
 
 @Composable
 internal fun playerSceneSurfaceModifier(

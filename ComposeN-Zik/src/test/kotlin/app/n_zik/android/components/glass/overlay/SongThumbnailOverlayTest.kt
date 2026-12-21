@@ -59,8 +59,8 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.core.settings.disableScrollingTextKey
-import app.n_zik.android.utils.getDislikedIcon
-import app.n_zik.android.utils.getLikedIcon
+import app.n_zik.android.components.player.controls.getDislikedIcon
+import app.n_zik.android.components.player.controls.getLikedIcon
 import app.n_zik.android.core.settings.preferences
 
 @OptIn(ExperimentalFoundationApi::class)

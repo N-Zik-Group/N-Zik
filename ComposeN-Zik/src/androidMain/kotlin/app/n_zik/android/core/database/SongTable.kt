@@ -37,7 +37,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongAlbumMap
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.utils.durationToMillis
+import app.n_zik.android.utils.formatting.durationToMillis
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 

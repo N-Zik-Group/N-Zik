@@ -1,5 +1,7 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.utils.configuration.isAtLeastAndroid12
+import app.n_zik.android.utils.permissions.isIgnoringBatteryOptimizations
 import app.n_zik.android.intents.intent
 
 import android.app.Notification

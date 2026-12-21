@@ -81,14 +81,14 @@ import app.n_zik.android.ui.screens.player.components.ClipPanelHost
 import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.ManualVideoSearchSheet
 import app.n_zik.android.ui.screens.player.components.MusicVideoPresentation
-import app.n_zik.android.ui.screens.player.queue.LocalQueueSmartShuffle
-import app.n_zik.android.ui.screens.player.queue.rememberQueueSmartShuffle
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.queue.LocalQueueSmartShuffle
+import app.n_zik.android.components.player.queue.rememberQueueSmartShuffle
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.LocalMonetCompat
-import app.n_zik.android.utils.LocalPlaybackPositionClock
-import app.n_zik.android.utils.currentMediaItemIdAsState
+import app.n_zik.android.utils.player.LocalPlaybackPositionClock
+import app.n_zik.android.utils.player.currentMediaItemIdAsState
 
 @Composable
 @RequiresApi(Build.VERSION_CODES.O)

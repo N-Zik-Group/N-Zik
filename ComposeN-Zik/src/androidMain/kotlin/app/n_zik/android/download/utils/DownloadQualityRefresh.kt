@@ -24,7 +24,7 @@ import app.n_zik.android.enums.media.DownloadQualityFormat
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 
 private const val QUALITY_REFRESH_QUERY_BATCH_SIZE = 500
 

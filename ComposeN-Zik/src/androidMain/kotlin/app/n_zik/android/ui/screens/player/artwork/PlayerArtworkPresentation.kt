@@ -27,7 +27,7 @@ import app.n_zik.android.components.player.artwork.CarouselButtonNavigation
 import app.n_zik.android.components.player.slide.slideSettledPageEffect
 import app.n_zik.android.components.player.artwork.animatePlayerArtworkScrollToPage
 import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.utils.playAtIndex
+import app.n_zik.android.utils.player.playAtIndex
 
 internal data class PlayerBackgroundArtwork(
     val mediaId: String,

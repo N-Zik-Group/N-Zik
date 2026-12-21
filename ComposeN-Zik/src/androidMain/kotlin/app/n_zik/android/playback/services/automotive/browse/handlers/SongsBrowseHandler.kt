@@ -34,7 +34,7 @@ import app.n_zik.android.core.settings.showFoldersOnDeviceKey
 import app.n_zik.android.core.settings.showHistoryPlaylistKey
 import app.n_zik.android.core.settings.showMyTopPlaylistKey
 import app.n_zik.android.core.settings.showOnDevicePlaylistKey
-import app.n_zik.android.core.utils.PathUtils
+import app.n_zik.android.core.device.PathUtils
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.enums.preferences.DurationInMinutes

@@ -51,7 +51,7 @@ import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackd
 import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.components.tab.toolbar.Icon
 import app.n_zik.android.ui.screens.player.queue.QueueToolBar
-import app.n_zik.android.ui.screens.player.queue.QueueToolBarState
+import app.n_zik.android.components.player.queue.QueueToolBarState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

@@ -55,7 +55,7 @@ import app.n_zik.android.core.settings.Preference.HOME_ALBUM_ITEM_SIZE
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.ui.center
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.player.forcePlay
 import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.ui.secondary
 import app.n_zik.android.utils.ui.semiBold

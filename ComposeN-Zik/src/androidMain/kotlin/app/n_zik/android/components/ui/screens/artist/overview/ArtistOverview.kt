@@ -105,8 +105,8 @@ import app.n_zik.android.utils.configuration.contentTranslationLanguage
 import app.n_zik.android.utils.configuration.contentTranslationTarget
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey
-import app.n_zik.android.utils.durationTextToMillis
-import app.n_zik.android.utils.formatAsDuration
+import app.n_zik.android.utils.formatting.durationTextToMillis
+import app.n_zik.android.utils.formatting.formatAsDuration
 import app.n_zik.android.core.settings.otherLanguageAppArtistKey
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.player.enqueueFromSwipe

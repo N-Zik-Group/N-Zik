@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.core.settings.closeWithBackButtonKey
 import app.n_zik.android.core.settings.closebackgroundPlayerKey
-import app.n_zik.android.utils.isAtLeastAndroid13
+import app.n_zik.android.utils.configuration.isAtLeastAndroid13
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry

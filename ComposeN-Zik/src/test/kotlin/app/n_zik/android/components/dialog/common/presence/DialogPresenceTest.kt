@@ -33,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.utils.formatting.formatAsDuration
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
@@ -157,14 +158,12 @@ internal class DialogPresenceTest : DialogPresenceTestBase() {
     @Test fun `tapping the dial duration restores the stepper and keeps its time`() {
         var duration = 0L
         dialogPresenceAnimationScenarios.content {
-            DialogPresence(visible = true) {
-                SleepTimerDialog(null, 0L, {}, {}, { duration = it }, {})
-            }
+            DialogPresence(visible = true) { SleepTimerDialog(null, 0L, {}, {}, { duration = it }, {}) }
         }
         dialogPresenceAnimationScenarios.advance()
         compose.onNodeWithText("+").performClick()
         dialogPresenceAnimationScenarios.advance()
-        val tenMinutes = app.n_zik.android.utils.formatAsDuration(600_000L)
+        val tenMinutes = formatAsDuration(600_000L)
         compose.onNodeWithText(context.getString(R.string.player_sleep_timer_remaining, tenMinutes)).performClick()
         dialogPresenceAnimationScenarios.advance()
         compose.onNodeWithText(tenMinutes).performClick()

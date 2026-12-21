@@ -12,7 +12,7 @@ import app.n_zik.android.intents.DeliverHomeTabShortcut
 import app.n_zik.android.intents.DeliverOpenPlayerFromNotification
 import app.n_zik.android.intents.DeliverRewindTargets
 import app.n_zik.android.intents.DeliverSettingsShortcut
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 
 @Composable
 internal fun MainActivity.DeliverActivityIntents(

@@ -53,7 +53,7 @@ import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.media.PlaybackSurface
-import app.n_zik.android.utils.getLikedIcon
+import app.n_zik.android.components.player.controls.getLikedIcon
 import app.n_zik.android.utils.media.homeSectionId
 import app.n_zik.android.utils.media.remoteSectionTitle
 import app.n_zik.android.utils.ui.semiBold

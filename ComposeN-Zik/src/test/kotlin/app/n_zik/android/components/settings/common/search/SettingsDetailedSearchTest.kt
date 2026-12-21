@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.components.ui.screens.bridge.BridgeAutoStopTarget
 import app.n_zik.android.components.ui.screens.bridge.BridgePairedDevicesSettingsTarget
 import app.n_zik.android.core.network.fullOfflineModeKey
@@ -392,7 +393,7 @@ class SettingsDetailedSearchTest {
             if (entry.id.startsWith("glass.")) {
                 assertEquals(SETTINGS_GLASS_ROUTE, uri.path)
             } else if (entry.id == BridgePairedDevicesSettingsTarget || BridgeAutoStopTarget.entries.any { it.id == entry.id }) {
-                assertEquals(app.n_zik.android.enums.navigation.NavRoutes.bridgeServer.name, uri.path)
+                assertEquals(NavRoutes.bridgeServer.name, uri.path)
             } else {
                 val card = entry.parentCard()
                 assertEquals("settingsCategory/${card.categoryId()}", uri.path)

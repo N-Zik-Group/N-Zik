@@ -29,7 +29,7 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.formatAsDuration
+import app.n_zik.android.utils.formatting.formatAsDuration
 import app.n_zik.android.utils.playlist.importServiceSongsToPlaylist
 import app.n_zik.android.utils.playlist.importSongsToPlaylist
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount

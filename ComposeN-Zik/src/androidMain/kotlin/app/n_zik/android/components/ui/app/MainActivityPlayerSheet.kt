@@ -52,7 +52,7 @@ import app.n_zik.android.listentogether.shouldDisablePlayerSheetDismiss
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.miniplayer.MiniPlayer
 import app.n_zik.android.ui.screens.player.scene.Player
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.core.settings.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.intents.intent

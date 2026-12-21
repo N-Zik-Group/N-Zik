@@ -24,7 +24,7 @@ import app.n_zik.android.core.settings.syncCooldownKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.extensions.youtubelogin.readYouTubeSession
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount
 import app.n_zik.android.utils.string

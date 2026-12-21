@@ -77,7 +77,7 @@ import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.intents.intent
 import app.n_zik.android.utils.media.isExplicit
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 import app.n_zik.android.utils.player.MenuQueueEdits
 import app.n_zik.innertube.models.NavigationEndpoint
 

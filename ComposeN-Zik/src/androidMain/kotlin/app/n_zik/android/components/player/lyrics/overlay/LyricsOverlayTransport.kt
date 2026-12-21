@@ -36,8 +36,8 @@ import app.n_zik.android.playback.utils.shouldRestartTrackOnPrevious
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.playNext
-import app.n_zik.android.utils.playPrevious
+import app.n_zik.android.utils.player.playNext
+import app.n_zik.android.utils.player.playPrevious
 import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton as IconButton
 
 @UnstableApi

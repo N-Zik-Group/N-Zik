@@ -4,7 +4,7 @@
 package app.n_zik.android.components.menu.album
 
 import app.n_zik.android.models.Album
-import app.n_zik.android.core.utils.PropUtils
+import app.n_zik.android.core.metadata.PropUtils
 
 internal fun onlineAlbumMenuDisplay(
     stored: Album,

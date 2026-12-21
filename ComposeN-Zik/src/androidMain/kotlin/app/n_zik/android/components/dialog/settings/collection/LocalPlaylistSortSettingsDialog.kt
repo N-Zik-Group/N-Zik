@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import org.json.JSONArray
+import app.n_zik.android.enums.library.PlaylistSongSortBy
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.frame.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.selection.ToggleItem
@@ -95,7 +96,7 @@ object LocalPlaylistSortSettingsDialog : ContentFramedDialog {
 
     @Composable
     private fun getSortLabel(id: String): String = if (id == "ArtistAndAlbum") {
-        app.n_zik.android.enums.library.PlaylistSongSortBy.ArtistAndAlbum.text
+        PlaylistSongSortBy.ArtistAndAlbum.text
     } else getSortLabelRes(id)?.let { stringResource(it) } ?: id
 
     @Composable

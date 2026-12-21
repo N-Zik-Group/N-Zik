@@ -97,7 +97,7 @@ import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.currentVisualizerKey
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.hasPermission
+import app.n_zik.android.utils.permissions.hasPermission
 import app.n_zik.android.utils.ui.isCompositionLaunched
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.ui.semiBold

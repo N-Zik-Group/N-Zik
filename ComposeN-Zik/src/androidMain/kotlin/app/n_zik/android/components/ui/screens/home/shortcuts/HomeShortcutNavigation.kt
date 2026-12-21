@@ -29,7 +29,7 @@ import app.n_zik.android.core.recommendations.QuickPicksRepository
 import app.n_zik.android.utils.media.PlaybackSurface
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.forcePlayAtIndex
+import app.n_zik.android.utils.player.forcePlayAtIndex
 import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.utils.media.isExplicit
 import app.n_zik.android.core.settings.parentalControlEnabledKey

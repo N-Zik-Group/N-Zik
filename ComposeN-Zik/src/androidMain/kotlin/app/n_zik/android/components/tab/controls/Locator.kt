@@ -25,7 +25,7 @@ import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.currentMediaItemIdAsState
+import app.n_zik.android.utils.player.currentMediaItemIdAsState
 
 @UnstableApi
 class Locator private constructor(

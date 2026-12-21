@@ -28,11 +28,11 @@ import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybackMarkers
 import app.n_zik.android.playback.services.streaming.readCommittedPlaybackMarkers
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 import app.n_zik.android.utils.media.PlaybackSurface
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.media.fromSurface
-import app.n_zik.android.utils.mediaItems
+import app.n_zik.android.utils.player.mediaItems
 import app.n_zik.innertube.Innertube
 
 @OptIn(UnstableApi::class)

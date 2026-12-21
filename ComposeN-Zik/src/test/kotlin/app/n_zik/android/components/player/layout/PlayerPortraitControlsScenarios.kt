@@ -1,5 +1,7 @@
 package app.n_zik.android.components.player.layout
 
+import app.n_zik.android.enums.player.PlayerTimelineType
+import app.n_zik.android.enums.player.PlayerControlsType
 import app.n_zik.android.core.settings.playerControlsTypeKey
 import app.n_zik.android.core.settings.playerInfoTypeKey
 import app.n_zik.android.core.settings.playerSwapControlsWithTimelineKey
@@ -40,7 +42,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.common.Player
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
 import io.mockk.coEvery
@@ -70,7 +71,7 @@ import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.extensions.audiobar.utils.WaveformResult
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.controls.Controls
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
@@ -82,13 +83,12 @@ import app.n_zik.android.core.settings.preferences
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 internal class PlayerPortraitControlsScenarios(
     private val compose: ComposeContentTestRule,
-    private val player: Player,
     private val binder: PlayerServiceModern.Binder,
     private val preferences: SharedPreferences,
 ) {
 
     private val playerPortraitControlsBudgetScenarios by lazy {
-        PlayerPortraitControlsBudgetScenarios(compose, player, binder, preferences, this)
+        PlayerPortraitControlsBudgetScenarios(compose, binder, preferences, this)
     }
 
     @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
@@ -115,9 +115,9 @@ internal class PlayerPortraitControlsScenarios(
         preferences.edit().putString(playerTypeKey, PlayerType.Essential.name)
             .putString(playerInfoTypeKey, PlayerInfoType.Modern.name)
             .putString(playerControlsTypeKey,
-                app.n_zik.android.enums.player.PlayerControlsType.Modern.name)
+                PlayerControlsType.Modern.name)
             .putString(playerTimelineTypeKey,
-                app.n_zik.android.enums.player.PlayerTimelineType.AudioWaves.name)
+                PlayerTimelineType.AudioWaves.name)
             .putString(playerTimelineSizeKey, PlayerTimelineSize.Biggest.name)
             .putBoolean(showlyricsthumbnailKey, true)
             .putBoolean(showthumbnailKey, true)
@@ -255,7 +255,7 @@ internal class PlayerPortraitControlsScenarios(
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Panel title").setArtist("Panel artist").build()).build()
         preferences.edit().putBoolean(showlyricsthumbnailKey, false)
             .putString(playerTimelineTypeKey,
-                app.n_zik.android.enums.player.PlayerTimelineType.Default.name).commit()
+                PlayerTimelineType.Default.name).commit()
         compose.setContent { AppearanceProvider {
             CompositionLocalProvider(LocalPlayerServiceBinder provides binder,
                 LocalPlayerTransportGeometry provides remember { PlayerTransportGeometry() }) {

@@ -145,5 +145,3 @@ fun RotateThumbnailCoverAnimationModern(
         imageCoverSize = imageCoverSize
     )
 }
-
-

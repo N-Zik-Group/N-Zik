@@ -5,7 +5,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.excludeMediaItems
+import app.n_zik.android.utils.player.excludeMediaItems
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -58,7 +58,7 @@ class MenuQueueEditsTest {
         var current = original
         val edits = MenuQueueEdits({ current }, setShuffleOrder = {})
 
-        mockkStatic("app.n_zik.android.utils.PlayerKt") {
+        mockkStatic("app.n_zik.android.utils.player.PlayerKt") {
             mockkObject(Toaster) {
                 every { Toaster.s(R.string.player_queue_added_next_message) } just Runs
                 for (state in listOf(Player.STATE_IDLE, Player.STATE_ENDED)) {
@@ -91,7 +91,7 @@ class MenuQueueEditsTest {
             val filterStarted = CompletableDeferred<Unit>()
             val filterCanFinish = CompletableDeferred<Unit>()
             val edits = MenuQueueEdits({ player }, setShuffleOrder = {})
-            mockkStatic("app.n_zik.android.utils.PlayerKt")
+            mockkStatic("app.n_zik.android.utils.player.PlayerKt")
             try {
                 every { player.excludeMediaItems(songs, context, reportAllExcluded = true) } answers {
                     filterStarted.complete(Unit)
@@ -112,7 +112,7 @@ class MenuQueueEditsTest {
                 verify(exactly = 0) { player.setMediaItems(any()) }
             } finally {
                 filterCanFinish.complete(Unit)
-                unmockkStatic("app.n_zik.android.utils.PlayerKt")
+                unmockkStatic("app.n_zik.android.utils.player.PlayerKt")
             }
         }
     }

@@ -30,7 +30,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.recessedSurfaceColor
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.topUiRoundnessShape
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 
 @Composable
 internal fun MenuFrame(

@@ -47,7 +47,7 @@ import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.forcePlayFromBeginning
+import app.n_zik.android.utils.player.forcePlayFromBeginning
 import app.n_zik.android.utils.media.PlaybackSurface
 import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.utils.media.isExplicit

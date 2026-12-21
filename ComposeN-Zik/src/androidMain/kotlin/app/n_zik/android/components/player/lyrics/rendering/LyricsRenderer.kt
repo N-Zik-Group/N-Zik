@@ -35,8 +35,8 @@ import app.n_zik.android.enums.lyrics.LyricsFontSize
 import app.n_zik.android.enums.lyrics.LyricsHighlight
 import app.n_zik.android.enums.lyrics.LyricsOutline
 import app.n_zik.android.enums.lyrics.LyricsType
-import app.n_zik.android.utils.PlaybackPositionClock
-import app.n_zik.android.utils.playbackPositionClock
+import app.n_zik.android.utils.player.PlaybackPositionClock
+import app.n_zik.android.utils.player.playbackPositionClock
 
 @UnstableApi
 @Composable

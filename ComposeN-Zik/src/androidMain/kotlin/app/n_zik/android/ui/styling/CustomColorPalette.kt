@@ -76,6 +76,3 @@ internal fun customColorPalette(
         }
     }
 }
-
-
-

@@ -47,7 +47,7 @@ import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutBadges
 import app.n_zik.android.enums.appearance.IconLikeType
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.utils.likedIconResource
+import app.n_zik.android.components.player.controls.likedIconResource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)

@@ -57,7 +57,7 @@ import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.ui.color
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.android.utils.ui.medium
 import app.n_zik.android.utils.ui.secondary
 import app.n_zik.android.utils.ui.semiBold

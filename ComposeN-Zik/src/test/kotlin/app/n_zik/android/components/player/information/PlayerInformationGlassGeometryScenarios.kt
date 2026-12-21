@@ -12,9 +12,9 @@ import app.n_zik.android.enums.player.PlayerTimelineType
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistEssential
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistModern
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
-import app.n_zik.android.utils.DURATION_INDICATOR_HEIGHT
-import app.n_zik.android.utils.GetSeekBar
+import app.n_zik.android.components.player.sheet.PlayerSheetState
+import app.n_zik.android.components.player.timeline.DURATION_INDICATOR_HEIGHT
+import app.n_zik.android.components.player.timeline.GetSeekBar
 import app.n_zik.android.core.settings.playerTimelineTypeKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -298,7 +298,7 @@ internal class PlayerInformationGlassGeometryScenarios(
                 } else NativeFlow()
             }
         } } }
-        for (w in listOf(360.dp, 640.dp)) for (size in app.n_zik.android.enums.player.PlayerTimelineSize.entries)
+        for (w in listOf(360.dp, 640.dp)) for (size in PlayerTimelineSize.entries)
             for (isModern in listOf(false, true)) for (enabled in listOf(false, true)) {
                 compose.runOnIdle {
                     width.value = w; inset.value = size.size.dp; modern.value = isModern
@@ -331,7 +331,7 @@ internal class PlayerInformationGlassGeometryScenarios(
                         pane.left - viewport.left, viewport.right - pane.right, 1f)
                     val visualCapsules = listOf("player.queueDuration.material", "player.infoRail.surface", "player.skipTime.material")
                         .flatMap { tag -> compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().map { it.boundsInRoot } }
-                    if (size != app.n_zik.android.enums.player.PlayerTimelineSize.Expanded) {
+                    if (size != PlayerTimelineSize.Expanded) {
                         val minimumOutset = with(compose.density) { 10.dp.toPx() } - 1f
                         assertTrue("At least 10dp outside every passive capsule $w $size modern=$isModern",
                             visualCapsules.all { it.left - pane.left >= minimumOutset && pane.right - it.right >= minimumOutset })

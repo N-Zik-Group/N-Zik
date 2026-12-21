@@ -49,9 +49,9 @@ import app.n_zik.android.components.glass.feedback.retainGlassButtonGesture
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.getDislikedIcon
-import app.n_zik.android.utils.getLikedIcon
-import app.n_zik.android.utils.getUnlikedIcon
+import app.n_zik.android.components.player.controls.getDislikedIcon
+import app.n_zik.android.components.player.controls.getLikedIcon
+import app.n_zik.android.components.player.controls.getUnlikedIcon
 
 @Composable
 internal fun playerFavoriteIcon(likedAt: Long?): Int = when {

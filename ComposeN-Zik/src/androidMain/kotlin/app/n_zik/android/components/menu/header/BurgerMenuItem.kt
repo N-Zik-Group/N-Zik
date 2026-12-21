@@ -23,7 +23,7 @@ import app.n_zik.android.components.menu.dropdown.DropdownMenuRowFeedback
 import app.n_zik.android.components.ui.header.clampedLabelMaxWidth
 import app.n_zik.android.components.ui.icons.LeadingIconBadge
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.core.settings.rememberPreference
 

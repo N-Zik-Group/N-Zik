@@ -92,13 +92,13 @@ import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.media.asMediaItem
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.core.settings.excludeDislikedArtistsKey
-import app.n_zik.android.utils.excludeMediaItems
+import app.n_zik.android.utils.player.excludeMediaItems
 import app.n_zik.android.core.profiles.getActiveProfile
-import app.n_zik.android.utils.launchForcePlayAtIndex
+import app.n_zik.android.utils.player.launchForcePlayAtIndex
 import app.n_zik.android.core.settings.menuStyleKey
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.rememberPreference

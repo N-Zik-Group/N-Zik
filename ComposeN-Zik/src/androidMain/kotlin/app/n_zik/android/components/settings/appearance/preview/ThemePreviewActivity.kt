@@ -120,16 +120,16 @@ import app.n_zik.android.enums.player.PendingMiniPlayerAction
 import app.n_zik.android.enums.player.PlayerPosition
 import app.n_zik.android.ui.screens.player.miniplayer.MiniPlayer
 import app.n_zik.android.ui.screens.player.scene.Player
-import app.n_zik.android.ui.screens.player.scene.collapsedAnchor
-import app.n_zik.android.ui.screens.player.scene.expandedAnchor
-import app.n_zik.android.ui.screens.player.scene.rememberPlayerSheetState
+import app.n_zik.android.components.player.sheet.collapsedAnchor
+import app.n_zik.android.components.player.sheet.expandedAnchor
+import app.n_zik.android.components.player.sheet.rememberPlayerSheetState
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.LocalPlaybackPositionClock
+import app.n_zik.android.utils.player.LocalPlaybackPositionClock
 import app.n_zik.android.core.settings.navigationBarPositionKey
 import app.n_zik.android.core.settings.playerPositionKey
-import app.n_zik.android.utils.rememberPlaybackPositionClock
+import app.n_zik.android.utils.player.rememberPlaybackPositionClock
 
 open class ThemePreviewActivity : ComponentActivity() {
     private lateinit var player: ExoPlayer

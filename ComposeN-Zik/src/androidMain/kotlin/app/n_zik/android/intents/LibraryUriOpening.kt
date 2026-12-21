@@ -23,8 +23,8 @@ import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.utils.media.withHistorySource
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.forcePlayFromBeginning
+import app.n_zik.android.utils.player.forcePlay
+import app.n_zik.android.utils.player.forcePlayFromBeginning
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences
 

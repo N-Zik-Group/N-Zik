@@ -10,7 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
 import app.n_zik.android.enums.player.PendingMiniPlayerAction
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 
 internal class PlayerOverlayState(
     val showLyrics: MutableState<Boolean>,

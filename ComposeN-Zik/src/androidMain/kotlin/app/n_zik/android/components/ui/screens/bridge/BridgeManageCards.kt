@@ -50,7 +50,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.isIgnoringBatteryOptimizations
+import app.n_zik.android.utils.permissions.isIgnoringBatteryOptimizations
 import app.n_zik.android.utils.ui.semiBold
 
 private const val TAG = "BridgeManageUi"

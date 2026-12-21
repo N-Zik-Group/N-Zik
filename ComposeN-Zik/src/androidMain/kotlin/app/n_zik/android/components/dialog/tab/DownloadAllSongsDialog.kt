@@ -22,7 +22,7 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.dialog.media.MediaDownloadDialog
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 
 @UnstableApi
 class DownloadAllSongsDialog internal constructor(

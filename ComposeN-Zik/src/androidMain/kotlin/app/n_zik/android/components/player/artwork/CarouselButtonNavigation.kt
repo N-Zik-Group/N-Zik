@@ -11,7 +11,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import app.n_zik.android.components.player.slide.CAROUSEL_SETTLE_DURATION_MS
 import app.n_zik.android.components.player.slide.playerPagerSettleAnimation
-import app.n_zik.android.utils.playAtIndex
+import app.n_zik.android.utils.player.playAtIndex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch

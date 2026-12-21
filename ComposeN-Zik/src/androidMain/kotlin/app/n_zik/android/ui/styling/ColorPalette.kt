@@ -299,5 +299,3 @@ fun ColorPalette.lerpTo(target: ColorPalette, fraction: Float): ColorPalette {
         transitionRoles = roles,
     )
 }
-
-

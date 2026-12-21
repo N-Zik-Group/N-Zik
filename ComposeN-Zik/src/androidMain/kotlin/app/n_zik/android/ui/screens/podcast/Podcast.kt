@@ -97,7 +97,7 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.media.asPodcastMediaItem
 import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.player.addNextOffMain

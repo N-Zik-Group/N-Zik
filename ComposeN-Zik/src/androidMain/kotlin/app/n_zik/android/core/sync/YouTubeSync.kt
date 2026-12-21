@@ -21,7 +21,7 @@ import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.core.sync.canPushToYTM
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.excludeDislikedSongsKey
-import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.network.isNetworkConnected
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.syncPushSongLikeKey
 import app.n_zik.innertube.YtMusic.likeVideoOrSong

@@ -46,9 +46,9 @@ import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.player.sheet.CustomBottomSheet
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
-import app.n_zik.android.ui.screens.player.scene.collapsedAnchor
-import app.n_zik.android.ui.screens.player.scene.rememberPlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
+import app.n_zik.android.components.player.sheet.collapsedAnchor
+import app.n_zik.android.components.player.sheet.rememberPlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

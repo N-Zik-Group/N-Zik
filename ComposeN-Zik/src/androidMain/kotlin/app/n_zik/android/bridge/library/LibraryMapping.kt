@@ -30,7 +30,7 @@ import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 
 /** Phone library visibility and wire mapping rules (contract §1.1 and §10). */
 internal object LibraryMapping {

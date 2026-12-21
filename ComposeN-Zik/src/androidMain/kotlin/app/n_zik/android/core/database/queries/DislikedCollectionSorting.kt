@@ -10,7 +10,7 @@ import app.n_zik.android.enums.library.ArtistSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 
 data class DislikedAlbumTrackDuration(val albumId: String, val durationText: String?)
 

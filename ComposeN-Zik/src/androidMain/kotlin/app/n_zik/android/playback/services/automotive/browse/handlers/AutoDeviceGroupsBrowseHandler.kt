@@ -30,7 +30,7 @@ import app.n_zik.android.playback.services.automotive.session.contract.AutoMedia
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_ALBUMS_ONDEVICE
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_ARTISTS_ONDEVICE
-import app.n_zik.android.utils.isExcludedByDuration
+import app.n_zik.android.utils.player.isExcludedByDuration
 import app.n_zik.android.utils.media.asMediaItem
 
 /** Dedicated IDs keep device-only detail and playback separate from existing detail routes. */

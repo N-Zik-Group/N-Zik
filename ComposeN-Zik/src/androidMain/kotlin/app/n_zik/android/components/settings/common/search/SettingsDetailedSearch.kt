@@ -74,8 +74,8 @@ import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.extensions.pip.supportsPictureInPicture
 import app.n_zik.android.updater.models.UpdateEndpoints
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isAtLeastAndroid12
-import app.n_zik.android.utils.isAtLeastAndroid13
+import app.n_zik.android.utils.configuration.isAtLeastAndroid12
+import app.n_zik.android.utils.configuration.isAtLeastAndroid13
 
 val AllSettingsEntryTargets: List<SettingsEntryTarget> by lazy {
     val entriesByCard = (SettingsEntryTargets + EmbeddedSettingsEntryTargets + AboutSettingsEntryTargets +

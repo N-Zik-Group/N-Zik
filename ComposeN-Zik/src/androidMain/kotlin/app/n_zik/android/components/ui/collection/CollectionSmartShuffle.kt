@@ -54,8 +54,8 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.durationTextToMillis
-import app.n_zik.android.utils.excludeMediaItems
+import app.n_zik.android.utils.formatting.durationTextToMillis
+import app.n_zik.android.utils.player.excludeMediaItems
 import app.n_zik.android.core.settings.maxSongsInQueueKey
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.player.launchMobileCollectionPlayback

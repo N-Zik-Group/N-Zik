@@ -25,7 +25,7 @@ import app.n_zik.android.core.settings.ytAuthUserKey
 import app.n_zik.android.core.settings.ytCookieKey
 import app.n_zik.android.core.settings.ytDataSyncIdKey
 import app.n_zik.android.core.sync.clearArtistSyncCooldown
-import app.n_zik.android.core.utils.PropUtils
+import app.n_zik.android.core.metadata.PropUtils
 import app.n_zik.android.enums.preferences.SyncDirection
 import app.n_zik.android.models.Artist
 import app.n_zik.android.utils.coroutines.NzikDispatchers

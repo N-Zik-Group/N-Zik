@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.core.utils.getLocalSongs
+import app.n_zik.android.core.device.getLocalSongs
 import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
@@ -193,7 +193,7 @@ internal class AutoBrowseRewindDislikedSectionsTest : AutoBrowseRewindDislikedSe
         val songDis = Song(id = "local:6", title = "Local DIS", durationText = null, thumbnailUrl = null, likedAt = -1L, totalPlayTimeMs = 1000)
         runBlocking { onDatabase { Database.songTable.upsert(songOk) } }
         runBlocking { onDatabase { Database.songTable.upsert(songDis) } }
-        mockkStatic("app.n_zik.android.core.utils.OnDeviceMediaKt")
+        mockkStatic("app.n_zik.android.core.device.OnDeviceMediaKt")
         try {
             every { any<Context>().getLocalSongs(any(), any()) } returns flowOf(mapOf(songOk to "Music/Live", songDis to "Music/Live"))
 
@@ -233,7 +233,7 @@ internal class AutoBrowseRewindDislikedSectionsTest : AutoBrowseRewindDislikedSe
                 context.preferences.edit().remove(excludeDislikedSongsKey).apply()
             }
         } finally {
-            unmockkStatic("app.n_zik.android.core.utils.OnDeviceMediaKt")
+            unmockkStatic("app.n_zik.android.core.device.OnDeviceMediaKt")
         }
     }
 

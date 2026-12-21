@@ -19,9 +19,9 @@ import app.n_zik.android.components.menu.player.playerMenuMediaItem
 import app.n_zik.android.components.ui.collection.collectionTrackRows
 import app.n_zik.android.core.database.Converters
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.screens.player.queue.canSeedQueueRecommendations
-import app.n_zik.android.ui.screens.player.queue.insertQueueRecommendations
-import app.n_zik.android.ui.screens.player.queue.showPlayerSmartShuffle
+import app.n_zik.android.components.player.queue.canSeedQueueRecommendations
+import app.n_zik.android.components.player.queue.insertQueueRecommendations
+import app.n_zik.android.components.player.queue.showPlayerSmartShuffle
 import app.n_zik.android.utils.media.withPodcastSource
 
 @UnstableApi

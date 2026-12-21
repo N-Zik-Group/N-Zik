@@ -28,12 +28,12 @@ import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.GetSeekBar
+import app.n_zik.android.components.player.timeline.GetSeekBar
 
 internal abstract class GetSeekBarPendingSeekTargetTestBase {
     @get:Rule

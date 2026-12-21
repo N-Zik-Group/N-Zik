@@ -71,7 +71,7 @@ import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.core.utils.PathUtils
+import app.n_zik.android.core.device.PathUtils
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.media.DownloadedStateMedia
 import app.n_zik.android.enums.library.PlaylistSwipeAction
@@ -94,7 +94,7 @@ import app.n_zik.android.core.settings.defaultFolderKey
 import app.n_zik.android.utils.media.fromSurface
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.homeSongsOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.isAtLeastAndroid13
+import app.n_zik.android.utils.configuration.isAtLeastAndroid13
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.launchMobileCollectionPlayback

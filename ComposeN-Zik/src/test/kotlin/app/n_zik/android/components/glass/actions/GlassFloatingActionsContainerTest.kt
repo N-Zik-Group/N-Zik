@@ -50,7 +50,7 @@ import app.n_zik.android.components.navigation.floating.movableFloatingAction
 import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.components.navigation.floating.FloatingActions
 import app.n_zik.android.components.navigation.floating.MultiFloatingActionsContainer
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.components.player.sheet.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

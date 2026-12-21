@@ -103,8 +103,8 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.ui.items.rememberSongRowArtistCredits
 import app.n_zik.android.ui.items.rememberSongRowMetadata
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
-import app.n_zik.android.ui.screens.player.queue.LocalQueueSmartShuffle
-import app.n_zik.android.ui.screens.player.queue.showPlayerSmartShuffle
+import app.n_zik.android.components.player.queue.LocalQueueSmartShuffle
+import app.n_zik.android.components.player.queue.showPlayerSmartShuffle
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesOverlay
@@ -114,7 +114,7 @@ import app.n_zik.android.utils.media.asSong
 import app.n_zik.android.core.settings.backgroundProgressKey
 import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.core.settings.colorPaletteNameKey
-import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.ui.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.core.settings.disableScrollingTextKey

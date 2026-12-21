@@ -27,7 +27,7 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.exceptions.LoginRequiredException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.playNext
+import app.n_zik.android.utils.player.playNext
 
 /** Owns delayed retries on the playback UI scope and the load policy's exhaustion signal. */
 @UnstableApi

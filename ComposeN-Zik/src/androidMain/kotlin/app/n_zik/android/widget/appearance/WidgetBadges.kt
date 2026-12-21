@@ -21,7 +21,7 @@ import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.core.recommendations.QuickPicksRepository
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.likedIconResource
+import app.n_zik.android.components.player.controls.likedIconResource
 
 internal fun Context.widgetLikedIcon(): Int =
     likedIconResource(preferences.getEnum(iconLikeTypeKey, IconLikeType.Essential))

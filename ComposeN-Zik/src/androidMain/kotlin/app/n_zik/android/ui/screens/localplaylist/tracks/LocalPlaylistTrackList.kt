@@ -80,7 +80,7 @@ import app.n_zik.android.ui.screens.localplaylist.actions.PlaylistSongsSort
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.excludeMediaItems
+import app.n_zik.android.utils.player.excludeMediaItems
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.playCollectionSelection

@@ -35,7 +35,7 @@ import app.n_zik.android.utils.media.alignInfosToDisplayOrder
 import app.n_zik.android.utils.media.artistLinksWithStoredFallback
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.media.displayTrackTitle
-import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatting.durationTextToMillis
 import app.n_zik.android.utils.media.localTrackTag
 import app.n_zik.android.utils.media.playbackAlbumId
 import app.n_zik.android.utils.media.resolveTrackArtistName
