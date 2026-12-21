@@ -27,12 +27,12 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.VinylSizeKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.thumbnailFadeExKey
-import app.n_zik.android.utils.thumbnailFadeKey
-import app.n_zik.android.utils.thumbnailSpacingKey
-import app.n_zik.android.utils.thumbnailSpacingLKey
+import app.n_zik.android.core.settings.VinylSizeKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.thumbnailFadeExKey
+import app.n_zik.android.core.settings.thumbnailFadeKey
+import app.n_zik.android.core.settings.thumbnailSpacingKey
+import app.n_zik.android.core.settings.thumbnailSpacingLKey
 
 internal data class ThumbnailLayoutControls(
     val expanded: Boolean,

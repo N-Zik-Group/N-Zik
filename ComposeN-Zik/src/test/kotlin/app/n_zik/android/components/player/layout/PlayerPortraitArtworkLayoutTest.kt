@@ -77,8 +77,8 @@ import app.n_zik.android.enums.ThumbnailType
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.extensions.audiobar.utils.WaveformResult
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.thumbnailTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.thumbnailTypeKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class, qualifiers = "w500dp-h1100dp-port")

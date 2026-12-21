@@ -50,7 +50,7 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.bold
 import app.n_zik.android.utils.medium
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
 
 private const val MAX_LYRICS_OFFSET_MS = 9999

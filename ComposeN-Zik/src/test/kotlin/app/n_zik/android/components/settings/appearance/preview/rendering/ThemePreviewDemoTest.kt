@@ -1,5 +1,7 @@
 package app.n_zik.android.components.settings.appearance.preview.rendering
 
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,8 +12,8 @@ import org.robolectric.annotation.Config
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.components.song.isArtistIdForSong
-import app.n_zik.android.utils.saveLyricsStateKey
-import app.n_zik.android.utils.showLyricsStateKey
+import app.n_zik.android.core.settings.saveLyricsStateKey
+import app.n_zik.android.core.settings.showLyricsStateKey
 import app.n_zik.android.components.settings.appearance.preview.archive.defaultThemeAppearanceDocument
 import app.n_zik.android.components.settings.appearance.preview.format.ThemeCategory
 import app.n_zik.android.components.settings.appearance.preview.format.encodeThemeAppearance
@@ -41,17 +43,17 @@ class ThemePreviewDemoTest {
     fun onlySystemThemesReceiveBothBrightnessPreviews() {
         assertTrue(themePreviewFollowsSystem(defaultThemeAppearanceDocument()))
         val fixedMode = encodeThemeAppearance(
-            mapOf(app.n_zik.android.utils.colorPaletteModeKey to app.n_zik.android.enums.ColorPaletteMode.Dark.name),
+            mapOf(colorPaletteModeKey to app.n_zik.android.enums.ColorPaletteMode.Dark.name),
             emptyMap<String, Any>(),
         )
         assertFalse(themePreviewFollowsSystem(fixedMode))
         val blackPalette = encodeThemeAppearance(
-            mapOf(app.n_zik.android.utils.colorPaletteNameKey to app.n_zik.android.enums.ColorPaletteName.PureBlack.name),
+            mapOf(colorPaletteNameKey to app.n_zik.android.enums.ColorPaletteName.PureBlack.name),
             emptyMap<String, Any>(),
         )
         assertFalse(themePreviewFollowsSystem(blackPalette))
         assertEquals("Dark", parseThemeAppearance(blackPalette).getValue(ThemeCategory.COLORS).plain[
-            app.n_zik.android.utils.colorPaletteModeKey
+            colorPaletteModeKey
         ])
         assertEquals(64, previewSlotsForMode(requiredPreviews + optionalAutomaticPreviews, followsSystem = true).size)
     }

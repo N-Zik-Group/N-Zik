@@ -50,8 +50,8 @@ import app.n_zik.android.bridge.audio.AudioRoutesTestFixtures.UNREACHABLE
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 
 internal class AudioRoutesTest : AudioRoutesTestBase() {
     @Test
@@ -132,7 +132,7 @@ internal class AudioRoutesTest : AudioRoutesTestBase() {
                 ByteArrayInputStream(FILE, position.toInt(), length.toInt()).asAudioStream()
         }
 
-        val preferencesFile = "app.n_zik.android.utils.PreferencesKt"
+        val preferencesFile = "app.n_zik.android.core.settings.PreferencesKt"
         mockkStatic(preferencesFile)
         mockkObject(Database)
         try {

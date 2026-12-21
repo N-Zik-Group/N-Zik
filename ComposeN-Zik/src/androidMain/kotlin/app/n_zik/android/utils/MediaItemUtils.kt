@@ -1,5 +1,7 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.settings.preferences
+
 import android.os.Bundle
 import android.util.LruCache
 import androidx.compose.runtime.Composable

@@ -7,10 +7,10 @@ import androidx.compose.runtime.remember
 import app.n_zik.android.components.dialog.settings.home.HomeTabsSettingsDialog
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.HomeScreenTabs
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.homeTabsOrderKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.homeTabsOrderKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Sentinel passed as [HomeScreen.openTabFromShortcut] when a launcher shortcut requests the search screen instead of a home tab (see MainActivity). */
 internal const val OPEN_SEARCH_SHORTCUT = -2

@@ -104,16 +104,16 @@ import app.n_zik.android.utils.contentTranslationChoices
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.formatAsDuration
-import app.n_zik.android.utils.otherLanguageAppArtistKey
-import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.core.settings.otherLanguageAppArtistKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.player.queueMediaItemsOffMain
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.ArtistPage
 

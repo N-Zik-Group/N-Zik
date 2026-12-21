@@ -28,9 +28,9 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
@@ -68,7 +68,7 @@ class DiscordSearchTargetsTest {
         setActiveProfile("default", context)
         context.preferences.edit().clear().commit()
         secure.edit().clear().commit()
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns secure
         val app = mockk<MainApplication>()
         every { app.applicationContext } returns context

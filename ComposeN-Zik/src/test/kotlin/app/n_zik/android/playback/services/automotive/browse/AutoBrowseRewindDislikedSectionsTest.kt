@@ -25,14 +25,14 @@ import app.n_zik.android.playback.services.automotive.browse.AutoRewindDislikedB
 import app.n_zik.android.playback.services.automotive.browse.AutoRewindDislikedBrowseTestFixtures.seedRewindPlaylists
 import app.n_zik.android.playback.services.automotive.browse.AutoRewindDislikedBrowseTestFixtures.seedSongs
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.utils.defaultFolderKey
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showFoldersOnDeviceKey
-import app.n_zik.android.utils.showMonthlyPlaylistsKey
-import app.n_zik.android.utils.showYtPlaylistsKey
+import app.n_zik.android.core.settings.defaultFolderKey
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showFoldersOnDeviceKey
+import app.n_zik.android.core.settings.showMonthlyPlaylistsKey
+import app.n_zik.android.core.settings.showYtPlaylistsKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = TestApplication::class)

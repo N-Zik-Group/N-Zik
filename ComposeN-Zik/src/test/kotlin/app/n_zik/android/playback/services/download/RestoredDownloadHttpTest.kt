@@ -58,10 +58,10 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.RestoredDownloader
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.exceptions.ExplicitContentException
-import app.n_zik.android.utils.allowMobileDownloadsKey
+import app.n_zik.android.core.settings.allowMobileDownloadsKey
 import app.n_zik.android.utils.okHttpUpstreamDataSourceFactory
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.YouTubeSession
 
 @UnstableApi

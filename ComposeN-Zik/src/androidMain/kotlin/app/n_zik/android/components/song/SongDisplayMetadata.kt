@@ -13,7 +13,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.artistLinksWithStoredFallback
 import app.n_zik.android.utils.localTrackTag
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.database.trackBrowseIdOrigin
 import app.n_zik.android.utils.resolveTrackArtistName
 import app.n_zik.android.utils.splitArtistNames

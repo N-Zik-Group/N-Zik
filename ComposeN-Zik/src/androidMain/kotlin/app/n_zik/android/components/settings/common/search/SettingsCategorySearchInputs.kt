@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalConfiguration
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import kotlinx.coroutines.withContext
 import app.n_zik.android.components.settings.common.index.aboutContributorSearchLabels
 

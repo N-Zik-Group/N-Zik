@@ -71,12 +71,12 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.innertube.Innertube
 
 @UnstableApi

@@ -19,8 +19,8 @@ import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
 import app.n_zik.android.core.profiles.settingsProfileFor
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.getEnum
 
 @UnstableApi

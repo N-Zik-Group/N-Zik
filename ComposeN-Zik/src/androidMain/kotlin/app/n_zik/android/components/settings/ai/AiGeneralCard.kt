@@ -8,8 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard

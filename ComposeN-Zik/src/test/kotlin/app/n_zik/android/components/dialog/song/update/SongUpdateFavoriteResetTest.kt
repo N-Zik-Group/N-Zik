@@ -31,7 +31,7 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.ToastRelay
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 /** Uses runBlocking to await the suspend update entry points from synchronous JUnit tests. */
 class SongUpdateFavoriteResetTest {
@@ -45,7 +45,7 @@ class SongUpdateFavoriteResetTest {
     fun setup() {
         mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns mockk<Context>(relaxed = true)
-        mockkStatic("app.n_zik.android.utils.ProfilePreferencesKt")
+        mockkStatic("app.n_zik.android.core.profiles.ProfilePreferencesKt")
         every { getActiveProfile(any()) } returns "active"
         mockkStatic("app.n_zik.innertube.requests.QueueKt")
         coEvery { Innertube.song(any()) } returns null

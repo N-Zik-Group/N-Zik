@@ -19,13 +19,13 @@ import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.autoDownloadSongKey
-import app.n_zik.android.utils.autoDownloadSongWhenAlbumBookmarkedKey
-import app.n_zik.android.utils.autoDownloadSongWhenLikedKey
-import app.n_zik.android.utils.autoDownloadSongWhenPlaylistBookmarkedKey
+import app.n_zik.android.core.settings.autoDownloadSongKey
+import app.n_zik.android.core.settings.autoDownloadSongWhenAlbumBookmarkedKey
+import app.n_zik.android.core.settings.autoDownloadSongWhenLikedKey
+import app.n_zik.android.core.settings.autoDownloadSongWhenPlaylistBookmarkedKey
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.playlist.loadPlaylistSource
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.YtMusic
 
 @UnstableApi

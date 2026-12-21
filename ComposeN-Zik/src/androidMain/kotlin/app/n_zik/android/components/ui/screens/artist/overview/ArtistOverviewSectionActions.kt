@@ -8,6 +8,10 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.artist.ArtistPlaybackSource
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.maxSongsInQueueKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.models.Song
@@ -15,10 +19,6 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.maxSongsInQueueKey
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.ArtistSection
 

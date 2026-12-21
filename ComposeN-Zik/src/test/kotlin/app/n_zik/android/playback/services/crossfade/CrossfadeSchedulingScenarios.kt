@@ -12,10 +12,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 
-import app.n_zik.android.utils.crossfadeDurationKey
-import app.n_zik.android.utils.crossfadeEnabledKey
-import app.n_zik.android.utils.crossfadeGaplessKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.crossfadeDurationKey
+import app.n_zik.android.core.settings.crossfadeEnabledKey
+import app.n_zik.android.core.settings.crossfadeGaplessKey
+import app.n_zik.android.core.settings.preferences
 
 internal fun PlayerServiceModernCrossfadeAudioSessionTest.retainsPreloadAtUpdatedSpeed() {
     val outgoing = this.Target("A", 41)

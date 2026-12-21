@@ -12,8 +12,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 
 import app.n_zik.android.playback.services.lifecycle.playbackField
-import app.n_zik.android.utils.crossfadeDurationKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.crossfadeDurationKey
+import app.n_zik.android.core.settings.preferences
 
 internal fun PlayerServiceModernCrossfadeAudioSessionTest.delayedPublicationDeadline() {
     val outgoing = this.Target("A", 41)

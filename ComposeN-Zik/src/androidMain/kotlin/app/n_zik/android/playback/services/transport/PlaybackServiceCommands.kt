@@ -28,9 +28,9 @@ import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.manageDownload
-import app.n_zik.android.utils.playbackFadeAudioDurationKey
+import app.n_zik.android.core.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.utils.player.MenuQueueEdits
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.shuffleQueue
 import app.n_zik.android.utils.toggleRepeatMode
 

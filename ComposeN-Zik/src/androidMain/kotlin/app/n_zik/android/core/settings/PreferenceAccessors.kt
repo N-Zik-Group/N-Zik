@@ -1,13 +1,13 @@
 package app.n_zik.android.core.settings
 
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.handleAudioFocusEnabledKey
-import app.n_zik.android.utils.isConnectionMeteredEnabledKey
-import app.n_zik.android.utils.pauseOnHeadphoneDisconnectKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.ytAccountNameKey
-import app.n_zik.android.utils.ytAccountThumbnailKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.handleAudioFocusEnabledKey
+import app.n_zik.android.core.settings.isConnectionMeteredEnabledKey
+import app.n_zik.android.core.settings.pauseOnHeadphoneDisconnectKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.ytAccountNameKey
+import app.n_zik.android.core.settings.ytAccountThumbnailKey
 
 // Explicit non-null return: the platform getString() is a nullable type, and the
 // display-name consumers (Rewind deck, onboarding, Accounts card) expect a String

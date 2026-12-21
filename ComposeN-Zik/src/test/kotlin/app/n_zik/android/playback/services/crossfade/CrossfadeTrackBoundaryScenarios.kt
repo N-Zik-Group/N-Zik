@@ -20,9 +20,9 @@ import app.n_zik.android.playback.services.transport.PlaybackSleepTimer
 import app.n_zik.android.playback.services.transport.PlaybackSleepTimerControls
 import app.n_zik.android.playback.services.transport.TrackBoundaryPause
 import app.n_zik.android.enums.PauseBetweenSongs
-import app.n_zik.android.utils.crossfadeEnabledKey
-import app.n_zik.android.utils.pauseBetweenSongsKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.crossfadeEnabledKey
+import app.n_zik.android.core.settings.pauseBetweenSongsKey
+import app.n_zik.android.core.settings.preferences
 
 internal fun PlayerServiceModernCrossfadeAudioSessionTest.trackEndTimerSuppressesCrossfade(scope: CoroutineScope) {
     val current = this.Target("A", 41)

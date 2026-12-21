@@ -15,9 +15,9 @@ import org.junit.Before
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.playlist.PlaylistInsertionPreferences
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.profiles.writeProfileEntries
 
 internal abstract class PlaylistInsertionTestBase {
     protected val scenarios

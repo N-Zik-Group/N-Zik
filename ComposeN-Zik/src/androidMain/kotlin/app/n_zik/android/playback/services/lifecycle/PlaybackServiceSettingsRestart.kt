@@ -5,8 +5,8 @@ import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 
 @UnstableApi
 internal class PlaybackServiceSettingsRestart(

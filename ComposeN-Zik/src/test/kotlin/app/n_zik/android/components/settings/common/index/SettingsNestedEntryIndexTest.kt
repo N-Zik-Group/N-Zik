@@ -30,7 +30,7 @@ import app.n_zik.android.components.settings.common.search.locationDescription
 import app.n_zik.android.components.settings.common.search.parentCard
 import app.n_zik.android.components.settings.common.search.searchResultTitle
 import app.n_zik.android.components.settings.common.search.searchSettingsEntries
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

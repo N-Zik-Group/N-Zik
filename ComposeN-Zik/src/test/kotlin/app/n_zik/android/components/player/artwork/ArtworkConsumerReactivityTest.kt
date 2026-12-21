@@ -9,11 +9,11 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.core.coil.ImageCacheFactory
 import io.mockk.coEvery

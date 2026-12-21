@@ -24,9 +24,9 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.utils.appLanguageForLocales
-import app.n_zik.android.utils.languageAppKey
+import app.n_zik.android.core.settings.languageAppKey
 import app.n_zik.android.utils.localeListForAppLanguage
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.shouldRecreateActivity
 
 /** Language card: app language entry, dialog title shows the current system locale. */

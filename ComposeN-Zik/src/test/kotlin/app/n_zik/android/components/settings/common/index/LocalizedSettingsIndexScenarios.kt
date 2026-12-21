@@ -32,8 +32,8 @@ import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.components.ui.screens.bridge.BridgePairedDevicesSettingsTarget
 import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.playerTypeKey
+import app.n_zik.android.core.settings.preferences
 import android.net.Uri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

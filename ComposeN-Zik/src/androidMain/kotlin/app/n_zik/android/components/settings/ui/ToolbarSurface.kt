@@ -9,8 +9,8 @@ import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.R
 import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.enums.MiniPlayerButton
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showButtonPlayerArrowKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showButtonPlayerArrowKey
 
 internal enum class ToolbarAction(val id: String, val label: Int, val icon: Int) {
     BOOKMARK("bookmark", R.string.library_action_bookmark, R.drawable.bookmark_outline),

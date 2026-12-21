@@ -20,8 +20,8 @@ import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.settingsEntrySearchIndex
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.core.network.utils.NetworkQualityHelper.Restriction
-import app.n_zik.android.utils.isConnectionMeteredEnabledKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.isConnectionMeteredEnabledKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @Composable
 internal fun NetworkConnectionCard(query: String, restriction: Restriction, searchTarget: String = "") {

@@ -33,7 +33,7 @@ import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)

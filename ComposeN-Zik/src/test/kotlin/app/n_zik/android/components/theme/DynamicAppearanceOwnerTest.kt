@@ -14,8 +14,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.ui.styling.dynamicColorPaletteOf
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ExperimentalCoroutinesApi

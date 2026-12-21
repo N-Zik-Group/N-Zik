@@ -65,9 +65,9 @@ import app.n_zik.android.ui.screens.player.queue.Queue
 import app.n_zik.android.ui.screens.player.queue.QueueToolBar
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.topUiRoundnessShape
-import app.n_zik.android.utils.queueLoopTypeKey
-import app.n_zik.android.utils.queueTypeKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.queueLoopTypeKey
+import app.n_zik.android.core.settings.queueTypeKey
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Shows the resizable queue above the page with its scrim and toolbar. */
 @SuppressLint("SuspiciousIndentation")

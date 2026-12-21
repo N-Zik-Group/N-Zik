@@ -24,9 +24,9 @@ import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.models.Format
-import app.n_zik.android.utils.isConnectionMetered
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.network.isConnectionMetered
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
 

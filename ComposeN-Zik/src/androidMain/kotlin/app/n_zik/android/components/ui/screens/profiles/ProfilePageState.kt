@@ -3,7 +3,7 @@ package app.n_zik.android.components.ui.screens.profiles
 
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.utils.ProfileFace
+import app.n_zik.android.core.profiles.ProfileFace
 
 /** One card row of the profiles page, resolved off the composition (DATA dispatcher). */
 internal data class ProfileRow(

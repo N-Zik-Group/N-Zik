@@ -30,10 +30,16 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-
-import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.customThemeDark_accentKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.playback.services.ArtworkContentProvider
@@ -41,13 +47,6 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHand
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.customThemeDark_accentKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.utils.profilePreferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.searchPage

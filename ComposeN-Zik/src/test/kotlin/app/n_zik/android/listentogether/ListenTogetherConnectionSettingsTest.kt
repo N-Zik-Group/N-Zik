@@ -8,7 +8,7 @@ import com.google.protobuf.MessageLite
 import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.components.settings.common.reset.resetListenTogetherSettingsDefaults
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject

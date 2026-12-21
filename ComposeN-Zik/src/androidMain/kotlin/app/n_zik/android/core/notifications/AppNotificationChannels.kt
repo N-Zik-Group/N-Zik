@@ -18,9 +18,9 @@ import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.modules.AndroidModuleDownloadListener
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.updater.services.UpdateDownloadManager
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.readProfileIds
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.readProfileIds
 
 internal const val THEME_STORE_CREATOR_SUBMISSIONS_CHANNEL_ID = "theme_store_creator_submissions"
 internal const val THEME_STORE_PUBLICATIONS_CHANNEL_ID = "theme_store_publications"

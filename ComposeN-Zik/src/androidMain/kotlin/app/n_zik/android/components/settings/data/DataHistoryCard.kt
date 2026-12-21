@@ -35,11 +35,11 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.exoPlayerMinTimeForEventKey
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.exoPlayerMinTimeForEventKey
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Owns history preferences and the existing history actions. */
 @UnstableApi

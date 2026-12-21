@@ -22,7 +22,7 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.SongPlaylistMap
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 internal data class HomeLibraryPlaylistScope(
     val type: PlaylistsType,

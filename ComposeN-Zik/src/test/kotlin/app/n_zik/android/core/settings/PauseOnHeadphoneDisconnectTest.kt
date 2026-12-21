@@ -3,8 +3,8 @@ package app.n_zik.android.core.settings
 import android.content.Context
 import android.content.SharedPreferences
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.utils.pauseOnHeadphoneDisconnectKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.pauseOnHeadphoneDisconnectKey
+import app.n_zik.android.core.settings.preferences
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -28,7 +28,7 @@ class PauseOnHeadphoneDisconnectTest {
         mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
 
-        mockkStatic("app.n_zik.android.utils.PreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.PreferencesKt")
         every { context.preferences } returns sharedPreferences
     }
 

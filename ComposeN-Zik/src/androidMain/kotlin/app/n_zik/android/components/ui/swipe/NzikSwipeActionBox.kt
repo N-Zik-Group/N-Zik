@@ -32,8 +32,8 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.player.gestures.WithDoubledTouchSlop
 import app.n_zik.android.components.ui.feedback.HorizontallyInsetShape
 import app.n_zik.android.components.ui.feedback.PressFeedbackHorizontalInset
-import app.n_zik.android.utils.isSwipeToActionEnabledKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.isSwipeToActionEnabledKey
+import app.n_zik.android.core.settings.rememberPreference
 
 internal fun exposedSwipeWidth(offset: Float, inset: Int, width: Float): Float =
     if (offset.isFinite()) (abs(offset) - inset).coerceIn(0f, width) else 0f

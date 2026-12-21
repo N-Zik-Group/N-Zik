@@ -4,7 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.utils.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteModeKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals

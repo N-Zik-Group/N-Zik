@@ -33,7 +33,7 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.utils.playlist.bindCreatedYouTubePlaylistMirror
 import app.n_zik.android.utils.playlist.playlistSourceLock
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount

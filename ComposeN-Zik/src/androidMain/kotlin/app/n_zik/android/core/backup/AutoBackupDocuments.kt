@@ -11,7 +11,7 @@ import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.utils.proxyPasswordKey
+import app.n_zik.android.core.settings.proxyPasswordKey
 
 internal fun recordBackupOutputs(
     context: Context,

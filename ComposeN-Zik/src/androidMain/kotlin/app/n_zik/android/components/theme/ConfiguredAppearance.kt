@@ -6,6 +6,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.core.settings.applyFontPaddingKey
+import app.n_zik.android.core.settings.artistThumbnailRoundnessDpKey
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.customColorKey
+import app.n_zik.android.core.settings.fontTypeKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.thumbnailRoundnessDpKey
+import app.n_zik.android.core.settings.useSystemFontKey
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.FontType
@@ -16,16 +26,6 @@ import app.n_zik.android.ui.styling.colorPaletteOf
 import app.n_zik.android.ui.styling.customColorPalette
 import app.n_zik.android.ui.styling.dynamicColorPaletteOf
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.applyFontPaddingKey
-import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.customColorKey
-import app.n_zik.android.utils.fontTypeKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.thumbnailRoundnessDpKey
-import app.n_zik.android.utils.useSystemFontKey
 
 internal fun configuredApplicationAppearance(
     context: Context,

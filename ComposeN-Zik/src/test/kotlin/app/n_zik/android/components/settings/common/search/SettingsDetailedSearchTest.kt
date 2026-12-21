@@ -9,7 +9,7 @@ import app.n_zik.android.components.ui.screens.bridge.BridgeAutoStopTarget
 import app.n_zik.android.components.ui.screens.bridge.BridgePairedDevicesSettingsTarget
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals

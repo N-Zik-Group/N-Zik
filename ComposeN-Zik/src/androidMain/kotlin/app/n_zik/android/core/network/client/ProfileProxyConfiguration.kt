@@ -1,22 +1,9 @@
 package app.n_zik.android.core.network.client
 
-import android.content.Context
-import android.content.SharedPreferences
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.settings.readProxyPort
-import app.n_zik.android.core.settings.validProxyPorts
-import app.n_zik.android.musicbrainz.MBNetwork
-import app.n_zik.android.utils.encryptedPreferencesForProfile
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.isProxyEnabledKey
-import app.n_zik.android.utils.proxyHostnameKey
-import app.n_zik.android.utils.proxyModeKey
-import app.n_zik.android.utils.proxyPasswordEncryptedKey
-import app.n_zik.android.utils.proxyPasswordKey
-import app.n_zik.android.utils.proxyUsernameKey
 import java.net.InetSocketAddress
 import java.net.Proxy
+import android.content.Context
+import android.content.SharedPreferences
 import okhttp3.Authenticator
 import okhttp3.Credentials
 import okhttp3.HttpUrl
@@ -24,6 +11,19 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.Route
 import timber.log.Timber
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.settings.encryptedPreferencesForProfile
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.isProxyEnabledKey
+import app.n_zik.android.core.settings.proxyHostnameKey
+import app.n_zik.android.core.settings.proxyModeKey
+import app.n_zik.android.core.settings.proxyPasswordEncryptedKey
+import app.n_zik.android.core.settings.proxyPasswordKey
+import app.n_zik.android.core.settings.proxyUsernameKey
+import app.n_zik.android.core.settings.readProxyPort
+import app.n_zik.android.core.settings.validProxyPorts
+import app.n_zik.android.musicbrainz.MBNetwork
 
 internal enum class ProfileProxyError { InvalidPort, InvalidHostname }
 

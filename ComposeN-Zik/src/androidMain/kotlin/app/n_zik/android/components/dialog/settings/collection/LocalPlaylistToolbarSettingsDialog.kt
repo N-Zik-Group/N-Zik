@@ -18,8 +18,8 @@ import app.n_zik.android.components.settings.appearance.preview.format.PortableC
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.localPlaylistToolbarOrderKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.localPlaylistToolbarOrderKey
+import app.n_zik.android.core.settings.preferences
 
 object LocalPlaylistToolbarSettingsDialog : ContentFramedDialog {
 

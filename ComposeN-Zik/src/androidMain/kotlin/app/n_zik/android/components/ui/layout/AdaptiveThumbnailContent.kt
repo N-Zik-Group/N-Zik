@@ -24,8 +24,8 @@ import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.thumbnailSizeDpKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.thumbnailSizeDpKey
 
 @UnstableApi
 fun adaptiveThumbnailContent(

@@ -35,7 +35,7 @@ import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 /** Uses runBlocking to await suspend update calls from synchronous JUnit tests. */
 class SongUpdateStorageResetTest {
@@ -57,7 +57,7 @@ class SongUpdateStorageResetTest {
     fun setup() {
         mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
-        mockkStatic("app.n_zik.android.utils.ProfilePreferencesKt")
+        mockkStatic("app.n_zik.android.core.profiles.ProfilePreferencesKt")
         every { getActiveProfile(any()) } answers { profile }
         mockkStatic("app.n_zik.innertube.requests.QueueKt")
         coEvery { Innertube.song(any()) } returns null

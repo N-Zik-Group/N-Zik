@@ -13,7 +13,7 @@ import app.n_zik.android.models.Event
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.mockk.every
 import io.mockk.mockk

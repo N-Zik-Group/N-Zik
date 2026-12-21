@@ -88,12 +88,12 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.albumSwipeLeftActionKey
-import app.n_zik.android.utils.albumSwipeRightActionKey
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.playlistSwipeLeftActionKey
-import app.n_zik.android.utils.playlistSwipeRightActionKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.albumSwipeLeftActionKey
+import app.n_zik.android.core.settings.albumSwipeRightActionKey
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.playlistSwipeLeftActionKey
+import app.n_zik.android.core.settings.playlistSwipeRightActionKey
+import app.n_zik.android.core.settings.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

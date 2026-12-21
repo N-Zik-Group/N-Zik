@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 import app.n_zik.android.BuildConfig
-import app.n_zik.android.utils.isProfileIdSafe
+import app.n_zik.android.core.profiles.isProfileIdSafe
 
 class AutoBackupFileNameTest {
 

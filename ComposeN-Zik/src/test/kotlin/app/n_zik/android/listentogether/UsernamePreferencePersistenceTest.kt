@@ -2,7 +2,7 @@ package app.n_zik.android.listentogether
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

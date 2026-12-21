@@ -13,10 +13,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.core.profiles.activeProfileKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.profilePreferences
 
 /** Shares committed metadata between the visible menu and retained action callbacks. */
 internal class EntityMenuSnapshot<T : Any, ID>(entry: T, val profile: String, private val idOf: (T) -> ID) {

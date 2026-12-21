@@ -16,10 +16,10 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.extensions.audiovolume.AudioVolumeObserver
 import app.n_zik.android.core.settings.isPauseOnHeadphoneDisconnectEnabled
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
-import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.isPauseOnVolumeZeroEnabledKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.resumePlaybackWhenDeviceConnectedKey
+import app.n_zik.android.intents.intent
+import app.n_zik.android.core.settings.isPauseOnVolumeZeroEnabledKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.resumePlaybackWhenDeviceConnectedKey
 
 @UnstableApi
 internal class PlaybackServiceRoutes(

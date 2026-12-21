@@ -21,11 +21,11 @@ import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMap
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.utils.persistentQueueKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.core.settings.persistentQueueKey
+import app.n_zik.android.core.settings.preferences
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException

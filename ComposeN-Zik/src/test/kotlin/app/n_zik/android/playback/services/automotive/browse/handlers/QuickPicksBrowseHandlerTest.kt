@@ -15,11 +15,11 @@ import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.models.Song
 
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
-import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
 
-import app.n_zik.android.utils.playEventsTypeKey
+import app.n_zik.android.core.settings.playEventsTypeKey
 
 import app.n_zik.android.Dependencies
 

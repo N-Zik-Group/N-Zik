@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.profiles
 
 import android.content.SharedPreferences
 import androidx.core.content.edit

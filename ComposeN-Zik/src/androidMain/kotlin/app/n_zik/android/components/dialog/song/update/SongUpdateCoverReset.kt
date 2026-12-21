@@ -11,7 +11,7 @@ import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.core.profiles.isLegacyStorageShared
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 /** Removes only the active profile's song-owned cover after a provider cover refresh. */
 internal object SongUpdateCoverReset {

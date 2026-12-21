@@ -40,7 +40,7 @@ import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.sabr.SabrIntegrity
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.playback.services.streaming.playbackDownloadLength
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

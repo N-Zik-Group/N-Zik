@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.core.utils.getLocalSongs
 import app.n_zik.android.components.ui.screens.profiles.profileDataDir
 import kotlinx.coroutines.flow.MutableStateFlow

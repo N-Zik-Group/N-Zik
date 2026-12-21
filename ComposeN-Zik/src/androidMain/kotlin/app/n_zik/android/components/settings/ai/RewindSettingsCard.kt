@@ -25,10 +25,10 @@ import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.core.rewind.updateRewindWorkPreference
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.utils.hasPermission
 import app.n_zik.android.utils.isAtLeastAndroid13
-import app.n_zik.android.utils.rememberDataStoreBooleanPreference
+import app.n_zik.android.core.settings.rememberDataStoreBooleanPreference
 import timber.log.Timber
 
 /** Rewind activation and dependent recap, playlist and notification controls. */

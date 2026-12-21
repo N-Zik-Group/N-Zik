@@ -127,8 +127,8 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.LocalPlaybackPositionClock
-import app.n_zik.android.utils.navigationBarPositionKey
-import app.n_zik.android.utils.playerPositionKey
+import app.n_zik.android.core.settings.navigationBarPositionKey
+import app.n_zik.android.core.settings.playerPositionKey
 import app.n_zik.android.utils.rememberPlaybackPositionClock
 
 open class ThemePreviewActivity : ComponentActivity() {

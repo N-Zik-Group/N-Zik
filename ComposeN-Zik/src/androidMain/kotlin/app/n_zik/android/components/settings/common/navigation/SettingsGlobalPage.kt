@@ -98,10 +98,10 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.playerTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
 

@@ -93,25 +93,25 @@ import app.n_zik.android.components.playlist.PositionLock
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_ITEM_SIZE
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.Preference.HOME_LIBRARY_ITEM_SIZE
 import app.n_zik.android.utils.autoSyncToolbutton
-import app.n_zik.android.utils.autosyncPlaylistsKey
+import app.n_zik.android.core.settings.autosyncPlaylistsKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.homePlaylistsOrderKey
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.homePlaylistsOrderKey
 import app.n_zik.android.utils.importYTMLibrarySongs
 import app.n_zik.android.utils.importYTMPlaylists
 import app.n_zik.android.utils.importYTMUploadedAlbums
 import app.n_zik.android.utils.importYTMUploadedSongs
-import app.n_zik.android.utils.playlistTypeKey
-import app.n_zik.android.utils.rememberDataStoreBooleanPreference
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showHistoryPlaylistsKey
-import app.n_zik.android.utils.showMonthlyPlaylistsKey
-import app.n_zik.android.utils.showOnDevicePlaylistsKey
-import app.n_zik.android.utils.showPinnedPlaylistsKey
-import app.n_zik.android.utils.showYtPlaylistsKey
+import app.n_zik.android.core.settings.playlistTypeKey
+import app.n_zik.android.core.settings.rememberDataStoreBooleanPreference
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showHistoryPlaylistsKey
+import app.n_zik.android.core.settings.showMonthlyPlaylistsKey
+import app.n_zik.android.core.settings.showOnDevicePlaylistsKey
+import app.n_zik.android.core.settings.showPinnedPlaylistsKey
+import app.n_zik.android.core.settings.showYtPlaylistsKey
 
 @ExperimentalMaterial3Api
 @UnstableApi

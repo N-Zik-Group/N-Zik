@@ -31,8 +31,8 @@ import app.n_zik.android.components.settings.appearance.preview.store.toStoreGro
 import app.n_zik.android.components.settings.common.index.SettingsNestedEntryTargets
 import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.ui.screens.player.scene.visibleTopAction
-import app.n_zik.android.utils.discoverKey
-import app.n_zik.android.utils.showButtonPlayerDiscoverKey
+import app.n_zik.android.core.settings.discoverKey
+import app.n_zik.android.core.settings.showButtonPlayerDiscoverKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

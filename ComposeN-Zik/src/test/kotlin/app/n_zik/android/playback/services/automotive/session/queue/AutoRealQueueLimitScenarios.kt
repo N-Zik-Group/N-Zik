@@ -6,8 +6,8 @@ import androidx.media3.session.MediaController
 import app.n_zik.android.playback.services.automotive.session.artwork.autoQueueLimit
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.core.settings.preferences
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf

@@ -34,8 +34,8 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.conditional
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
 
 object ListMenu {

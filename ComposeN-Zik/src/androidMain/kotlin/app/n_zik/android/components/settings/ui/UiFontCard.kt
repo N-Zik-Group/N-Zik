@@ -21,10 +21,10 @@ import app.n_zik.android.components.settings.common.search.normalizedSettingsTex
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.FontType
-import app.n_zik.android.utils.applyFontPaddingKey
-import app.n_zik.android.utils.fontTypeKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.useSystemFontKey
+import app.n_zik.android.core.settings.applyFontPaddingKey
+import app.n_zik.android.core.settings.fontTypeKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.useSystemFontKey
 
 /** Owns the font settings and their local dialogs. */
 @Composable

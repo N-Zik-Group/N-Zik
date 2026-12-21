@@ -5,7 +5,7 @@ import android.content.res.Resources
 import androidx.core.content.ContextCompat
 import android.os.SystemClock
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.R
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.core.backup.LibraryStartupException

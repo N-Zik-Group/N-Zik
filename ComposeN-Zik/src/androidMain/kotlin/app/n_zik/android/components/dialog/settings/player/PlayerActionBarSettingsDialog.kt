@@ -42,22 +42,22 @@ import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVid
 import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.components.player.actions.readPlayerActionBarTopSlots
 import app.n_zik.android.components.player.actions.resolvePlayerActionBarOrder
-import app.n_zik.android.utils.expandedplayertoggleKey
-import app.n_zik.android.utils.playerActionBarButtonOrderKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showButtonPlayerAddToPlaylistKey
-import app.n_zik.android.utils.showButtonPlayerArrowKey
-import app.n_zik.android.utils.showButtonPlayerDiscoverKey
-import app.n_zik.android.utils.showButtonPlayerDownloadKey
-import app.n_zik.android.utils.showButtonPlayerLoopKey
-import app.n_zik.android.utils.showButtonPlayerLyricsKey
-import app.n_zik.android.utils.showButtonPlayerMenuKey
-import app.n_zik.android.utils.showButtonPlayerShuffleKey
-import app.n_zik.android.utils.showButtonPlayerSleepTimerKey
-import app.n_zik.android.utils.showButtonPlayerSmartShuffleKey
-import app.n_zik.android.utils.showButtonPlayerStartRadioKey
-import app.n_zik.android.utils.showButtonPlayerSystemEqualizerKey
-import app.n_zik.android.utils.visualizerEnabledKey
+import app.n_zik.android.core.settings.expandedplayertoggleKey
+import app.n_zik.android.core.settings.playerActionBarButtonOrderKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showButtonPlayerAddToPlaylistKey
+import app.n_zik.android.core.settings.showButtonPlayerArrowKey
+import app.n_zik.android.core.settings.showButtonPlayerDiscoverKey
+import app.n_zik.android.core.settings.showButtonPlayerDownloadKey
+import app.n_zik.android.core.settings.showButtonPlayerLoopKey
+import app.n_zik.android.core.settings.showButtonPlayerLyricsKey
+import app.n_zik.android.core.settings.showButtonPlayerMenuKey
+import app.n_zik.android.core.settings.showButtonPlayerShuffleKey
+import app.n_zik.android.core.settings.showButtonPlayerSleepTimerKey
+import app.n_zik.android.core.settings.showButtonPlayerSmartShuffleKey
+import app.n_zik.android.core.settings.showButtonPlayerStartRadioKey
+import app.n_zik.android.core.settings.showButtonPlayerSystemEqualizerKey
+import app.n_zik.android.core.settings.visualizerEnabledKey
 
 internal fun playerActionBarThemeIds(): Set<String> = defaultPlayerActionBarOrder.toSet()
 

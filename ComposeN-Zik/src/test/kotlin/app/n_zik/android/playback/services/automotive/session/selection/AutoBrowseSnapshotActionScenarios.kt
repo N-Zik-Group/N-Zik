@@ -24,8 +24,8 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHand
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.selection.AutoBrowseSnapshotTestFixtures.mapped
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
+import app.n_zik.android.core.settings.preferences
 
 // The synchronous scenario waits for browse refreshes before replaying captured actions.
 internal fun AutoBrowseSnapshotSelectionTest.refreshKeepsCapture() = runBlocking<Unit> {

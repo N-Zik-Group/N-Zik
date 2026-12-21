@@ -20,8 +20,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.utils.isIgnoringBatteryOptimizations
-import app.n_zik.android.utils.isKeepScreenOnEnabledKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.isKeepScreenOnEnabledKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R

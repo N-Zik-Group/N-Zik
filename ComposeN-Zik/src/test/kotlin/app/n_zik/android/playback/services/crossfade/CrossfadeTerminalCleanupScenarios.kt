@@ -11,8 +11,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 
 import app.n_zik.android.playback.services.lifecycle.playbackField
-import app.n_zik.android.utils.crossfadeEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.crossfadeEnabledKey
+import app.n_zik.android.core.settings.preferences
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun PlayerServiceModernCrossfadeAudioSessionTest.assertTerminalCleanup(state: Int, error: Boolean = false) {

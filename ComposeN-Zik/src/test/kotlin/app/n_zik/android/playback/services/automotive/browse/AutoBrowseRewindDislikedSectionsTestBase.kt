@@ -31,8 +31,8 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistDeta
 import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrowseHandler
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
 
 internal abstract class AutoBrowseRewindDislikedSectionsTestBase {
     protected val scenarios

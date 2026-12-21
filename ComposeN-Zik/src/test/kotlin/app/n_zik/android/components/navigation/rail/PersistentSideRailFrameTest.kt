@@ -20,9 +20,9 @@ import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PlayerPosition
-import app.n_zik.android.utils.playerPositionKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.playerPositionKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.playback.services.PlayerServiceModern

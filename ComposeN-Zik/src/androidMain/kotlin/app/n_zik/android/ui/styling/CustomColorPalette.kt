@@ -2,30 +2,30 @@ package app.n_zik.android.ui.styling
 
 import android.content.Context
 import androidx.compose.ui.graphics.Color
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.customThemeDark_Background0Key
+import app.n_zik.android.core.settings.customThemeDark_Background1Key
+import app.n_zik.android.core.settings.customThemeDark_Background2Key
+import app.n_zik.android.core.settings.customThemeDark_Background3Key
+import app.n_zik.android.core.settings.customThemeDark_Background4Key
+import app.n_zik.android.core.settings.customThemeDark_TextKey
+import app.n_zik.android.core.settings.customThemeDark_accentKey
+import app.n_zik.android.core.settings.customThemeDark_iconButtonPlayerKey
+import app.n_zik.android.core.settings.customThemeDark_textDisabledKey
+import app.n_zik.android.core.settings.customThemeDark_textSecondaryKey
+import app.n_zik.android.core.settings.customThemeLight_Background0Key
+import app.n_zik.android.core.settings.customThemeLight_Background1Key
+import app.n_zik.android.core.settings.customThemeLight_Background2Key
+import app.n_zik.android.core.settings.customThemeLight_Background3Key
+import app.n_zik.android.core.settings.customThemeLight_Background4Key
+import app.n_zik.android.core.settings.customThemeLight_TextKey
+import app.n_zik.android.core.settings.customThemeLight_accentKey
+import app.n_zik.android.core.settings.customThemeLight_iconButtonPlayerKey
+import app.n_zik.android.core.settings.customThemeLight_textDisabledKey
+import app.n_zik.android.core.settings.customThemeLight_textSecondaryKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.customThemeDark_Background0Key
-import app.n_zik.android.utils.customThemeDark_Background1Key
-import app.n_zik.android.utils.customThemeDark_Background2Key
-import app.n_zik.android.utils.customThemeDark_Background3Key
-import app.n_zik.android.utils.customThemeDark_Background4Key
-import app.n_zik.android.utils.customThemeDark_TextKey
-import app.n_zik.android.utils.customThemeDark_accentKey
-import app.n_zik.android.utils.customThemeDark_iconButtonPlayerKey
-import app.n_zik.android.utils.customThemeDark_textDisabledKey
-import app.n_zik.android.utils.customThemeDark_textSecondaryKey
-import app.n_zik.android.utils.customThemeLight_Background0Key
-import app.n_zik.android.utils.customThemeLight_Background1Key
-import app.n_zik.android.utils.customThemeLight_Background2Key
-import app.n_zik.android.utils.customThemeLight_Background3Key
-import app.n_zik.android.utils.customThemeLight_Background4Key
-import app.n_zik.android.utils.customThemeLight_TextKey
-import app.n_zik.android.utils.customThemeLight_accentKey
-import app.n_zik.android.utils.customThemeLight_iconButtonPlayerKey
-import app.n_zik.android.utils.customThemeLight_textDisabledKey
-import app.n_zik.android.utils.customThemeLight_textSecondaryKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
 
 
 fun customColorPalette(colorPalette: ColorPalette, context: Context, isSystemInDarkTheme: Boolean): ColorPalette {

@@ -28,17 +28,17 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.utils.Preference
+import app.n_zik.android.core.settings.Preference
 import app.n_zik.android.utils.YouTubeArtistProvenance
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.filterByKey
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.filterByKey
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showFavoritesAlbumKey
-import app.n_zik.android.utils.showFavoritesArtistKey
-import app.n_zik.android.utils.showHistoryAlbumsKey
-import app.n_zik.android.utils.showHistoryArtistsKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showFavoritesAlbumKey
+import app.n_zik.android.core.settings.showFavoritesArtistKey
+import app.n_zik.android.core.settings.showHistoryAlbumsKey
+import app.n_zik.android.core.settings.showHistoryArtistsKey
 
 private const val ORIGIN_SEPARATOR = "_ORIGIN_"
 

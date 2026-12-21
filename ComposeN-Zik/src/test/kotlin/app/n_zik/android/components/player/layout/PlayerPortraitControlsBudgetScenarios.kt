@@ -53,7 +53,7 @@ import app.n_zik.android.ui.screens.player.controls.Controls
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.utils.PlayerTrackLinks
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
@@ -150,18 +150,18 @@ internal class PlayerPortraitControlsBudgetScenarios(
                         playerType.value = type
                         glass.value = enabled
                         preferences.edit().putBoolean(glassEnabledKey, enabled)
-                            .putString(app.n_zik.android.utils.playerTypeKey, type.name)
-                            .putString(app.n_zik.android.utils.playerInfoTypeKey, info.name)
-                            .putBoolean(app.n_zik.android.utils.playerSwapControlsWithTimelineKey, swappedPreset)
+                            .putString(app.n_zik.android.core.settings.playerTypeKey, type.name)
+                            .putString(app.n_zik.android.core.settings.playerInfoTypeKey, info.name)
+                            .putBoolean(app.n_zik.android.core.settings.playerSwapControlsWithTimelineKey, swappedPreset)
                             .apply {
                                 if (swappedPreset) {
-                                    putString(app.n_zik.android.utils.playerControlsTypeKey,
+                                    putString(app.n_zik.android.core.settings.playerControlsTypeKey,
                                         app.n_zik.android.enums.PlayerControlsType.Essential.name)
-                                    putString(app.n_zik.android.utils.playerTimelineSizeKey, PlayerTimelineSize.Expanded.name)
-                                    putString(app.n_zik.android.utils.playerTimelineTypeKey,
+                                    putString(app.n_zik.android.core.settings.playerTimelineSizeKey, PlayerTimelineSize.Expanded.name)
+                                    putString(app.n_zik.android.core.settings.playerTimelineTypeKey,
                                         app.n_zik.android.enums.PlayerTimelineType.Default.name)
-                                    putString(app.n_zik.android.utils.playerPlayButtonTypeKey, PlayerPlayButtonType.Disabled.name)
-                                    putBoolean(app.n_zik.android.utils.playerInfoShowIconsKey, false)
+                                    putString(app.n_zik.android.core.settings.playerPlayButtonTypeKey, PlayerPlayButtonType.Disabled.name)
+                                    putBoolean(app.n_zik.android.core.settings.playerInfoShowIconsKey, false)
                                 }
                             }.commit()
                         Snapshot.sendApplyNotifications()

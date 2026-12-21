@@ -66,13 +66,13 @@ import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.DEFAULT_VIDEO_SUBTITLE_SIZE
-import app.n_zik.android.utils.autoHideVideoButtonsKey
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.videoSubtitleBackgroundKey
-import app.n_zik.android.utils.videoSubtitleSizeKey
-import app.n_zik.android.utils.videoSubtitlesEnabledKey
+import app.n_zik.android.core.settings.DEFAULT_VIDEO_SUBTITLE_SIZE
+import app.n_zik.android.core.settings.autoHideVideoButtonsKey
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.videoSubtitleBackgroundKey
+import app.n_zik.android.core.settings.videoSubtitleSizeKey
+import app.n_zik.android.core.settings.videoSubtitlesEnabledKey
 
 @Composable
 internal fun ClipSubtitle(clip: ClipSession, modifier: Modifier) {

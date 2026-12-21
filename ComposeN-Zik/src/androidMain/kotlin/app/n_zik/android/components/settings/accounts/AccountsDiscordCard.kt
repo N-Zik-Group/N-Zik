@@ -73,13 +73,13 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.discordAvatarKey
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.discordUsernameKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.isDiscordPresenceEnabledKey
-import app.n_zik.android.utils.rememberEncryptedPreference
+import app.n_zik.android.core.settings.discordAvatarKey
+import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
+import app.n_zik.android.core.settings.discordUsernameKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.isDiscordPresenceEnabledKey
+import app.n_zik.android.core.settings.rememberEncryptedPreference
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)

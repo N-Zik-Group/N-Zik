@@ -14,15 +14,15 @@ import app.n_zik.android.R
 import app.n_zik.android.components.menu.entries.menuPageInteraction
 import app.n_zik.android.components.settings.common.controls.SettingsCardSlot
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.enableYouTubeSyncKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.rememberEncryptedPreference
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.useLoginForBrowseKey
-import app.n_zik.android.utils.ytCookieExpiredKey
-import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.core.settings.enableYouTubeLoginKey
+import app.n_zik.android.core.settings.enableYouTubeSyncKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.rememberEncryptedPreference
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.useLoginForBrowseKey
+import app.n_zik.android.core.settings.ytCookieExpiredKey
+import app.n_zik.android.core.settings.ytCookieKey
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)

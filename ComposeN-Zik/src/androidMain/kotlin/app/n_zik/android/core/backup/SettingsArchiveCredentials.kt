@@ -23,24 +23,24 @@ import app.n_zik.android.extensions.lastfm.lastfmMinTrackDurationSecondsKey
 import app.n_zik.android.extensions.lastfm.lastfmScrobbleThresholdPercentKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
-import app.n_zik.android.utils.discordAvatarKey
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.discordUsernameKey
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.enableYouTubeSyncKey
-import app.n_zik.android.utils.isDiscordBrowsingEnabledKey
-import app.n_zik.android.utils.isDiscordPresenceEnabledKey
-import app.n_zik.android.utils.proxyPasswordEncryptedKey
-import app.n_zik.android.utils.proxyPasswordKey
-import app.n_zik.android.utils.useYtLoginOnlyForBrowseKey
-import app.n_zik.android.utils.ytAccountChannelHandleKey
-import app.n_zik.android.utils.ytAccountEmailKey
-import app.n_zik.android.utils.ytAccountNameKey
-import app.n_zik.android.utils.ytAccountThumbnailKey
-import app.n_zik.android.utils.ytAuthUserKey
-import app.n_zik.android.utils.ytCookieKey
-import app.n_zik.android.utils.ytDataSyncIdKey
-import app.n_zik.android.utils.ytVisitorDataKey
+import app.n_zik.android.core.settings.discordAvatarKey
+import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
+import app.n_zik.android.core.settings.discordUsernameKey
+import app.n_zik.android.core.settings.enableYouTubeLoginKey
+import app.n_zik.android.core.settings.enableYouTubeSyncKey
+import app.n_zik.android.core.settings.isDiscordBrowsingEnabledKey
+import app.n_zik.android.core.settings.isDiscordPresenceEnabledKey
+import app.n_zik.android.core.settings.proxyPasswordEncryptedKey
+import app.n_zik.android.core.settings.proxyPasswordKey
+import app.n_zik.android.core.settings.useYtLoginOnlyForBrowseKey
+import app.n_zik.android.core.settings.ytAccountChannelHandleKey
+import app.n_zik.android.core.settings.ytAccountEmailKey
+import app.n_zik.android.core.settings.ytAccountNameKey
+import app.n_zik.android.core.settings.ytAccountThumbnailKey
+import app.n_zik.android.core.settings.ytAuthUserKey
+import app.n_zik.android.core.settings.ytCookieKey
+import app.n_zik.android.core.settings.ytDataSyncIdKey
+import app.n_zik.android.core.settings.ytVisitorDataKey
 
 /** Defines which settings archive entries require encrypted preferences. */
 internal object SettingsArchiveCredentials {

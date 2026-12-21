@@ -21,7 +21,7 @@ import timber.log.Timber
 
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.artistEntryNames

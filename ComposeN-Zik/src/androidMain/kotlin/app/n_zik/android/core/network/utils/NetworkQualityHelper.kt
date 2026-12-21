@@ -37,12 +37,12 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.models.NetworkQuality
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.followAndroidDataSaverKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.isConnectionMeteredEnabledKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.saveDataWhileRoamingKey
+import app.n_zik.android.core.settings.followAndroidDataSaverKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.isConnectionMeteredEnabledKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.settings.saveDataWhileRoamingKey
 
 object NetworkQualityHelper {
 

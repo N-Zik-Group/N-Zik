@@ -56,10 +56,10 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.statsExpandedKey
-import app.n_zik.android.utils.statsfornerdsKey
+import app.n_zik.android.core.settings.playerTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.statsExpandedKey
+import app.n_zik.android.core.settings.statsfornerdsKey
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

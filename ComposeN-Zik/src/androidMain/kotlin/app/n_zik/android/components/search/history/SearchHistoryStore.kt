@@ -11,8 +11,8 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import timber.log.Timber
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
 import java.util.Locale
 
 /**

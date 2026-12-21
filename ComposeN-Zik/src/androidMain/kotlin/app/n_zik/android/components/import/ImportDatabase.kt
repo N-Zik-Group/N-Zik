@@ -21,7 +21,7 @@ import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rewind.RewindPostImportRegenerationWorker
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 class ImportDatabase private constructor(
     launcher: ManagedActivityResultLauncher<Array<String>, Uri?>

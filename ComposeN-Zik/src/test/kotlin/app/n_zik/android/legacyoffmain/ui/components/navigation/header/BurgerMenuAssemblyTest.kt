@@ -49,9 +49,9 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.enablePictureInPictureKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.enablePictureInPictureKey
+import app.n_zik.android.core.settings.preferences
 
 /** Declare picture-in-picture support before its first cached lookup. */
 @RunWith(RobolectricTestRunner::class)

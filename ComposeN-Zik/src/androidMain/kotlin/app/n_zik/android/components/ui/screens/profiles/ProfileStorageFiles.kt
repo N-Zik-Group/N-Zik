@@ -22,7 +22,7 @@ import app.n_zik.android.core.profiles.mediaCacheDir
 import app.n_zik.android.core.profiles.totalDirectorySize
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 
 /** Directory of a profile's own files (its custom face photo lives at `<dir>/avatar.jpg`). */
 fun profileDataDir(context: Context, profileId: String): File =

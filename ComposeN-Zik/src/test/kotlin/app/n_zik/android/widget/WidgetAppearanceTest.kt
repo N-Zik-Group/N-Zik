@@ -22,10 +22,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.ui.styling.BoundedCornerSize
-import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.thumbnailRoundnessDpKey
-import app.n_zik.android.utils.uiRoundnessDpKey
+import app.n_zik.android.core.settings.artistThumbnailRoundnessDpKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.thumbnailRoundnessDpKey
+import app.n_zik.android.core.settings.uiRoundnessDpKey
 import app.n_zik.android.R
 import io.mockk.every
 import io.mockk.mockkObject

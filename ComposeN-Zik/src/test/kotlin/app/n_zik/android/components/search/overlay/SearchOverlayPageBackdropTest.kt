@@ -49,13 +49,13 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.updater.models.MajorUpdateConfig
-import app.n_zik.android.utils.checkUpdateStateKey
-import app.n_zik.android.utils.lastBuildTypeKey
-import app.n_zik.android.utils.lastVersionCodeKey
-import app.n_zik.android.utils.navigationBarPositionKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.seenChangelogsVersionKey
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.checkUpdateStateKey
+import app.n_zik.android.core.settings.lastBuildTypeKey
+import app.n_zik.android.core.settings.lastVersionCodeKey
+import app.n_zik.android.core.settings.navigationBarPositionKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.seenChangelogsVersionKey
+import app.n_zik.android.core.profiles.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class, qualifiers = "w360dp-h800dp-mdpi")

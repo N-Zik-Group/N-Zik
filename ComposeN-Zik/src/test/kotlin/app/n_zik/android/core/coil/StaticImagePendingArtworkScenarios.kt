@@ -2,8 +2,6 @@ package app.n_zik.android.core.coil
 
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
-import kotlinx.coroutines.CompletableDeferred
-
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -46,11 +44,14 @@ import coil3.request.crossfade
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-
 import app.n_zik.android.R
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
@@ -58,9 +59,6 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.DefaultLightColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.putEnum
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal class StaticImagePendingArtworkScenarios(

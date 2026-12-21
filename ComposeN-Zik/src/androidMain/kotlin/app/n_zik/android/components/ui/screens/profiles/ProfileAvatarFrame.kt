@@ -16,7 +16,7 @@ import app.n_zik.android.components.glass.material.glassEdgeRim
 import app.n_zik.android.components.glass.policy.glassTint
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassContour
-import app.n_zik.android.utils.ProfileFace
+import app.n_zik.android.core.profiles.ProfileFace
 
 internal val ProfileCardAvatarSize = 36.dp
 

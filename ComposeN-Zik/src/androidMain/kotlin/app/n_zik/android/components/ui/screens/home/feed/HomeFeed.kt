@@ -33,10 +33,10 @@ import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.LocalRecommandationsNumber
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.playEventsTypeKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.selectedCountryCodeKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.playEventsTypeKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.selectedCountryCodeKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.queue
 import app.n_zik.android.components.ui.screens.home.feed.state.quickPicksResetRevision

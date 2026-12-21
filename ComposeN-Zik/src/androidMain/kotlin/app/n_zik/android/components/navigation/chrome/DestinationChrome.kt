@@ -36,8 +36,8 @@ import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.components.glass.policy.LocalGlassScope
 import app.n_zik.android.components.glass.policy.glassScopeForRoute
 import app.n_zik.android.core.navigation.LocalPageNavigationEntry
-import app.n_zik.android.utils.playerPositionKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.playerPositionKey
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Each animated destination retains its own inset policy until it leaves composition. */
 internal fun NavGraphBuilder.chromeComposable(

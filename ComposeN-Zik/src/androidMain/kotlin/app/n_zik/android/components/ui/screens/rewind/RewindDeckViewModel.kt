@@ -9,7 +9,7 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.profiles.loadActiveProfileFace
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.utils.FaceAvatar
+import app.n_zik.android.core.profiles.FaceAvatar
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher

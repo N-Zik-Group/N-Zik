@@ -8,8 +8,8 @@ import app.n_zik.android.BuildConfig
 import app.n_zik.android.components.maintenance.countCrashBlocks
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.utils.CaptureCrash
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.logDebugEnabledKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.logDebugEnabledKey
 import app.n_zik.android.utils.logging.FileLoggingTree
 import app.n_zik.android.utils.logging.flushThenDelegate
 

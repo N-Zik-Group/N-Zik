@@ -46,8 +46,8 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgress
 import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgressProvider
-import app.n_zik.android.utils.buttonzoomoutKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.buttonzoomoutKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.ui.screens.player.miniplayer.MiniPlayerActionRow
 import app.n_zik.android.ui.screens.player.miniplayer.miniFoldSpacing
 

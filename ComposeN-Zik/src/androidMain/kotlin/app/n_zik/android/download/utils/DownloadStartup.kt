@@ -17,7 +17,7 @@ import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.download.services.DownloadProgressNotification
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 internal const val DOWNLOAD_STARTUP_HOLD = -18091
 

@@ -75,7 +75,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.NZikRadio
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.intent
+import app.n_zik.android.intents.intent
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.player.MenuQueueEdits

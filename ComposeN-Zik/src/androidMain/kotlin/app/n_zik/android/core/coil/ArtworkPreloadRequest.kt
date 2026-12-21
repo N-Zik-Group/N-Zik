@@ -19,7 +19,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory.getDownloadDecision
 import app.n_zik.android.core.coil.ImageCacheFactory.isCurrentArtworkSource
 import app.n_zik.android.core.coil.ImageCacheFactory.requestCacheKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 internal enum class ArtworkPreloadResult { FINISHED, INTERRUPTED, RETRY }
 

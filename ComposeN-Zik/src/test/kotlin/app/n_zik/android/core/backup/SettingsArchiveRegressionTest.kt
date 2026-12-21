@@ -24,15 +24,15 @@ import app.n_zik.android.core.rescue.RescueSettingsCsv
 import app.n_zik.android.extensions.discord.discordAdvancedRefreshIntervalMsKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.extensions.lastfm.lastfmMinTrackDurationSecondsKey
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.enableYouTubeSyncKey
-import app.n_zik.android.utils.exoPlayerCustomCacheKey
-import app.n_zik.android.utils.proxyPasswordEncryptedKey
-import app.n_zik.android.utils.proxyPasswordKey
-import app.n_zik.android.utils.proxyPortKey
-import app.n_zik.android.utils.useLoginForBrowseKey
-import app.n_zik.android.utils.ytCookieExpiredKey
-import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.core.settings.enableYouTubeLoginKey
+import app.n_zik.android.core.settings.enableYouTubeSyncKey
+import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
+import app.n_zik.android.core.settings.proxyPasswordEncryptedKey
+import app.n_zik.android.core.settings.proxyPasswordKey
+import app.n_zik.android.core.settings.proxyPortKey
+import app.n_zik.android.core.settings.useLoginForBrowseKey
+import app.n_zik.android.core.settings.ytCookieExpiredKey
+import app.n_zik.android.core.settings.ytCookieKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

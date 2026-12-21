@@ -34,8 +34,8 @@ import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.currentMediaItemIdAsState
-import app.n_zik.android.utils.playerPositionKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.playerPositionKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.components.ui.screens.home.header.LocalHomeLandscapeTopCover
 
 /** Header clearance belongs inside migrated scroll owners, rather than their viewport. */

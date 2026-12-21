@@ -19,11 +19,11 @@ import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.mediaItems
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.resumePlaybackOnStartKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.resumePlaybackOnStartKey
 
 /** Captures the current queue and restores a saved one only while startup owns playback. */
 @UnstableApi

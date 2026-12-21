@@ -43,7 +43,7 @@ import app.n_zik.android.components.ui.screens.profiles.ProfileFaceAvatar
 import app.n_zik.android.components.ui.screens.rewind.RewindData
 import app.n_zik.android.components.ui.screens.rewind.RewindPeriod
 import app.n_zik.android.components.ui.screens.rewind.rewindShareCaptureActive
-import app.n_zik.android.utils.FaceAvatar
+import app.n_zik.android.core.profiles.FaceAvatar
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.withFrameNanos
 import kotlin.math.PI

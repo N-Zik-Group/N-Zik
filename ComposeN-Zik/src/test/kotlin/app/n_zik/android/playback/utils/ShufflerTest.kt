@@ -28,11 +28,11 @@ import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import app.n_zik.android.utils.launchForcePlayAtIndex
-import app.n_zik.android.utils.maxSongsInQueueKey
+import app.n_zik.android.core.settings.maxSongsInQueueKey
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ShufflerTest : ShufflerTestBase() {

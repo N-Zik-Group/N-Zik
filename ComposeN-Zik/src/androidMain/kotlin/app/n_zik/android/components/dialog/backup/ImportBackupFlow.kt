@@ -32,9 +32,9 @@ import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCol
 import app.n_zik.android.components.settings.appearance.preview.archive.rememberThemeCollectionBackup
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.resolveProfileDisplayName
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.profileDisplayName
+import app.n_zik.android.core.profiles.resolveProfileDisplayName
 
 @Stable
 internal class ImportBackupControls(

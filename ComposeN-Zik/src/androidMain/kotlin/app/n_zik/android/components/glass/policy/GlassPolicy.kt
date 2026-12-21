@@ -27,10 +27,10 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.artwork.GlassArtworkTint
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.theme.paletteDarkness
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.settings.rememberPreference
 
 val LocalGlassArtworkColor = staticCompositionLocalOf<Color?> { null }
 internal val LocalGlassArtworkTint = staticCompositionLocalOf<State<GlassArtworkTint>?> { null }

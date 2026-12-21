@@ -1,7 +1,7 @@
 package app.n_zik.android.components.settings.appearance.preview.archive
 
 import android.content.Context
-import app.n_zik.android.utils.isProfileIdSafe
+import app.n_zik.android.core.profiles.isProfileIdSafe
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File

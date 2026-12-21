@@ -38,7 +38,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.albumTitleOrDb
 import app.n_zik.android.utils.artistTextOrDb
-import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.core.settings.encryptedPreferences
 import app.n_zik.android.utils.titleOrDb
 import app.n_zik.lastfm.LastFm
 import app.n_zik.lastfm.models.LastFmApiException
@@ -78,7 +78,7 @@ class LastFmScrobbleManagerTest {
         prefs = mockk()
         prefsEditor = mockk(relaxed = true)
         every { prefs.edit() } returns prefsEditor
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         every { context.encryptedPreferences } returns prefs
 
         // Config defaults = previous hard-coded behavior

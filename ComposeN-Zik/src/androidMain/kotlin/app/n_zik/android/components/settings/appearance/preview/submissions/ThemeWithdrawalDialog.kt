@@ -28,7 +28,7 @@ import app.n_zik.android.components.settings.appearance.preview.creators.notifyC
 import app.n_zik.android.components.settings.appearance.preview.creators.submitCreatorProfile
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 @Composable
 internal fun ThemeWithdrawalDialog(theme: StoreTheme, profileId: String, dismiss: () -> Unit) {

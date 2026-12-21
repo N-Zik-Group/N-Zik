@@ -55,9 +55,9 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 
 /** Freezes the Compose clock so the update row marquee cannot prevent idling. */
 @RunWith(RobolectricTestRunner::class)
@@ -112,7 +112,7 @@ class SettingsScreenHostWiringTest {
         // (isYouTubeLoginEnabled); AndroidKeyStore is unavailable on the JVM,
         // so stub the extension away (same pattern as
         // AccountsSettingsEmbeddingWiringTest).
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns mockk<SharedPreferences>(relaxed = true)
         // The host composes the global page; the debug build has
         // IS_AUTOUPDATE=false, whose blocked Update row marquee is an infinite
@@ -244,7 +244,7 @@ class SettingsScreenHostWiringTest {
     @Test
     fun disabledAnimationsDoNotAddASettingsSpecificFade() {
         context.getSharedPreferences("preferences", Context.MODE_PRIVATE).edit()
-            .putString(app.n_zik.android.utils.transitionEffectKey, "None").commit()
+            .putString(app.n_zik.android.core.settings.transitionEffectKey, "None").commit()
         settingsScreenHostFixture.showHost()
         composeRule.onNodeWithTag("settings_global_category_playback").performClick()
         repeat(4) {
@@ -258,7 +258,7 @@ class SettingsScreenHostWiringTest {
     @Test
     fun forwardFadeKeepsBothPagesDuringOneTransitionThenOnlyTheCategory() {
         context.getSharedPreferences("preferences", Context.MODE_PRIVATE).edit()
-            .putString(app.n_zik.android.utils.transitionEffectKey, "Fade").commit()
+            .putString(app.n_zik.android.core.settings.transitionEffectKey, "Fade").commit()
         settingsScreenHostFixture.showHost()
         composeRule.onNodeWithTag("settings_global_category_playback").performClick()
         repeat(5) {

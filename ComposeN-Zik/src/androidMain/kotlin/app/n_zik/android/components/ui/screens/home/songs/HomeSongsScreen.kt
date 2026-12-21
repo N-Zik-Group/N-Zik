@@ -93,24 +93,24 @@ import app.n_zik.android.components.menu.actions.Enqueue
 import app.n_zik.android.components.menu.actions.PlayNext
 import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.Preference
+import app.n_zik.android.core.settings.Preference
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.builtInPlaylistKey
+import app.n_zik.android.core.settings.builtInPlaylistKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.filterByKey
-import app.n_zik.android.utils.homeSongsAllSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsCachedSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsDislikedSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsDownloadedSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsFavoritesSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsHistorySortMenuOrderKey
-import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
+import app.n_zik.android.core.settings.filterByKey
+import app.n_zik.android.core.settings.homeSongsAllSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsCachedSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsDislikedSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsDownloadedSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsFavoritesSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsHistorySortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsOnDeviceSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsTopSortMenuOrderKey
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showHistoryPlaylistKey
-import app.n_zik.android.utils.showOnDevicePlaylistKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showHistoryPlaylistKey
+import app.n_zik.android.core.settings.showOnDevicePlaylistKey
 
 @RequiresApi(Build.VERSION_CODES.O)
 @UnstableApi

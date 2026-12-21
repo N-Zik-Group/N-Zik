@@ -52,8 +52,8 @@ import app.n_zik.android.ui.styling.BoundedCornerSize
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.playerInfoShowIconsKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.playerInfoShowIconsKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode

@@ -15,8 +15,8 @@ import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtis
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.utils.DURATION_INDICATOR_HEIGHT
 import app.n_zik.android.utils.GetSeekBar
-import app.n_zik.android.utils.playerTimelineTypeKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.playerTimelineTypeKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.components.glass.policy.glassEnabledKey

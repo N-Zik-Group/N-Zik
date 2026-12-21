@@ -95,9 +95,9 @@ import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdr
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.player.actions.rememberOverlayButtons
-import app.n_zik.android.utils.autoHideVideoButtonsKey
+import app.n_zik.android.core.settings.autoHideVideoButtonsKey
 import app.n_zik.android.utils.conditional
-import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.PlayerTimelineSize
@@ -108,9 +108,9 @@ import app.n_zik.android.utils.GetControls
 import app.n_zik.android.utils.GetSeekBar
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playbackPositionClock
-import app.n_zik.android.utils.playerSwapControlsWithTimelineKey
-import app.n_zik.android.utils.playerTimelineSizeKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.playerSwapControlsWithTimelineKey
+import app.n_zik.android.core.settings.playerTimelineSizeKey
+import app.n_zik.android.core.settings.rememberPreference
 
 // UI reference: Metrolist KMP (GPL-3.0), MusicVideoSurface.
 @Composable

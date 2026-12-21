@@ -20,15 +20,15 @@ import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.components.settings.network.applyDownloadDefaults
 import app.n_zik.android.components.settings.network.applyNetworkDefaults
 import app.n_zik.android.enums.Languages
-import app.n_zik.android.utils.autoHideLyricsButtonsKey
-import app.n_zik.android.utils.autoHideVideoButtonsKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.videoQualityKey
-import app.n_zik.android.utils.videoSubtitleBackgroundKey
-import app.n_zik.android.utils.videoSubtitleLanguageKey
-import app.n_zik.android.utils.videoSubtitleSizeKey
-import app.n_zik.android.utils.videoSubtitlesEnabledKey
+import app.n_zik.android.core.settings.autoHideLyricsButtonsKey
+import app.n_zik.android.core.settings.autoHideVideoButtonsKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.settings.videoQualityKey
+import app.n_zik.android.core.settings.videoSubtitleBackgroundKey
+import app.n_zik.android.core.settings.videoSubtitleLanguageKey
+import app.n_zik.android.core.settings.videoSubtitleSizeKey
+import app.n_zik.android.core.settings.videoSubtitlesEnabledKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

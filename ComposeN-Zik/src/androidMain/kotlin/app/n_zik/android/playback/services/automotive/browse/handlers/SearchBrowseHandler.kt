@@ -24,7 +24,7 @@ import app.n_zik.android.playback.services.automotive.models.CancellableAutoMedi
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
 
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.core.network.utils.NetworkQualityHelper

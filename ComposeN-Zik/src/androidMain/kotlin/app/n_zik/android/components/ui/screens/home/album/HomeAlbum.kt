@@ -97,24 +97,24 @@ import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.Preference.HOME_ALBUM_ITEM_SIZE
-import app.n_zik.android.utils.albumTypeKey
+import app.n_zik.android.core.settings.Preference.HOME_ALBUM_ITEM_SIZE
+import app.n_zik.android.core.settings.albumTypeKey
 import app.n_zik.android.utils.autoSyncToolbutton
-import app.n_zik.android.utils.autosyncAlbumsKey
+import app.n_zik.android.core.settings.autosyncAlbumsKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.filterByKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.homeAlbumsOrderKey
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.filterByKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.homeAlbumsOrderKey
 import app.n_zik.android.utils.importYTMLikedAlbums
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showFavoritesAlbumKey
-import app.n_zik.android.utils.showFloatingIconKey
-import app.n_zik.android.utils.showHistoryAlbumsKey
-import app.n_zik.android.utils.showOnDeviceAlbumsKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showFavoritesAlbumKey
+import app.n_zik.android.core.settings.showFloatingIconKey
+import app.n_zik.android.core.settings.showHistoryAlbumsKey
+import app.n_zik.android.core.settings.showOnDeviceAlbumsKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalTextApi

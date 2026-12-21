@@ -16,13 +16,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.customColorKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.putEnum
+import com.yalantis.ucrop.R as CropR
 import com.yalantis.ucrop.UCrop
 import com.yalantis.ucrop.model.AspectRatio
 import com.yalantis.ucrop.util.SelectedStateListDrawable
@@ -38,7 +32,13 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import com.yalantis.ucrop.R as CropR
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.customColorKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.ColorPaletteName
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

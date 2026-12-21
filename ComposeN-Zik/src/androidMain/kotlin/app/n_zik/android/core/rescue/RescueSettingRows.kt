@@ -9,10 +9,10 @@ import app.n_zik.android.core.backup.SettingsArchiveCredentials
 import app.n_zik.android.core.backup.SettingsPreferencesBridge
 import app.n_zik.android.core.migration.RemovedSettingsMigration
 import app.n_zik.android.core.rescue.RescueFiles.SettingsImportStats
-import app.n_zik.android.utils.ytAuthUserKey
-import app.n_zik.android.utils.ytCookieKey
-import app.n_zik.android.utils.ytDataSyncIdKey
-import app.n_zik.android.utils.ytVisitorDataKey
+import app.n_zik.android.core.settings.ytAuthUserKey
+import app.n_zik.android.core.settings.ytCookieKey
+import app.n_zik.android.core.settings.ytDataSyncIdKey
+import app.n_zik.android.core.settings.ytVisitorDataKey
 
 internal object RescueSettingRows {
     private const val TAG = "RescueFiles"

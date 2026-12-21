@@ -24,8 +24,8 @@ import app.n_zik.android.playback.services.streaming.setProvisionalExplicitMarke
 import app.n_zik.android.playback.services.streaming.setStoredModifiedTitleMarker
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
 
 /** Updates player/menu snapshots only after the corresponding database commit. */
 @UnstableApi

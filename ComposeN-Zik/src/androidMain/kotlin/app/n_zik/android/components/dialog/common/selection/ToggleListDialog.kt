@@ -64,8 +64,8 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
 
 data class ToggleItem(

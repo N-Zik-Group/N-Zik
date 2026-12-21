@@ -14,7 +14,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.ToastRelay
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 /** The action that could not complete, without exposing provider exception text. */
 internal enum class SongUpdateIssue(@StringRes val messageId: Int) {

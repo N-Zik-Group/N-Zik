@@ -27,8 +27,8 @@ import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.utils.color
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.utils.conditional
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold

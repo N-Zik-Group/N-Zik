@@ -1,7 +1,7 @@
 @file:JvmName("PreferencesKt")
 @file:JvmMultifileClass
 
-package app.n_zik.android.utils
+package app.n_zik.android.core.settings
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -9,6 +9,7 @@ import androidx.core.content.edit
 import timber.log.Timber
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewContext
 import app.n_zik.android.core.migration.RemovedSettingsMigration
+import app.n_zik.android.core.profiles.getActiveProfile
 
 inline fun <reified T : Enum<T>> SharedPreferences.getEnum(
     key: String,

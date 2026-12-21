@@ -35,15 +35,15 @@ import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.RoomRole
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.debug.profileDiagnosticsDir
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.getLastSyncTime
 import app.n_zik.android.utils.isIgnoringBatteryOptimizations
-import app.n_zik.android.utils.logDebugEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.logDebugEnabledKey
+import app.n_zik.android.core.settings.preferences
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.withContext
 

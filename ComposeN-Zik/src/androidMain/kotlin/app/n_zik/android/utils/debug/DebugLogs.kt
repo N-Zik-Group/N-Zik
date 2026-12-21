@@ -4,7 +4,7 @@ import java.io.File
 
 import android.content.Context
 
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 /** Serializes confirmed cleanup with the in-process diagnostic writers. */
 internal val diagnosticFileMutationLock = Any()

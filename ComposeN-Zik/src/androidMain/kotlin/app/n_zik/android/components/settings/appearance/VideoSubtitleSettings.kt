@@ -19,12 +19,12 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.settings.common.controls.subtitleCode
 import app.n_zik.android.components.settings.common.controls.videoSubtitleSizes
 import app.n_zik.android.enums.Languages
-import app.n_zik.android.utils.DEFAULT_VIDEO_SUBTITLE_SIZE
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.videoSubtitleBackgroundKey
-import app.n_zik.android.utils.videoSubtitleLanguageKey
-import app.n_zik.android.utils.videoSubtitleSizeKey
-import app.n_zik.android.utils.videoSubtitlesEnabledKey
+import app.n_zik.android.core.settings.DEFAULT_VIDEO_SUBTITLE_SIZE
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.videoSubtitleBackgroundKey
+import app.n_zik.android.core.settings.videoSubtitleLanguageKey
+import app.n_zik.android.core.settings.videoSubtitleSizeKey
+import app.n_zik.android.core.settings.videoSubtitlesEnabledKey
 
 @Composable
 internal fun VideoSubtitleSettings(matches: Set<String>?) {

@@ -4,7 +4,7 @@ import android.content.Context
 import app.n_zik.android.components.ui.screens.rewind.RewindReminderWorker
 import app.n_zik.android.components.ui.screens.rewind.RewindYearlyReminderWorker
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 internal fun updateRewindWorkPreference(context: Context, key: String, enabled: Boolean) {
     DataStoreUtils.saveBoolean(context, key, enabled)

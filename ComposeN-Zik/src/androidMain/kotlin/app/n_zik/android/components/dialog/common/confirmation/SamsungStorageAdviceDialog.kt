@@ -22,19 +22,19 @@ import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.maintenance.formatBytes
 import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.core.profiles.downloadsDir
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.profiles.mediaCacheDir
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.totalDirectorySize
 import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
+import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.enums.ExoPlayerCacheLocation
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.exoPlayerCacheLocationKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.getEnum
 
 private const val TAG = "SamsungStorageAdviceDialog"
 

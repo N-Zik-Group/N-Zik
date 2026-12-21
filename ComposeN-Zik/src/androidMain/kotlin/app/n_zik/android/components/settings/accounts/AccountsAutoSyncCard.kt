@@ -6,11 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.utils.autosyncAlbumsKey
-import app.n_zik.android.utils.autosyncArtistsKey
-import app.n_zik.android.utils.autosyncLikesKey
-import app.n_zik.android.utils.autosyncPlaylistsKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.autosyncAlbumsKey
+import app.n_zik.android.core.settings.autosyncArtistsKey
+import app.n_zik.android.core.settings.autosyncLikesKey
+import app.n_zik.android.core.settings.autosyncPlaylistsKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard

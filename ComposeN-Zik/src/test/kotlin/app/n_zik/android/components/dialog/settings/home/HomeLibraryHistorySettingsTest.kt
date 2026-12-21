@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 
 import app.n_zik.android.enums.PlaylistSortBy
-import app.n_zik.android.utils.showHistoryPlaylistsKey
+import app.n_zik.android.core.settings.showHistoryPlaylistsKey
 
 class HomeLibraryHistorySettingsTest {
     @Test

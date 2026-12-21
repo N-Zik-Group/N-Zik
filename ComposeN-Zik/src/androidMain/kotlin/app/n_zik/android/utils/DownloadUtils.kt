@@ -1,5 +1,8 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.download.utils.download
+import app.n_zik.android.download.utils.removeDownload
+
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable

@@ -36,8 +36,8 @@ import app.n_zik.android.ui.styling.ModernBlackColorPalette
 import app.n_zik.android.ui.styling.PureBlackColorPalette
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.ui.styling.dynamicColorPaletteOf
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.preferences
 
 internal class MenuSurfaceToneScenarios(
     private val composeRule: ComposeContentTestRule,

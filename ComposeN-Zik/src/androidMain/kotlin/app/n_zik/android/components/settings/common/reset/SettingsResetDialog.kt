@@ -43,8 +43,8 @@ import app.n_zik.android.components.settings.network.applyDownloadDefaults
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
 
 private val resetScopeNames = listOf("general", "ui", "appearance", "ai", "data", "accounts", "network", "other")
 private const val GLASS_RESET_SCOPE = -1

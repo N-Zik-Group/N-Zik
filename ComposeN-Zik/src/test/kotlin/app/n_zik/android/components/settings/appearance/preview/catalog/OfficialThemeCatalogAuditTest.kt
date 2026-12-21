@@ -5,7 +5,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.utils.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteModeKey
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int

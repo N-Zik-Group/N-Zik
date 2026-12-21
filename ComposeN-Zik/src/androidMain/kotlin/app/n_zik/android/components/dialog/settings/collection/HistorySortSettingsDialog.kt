@@ -17,8 +17,8 @@ import app.n_zik.android.components.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.components.settings.appearance.preview.format.PortableControlList
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.historySortMenuOrderKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.historySortMenuOrderKey
+import app.n_zik.android.core.settings.preferences
 
 object HistorySortSettingsDialog : ContentFramedDialog {
 

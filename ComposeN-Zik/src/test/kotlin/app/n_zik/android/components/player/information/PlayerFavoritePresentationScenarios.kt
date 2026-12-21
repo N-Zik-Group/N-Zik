@@ -37,8 +37,8 @@ import app.n_zik.android.enums.PlayerControlsType
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistEssential
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistModern
-import app.n_zik.android.utils.playerControlsTypeKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.playerControlsTypeKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.components.glass.policy.GlassContextArea
 import app.n_zik.android.components.glass.policy.GlassScope
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings

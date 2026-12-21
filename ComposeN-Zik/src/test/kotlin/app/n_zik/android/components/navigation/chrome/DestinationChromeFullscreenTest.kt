@@ -19,9 +19,9 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.components.navigation.header.LocalAppHeaderContentInset
 import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.utils.navigationBarPositionKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.navigationBarPositionKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode

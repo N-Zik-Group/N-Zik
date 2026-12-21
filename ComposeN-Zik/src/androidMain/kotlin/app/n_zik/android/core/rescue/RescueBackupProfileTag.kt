@@ -1,6 +1,6 @@
 package app.n_zik.android.core.rescue
 
-import app.n_zik.android.utils.isProfileIdSafe
+import app.n_zik.android.core.profiles.isProfileIdSafe
 
 internal fun parseBackupProfileTag(fileName: String, appName: String): String? {
     val match = BACKUP_TAG_SUFFIX.find(fileName) ?: return null

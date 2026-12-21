@@ -72,7 +72,7 @@ import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.generateRewindPlaylist
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 internal const val RewindDeckPageCount = 16
 

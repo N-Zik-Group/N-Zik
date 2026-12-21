@@ -66,9 +66,9 @@ import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSou
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewContext
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewScene
-import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
-import app.n_zik.android.utils.playerActionBarWidthKey
-import app.n_zik.android.utils.playerTimelineSizeKey
+import app.n_zik.android.core.settings.playerActionBarFollowsTimelineKey
+import app.n_zik.android.core.settings.playerActionBarWidthKey
+import app.n_zik.android.core.settings.playerTimelineSizeKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

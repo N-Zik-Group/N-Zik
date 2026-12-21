@@ -60,9 +60,9 @@ import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.resolveProfileDisplayName
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.profileDisplayName
+import app.n_zik.android.core.profiles.resolveProfileDisplayName
 import app.n_zik.android.utils.semiBold
 
 @Composable

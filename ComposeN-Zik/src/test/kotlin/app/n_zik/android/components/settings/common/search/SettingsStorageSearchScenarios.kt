@@ -36,7 +36,7 @@ import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.core.ondevice.hasDeviceAudioPermission
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 internal class SettingsStorageSearchScenarios(
     private val composeRule: ComposeContentTestRule,

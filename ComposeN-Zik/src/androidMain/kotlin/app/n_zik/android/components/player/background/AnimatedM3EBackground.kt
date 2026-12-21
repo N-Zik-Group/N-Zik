@@ -1,23 +1,32 @@
 
 package app.n_zik.android.components.player.background
 
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.random.Random
+import android.content.Context
+import android.graphics.Matrix as AndroidMatrix
+import android.graphics.Path as AndroidPath
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.State
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithCache
@@ -25,33 +34,24 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path as ComposePath
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.media3.common.Player
-import androidx.media3.common.util.UnstableApi
 import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalContext
 import androidx.graphics.shapes.CornerRounding
+import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.star
-import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.toPath
-import android.graphics.Path as AndroidPath
-import android.graphics.Matrix as AndroidMatrix
-import kotlin.math.abs
-import kotlin.math.sin
-import kotlin.math.PI
-import kotlin.math.sqrt
-import kotlin.random.Random
-import android.content.Context
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.LocalContext
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import app.n_zik.android.components.theme.LaunchedAppearanceAnimationEffect
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.shakeSensitivityThemeKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.shakeSensitivityThemeKey
 import app.n_zik.android.enums.AnimatedGradient
 import app.n_zik.android.enums.ShakeSensitivityTheme
 

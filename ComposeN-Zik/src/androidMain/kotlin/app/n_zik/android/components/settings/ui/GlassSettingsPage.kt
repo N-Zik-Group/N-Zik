@@ -91,11 +91,11 @@ import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.components.settings.common.search.settingsSearchContentVisibility
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
 import app.n_zik.android.utils.percentLabel
 import app.n_zik.android.utils.precisePercentLabel
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 
 // Effect controls adapted from Square GlassSettings (Convx Project, GPL-3.0); see NOTICE-square.txt.
 /** Dedicated native settings page with a live preview independent of the master switch. */

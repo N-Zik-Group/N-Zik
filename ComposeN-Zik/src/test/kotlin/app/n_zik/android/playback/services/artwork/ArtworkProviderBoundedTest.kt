@@ -9,10 +9,10 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.currentProfileEntries
-import app.n_zik.android.utils.writeProfileEntries
-import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.profiles.currentProfileEntries
+import app.n_zik.android.core.profiles.writeProfileEntries
+import app.n_zik.android.core.profiles.profilePreferences
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.profiles.coversDir

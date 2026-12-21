@@ -22,11 +22,11 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.network.utils.NetworkQualityHelper.Restriction
 import app.n_zik.android.core.settings.isConnectionMeteredEnabled
-import app.n_zik.android.utils.allowMobileDownloadsKey
-import app.n_zik.android.utils.followAndroidDataSaverKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.saveDataWhileRoamingKey
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.allowMobileDownloadsKey
+import app.n_zik.android.core.settings.followAndroidDataSaverKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.saveDataWhileRoamingKey
+import app.n_zik.android.core.profiles.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

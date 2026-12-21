@@ -12,19 +12,14 @@ import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.artwork.SessionArtworkPlayer
-import app.n_zik.android.playback.services.history.PlayerLastFmScrobbling
-import app.n_zik.android.playback.services.history.recordPlaybackStatsHistory
-import app.n_zik.android.playback.services.integrations.PlaybackDiscordPresence
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.metadata.persistCurrentPlaybackMetadata
-import app.n_zik.android.playback.services.metadata.persistMissingPlaybackDuration
-import app.n_zik.android.playback.services.streaming.playbackWindowUid
-import app.n_zik.android.playback.services.transport.currentSleepTimerWindow
 import app.n_zik.android.R
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.core.settings.queueLoopTypeKey
+import app.n_zik.android.core.settings.skipMediaOnErrorKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.DownloadQualityFormat
@@ -33,18 +28,22 @@ import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.enums.downloadQualityFormatKey
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.artwork.SessionArtworkPlayer
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.playback.services.diagnostics.discontinuityReasonName
+import app.n_zik.android.playback.services.history.PlayerLastFmScrobbling
+import app.n_zik.android.playback.services.history.recordPlaybackStatsHistory
+import app.n_zik.android.playback.services.integrations.PlaybackDiscordPresence
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.metadata.persistCurrentPlaybackMetadata
+import app.n_zik.android.playback.services.metadata.persistMissingPlaybackDuration
+import app.n_zik.android.playback.services.streaming.playbackWindowUid
+import app.n_zik.android.playback.services.transport.currentSleepTimerWindow
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.player.awaitCollectionSelection
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.utils.queueLoopTypeKey
-import app.n_zik.android.utils.skipMediaOnErrorKey
 
 @UnstableApi
 internal class PlaybackServiceEvents(

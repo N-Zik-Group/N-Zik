@@ -14,9 +14,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.rememberDataStoreBooleanPreference
-import app.n_zik.android.utils.rememberDataStoreIntPreference
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.rememberDataStoreBooleanPreference
+import app.n_zik.android.core.settings.rememberDataStoreIntPreference
 
 @Stable
 internal class RewindDeckAudio(

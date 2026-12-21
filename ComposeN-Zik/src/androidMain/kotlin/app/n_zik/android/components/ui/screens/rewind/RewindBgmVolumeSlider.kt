@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.screens.rewind.slides.RewindColors
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 /**
  * The deck's vertical volume slider (spec 3) - a rounded 48 x 80 dp control revealed below

@@ -9,7 +9,7 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 @OptIn(UnstableApi::class)
 internal fun validateLibraryArtwork(source: String?, songId: String): String? {

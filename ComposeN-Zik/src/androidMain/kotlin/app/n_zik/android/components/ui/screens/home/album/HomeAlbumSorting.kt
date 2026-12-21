@@ -6,21 +6,21 @@ import app.n_zik.android.components.dialog.settings.home.HomeAlbumsSortSettingsD
 import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.enums.AlbumsType
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_DISLIKED_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_DISLIKED_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_FAVORITES_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_FAVORITES_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_HISTORY_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_HISTORY_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_LIBRARY_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ALBUMS_LIBRARY_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_ALBUMS_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_ALBUMS_SORT_ORDER
-import app.n_zik.android.utils.homeAlbumsDislikedSortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsFavoritesSortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsHistorySortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsLibrarySortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsOnDeviceSortMenuOrderKey
+import app.n_zik.android.core.settings.Preference.HOME_ALBUMS_DISLIKED_SORT_BY
+import app.n_zik.android.core.settings.Preference.HOME_ALBUMS_DISLIKED_SORT_ORDER
+import app.n_zik.android.core.settings.Preference.HOME_ALBUMS_FAVORITES_SORT_BY
+import app.n_zik.android.core.settings.Preference.HOME_ALBUMS_FAVORITES_SORT_ORDER
+import app.n_zik.android.core.settings.Preference.HOME_ALBUMS_HISTORY_SORT_BY
+import app.n_zik.android.core.settings.Preference.HOME_ALBUMS_HISTORY_SORT_ORDER
+import app.n_zik.android.core.settings.Preference.HOME_ALBUMS_LIBRARY_SORT_BY
+import app.n_zik.android.core.settings.Preference.HOME_ALBUMS_LIBRARY_SORT_ORDER
+import app.n_zik.android.core.settings.Preference.HOME_ON_DEVICE_ALBUMS_SORT_BY
+import app.n_zik.android.core.settings.Preference.HOME_ON_DEVICE_ALBUMS_SORT_ORDER
+import app.n_zik.android.core.settings.homeAlbumsDislikedSortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsFavoritesSortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsHistorySortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsLibrarySortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsOnDeviceSortMenuOrderKey
 
 @Composable
 internal fun homeAlbumSort(albumType: AlbumsType): Sort<AlbumSortBy> {

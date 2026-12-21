@@ -16,10 +16,10 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.widget.refreshHomeWidgets
 import app.n_zik.android.components.ui.screens.home.activity.HomeActivityData
 import app.n_zik.android.components.ui.screens.home.activity.allowedTitle

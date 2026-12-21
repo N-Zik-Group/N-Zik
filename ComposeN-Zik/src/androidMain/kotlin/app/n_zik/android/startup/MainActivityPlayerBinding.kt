@@ -15,7 +15,7 @@ import timber.log.Timber
 import app.n_zik.android.MainActivity
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.intent
+import app.n_zik.android.intents.intent
 import app.n_zik.android.widget.NZikWidgetManager
 import app.n_zik.android.widget.PlaylistWidgetRefreshWorker
 

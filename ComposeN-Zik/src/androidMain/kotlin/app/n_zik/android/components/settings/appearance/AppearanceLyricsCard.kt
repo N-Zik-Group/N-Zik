@@ -35,19 +35,19 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.lyrics.LyricsColor
-import app.n_zik.android.utils.clickOnLyricsTextKey
-import app.n_zik.android.utils.defaultLyricsCoverDimmingOpacity
-import app.n_zik.android.utils.lyricsColorKey
-import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
-import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
-import app.n_zik.android.utils.lyricsCustomColorKey
-import app.n_zik.android.utils.playerEnableLyricsPopupMessageKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showBackgroundLyricsKey
-import app.n_zik.android.utils.showLyricsStateKey
-import app.n_zik.android.utils.showlyricsthumbnailKey
-import app.n_zik.android.utils.showthumbnailKey
-import app.n_zik.android.utils.thumbnailTapEnabledKey
+import app.n_zik.android.core.settings.clickOnLyricsTextKey
+import app.n_zik.android.core.settings.defaultLyricsCoverDimmingOpacity
+import app.n_zik.android.core.settings.lyricsColorKey
+import app.n_zik.android.core.settings.lyricsCoverDimmingEnabledKey
+import app.n_zik.android.core.settings.lyricsCoverDimmingOpacityKey
+import app.n_zik.android.core.settings.lyricsCustomColorKey
+import app.n_zik.android.core.settings.playerEnableLyricsPopupMessageKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showBackgroundLyricsKey
+import app.n_zik.android.core.settings.showLyricsStateKey
+import app.n_zik.android.core.settings.showlyricsthumbnailKey
+import app.n_zik.android.core.settings.showthumbnailKey
+import app.n_zik.android.core.settings.thumbnailTapEnabledKey
 
 @OptIn(ExperimentalAnimationApi::class)
 @UnstableApi

@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.settings
 
 import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
@@ -9,12 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.HomePage
 import kotlinx.serialization.json.Json
 import timber.log.Timber
-
 import app.n_zik.android.models.Song
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.HomePage
 
 @Composable
 fun rememberPreference(key: String, defaultValue: List<Song>): MutableState<List<Song>> {

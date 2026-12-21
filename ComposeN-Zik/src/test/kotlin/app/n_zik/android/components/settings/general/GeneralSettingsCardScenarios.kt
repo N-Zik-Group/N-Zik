@@ -1,5 +1,7 @@
 package app.n_zik.android.components.settings.general
 
+import app.n_zik.android.core.settings.persistentQueueKey
+import app.n_zik.android.core.settings.resumePlaybackOnStartKey
 import androidx.compose.foundation.layout.WindowInsets
 import app.n_zik.android.components.settings.common.reset.LocalSettingsPlayerRestart
 import app.n_zik.android.components.settings.common.reset.LocalSettingsPlayerRestartState
@@ -27,7 +29,7 @@ import androidx.compose.ui.test.performTextInput
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.R
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows
 import java.time.Duration
@@ -190,13 +192,13 @@ internal class GeneralSettingsCardScenarios(
         composeRule.onAllNodesWithText(resumeDescription).assertCountEquals(1)
         clickRowByDescription(R.string.settings_playback_resume_on_start_description)
         composeRule.waitForIdle()
-        assertTrue(preferences.getBoolean(app.n_zik.android.utils.persistentQueueKey, false))
-        assertTrue(preferences.getBoolean(app.n_zik.android.utils.resumePlaybackOnStartKey, false))
+        assertTrue(preferences.getBoolean(persistentQueueKey, false))
+        assertTrue(preferences.getBoolean(resumePlaybackOnStartKey, false))
         composeRule.onAllNodesWithText(context.getString(R.string.settings_player_action_restart_service)).assertCountEquals(1)
         clickRowByDescription(R.string.settings_player_persistent_queue_description)
         composeRule.waitForIdle()
         composeRule.onAllNodesWithText(resumeDescription).assertCountEquals(0)
-        assertTrue(!preferences.getBoolean(app.n_zik.android.utils.persistentQueueKey, true))
-        assertTrue(preferences.getBoolean(app.n_zik.android.utils.resumePlaybackOnStartKey, false))
+        assertTrue(!preferences.getBoolean(persistentQueueKey, true))
+        assertTrue(preferences.getBoolean(resumePlaybackOnStartKey, false))
     }
 }

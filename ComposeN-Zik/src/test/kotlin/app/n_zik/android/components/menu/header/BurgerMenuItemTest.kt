@@ -23,8 +23,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.FontType
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

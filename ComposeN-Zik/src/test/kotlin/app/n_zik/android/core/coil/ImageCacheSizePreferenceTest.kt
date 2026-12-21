@@ -4,8 +4,8 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.CoilDiskCacheMaxSize
-import app.n_zik.android.utils.coilCustomDiskCacheKey
-import app.n_zik.android.utils.coilDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.coilCustomDiskCacheKey
+import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test

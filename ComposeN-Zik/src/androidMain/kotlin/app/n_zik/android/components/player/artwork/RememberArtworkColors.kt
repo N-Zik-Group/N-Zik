@@ -13,8 +13,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.rememberDisplayArtworkSource
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers

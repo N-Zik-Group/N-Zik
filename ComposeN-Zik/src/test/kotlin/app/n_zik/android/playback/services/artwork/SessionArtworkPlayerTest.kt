@@ -22,9 +22,9 @@ import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMap
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.profiles.writeProfileEntries
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk

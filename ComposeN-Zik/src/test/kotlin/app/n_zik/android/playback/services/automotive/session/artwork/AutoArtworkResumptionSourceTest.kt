@@ -26,11 +26,11 @@ import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.database.PlaybackTrackRow
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.flow.flowOf
-import app.n_zik.android.utils.persistentQueueKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.persistentQueueKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Converters
 import app.n_zik.android.core.database.Database

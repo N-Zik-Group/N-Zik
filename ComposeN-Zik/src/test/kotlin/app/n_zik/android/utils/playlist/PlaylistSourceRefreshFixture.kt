@@ -14,7 +14,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 internal class PlaylistSourceRefreshFixture {
     val context: Context = ApplicationProvider.getApplicationContext()

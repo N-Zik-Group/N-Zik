@@ -9,8 +9,8 @@ import app.n_zik.android.core.profiles.isLegacyStorageShared
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
 import app.n_zik.android.download.utils.InactiveDownloadCleanup
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.readProfileIds
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.readProfileIds
 
 /** Plans and clears closed media stores under the caller's Rescue mutation lock. */
 internal object RescueMediaCleanup {

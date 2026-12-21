@@ -7,9 +7,9 @@ import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.setProfileShares
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.core.profiles.setActiveProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

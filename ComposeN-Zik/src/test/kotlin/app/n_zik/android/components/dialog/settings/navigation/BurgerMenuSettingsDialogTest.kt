@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import app.n_zik.android.components.settings.ui.ToolbarAction
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 /** Covers corrupt orders, repeated separators and missing menu items. */
 class BurgerMenuSettingsDialogTest {

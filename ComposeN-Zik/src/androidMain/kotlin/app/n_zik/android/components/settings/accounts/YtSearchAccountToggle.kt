@@ -11,9 +11,9 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.innertube.Innertube
 
 /** SharedPreferences key of the "Use account for searches" toggle (Accounts tab). */

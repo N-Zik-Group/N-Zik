@@ -12,9 +12,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import io.mockk.every
 import io.mockk.mockkObject
-import io.mockk.verify
 import io.mockk.spyk
 import io.mockk.unmockkAll
+import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -27,22 +27,21 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-
 import app.n_zik.android.R
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.customThemeDark_accentKey
+import app.n_zik.android.core.settings.customThemeLight_accentKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.widget.PlaylistWidgetManager
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.customThemeLight_accentKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.customThemeDark_accentKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.putEnum
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

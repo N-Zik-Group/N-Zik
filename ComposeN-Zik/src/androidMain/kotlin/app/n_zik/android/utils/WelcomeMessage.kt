@@ -1,5 +1,7 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

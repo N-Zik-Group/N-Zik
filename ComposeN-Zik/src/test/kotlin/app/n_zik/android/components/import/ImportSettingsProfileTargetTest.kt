@@ -2,11 +2,11 @@ package app.n_zik.android.components.import
 
 import android.content.Context
 import android.content.SharedPreferences
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.ytAuthUserKey
-import app.n_zik.android.utils.ytCookieKey
-import app.n_zik.android.utils.ytDataSyncIdKey
-import app.n_zik.android.utils.ytVisitorDataKey
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.settings.ytAuthUserKey
+import app.n_zik.android.core.settings.ytCookieKey
+import app.n_zik.android.core.settings.ytDataSyncIdKey
+import app.n_zik.android.core.settings.ytVisitorDataKey
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.migration.RemovedSettingsMigration
 import io.mockk.every

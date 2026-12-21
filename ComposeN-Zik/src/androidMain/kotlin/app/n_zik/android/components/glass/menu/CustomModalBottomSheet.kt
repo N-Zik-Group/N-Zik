@@ -91,8 +91,8 @@ import app.n_zik.android.components.menu.sheet.menuSheetHandleOverlayIdentity
 import app.n_zik.android.components.menu.sheet.rememberNativeMenuSheetDismiss
 import app.n_zik.android.components.menu.sheet.straightBottomMenuShape
 import app.n_zik.android.ui.styling.surfaceColor
-import app.n_zik.android.utils.hideStatusBarKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.hideStatusBarKey
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Hosts menu content with straight lower corners in native and shared windows. */
 @OptIn(ExperimentalMaterial3Api::class)

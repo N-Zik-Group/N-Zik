@@ -27,7 +27,7 @@ import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubFiniteSeed
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubInitialFailure
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioContinuation
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
-import app.n_zik.android.utils.maxSongsInQueueKey
+import app.n_zik.android.core.settings.maxSongsInQueueKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.nextPage
 import app.n_zik.innertube.requests.nextPageContinuation

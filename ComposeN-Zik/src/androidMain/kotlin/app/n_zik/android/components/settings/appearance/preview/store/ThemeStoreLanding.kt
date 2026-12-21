@@ -74,10 +74,10 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.transitionEffectKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.transitionEffectKey
 
 internal enum class StoreTab(val label: Int) {
     Explore(R.string.theme_store_explore),

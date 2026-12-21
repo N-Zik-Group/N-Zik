@@ -16,8 +16,8 @@ import app.n_zik.android.core.database.HOME_SONGS_CSV_SUFFIX
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.SongSortBy
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.settings.preferences
 
 @Composable
 internal fun rememberHomeSongsImportMenu(

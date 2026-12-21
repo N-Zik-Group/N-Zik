@@ -30,10 +30,10 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.profiles.setActiveProfile
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)

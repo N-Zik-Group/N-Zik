@@ -32,7 +32,7 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.updater.models.GithubRelease
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.utils.lastUpdateCheckKey
+import app.n_zik.android.core.settings.lastUpdateCheckKey
 
 internal class SettingsGlobalUpdaterScenarios(
     private val composeRule: ComposeContentTestRule,

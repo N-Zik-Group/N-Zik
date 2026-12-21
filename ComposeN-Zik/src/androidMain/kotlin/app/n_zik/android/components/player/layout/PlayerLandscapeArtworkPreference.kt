@@ -7,9 +7,9 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.thumbnailSizeDpKey
-import app.n_zik.android.utils.thumbnailSizeLDpKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.thumbnailSizeDpKey
+import app.n_zik.android.core.settings.thumbnailSizeLDpKey
 
 /** An absent landscape override follows portrait without materializing a preference. */
 @Composable

@@ -1,7 +1,7 @@
 package app.n_zik.android.components.settings.common.search
 
 import app.n_zik.android.R
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

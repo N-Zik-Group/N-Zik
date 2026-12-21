@@ -85,19 +85,19 @@ import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.Preference.HOME_ARTIST_ITEM_SIZE
+import app.n_zik.android.core.settings.Preference.HOME_ARTIST_ITEM_SIZE
 import app.n_zik.android.utils.YouTubeArtistProvenance
-import app.n_zik.android.utils.artistTypeKey
+import app.n_zik.android.core.settings.artistTypeKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.filterByKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.homeArtistsOrderKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showFavoritesArtistKey
-import app.n_zik.android.utils.showHistoryArtistsKey
-import app.n_zik.android.utils.showOnDeviceArtistsKey
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.filterByKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.homeArtistsOrderKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showFavoritesArtistKey
+import app.n_zik.android.core.settings.showHistoryArtistsKey
+import app.n_zik.android.core.settings.showOnDeviceArtistsKey
 
 @ExperimentalMaterial3Api
 @UnstableApi

@@ -25,12 +25,12 @@ import app.n_zik.android.components.dialog.settings.shared.SettingsDialogTabRow
 import app.n_zik.android.components.settings.appearance.preview.format.PortableControlList
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.homeAlbumsDislikedSortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsFavoritesSortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsHistorySortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsLibrarySortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.homeAlbumsDislikedSortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsFavoritesSortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsHistorySortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsLibrarySortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsOnDeviceSortMenuOrderKey
+import app.n_zik.android.core.settings.preferences
 
 object HomeAlbumsSortSettingsDialog : ContentFramedDialog {
 

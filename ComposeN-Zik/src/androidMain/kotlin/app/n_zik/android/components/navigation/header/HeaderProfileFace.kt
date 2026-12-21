@@ -10,13 +10,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.profiles.loadActiveProfileFace
 import app.n_zik.android.components.ui.screens.profiles.profileFaceUpdateTrigger
-import app.n_zik.android.utils.FaceAvatar
-import app.n_zik.android.utils.ProfileFace
+import app.n_zik.android.core.profiles.FaceAvatar
+import app.n_zik.android.core.profiles.ProfileFace
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber

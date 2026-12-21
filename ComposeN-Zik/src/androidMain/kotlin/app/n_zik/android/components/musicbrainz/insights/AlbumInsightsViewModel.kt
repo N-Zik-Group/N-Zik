@@ -19,7 +19,7 @@ import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.ArtistSection
 import timber.log.Timber
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

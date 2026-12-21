@@ -1,7 +1,7 @@
 package app.n_zik.android.ui.screens.search.online
 
 import app.n_zik.android.components.search.history.SearchHistoryStore
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import android.content.Context
 import androidx.compose.runtime.MutableState
 

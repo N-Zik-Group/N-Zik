@@ -7,8 +7,8 @@ import android.net.Uri
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.setActiveProfile
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockkObject

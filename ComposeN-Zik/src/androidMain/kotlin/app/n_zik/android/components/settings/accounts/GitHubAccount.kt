@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.accounts
 
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 import android.content.Context
 import app.n_zik.android.R
@@ -10,7 +10,7 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import java.net.URI
 import java.net.URL
 import android.os.SystemClock

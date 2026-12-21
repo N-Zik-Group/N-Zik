@@ -2,7 +2,6 @@ package app.n_zik.android.components.search.paging
 
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
-
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
@@ -52,20 +51,19 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
-
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.R
 import app.n_zik.android.compose.persist.PersistMap
 import app.n_zik.android.compose.persist.PersistMapOwner
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.innertube.Innertube
 
 @OptIn(ExperimentalAnimationApi::class)

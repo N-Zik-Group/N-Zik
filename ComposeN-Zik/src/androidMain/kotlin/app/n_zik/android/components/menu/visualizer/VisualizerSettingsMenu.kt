@@ -49,20 +49,20 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.blackBackgroundForVisThumbnailKey
-import app.n_zik.android.utils.currentVisualizerKey
-import app.n_zik.android.utils.defaultVisualizerCoverDimmingOpacity
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showVisualizerButtonsKey
-import app.n_zik.android.utils.showVisualizerStateKey
-import app.n_zik.android.utils.showvisthumbnailKey
-import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
-import app.n_zik.android.utils.visualizerCustomColorKey
-import app.n_zik.android.utils.visualizerLineThicknessKey
-import app.n_zik.android.utils.visualizerLineThicknessRange
-import app.n_zik.android.utils.visualizerSupportsLineThickness
-import app.n_zik.android.utils.visualizerWhiteColorOptionKey
+import app.n_zik.android.core.settings.blackBackgroundForVisThumbnailKey
+import app.n_zik.android.core.settings.currentVisualizerKey
+import app.n_zik.android.core.settings.defaultVisualizerCoverDimmingOpacity
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showVisualizerButtonsKey
+import app.n_zik.android.core.settings.showVisualizerStateKey
+import app.n_zik.android.core.settings.showvisthumbnailKey
+import app.n_zik.android.core.settings.visualizerCoverDimmingOpacityKey
+import app.n_zik.android.core.settings.visualizerCustomColorKey
+import app.n_zik.android.core.settings.visualizerLineThicknessKey
+import app.n_zik.android.core.settings.visualizerLineThicknessRange
+import app.n_zik.android.core.settings.visualizerSupportsLineThickness
+import app.n_zik.android.core.settings.visualizerWhiteColorOptionKey
 
 @UnstableApi
 class VisualizerSettingsMenu private constructor(

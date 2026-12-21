@@ -29,9 +29,9 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.debug.profileDiagnosticsDir
 import app.n_zik.android.utils.debug.purgeDebugLogs
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.logDebugEnabledKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.logDebugEnabledKey
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Toggles debug logging on tap and opens its settings on long press. */
 @OptIn(ExperimentalFoundationApi::class)

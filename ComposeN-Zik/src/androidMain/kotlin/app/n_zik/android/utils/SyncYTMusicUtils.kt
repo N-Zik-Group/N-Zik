@@ -1,5 +1,15 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.settings.autosyncAlbumsKey
+import app.n_zik.android.core.settings.autosyncArtistsKey
+import app.n_zik.android.core.settings.autosyncKey
+import app.n_zik.android.core.settings.autosyncPlaylistsKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncBackgroundGuardKey
+import app.n_zik.android.core.settings.syncCooldownKey
+import app.n_zik.android.core.settings.syncDirectionKey
+
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.runtime.Composable

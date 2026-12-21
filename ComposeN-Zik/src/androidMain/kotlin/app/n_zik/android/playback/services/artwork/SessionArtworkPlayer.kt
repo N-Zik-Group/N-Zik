@@ -24,10 +24,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.ForwardingTimeline
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
-import app.n_zik.android.utils.cropVideoThumbnailsKey
+import app.n_zik.android.core.settings.cropVideoThumbnailsKey
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.R
 import app.n_zik.android.BuildConfig
 import timber.log.Timber

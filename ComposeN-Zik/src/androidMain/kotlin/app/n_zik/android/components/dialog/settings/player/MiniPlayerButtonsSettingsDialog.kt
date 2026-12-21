@@ -20,26 +20,26 @@ import app.n_zik.android.components.settings.common.navigation.SettingsNestedOpt
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.ui.screens.player.miniplayer.defaultMiniPlayerButtonOrder
 import app.n_zik.android.ui.screens.player.miniplayer.readMiniPlayerButtonConfiguration
-import app.n_zik.android.utils.miniPlayerButtonOrderKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showMiniPlayerAddToPlaylistKey
-import app.n_zik.android.utils.showMiniPlayerAudioOutputKey
-import app.n_zik.android.utils.showMiniPlayerDiscoverKey
-import app.n_zik.android.utils.showMiniPlayerDownloadKey
-import app.n_zik.android.utils.showMiniPlayerLikeKey
-import app.n_zik.android.utils.showMiniPlayerLyricsKey
-import app.n_zik.android.utils.showMiniPlayerPlayPauseKey
-import app.n_zik.android.utils.showMiniPlayerQueueKey
-import app.n_zik.android.utils.showMiniPlayerRadioKey
-import app.n_zik.android.utils.showMiniPlayerRepeatKey
-import app.n_zik.android.utils.showMiniPlayerShareKey
-import app.n_zik.android.utils.showMiniPlayerShuffleKey
-import app.n_zik.android.utils.showMiniPlayerSkipBackKey
-import app.n_zik.android.utils.showMiniPlayerSkipForwardKey
-import app.n_zik.android.utils.showMiniPlayerSleepTimerKey
-import app.n_zik.android.utils.showMiniPlayerSmartShuffleKey
-import app.n_zik.android.utils.showMiniPlayerVisualizerKey
-import app.n_zik.android.utils.visualizerEnabledKey
+import app.n_zik.android.core.settings.miniPlayerButtonOrderKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showMiniPlayerAddToPlaylistKey
+import app.n_zik.android.core.settings.showMiniPlayerAudioOutputKey
+import app.n_zik.android.core.settings.showMiniPlayerDiscoverKey
+import app.n_zik.android.core.settings.showMiniPlayerDownloadKey
+import app.n_zik.android.core.settings.showMiniPlayerLikeKey
+import app.n_zik.android.core.settings.showMiniPlayerLyricsKey
+import app.n_zik.android.core.settings.showMiniPlayerPlayPauseKey
+import app.n_zik.android.core.settings.showMiniPlayerQueueKey
+import app.n_zik.android.core.settings.showMiniPlayerRadioKey
+import app.n_zik.android.core.settings.showMiniPlayerRepeatKey
+import app.n_zik.android.core.settings.showMiniPlayerShareKey
+import app.n_zik.android.core.settings.showMiniPlayerShuffleKey
+import app.n_zik.android.core.settings.showMiniPlayerSkipBackKey
+import app.n_zik.android.core.settings.showMiniPlayerSkipForwardKey
+import app.n_zik.android.core.settings.showMiniPlayerSleepTimerKey
+import app.n_zik.android.core.settings.showMiniPlayerSmartShuffleKey
+import app.n_zik.android.core.settings.showMiniPlayerVisualizerKey
+import app.n_zik.android.core.settings.visualizerEnabledKey
 
 private data class MiniPlayerButtonDef(
     val id: String,

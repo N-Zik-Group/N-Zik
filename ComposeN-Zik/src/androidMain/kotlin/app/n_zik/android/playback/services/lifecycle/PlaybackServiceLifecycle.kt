@@ -15,28 +15,27 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.notifications.PlaybackStartupNotification
 import app.n_zik.android.MainApplication
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.core.backup.LibraryStartupException
 import app.n_zik.android.core.backup.LibraryStartupState
 import app.n_zik.android.core.backup.isLibraryReady
+import app.n_zik.android.core.settings.closebackgroundPlayerKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.queueLoopTypeKey
+import app.n_zik.android.core.settings.skipSilenceKey
 import app.n_zik.android.download.services.MyDownloadService
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.QueueLoopType
+import app.n_zik.android.intents.broadcastPendingIntent
+import app.n_zik.android.intents.intent
 import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.notifications.PlaybackStartupNotification
 import app.n_zik.android.playback.utils.NZikRadio
 import app.n_zik.android.repository.QuickPicksRepository
-import app.n_zik.android.utils.broadCastPendingIntent
-import app.n_zik.android.utils.closebackgroundPlayerKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.queueLoopTypeKey
-import app.n_zik.android.utils.skipSilenceKey
 import app.n_zik.android.widget.MusicWidgetReceiver
 import app.n_zik.android.widget.TurntableWidgetReceiver
 
@@ -123,7 +122,7 @@ internal class PlaybackServiceLifecycle(
         if (!playbackInitializationStarted) return
         val closePlayer = service.preferences.getBoolean(closebackgroundPlayerKey, false)
         if (closePlayer) {
-            service.broadCastPendingIntent<PlayerServiceModern.NotificationDismissReceiver>().send()
+            service.broadcastPendingIntent<PlayerServiceModern.NotificationDismissReceiver>().send()
             service.stopService(service.intent<MyDownloadService>())
             service.stopService(service.intent<PlayerServiceModern>())
             service.onDestroy()

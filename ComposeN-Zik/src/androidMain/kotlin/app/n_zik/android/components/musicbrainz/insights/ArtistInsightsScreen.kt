@@ -67,7 +67,7 @@ import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.Preference.HOME_ALBUM_ITEM_SIZE
+import app.n_zik.android.core.settings.Preference.HOME_ALBUM_ITEM_SIZE
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.color

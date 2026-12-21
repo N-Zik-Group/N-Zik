@@ -3,9 +3,6 @@ package app.n_zik.android.utils
 import android.content.Context
 import androidx.core.app.AppLocalesStorageHelper
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -13,6 +10,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "en")

@@ -23,10 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.ui.styling.primaryButton
 import app.n_zik.android.utils.medium
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.restartActivityKey
-import app.n_zik.android.utils.streamClientRestartNeededKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.restartActivityKey
+import app.n_zik.android.core.settings.streamClientRestartNeededKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R

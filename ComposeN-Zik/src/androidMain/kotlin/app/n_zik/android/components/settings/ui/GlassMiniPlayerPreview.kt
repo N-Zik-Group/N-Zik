@@ -40,8 +40,8 @@ import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.ui.screens.player.miniplayer.rememberMiniPlayerButtons
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.playerControlsColorsKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.playerControlsColorsKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R

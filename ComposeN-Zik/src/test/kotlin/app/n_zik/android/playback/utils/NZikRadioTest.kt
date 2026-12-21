@@ -16,7 +16,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubEmptyFetch
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
-import app.n_zik.android.utils.maxSongsInQueueKey
+import app.n_zik.android.core.settings.maxSongsInQueueKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.nextPage
 

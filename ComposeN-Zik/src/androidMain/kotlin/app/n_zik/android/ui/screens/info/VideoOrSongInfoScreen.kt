@@ -84,7 +84,7 @@ import app.n_zik.android.utils.artistLinksWithStoredFallback
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.localTrackTag
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.splitArtistNames
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.VideoOrSongInfo

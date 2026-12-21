@@ -40,8 +40,8 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @Composable
 internal fun OnlineAlbumMenuHeader(

@@ -68,7 +68,7 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.PlayerTrackLinks
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -104,16 +104,16 @@ internal class PlayerPortraitControlsScenarios(
         mockkObject(WaveformExtractor)
         coEvery { WaveformExtractor.getOrExtractWaveform(any(), any(), any()) } returns
             WaveformResult.Success(List(150) { 50 })
-        preferences.edit().putString(app.n_zik.android.utils.playerTypeKey, PlayerType.Essential.name)
-            .putString(app.n_zik.android.utils.playerInfoTypeKey, PlayerInfoType.Modern.name)
-            .putString(app.n_zik.android.utils.playerControlsTypeKey,
+        preferences.edit().putString(app.n_zik.android.core.settings.playerTypeKey, PlayerType.Essential.name)
+            .putString(app.n_zik.android.core.settings.playerInfoTypeKey, PlayerInfoType.Modern.name)
+            .putString(app.n_zik.android.core.settings.playerControlsTypeKey,
                 app.n_zik.android.enums.PlayerControlsType.Modern.name)
-            .putString(app.n_zik.android.utils.playerTimelineTypeKey,
+            .putString(app.n_zik.android.core.settings.playerTimelineTypeKey,
                 app.n_zik.android.enums.PlayerTimelineType.AudioWaves.name)
-            .putString(app.n_zik.android.utils.playerTimelineSizeKey, PlayerTimelineSize.Biggest.name)
-            .putBoolean(app.n_zik.android.utils.showlyricsthumbnailKey, true)
-            .putBoolean(app.n_zik.android.utils.showthumbnailKey, true)
-            .putBoolean(app.n_zik.android.utils.playerSwapControlsWithTimelineKey, false).commit()
+            .putString(app.n_zik.android.core.settings.playerTimelineSizeKey, PlayerTimelineSize.Biggest.name)
+            .putBoolean(app.n_zik.android.core.settings.showlyricsthumbnailKey, true)
+            .putBoolean(app.n_zik.android.core.settings.showthumbnailKey, true)
+            .putBoolean(app.n_zik.android.core.settings.playerSwapControlsWithTimelineKey, false).commit()
         compose.setContent { AppearanceProvider {
             val configuration = Configuration(LocalConfiguration.current).apply {
                 orientation = Configuration.ORIENTATION_PORTRAIT
@@ -245,8 +245,8 @@ internal class PlayerPortraitControlsScenarios(
         val nav = mockk<androidx.navigation.NavController>(relaxed = true)
         val media = MediaItem.Builder().setMediaId("compact-swap")
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Panel title").setArtist("Panel artist").build()).build()
-        preferences.edit().putBoolean(app.n_zik.android.utils.showlyricsthumbnailKey, false)
-            .putString(app.n_zik.android.utils.playerTimelineTypeKey,
+        preferences.edit().putBoolean(app.n_zik.android.core.settings.showlyricsthumbnailKey, false)
+            .putString(app.n_zik.android.core.settings.playerTimelineTypeKey,
                 app.n_zik.android.enums.PlayerTimelineType.Default.name).commit()
         compose.setContent { AppearanceProvider {
             CompositionLocalProvider(LocalPlayerServiceBinder provides binder,
@@ -273,7 +273,7 @@ internal class PlayerPortraitControlsScenarios(
                         showTimeline.value = true
                         showControls.value = true
                         preferences.edit().putBoolean(glassEnabledKey, glass)
-                            .putBoolean(app.n_zik.android.utils.playerSwapControlsWithTimelineKey, swapped).commit()
+                            .putBoolean(app.n_zik.android.core.settings.playerSwapControlsWithTimelineKey, swapped).commit()
                     }
                     if (glass) surface.assertExists() else surface.assertDoesNotExist()
                     val track = timeline.fetchSemanticsNode().boundsInRoot

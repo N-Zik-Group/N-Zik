@@ -21,13 +21,13 @@ import app.n_zik.android.components.settings.common.search.SearchableSettingsSec
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.playback.utils.showDiscoverFeedback
-import app.n_zik.android.utils.autoLoadSongsInQueueKey
-import app.n_zik.android.utils.discoverKey
-import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.utils.maxSongsInQueueKey
-import app.n_zik.android.utils.persistentQueueKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.resumePlaybackOnStartKey
+import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
+import app.n_zik.android.core.settings.discoverKey
+import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.core.settings.maxSongsInQueueKey
+import app.n_zik.android.core.settings.persistentQueueKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.resumePlaybackOnStartKey
 
 /** Queue persistence, loading, size limits, and discovery. */
 @Composable

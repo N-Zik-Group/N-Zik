@@ -8,9 +8,9 @@ import app.n_zik.android.components.settings.common.registry.SettingsCards
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
-import app.n_zik.android.utils.m3eAlwaysShowShapesKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.m3eAlwaysShowShapesKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

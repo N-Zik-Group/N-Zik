@@ -12,10 +12,10 @@ import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.parseProfileEntries
+import app.n_zik.android.core.profiles.parseProfileEntries
 import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
 import app.n_zik.android.components.settings.appearance.preview.archive.StockPreviewDirectory
 import app.n_zik.android.components.settings.appearance.preview.archive.StockPreviewIndex

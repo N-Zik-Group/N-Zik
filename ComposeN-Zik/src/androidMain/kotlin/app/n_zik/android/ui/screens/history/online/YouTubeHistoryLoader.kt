@@ -23,11 +23,11 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.youtube.rememberYouTubeAction
 import app.n_zik.android.enums.HistoryType
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.syncImportHistoryKey
-import app.n_zik.android.utils.useLoginForBrowseKey
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.syncImportHistoryKey
+import app.n_zik.android.core.settings.useLoginForBrowseKey
 import app.n_zik.innertube.YouTubeAction
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.HistoryPage

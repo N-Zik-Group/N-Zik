@@ -26,13 +26,13 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.R
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.components.glass.policy.GlassScope
 import app.n_zik.android.components.glass.policy.LocalGlassScope
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.enums.OnboardingStep
 import org.junit.Assert.assertEquals
 import org.junit.After

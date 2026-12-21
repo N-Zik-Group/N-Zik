@@ -36,8 +36,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.preferences
 
 @OptIn(ExperimentalFoundationApi::class)
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)

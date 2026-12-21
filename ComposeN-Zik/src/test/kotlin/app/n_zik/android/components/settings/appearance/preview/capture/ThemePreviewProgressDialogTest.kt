@@ -18,9 +18,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextLayoutResult
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import org.junit.Assert.assertTrue

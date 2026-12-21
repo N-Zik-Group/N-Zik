@@ -24,8 +24,8 @@ import app.n_zik.android.components.settings.common.categories.settingsCardTarge
 import app.n_zik.android.components.settings.common.index.SettingsNestedEntryTargets
 import app.n_zik.android.components.settings.common.registry.categoryId
 import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.preferences
 
 internal class SettingsPlayerSearchScenarios(
     private val composeRule: ComposeContentTestRule,

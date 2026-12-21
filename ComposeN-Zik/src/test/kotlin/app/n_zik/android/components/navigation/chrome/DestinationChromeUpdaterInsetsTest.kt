@@ -26,10 +26,10 @@ import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.navigationBarPositionKey
-import app.n_zik.android.utils.playerPositionKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.navigationBarPositionKey
+import app.n_zik.android.core.settings.playerPositionKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

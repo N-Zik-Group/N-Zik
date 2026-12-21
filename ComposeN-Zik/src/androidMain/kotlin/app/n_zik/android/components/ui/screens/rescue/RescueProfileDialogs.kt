@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.presence.DialogPresence
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 
 @Composable
 internal fun RescueDeleteProfilesDialog(

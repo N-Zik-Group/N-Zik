@@ -1,18 +1,18 @@
 package app.n_zik.android.playback.services.automotive
 
 import android.content.Context
+import kotlinx.coroutines.flow.first
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.core.database.Database
-import kotlinx.coroutines.flow.first
 
 /**
  * Android Auto mirror of the phone's dislike exclusions. The phone shuffler

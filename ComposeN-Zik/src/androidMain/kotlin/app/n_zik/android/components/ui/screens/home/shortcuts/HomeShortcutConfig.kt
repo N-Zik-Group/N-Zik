@@ -13,9 +13,9 @@ import kotlinx.serialization.json.Json
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.widget.refreshHomeWidgets
 import app.n_zik.android.components.ui.screens.home.activity.allowedTitle
 

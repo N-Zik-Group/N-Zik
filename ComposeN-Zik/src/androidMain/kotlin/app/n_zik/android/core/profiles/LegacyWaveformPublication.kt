@@ -1,8 +1,8 @@
 package app.n_zik.android.core.profiles
 
 import android.content.Context
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.readProfileIds
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.profiles.readProfileIds
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import java.io.File
 import java.io.FileOutputStream

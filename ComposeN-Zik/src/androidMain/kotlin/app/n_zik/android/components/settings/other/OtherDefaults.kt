@@ -3,20 +3,20 @@ package app.n_zik.android.components.settings.other
 import java.net.Proxy
 import android.content.Context
 import androidx.core.content.edit
-import app.n_zik.innertube.Innertube
-import app.n_zik.android.utils.isKeepScreenOnEnabledKey
-import app.n_zik.android.utils.isProxyEnabledKey
-import app.n_zik.android.utils.logDebugEnabledKey
-import app.n_zik.android.utils.otherLanguageAppAlbumKey
-import app.n_zik.android.utils.otherLanguageAppArtistKey
-import app.n_zik.android.utils.otherLanguageAppPlaylistKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.proxyHostnameKey
-import app.n_zik.android.utils.proxyModeKey
-import app.n_zik.android.utils.proxyPortKey
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.utils.regionOverrideKey
 import app.n_zik.android.core.settings.defaultProxyPort
+import app.n_zik.android.core.settings.isKeepScreenOnEnabledKey
+import app.n_zik.android.core.settings.isProxyEnabledKey
+import app.n_zik.android.core.settings.logDebugEnabledKey
+import app.n_zik.android.core.settings.otherLanguageAppAlbumKey
+import app.n_zik.android.core.settings.otherLanguageAppArtistKey
+import app.n_zik.android.core.settings.otherLanguageAppPlaylistKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.proxyHostnameKey
+import app.n_zik.android.core.settings.proxyModeKey
+import app.n_zik.android.core.settings.proxyPortKey
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.core.settings.regionOverrideKey
+import app.n_zik.innertube.Innertube
 
 internal fun applyProxyDefaults(context: Context) {
     context.preferences.edit {

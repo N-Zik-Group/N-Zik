@@ -24,7 +24,7 @@ import app.n_zik.android.components.settings.common.reset.showDataResetFeedback
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 @Composable
 internal fun DataResetCard(search: Search) {

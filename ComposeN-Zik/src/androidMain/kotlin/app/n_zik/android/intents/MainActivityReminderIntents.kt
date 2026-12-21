@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 /** The saved markers also reject repeated delivery from Android's task record. */
 internal fun Context.consumeRewindReminderIntent(

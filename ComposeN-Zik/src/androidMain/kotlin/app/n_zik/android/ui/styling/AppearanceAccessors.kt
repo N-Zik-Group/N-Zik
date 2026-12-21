@@ -10,9 +10,9 @@ import app.n_zik.android.components.theme.LocalNativeSurfaceMix
 import app.n_zik.android.components.theme.NativeSurfaceMix
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @Composable
 fun typography() = LocalAppearance.current.typography

@@ -34,8 +34,8 @@ import app.n_zik.android.shortcuts.profileShortcutId
 import app.n_zik.android.shortcuts.registerAppShortcuts
 import app.n_zik.android.shortcuts.resolveActiveShortcutIds
 import app.n_zik.android.shortcuts.supportsLauncherShortcuts
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.currentProfileEntries
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.currentProfileEntries
 
 /**
  * Definition for a shortcut item in the configuration dialog.

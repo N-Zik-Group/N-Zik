@@ -28,8 +28,8 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.deferImportedAppLanguage
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.languageAppKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.languageAppKey
 
 class ImportSettings private constructor(
     launcher: ManagedActivityResultLauncher<Array<String>, Uri?>

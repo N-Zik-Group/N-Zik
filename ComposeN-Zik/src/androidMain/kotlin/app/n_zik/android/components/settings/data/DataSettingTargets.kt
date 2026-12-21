@@ -1,14 +1,14 @@
 package app.n_zik.android.components.settings.data
 
 import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
-import app.n_zik.android.utils.coilDiskCacheMaxSizeKey
-import app.n_zik.android.utils.exoPlayerCacheLocationKey
-import app.n_zik.android.utils.exoPlayerCustomCacheKey
-import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.utils.exoPlayerMinTimeForEventKey
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
+import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
+import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.core.settings.exoPlayerMinTimeForEventKey
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
 
 /** Stable local card, preference and action targets for the Data page. */
 internal object DataSettingTargets {

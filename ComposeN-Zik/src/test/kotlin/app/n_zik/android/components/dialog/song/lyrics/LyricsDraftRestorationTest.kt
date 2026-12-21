@@ -42,8 +42,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

@@ -17,7 +17,7 @@ import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.core.profiles.isLegacyStorageShared
 import app.n_zik.android.core.profiles.ownedPlaylistThumbnail
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 
 internal object BackupImageReferences {
     const val COVERS = "covers"

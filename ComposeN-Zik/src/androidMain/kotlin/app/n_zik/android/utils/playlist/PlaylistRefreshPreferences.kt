@@ -2,7 +2,7 @@ package app.n_zik.android.utils.playlist
 
 import android.content.Context
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.database.canRefreshPlaylist
 import app.n_zik.android.core.database.isReadOnlyPlaylistSource
 

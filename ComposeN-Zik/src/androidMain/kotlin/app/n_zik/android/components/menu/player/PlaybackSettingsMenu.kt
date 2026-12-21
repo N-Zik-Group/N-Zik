@@ -22,23 +22,23 @@ import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
+import app.n_zik.android.core.settings.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.utils.bassBoostStrengthLabel
-import app.n_zik.android.utils.bassboostEnabledKey
-import app.n_zik.android.utils.bassboostLevelKey
-import app.n_zik.android.utils.blurStrengthKey
+import app.n_zik.android.core.settings.bassboostEnabledKey
+import app.n_zik.android.core.settings.bassboostLevelKey
+import app.n_zik.android.core.settings.blurStrengthKey
 import app.n_zik.android.utils.getDeviceVolume
-import app.n_zik.android.utils.loudnessBaseGainKey
+import app.n_zik.android.core.settings.loudnessBaseGainKey
 import app.n_zik.android.utils.percentLabel
-import app.n_zik.android.utils.playbackDurationKey
-import app.n_zik.android.utils.playbackPitchKey
-import app.n_zik.android.utils.playbackSpeedKey
-import app.n_zik.android.utils.playbackVolumeKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.playbackDurationKey
+import app.n_zik.android.core.settings.playbackPitchKey
+import app.n_zik.android.core.settings.playbackSpeedKey
+import app.n_zik.android.core.settings.playbackVolumeKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.setDeviceVolume
 import app.n_zik.android.utils.setGlobalVolume
-import app.n_zik.android.utils.volumeBoostLevelKey
-import app.n_zik.android.utils.volumeNormalizationKey
+import app.n_zik.android.core.settings.volumeBoostLevelKey
+import app.n_zik.android.core.settings.volumeNormalizationKey
 
 @UnstableApi
 class PlaybackSettingsMenu private constructor(

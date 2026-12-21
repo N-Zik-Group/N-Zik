@@ -20,9 +20,9 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.core.profiles.activeProfileKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.core.profiles.profilePreferences
 
 private const val TAG = "SongMatch"
 private const val HANDOFF_TIMEOUT_MS = 10_000L

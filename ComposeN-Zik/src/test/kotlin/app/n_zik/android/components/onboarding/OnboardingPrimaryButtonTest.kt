@@ -36,7 +36,7 @@ import app.n_zik.android.components.glass.policy.glassRimKey
 import app.n_zik.android.components.glass.policy.glassBlurKey
 import app.n_zik.android.components.glass.policy.glassVibrancyKey
 import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import org.junit.After
 import org.junit.Before
 import org.junit.Assert.assertEquals

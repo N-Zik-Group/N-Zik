@@ -19,10 +19,10 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.MaxStatisticsItems
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.utils.maxStatisticsItemsCustomValueKey
-import app.n_zik.android.utils.maxStatisticsItemsKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showStatsListeningTimeKey
+import app.n_zik.android.core.settings.maxStatisticsItemsCustomValueKey
+import app.n_zik.android.core.settings.maxStatisticsItemsKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showStatsListeningTimeKey
 
 /** Preserves the original Statistics settings and actions. */
 @UnstableApi

@@ -23,11 +23,11 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.ImageQualityFormat
 import app.n_zik.android.playback.services.video.RESTRICTED_VIDEO_HEIGHT
-import app.n_zik.android.utils.DEFAULT_VIDEO_QUALITY
-import app.n_zik.android.utils.audioQualityFormatKey
-import app.n_zik.android.utils.imageQualityFormatKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.videoQualityKey
+import app.n_zik.android.core.settings.DEFAULT_VIDEO_QUALITY
+import app.n_zik.android.core.settings.audioQualityFormatKey
+import app.n_zik.android.core.settings.imageQualityFormatKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.videoQualityKey
 
 @UnstableApi
 @Composable

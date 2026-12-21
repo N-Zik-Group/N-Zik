@@ -43,11 +43,11 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.profiles.activeProfileKey
 import app.n_zik.android.utils.podcastBrowseId
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.AlbumTable

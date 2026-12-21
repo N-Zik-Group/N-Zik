@@ -32,12 +32,12 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
-import app.n_zik.android.utils.MaxTopPlaylistItemsKey
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsCustomValueKey
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @Composable
 internal fun rememberQuickPicksFollowedArtists(preview: ThemePreviewSession?, manualRevision: Int): List<Artist>? {

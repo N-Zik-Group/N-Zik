@@ -27,10 +27,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.cropVideoThumbnailsKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.cropVideoThumbnailsKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.player.artwork.ArtworkColorSnapshot
 import app.n_zik.android.components.player.artwork.SharedArtworkColors

@@ -21,8 +21,8 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.seed
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.song
-import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.core.settings.preferences
 
 internal fun AutoLibraryPlaylistActionsTest.includeSavedAndImportedPodcasts() {
     seed(Playlist(1, "A podcast", "MPSPfirst", isYoutubePlaylist = false), "episode-a", "shared")

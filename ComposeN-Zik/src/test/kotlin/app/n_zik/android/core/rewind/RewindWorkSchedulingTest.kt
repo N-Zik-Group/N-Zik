@@ -6,7 +6,7 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
 import app.n_zik.android.components.settings.common.reset.resetAdditionalSettingsDefaults
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject

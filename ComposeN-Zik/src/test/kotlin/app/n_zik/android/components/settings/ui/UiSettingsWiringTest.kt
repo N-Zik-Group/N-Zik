@@ -76,10 +76,10 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.dynamicColorPaletteOf
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.hideStatusBarKey
-import app.n_zik.android.utils.rightToLeftInterfaceKey
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.hideStatusBarKey
+import app.n_zik.android.core.settings.rightToLeftInterfaceKey
+import app.n_zik.android.core.profiles.setActiveProfile
 
 /** Behavioral wiring for the migrated Interface page, using semantic selectors. */
 @RunWith(RobolectricTestRunner::class)

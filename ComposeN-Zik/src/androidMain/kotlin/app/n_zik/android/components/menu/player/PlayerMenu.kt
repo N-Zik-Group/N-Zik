@@ -14,8 +14,8 @@ import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.ui.icons.LeadingIconBadge
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @Composable
 fun SettingIcon(@DrawableRes icon: Int) = LeadingIconBadge(icon, contentDescription = null)

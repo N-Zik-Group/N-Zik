@@ -52,14 +52,14 @@ import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
 import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.downloadedStateMedia
-import app.n_zik.android.utils.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import app.n_zik.android.utils.getDownloadState
-import app.n_zik.android.utils.playlistSwipeLeftActionKey
-import app.n_zik.android.utils.playlistSwipeRightActionKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.queueSwipeLeftActionKey
-import app.n_zik.android.utils.queueSwipeRightActionKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.playlistSwipeLeftActionKey
+import app.n_zik.android.core.settings.playlistSwipeRightActionKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.queueSwipeLeftActionKey
+import app.n_zik.android.core.settings.queueSwipeRightActionKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

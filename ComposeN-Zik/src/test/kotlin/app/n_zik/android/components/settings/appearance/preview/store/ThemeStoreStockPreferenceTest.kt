@@ -6,6 +6,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import app.n_zik.android.components.glass.profile.GlassProfilePreferences
 import app.n_zik.android.components.settings.appearance.preview.archive.bundledDefaultTheme
 import app.n_zik.android.components.settings.appearance.preview.format.parseThemeAppearance
@@ -13,24 +21,16 @@ import app.n_zik.android.components.settings.appearance.preview.format.stockLibr
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewContext
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
+import app.n_zik.android.core.settings.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
+import app.n_zik.android.core.settings.actionspacedevenlyKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.m3eAlwaysShowShapesKey
+import app.n_zik.android.core.settings.miniPlayerButtonOrderKey
+import app.n_zik.android.core.settings.playerActionBarButtonOrderKey
+import app.n_zik.android.core.settings.playerActionBarFollowsTimelineKey
+import app.n_zik.android.core.settings.playerActionBarWidthKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.enums.PlayerActionBarWidth
-import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
-import app.n_zik.android.utils.actionspacedevenlyKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.m3eAlwaysShowShapesKey
-import app.n_zik.android.utils.miniPlayerButtonOrderKey
-import app.n_zik.android.utils.playerActionBarButtonOrderKey
-import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
-import app.n_zik.android.utils.playerActionBarWidthKey
-import app.n_zik.android.utils.rememberPreference
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

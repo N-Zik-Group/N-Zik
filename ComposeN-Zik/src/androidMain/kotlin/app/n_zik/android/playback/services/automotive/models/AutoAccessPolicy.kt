@@ -22,10 +22,10 @@ import app.n_zik.android.playback.services.streaming.probeCacheEntry
 import app.n_zik.android.playback.services.streaming.streamingRendition
 import app.n_zik.android.playback.services.cache.verifiedCompleteStreamingLength
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.isExplicit
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 
 /** Effective connectivity and click-time eligibility shared by automotive entry points. */
 class AutoAccessPolicy(

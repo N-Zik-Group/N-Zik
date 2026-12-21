@@ -37,10 +37,10 @@ import app.n_zik.android.playback.services.automotive.session.contract.AutoSessi
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
+import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isExcludedByDuration
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.withPlaybackAlbum
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.innertube.Innertube

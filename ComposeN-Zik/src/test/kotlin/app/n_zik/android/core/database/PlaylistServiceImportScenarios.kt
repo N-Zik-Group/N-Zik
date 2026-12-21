@@ -19,7 +19,7 @@ import app.n_zik.android.utils.playlist.PlaylistInsertionPosition
 import app.n_zik.android.utils.playlist.PlaylistInsertionPreferences
 import app.n_zik.android.utils.playlist.importServiceSongsToPlaylist
 import app.n_zik.android.utils.playlist.importSongsToPlaylist
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 internal class PlaylistServiceImportScenarios(
     private val db: DatabaseInitializer,

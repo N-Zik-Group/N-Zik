@@ -5,7 +5,7 @@ import android.content.Context
 import app.n_zik.android.core.profiles.mediaCacheDir
 import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 internal fun resolvePlaybackMediaCacheLocation(context: Context): MediaCacheLocation {
     val profileId = getActiveProfile(context)

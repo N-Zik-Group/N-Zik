@@ -8,8 +8,8 @@ import app.n_zik.android.core.network.models.NetworkQuality as NZikNetworkQualit
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.ImageQualityFormat
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.imageQualityFormatKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.imageQualityFormatKey
+import app.n_zik.android.core.settings.preferences
 
 internal object ArtworkNetworkQuality {
     private const val NETWORK_SAMPLE_MAX_AGE_MS = 1_000L

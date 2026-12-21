@@ -43,7 +43,7 @@ import app.n_zik.android.extensions.discord.discordAdvancedShowStateKey
 import app.n_zik.android.extensions.discord.discordAdvancedShowTimestampsKey
 import app.n_zik.android.extensions.discord.discordAdvancedSmallImageTextKey
 import app.n_zik.android.extensions.discord.discordAdvancedStateTemplateKey
-import app.n_zik.android.utils.rememberEncryptedPreference
+import app.n_zik.android.core.settings.rememberEncryptedPreference
 
 /** Configures presence templates, visible sections, buttons and connection timing. */
 @Composable

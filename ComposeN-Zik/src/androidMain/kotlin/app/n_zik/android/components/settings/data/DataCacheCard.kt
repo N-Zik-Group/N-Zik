@@ -44,13 +44,13 @@ import app.n_zik.android.enums.CoilDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerCacheLocation
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.utils.coilDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.exoPlayerCacheLocationKey
-import app.n_zik.android.utils.exoPlayerCustomCacheKey
-import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
+import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
+import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.getEnum
 
 private val customCacheSizeRange = 32..10_000

@@ -24,15 +24,15 @@ import app.n_zik.android.playback.services.automotive.models.CancellableAutoMedi
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
+import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.utils.isExcludedByDuration
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_ALBUMS_ONDEVICE
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_ARTISTS_ONDEVICE
-import app.n_zik.android.utils.Preference
+import app.n_zik.android.core.settings.Preference
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showOnDeviceAlbumsKey
-import app.n_zik.android.utils.showOnDeviceArtistsKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showOnDeviceAlbumsKey
+import app.n_zik.android.core.settings.showOnDeviceArtistsKey
 
 /** Dedicated IDs keep device-only detail and playback separate from existing detail routes. */
 internal class AutoDeviceGroupsBrowseHandler(

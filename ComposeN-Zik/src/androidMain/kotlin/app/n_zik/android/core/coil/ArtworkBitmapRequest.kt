@@ -18,7 +18,7 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 internal suspend fun ImageCacheFactory.loadArtworkBitmap(
     url: String?,

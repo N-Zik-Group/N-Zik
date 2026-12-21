@@ -7,9 +7,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.ui.styling.DefaultLightColorPalette
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import kotlinx.coroutines.runBlocking

@@ -12,8 +12,8 @@ import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.download.utils.DOWNLOAD_STARTUP_HOLD

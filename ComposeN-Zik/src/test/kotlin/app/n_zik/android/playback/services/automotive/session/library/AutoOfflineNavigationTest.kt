@@ -65,22 +65,22 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHo
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.session.library.AutoOfflineNavigationTestFixtures.assertSearch
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.enableYouTubeSyncKey
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.homeTabsOrderKey
-import app.n_zik.android.utils.playEventsTypeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showFavoritesArtistKey
-import app.n_zik.android.utils.showHistoryAlbumsKey
-import app.n_zik.android.utils.showHistoryArtistsKey
-import app.n_zik.android.utils.showHistoryPlaylistsKey
-import app.n_zik.android.utils.useLoginForBrowseKey
-import app.n_zik.android.utils.ytCookieExpiredKey
-import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.enableYouTubeLoginKey
+import app.n_zik.android.core.settings.enableYouTubeSyncKey
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.homeTabsOrderKey
+import app.n_zik.android.core.settings.playEventsTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showFavoritesArtistKey
+import app.n_zik.android.core.settings.showHistoryAlbumsKey
+import app.n_zik.android.core.settings.showHistoryArtistsKey
+import app.n_zik.android.core.settings.showHistoryPlaylistsKey
+import app.n_zik.android.core.settings.useLoginForBrowseKey
+import app.n_zik.android.core.settings.ytCookieExpiredKey
+import app.n_zik.android.core.settings.ytCookieKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

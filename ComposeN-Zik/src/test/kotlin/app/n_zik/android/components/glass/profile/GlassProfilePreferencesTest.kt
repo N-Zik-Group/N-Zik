@@ -41,8 +41,8 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.glass.policy.validGlassPreferenceValue
 import app.n_zik.android.components.ui.screens.profiles.purgeProfileData
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

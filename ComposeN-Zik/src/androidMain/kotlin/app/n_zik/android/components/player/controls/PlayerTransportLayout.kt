@@ -15,8 +15,8 @@ import app.n_zik.android.components.glass.policy.glassContentCaptureEnabled
 import app.n_zik.android.components.player.information.LocalPlayerInformationBounds
 import app.n_zik.android.components.player.layout.playerReflowDamping
 import app.n_zik.android.components.player.layout.rememberPlayerReflowPlacement
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showNextSongsInPlayerKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showNextSongsInPlayerKey
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect

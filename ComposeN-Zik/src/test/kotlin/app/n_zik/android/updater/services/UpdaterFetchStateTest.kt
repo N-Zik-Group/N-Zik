@@ -33,11 +33,11 @@ import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
 import app.n_zik.android.components.settings.common.updates.hasAutoUpdate
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.updater.models.CheckUpdateState
-import app.n_zik.android.utils.checkBetaUpdatesKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.lastUpdateCheckKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.checkBetaUpdatesKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.lastUpdateCheckKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

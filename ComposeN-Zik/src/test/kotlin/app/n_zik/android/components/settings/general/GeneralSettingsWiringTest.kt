@@ -67,9 +67,9 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.enablePictureInPictureAutoKey
-import app.n_zik.android.utils.enablePictureInPictureKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.enablePictureInPictureAutoKey
+import app.n_zik.android.core.settings.enablePictureInPictureKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.secondsLabel
 
 /** Checks general settings search and card wiring. */
@@ -327,7 +327,7 @@ class GeneralSettingsWiringTest {
         generalSettingsCardScenarios.clickRowByDescription(R.string.player_auto_load_songs_in_queue_description)
         composeRule.waitForIdle()
         assertTrue(!context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-            .getBoolean(app.n_zik.android.utils.autoLoadSongsInQueueKey, true))
+            .getBoolean(app.n_zik.android.core.settings.autoLoadSongsInQueueKey, true))
         assertTrue(composeRule.onAllNodesWithText(context.getString(R.string.settings_player_action_restart_service))
             .fetchSemanticsNodes().isNotEmpty())
     }
@@ -343,10 +343,10 @@ class GeneralSettingsWiringTest {
         generalSettingsCardScenarios.clickRowByDescription(R.string.settings_playback_pause_at_zero_volume_description)
         generalSettingsCardScenarios.clickRowByDescription(R.string.settings_playback_pause_on_headphone_disconnect_description)
         composeRule.waitForIdle()
-        assertTrue(preferences.getBoolean(app.n_zik.android.utils.resumePlaybackWhenDeviceConnectedKey, false))
-        assertTrue(preferences.getBoolean(app.n_zik.android.utils.skipMediaOnErrorKey, false))
-        assertTrue(preferences.getBoolean(app.n_zik.android.utils.isPauseOnVolumeZeroEnabledKey, false))
-        assertTrue(!preferences.getBoolean(app.n_zik.android.utils.pauseOnHeadphoneDisconnectKey, true))
+        assertTrue(preferences.getBoolean(app.n_zik.android.core.settings.resumePlaybackWhenDeviceConnectedKey, false))
+        assertTrue(preferences.getBoolean(app.n_zik.android.core.settings.skipMediaOnErrorKey, false))
+        assertTrue(preferences.getBoolean(app.n_zik.android.core.settings.isPauseOnVolumeZeroEnabledKey, false))
+        assertTrue(!preferences.getBoolean(app.n_zik.android.core.settings.pauseOnHeadphoneDisconnectKey, true))
         composeRule.onAllNodesWithText(context.getString(R.string.settings_player_action_restart_service)).assertCountEquals(1)
     }
 

@@ -2,9 +2,9 @@ package app.n_zik.android.components.settings.network
 
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.index.SettingsEntryTarget
-import app.n_zik.android.utils.followAndroidDataSaverKey
-import app.n_zik.android.utils.isConnectionMeteredEnabledKey
-import app.n_zik.android.utils.saveDataWhileRoamingKey
+import app.n_zik.android.core.settings.followAndroidDataSaverKey
+import app.n_zik.android.core.settings.isConnectionMeteredEnabledKey
+import app.n_zik.android.core.settings.saveDataWhileRoamingKey
 
 internal val connectionSettingsEntries = mapOf(
     isConnectionMeteredEnabledKey to SettingsEntryTarget(

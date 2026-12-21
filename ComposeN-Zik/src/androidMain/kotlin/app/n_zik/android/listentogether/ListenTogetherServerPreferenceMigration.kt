@@ -5,7 +5,7 @@ package app.n_zik.android.listentogether
 import android.content.Context
 
 import app.n_zik.android.R
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 internal fun migrateListenTogetherServerUrl(context: Context, eventLog: ListenTogetherLog, defaultServerUrl: String) {
     try {

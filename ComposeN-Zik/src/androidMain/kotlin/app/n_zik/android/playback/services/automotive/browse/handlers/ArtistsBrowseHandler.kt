@@ -15,9 +15,9 @@ import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.utils.homeArtistsOrderKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showOnDeviceArtistsKey
+import app.n_zik.android.core.settings.homeArtistsOrderKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showOnDeviceArtistsKey
 
 class ArtistsBrowseHandler internal constructor(
     private val onDevice: AutoDeviceGroupsBrowseHandler = AutoDeviceGroupsBrowseHandler(),

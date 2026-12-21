@@ -6,11 +6,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.VersionTable
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerCacheLocation
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.readProfileIds
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.profiles.readProfileIds
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import java.io.File

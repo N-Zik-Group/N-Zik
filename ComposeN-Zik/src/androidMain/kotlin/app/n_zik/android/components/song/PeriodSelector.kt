@@ -18,11 +18,11 @@ import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.StatisticsType
-import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
-import app.n_zik.android.utils.MaxTopPlaylistItemsKey
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsCustomValueKey
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsKey
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.rememberPreference
 
 class PeriodSelector private constructor(
     override val menuState: MenuState,

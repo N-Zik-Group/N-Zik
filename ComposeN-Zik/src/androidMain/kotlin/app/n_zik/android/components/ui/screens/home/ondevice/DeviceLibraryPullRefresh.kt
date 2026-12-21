@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import app.n_zik.android.components.pullrefresh.AppPullToRefreshBox
 import app.n_zik.android.components.pullrefresh.OfflineGatedPullRefresh
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 @Composable
 internal fun DeviceLibraryPullRefresh(

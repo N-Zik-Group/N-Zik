@@ -68,23 +68,23 @@ import app.n_zik.android.ui.screens.player.queue.LocalQueueSmartShuffle
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
-import app.n_zik.android.utils.autoLoadSongsInQueueKey
-import app.n_zik.android.utils.discoverKey
+import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
+import app.n_zik.android.core.settings.discoverKey
 import app.n_zik.android.utils.getDislikedIcon
 import app.n_zik.android.utils.getDownloadState
 import app.n_zik.android.utils.getLikedIcon
 import app.n_zik.android.utils.getUnlikedIcon
-import app.n_zik.android.utils.intent
+import app.n_zik.android.intents.intent
 import app.n_zik.android.utils.isNetworkAvailableComposable
 import app.n_zik.android.utils.isStreamingCached
 import app.n_zik.android.utils.manageDownload
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.saveLyricsStateKey
-import app.n_zik.android.utils.saveVisualizerStateKey
-import app.n_zik.android.utils.showLyricsStateKey
-import app.n_zik.android.utils.showVisualizerStateKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.saveLyricsStateKey
+import app.n_zik.android.core.settings.saveVisualizerStateKey
+import app.n_zik.android.core.settings.showLyricsStateKey
+import app.n_zik.android.core.settings.showVisualizerStateKey
 import app.n_zik.android.utils.shuffleQueue
-import app.n_zik.android.utils.visualizerEnabledKey
+import app.n_zik.android.core.settings.visualizerEnabledKey
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalTextApi::class)

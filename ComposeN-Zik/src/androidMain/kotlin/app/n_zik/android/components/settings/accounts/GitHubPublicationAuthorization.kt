@@ -1,5 +1,6 @@
 package app.n_zik.android.components.settings.accounts
 
+import app.n_zik.android.core.profiles.getActiveProfile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,7 +52,7 @@ internal fun rememberGitHubPublicationAuthorization(
     onRejected: () -> Unit = {},
 ): (Long?) -> Unit {
     val context = LocalContext.current
-    val profile = app.n_zik.android.utils.getActiveProfile(context)
+    val profile = getActiveProfile(context)
     var requestKey by rememberSaveable(profile) { mutableStateOf<String?>(null) }
     val currentCallback by rememberUpdatedState(onAuthorized)
     val rejected by rememberUpdatedState(onRejected)

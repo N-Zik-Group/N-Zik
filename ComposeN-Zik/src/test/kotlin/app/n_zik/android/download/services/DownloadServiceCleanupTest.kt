@@ -43,8 +43,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.utils.allowMobileDownloadsKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.allowMobileDownloadsKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.download.utils.downloadNetworkBlocked
 import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.download.utils.DOWNLOAD_STARTUP_HOLD

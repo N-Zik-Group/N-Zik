@@ -16,7 +16,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
-
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
@@ -38,21 +37,21 @@ import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsCustomValueKey
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsKey
+import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.quickPicksSectionOrderKey
+import app.n_zik.android.core.settings.selectedCountryCodeKey
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.repository.QuickPicksRepository
-import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
-import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.quickPicksSectionOrderKey
-import app.n_zik.android.utils.selectedCountryCodeKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.NavigationEndpoint

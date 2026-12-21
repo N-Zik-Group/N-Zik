@@ -35,10 +35,10 @@ import app.n_zik.android.playback.services.video.createPlayerVideoMediaSource
 import app.n_zik.android.playback.services.video.videoHeightLimit
 import app.n_zik.android.playback.services.video.videoQualityForNetwork
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isConnectionMetered
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.videoSubtitleLanguageKey
-import app.n_zik.android.utils.videoSubtitlesEnabledKey
+import app.n_zik.android.core.network.isConnectionMetered
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.videoSubtitleLanguageKey
+import app.n_zik.android.core.settings.videoSubtitlesEnabledKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.CaptionSelectionUnavailable
 import app.n_zik.innertube.requests.ClipCaptions

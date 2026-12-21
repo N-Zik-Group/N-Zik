@@ -6,9 +6,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.autoLoadSongsInQueueKey
+import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -63,7 +63,7 @@ class NZikRadioOfflineTest {
         every { mockPlayer.currentMediaItem } returns null
         every { mockPlayer.mediaItemCount } returns 1
 
-        mockkStatic("app.n_zik.android.utils.PreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.PreferencesKt")
         every { context.preferences } returns sharedPreferences
 
         mockkObject(Toaster)

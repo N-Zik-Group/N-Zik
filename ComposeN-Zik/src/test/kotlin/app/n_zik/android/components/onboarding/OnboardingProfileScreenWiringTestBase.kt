@@ -29,8 +29,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
+import app.n_zik.android.core.settings.ytCookieKey
 
 internal abstract class OnboardingProfileScreenWiringTestBase {
     @get:Rule

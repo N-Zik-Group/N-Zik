@@ -22,12 +22,12 @@ import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybac
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.crossfadeDurationKey
-import app.n_zik.android.utils.crossfadeEnabledKey
-import app.n_zik.android.utils.crossfadeGaplessKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.crossfadeDurationKey
+import app.n_zik.android.core.settings.crossfadeEnabledKey
+import app.n_zik.android.core.settings.crossfadeGaplessKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 
 @UnstableApi
 internal class PlaybackCrossfadePreparation(

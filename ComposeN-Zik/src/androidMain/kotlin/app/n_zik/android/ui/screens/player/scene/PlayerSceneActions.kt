@@ -35,11 +35,11 @@ import app.n_zik.android.ui.screens.player.controls.PlayerBottomActionsSurface
 import app.n_zik.android.ui.screens.player.controls.PlayerHeaderActions
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayRendering
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState
-import app.n_zik.android.utils.actionExpandedKey
-import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.core.settings.actionExpandedKey
+import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.mediaItems
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.rememberPreference
 
 internal class PlayerSceneActions(
     val audioVideoAction: PlayerActionSlot?,

@@ -35,7 +35,7 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.ArtistConjunctions
 import app.n_zik.innertube.models.NavigationEndpoint
@@ -99,7 +99,7 @@ class RunSongUpdateTest {
 
     @Before
     fun setup() {
-        mockkStatic("app.n_zik.android.utils.ProfilePreferencesKt")
+        mockkStatic("app.n_zik.android.core.profiles.ProfilePreferencesKt")
         every { getActiveProfile(any()) } returns "active"
         mockkObject(Database)
         every { Database.songTable } returns songTable

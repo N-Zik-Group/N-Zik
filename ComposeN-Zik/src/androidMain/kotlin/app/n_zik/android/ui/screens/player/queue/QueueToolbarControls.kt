@@ -42,9 +42,9 @@ import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.DisposableListener
-import app.n_zik.android.utils.discoverKey
-import app.n_zik.android.utils.queueLoopTypeKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.discoverKey
+import app.n_zik.android.core.settings.queueLoopTypeKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.shuffleQueue
 import app.n_zik.android.utils.smoothScrollToTop
 

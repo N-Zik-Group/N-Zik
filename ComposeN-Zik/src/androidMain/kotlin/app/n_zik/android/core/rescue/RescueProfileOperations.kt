@@ -21,17 +21,17 @@ import app.n_zik.android.core.profiles.isProcessStorageProfile
 import app.n_zik.android.core.profiles.profileIndexDbFile
 import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.clearEncryptedPreferencesCache
-import app.n_zik.android.utils.clearProfileFaceEntries
-import app.n_zik.android.utils.currentProfileEntries
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.isProfileIdSafe
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.readProfileIds
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.settings.clearEncryptedPreferencesCache
+import app.n_zik.android.core.profiles.clearProfileFaceEntries
+import app.n_zik.android.core.profiles.currentProfileEntries
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.isProfileIdSafe
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.profiles.readProfileIds
+import app.n_zik.android.core.profiles.writeProfileEntries
 
 internal object RescueProfileOperations {
     private const val TAG = "RescueFiles"

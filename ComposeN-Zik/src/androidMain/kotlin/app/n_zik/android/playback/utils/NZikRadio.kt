@@ -30,15 +30,15 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybackMarkers
-import app.n_zik.android.utils.autoLoadSongsInQueueKey
+import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.discoverKey
+import app.n_zik.android.core.settings.discoverKey
 import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.mediaItems
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 

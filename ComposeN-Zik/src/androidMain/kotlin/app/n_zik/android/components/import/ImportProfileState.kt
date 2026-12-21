@@ -16,7 +16,7 @@ import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 /**
  * Accounts import — the profile state (the list + every face) from a single .txt file; a

@@ -40,7 +40,7 @@ import app.n_zik.android.playback.services.cache.completeStreamingLength
 import app.n_zik.android.playback.services.streaming.completedDownload
 import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 object WaveformExtractor {
     private data class CachedAudio(val cache: Cache, val key: String, val length: Long)

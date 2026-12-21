@@ -18,7 +18,7 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.intent
+import app.n_zik.android.intents.intent
 
 object RestartAppDialog: ConfirmDialog {
 

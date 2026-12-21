@@ -60,10 +60,10 @@ import app.n_zik.android.components.ui.screens.home.header.HomeHeaderMotionRegis
 import app.n_zik.android.core.navigation.ScaffoldBarVisibilityState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showMiniPlayerAudioOutputKey
-import app.n_zik.android.utils.showMiniPlayerSkipBackKey
-import app.n_zik.android.utils.showMiniPlayerSkipForwardKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showMiniPlayerAudioOutputKey
+import app.n_zik.android.core.settings.showMiniPlayerSkipBackKey
+import app.n_zik.android.core.settings.showMiniPlayerSkipForwardKey
 
 internal class GlassSettingsComparisonScenarios(
     private val composeRule: ComposeContentTestRule,

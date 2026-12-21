@@ -26,21 +26,21 @@ import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.PauseBetweenSongs
 import app.n_zik.android.playback.utils.parsePreviousTrackThreshold
-import app.n_zik.android.utils.crossfadeDurationKey
-import app.n_zik.android.utils.crossfadeEnabledKey
-import app.n_zik.android.utils.crossfadeGaplessKey
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
-import app.n_zik.android.utils.isPauseOnVolumeZeroEnabledKey
-import app.n_zik.android.utils.jumpPreviousKey
-import app.n_zik.android.utils.pauseBetweenSongsKey
-import app.n_zik.android.utils.pauseOnHeadphoneDisconnectKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.resumePlaybackWhenDeviceConnectedKey
+import app.n_zik.android.core.settings.crossfadeDurationKey
+import app.n_zik.android.core.settings.crossfadeEnabledKey
+import app.n_zik.android.core.settings.crossfadeGaplessKey
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
+import app.n_zik.android.core.settings.isPauseOnVolumeZeroEnabledKey
+import app.n_zik.android.core.settings.jumpPreviousKey
+import app.n_zik.android.core.settings.pauseBetweenSongsKey
+import app.n_zik.android.core.settings.pauseOnHeadphoneDisconnectKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.resumePlaybackWhenDeviceConnectedKey
 import app.n_zik.android.utils.secondsLabel
-import app.n_zik.android.utils.skipMediaOnErrorKey
+import app.n_zik.android.core.settings.skipMediaOnErrorKey
 
 /** Playback card: automatic resume/pause, error handling, exclusions and transitions. */
 @Composable

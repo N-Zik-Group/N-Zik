@@ -26,8 +26,8 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.enums.TransitionEffect
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.transitionEffectKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.transitionEffectKey
 
 internal const val SHIMMER_FADE_MS = 220
 

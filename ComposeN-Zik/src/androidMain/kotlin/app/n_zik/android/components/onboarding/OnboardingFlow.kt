@@ -20,8 +20,8 @@ import app.n_zik.android.components.glass.policy.GlassScope
 import app.n_zik.android.components.glass.policy.LocalGlassScope
 import app.n_zik.android.enums.OnboardingStep
 import app.n_zik.android.enums.TransitionEffect
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.transitionEffectKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.transitionEffectKey
 
 @Composable
 internal fun OnboardingFlow(

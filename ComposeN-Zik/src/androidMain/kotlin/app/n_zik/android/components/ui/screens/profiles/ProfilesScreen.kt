@@ -54,17 +54,17 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.shortcuts.registerAppShortcuts
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.FaceAvatar
-import app.n_zik.android.utils.ProfileFace
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.FaceAvatar
+import app.n_zik.android.core.profiles.ProfileFace
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.medium
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.profileLastUsed
-import app.n_zik.android.utils.readProfileEntriesOrThrow
-import app.n_zik.android.utils.resolveProfileDisplayName
+import app.n_zik.android.core.profiles.profileDisplayName
+import app.n_zik.android.core.profiles.profileLastUsed
+import app.n_zik.android.core.profiles.readProfileEntriesOrThrow
+import app.n_zik.android.core.profiles.resolveProfileDisplayName
 
 @Composable
 fun ProfileScreen(

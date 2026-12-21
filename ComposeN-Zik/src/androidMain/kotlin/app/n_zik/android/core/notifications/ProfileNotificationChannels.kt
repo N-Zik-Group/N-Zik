@@ -9,8 +9,8 @@ import android.service.notification.StatusBarNotification
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import app.n_zik.android.R
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.profileDisplayName
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.profileDisplayName
 import timber.log.Timber
 
 /**

@@ -76,7 +76,7 @@ import app.n_zik.android.components.glass.dialog.GlassModalContent
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.material.GlassNavigationContent
 import app.n_zik.android.enums.PlayerPosition
-import app.n_zik.android.utils.playerPositionKey
+import app.n_zik.android.core.settings.playerPositionKey
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -106,12 +106,12 @@ import app.n_zik.android.components.ui.screens.home.header.LocalHomeTopCover
 import app.n_zik.android.components.navigation.header.LocalUnifiedTopGlassSurface
 import app.n_zik.android.components.ui.screens.home.header.LocalHomeTopDockFoldProgress
 import app.n_zik.android.components.ui.screens.home.header.LocalHomeTopMiniPlayerAnchor
-import app.n_zik.android.utils.clearPreference
-import app.n_zik.android.utils.homeScreenTabIndexKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.transitionEffectKey
-import app.n_zik.android.utils.disableNavigationBackStackKey
+import app.n_zik.android.core.settings.clearPreference
+import app.n_zik.android.core.settings.homeScreenTabIndexKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.transitionEffectKey
+import app.n_zik.android.core.settings.disableNavigationBackStackKey
 import app.n_zik.android.LocalTopBarOffset
 import app.n_zik.android.components.ui.screens.home.header.LocalSharedHomeHeaderGlass
 import app.n_zik.android.components.ui.screens.home.header.rememberSharedHomeHeaderGlass

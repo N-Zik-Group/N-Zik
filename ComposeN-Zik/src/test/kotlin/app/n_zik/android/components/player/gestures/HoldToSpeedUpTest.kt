@@ -29,9 +29,9 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.holdToSpeedUpKey
-import app.n_zik.android.utils.holdToSpeedUpRateKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.holdToSpeedUpKey
+import app.n_zik.android.core.settings.holdToSpeedUpRateKey
+import app.n_zik.android.core.settings.preferences
 import coil3.ImageLoader
 import io.mockk.every
 import io.mockk.mockk

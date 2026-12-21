@@ -41,8 +41,8 @@ import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 
 /** Keeps deep link resolution off the main thread. */
 internal suspend fun resolveGoToLink(

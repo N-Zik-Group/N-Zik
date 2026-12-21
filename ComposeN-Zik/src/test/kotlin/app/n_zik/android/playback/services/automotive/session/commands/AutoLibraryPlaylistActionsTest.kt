@@ -44,13 +44,13 @@ import app.n_zik.android.playback.services.automotive.session.commands.AutoPlayl
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.seed
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.song
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.historyEvent
-import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showMonthlyPlaylistsKey
-import app.n_zik.android.utils.showPinnedPlaylistsKey
+import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showMonthlyPlaylistsKey
+import app.n_zik.android.core.settings.showPinnedPlaylistsKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

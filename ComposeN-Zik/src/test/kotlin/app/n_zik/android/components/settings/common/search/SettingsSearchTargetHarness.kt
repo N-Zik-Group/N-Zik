@@ -19,10 +19,10 @@ import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.playerBackgroundColorsKey
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showthumbnailKey
+import app.n_zik.android.core.settings.playerBackgroundColorsKey
+import app.n_zik.android.core.settings.playerTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showthumbnailKey
 import app.n_zik.android.R
 import app.n_zik.android.components.navigation.header.LocalAppHeaderContentInset
 import app.n_zik.android.components.navigation.header.LocalAppHeaderOverlayInset

@@ -15,8 +15,8 @@ import app.n_zik.android.components.navigation.floating.FloatingActionSiblingSpa
 import app.n_zik.android.components.navigation.chrome.sideAwareLandscapeBarsToggleButton
 import app.n_zik.android.components.navigation.floating.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.components.navigation.floating.MultiFloatingActionsContainer
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showFloatingIconKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showFloatingIconKey
 
 @OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class)
 @Composable

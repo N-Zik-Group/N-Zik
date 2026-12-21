@@ -76,10 +76,10 @@ import app.n_zik.android.components.ui.layout.InterfaceLayoutDirection
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.hideStatusBarKey
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.searchResultScreenTabIndexKey
-import app.n_zik.android.utils.transitionEffectKey
+import app.n_zik.android.core.settings.hideStatusBarKey
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.searchResultScreenTabIndexKey
+import app.n_zik.android.core.settings.transitionEffectKey
 
 internal data class CaptureFrame(
     val scene: ThemePreviewScene,

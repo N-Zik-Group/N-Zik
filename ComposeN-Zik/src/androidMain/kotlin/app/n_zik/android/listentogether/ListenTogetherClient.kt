@@ -19,7 +19,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 /** Shared Listen Together WebSocket client installed by the application. */
 class ListenTogetherClient internal constructor(

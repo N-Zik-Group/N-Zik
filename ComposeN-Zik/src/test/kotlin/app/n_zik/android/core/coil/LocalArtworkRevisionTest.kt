@@ -23,9 +23,9 @@ import app.n_zik.android.components.image.PosixAtomicFileShadow
 import app.n_zik.android.components.image.saveOwnedImage
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.profiles.writeProfileEntries
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import coil3.ImageLoader
 import coil3.intercept.Interceptor

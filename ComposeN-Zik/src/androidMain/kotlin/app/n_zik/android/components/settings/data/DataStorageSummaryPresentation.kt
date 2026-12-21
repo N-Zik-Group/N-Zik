@@ -42,7 +42,7 @@ import app.n_zik.android.core.profiles.isProcessStorageProfile
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.shimmerEffect
 

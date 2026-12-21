@@ -33,23 +33,23 @@ import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerOpeningMode
 import app.n_zik.android.enums.SongsNumber
-import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
-import app.n_zik.android.utils.actionspacedevenlyKey
+import app.n_zik.android.core.settings.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
+import app.n_zik.android.core.settings.actionspacedevenlyKey
 import app.n_zik.android.utils.isLandscape
-import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
-import app.n_zik.android.utils.playerActionBarWidthKey
-import app.n_zik.android.utils.playerOpeningModeKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.playerActionBarFollowsTimelineKey
+import app.n_zik.android.core.settings.playerActionBarWidthKey
+import app.n_zik.android.core.settings.playerOpeningModeKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.putEnum
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.rememberQueueScrollPositionKey
-import app.n_zik.android.utils.showNextSongsInPlayerKey
-import app.n_zik.android.utils.showalbumcoverKey
-import app.n_zik.android.utils.showsongsKey
-import app.n_zik.android.utils.swipeUpQueueKey
-import app.n_zik.android.utils.tapqueueKey
-import app.n_zik.android.utils.topPaddingKey
-import app.n_zik.android.utils.transparentBackgroundPlayerActionBarKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.rememberQueueScrollPositionKey
+import app.n_zik.android.core.settings.showNextSongsInPlayerKey
+import app.n_zik.android.core.settings.showalbumcoverKey
+import app.n_zik.android.core.settings.showsongsKey
+import app.n_zik.android.core.settings.swipeUpQueueKey
+import app.n_zik.android.core.settings.tapqueueKey
+import app.n_zik.android.core.settings.topPaddingKey
+import app.n_zik.android.core.settings.transparentBackgroundPlayerActionBarKey
 
 @UnstableApi
 @Composable

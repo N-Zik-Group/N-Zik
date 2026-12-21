@@ -34,8 +34,8 @@ import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.profiles.getActiveProfile
 
 private const val JITTER_MS = 10L * 60 * 1000
 

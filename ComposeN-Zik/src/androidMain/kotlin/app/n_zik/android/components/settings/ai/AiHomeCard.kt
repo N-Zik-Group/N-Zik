@@ -24,10 +24,10 @@ import app.n_zik.android.components.ui.screens.home.shortcuts.rememberShortcutCo
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.LocalRecommandationsNumber
 import app.n_zik.android.enums.PlayEventsType
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.playEventsTypeKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showTipsKey
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.playEventsTypeKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showTipsKey
 
 @UnstableApi
 @Composable

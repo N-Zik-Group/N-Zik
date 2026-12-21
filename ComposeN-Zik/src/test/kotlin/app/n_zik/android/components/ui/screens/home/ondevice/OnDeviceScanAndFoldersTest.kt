@@ -23,7 +23,7 @@ import app.n_zik.android.core.utils.DeviceSongOrder
 import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.setActiveProfile
 import io.mockk.coEvery
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic

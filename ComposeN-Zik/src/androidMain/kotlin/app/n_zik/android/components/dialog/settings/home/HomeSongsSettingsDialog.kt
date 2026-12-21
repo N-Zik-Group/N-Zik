@@ -18,16 +18,16 @@ import app.n_zik.android.components.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.homeSongsOrderKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showCachedPlaylistKey
-import app.n_zik.android.utils.showDislikedPlaylistKey
-import app.n_zik.android.utils.showDownloadedPlaylistKey
-import app.n_zik.android.utils.showFavoritesPlaylistKey
-import app.n_zik.android.utils.showHistoryPlaylistKey
-import app.n_zik.android.utils.showMyTopPlaylistKey
-import app.n_zik.android.utils.showOnDevicePlaylistKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.homeSongsOrderKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showCachedPlaylistKey
+import app.n_zik.android.core.settings.showDislikedPlaylistKey
+import app.n_zik.android.core.settings.showDownloadedPlaylistKey
+import app.n_zik.android.core.settings.showFavoritesPlaylistKey
+import app.n_zik.android.core.settings.showHistoryPlaylistKey
+import app.n_zik.android.core.settings.showMyTopPlaylistKey
+import app.n_zik.android.core.settings.showOnDevicePlaylistKey
 
 internal val songsDefaultOrder = listOf("all", "favorites", "disliked", "cached", "downloaded", "history", "top", "on_device")
 

@@ -5,9 +5,9 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.profiles.writeProfileEntries
 import app.n_zik.android.components.glass.profile.GlassProfilePreferences
 import app.n_zik.android.components.glass.policy.GlassStore
 import app.n_zik.android.components.glass.policy.GlassArea

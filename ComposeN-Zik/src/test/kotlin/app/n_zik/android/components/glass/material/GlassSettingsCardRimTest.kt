@@ -39,8 +39,8 @@ import app.n_zik.android.components.glass.policy.glassImageRimsKey
 import app.n_zik.android.components.glass.policy.glassRimKey
 import app.n_zik.android.components.glass.policy.glassSettingsCardRimsKey
 import app.n_zik.android.components.glass.policy.glassTintStrengthKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

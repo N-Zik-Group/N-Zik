@@ -5,8 +5,8 @@ import android.content.Context
 import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.MainActivity
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

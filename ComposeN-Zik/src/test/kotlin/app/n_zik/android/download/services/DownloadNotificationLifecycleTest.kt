@@ -44,9 +44,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.utils.allowMobileDownloadsKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.allowMobileDownloadsKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.R
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.core.backup.isLibraryReady

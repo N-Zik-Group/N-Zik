@@ -42,8 +42,8 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.browse.autoHomeGrid
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.widget.widgetPlaylistCover
 
 @RunWith(RobolectricTestRunner::class)

@@ -8,9 +8,9 @@ import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.applyPitchBlack
 import app.n_zik.android.ui.styling.colorPaletteOf
-import app.n_zik.android.utils.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.components.player.artwork.ArtworkColorSnapshot
 import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT

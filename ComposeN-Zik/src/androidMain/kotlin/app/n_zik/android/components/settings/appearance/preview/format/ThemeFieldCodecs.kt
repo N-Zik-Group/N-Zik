@@ -10,8 +10,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import app.n_zik.android.components.dialog.settings.home.readHomeToolbar
 import app.n_zik.android.components.player.actions.defaultPlayerActionBarTopSlots
 import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
-import app.n_zik.android.utils.miniPlayerButtonOrderKey
-import app.n_zik.android.utils.playerActionBarButtonOrderKey
+import app.n_zik.android.core.settings.miniPlayerButtonOrderKey
+import app.n_zik.android.core.settings.playerActionBarButtonOrderKey
 
 internal class ExportThemeFields(private val preferences: Map<String, *>) : ThemeFields {
     val values = mutableMapOf<String, JsonElement>()

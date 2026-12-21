@@ -10,15 +10,15 @@ import app.n_zik.android.MainActivity
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.components.ui.screens.rewind.RewindReminderWorker
 import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.listentogether.listenTogetherInviteUri
 import app.n_zik.android.listentogether.parseListenTogetherInvite
 import app.n_zik.android.listentogether.restoreListenTogetherInvite
 import kotlinx.coroutines.flow.first
 import android.content.Context
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.readProfileIds
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.readProfileIds
 
 /**
  * Decodes the deck target carried by a rewind reminder's content intent: a valid year with a

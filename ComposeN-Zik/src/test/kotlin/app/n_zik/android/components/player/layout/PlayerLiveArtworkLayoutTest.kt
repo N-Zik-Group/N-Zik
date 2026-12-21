@@ -63,12 +63,12 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.expandedplayerKey
-import app.n_zik.android.utils.fadingedgeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.thumbnailFadeExKey
-import app.n_zik.android.utils.thumbnailSpacingKey
+import app.n_zik.android.core.settings.expandedplayerKey
+import app.n_zik.android.core.settings.fadingedgeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.thumbnailFadeExKey
+import app.n_zik.android.core.settings.thumbnailSpacingKey
 
 /** Exercises the retained foreground recording as well as real layout coordinates. */
 @RunWith(RobolectricTestRunner::class)

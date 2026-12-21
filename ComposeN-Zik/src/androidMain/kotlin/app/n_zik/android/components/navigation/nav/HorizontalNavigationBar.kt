@@ -251,7 +251,7 @@ class HorizontalNavigationBar(
         val isIconOnly = NavigationBarType.IconOnly.isCurrent()
         val dock = app.n_zik.android.components.navigation.dock.LocalFloatingDock.current
         if (isFloating && dock?.enabled == true) {
-            val dockOrder by app.n_zik.android.utils.rememberPreference(DockToolbarPreferences.orderKey, "")
+            val dockOrder by app.n_zik.android.core.settings.rememberPreference(DockToolbarPreferences.orderKey, "")
             val metadata = dockTabs.toList().toMap()
             val orderedIds = DockToolbarPreferences.orderedIds(metadata.values.toList(), dockOrder)
             val orderedIndices = tabIndices.toList().sortedBy { index ->

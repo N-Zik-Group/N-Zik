@@ -38,9 +38,9 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.models.Song
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.Innertube
 
 class QuickAccessWidgetReceiver : HomeWidgetReceiver()

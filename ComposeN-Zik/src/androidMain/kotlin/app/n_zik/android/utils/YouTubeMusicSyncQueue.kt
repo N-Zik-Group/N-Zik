@@ -1,5 +1,9 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncShowDetailsKey
+
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException

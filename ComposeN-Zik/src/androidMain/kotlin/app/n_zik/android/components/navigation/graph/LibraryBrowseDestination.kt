@@ -16,7 +16,7 @@ import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate

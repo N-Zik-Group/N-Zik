@@ -48,9 +48,9 @@ import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.utils.showButtonPlayerDownloadKey
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.core.settings.showButtonPlayerDownloadKey
+import app.n_zik.android.core.profiles.writeProfileEntries
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

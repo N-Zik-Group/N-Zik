@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import app.n_zik.android.components.dialog.settings.navigation.AppShortcutsSettingsDialog
-import app.n_zik.android.utils.currentProfileEntries
+import app.n_zik.android.core.profiles.currentProfileEntries
 
 internal class ShortcutPreferenceScenarios(
     private val everyId: String,
@@ -65,7 +65,7 @@ internal class ShortcutPreferenceScenarios(
         val context = mockk<Context> {
             every { getSharedPreferences("preferences", Context.MODE_PRIVATE) } returns prefsWithWrongType()
         }
-        mockkStatic("app.n_zik.android.utils.ProfilePreferencesKt")
+        mockkStatic("app.n_zik.android.core.profiles.ProfilePreferencesKt")
         every { context.currentProfileEntries() } returns emptyList()
 
         assertEquals(

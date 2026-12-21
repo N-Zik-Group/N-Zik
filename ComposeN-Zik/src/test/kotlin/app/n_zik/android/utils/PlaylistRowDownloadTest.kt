@@ -1,5 +1,8 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.download.utils.download
+
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager

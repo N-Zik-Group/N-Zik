@@ -1,7 +1,7 @@
 @file:JvmName("PreferencesKt")
 @file:JvmMultifileClass
 
-package app.n_zik.android.utils
+package app.n_zik.android.core.settings
 
 const val showLyricsStateKey = "showLyricsStateKey"
 

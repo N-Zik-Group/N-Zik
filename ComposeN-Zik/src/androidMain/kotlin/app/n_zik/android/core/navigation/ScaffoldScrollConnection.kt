@@ -43,8 +43,8 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.utils.LandscapeBars
-import app.n_zik.android.utils.playerPositionKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.playerPositionKey
+import app.n_zik.android.core.settings.rememberPreference
 
 internal class ScaffoldScrollState(
     val bars: ScaffoldBarVisibilityState,

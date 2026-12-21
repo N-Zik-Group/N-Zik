@@ -41,7 +41,7 @@ import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
 
 // runBlocking preserves the real NzikDispatchers worker hops used by the import chain.
 class ImportChainRunnerTest {

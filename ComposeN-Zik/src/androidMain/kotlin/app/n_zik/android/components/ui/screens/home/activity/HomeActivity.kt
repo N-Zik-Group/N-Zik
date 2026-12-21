@@ -36,8 +36,8 @@ import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
 import app.n_zik.android.ui.screens.history.activity.HistoryActivity
 import app.n_zik.android.ui.screens.history.activity.historyActivities
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.HomePage
 

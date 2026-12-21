@@ -44,8 +44,8 @@ import app.n_zik.android.components.ui.screens.home.shortcuts.builtInShortcuts
 import app.n_zik.android.components.ui.screens.home.shortcuts.decodeShortcuts
 import app.n_zik.android.components.ui.screens.home.shortcuts.selection
 import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.putEnum
 import app.n_zik.android.widget.NZikWidgetManager
 import app.n_zik.android.widget.PlaylistWidgetManager

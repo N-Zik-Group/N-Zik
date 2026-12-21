@@ -15,10 +15,10 @@ import timber.log.Timber
 
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.allowMobileDownloadsKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.settings.allowMobileDownloadsKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.profilePreferences
 
 /** Media3 separately requires an Internet connection. Metered Wi-Fi is still Wi-Fi. */
 internal fun downloadNetworkBlocked(context: Context, forRead: Boolean = false): Boolean {

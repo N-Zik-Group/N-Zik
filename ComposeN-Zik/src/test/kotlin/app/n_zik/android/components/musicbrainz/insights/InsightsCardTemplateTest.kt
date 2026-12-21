@@ -56,9 +56,9 @@ import app.n_zik.android.ui.styling.DefaultLightColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.PureBlackColorPalette
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 // API 32 exercises the real material without Robolectric's API 33 AGSL limitation.

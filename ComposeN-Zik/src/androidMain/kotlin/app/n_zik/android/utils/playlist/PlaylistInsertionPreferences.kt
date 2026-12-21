@@ -3,7 +3,7 @@ package app.n_zik.android.utils.playlist
 import android.content.Context
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 /** Stable stored values independent of translated labels and display sort order. */
 enum class PlaylistInsertionPosition(val storedValue: String) {

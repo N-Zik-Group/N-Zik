@@ -1,5 +1,8 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.profiles.FaceAvatar
+import app.n_zik.android.core.profiles.ProfileFace
+
 import android.app.Application
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider

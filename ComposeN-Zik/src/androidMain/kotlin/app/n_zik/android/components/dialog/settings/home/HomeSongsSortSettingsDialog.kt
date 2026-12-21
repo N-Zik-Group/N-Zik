@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import app.n_zik.android.components.dialog.settings.shared.SettingsDialogTabRow
 import app.n_zik.android.components.settings.appearance.preview.format.PortableControlList
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.frame.ContentFramedDialog
@@ -27,14 +27,14 @@ import app.n_zik.android.components.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.utils.homeSongsAllSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsCachedSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsDislikedSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsDownloadedSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsFavoritesSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsHistorySortMenuOrderKey
-import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsAllSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsCachedSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsDislikedSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsDownloadedSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsFavoritesSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsHistorySortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsOnDeviceSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsTopSortMenuOrderKey
 
 object HomeSongsSortSettingsDialog : ContentFramedDialog {
 

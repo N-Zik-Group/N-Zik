@@ -23,10 +23,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.isConnectionMeteredEnabledKey
-import app.n_zik.android.utils.isShowingThumbnailInLockscreenKey
-import app.n_zik.android.utils.pauseOnHeadphoneDisconnectKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.isConnectionMeteredEnabledKey
+import app.n_zik.android.core.settings.isShowingThumbnailInLockscreenKey
+import app.n_zik.android.core.settings.pauseOnHeadphoneDisconnectKey
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.registry.categoryId
 import app.n_zik.android.components.settings.common.reset.DOWNLOAD_RESET_SCOPE

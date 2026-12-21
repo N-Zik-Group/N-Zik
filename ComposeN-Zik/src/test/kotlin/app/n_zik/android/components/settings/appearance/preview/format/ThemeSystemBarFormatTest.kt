@@ -11,7 +11,7 @@ import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.glassSettingsFromPreferences
 import app.n_zik.android.components.glass.policy.mode
 import app.n_zik.android.enums.BackgroundProgress
-import app.n_zik.android.utils.backgroundProgressKey
+import app.n_zik.android.core.settings.backgroundProgressKey
 import app.n_zik.android.components.settings.appearance.preview.submissions.submissionMinimumVersionCode
 
 class ThemeSystemBarFormatTest {

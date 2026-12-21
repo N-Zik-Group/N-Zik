@@ -3,8 +3,8 @@ package app.n_zik.android.core.network.client
 import android.content.Context
 import app.n_zik.android.extensions.youtubelogin.putYouTubeSession
 import app.n_zik.android.extensions.youtubelogin.readYouTubeSession
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.ytVisitorDataKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.ytVisitorDataKey
 import app.n_zik.innertube.YouTubeSession
 import io.ktor.client.request.get
 import io.ktor.client.request.headers

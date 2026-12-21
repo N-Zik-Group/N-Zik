@@ -128,11 +128,11 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.StringResourceIdentity
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.useSystemFontKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.useSystemFontKey
 
 fun settingsCardTargetId(context: android.content.Context, tab: Int, titleRes: Int): String =
     "card.$tab.${settingsSectionNavigationName(titleRes) ?: StringResourceIdentity.legacyName(context.resources.getResourceEntryName(titleRes))}"

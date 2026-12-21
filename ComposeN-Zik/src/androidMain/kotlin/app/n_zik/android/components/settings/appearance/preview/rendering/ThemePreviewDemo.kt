@@ -19,7 +19,7 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.saveLyricsStateKey
+import app.n_zik.android.core.settings.saveLyricsStateKey
 import app.n_zik.android.components.settings.appearance.preview.format.UseThemeDefault
 
 internal object ThemePreviewDemo {

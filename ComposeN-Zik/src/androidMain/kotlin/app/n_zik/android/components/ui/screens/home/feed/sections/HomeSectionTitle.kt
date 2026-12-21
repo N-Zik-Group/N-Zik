@@ -44,13 +44,13 @@ import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlayFromBeginning
 import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isExplicit
-import app.n_zik.android.utils.maxSongsInQueueKey
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.maxSongsInQueueKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.remoteHomeSection
 import app.n_zik.android.utils.semiBold
 

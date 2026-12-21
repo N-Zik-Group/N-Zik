@@ -37,7 +37,7 @@ import app.n_zik.android.playback.services.automotive.browse.AutoSuggestedQueueL
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 internal fun AutoRealSessionQueueOwnershipTest.subscriptionRefresh() {
     val songs = mockk<SongTable>()

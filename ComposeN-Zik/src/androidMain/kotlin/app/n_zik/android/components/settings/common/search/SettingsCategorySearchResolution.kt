@@ -9,8 +9,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-
 import app.n_zik.android.R
+import app.n_zik.android.components.player.actions.readPlayerActionBarTopSlots
 import app.n_zik.android.components.settings.appearance.appearanceBehaviorSearchFallback
 import app.n_zik.android.components.settings.common.categories.settingsCardTargetId
 import app.n_zik.android.components.settings.common.index.ArtistRoundnessSettingsTarget
@@ -37,21 +37,20 @@ import app.n_zik.android.components.settings.common.reset.SettingsResetPlaybackT
 import app.n_zik.android.components.settings.common.reset.SettingsResetPrivacyTarget
 import app.n_zik.android.components.settings.common.reset.SettingsResetRewindTarget
 import app.n_zik.android.components.settings.common.reset.resetScopeForTarget
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.expandedplayerKey
+import app.n_zik.android.core.settings.expandedplayertoggleKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.playerBackgroundColorsKey
+import app.n_zik.android.core.settings.playerTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showTipsKey
+import app.n_zik.android.core.settings.showlyricsthumbnailKey
+import app.n_zik.android.core.settings.showthumbnailKey
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.components.player.actions.readPlayerActionBarTopSlots
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.expandedplayerKey
-import app.n_zik.android.utils.expandedplayertoggleKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.playerBackgroundColorsKey
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showTipsKey
-import app.n_zik.android.utils.showlyricsthumbnailKey
-import app.n_zik.android.utils.showthumbnailKey
 
 private const val STORAGE_CLEANUP_SEARCH_TIMEOUT_MS = 5_000L
 

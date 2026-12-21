@@ -7,11 +7,11 @@ import app.n_zik.android.enums.ExoPlayerCacheLocation
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
-import app.n_zik.android.utils.coilDiskCacheMaxSizeKey
-import app.n_zik.android.utils.exoPlayerCustomCacheKey
-import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
+import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.putEnum
 import app.n_zik.android.components.image.ORIGINAL_IMAGE_QUALITY_KEY

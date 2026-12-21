@@ -1,4 +1,11 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.settings
+
+import app.n_zik.android.intents.intent
+import app.n_zik.android.utils.boolean
+import app.n_zik.android.utils.int
+import app.n_zik.android.utils.long
+import app.n_zik.android.utils.string
+import app.n_zik.android.utils.volume
 
 import android.content.Context
 import android.content.SharedPreferences

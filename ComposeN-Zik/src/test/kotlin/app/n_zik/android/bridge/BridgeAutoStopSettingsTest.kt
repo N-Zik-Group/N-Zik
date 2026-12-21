@@ -2,7 +2,7 @@ package app.n_zik.android.bridge
 
 import android.app.Application
 import android.content.SharedPreferences
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -18,9 +18,9 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.FaceAvatar
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.FaceAvatar
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.components.settings.appearance.preview.creators.CreatorAvatar
 import app.n_zik.android.components.settings.appearance.preview.creators.CreatorMedia
 import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfile

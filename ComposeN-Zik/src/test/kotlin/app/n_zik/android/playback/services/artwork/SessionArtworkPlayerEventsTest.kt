@@ -13,11 +13,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.utils.cropVideoThumbnailsKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.cropVideoThumbnailsKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture

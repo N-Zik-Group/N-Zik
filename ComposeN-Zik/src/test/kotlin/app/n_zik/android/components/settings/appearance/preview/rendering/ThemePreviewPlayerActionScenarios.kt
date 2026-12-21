@@ -1,15 +1,15 @@
 package app.n_zik.android.components.settings.appearance.preview.rendering
 
-import app.n_zik.android.utils.actionspacedevenlyKey
+import app.n_zik.android.core.settings.actionspacedevenlyKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import app.n_zik.android.utils.miniPlayerButtonOrderKey
+import app.n_zik.android.core.settings.miniPlayerButtonOrderKey
 import app.n_zik.android.enums.PlayerActionBarWidth
-import app.n_zik.android.utils.playerActionBarButtonOrderKey
-import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
-import app.n_zik.android.utils.playerActionBarWidthKey
+import app.n_zik.android.core.settings.playerActionBarButtonOrderKey
+import app.n_zik.android.core.settings.playerActionBarFollowsTimelineKey
+import app.n_zik.android.core.settings.playerActionBarWidthKey
 import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
 import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.components.player.actions.resolvePlayerActionBarOrder

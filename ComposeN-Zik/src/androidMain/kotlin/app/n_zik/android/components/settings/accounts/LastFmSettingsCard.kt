@@ -74,8 +74,8 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.rememberEncryptedPreference
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.rememberEncryptedPreference
 import app.n_zik.android.utils.secondsLabel
 import app.n_zik.lastfm.LastFm
 

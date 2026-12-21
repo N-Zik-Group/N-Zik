@@ -13,10 +13,10 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.currentProfileEntries
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.resolveProfileDisplayName
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.currentProfileEntries
+import app.n_zik.android.core.profiles.profileDisplayName
+import app.n_zik.android.core.profiles.resolveProfileDisplayName
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.rescue.RescueActivity

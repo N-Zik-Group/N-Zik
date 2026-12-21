@@ -50,7 +50,7 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 /** Checks that menu settings cards open their dialogs. */
 @RunWith(RobolectricTestRunner::class)

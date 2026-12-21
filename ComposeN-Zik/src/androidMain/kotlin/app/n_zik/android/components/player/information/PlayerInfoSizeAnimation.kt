@@ -16,8 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import app.n_zik.android.components.player.controls.LocalPlayerTransportGeometry
-import app.n_zik.android.utils.playerInfoShowIconsKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.playerInfoShowIconsKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.GlassScope

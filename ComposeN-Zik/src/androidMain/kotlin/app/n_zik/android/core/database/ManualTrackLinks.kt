@@ -12,7 +12,7 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import timber.log.Timber
 
 /** Attaches the selected online album to this track while retaining its other editions. */

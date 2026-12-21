@@ -29,7 +29,7 @@ import app.n_zik.android.components.ui.screens.home.shortcuts.widgetShortcuts
 import app.n_zik.android.core.backup.LibraryStartupException
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 object PlaylistWidgetManager {
 

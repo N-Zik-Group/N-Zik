@@ -11,13 +11,13 @@ import app.n_zik.android.utils.addNext
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.enqueue
 import app.n_zik.android.utils.findMediaItemIndexById
-import app.n_zik.android.utils.jumpPreviousKey
+import app.n_zik.android.core.settings.jumpPreviousKey
 import app.n_zik.android.playback.utils.parsePreviousTrackThreshold
 import app.n_zik.android.playback.utils.shouldRestartTrackOnPrevious
 import app.n_zik.android.utils.playNext
 import app.n_zik.android.utils.playPrevious
-import app.n_zik.android.utils.playbackSpeedKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.playbackSpeedKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.restoreGlobalVolume
 import app.n_zik.android.bridge.AddPosition
 import app.n_zik.android.bridge.AudioOutput

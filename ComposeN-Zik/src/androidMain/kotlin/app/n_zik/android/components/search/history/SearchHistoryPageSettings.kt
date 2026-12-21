@@ -25,7 +25,7 @@ import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.components.settings.common.registry.OrganizedSettingsCategories
 import app.n_zik.android.components.settings.common.registry.ambiguousSettingsCategoryIds
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 /** Opens the per-page history choices. */
 @Composable

@@ -41,10 +41,10 @@ import app.n_zik.android.playback.services.automotive.session.commands.AutoPlayl
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.seed
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.song
-import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.podcastBrowseId
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showOnDevicePlaylistsKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showOnDevicePlaylistsKey
 import app.n_zik.android.widget.PlaylistQuickPickSource
 
 internal fun AutoLibraryPlaylistActionsTest.capturedRowsDropMissingFiles() {

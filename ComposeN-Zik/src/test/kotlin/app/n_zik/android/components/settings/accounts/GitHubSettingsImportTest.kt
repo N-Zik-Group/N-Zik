@@ -8,11 +8,11 @@ import androidx.security.crypto.MasterKey
 import app.n_zik.android.components.import.ImportSettings
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.rescue.RescueFiles
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.clearEncryptedPreferencesCache
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.clearEncryptedPreferencesCache
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.profiles.writeProfileEntries
 import io.mockk.every
 import io.mockk.mockkConstructor
 import io.mockk.mockkStatic

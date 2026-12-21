@@ -22,7 +22,7 @@ import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
 
 class ProfileStorageCleanupTargetTest {
     @TempDir

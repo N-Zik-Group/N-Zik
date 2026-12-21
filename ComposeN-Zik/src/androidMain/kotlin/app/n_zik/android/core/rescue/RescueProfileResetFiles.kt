@@ -13,15 +13,15 @@ import app.n_zik.android.core.profiles.profileIndexDbFile
 import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.profiles.waveformsDir
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.clearProfileFaceEntries
-import app.n_zik.android.utils.currentProfileEntries
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.profileLastUsed
-import app.n_zik.android.utils.readProfileIds
-import app.n_zik.android.utils.saveProfileDisplayName
-import app.n_zik.android.utils.saveProfileLastUsed
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.clearProfileFaceEntries
+import app.n_zik.android.core.profiles.currentProfileEntries
+import app.n_zik.android.core.profiles.profileDisplayName
+import app.n_zik.android.core.profiles.profileLastUsed
+import app.n_zik.android.core.profiles.readProfileIds
+import app.n_zik.android.core.profiles.saveProfileDisplayName
+import app.n_zik.android.core.profiles.saveProfileLastUsed
+import app.n_zik.android.core.profiles.writeProfileEntries
 
 internal object RescueProfileResetFiles {
     /** Database file name for [profileId]. The base profile uses data.db. */

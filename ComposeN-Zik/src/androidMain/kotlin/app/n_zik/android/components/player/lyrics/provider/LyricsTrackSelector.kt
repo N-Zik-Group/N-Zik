@@ -50,8 +50,8 @@ import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.lrclib.LrcLib
 import app.n_zik.lrclib.models.Track
 

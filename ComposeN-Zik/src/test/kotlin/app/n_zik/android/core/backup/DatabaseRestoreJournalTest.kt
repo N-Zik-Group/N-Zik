@@ -2,8 +2,8 @@ package app.n_zik.android.core.backup
 
 import android.app.Application
 import android.content.ContextWrapper
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.components.settings.data.CleanupAction
 import app.n_zik.android.components.settings.data.DeferredProfileCleanup
 import app.n_zik.android.components.settings.data.captureFiles

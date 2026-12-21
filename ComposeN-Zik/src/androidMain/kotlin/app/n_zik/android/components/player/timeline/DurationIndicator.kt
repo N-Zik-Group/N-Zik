@@ -41,11 +41,11 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.DURATION_INDICATOR_HEIGHT
 import app.n_zik.android.utils.formatAsDuration
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.showRemainingSongTimeKey
-import app.n_zik.android.utils.showSkipTimeButtonsKey
-import app.n_zik.android.utils.textoutlineKey
+import app.n_zik.android.core.settings.showRemainingSongTimeKey
+import app.n_zik.android.core.settings.showSkipTimeButtonsKey
+import app.n_zik.android.core.settings.textoutlineKey
 
 /** Uses the current playback bounds at tap time. */
 @UnstableApi

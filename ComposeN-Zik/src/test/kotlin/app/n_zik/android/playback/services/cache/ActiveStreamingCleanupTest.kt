@@ -15,7 +15,7 @@ import app.n_zik.android.playback.services.streaming.PlaybackRendition
 import app.n_zik.android.playback.services.streaming.createBackgroundMusicDataSourceFactory
 import app.n_zik.android.playback.services.streaming.createDataSourceFactory
 import app.n_zik.android.playback.services.streaming.storeStreamingRendition
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.profiles.mediaCacheDir

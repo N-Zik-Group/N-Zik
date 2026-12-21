@@ -24,18 +24,18 @@ import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.profileShareKey
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import app.n_zik.android.core.rescue.RescueFiles
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.archiveProfileEntries
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.isProfileIdSafe
-import app.n_zik.android.utils.parseProfileEntries
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.profileDisplayNameKey
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.readProfileIds
-import app.n_zik.android.utils.uniqueArchiveName
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.profiles.archiveProfileEntries
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.isProfileIdSafe
+import app.n_zik.android.core.profiles.parseProfileEntries
+import app.n_zik.android.core.profiles.profileDisplayName
+import app.n_zik.android.core.profiles.profileDisplayNameKey
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.profiles.readProfileIds
+import app.n_zik.android.core.profiles.uniqueArchiveName
 
 /** Combined profile list, custom faces and optional base name. Legacy lists remain readable. */
 object ProfileStateArchive {

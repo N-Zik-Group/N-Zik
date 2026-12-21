@@ -6,8 +6,8 @@ import android.os.Build
 import androidx.core.content.edit
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.components.glass.policy.GlassStore
 import app.n_zik.android.components.glass.policy.defaultGlassQuality

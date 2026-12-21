@@ -34,7 +34,7 @@ import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Artist
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.BrowseEndpoint
 import app.n_zik.innertube.models.NavigationEndpoint

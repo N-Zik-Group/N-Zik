@@ -94,14 +94,14 @@ import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
 import app.n_zik.android.utils.excludeMediaItems
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.launchForcePlayAtIndex
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
 

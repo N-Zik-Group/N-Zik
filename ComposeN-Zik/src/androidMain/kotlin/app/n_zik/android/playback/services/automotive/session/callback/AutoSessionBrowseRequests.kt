@@ -25,7 +25,7 @@ import app.n_zik.android.playback.services.automotive.session.library.AutoSavedP
 import app.n_zik.android.playback.services.artwork.withSessionDisplayTitle
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.utils.coroutines.NzikDispatchers

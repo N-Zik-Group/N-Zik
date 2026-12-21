@@ -3,8 +3,8 @@ package app.n_zik.android.components.glass.profile
 import android.content.Context
 import android.content.SharedPreferences
 import timber.log.Timber
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.isProfileIdSafe
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.isProfileIdSafe
 
 /** Profile-owned Glass files, seeded once from the former global configuration. */
 internal object GlassProfilePreferences {

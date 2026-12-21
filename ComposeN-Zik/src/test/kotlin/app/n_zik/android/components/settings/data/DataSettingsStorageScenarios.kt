@@ -64,11 +64,11 @@ import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.enums.ExoPlayerCacheLocation
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.coilDiskCacheMaxSizeKey
-import app.n_zik.android.utils.exoPlayerCustomCacheKey
-import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.saveProfileDisplayName
+import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
+import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.saveProfileDisplayName
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal class DataSettingsStorageScenarios(

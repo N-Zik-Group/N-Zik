@@ -12,7 +12,7 @@ import androidx.core.content.ContextCompat
 import app.n_zik.android.R
 import app.n_zik.android.core.notifications.THEME_STORE_PREVIEW_GENERATION_CHANNEL_ID
 import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import timber.log.Timber
 
 internal class ThemePreviewProgressNotification(private val context: Context) {

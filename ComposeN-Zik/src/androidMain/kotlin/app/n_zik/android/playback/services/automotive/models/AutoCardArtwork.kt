@@ -3,33 +3,31 @@ package app.n_zik.android.playback.services.automotive.models
 import java.io.ByteArrayOutputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-
 import android.content.Context
 import android.content.res.Configuration
-import android.os.Build
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
+import android.os.Build
 import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-
 import app.n_zik.android.R
-import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.components.theme.configuredApplicationPalette
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
 
 /** Decoration belongs to browser rows only. Playback snapshots keep the original artwork. */
 internal object AutoCardArtwork {

@@ -24,7 +24,7 @@ import app.n_zik.android.playback.services.streaming.downloadQualityToInnerTubeX
 import app.n_zik.android.playback.services.download.requireDownloadOnline
 import app.n_zik.android.playback.services.download.verifyCompletedRestoredDownload
 import app.n_zik.android.playback.services.download.verifyRestoredDownload
-import app.n_zik.android.utils.isConnectionMetered
+import app.n_zik.android.core.network.isConnectionMetered
 
 @UnstableApi
 internal fun createProfileDownloaderFactory(

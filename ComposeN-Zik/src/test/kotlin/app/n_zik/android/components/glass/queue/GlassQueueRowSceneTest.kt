@@ -1,5 +1,7 @@
 package app.n_zik.android.components.glass.queue
 
+import app.n_zik.android.components.ui.buttons.IconButton
+import app.n_zik.android.core.settings.disableScrollingTextKey
 import android.app.Application
 import android.os.Build
 import android.provider.Settings
@@ -52,7 +54,7 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
@@ -105,7 +107,7 @@ class GlassQueueRowSceneTest {
                         SideEffect { scene = registry; underlay = base }
                         QueueGlassRowObjects(0, elevated.value == 0) {
                             Box(Modifier.offset(140.dp, 28.dp).size(24.dp).glassQueueObjectBackdrop()) {
-                                app.n_zik.android.components.ui.buttons.IconButton(
+                                IconButton(
                                     icon = app.n_zik.android.R.drawable.reorder, color = Color.Green, onClick = {})
                             }
                             CompositionLocalProvider(LocalQueueRowBackdrop provides base) {
@@ -118,7 +120,7 @@ class GlassQueueRowSceneTest {
                         QueueGlassRowObjects(1, elevated.value == 1) {
                             // The consuming row's sibling handle shares its exclusion owner.
                             Box(Modifier.offset(112.dp, 28.dp).size(24.dp).glassQueueObjectBackdrop()) {
-                                app.n_zik.android.components.ui.buttons.IconButton(
+                                IconButton(
                                     icon = app.n_zik.android.R.drawable.reorder, color = Color.Cyan, onClick = {})
                             }
                             CompositionLocalProvider(LocalQueueRowBackdrop provides base) {
@@ -130,7 +132,7 @@ class GlassQueueRowSceneTest {
                         }
                         QueueGlassRowObjects(2) {
                             Box(Modifier.offset(80.dp, 28.dp).size(24.dp).glassQueueObjectBackdrop()) {
-                                app.n_zik.android.components.ui.buttons.IconButton(
+                                IconButton(
                                     icon = app.n_zik.android.R.drawable.reorder, color = Color.Magenta, onClick = {})
                             }
                         }
@@ -239,7 +241,7 @@ class GlassQueueRowSceneTest {
     @Test fun `normal spaced real queue row source excludes its own artwork and badge`() {
         songMetadata.stub()
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        context.preferences.edit().clear().putBoolean(app.n_zik.android.utils.disableScrollingTextKey, true).commit()
+        context.preferences.edit().clear().putBoolean(disableScrollingTextKey, true).commit()
         val player = io.mockk.mockk<androidx.media3.common.Player>(relaxed = true)
         io.mockk.every { player.currentMediaItem } returns androidx.media3.common.MediaItem.Builder().setMediaId("local:current").build()
         val binder = io.mockk.mockk<app.n_zik.android.playback.services.PlayerServiceModern.Binder>(relaxed = true)

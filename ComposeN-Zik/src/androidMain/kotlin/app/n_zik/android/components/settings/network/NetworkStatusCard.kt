@@ -14,9 +14,9 @@ import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.enums.ImageQualityFormat
 import app.n_zik.android.enums.downloadQualityFormatKey
-import app.n_zik.android.utils.audioQualityFormatKey
-import app.n_zik.android.utils.imageQualityFormatKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.audioQualityFormatKey
+import app.n_zik.android.core.settings.imageQualityFormatKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @Composable
 internal fun automaticQualityStatusText(networkQuality: ImageCacheFactory.NetworkQuality): String {

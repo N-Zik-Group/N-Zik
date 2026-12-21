@@ -31,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 import app.n_zik.android.components.image.PickedImageEditor
 import app.n_zik.android.components.image.PreparedImage
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

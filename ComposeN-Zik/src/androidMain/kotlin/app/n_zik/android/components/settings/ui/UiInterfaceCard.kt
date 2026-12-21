@@ -45,23 +45,23 @@ import app.n_zik.android.enums.SearchDisplayOrder
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.ui.styling.BoundedCornerSize
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
-import app.n_zik.android.utils.disableNavigationBackStackKey
-import app.n_zik.android.utils.hideStatusBarKey
-import app.n_zik.android.utils.indexNavigationTabKey
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.navigationBarPositionKey
-import app.n_zik.android.utils.navigationBarTypeKey
-import app.n_zik.android.utils.nowPlayingIndicatorKey
-import app.n_zik.android.utils.playerPositionKey
-import app.n_zik.android.utils.playlistindicatorKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.rightToLeftInterfaceKey
-import app.n_zik.android.utils.searchDisplayOrderKey
-import app.n_zik.android.utils.showFloatingIconKey
-import app.n_zik.android.utils.thumbnailRoundnessDpKey
-import app.n_zik.android.utils.transitionEffectKey
-import app.n_zik.android.utils.uiRoundnessDpKey
+import app.n_zik.android.core.settings.artistThumbnailRoundnessDpKey
+import app.n_zik.android.core.settings.disableNavigationBackStackKey
+import app.n_zik.android.core.settings.hideStatusBarKey
+import app.n_zik.android.core.settings.indexNavigationTabKey
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.navigationBarPositionKey
+import app.n_zik.android.core.settings.navigationBarTypeKey
+import app.n_zik.android.core.settings.nowPlayingIndicatorKey
+import app.n_zik.android.core.settings.playerPositionKey
+import app.n_zik.android.core.settings.playlistindicatorKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.rightToLeftInterfaceKey
+import app.n_zik.android.core.settings.searchDisplayOrderKey
+import app.n_zik.android.core.settings.showFloatingIconKey
+import app.n_zik.android.core.settings.thumbnailRoundnessDpKey
+import app.n_zik.android.core.settings.transitionEffectKey
+import app.n_zik.android.core.settings.uiRoundnessDpKey
 
 /** Owns the interface settings and their local dialogs. */
 @Composable

@@ -40,11 +40,11 @@ import app.n_zik.android.extensions.pip.rememberPipHandler
 import app.n_zik.android.shortcuts.ACTION_RESCUE
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.enablePictureInPictureKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberDataStoreBooleanPreference
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.enablePictureInPictureKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberDataStoreBooleanPreference
+import app.n_zik.android.core.settings.rememberPreference
 
 @Composable
 internal fun HamburgerMenu(

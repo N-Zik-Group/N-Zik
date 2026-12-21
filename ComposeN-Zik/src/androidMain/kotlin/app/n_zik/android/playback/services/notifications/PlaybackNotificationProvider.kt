@@ -10,7 +10,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.playback.utils.withoutSmartShuffleSessionPrefix
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 @UnstableApi
 internal class PlaybackNotificationProvider(

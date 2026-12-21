@@ -56,11 +56,11 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.ScrollingInfo
-import app.n_zik.android.utils.floatActionIconOffsetXkey
-import app.n_zik.android.utils.floatActionIconOffsetYkey
-import app.n_zik.android.utils.multiFloatActionIconOffsetXkey
-import app.n_zik.android.utils.multiFloatActionIconOffsetYkey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.floatActionIconOffsetXkey
+import app.n_zik.android.core.settings.floatActionIconOffsetYkey
+import app.n_zik.android.core.settings.multiFloatActionIconOffsetXkey
+import app.n_zik.android.core.settings.multiFloatActionIconOffsetYkey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.toast.trackBottomNavigationForToasts
 import app.n_zik.android.utils.toast.trackToastObstruction
 

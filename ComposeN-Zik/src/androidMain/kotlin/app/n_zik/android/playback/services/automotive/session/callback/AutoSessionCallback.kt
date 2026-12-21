@@ -54,7 +54,7 @@ import app.n_zik.android.playback.services.diagnostics.SEEK_PLAYER_COMMANDS
 import app.n_zik.android.playback.services.diagnostics.seekCommandName
 import app.n_zik.android.playback.services.automotive.models.autoCached
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 @UnstableApi
 class AutoSessionCallback(

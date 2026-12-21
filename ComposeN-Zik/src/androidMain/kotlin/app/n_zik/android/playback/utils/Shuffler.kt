@@ -26,14 +26,14 @@ import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.launchForcePlayAtIndex
-import app.n_zik.android.utils.maxSongsInQueueKey
+import app.n_zik.android.core.settings.maxSongsInQueueKey
 import app.n_zik.android.utils.mediaItems
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 @OptIn(UnstableApi::class)
 object Shuffler {

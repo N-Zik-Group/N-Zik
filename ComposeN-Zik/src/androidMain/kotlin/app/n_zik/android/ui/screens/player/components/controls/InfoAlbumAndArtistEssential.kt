@@ -67,14 +67,14 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.HorizontalfadingEdge2
 import app.n_zik.android.utils.bold
-import app.n_zik.android.utils.buttonStateKey
+import app.n_zik.android.core.settings.buttonStateKey
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.playerControlsTypeKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showthumbnailKey
+import app.n_zik.android.core.settings.playerControlsTypeKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showthumbnailKey
 import app.n_zik.android.utils.textCopyToClipboard
-import app.n_zik.android.utils.textoutlineKey
+import app.n_zik.android.core.settings.textoutlineKey
 
 /** Renders title and artist information in the Essential player style. */
 @UnstableApi

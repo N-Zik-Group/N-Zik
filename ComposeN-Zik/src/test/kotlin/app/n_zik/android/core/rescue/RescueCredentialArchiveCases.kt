@@ -21,14 +21,14 @@ import app.n_zik.android.extensions.lastfm.lastfmMinTrackDurationSecondsKey
 import app.n_zik.android.extensions.lastfm.lastfmScrobbleThresholdPercentKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
-import app.n_zik.android.utils.discordAvatarKey
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.discordUsernameKey
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.enableYouTubeSyncKey
-import app.n_zik.android.utils.isDiscordBrowsingEnabledKey
-import app.n_zik.android.utils.isDiscordPresenceEnabledKey
-import app.n_zik.android.utils.proxyPasswordEncryptedKey
+import app.n_zik.android.core.settings.discordAvatarKey
+import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
+import app.n_zik.android.core.settings.discordUsernameKey
+import app.n_zik.android.core.settings.enableYouTubeLoginKey
+import app.n_zik.android.core.settings.enableYouTubeSyncKey
+import app.n_zik.android.core.settings.isDiscordBrowsingEnabledKey
+import app.n_zik.android.core.settings.isDiscordPresenceEnabledKey
+import app.n_zik.android.core.settings.proxyPasswordEncryptedKey
 
 internal object RescueCredentialArchiveCases {
     val samples = SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS.associateWith { key ->

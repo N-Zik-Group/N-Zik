@@ -87,10 +87,10 @@ import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.defaultFolderKey
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.defaultFolderKey
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.isAtLeastAndroid10
-import app.n_zik.android.utils.showFoldersOnDeviceKey
+import app.n_zik.android.core.settings.showFoldersOnDeviceKey
 
 @UnstableApi
 @Composable

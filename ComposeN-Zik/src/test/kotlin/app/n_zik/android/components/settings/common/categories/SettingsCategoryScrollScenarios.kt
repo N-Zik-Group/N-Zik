@@ -33,7 +33,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.navigation.SettingsGlobalPage
 import app.n_zik.android.components.settings.common.navigation.SettingsScrollToTop

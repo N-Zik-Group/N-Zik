@@ -38,14 +38,14 @@ import app.n_zik.android.components.settings.data.rememberDownloadCacheLimit
 import app.n_zik.android.components.settings.data.rememberStreamingCacheLimit
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.homeSongsOrderKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showCachedPlaylistKey
-import app.n_zik.android.utils.showDownloadedPlaylistKey
-import app.n_zik.android.utils.showFavoritesPlaylistKey
-import app.n_zik.android.utils.showHistoryPlaylistKey
-import app.n_zik.android.utils.showMyTopPlaylistKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.homeSongsOrderKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showCachedPlaylistKey
+import app.n_zik.android.core.settings.showDownloadedPlaylistKey
+import app.n_zik.android.core.settings.showFavoritesPlaylistKey
+import app.n_zik.android.core.settings.showHistoryPlaylistKey
+import app.n_zik.android.core.settings.showMyTopPlaylistKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi

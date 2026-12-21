@@ -12,7 +12,7 @@ import app.n_zik.android.components.song.isArtistIdForSong
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.formatAsDuration
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.isGenericReleaseChannel
 import androidx.media3.common.Player
 import kotlinx.coroutines.CoroutineScope

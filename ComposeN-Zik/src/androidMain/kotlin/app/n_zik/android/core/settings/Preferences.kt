@@ -1,9 +1,11 @@
 @file:JvmName("PreferencesKt")
 @file:JvmMultifileClass
 
-package app.n_zik.android.utils
+package app.n_zik.android.core.settings
 
 import android.content.Context
+import app.n_zik.android.core.profiles.readFaceSource
+import app.n_zik.android.core.profiles.writeFaceSource
 
 const val mbCircuitOpenUntilKey = "mbCircuitOpenUntil"
 const val mbCircuitFailuresKey = "mbCircuitFailures"

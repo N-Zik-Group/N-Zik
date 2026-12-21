@@ -29,10 +29,10 @@ import org.robolectric.shadows.ShadowProcess
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.backup.LibraryStartupState
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.core.settings.enableYouTubeLoginKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.ytCookieKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.android.components.settings.accounts.useLoginForSearchKey
 
@@ -57,7 +57,7 @@ class StartupSearchRestoreWiringTest {
     private fun launchApp(youtubeLoginEnabled: Boolean = true) {
         mockkObject(ListenTogetherPlayerBridge)
         every { ListenTogetherPlayerBridge.ensureBound(any()) } just runs
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         val securePreferences = mockk<SharedPreferences>(relaxed = true)
         every { securePreferences.getBoolean(enableYouTubeLoginKey, false) } returns youtubeLoginEnabled
         every { securePreferences.getString(ytCookieKey, null) } returns "SAPISID=test"

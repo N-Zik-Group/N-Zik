@@ -24,17 +24,17 @@ import app.n_zik.android.playback.services.streaming.ActivePlaybackSourceSession
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.PresetsReverb
-import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
-import app.n_zik.android.utils.audioReverbPresetKey
+import app.n_zik.android.core.settings.DEFAULT_LOUDNESS_BASE_GAIN
+import app.n_zik.android.core.settings.audioReverbPresetKey
 import app.n_zik.android.utils.bassBoostStrengthUnits
-import app.n_zik.android.utils.bassboostEnabledKey
-import app.n_zik.android.utils.bassboostLevelKey
+import app.n_zik.android.core.settings.bassboostEnabledKey
+import app.n_zik.android.core.settings.bassboostLevelKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.loudnessBaseGainKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.volumeBoostLevelKey
-import app.n_zik.android.utils.volumeNormalizationKey
+import app.n_zik.android.core.settings.loudnessBaseGainKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.volumeBoostLevelKey
+import app.n_zik.android.core.settings.volumeNormalizationKey
 
 @UnstableApi
 internal class PlaybackAudioEffects(

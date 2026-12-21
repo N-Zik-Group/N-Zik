@@ -50,10 +50,10 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.innertube.Innertube
 

@@ -22,8 +22,8 @@ import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.migration.ConvergenceSummary
 import app.n_zik.android.core.profiles.bindSelectedProcessStorageProfile
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.profiles.getActiveProfile
 
 internal abstract class MaintenanceBootChainTestBase {
     protected val context: Context = ApplicationProvider.getApplicationContext()
@@ -66,7 +66,7 @@ internal abstract class MaintenanceBootChainTestBase {
     }
 
     protected fun launchApp() {
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns mockk<SharedPreferences>(relaxed = true)
         mockkObject(WorkManager.Companion)
         every { WorkManager.getInstance(any()) } returns mockk<WorkManager>(relaxed = true)

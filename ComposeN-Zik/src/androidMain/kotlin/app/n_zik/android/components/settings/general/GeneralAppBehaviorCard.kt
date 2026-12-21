@@ -5,10 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.utils.closeWithBackButtonKey
-import app.n_zik.android.utils.closebackgroundPlayerKey
+import app.n_zik.android.core.settings.closeWithBackButtonKey
+import app.n_zik.android.core.settings.closebackgroundPlayerKey
 import app.n_zik.android.utils.isAtLeastAndroid13
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard

@@ -36,9 +36,9 @@ import app.n_zik.android.components.settings.common.reset.settingsPlayerRestartR
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.preferredStreamClientKey
+import app.n_zik.android.core.settings.preferredStreamClientKey
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.streamClientRestartNeededKey
+import app.n_zik.android.core.settings.streamClientRestartNeededKey
 
 object PreferredStreamClientDialog : ContentFramedDialog {
 

@@ -16,10 +16,10 @@ import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.localPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.localPlaylistSortMenuOrderKey
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
 
 class PlaylistSongsSort private constructor(

@@ -30,8 +30,8 @@ import app.n_zik.android.models.Info
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistModern
 import app.n_zik.android.ui.styling.BoundedCornerSize
-import app.n_zik.android.utils.playerInfoShowIconsKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.playerInfoShowIconsKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode

@@ -32,8 +32,8 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.isExplicit
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.components.ui.screens.home.feed.sections.homeQueueLimit
 import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity
 import app.n_zik.android.components.ui.screens.home.playback.shortcutTracks

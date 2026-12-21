@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState

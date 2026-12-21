@@ -18,9 +18,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.core.profiles.activeProfileKey
 
 class RescueDiagnosticLogsTest {
     @TempDir

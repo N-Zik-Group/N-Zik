@@ -8,7 +8,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.menu.entries.ToggleSettingEntry
 import app.n_zik.android.components.settings.common.controls.CoverDimmingSlider
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.defaultLyricsCoverDimmingOpacity
+import app.n_zik.android.core.settings.defaultLyricsCoverDimmingOpacity
 
 @Composable
 internal fun LyricsSettingsMenu.LyricsDimmingToggle(coverDimmingEnabled: Boolean, onCheckedChange: (Boolean) -> Unit) {

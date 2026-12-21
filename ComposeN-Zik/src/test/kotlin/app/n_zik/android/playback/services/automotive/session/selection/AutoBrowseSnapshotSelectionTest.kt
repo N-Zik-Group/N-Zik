@@ -1,5 +1,6 @@
 package app.n_zik.android.playback.services.automotive.session.selection
 
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
@@ -15,15 +16,15 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.MaxSongs
-import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
+import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.database.Database
@@ -124,7 +125,7 @@ class AutoBrowseSnapshotSelectionTest {
         every { handler.handles(parent) } returns true
         coEvery { handler.getChildren(parent, any(), Database, any(), null) } returns mapped(parent, listOf("keep", "blocked"))
         AutoBrowseTree::class.java.getDeclaredField("handlers").apply { isAccessible = true }.set(tree, listOf(handler))
-        val key = app.n_zik.android.utils.excludeDislikedSongsKey
+        val key = excludeDislikedSongsKey
         val previous = context.preferences.getString(key, null)
         // Real Room write and suspend browse from a synchronous Robolectric test.
         try {

@@ -93,13 +93,13 @@ import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.getDownloadStateMedia
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.playerTimelineTypeKey
-import app.n_zik.android.utils.rememberEncryptedPreference
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.playerTimelineTypeKey
+import app.n_zik.android.core.settings.rememberEncryptedPreference
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.resolveTrackArtistName
 import app.n_zik.android.utils.splitArtistNames
 

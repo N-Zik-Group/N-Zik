@@ -38,12 +38,12 @@ import app.n_zik.android.playback.services.video.canResolvePlayerVideo
 import app.n_zik.android.playback.services.engine.isExpiredUrlError
 import app.n_zik.android.playback.services.video.resolvePlayerVideo
 import app.n_zik.android.playback.services.video.videoQualityForNetwork
-import app.n_zik.android.utils.DEFAULT_VIDEO_QUALITY
+import app.n_zik.android.core.settings.DEFAULT_VIDEO_QUALITY
 import app.n_zik.android.utils.durationTextToMillis
-import app.n_zik.android.utils.playerLastModeWasVideoKey
-import app.n_zik.android.utils.playerOpeningModeKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.videoQualityKey
+import app.n_zik.android.core.settings.playerLastModeWasVideoKey
+import app.n_zik.android.core.settings.playerOpeningModeKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.videoQualityKey
 
 internal suspend inline fun awaitVideoAudioDuration(read: () -> Long): Long {
     // At a track transition the player can still be preparing its timeline.

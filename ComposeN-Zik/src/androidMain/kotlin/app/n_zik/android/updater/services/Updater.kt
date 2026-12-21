@@ -29,9 +29,9 @@ import app.n_zik.android.updater.models.GithubRelease
 import app.n_zik.android.updater.models.UpdateEndpoints
 import app.n_zik.android.updater.models.UpdaterConstants
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.lastUpdateCheckKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.updateCancelledKey
+import app.n_zik.android.core.settings.lastUpdateCheckKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.updateCancelledKey
 
 object Updater {
     var isFetchingChangelog by mutableStateOf(false)

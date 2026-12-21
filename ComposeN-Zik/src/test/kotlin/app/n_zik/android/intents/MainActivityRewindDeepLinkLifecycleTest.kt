@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.MainActivity
 import app.n_zik.android.components.ui.screens.rewind.RewindReminderWorker
 import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

@@ -1,24 +1,11 @@
 package app.n_zik.android.components.player.queue
 
 import android.app.Application
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.policy.LocalGlassOpticsEnabled
-import app.n_zik.android.components.glass.policy.LocalGlassUnderlayCovered
-import app.n_zik.android.components.glass.policy.glassOpticsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.player.miniplayer.LocalMiniQueueCoverage
-import app.n_zik.android.components.player.miniplayer.MiniPlayerQueueScene
-import app.n_zik.android.enums.QueueType
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.utils.queueTypeKey
-import app.n_zik.android.utils.setActiveProfile
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,6 +15,19 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassOpticsEnabled
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.policy.LocalGlassUnderlayCovered
+import app.n_zik.android.components.glass.policy.glassOpticsEnabled
+import app.n_zik.android.components.player.miniplayer.LocalMiniQueueCoverage
+import app.n_zik.android.components.player.miniplayer.MiniPlayerQueueScene
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.core.settings.queueTypeKey
+import app.n_zik.android.enums.QueueType
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

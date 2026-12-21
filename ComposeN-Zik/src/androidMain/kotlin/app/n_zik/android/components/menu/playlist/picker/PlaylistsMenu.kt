@@ -59,12 +59,12 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.menuStyleKey
+import app.n_zik.android.core.settings.menuStyleKey
 import app.n_zik.android.utils.normalizedSongId
 import app.n_zik.android.utils.playlist.addPlaylistItemsFromMenu
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showOnDevicePlaylistsKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showOnDevicePlaylistsKey
 
 internal class PlaylistPickerMutation {
     var isCreating by mutableStateOf(false)

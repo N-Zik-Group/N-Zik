@@ -27,7 +27,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.ProfileArtworkCache
 import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -40,7 +40,7 @@ class SongUpdateCoverResetTest {
     fun setup() {
         context = ApplicationProvider.getApplicationContext()
         covers = temporary.newFolder("active-covers")
-        mockkStatic("app.n_zik.android.utils.ProfilePreferencesKt")
+        mockkStatic("app.n_zik.android.core.profiles.ProfilePreferencesKt")
         mockkStatic("app.n_zik.android.core.profiles.ProfileDataDirsKt")
         every { getActiveProfile(context) } returns "active"
         every { coversDir(context, "active") } returns covers

@@ -7,8 +7,8 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import timber.log.Timber
 
-import app.n_zik.android.utils.quickPicksSectionOrderKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.quickPicksSectionOrderKey
+import app.n_zik.android.core.settings.rememberPreference
 
 internal const val showQuickAccessKey = "showQuickAccess"
 internal const val showHomeHistoryKey = "showHomeHistory"

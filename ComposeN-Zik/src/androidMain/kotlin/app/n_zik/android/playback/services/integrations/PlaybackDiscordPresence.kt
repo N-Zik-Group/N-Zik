@@ -17,9 +17,9 @@ import app.n_zik.android.extensions.discord.DiscordAdvancedSettings
 import app.n_zik.android.extensions.discord.DiscordPresenceManager
 import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.isDiscordPresenceEnabledKey
-import app.n_zik.android.utils.playbackSpeedKey
+import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
+import app.n_zik.android.core.settings.isDiscordPresenceEnabledKey
+import app.n_zik.android.core.settings.playbackSpeedKey
 
 @UnstableApi
 internal class PlaybackDiscordPresence(

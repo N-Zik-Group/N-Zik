@@ -49,10 +49,10 @@ import app.n_zik.android.ui.styling.DefaultLightColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.PureBlackColorPalette
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.multiFloatActionIconOffsetXkey
-import app.n_zik.android.utils.multiFloatActionIconOffsetYkey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.multiFloatActionIconOffsetXkey
+import app.n_zik.android.core.settings.multiFloatActionIconOffsetYkey
+import app.n_zik.android.core.settings.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class, qualifiers = "w420dp-h800dp")

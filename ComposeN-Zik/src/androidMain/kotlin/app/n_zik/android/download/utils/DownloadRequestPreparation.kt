@@ -29,8 +29,8 @@ import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.downloadSyncedLyrics
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.isConnectionMetered
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.network.isConnectionMetered
+import app.n_zik.android.core.settings.preferences
 
 @UnstableApi
 internal suspend fun createDownloadRequest(

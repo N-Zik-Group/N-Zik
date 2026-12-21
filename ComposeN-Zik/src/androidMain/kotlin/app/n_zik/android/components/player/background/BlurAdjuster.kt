@@ -25,10 +25,10 @@ import app.n_zik.android.components.ui.sliders.SliderControl
 import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.utils.blurStrengthKey
-import app.n_zik.android.utils.playerBackdropKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.rotatingAlbumCoverKey
+import app.n_zik.android.core.settings.blurStrengthKey
+import app.n_zik.android.core.settings.playerBackdropKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.rotatingAlbumCoverKey
 
 internal val PLAYER_BLUR_STRENGTH_RANGE = 0f..100f
 

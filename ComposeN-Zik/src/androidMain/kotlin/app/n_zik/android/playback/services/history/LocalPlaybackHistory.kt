@@ -15,17 +15,17 @@ import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.utils.canPushToYTM
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.exoPlayerMinTimeForEventKey
+import app.n_zik.android.core.settings.exoPlayerMinTimeForEventKey
 import app.n_zik.android.utils.historyEvent
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.syncPushHistoryKey
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncPushHistoryKey
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.innertube.Innertube
 
 @UnstableApi

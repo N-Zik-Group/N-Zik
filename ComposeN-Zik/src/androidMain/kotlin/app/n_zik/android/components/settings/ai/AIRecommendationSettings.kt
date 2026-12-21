@@ -42,10 +42,10 @@ import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Coordinates AI cards, history and existing deep links. */
 @UnstableApi

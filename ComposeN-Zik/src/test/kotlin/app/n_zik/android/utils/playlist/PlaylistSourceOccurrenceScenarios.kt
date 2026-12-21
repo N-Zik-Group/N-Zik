@@ -20,8 +20,8 @@ import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.syncPushPlaylistKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncPushPlaylistKey
 import app.n_zik.innertube.YtMusic
 
 @UnstableApi

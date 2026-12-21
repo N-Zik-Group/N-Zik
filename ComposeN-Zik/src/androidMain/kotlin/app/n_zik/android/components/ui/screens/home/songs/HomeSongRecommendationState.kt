@@ -18,8 +18,8 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
-import app.n_zik.android.utils.recommendationsNumberKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.recommendationsNumberKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.innertube.Innertube
 
 @Composable

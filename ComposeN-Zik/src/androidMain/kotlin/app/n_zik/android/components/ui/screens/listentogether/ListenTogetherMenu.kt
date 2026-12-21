@@ -43,11 +43,11 @@ import app.n_zik.android.listentogether.ListenTogetherManager
 import app.n_zik.android.listentogether.ListenTogetherServers
 import app.n_zik.android.listentogether.RoomRole
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.rememberDataStoreBooleanPreference
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.transitionEffectKey
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.rememberDataStoreBooleanPreference
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.transitionEffectKey
 
 private const val TAG = "ListenTogetherMenu"
 

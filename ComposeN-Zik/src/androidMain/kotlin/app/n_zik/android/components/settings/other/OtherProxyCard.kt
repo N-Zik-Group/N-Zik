@@ -29,15 +29,15 @@ import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.network.client.profileProxyEndpoint
-import app.n_zik.android.utils.isProxyEnabledKey
-import app.n_zik.android.utils.proxyHostnameKey
-import app.n_zik.android.utils.proxyModeKey
-import app.n_zik.android.utils.proxyPasswordEncryptedKey
-import app.n_zik.android.utils.proxyPortKey
-import app.n_zik.android.utils.proxyUsernameKey
-import app.n_zik.android.utils.regionOverrideKey
-import app.n_zik.android.utils.rememberEncryptedPreference
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.isProxyEnabledKey
+import app.n_zik.android.core.settings.proxyHostnameKey
+import app.n_zik.android.core.settings.proxyModeKey
+import app.n_zik.android.core.settings.proxyPasswordEncryptedKey
+import app.n_zik.android.core.settings.proxyPortKey
+import app.n_zik.android.core.settings.proxyUsernameKey
+import app.n_zik.android.core.settings.regionOverrideKey
+import app.n_zik.android.core.settings.rememberEncryptedPreference
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.innertube.Innertube
 
 @UnstableApi

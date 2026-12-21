@@ -14,9 +14,9 @@ import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.ui.screens.home.screen.activeHomeTabIds
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.utils.appNavBarPresentForRoute
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.homeTabsOrderKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.homeTabsOrderKey
+import app.n_zik.android.core.settings.rememberPreference
 
 internal data class MainActivityDockPresence(
     val hasNavBar: Boolean,

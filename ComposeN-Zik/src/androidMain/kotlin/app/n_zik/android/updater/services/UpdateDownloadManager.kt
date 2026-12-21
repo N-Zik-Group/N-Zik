@@ -23,9 +23,9 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.components.settings.common.updates.hasAutoUpdate
 import kotlinx.coroutines.CancellationException
-import app.n_zik.android.utils.checkBetaUpdatesKey
+import app.n_zik.android.core.settings.checkBetaUpdatesKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow

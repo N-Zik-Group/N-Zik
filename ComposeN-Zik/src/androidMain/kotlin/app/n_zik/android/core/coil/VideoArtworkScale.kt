@@ -5,8 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.layout.ContentScale
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.utils.cropVideoThumbnailsKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.cropVideoThumbnailsKey
+import app.n_zik.android.core.settings.rememberPreference
 
 private val videoArtworkUrl = Regex("^https?://(?:[a-z0-9-]+\\.)?ytimg\\.com/(?:vi|vi_webp)/[^/?#]+/", RegexOption.IGNORE_CASE)
 

@@ -8,7 +8,7 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory.DownloadDecision
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
 import app.n_zik.android.core.coil.ImageCacheFactory.PlaylistThumbnailStore
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 @OptIn(ExperimentalCoilApi::class)
 internal fun buildArtworkThumbnailRequest(

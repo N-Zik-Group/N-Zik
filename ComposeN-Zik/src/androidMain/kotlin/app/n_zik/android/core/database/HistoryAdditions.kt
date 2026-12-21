@@ -5,8 +5,8 @@ import android.content.Context
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.models.HistoryAddition
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.preferences
 
 internal suspend fun Database.recordFavoriteAddition(context: Context, id: String) {
     if (context.preferences.getBoolean(pauseListenHistoryKey, false)) return

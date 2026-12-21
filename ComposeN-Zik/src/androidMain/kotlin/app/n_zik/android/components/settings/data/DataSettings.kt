@@ -26,9 +26,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.first
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.backup.ImportBackupDialog

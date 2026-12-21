@@ -11,8 +11,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.RemoteViews
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.cropVideoThumbnailsKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.cropVideoThumbnailsKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

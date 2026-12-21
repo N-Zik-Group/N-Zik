@@ -11,7 +11,7 @@ import androidx.compose.runtime.setValue
 import app.n_zik.android.components.player.sheet.PLAYER_SHEET_HANDOVER_PROGRESS
 import app.n_zik.android.enums.PendingMiniPlayerAction
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Restores overlay preferences when the retained player crosses the handover threshold. */
 @Composable

@@ -7,10 +7,10 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.profiles.setActiveProfile
 
 internal abstract class DialogPresenceTestBase {
     protected val dialogPresenceAnimationScenarios by lazy { DialogPresenceAnimationScenarios(compose) }

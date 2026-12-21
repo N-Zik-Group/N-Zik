@@ -5,8 +5,8 @@ import android.content.Context
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.cropVideoThumbnailsKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.cropVideoThumbnailsKey
+import app.n_zik.android.core.settings.preferences
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before

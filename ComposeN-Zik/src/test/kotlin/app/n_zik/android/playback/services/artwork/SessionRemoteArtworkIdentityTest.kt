@@ -19,7 +19,7 @@ import io.mockk.spyk
 import java.io.File
 import java.io.IOException
 import app.n_zik.android.core.profiles.coversDir
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import io.mockk.mockkObject
@@ -31,8 +31,8 @@ import org.junit.Assert.assertNotNull
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import app.n_zik.android.utils.cropVideoThumbnailsKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.cropVideoThumbnailsKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.playback.services.automotive.models.ArtworkBitmapDecoder
 import io.mockk.every

@@ -62,7 +62,7 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.menu.dropdown.GlassDropdownMenu
 import app.n_zik.android.components.menu.header.BurgerMenuItem
 import app.n_zik.android.components.menu.header.burgerMenuWidth
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 internal class GlassOverlayDropdownScenarios(
     private val compose: ComposeContentTestRule,

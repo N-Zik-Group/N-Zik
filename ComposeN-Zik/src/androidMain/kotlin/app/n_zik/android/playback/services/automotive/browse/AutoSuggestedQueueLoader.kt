@@ -12,9 +12,9 @@ import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.home.activity.allowedTitle
 import app.n_zik.android.core.database.Database

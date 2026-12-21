@@ -27,10 +27,10 @@ import app.n_zik.android.utils.SyncStatusDetail
 import app.n_zik.android.utils.canPushToYTM
 import app.n_zik.android.utils.canPushYouTubePlaylistSongs
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.core.settings.encryptedPreferences
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.syncPushPlaylistKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncPushPlaylistKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
 import app.n_zik.innertube.YtMusic

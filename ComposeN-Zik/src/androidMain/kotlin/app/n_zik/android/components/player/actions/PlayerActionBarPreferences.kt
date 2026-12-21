@@ -5,11 +5,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
-
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
-import app.n_zik.android.utils.showButtonPlayerMenuKey
-import app.n_zik.android.utils.showTopActionsBarKey
+import app.n_zik.android.core.settings.showButtonPlayerMenuKey
+import app.n_zik.android.core.settings.showTopActionsBarKey
 
 internal val defaultPlayerActionBarOrder = listOf(
     "discover", "shuffle", "smart_shuffle", "start_radio", "loop",

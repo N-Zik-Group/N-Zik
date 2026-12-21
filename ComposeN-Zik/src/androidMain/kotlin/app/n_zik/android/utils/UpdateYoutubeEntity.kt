@@ -1,5 +1,8 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.settings.artistScreenTabIndexKey
+import app.n_zik.android.core.settings.rememberPreference
+
 import app.n_zik.android.core.database.artistEntryNames
 
 import androidx.compose.runtime.Composable

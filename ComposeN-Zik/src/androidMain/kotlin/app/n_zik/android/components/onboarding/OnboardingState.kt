@@ -4,7 +4,7 @@ import android.content.Context
 import timber.log.Timber
 
 import app.n_zik.android.enums.OnboardingStep
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 internal fun Context.readOnboardingStep(): OnboardingStep? =
     OnboardingStep.resolveStartupStep(

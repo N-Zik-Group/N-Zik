@@ -42,8 +42,8 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.ui.styling.isPitchBlackSurface
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Native black coverage must not replace Glass film or explicitly transparent hosts. */
 internal fun dropdownContainerColor(

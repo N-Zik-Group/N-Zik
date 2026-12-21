@@ -22,8 +22,8 @@ import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.onDatabase
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.preferences
 
 internal abstract class AutoLibraryPlaylistActionsTestBase {
     internal lateinit var context: Context

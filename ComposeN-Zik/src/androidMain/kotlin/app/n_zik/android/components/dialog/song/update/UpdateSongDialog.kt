@@ -37,7 +37,7 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 /** Presents the selectable metadata and reset actions for one song or a batch. */
 @UnstableApi

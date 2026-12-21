@@ -24,7 +24,7 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.R
 import app.n_zik.android.core.rewind.scheduleRewindWork
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic

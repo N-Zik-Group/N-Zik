@@ -19,7 +19,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.rescue.RescueProcess
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @Composable

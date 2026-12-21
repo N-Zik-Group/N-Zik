@@ -102,21 +102,21 @@ import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.px
-import app.n_zik.android.utils.albumSwipeLeftActionKey
-import app.n_zik.android.utils.albumSwipeRightActionKey
+import app.n_zik.android.core.settings.albumSwipeLeftActionKey
+import app.n_zik.android.core.settings.albumSwipeRightActionKey
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.contentTranslationChoices
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.otherLanguageAppAlbumKey
-import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.otherLanguageAppAlbumKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showFloatingIconKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showFloatingIconKey
 import app.n_zik.innertube.Innertube
 
 private const val ALBUM_SONGS_FIXED_HEADER_ITEMS = 5

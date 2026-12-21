@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.setActiveProfile
 
 import app.n_zik.android.core.runtime.appContext
 

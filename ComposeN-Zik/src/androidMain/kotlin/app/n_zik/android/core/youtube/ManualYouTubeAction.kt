@@ -14,10 +14,10 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.extensions.youtubelogin.readYouTubeSession
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.ytAccountChannelHandleKey
-import app.n_zik.android.utils.ytAccountNameKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.ytAccountChannelHandleKey
+import app.n_zik.android.core.settings.ytAccountNameKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeAction
 import app.n_zik.innertube.manualYouTubeAction

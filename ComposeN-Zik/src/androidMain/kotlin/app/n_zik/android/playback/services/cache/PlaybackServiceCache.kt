@@ -23,10 +23,10 @@ import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 /** Selects a temporary directory when [dir] is null and a per-profile index when the cache is separate. */
 internal data class MediaCacheLocation(

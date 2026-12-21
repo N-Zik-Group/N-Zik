@@ -12,7 +12,7 @@ import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
 import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
-import app.n_zik.android.utils.showTopActionsBarKey
+import app.n_zik.android.core.settings.showTopActionsBarKey
 
 /** Reuses a different envelope only when it decodes to the same selected settings. */
 internal fun themeAppearanceWithSchema(source: String, schema: Int): String? {

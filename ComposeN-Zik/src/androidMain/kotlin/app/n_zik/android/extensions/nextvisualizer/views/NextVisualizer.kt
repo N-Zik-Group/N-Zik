@@ -49,13 +49,13 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.components.ui.buttons.SecondaryTextButton
 import app.n_zik.android.utils.hasPermission
 import app.n_zik.android.utils.isCompositionLaunched
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.showvisthumbnailKey
-import app.n_zik.android.utils.blackBackgroundForVisThumbnailKey
-import app.n_zik.android.utils.defaultVisualizerCoverDimmingOpacity
-import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
-import app.n_zik.android.utils.visualizerEnabledKey
+import app.n_zik.android.core.settings.showvisthumbnailKey
+import app.n_zik.android.core.settings.blackBackgroundForVisThumbnailKey
+import app.n_zik.android.core.settings.defaultVisualizerCoverDimmingOpacity
+import app.n_zik.android.core.settings.visualizerCoverDimmingOpacityKey
+import app.n_zik.android.core.settings.visualizerEnabledKey
 import app.n_zik.android.extensions.nextvisualizer.NextVisualizer
 
 @UnstableApi

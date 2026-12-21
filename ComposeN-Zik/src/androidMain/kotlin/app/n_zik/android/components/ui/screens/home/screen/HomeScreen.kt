@@ -63,17 +63,17 @@ import app.n_zik.android.enums.HomeScreenTabs
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.models.toUiMood
-import app.n_zik.android.utils.builtInPlaylistKey
-import app.n_zik.android.utils.closeWithBackButtonKey
+import app.n_zik.android.core.settings.builtInPlaylistKey
+import app.n_zik.android.core.settings.closeWithBackButtonKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.homeScreenTabIndexKey
-import app.n_zik.android.utils.homeTabsOrderKey
-import app.n_zik.android.utils.indexNavigationTabKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.transitionEffectKey
+import app.n_zik.android.core.settings.homeScreenTabIndexKey
+import app.n_zik.android.core.settings.homeTabsOrderKey
+import app.n_zik.android.core.settings.indexNavigationTabKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.transitionEffectKey
 
 
 internal val homeScreenScope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)

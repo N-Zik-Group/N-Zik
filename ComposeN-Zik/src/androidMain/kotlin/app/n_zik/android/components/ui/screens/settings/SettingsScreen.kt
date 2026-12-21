@@ -50,9 +50,9 @@ import app.n_zik.android.core.navigation.ScreenTransitions
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.transitionEffectKey
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.transitionEffectKey
 
 /** Global page, the inner start destination. */
 private const val SETTINGS_GLOBAL_ROUTE = "settingsGlobal"

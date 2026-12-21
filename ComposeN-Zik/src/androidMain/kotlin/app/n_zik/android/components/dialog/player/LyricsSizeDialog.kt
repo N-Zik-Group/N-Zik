@@ -26,9 +26,9 @@ import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.isLandscape
-import app.n_zik.android.utils.lyricsSizeKey
-import app.n_zik.android.utils.lyricsSizeLKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.lyricsSizeKey
+import app.n_zik.android.core.settings.lyricsSizeLKey
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Lyrics size tuning dialog on the shared [DefaultDialog]: one slider in portrait, one in landscape. */
 @androidx.annotation.OptIn(UnstableApi::class)

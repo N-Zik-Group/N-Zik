@@ -16,11 +16,11 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.enums.PipModule
 import app.n_zik.android.extensions.pip.supportsPictureInPicture
-import app.n_zik.android.utils.enablePictureInPictureAutoKey
-import app.n_zik.android.utils.enablePictureInPictureKey
+import app.n_zik.android.core.settings.enablePictureInPictureAutoKey
+import app.n_zik.android.core.settings.enablePictureInPictureKey
 import app.n_zik.android.utils.isAtLeastAndroid12
-import app.n_zik.android.utils.pipModuleKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.pipModuleKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.reset.RestartActivity

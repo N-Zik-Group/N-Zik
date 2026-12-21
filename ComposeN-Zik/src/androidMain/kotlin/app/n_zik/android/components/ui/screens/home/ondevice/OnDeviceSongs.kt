@@ -86,24 +86,24 @@ import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.rowLikeState
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_SONGS_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_SONGS_SORT_ORDER
+import app.n_zik.android.core.settings.Preference.HOME_ON_DEVICE_SONGS_SORT_BY
+import app.n_zik.android.core.settings.Preference.HOME_ON_DEVICE_SONGS_SORT_ORDER
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.defaultFolderKey
+import app.n_zik.android.core.settings.defaultFolderKey
 import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.homeSongsOnDeviceSortMenuOrderKey
 import app.n_zik.android.utils.isAtLeastAndroid13
-import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.utils.playlistSwipeLeftActionKey
-import app.n_zik.android.utils.playlistSwipeRightActionKey
-import app.n_zik.android.utils.playlistindicatorKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showFoldersOnDeviceKey
+import app.n_zik.android.core.settings.playlistSwipeLeftActionKey
+import app.n_zik.android.core.settings.playlistSwipeRightActionKey
+import app.n_zik.android.core.settings.playlistindicatorKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showFoldersOnDeviceKey
 
 @UnstableApi
 @ExperimentalFoundationApi

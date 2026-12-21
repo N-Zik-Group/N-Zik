@@ -45,8 +45,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

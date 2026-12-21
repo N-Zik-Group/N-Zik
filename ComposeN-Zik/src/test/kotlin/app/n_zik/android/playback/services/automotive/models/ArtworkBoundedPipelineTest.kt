@@ -45,10 +45,10 @@ import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.core.profiles.activeProfileKey
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.core.profiles.profilePreferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, shadows = [PosixAtomicFileShadow::class])

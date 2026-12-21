@@ -45,8 +45,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.navigation.chrome.chromeComposable
 import app.n_zik.android.core.navigation.currentPageNavigationEntry

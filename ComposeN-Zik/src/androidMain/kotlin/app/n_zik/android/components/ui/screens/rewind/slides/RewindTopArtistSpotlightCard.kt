@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.components.glass.menu.SampledMenuSheet
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.GridMenu

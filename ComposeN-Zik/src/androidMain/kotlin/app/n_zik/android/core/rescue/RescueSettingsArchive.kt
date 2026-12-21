@@ -12,7 +12,7 @@ import app.n_zik.android.core.backup.SettingsArchiveCredentials
 import app.n_zik.android.core.backup.SettingsPreferencesBridge
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.utils.proxyPasswordKey
+import app.n_zik.android.core.settings.proxyPasswordKey
 
 internal object RescueSettingsArchive {
     private const val TAG = "RescueFiles"

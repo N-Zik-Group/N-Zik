@@ -2,35 +2,34 @@ package app.n_zik.android.components.settings.ai
 
 import android.content.Context
 import androidx.core.content.edit
-
 import app.n_zik.android.components.dialog.settings.home.HomeSectionsSettingsDialog
 import app.n_zik.android.components.ui.screens.home.shortcuts.HOME_SHORTCUTS_KEY
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsCustomValueKey
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsKey
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.maxStatisticsItemsCustomValueKey
+import app.n_zik.android.core.settings.maxStatisticsItemsKey
+import app.n_zik.android.core.settings.playEventsTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.core.settings.recommendationsNumberKey
+import app.n_zik.android.core.settings.selectedCountryCodeKey
+import app.n_zik.android.core.settings.showChartsKey
+import app.n_zik.android.core.settings.showMonthlyPlaylistInQuickPicksKey
+import app.n_zik.android.core.settings.showMoodsAndGenresKey
+import app.n_zik.android.core.settings.showMyTopPlaylistKey
+import app.n_zik.android.core.settings.showNewAlbumsArtistsKey
+import app.n_zik.android.core.settings.showNewAlbumsKey
+import app.n_zik.android.core.settings.showPlaylistMightLikeKey
+import app.n_zik.android.core.settings.showRelatedAlbumsKey
+import app.n_zik.android.core.settings.showSimilarArtistsKey
+import app.n_zik.android.core.settings.showStatsListeningTimeKey
+import app.n_zik.android.core.settings.showTipsKey
 import app.n_zik.android.enums.LocalRecommandationsNumber
 import app.n_zik.android.enums.MaxStatisticsItems
 import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.enums.RecommendationsNumber
-import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
-import app.n_zik.android.utils.MaxTopPlaylistItemsKey
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.maxStatisticsItemsCustomValueKey
-import app.n_zik.android.utils.maxStatisticsItemsKey
-import app.n_zik.android.utils.playEventsTypeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.utils.recommendationsNumberKey
-import app.n_zik.android.utils.selectedCountryCodeKey
-import app.n_zik.android.utils.showChartsKey
-import app.n_zik.android.utils.showMonthlyPlaylistInQuickPicksKey
-import app.n_zik.android.utils.showMoodsAndGenresKey
-import app.n_zik.android.utils.showMyTopPlaylistKey
-import app.n_zik.android.utils.showNewAlbumsArtistsKey
-import app.n_zik.android.utils.showNewAlbumsKey
-import app.n_zik.android.utils.showPlaylistMightLikeKey
-import app.n_zik.android.utils.showRelatedAlbumsKey
-import app.n_zik.android.utils.showSimilarArtistsKey
-import app.n_zik.android.utils.showStatsListeningTimeKey
-import app.n_zik.android.utils.showTipsKey
 import app.n_zik.android.widget.refreshHomeWidgets
 
 /** Restores the original AI defaults once for the active profile. */

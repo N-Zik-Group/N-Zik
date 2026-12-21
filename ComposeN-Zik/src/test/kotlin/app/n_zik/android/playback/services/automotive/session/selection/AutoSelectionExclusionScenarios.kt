@@ -40,9 +40,9 @@ import app.n_zik.android.playback.services.automotive.session.selection.AutoSele
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.upsertSongWithLikedAt
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_LUCKY_SHUFFLE
 import app.n_zik.android.repository.QuickPicksRepository
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.preferences
 
 internal class AutoSelectionExclusionScenarios(
     private val context: Context,

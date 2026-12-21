@@ -28,12 +28,12 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.screens.history.activity.historyActivities
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.pauseListenHistoryKey
+import app.n_zik.android.core.settings.pauseListenHistoryKey
 import app.n_zik.android.utils.playlist.PlaylistInsertionPosition
 import app.n_zik.android.utils.playlist.importSongsToPlaylist
 import app.n_zik.android.utils.playlist.supportsInsertionPosition
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

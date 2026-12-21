@@ -15,7 +15,7 @@ import app.n_zik.android.listentogether.ListenTogetherClient.Companion.PREF_ROOM
 import app.n_zik.android.listentogether.ListenTogetherClient.Companion.PREF_SESSION_TIMESTAMP
 import app.n_zik.android.listentogether.ListenTogetherClient.Companion.PREF_SESSION_TOKEN
 import app.n_zik.android.listentogether.ListenTogetherClient.Companion.PREF_USER_ID
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 internal class ListenTogetherSessionCredential(val token: String, val serverUrl: HttpUrl) {
     fun tokenFor(connectedServerUrl: HttpUrl): String? = token.takeIf { connectedServerUrl == serverUrl }

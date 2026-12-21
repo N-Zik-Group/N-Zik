@@ -20,12 +20,12 @@ import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisits
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoFavoritesParent
 import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
 import app.n_zik.android.utils.LikedSongsImportOwner
-import app.n_zik.android.utils.autosyncLikesKey
+import app.n_zik.android.core.settings.autosyncLikesKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.importYTMLikedSongs
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showFavoritesPlaylistKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showFavoritesPlaylistKey
 
 @UnstableApi
 internal class AutoSessionBrowseVisits(

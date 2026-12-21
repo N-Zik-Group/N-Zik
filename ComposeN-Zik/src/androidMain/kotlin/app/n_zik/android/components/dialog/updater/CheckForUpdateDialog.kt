@@ -30,9 +30,9 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.utils.checkBetaUpdatesKey
-import app.n_zik.android.utils.checkUpdateStateKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.checkBetaUpdatesKey
+import app.n_zik.android.core.settings.checkUpdateStateKey
+import app.n_zik.android.core.settings.rememberPreference
 
 object CheckForUpdateDialog {
 

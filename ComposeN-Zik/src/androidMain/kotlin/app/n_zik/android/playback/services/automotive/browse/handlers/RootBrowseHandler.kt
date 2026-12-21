@@ -13,9 +13,9 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.homeTabsOrderKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.homeTabsOrderKey
+import app.n_zik.android.core.settings.preferences
 
 internal fun autoHomeTabIds(context: Context): List<String> {
     val prefs = context.preferences

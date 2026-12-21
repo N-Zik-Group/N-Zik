@@ -82,15 +82,15 @@ import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.colorPaletteNameKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.hideStatusBarKey
+import app.n_zik.android.core.settings.hideStatusBarKey
 import app.n_zik.android.utils.invokeOnReady
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.setDefaultPalette
 import app.n_zik.android.utils.shouldRecreateActivity
-import app.n_zik.android.utils.useVolumeKeysToChangeSongKey
+import app.n_zik.android.core.settings.useVolumeKeysToChangeSongKey
 import app.n_zik.android.widget.saveWidgetPalette
 
 @UnstableApi

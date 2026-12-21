@@ -35,13 +35,13 @@ import app.n_zik.android.ui.screens.localplaylist.shuffle.loadLocalPlaylistRecom
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.maxSongsInQueueKey
+import app.n_zik.android.core.settings.maxSongsInQueueKey
 import app.n_zik.android.utils.normalizedSongId
-import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.player.withFilteredQueueItems
 import app.n_zik.android.utils.podcastBrowseId
-import app.n_zik.android.utils.recommendationsNumberKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.recommendationsNumberKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.innertube.Innertube
 
 private const val queueRecommendationOwner = "player-queue"

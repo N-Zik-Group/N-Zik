@@ -72,11 +72,11 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.components.controls.ControlsEssential
 import app.n_zik.android.ui.screens.player.components.controls.ControlsModern
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.utils.animatedGradientKey
-import app.n_zik.android.utils.jumpPreviousKey
-import app.n_zik.android.utils.playerBackgroundColorsKey
-import app.n_zik.android.utils.playerControlsColorsKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.animatedGradientKey
+import app.n_zik.android.core.settings.jumpPreviousKey
+import app.n_zik.android.core.settings.playerBackgroundColorsKey
+import app.n_zik.android.core.settings.playerControlsColorsKey
+import app.n_zik.android.core.settings.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

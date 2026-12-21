@@ -25,9 +25,9 @@ import app.n_zik.android.MainActivity
 import app.n_zik.android.R
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.intents.rewindDeckTargetFromIntent
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.profiles.writeProfileEntries
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

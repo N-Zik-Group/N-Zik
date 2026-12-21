@@ -15,7 +15,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -23,30 +22,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
-import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.enums.lyrics.LyricsType
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.lyricsTypeKey
-import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
-import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
-import app.n_zik.android.utils.showlyricsthumbnailKey
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.utils.setActiveProfile
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.After
@@ -60,6 +39,27 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.lyricsCoverDimmingEnabledKey
+import app.n_zik.android.core.settings.lyricsCoverDimmingOpacityKey
+import app.n_zik.android.core.settings.lyricsTypeKey
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.core.settings.showlyricsthumbnailKey
+import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.lyrics.LyricsType
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

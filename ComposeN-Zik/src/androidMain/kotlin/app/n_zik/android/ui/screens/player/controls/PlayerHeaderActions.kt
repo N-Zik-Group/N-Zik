@@ -11,9 +11,9 @@ import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVid
 import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.components.player.actions.resolvePlayerActionBarTopSlots
 import app.n_zik.android.utils.isLandscape
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showButtonPlayerMenuKey
-import app.n_zik.android.utils.showTopActionsBarKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showButtonPlayerMenuKey
+import app.n_zik.android.core.settings.showTopActionsBarKey
 
 internal class PlayerHeaderActions(
     val topSlots: List<String>,

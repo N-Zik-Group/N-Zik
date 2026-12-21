@@ -23,7 +23,7 @@ import app.n_zik.android.playback.services.streaming.PlaybackRendition
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.playback.services.sabr.matchesSabrDigest
 import app.n_zik.android.playback.services.streaming.playbackDownloadLength
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 internal const val OFFLINE_DOWNLOAD_STAGE_KEY = "nzik_download_offline_stage"
 internal const val DOWNLOAD_CACHED_CLEANUP_KEY = "nzik_download_cached_cleanup"

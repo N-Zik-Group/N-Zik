@@ -3,8 +3,8 @@ package app.n_zik.android.components.ui.screens.rewind
 import android.app.Application
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.profiles.loadActiveProfileFace
-import app.n_zik.android.utils.FaceAvatar
-import app.n_zik.android.utils.ProfileFace
+import app.n_zik.android.core.profiles.FaceAvatar
+import app.n_zik.android.core.profiles.ProfileFace
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk

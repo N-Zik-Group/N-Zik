@@ -16,9 +16,9 @@ import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.useLoginForBrowseKey
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.useLoginForBrowseKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.HomePage
 

@@ -90,7 +90,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 internal fun submissionMinimumVersionCode(input: String, current: Int, previous: Int?, requiredMinimum: Int = FirstThemeStoreVersionCode): Int? =
     input.trim().toIntOrNull()?.takeIf { code ->

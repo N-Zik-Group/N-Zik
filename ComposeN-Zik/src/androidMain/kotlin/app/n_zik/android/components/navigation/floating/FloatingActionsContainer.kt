@@ -35,9 +35,9 @@ import app.n_zik.android.components.glass.actions.glassFloatingActionsBottomPadd
 import app.n_zik.android.components.ui.buttons.FabItem
 import app.n_zik.android.components.ui.buttons.MultiFloatingActionsButton
 import app.n_zik.android.utils.ScrollingInfo
-import app.n_zik.android.utils.floatActionIconOffsetXkey
-import app.n_zik.android.utils.floatActionIconOffsetYkey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.floatActionIconOffsetXkey
+import app.n_zik.android.core.settings.floatActionIconOffsetYkey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.scrollingInfo
 import app.n_zik.android.utils.smoothScrollToTop
 

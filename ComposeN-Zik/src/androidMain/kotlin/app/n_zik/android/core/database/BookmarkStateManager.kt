@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount
 import app.n_zik.android.utils.playlist.verifiedPlaylistMirrorAccountKey
 

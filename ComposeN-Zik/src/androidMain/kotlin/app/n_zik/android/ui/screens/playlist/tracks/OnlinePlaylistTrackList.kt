@@ -45,10 +45,10 @@ import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.screens.playlist.loading.PlaylistTrackLoad
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.playlistSwipeLeftActionKey
-import app.n_zik.android.utils.playlistSwipeRightActionKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showFloatingIconKey
+import app.n_zik.android.core.settings.playlistSwipeLeftActionKey
+import app.n_zik.android.core.settings.playlistSwipeRightActionKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showFloatingIconKey
 import app.n_zik.innertube.Innertube
 
 @UnstableApi

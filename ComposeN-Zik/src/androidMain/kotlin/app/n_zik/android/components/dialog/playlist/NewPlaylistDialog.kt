@@ -41,8 +41,8 @@ import app.n_zik.android.utils.getSyncDirection
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount
 import app.n_zik.android.utils.playlist.pushNewYouTubePlaylist
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.syncPushPlaylistKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncPushPlaylistKey
 
 class NewPlaylistDialog private constructor(
     activeState: MutableState<Boolean>,

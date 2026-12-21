@@ -1,9 +1,24 @@
 package app.n_zik.android.components.settings.common.search
 
+import java.io.File
+import java.util.Locale
+import javax.xml.parsers.DocumentBuilderFactory
 import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+import app.n_zik.android.R
 import app.n_zik.android.components.settings.accounts.LastFmSettingsLogoutTarget
 import app.n_zik.android.components.settings.accounts.discordSettingsSearchFallback
 import app.n_zik.android.components.settings.accounts.lastFmSettingsSearchFallback
@@ -25,29 +40,14 @@ import app.n_zik.android.components.settings.common.registry.displayTitle
 import app.n_zik.android.components.settings.common.registry.searchSettingsCategories
 import app.n_zik.android.components.settings.common.registry.searchSettingsPageItems
 import app.n_zik.android.components.settings.common.registry.visibleCardTitleRes
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.preferences
-import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.R
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.playerTypeKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.extensions.contributors.countDevelopers
 import app.n_zik.android.extensions.contributors.countTranslators
 import app.n_zik.android.utils.isAtLeastAndroid12
-import java.io.File
-import java.util.Locale
-import javax.xml.parsers.DocumentBuilderFactory
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotSame
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

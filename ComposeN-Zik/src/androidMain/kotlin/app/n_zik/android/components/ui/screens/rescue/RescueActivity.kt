@@ -1,5 +1,6 @@
 package app.n_zik.android.components.ui.screens.rescue
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.os.Process
 import androidx.activity.SystemBarStyle
@@ -27,6 +28,11 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.components.ui.layout.InterfaceLayoutDirection
 import app.n_zik.android.core.backup.LibraryStartupState
 import app.n_zik.android.core.rescue.RescueProcess
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.customColorKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.ui.styling.Appearance
@@ -36,13 +42,7 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.ui.styling.colorPaletteOf
 import app.n_zik.android.ui.styling.dynamicColorPaletteOf
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.customColorKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setDefaultPalette
-import android.graphics.Color as AndroidColor
 
 /**
  * Lightweight Activity that runs in the `:rescue` process.

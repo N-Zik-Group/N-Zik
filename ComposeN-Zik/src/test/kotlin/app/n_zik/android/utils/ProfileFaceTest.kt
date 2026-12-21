@@ -1,5 +1,16 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.profiles.FACE_INITIALS_COLOR_COUNT
+import app.n_zik.android.core.profiles.FACE_SOURCE_DISCORD
+import app.n_zik.android.core.profiles.FACE_SOURCE_LASTFM
+import app.n_zik.android.core.profiles.FACE_SOURCE_PROFILE
+import app.n_zik.android.core.profiles.FACE_SOURCE_YOUTUBE
+import app.n_zik.android.core.profiles.FaceAvatar
+import app.n_zik.android.core.profiles.faceInitials
+import app.n_zik.android.core.profiles.faceInitialsColorIndex
+import app.n_zik.android.core.profiles.resolveFaceAvatar
+import app.n_zik.android.core.profiles.resolveFaceName
+
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

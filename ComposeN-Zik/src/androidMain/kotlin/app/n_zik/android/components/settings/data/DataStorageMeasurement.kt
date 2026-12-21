@@ -31,13 +31,13 @@ import app.n_zik.android.core.profiles.profileSharedItems
 import app.n_zik.android.core.profiles.profileShares
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.resolveProfileDataDirNames
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isProfileIdSafe
-import app.n_zik.android.utils.parseProfileIds
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.resolveProfileDisplayName
+import app.n_zik.android.core.profiles.isProfileIdSafe
+import app.n_zik.android.core.profiles.parseProfileIds
+import app.n_zik.android.core.profiles.profileDisplayName
+import app.n_zik.android.core.profiles.resolveProfileDisplayName
 
 internal fun storagePayloadBytes(allocated: Long, logical: Long): Long =
     logical.coerceIn(0L, allocated)

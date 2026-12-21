@@ -11,10 +11,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerTimelineSize
-import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
-import app.n_zik.android.utils.playerActionBarWidthKey
-import app.n_zik.android.utils.playerTimelineSizeKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.playerActionBarFollowsTimelineKey
+import app.n_zik.android.core.settings.playerActionBarWidthKey
+import app.n_zik.android.core.settings.playerTimelineSizeKey
+import app.n_zik.android.core.settings.rememberPreference
 
 private val PlayerLandscapeInformationClearance = 8.dp
 

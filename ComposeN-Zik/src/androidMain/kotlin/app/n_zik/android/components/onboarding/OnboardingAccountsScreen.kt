@@ -62,13 +62,13 @@ import app.n_zik.android.extensions.youtubelogin.restoreVerifiedYouTubeLogin
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.discordAvatarKey
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.discordUsernameKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberEncryptedPreference
-import app.n_zik.android.utils.ytCookieExpiredKey
+import app.n_zik.android.core.settings.discordAvatarKey
+import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
+import app.n_zik.android.core.settings.discordUsernameKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberEncryptedPreference
+import app.n_zik.android.core.settings.ytCookieExpiredKey
 import app.n_zik.lastfm.LastFm
 
 /** First-composition behavior of the accounts step, as a pure mapping (unit-tested in [OnboardingAccountsStepActionTest]). */

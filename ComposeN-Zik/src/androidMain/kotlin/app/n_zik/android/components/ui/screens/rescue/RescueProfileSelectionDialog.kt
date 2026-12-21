@@ -22,7 +22,7 @@ import app.n_zik.android.components.dialog.common.frame.DialogFrame
 import app.n_zik.android.components.ui.toggles.NzikCheckbox
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 
 /** A selectable rescue target profile (display label + active marker). */
 @Immutable

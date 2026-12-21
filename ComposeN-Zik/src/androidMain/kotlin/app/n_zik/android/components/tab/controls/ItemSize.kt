@@ -10,7 +10,7 @@ import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.enums.HomeItemSize
-import app.n_zik.android.utils.Preference
+import app.n_zik.android.core.settings.Preference
 
 class ItemSize private constructor(
     val menuState: MenuState,

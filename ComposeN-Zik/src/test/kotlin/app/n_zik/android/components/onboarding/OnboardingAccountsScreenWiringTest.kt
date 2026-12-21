@@ -35,9 +35,9 @@ import app.n_zik.android.ui.styling.LocalAppearance
 
 import app.n_zik.android.ui.styling.typographyOf
 
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
+import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
 
-import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.core.settings.encryptedPreferences
 
 import app.n_zik.android.R
 
@@ -145,7 +145,7 @@ class OnboardingAccountsScreenWiringTest {
 
         }
 
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
 
         every { any<Context>().encryptedPreferences } returns secure
 

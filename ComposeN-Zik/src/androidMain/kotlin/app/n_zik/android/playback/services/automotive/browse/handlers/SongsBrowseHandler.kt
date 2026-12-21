@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import kotlinx.coroutines.flow.first
-
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.home.songsDefaultOrder
 import app.n_zik.android.components.history.sortHistoryByText
@@ -18,6 +17,23 @@ import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsCustomValueKey
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsKey
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.settings.defaultFolderKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.homeSongsOrderKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showCachedPlaylistKey
+import app.n_zik.android.core.settings.showDownloadedPlaylistKey
+import app.n_zik.android.core.settings.showFavoritesPlaylistKey
+import app.n_zik.android.core.settings.showFoldersOnDeviceKey
+import app.n_zik.android.core.settings.showHistoryPlaylistKey
+import app.n_zik.android.core.settings.showMyTopPlaylistKey
+import app.n_zik.android.core.settings.showOnDevicePlaylistKey
 import app.n_zik.android.core.utils.PathUtils
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DislikeMode
@@ -40,23 +56,6 @@ import app.n_zik.android.playback.services.automotive.models.autoDownloads
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
-import app.n_zik.android.utils.MaxTopPlaylistItemsKey
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.defaultFolderKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.homeSongsOrderKey
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showCachedPlaylistKey
-import app.n_zik.android.utils.showDownloadedPlaylistKey
-import app.n_zik.android.utils.showFavoritesPlaylistKey
-import app.n_zik.android.utils.showFoldersOnDeviceKey
-import app.n_zik.android.utils.showHistoryPlaylistKey
-import app.n_zik.android.utils.showMyTopPlaylistKey
-import app.n_zik.android.utils.showOnDevicePlaylistKey
 
 class SongsBrowseHandler : BrowseHandler {
     override fun handles(parentId: String): Boolean = parentId == PlayerServiceModern.SONG ||

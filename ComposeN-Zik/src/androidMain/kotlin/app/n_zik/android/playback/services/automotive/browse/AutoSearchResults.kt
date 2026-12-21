@@ -13,7 +13,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoSearchCategories
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 @UnstableApi
 internal class AutoSearchResults(

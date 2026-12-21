@@ -6,7 +6,7 @@ import app.n_zik.android.components.dialog.playlist.playlistBrowseIdOriginKey
 import app.n_zik.android.components.navigation.graph.RETIRED_PLAYLIST_BROWSE_KEY_PREFIX
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageGeneration
-import app.n_zik.android.utils.isProfileIdSafe
+import app.n_zik.android.core.profiles.isProfileIdSafe
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID

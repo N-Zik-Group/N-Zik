@@ -15,8 +15,8 @@ import app.n_zik.android.bridge.BridgeServerController
 import app.n_zik.android.playback.audio.MuteAudioProcessor
 import app.n_zik.android.playback.audio.MuteAudioProcessorChain
 import app.n_zik.android.utils.isAtLeastAndroid10
-import app.n_zik.android.utils.minimumSilenceDurationKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.minimumSilenceDurationKey
+import app.n_zik.android.core.settings.preferences
 
 @UnstableApi
 internal class PlaybackRenderersFactory(private val serviceContext: Context) : DefaultRenderersFactory(serviceContext) {

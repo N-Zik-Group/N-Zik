@@ -34,7 +34,7 @@ import app.n_zik.android.components.ui.screens.rewind.slides.RewindTopSongsCard
 import app.n_zik.android.components.ui.screens.rewind.slides.RewindTotalTimeCard
 import app.n_zik.android.components.ui.screens.rewind.slides.RewindYearsCard
 import app.n_zik.android.components.ui.screens.rewind.slides.rememberRewindScale
-import app.n_zik.android.utils.FaceAvatar
+import app.n_zik.android.core.profiles.FaceAvatar
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

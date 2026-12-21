@@ -21,8 +21,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.buttonzoomoutKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.buttonzoomoutKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassSettings
 import org.junit.After

@@ -43,9 +43,9 @@ import app.n_zik.android.components.settings.appearance.preview.store.ThemeStore
 import app.n_zik.android.components.settings.appearance.preview.store.supportAt
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.ui.buttons.UiRetryButton
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
 
 internal data class ThemeSubmissionRevision(val editBase: StoreTheme?, val nextRevision: Int)
 

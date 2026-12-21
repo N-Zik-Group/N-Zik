@@ -16,8 +16,8 @@ import app.n_zik.android.core.coil.displayArtworkSource
 import app.n_zik.android.core.coil.isVideoArtwork
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.cropVideoThumbnailsKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.cropVideoThumbnailsKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.widget.PlaylistWidgetManager.QuickPick
 
 internal const val MAX_WIDGET_SONGS = 12

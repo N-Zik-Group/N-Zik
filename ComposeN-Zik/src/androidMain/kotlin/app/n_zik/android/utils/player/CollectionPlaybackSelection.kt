@@ -12,10 +12,10 @@ import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
 import app.n_zik.android.utils.cleaned
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.maxSongsInQueueKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.maxSongsInQueueKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.Innertube
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope

@@ -44,7 +44,7 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
@@ -63,7 +63,7 @@ class UpdateSongDialogConfirmationTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
-        mockkStatic("app.n_zik.android.utils.ProfilePreferencesKt")
+        mockkStatic("app.n_zik.android.core.profiles.ProfilePreferencesKt")
         every { getActiveProfile(any()) } returns "active"
         mockkStatic("app.n_zik.android.components.dialog.song.update.SongUpdateOperationsKt")
         coEvery { runSongUpdate(any(), any(), capture(selection), any()) } returns Unit

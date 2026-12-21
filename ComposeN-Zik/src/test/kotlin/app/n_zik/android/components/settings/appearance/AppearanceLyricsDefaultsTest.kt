@@ -8,24 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.player.artwork.coverDimmingAlpha
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.lyricsFontSizeKey
-import app.n_zik.android.utils.lyricsOutlineKey
-import app.n_zik.android.utils.lyricsSizeKey
-import app.n_zik.android.utils.lyricsSizeLKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.enums.lyrics.LyricsFontSize
-import app.n_zik.android.enums.lyrics.LyricsOutline
-import app.n_zik.android.utils.blackBackgroundForVisThumbnailKey
-import app.n_zik.android.utils.defaultLyricsCoverDimmingOpacity
-import app.n_zik.android.utils.defaultVisualizerCoverDimmingOpacity
-import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
-import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
-import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,6 +18,24 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.components.player.artwork.coverDimmingAlpha
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.settings.blackBackgroundForVisThumbnailKey
+import app.n_zik.android.core.settings.defaultLyricsCoverDimmingOpacity
+import app.n_zik.android.core.settings.defaultVisualizerCoverDimmingOpacity
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.lyricsCoverDimmingEnabledKey
+import app.n_zik.android.core.settings.lyricsCoverDimmingOpacityKey
+import app.n_zik.android.core.settings.lyricsFontSizeKey
+import app.n_zik.android.core.settings.lyricsOutlineKey
+import app.n_zik.android.core.settings.lyricsSizeKey
+import app.n_zik.android.core.settings.lyricsSizeLKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.visualizerCoverDimmingOpacityKey
+import app.n_zik.android.enums.lyrics.LyricsFontSize
+import app.n_zik.android.enums.lyrics.LyricsOutline
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

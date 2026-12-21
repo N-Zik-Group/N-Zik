@@ -24,8 +24,8 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.ThemeP
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isUnmatched
-import app.n_zik.android.utils.localPlaylistToolbarOrderKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.localPlaylistToolbarOrderKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @Composable
 internal fun LocalPlaylistToolbar(

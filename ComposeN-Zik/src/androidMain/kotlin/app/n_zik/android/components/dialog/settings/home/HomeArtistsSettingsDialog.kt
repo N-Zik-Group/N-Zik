@@ -21,13 +21,13 @@ import app.n_zik.android.components.settings.common.navigation.SettingsNestedOpt
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.homeArtistsOrderKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showDislikedArtistKey
-import app.n_zik.android.utils.showFavoritesArtistKey
-import app.n_zik.android.utils.showHistoryArtistsKey
-import app.n_zik.android.utils.showOnDeviceArtistsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.homeArtistsOrderKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showDislikedArtistKey
+import app.n_zik.android.core.settings.showFavoritesArtistKey
+import app.n_zik.android.core.settings.showHistoryArtistsKey
+import app.n_zik.android.core.settings.showOnDeviceArtistsKey
 
 internal val artistsDefaultOrder = listOf("all", "favorites", "disliked", "on_device", "history")
 

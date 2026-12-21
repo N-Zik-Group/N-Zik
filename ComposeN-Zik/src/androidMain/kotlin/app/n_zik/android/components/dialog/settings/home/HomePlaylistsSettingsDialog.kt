@@ -17,13 +17,13 @@ import app.n_zik.android.components.dialog.common.selection.ToggleItem
 import app.n_zik.android.components.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.homePlaylistsOrderKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showHistoryPlaylistsKey
-import app.n_zik.android.utils.showMonthlyPlaylistsKey
-import app.n_zik.android.utils.showOnDevicePlaylistsKey
-import app.n_zik.android.utils.showPinnedPlaylistsKey
-import app.n_zik.android.utils.showYtPlaylistsKey
+import app.n_zik.android.core.settings.homePlaylistsOrderKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showHistoryPlaylistsKey
+import app.n_zik.android.core.settings.showMonthlyPlaylistsKey
+import app.n_zik.android.core.settings.showOnDevicePlaylistsKey
+import app.n_zik.android.core.settings.showPinnedPlaylistsKey
+import app.n_zik.android.core.settings.showYtPlaylistsKey
 
 internal val playlistsDefaultOrder = listOf("all", "pinned_playlists", "rewind", "yt_playlists", "on_device", "history")
 

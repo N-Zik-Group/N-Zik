@@ -1,11 +1,14 @@
 package app.n_zik.android.components.settings.data
 
-import app.n_zik.android.components.ui.loading.ProgressIndicator
-import app.n_zik.android.components.ui.loading.ProgressIndicatorCircular
-
 import android.content.SharedPreferences
+import android.text.format.Formatter
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -17,37 +20,32 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.text.BasicText
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.typography
-import android.text.format.Formatter
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.components.ui.loading.ProgressIndicator
+import app.n_zik.android.components.ui.loading.ProgressIndicatorCircular
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.profilePreferences
 import app.n_zik.android.core.profiles.settingsProfileFor
-
-import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
+import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.enums.CacheType
 import app.n_zik.android.enums.CoilDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.utils.coilDiskCacheMaxSizeKey
-import app.n_zik.android.utils.exoPlayerCustomCacheKey
-import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 
 @Composable
 private fun <T> SharedPreferences.observeCachePreference(key: String? = null, read: () -> T): T {

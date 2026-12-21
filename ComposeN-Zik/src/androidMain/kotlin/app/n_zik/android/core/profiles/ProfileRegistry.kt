@@ -7,16 +7,16 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.rescue.RescueFiles
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.commitProfileDisplayName
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.commitProfileDisplayName
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.isProfileNameValid
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.readProfileEntriesOrThrow
-import app.n_zik.android.utils.resolveProfileDisplayName
-import app.n_zik.android.utils.takenProfileNames
-import app.n_zik.android.utils.writeProfileEntriesOrThrow
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.isProfileNameValid
+import app.n_zik.android.core.profiles.profileDisplayName
+import app.n_zik.android.core.profiles.readProfileEntriesOrThrow
+import app.n_zik.android.core.profiles.resolveProfileDisplayName
+import app.n_zik.android.core.profiles.takenProfileNames
+import app.n_zik.android.core.profiles.writeProfileEntriesOrThrow
 
 internal sealed interface ProfileNameChange {
     data class Saved(val id: String) : ProfileNameChange

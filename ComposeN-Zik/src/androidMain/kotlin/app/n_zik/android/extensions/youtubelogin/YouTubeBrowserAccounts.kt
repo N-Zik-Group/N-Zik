@@ -14,10 +14,10 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-import app.n_zik.android.utils.ytAccountChannelHandleKey
-import app.n_zik.android.utils.ytAccountEmailKey
-import app.n_zik.android.utils.ytAccountNameKey
-import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.core.settings.ytAccountChannelHandleKey
+import app.n_zik.android.core.settings.ytAccountEmailKey
+import app.n_zik.android.core.settings.ytAccountNameKey
+import app.n_zik.android.core.settings.ytCookieKey
 import app.n_zik.innertube.YouTubeChannel
 import app.n_zik.innertube.models.AccountInfo
 

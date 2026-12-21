@@ -23,14 +23,14 @@ import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.archiveProfileEntries
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.archiveProfileEntries
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.readProfileIds
-import app.n_zik.android.utils.resolveProfileDisplayName
-import app.n_zik.android.utils.writeProfileEntriesOrThrow
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.profileDisplayName
+import app.n_zik.android.core.profiles.readProfileIds
+import app.n_zik.android.core.profiles.resolveProfileDisplayName
+import app.n_zik.android.core.profiles.writeProfileEntriesOrThrow
 
 /** A local or imported destination identified by stable profile ID. */
 data class ProfileTargetOption(

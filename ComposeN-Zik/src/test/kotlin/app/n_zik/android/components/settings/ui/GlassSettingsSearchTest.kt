@@ -30,7 +30,7 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.components.glass.policy.glassJellyEnabledKey
 import app.n_zik.android.components.glass.policy.glassRippleEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.components.settings.common.search.SettingsTargetId
 import app.n_zik.android.components.settings.common.search.SettingsTargetHighlighted
 import app.n_zik.android.components.settings.common.search.locationDescription
@@ -43,7 +43,7 @@ import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassStore
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.glass.policy.mode
-import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
 import io.mockk.every
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

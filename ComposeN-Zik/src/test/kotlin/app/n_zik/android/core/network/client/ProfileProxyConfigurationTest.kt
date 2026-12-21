@@ -3,8 +3,8 @@ package app.n_zik.android.core.network.client
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.proxyPasswordEncryptedKey
-import app.n_zik.android.utils.proxyPasswordKey
+import app.n_zik.android.core.settings.proxyPasswordEncryptedKey
+import app.n_zik.android.core.settings.proxyPasswordKey
 import io.mockk.every
 import io.mockk.mockk
 import java.net.InetSocketAddress

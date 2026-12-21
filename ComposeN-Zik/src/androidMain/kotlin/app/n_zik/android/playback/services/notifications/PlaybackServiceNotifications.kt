@@ -21,8 +21,8 @@ import app.n_zik.android.download.services.MyDownloadService
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.intents.intent
+import app.n_zik.android.core.settings.preferences
 
 @UnstableApi
 internal class PlaybackServiceNotifications(

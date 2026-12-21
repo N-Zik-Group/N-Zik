@@ -9,7 +9,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.listentogether.ListenTogetherClient.Companion.PREF_BLOCKED_USERS
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

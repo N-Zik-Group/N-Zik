@@ -30,8 +30,8 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 
 internal class DownloadSubmission(
     private val helper: MyDownloadHelper,

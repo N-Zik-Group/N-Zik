@@ -67,16 +67,16 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.PlayerTrackLinks
-import app.n_zik.android.utils.playerControlsTypeKey
-import app.n_zik.android.utils.playerInfoTypeKey
-import app.n_zik.android.utils.playerTimelineSizeKey
-import app.n_zik.android.utils.playerTimelineTypeKey
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showlyricsthumbnailKey
-import app.n_zik.android.utils.showthumbnailKey
-import app.n_zik.android.utils.thumbnailSizeDpKey
-import app.n_zik.android.utils.thumbnailTypeKey
+import app.n_zik.android.core.settings.playerControlsTypeKey
+import app.n_zik.android.core.settings.playerInfoTypeKey
+import app.n_zik.android.core.settings.playerTimelineSizeKey
+import app.n_zik.android.core.settings.playerTimelineTypeKey
+import app.n_zik.android.core.settings.playerTypeKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showlyricsthumbnailKey
+import app.n_zik.android.core.settings.showthumbnailKey
+import app.n_zik.android.core.settings.thumbnailSizeDpKey
+import app.n_zik.android.core.settings.thumbnailTypeKey
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class, ExperimentalTextApi::class)

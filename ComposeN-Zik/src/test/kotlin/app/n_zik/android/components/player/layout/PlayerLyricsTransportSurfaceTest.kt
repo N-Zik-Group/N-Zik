@@ -50,8 +50,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.concurrent.TimeUnit
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.buttonzoomoutKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.buttonzoomoutKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

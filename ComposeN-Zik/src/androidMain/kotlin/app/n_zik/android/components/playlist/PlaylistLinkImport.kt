@@ -29,7 +29,7 @@ import app.n_zik.android.utils.playlist.mergeCsvImportSongs
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount
 import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
 import app.n_zik.android.utils.playlist.seedImportedPlaylistSource
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 /** Saves a copy of a complete collection already loaded by the detail screen. */
 internal fun launchLoadedPlaylistImport(

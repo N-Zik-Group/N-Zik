@@ -30,9 +30,9 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.NavigationBarType
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.homeTabsOrderKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.homeTabsOrderKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @Composable
 internal fun GlassNavigationPreview(config: GlassSettings, modifier: Modifier = Modifier) {

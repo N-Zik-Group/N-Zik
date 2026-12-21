@@ -1,11 +1,17 @@
 package app.n_zik.android.components.settings.common.registry
 
+import java.util.Locale
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.NavRoutes
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.accounts.isLastFmSettingsAvailable
 import app.n_zik.android.components.settings.appearance.PlayerSongSwipeSetting
@@ -22,19 +28,13 @@ import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.components.settings.common.updates.hasAutoUpdate
 import app.n_zik.android.components.settings.ui.GlassSearchOptions
 import app.n_zik.android.components.settings.ui.glassDestinationKeywordResources
+import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.core.settings.playerTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.listentogether.ListenTogetherServers
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.utils.putEnum
-import java.util.Locale
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Registry contracts for thematic destinations and legacy tab compatibility. */
 @RunWith(RobolectricTestRunner::class)

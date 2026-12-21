@@ -16,8 +16,8 @@ import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.rememberPreference
 
 class EllipsisMenuComponent private constructor(
     private val buttons: () -> List<Button>,

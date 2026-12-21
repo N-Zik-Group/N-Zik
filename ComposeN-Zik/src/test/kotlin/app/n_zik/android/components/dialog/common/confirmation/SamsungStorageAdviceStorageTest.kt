@@ -22,13 +22,13 @@ import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.enums.ExoPlayerCacheLocation
 import app.n_zik.android.playback.services.cache.mediaCacheLocation
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.exoPlayerCacheLocationKey
-import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
+import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.profiles.writeProfileEntries
 
 /** Avoids AndroidKeyStore initialization under Robolectric. */
 class TestApplication : Application()

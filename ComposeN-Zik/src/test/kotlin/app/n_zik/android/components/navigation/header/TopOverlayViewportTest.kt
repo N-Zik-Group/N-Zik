@@ -57,8 +57,8 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.ThemeP
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewScene
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.navigationBarPositionKey
-import app.n_zik.android.utils.playerPositionKey
+import app.n_zik.android.core.settings.navigationBarPositionKey
+import app.n_zik.android.core.settings.playerPositionKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

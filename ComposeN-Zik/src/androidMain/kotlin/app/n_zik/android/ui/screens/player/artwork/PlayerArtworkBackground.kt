@@ -36,8 +36,8 @@ import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.applyPitchBlack
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.rememberPreference
 
 internal class PreparedPlayerArtwork(
     val targetCover: PlayerCoverIdentity,

@@ -16,7 +16,7 @@ import org.xml.sax.InputSource
 import app.n_zik.android.components.glass.profile.GlassProfilePreferences
 import app.n_zik.android.core.backup.SettingsPreferencesBridge
 import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 
 /** Handles the settings-only XML snapshots used by Rescue reset and restore. */
 internal object RescueSettingsSnapshot {

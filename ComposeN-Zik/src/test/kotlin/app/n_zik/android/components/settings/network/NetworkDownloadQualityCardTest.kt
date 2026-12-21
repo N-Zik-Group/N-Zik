@@ -73,15 +73,15 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.audioQualityFormatKey
-import app.n_zik.android.utils.imageQualityFormatKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.allowMobileDownloadsKey
-import app.n_zik.android.utils.followAndroidDataSaverKey
-import app.n_zik.android.utils.isConnectionMeteredEnabledKey
-import app.n_zik.android.utils.saveDataWhileRoamingKey
-import app.n_zik.android.utils.videoQualityKey
+import app.n_zik.android.core.settings.audioQualityFormatKey
+import app.n_zik.android.core.settings.imageQualityFormatKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.settings.allowMobileDownloadsKey
+import app.n_zik.android.core.settings.followAndroidDataSaverKey
+import app.n_zik.android.core.settings.isConnectionMeteredEnabledKey
+import app.n_zik.android.core.settings.saveDataWhileRoamingKey
+import app.n_zik.android.core.settings.videoQualityKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

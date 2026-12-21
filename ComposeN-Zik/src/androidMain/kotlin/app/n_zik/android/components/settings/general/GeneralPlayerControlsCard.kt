@@ -5,9 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.utils.disableClosingPlayerSwipingDownKey
-import app.n_zik.android.utils.keepPlayerMinimizedKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.disableClosingPlayerSwipingDownKey
+import app.n_zik.android.core.settings.keepPlayerMinimizedKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard

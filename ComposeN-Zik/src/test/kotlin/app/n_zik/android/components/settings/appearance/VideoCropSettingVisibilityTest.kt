@@ -26,11 +26,11 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.cropVideoThumbnailsKey
-import app.n_zik.android.utils.playerBackgroundColorsKey
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showthumbnailKey
+import app.n_zik.android.core.settings.cropVideoThumbnailsKey
+import app.n_zik.android.core.settings.playerBackgroundColorsKey
+import app.n_zik.android.core.settings.playerTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showthumbnailKey
 import app.n_zik.android.R
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.settings.common.search.LocalSettingsTargets

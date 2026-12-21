@@ -7,7 +7,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.utils.isProfileIdSafe
+import app.n_zik.android.core.profiles.isProfileIdSafe
 import kotlinx.coroutines.flow.first
 
 /** New notifications identify a generated period inside the profile that posted them. */

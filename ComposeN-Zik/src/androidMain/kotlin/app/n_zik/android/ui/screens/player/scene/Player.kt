@@ -82,17 +82,17 @@ import app.n_zik.android.ui.screens.player.stats.StatsForNerds
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.PlayerTrackLinks
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.disablePlayerHorizontalSwipeKey
-import app.n_zik.android.utils.discoverKey
-import app.n_zik.android.utils.expandedplayerKey
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.disablePlayerHorizontalSwipeKey
+import app.n_zik.android.core.settings.discoverKey
+import app.n_zik.android.core.settings.expandedplayerKey
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.mediaItems
 import app.n_zik.android.utils.playerTrackLinks
 import app.n_zik.android.utils.positionAndDurationState
-import app.n_zik.android.utils.queueLoopTypeKey
-import app.n_zik.android.utils.queueTypeKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.queueLoopTypeKey
+import app.n_zik.android.core.settings.queueTypeKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalTextApi

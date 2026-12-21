@@ -7,7 +7,7 @@ import app.n_zik.android.components.settings.data.captureFetchedLyrics
 import app.n_zik.android.components.settings.data.clearFetchedLyrics
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.profiles.writeProfileEntries
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Song

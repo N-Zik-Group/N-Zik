@@ -93,20 +93,20 @@ import app.n_zik.android.components.ui.buttons.SecondaryTextButton
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.currentVisualizerKey
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.currentVisualizerKey
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.hasPermission
 import app.n_zik.android.utils.isCompositionLaunched
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.showVisualizerButtonsKey
-import app.n_zik.android.utils.showvisthumbnailKey
-import app.n_zik.android.utils.visualizerCustomColorKey
-import app.n_zik.android.utils.visualizerEnabledKey
-import app.n_zik.android.utils.visualizerLineThicknessKey
-import app.n_zik.android.utils.visualizerWhiteColorOptionKey
+import app.n_zik.android.core.settings.showVisualizerButtonsKey
+import app.n_zik.android.core.settings.showvisthumbnailKey
+import app.n_zik.android.core.settings.visualizerCustomColorKey
+import app.n_zik.android.core.settings.visualizerEnabledKey
+import app.n_zik.android.core.settings.visualizerLineThicknessKey
+import app.n_zik.android.core.settings.visualizerWhiteColorOptionKey
 import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton as IconButton
 
 @OptIn(UnstableApi::class)

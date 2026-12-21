@@ -11,7 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.core.settings.encryptedPreferences
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
@@ -130,7 +130,7 @@ class HomeFeedStateOfflineTest {
         every { isYouTubeLoggedIn() } returns false
         // Account identity also reads the encrypted cookie; JVM tests substitute
         // isolated preferences because AndroidKeyStore is unavailable here.
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns
             app.getSharedPreferences("quick_picks_offline_auth", Context.MODE_PRIVATE)
     }

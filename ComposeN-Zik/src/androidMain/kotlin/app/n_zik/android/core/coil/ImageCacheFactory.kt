@@ -45,7 +45,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.coilImageCacheDir
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 @OptIn(ExperimentalCoilApi::class)
 object ImageCacheFactory {

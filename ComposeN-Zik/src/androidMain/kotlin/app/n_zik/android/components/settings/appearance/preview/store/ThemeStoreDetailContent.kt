@@ -77,10 +77,10 @@ import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.FaceAvatar
+import app.n_zik.android.core.profiles.FaceAvatar
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.shimmerEffect
 
 private enum class DetailDialog { Customize, Reviews, Revisions, Remove, UpdateSettings, Withdraw }
@@ -191,7 +191,7 @@ internal fun ThemeStoreDetailContent(
                 undo = settings.applyTo(
                     context.preferences,
                     GlassProfilePreferences.preferences(context, profileId),
-                    app.n_zik.android.utils.DataStoreUtils.prefs(context),
+                    app.n_zik.android.core.settings.DataStoreUtils.prefs(context),
                 )
                 Toaster.i(R.string.theme_store_applied)
             }

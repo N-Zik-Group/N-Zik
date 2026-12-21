@@ -51,12 +51,12 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTitle
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.utils.followAndroidDataSaverKey
-import app.n_zik.android.utils.isConnectionMeteredEnabledKey
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.saveDataWhileRoamingKey
+import app.n_zik.android.core.settings.followAndroidDataSaverKey
+import app.n_zik.android.core.settings.isConnectionMeteredEnabledKey
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.saveDataWhileRoamingKey
 
 @ExperimentalAnimationApi
 @UnstableApi

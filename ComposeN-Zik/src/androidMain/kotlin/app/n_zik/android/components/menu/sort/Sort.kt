@@ -47,9 +47,9 @@ import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.rememberPreference
 
 internal fun <T : Any> visibleSortMenuOptions(
     options: Map<String, T>,

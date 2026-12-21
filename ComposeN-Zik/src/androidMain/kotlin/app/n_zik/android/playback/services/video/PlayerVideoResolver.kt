@@ -29,8 +29,8 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.isVideo
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.MusicVideoPositionMap
 import app.n_zik.innertube.requests.albumPage

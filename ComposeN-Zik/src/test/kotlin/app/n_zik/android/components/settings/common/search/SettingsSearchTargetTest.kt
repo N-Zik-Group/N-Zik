@@ -53,21 +53,21 @@ import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.animatedGradientKey
-import app.n_zik.android.utils.autoDownloadSongKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.disablePlayerHorizontalSwipeKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.holdToSpeedUpKey
-import app.n_zik.android.utils.playerBackgroundColorsKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.showCoverThumbnailAnimationKey
-import app.n_zik.android.utils.showNextSongsInPlayerKey
-import app.n_zik.android.utils.showTotalTimeQueueKey
-import app.n_zik.android.utils.showlyricsthumbnailKey
-import app.n_zik.android.utils.showthumbnailKey
-import app.n_zik.android.utils.skipSilenceKey
+import app.n_zik.android.core.settings.animatedGradientKey
+import app.n_zik.android.core.settings.autoDownloadSongKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.disablePlayerHorizontalSwipeKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.holdToSpeedUpKey
+import app.n_zik.android.core.settings.playerBackgroundColorsKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.settings.showCoverThumbnailAnimationKey
+import app.n_zik.android.core.settings.showNextSongsInPlayerKey
+import app.n_zik.android.core.settings.showTotalTimeQueueKey
+import app.n_zik.android.core.settings.showlyricsthumbnailKey
+import app.n_zik.android.core.settings.showthumbnailKey
+import app.n_zik.android.core.settings.skipSilenceKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
@@ -394,7 +394,7 @@ class SettingsSearchTargetTest {
     @Test fun `search for YouTube sign in highlights the disabled connection switch`() {
         val accountPrefs = context.getSharedPreferences("search-target-youtube", Context.MODE_PRIVATE)
         accountPrefs.edit().clear().commit()
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns accountPrefs
         try {
             settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
@@ -406,7 +406,7 @@ class SettingsSearchTargetTest {
             )
             assertTrue(accountPrefs.all.isEmpty())
         } finally {
-            unmockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+            unmockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         }
     }
 

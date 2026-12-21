@@ -90,13 +90,13 @@ import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
 import app.n_zik.android.utils.doubleShadowDrop
-import app.n_zik.android.utils.effectRotationKey
-import app.n_zik.android.utils.jumpPreviousKey
-import app.n_zik.android.utils.playerControlsColorsKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.effectRotationKey
+import app.n_zik.android.core.settings.jumpPreviousKey
+import app.n_zik.android.core.settings.playerControlsColorsKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
 
 @androidx.annotation.OptIn(UnstableApi::class)

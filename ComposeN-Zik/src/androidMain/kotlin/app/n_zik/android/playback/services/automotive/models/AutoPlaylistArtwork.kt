@@ -22,7 +22,7 @@ import app.n_zik.android.core.profiles.findPlaylistThumbnail
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 /** Matches the phone's custom cover, four corners and first-track fallback without loading pixels during browse. */
 internal object AutoPlaylistArtwork {

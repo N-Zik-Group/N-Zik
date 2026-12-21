@@ -10,9 +10,9 @@ import android.os.Process
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.profiles.writeProfileEntries
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull

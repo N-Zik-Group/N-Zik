@@ -62,9 +62,9 @@ import app.n_zik.android.updater.services.UpdateDownloadManager
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.debug.profileDiagnosticsDir
 import app.n_zik.android.utils.debug.purgeDebugLogs
-import app.n_zik.android.utils.logDebugEnabledKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.logDebugEnabledKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
 
 /** Shows live health and opens the detailed maintenance sheet from Settings. */

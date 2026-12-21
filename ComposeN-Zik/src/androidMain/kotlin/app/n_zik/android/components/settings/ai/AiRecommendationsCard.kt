@@ -16,8 +16,8 @@ import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.RecommendationsNumber
-import app.n_zik.android.utils.recommendationsNumberKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.recommendationsNumberKey
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Preserves the original Recommendations settings and actions. */
 @UnstableApi

@@ -13,15 +13,15 @@ import app.n_zik.android.components.dialog.settings.home.playlistsThemeToggleKey
 import app.n_zik.android.components.dialog.settings.home.songsDefaultOrder
 import app.n_zik.android.components.dialog.settings.home.songsThemeToggleKeys
 import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.homeAlbumsOrderKey
-import app.n_zik.android.utils.homeArtistsOrderKey
-import app.n_zik.android.utils.homePlaylistsOrderKey
-import app.n_zik.android.utils.homeSongsOrderKey
-import app.n_zik.android.utils.quickPicksSectionOrderKey
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.homeAlbumsOrderKey
+import app.n_zik.android.core.settings.homeArtistsOrderKey
+import app.n_zik.android.core.settings.homePlaylistsOrderKey
+import app.n_zik.android.core.settings.homeSongsOrderKey
+import app.n_zik.android.core.settings.quickPicksSectionOrderKey
 
 internal fun ThemeFields.homeLayouts(schemaVersion: Int) {
     optional("homeSections") {

@@ -23,12 +23,12 @@ import app.n_zik.android.components.settings.common.controls.SETTINGS_CARD_EXIT_
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.settingsEntrySearchIndex
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.utils.allowMobileDownloadsKey
-import app.n_zik.android.utils.autoDownloadSongKey
-import app.n_zik.android.utils.autoDownloadSongWhenAlbumBookmarkedKey
-import app.n_zik.android.utils.autoDownloadSongWhenLikedKey
-import app.n_zik.android.utils.autoDownloadSongWhenPlaylistBookmarkedKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.allowMobileDownloadsKey
+import app.n_zik.android.core.settings.autoDownloadSongKey
+import app.n_zik.android.core.settings.autoDownloadSongWhenAlbumBookmarkedKey
+import app.n_zik.android.core.settings.autoDownloadSongWhenLikedKey
+import app.n_zik.android.core.settings.autoDownloadSongWhenPlaylistBookmarkedKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @Composable
 internal fun NetworkDownloadCard(query: String, searchTarget: String) {

@@ -1,5 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview.submissions
 
+import app.n_zik.android.core.settings.customColorKey
 import android.app.Application
 import app.n_zik.android.components.glass.policy.GlassTintSource
 import app.n_zik.android.components.glass.policy.glassTintSourceKey
@@ -24,10 +25,10 @@ import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
 import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.playerActionBarButtonOrderKey
-import app.n_zik.android.utils.showButtonPlayerMenuKey
-import app.n_zik.android.utils.showTopActionsBarKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.playerActionBarButtonOrderKey
+import app.n_zik.android.core.settings.showButtonPlayerMenuKey
+import app.n_zik.android.core.settings.showTopActionsBarKey
 import java.io.File
 import java.util.Base64
 import kotlinx.serialization.json.Json
@@ -257,8 +258,8 @@ class ThemeSubmissionRegressionTest {
 
         assertEquals(setOf(ThemeCategory.COLORS, ThemeCategory.NAVIGATION), settings.keys)
         assertEquals("Customized", settings.getValue(ThemeCategory.COLORS).plain[colorPaletteNameKey])
-        assertEquals(-1234, settings.getValue(ThemeCategory.COLORS).plain[app.n_zik.android.utils.customColorKey])
-        assertEquals("Top", settings.getValue(ThemeCategory.NAVIGATION).plain[app.n_zik.android.utils.navigationBarPositionKey])
+        assertEquals(-1234, settings.getValue(ThemeCategory.COLORS).plain[customColorKey])
+        assertEquals("Top", settings.getValue(ThemeCategory.NAVIGATION).plain[app.n_zik.android.core.settings.navigationBarPositionKey])
         assertFalse(restored.contains("retired"))
         assertThrows(IllegalArgumentException::class.java) { parseThemeAppearance(source) }
     }

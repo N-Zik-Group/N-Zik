@@ -39,8 +39,8 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.rememberDataStoreBooleanPreference
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.rememberDataStoreBooleanPreference
 
 /** Opens listening recaps once their periods have finished and handles unavailable-period taps. */
 @Composable

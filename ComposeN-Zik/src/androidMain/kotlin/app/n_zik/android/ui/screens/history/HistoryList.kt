@@ -105,22 +105,22 @@ import app.n_zik.android.ui.screens.history.online.rememberYouTubeHistory
 import app.n_zik.android.ui.screens.history.online.visibleInOnlineHistory
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.Preference
+import app.n_zik.android.core.settings.Preference
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.historySortMenuOrderKey
-import app.n_zik.android.utils.historyTypeKey
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.historySortMenuOrderKey
+import app.n_zik.android.core.settings.historyTypeKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.utils.playlistSwipeLeftActionKey
-import app.n_zik.android.utils.playlistSwipeRightActionKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.playlistSwipeLeftActionKey
+import app.n_zik.android.core.settings.playlistSwipeRightActionKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 
 @kotlin.OptIn(ExperimentalTextApi::class)
 @OptIn(UnstableApi::class)

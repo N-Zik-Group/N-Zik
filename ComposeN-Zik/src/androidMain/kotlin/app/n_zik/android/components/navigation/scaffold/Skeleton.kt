@@ -80,12 +80,12 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.updater.models.MajorUpdateConfig
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.utils.checkBetaUpdatesKey
-import app.n_zik.android.utils.checkUpdateStateKey
-import app.n_zik.android.utils.lastBuildTypeKey
-import app.n_zik.android.utils.lastVersionCodeKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.seenChangelogsVersionKey
+import app.n_zik.android.core.settings.checkBetaUpdatesKey
+import app.n_zik.android.core.settings.checkUpdateStateKey
+import app.n_zik.android.core.settings.lastBuildTypeKey
+import app.n_zik.android.core.settings.lastVersionCodeKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.seenChangelogsVersionKey
 import app.n_zik.android.utils.transition
 
 // THIS IS THE SCAFFOLD

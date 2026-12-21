@@ -43,12 +43,12 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.services.DOWNLOAD_REMOVE_TOKEN_EXTRA
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.utils.allowMobileDownloadsKey
+import app.n_zik.android.core.settings.allowMobileDownloadsKey
 import app.n_zik.android.utils.artistTextOrDb
 import app.n_zik.android.utils.downloadSyncedLyrics
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.playlist.loadPlaylistSource
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

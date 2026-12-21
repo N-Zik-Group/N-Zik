@@ -34,10 +34,10 @@ import app.n_zik.android.components.ui.screens.profiles.faceSourceLabel
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.FACE_SOURCE_DISCORD
-import app.n_zik.android.utils.FACE_SOURCE_LASTFM
-import app.n_zik.android.utils.FACE_SOURCE_PROFILE
-import app.n_zik.android.utils.FACE_SOURCE_YOUTUBE
+import app.n_zik.android.core.profiles.FACE_SOURCE_DISCORD
+import app.n_zik.android.core.profiles.FACE_SOURCE_LASTFM
+import app.n_zik.android.core.profiles.FACE_SOURCE_PROFILE
+import app.n_zik.android.core.profiles.FACE_SOURCE_YOUTUBE
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.semiBold
 

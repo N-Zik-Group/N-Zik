@@ -51,12 +51,12 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProtectedProfileHistory
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.rescue.RescueProcess
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.readProfileIds
-import app.n_zik.android.utils.resolveProfileDisplayName
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.profileDisplayName
+import app.n_zik.android.core.profiles.readProfileIds
+import app.n_zik.android.core.profiles.resolveProfileDisplayName
 
 /** Time left to read the confirmation toast before the `:rescue` process is ended. */
 private const val PROCESS_EXIT_DELAY_MS = 1_500L

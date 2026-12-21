@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
@@ -15,26 +16,25 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
+import com.kieronquinn.monetcompat.core.MonetCompat
+import com.yalantis.ucrop.R as CropR
+import com.yalantis.ucrop.UCrop
+import com.yalantis.ucrop.UCropActivity
+import com.yalantis.ucrop.model.AspectRatio
+import com.yalantis.ucrop.view.widget.AspectRatioTextView
+import com.yalantis.ucrop.view.widget.HorizontalProgressWheelView
+import app.n_zik.android.R
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.customColorKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.ui.styling.applyPitchBlack
 import app.n_zik.android.ui.styling.colorPaletteOf
 import app.n_zik.android.ui.styling.customColorPalette
 import app.n_zik.android.ui.styling.dynamicColorPaletteOf
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.customColorKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.R
-import com.kieronquinn.monetcompat.core.MonetCompat
-import com.yalantis.ucrop.UCrop
-import com.yalantis.ucrop.UCropActivity
-import com.yalantis.ucrop.model.AspectRatio
-import com.yalantis.ucrop.view.widget.AspectRatioTextView
-import com.yalantis.ucrop.view.widget.HorizontalProgressWheelView
-import android.graphics.Color as AndroidColor
-import com.yalantis.ucrop.R as CropR
 
 /** Adapts NZik's selected palette to uCrop's native controls. */
 internal data class ImageEditorColors(val background: Int, val surface: Int, val text: Int, val accent: Int, val dark: Boolean) {

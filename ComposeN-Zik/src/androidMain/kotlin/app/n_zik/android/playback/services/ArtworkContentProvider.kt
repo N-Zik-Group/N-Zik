@@ -41,7 +41,7 @@ import app.n_zik.android.playback.services.automotive.models.ArtworkBitmapDecode
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.playback.services.automotive.models.SessionArtworkLoader
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 /** Serves seekable profile artwork and themed browser icons. */
 class ArtworkContentProvider : ContentProvider() {

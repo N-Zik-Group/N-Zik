@@ -23,7 +23,7 @@ import app.n_zik.android.playback.services.automotive.browse.visibleHomeSections
 import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.utils.quickPicksSectionOrderKey
+import app.n_zik.android.core.settings.quickPicksSectionOrderKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.HomePage

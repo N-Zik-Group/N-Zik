@@ -50,10 +50,10 @@ import app.n_zik.android.components.ui.screens.home.library.matchesYouTubeLibrar
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.homePlaylistsOrderKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showPinnedPlaylistsKey
-import app.n_zik.android.utils.showYtPlaylistsKey
+import app.n_zik.android.core.settings.homePlaylistsOrderKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showPinnedPlaylistsKey
+import app.n_zik.android.core.settings.showYtPlaylistsKey
 
 @Composable
 internal fun PlaylistPickerSearchRows(

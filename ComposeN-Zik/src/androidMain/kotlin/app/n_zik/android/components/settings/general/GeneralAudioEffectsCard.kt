@@ -38,19 +38,19 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.enums.PresetsReverb
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
-import app.n_zik.android.utils.audioReverbPresetKey
+import app.n_zik.android.core.settings.DEFAULT_LOUDNESS_BASE_GAIN
+import app.n_zik.android.core.settings.audioReverbPresetKey
 import app.n_zik.android.utils.bassBoostStrengthLabel
-import app.n_zik.android.utils.bassboostEnabledKey
-import app.n_zik.android.utils.bassboostLevelKey
-import app.n_zik.android.utils.handleAudioFocusEnabledKey
-import app.n_zik.android.utils.loudnessBaseGainKey
-import app.n_zik.android.utils.minimumSilenceDurationKey
+import app.n_zik.android.core.settings.bassboostEnabledKey
+import app.n_zik.android.core.settings.bassboostLevelKey
+import app.n_zik.android.core.settings.handleAudioFocusEnabledKey
+import app.n_zik.android.core.settings.loudnessBaseGainKey
+import app.n_zik.android.core.settings.minimumSilenceDurationKey
 import app.n_zik.android.utils.rememberEqualizerLauncher
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.skipSilenceKey
-import app.n_zik.android.utils.volumeBoostLevelKey
-import app.n_zik.android.utils.volumeNormalizationKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.skipSilenceKey
+import app.n_zik.android.core.settings.volumeBoostLevelKey
+import app.n_zik.android.core.settings.volumeNormalizationKey
 
 /** Owns the player binder and equalizer controls for audio effects. */
 @OptIn(UnstableApi::class)

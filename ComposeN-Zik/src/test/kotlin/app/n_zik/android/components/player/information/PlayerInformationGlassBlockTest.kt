@@ -5,7 +5,7 @@ import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.components.player.timeline.PlayerQueueDurationGlass
 import app.n_zik.android.components.player.timeline.PlayerSkipTimeGlass
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import androidx.compose.foundation.background

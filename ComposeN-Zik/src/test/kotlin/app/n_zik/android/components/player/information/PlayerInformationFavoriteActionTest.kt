@@ -21,8 +21,8 @@ import androidx.media3.common.Player
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.PlayerControlsType
-import app.n_zik.android.utils.playerControlsTypeKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.playerControlsTypeKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.components.glass.policy.GlassContextArea
 import app.n_zik.android.components.glass.policy.GlassScope
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings

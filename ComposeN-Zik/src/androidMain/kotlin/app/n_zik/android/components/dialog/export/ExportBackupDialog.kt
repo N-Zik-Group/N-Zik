@@ -43,7 +43,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 object ExportBackupDialog : ContentFramedDialog {
     private var regularInProgress by mutableStateOf(false)

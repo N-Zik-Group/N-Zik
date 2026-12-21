@@ -2,7 +2,6 @@ package app.n_zik.android.playback.services.automotive.browse
 
 import android.content.Context
 import kotlinx.coroutines.flow.first
-
 import app.n_zik.android.components.ui.screens.home.library.HomeLibraryPlaylistScope
 import app.n_zik.android.components.ui.screens.home.library.LibraryPlaylistRow
 import app.n_zik.android.components.ui.screens.home.library.YouTubeLibraryFilter
@@ -14,19 +13,19 @@ import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showHistoryPlaylistsKey
+import app.n_zik.android.core.settings.showMonthlyPlaylistsKey
+import app.n_zik.android.core.settings.showOnDevicePlaylistsKey
+import app.n_zik.android.core.settings.showPinnedPlaylistsKey
+import app.n_zik.android.core.settings.showYtPlaylistsKey
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.PlaylistsType
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showHistoryPlaylistsKey
-import app.n_zik.android.utils.showMonthlyPlaylistsKey
-import app.n_zik.android.utils.showOnDevicePlaylistsKey
-import app.n_zik.android.utils.showPinnedPlaylistsKey
-import app.n_zik.android.utils.showYtPlaylistsKey
 
 private fun autoPlaylistType(parentId: String): PlaylistsType = when (parentId) {
         AutoSessionConstants.ID_PLAYLISTS_YT,

@@ -74,13 +74,13 @@ import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.currentMediaItemIdAsState
-import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.utils.getDislikedIcon
 import app.n_zik.android.utils.getLikedIcon
 import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.utils.medium
-import app.n_zik.android.utils.playlistindicatorKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.playlistindicatorKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
 

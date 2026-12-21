@@ -5,7 +5,7 @@ import android.graphics.Bitmap
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.glass.material.invalidatePlayerForegroundMemo
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap

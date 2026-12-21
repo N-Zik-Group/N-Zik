@@ -35,8 +35,8 @@ import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.canPushToYTM
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.playlist.shouldPushPlaylistChanges
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.syncPushPlaylistKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncPushPlaylistKey
 import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.innertube.Innertube

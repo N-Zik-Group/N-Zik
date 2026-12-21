@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import timber.log.Timber
 
 import app.n_zik.android.listentogether.ListenTogetherManager.Companion.PREF_SYNC_HOST_VOLUME
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 private const val TAG = "ListenTogetherManager"
 

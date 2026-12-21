@@ -49,11 +49,11 @@ import app.n_zik.android.playback.services.streaming.PlaybackSourceSession
 import app.n_zik.android.playback.services.streaming.PlaybackSourceType
 import app.n_zik.android.playback.services.streaming.SourcePeriodFixture
 import app.n_zik.android.playback.services.streaming.isCurrentPlaybackCacheKey
-import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.core.settings.encryptedPreferences
 import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnosticsRegistry
-import app.n_zik.android.utils.crossfadeDurationKey
-import app.n_zik.android.utils.crossfadeEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.crossfadeDurationKey
+import app.n_zik.android.core.settings.crossfadeEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.close
@@ -357,7 +357,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     fun `scheduled handoff leaves the primary playing when the preload is still buffering`() = keepsPrimaryPlayingWhenPreloadBuffers()
 
     internal fun configureScheduledCrossfade(outgoing: Target, vararg upcoming: Target) {
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns mockk<SharedPreferences>(relaxed = true)
         service.player = outgoing.player
         audioEffects.bindAudioEffectPlayer(outgoing.player)

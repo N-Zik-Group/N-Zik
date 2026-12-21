@@ -41,8 +41,8 @@ import app.n_zik.android.R
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.player.background.BlurAdjuster
 import app.n_zik.android.components.player.background.rememberCoverSpin
-import app.n_zik.android.utils.cropVideoThumbnailsKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.cropVideoThumbnailsKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.isVideoArtwork
 import app.n_zik.android.core.coil.rememberDisplayArtworkSource

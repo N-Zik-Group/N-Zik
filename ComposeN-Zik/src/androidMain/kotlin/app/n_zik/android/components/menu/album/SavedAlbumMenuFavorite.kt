@@ -15,8 +15,8 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getSyncDirection
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.syncPushAlbumBookmarkKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncPushAlbumBookmarkKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch

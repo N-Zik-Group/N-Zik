@@ -47,7 +47,7 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.notifications.THEME_STORE_CREATOR_SUBMISSIONS_CHANNEL_ID
 import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.semiBold
 
 @Composable

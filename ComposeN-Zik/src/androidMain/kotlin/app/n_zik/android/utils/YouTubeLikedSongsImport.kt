@@ -1,5 +1,11 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.settings.autosyncLikesKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncCooldownKey
+
 import android.content.Context
 import android.widget.Toast
 import kotlinx.coroutines.CancellationException

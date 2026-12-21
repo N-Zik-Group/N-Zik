@@ -13,16 +13,16 @@ import app.n_zik.android.extensions.youtubelogin.putYouTubeSession
 import app.n_zik.android.extensions.youtubelogin.readYouTubeSession
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherManager
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.discordUsernameKey
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.enableYouTubeSyncKey
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.isDiscordPresenceEnabledKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.useLoginForBrowseKey
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.discordUsernameKey
+import app.n_zik.android.core.settings.enableYouTubeLoginKey
+import app.n_zik.android.core.settings.enableYouTubeSyncKey
+import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.isDiscordPresenceEnabledKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.settings.useLoginForBrowseKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
 import io.mockk.every
@@ -51,7 +51,7 @@ class AccountsDefaultsTest {
         context.preferences.edit().clear().commit()
         DataStoreUtils.prefs(context).edit().clear().commit()
         secure.edit().clear().commit()
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns secure
     }
 

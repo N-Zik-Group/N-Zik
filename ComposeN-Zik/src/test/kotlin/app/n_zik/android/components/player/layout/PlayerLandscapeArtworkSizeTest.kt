@@ -60,8 +60,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.thumbnailTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.thumbnailTypeKey
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.glass.policy.GlassArea

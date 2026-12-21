@@ -36,9 +36,9 @@ import app.n_zik.android.playback.services.streaming.streamUrlCache
 import app.n_zik.android.playback.services.streaming.upsertSongFormat
 import app.n_zik.android.playback.services.streaming.upsertSongInfo
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 /** Binds the process download index and Media3 callbacks under the helper's initialization monitor. */
 internal class DownloadManagerBinding(

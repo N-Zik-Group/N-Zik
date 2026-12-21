@@ -7,7 +7,7 @@ import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.UNLINKED_PLAYLIST_ID_PREFIX
 import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 internal data class PlaylistBrowseIdOrigin(val id: String?)
 

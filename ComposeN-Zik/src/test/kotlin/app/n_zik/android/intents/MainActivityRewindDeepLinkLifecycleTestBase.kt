@@ -7,7 +7,7 @@ import org.junit.Before
 
 import app.n_zik.android.components.ui.screens.rewind.RewindReminderWorker
 import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 internal abstract class MainActivityRewindDeepLinkLifecycleTestBase {
     protected fun deckIntent(year: Int, month: Int): Intent =

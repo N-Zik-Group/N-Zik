@@ -22,11 +22,11 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.AutoDevice
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_ALBUMS_ONDEVICE
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_ARTISTS_ONDEVICE
-import app.n_zik.android.utils.homeAlbumsOrderKey
-import app.n_zik.android.utils.homeArtistsOrderKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showOnDeviceAlbumsKey
-import app.n_zik.android.utils.showOnDeviceArtistsKey
+import app.n_zik.android.core.settings.homeAlbumsOrderKey
+import app.n_zik.android.core.settings.homeArtistsOrderKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showOnDeviceAlbumsKey
+import app.n_zik.android.core.settings.showOnDeviceArtistsKey
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -34,7 +34,7 @@ import kotlinx.coroutines.test.runTest
 import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -40,7 +40,7 @@ import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.innertube.requests.HomePage
 
 @UnstableApi

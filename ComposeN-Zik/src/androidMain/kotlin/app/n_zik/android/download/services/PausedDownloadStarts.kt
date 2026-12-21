@@ -16,7 +16,7 @@ import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
 import app.n_zik.android.download.utils.MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 @UnstableApi
 internal fun MyDownloadService.showDownloadStartupNotification() {

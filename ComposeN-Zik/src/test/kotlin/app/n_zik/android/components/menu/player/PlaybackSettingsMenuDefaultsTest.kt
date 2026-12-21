@@ -56,22 +56,22 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.core.profiles.activeProfileKey
 import app.n_zik.android.utils.bassBoostStrengthLabel
 import app.n_zik.android.utils.bassBoostStrengthUnits
-import app.n_zik.android.utils.bassboostLevelKey
-import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.core.settings.bassboostLevelKey
+import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.utils.getGlobalVolume
-import app.n_zik.android.utils.loudnessBaseGainKey
-import app.n_zik.android.utils.playbackPitchKey
-import app.n_zik.android.utils.playbackSpeedKey
-import app.n_zik.android.utils.playbackVolumeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.loudnessBaseGainKey
+import app.n_zik.android.core.settings.playbackPitchKey
+import app.n_zik.android.core.settings.playbackSpeedKey
+import app.n_zik.android.core.settings.playbackVolumeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.utils.setGlobalVolume
-import app.n_zik.android.utils.volumeBoostLevelKey
-import app.n_zik.android.utils.volumeNormalizationKey
+import app.n_zik.android.core.settings.volumeBoostLevelKey
+import app.n_zik.android.core.settings.volumeNormalizationKey
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

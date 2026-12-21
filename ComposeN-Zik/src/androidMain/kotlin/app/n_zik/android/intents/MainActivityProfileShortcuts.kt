@@ -5,7 +5,7 @@ import android.content.Intent
 import timber.log.Timber
 
 import app.n_zik.android.core.profiles.selectColdStorageProfile
-import app.n_zik.android.utils.saveProfileLastUsed
+import app.n_zik.android.core.profiles.saveProfileLastUsed
 
 /** Selects storage before it binds, or delegates to the activity's profile handoff. */
 internal fun consumeColdProfileShortcut(context: Context, intent: Intent?, handoff: (String) -> Unit) {

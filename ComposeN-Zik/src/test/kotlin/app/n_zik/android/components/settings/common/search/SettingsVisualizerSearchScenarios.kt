@@ -10,10 +10,10 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import app.n_zik.android.R
-import app.n_zik.android.utils.currentVisualizerKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.visualizerEnabledKey
-import app.n_zik.android.utils.visualizerLineThicknessKey
+import app.n_zik.android.core.settings.currentVisualizerKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.visualizerEnabledKey
+import app.n_zik.android.core.settings.visualizerLineThicknessKey
 import org.junit.Assert.assertEquals
 
 internal fun visualizerThicknessSearchCanEditHighValuesSavedByThePlayerMenuScenario(

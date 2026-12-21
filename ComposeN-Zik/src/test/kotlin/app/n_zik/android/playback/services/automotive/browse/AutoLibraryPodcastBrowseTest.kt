@@ -52,14 +52,14 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistsB
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.Preference
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.Preference
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.podcastBrowseId
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showMonthlyPlaylistsKey
-import app.n_zik.android.utils.showPinnedPlaylistsKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showMonthlyPlaylistsKey
+import app.n_zik.android.core.settings.showPinnedPlaylistsKey
 
 /** Real saved-library navigation, including the snapshot selected through the public callback. */
 @RunWith(RobolectricTestRunner::class)

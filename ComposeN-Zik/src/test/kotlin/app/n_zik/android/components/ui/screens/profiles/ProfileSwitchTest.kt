@@ -29,14 +29,14 @@ import app.n_zik.android.core.notifications.profileChannelIds
 import app.n_zik.android.core.profiles.executeProfileSwitch
 import app.n_zik.android.core.profiles.executeRegisteredProfileSwitch
 import app.n_zik.android.core.profiles.selectColdStorageProfile
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.profileLastUsed
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.profileLastUsed
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.profiles.writeProfileEntries
 
 /**
  * Pins the profile switch wiring (spec per-profile-notifications, CAP-3 — the call-sites, not
@@ -60,7 +60,7 @@ class ProfileSwitchTest {
 
     @After
     fun clearMocks() {
-        unmockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        unmockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
     }
 
     @Test
@@ -74,7 +74,7 @@ class ProfileSwitchTest {
 
     @Test
     fun `switching profiles cancels the left profile notifications and ensures the incoming channels`() {
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         val openedProfiles = mutableListOf<String>()
         every { context.encryptedPreferences } answers {
             val activeProfile = getActiveProfile(context)
@@ -112,7 +112,7 @@ class ProfileSwitchTest {
         setActiveProfile("work", context)
         context.writeProfileEntries(listOf("work" to "Work", "home" to "Home"))
         val failingContext = FailingProfileSelectionContext(context)
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         every { failingContext.encryptedPreferences } returns context.getSharedPreferences("secure-test", Context.MODE_PRIVATE)
         val notifications = context.getSystemService(NotificationManager::class.java)
         notifications.createNotificationChannel(NotificationChannel("rewind_work", "Rewind", NotificationManager.IMPORTANCE_LOW))
@@ -159,7 +159,7 @@ class ProfileSwitchTest {
     @Test
     fun `an outgoing store cancellation propagates before activation`() {
         setActiveProfile("work", context)
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         every { context.encryptedPreferences } throws CancellationException("Profile switch cancelled")
 
         assertThrows(CancellationException::class.java) { executeProfileSwitch("home", context) }
@@ -200,7 +200,7 @@ class ProfileSwitchTest {
                 return true
             }
         }
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         every { switchingContext.encryptedPreferences } answers {
             if (!commitsSucceed && accessError != null) throw accessError
             secure

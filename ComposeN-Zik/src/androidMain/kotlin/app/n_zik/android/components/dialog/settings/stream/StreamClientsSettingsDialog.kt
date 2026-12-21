@@ -16,21 +16,21 @@ import app.n_zik.android.components.dialog.common.frame.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.selection.ToggleItem
 import app.n_zik.android.components.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.components.settings.common.reset.settingsPlayerRestartRequest
-import app.n_zik.android.utils.streamClientAndroidCreatorEnabledKey
-import app.n_zik.android.utils.streamClientAndroidEnabledKey
-import app.n_zik.android.utils.streamClientAndroidVrEnabledKey
-import app.n_zik.android.utils.streamClientIosEnabledKey
-import app.n_zik.android.utils.streamClientIpadosEnabledKey
-import app.n_zik.android.utils.streamClientMobileEnabledKey
-import app.n_zik.android.utils.streamClientRestartNeededKey
-import app.n_zik.android.utils.streamClientTvEmbeddedEnabledKey
-import app.n_zik.android.utils.streamClientTvHtml5EnabledKey
-import app.n_zik.android.utils.streamClientTvSimplyEnabledKey
-import app.n_zik.android.utils.streamClientVisionosEnabledKey
-import app.n_zik.android.utils.streamClientWebCreatorEnabledKey
-import app.n_zik.android.utils.streamClientWebEnabledKey
-import app.n_zik.android.utils.streamClientWebRemixEnabledKey
-import app.n_zik.android.utils.streamClientsOrderKey
+import app.n_zik.android.core.settings.streamClientAndroidCreatorEnabledKey
+import app.n_zik.android.core.settings.streamClientAndroidEnabledKey
+import app.n_zik.android.core.settings.streamClientAndroidVrEnabledKey
+import app.n_zik.android.core.settings.streamClientIosEnabledKey
+import app.n_zik.android.core.settings.streamClientIpadosEnabledKey
+import app.n_zik.android.core.settings.streamClientMobileEnabledKey
+import app.n_zik.android.core.settings.streamClientRestartNeededKey
+import app.n_zik.android.core.settings.streamClientTvEmbeddedEnabledKey
+import app.n_zik.android.core.settings.streamClientTvHtml5EnabledKey
+import app.n_zik.android.core.settings.streamClientTvSimplyEnabledKey
+import app.n_zik.android.core.settings.streamClientVisionosEnabledKey
+import app.n_zik.android.core.settings.streamClientWebCreatorEnabledKey
+import app.n_zik.android.core.settings.streamClientWebEnabledKey
+import app.n_zik.android.core.settings.streamClientWebRemixEnabledKey
+import app.n_zik.android.core.settings.streamClientsOrderKey
 
 private val defaultClientOrder = listOf(
     "web_remix",

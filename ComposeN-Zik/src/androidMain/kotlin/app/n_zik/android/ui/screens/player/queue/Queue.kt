@@ -81,7 +81,7 @@ import app.n_zik.android.ui.items.rememberSongRowMetadata
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.DisposableListener
-import app.n_zik.android.utils.autoLoadSongsInQueueKey
+import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.currentMediaItemIdAsState
 import app.n_zik.android.utils.currentWindow
@@ -89,11 +89,11 @@ import app.n_zik.android.utils.normalizedSongId
 import app.n_zik.android.utils.player.QueueEditResult
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.reportQueueEdit
-import app.n_zik.android.utils.queueSwipeLeftActionKey
-import app.n_zik.android.utils.queueSwipeRightActionKey
-import app.n_zik.android.utils.queueTypeKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.rememberQueueScrollPositionKey
+import app.n_zik.android.core.settings.queueSwipeLeftActionKey
+import app.n_zik.android.core.settings.queueSwipeRightActionKey
+import app.n_zik.android.core.settings.queueTypeKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.rememberQueueScrollPositionKey
 import app.n_zik.android.utils.shouldBePlaying
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.windows

@@ -15,8 +15,8 @@ import androidx.media3.datasource.cache.SimpleCache
 
 import app.n_zik.android.core.profiles.cacheDatabaseProvider
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
-import app.n_zik.android.utils.exoPlayerCustomCacheKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.exoPlayerCustomCacheKey
+import app.n_zik.android.core.settings.preferences
 
 internal fun playbackCaptureLimitBytes(context: Context, cacheSize: ExoPlayerDiskCacheMaxSize): Long =
     if (cacheSize == ExoPlayerDiskCacheMaxSize.Disabled) 0L

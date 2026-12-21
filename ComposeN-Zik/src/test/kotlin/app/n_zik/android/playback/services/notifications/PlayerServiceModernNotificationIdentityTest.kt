@@ -20,8 +20,8 @@ import app.n_zik.android.playback.services.lifecycle.playbackServiceSpy
 import app.n_zik.android.playback.services.transport.SeekCoalescingPlayer
 import app.n_zik.android.enums.NotificationButtons
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.crossfadeDurationKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.crossfadeDurationKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.manageDownload
 import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appContext
@@ -32,8 +32,8 @@ import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.utils.NZikRadio
-import app.n_zik.android.utils.crossfadeEnabledKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.crossfadeEnabledKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just

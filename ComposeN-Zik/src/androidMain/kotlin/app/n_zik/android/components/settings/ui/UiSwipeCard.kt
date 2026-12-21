@@ -26,14 +26,14 @@ import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.AlbumSwipeAction
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.enums.QueueSwipeAction
-import app.n_zik.android.utils.albumSwipeLeftActionKey
-import app.n_zik.android.utils.albumSwipeRightActionKey
-import app.n_zik.android.utils.isSwipeToActionEnabledKey
-import app.n_zik.android.utils.playlistSwipeLeftActionKey
-import app.n_zik.android.utils.playlistSwipeRightActionKey
-import app.n_zik.android.utils.queueSwipeLeftActionKey
-import app.n_zik.android.utils.queueSwipeRightActionKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.albumSwipeLeftActionKey
+import app.n_zik.android.core.settings.albumSwipeRightActionKey
+import app.n_zik.android.core.settings.isSwipeToActionEnabledKey
+import app.n_zik.android.core.settings.playlistSwipeLeftActionKey
+import app.n_zik.android.core.settings.playlistSwipeRightActionKey
+import app.n_zik.android.core.settings.queueSwipeLeftActionKey
+import app.n_zik.android.core.settings.queueSwipeRightActionKey
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Owns the swipe settings and their local dialogs. */
 @Composable

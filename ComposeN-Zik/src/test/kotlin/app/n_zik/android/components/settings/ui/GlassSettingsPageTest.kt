@@ -54,7 +54,7 @@ import app.n_zik.android.components.glass.policy.glassNavKey
 import app.n_zik.android.components.glass.policy.glassProfileDefaults
 import app.n_zik.android.components.glass.policy.mode
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h800dp")

@@ -25,11 +25,11 @@ import kotlinx.coroutines.launch
 import app.n_zik.android.components.glass.feedback.rememberGlassRawPressFeedback
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock as listenTogetherGuestLockState
-import app.n_zik.android.utils.DEFAULT_HOLD_TO_SPEED_UP_RATE
-import app.n_zik.android.utils.HOLD_TO_SPEED_UP_RATE_RANGE
-import app.n_zik.android.utils.holdToSpeedUpKey
-import app.n_zik.android.utils.holdToSpeedUpRateKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.DEFAULT_HOLD_TO_SPEED_UP_RATE
+import app.n_zik.android.core.settings.HOLD_TO_SPEED_UP_RATE_RANGE
+import app.n_zik.android.core.settings.holdToSpeedUpKey
+import app.n_zik.android.core.settings.holdToSpeedUpRateKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @Stable
 internal class ThumbnailArtworkGestures(

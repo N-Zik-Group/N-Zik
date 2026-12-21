@@ -39,9 +39,9 @@ import app.n_zik.android.playback.services.automotive.session.contract.AutoSessi
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.ui.screens.history.activity.displaySourceTitle
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.quickPicksSectionOrderKey
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.quickPicksSectionOrderKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.browseCategory
 

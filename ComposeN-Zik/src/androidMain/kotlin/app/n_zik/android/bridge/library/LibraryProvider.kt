@@ -15,13 +15,13 @@ import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.StatisticsType
-import app.n_zik.android.utils.homeSongsAllSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsCachedSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsDislikedSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsDownloadedSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsFavoritesSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsAllSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsCachedSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsDislikedSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsDownloadedSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsFavoritesSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsOnDeviceSortMenuOrderKey
+import app.n_zik.android.core.settings.homeSongsTopSortMenuOrderKey
 
 /** Outcome of an artwork lookup (contract §10). */
 internal sealed interface ArtworkResult {

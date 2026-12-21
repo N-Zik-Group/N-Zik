@@ -31,7 +31,7 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.utils.updateCancelledKey
+import app.n_zik.android.core.settings.updateCancelledKey
 
 object NewUpdateAvailableDialog {
 

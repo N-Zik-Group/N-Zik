@@ -24,8 +24,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.navigationBarTypeKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.navigationBarTypeKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.utils.putEnum
 import app.n_zik.android.R
 import io.mockk.mockk

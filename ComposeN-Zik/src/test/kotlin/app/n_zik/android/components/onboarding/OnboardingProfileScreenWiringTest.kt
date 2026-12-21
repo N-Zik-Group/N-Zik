@@ -34,11 +34,11 @@ import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.ui.screens.profiles.profileAvatarFile
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.faceAvatarSourceKey
-import app.n_zik.android.utils.faceNameSourceKey
-import app.n_zik.android.utils.profileDisplayNameKey
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.settings.faceAvatarSourceKey
+import app.n_zik.android.core.settings.faceNameSourceKey
+import app.n_zik.android.core.profiles.profileDisplayNameKey
+import app.n_zik.android.core.profiles.writeProfileEntries
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

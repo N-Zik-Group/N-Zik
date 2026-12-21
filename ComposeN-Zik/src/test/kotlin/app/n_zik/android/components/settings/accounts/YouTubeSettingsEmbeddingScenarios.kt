@@ -25,15 +25,15 @@ import app.n_zik.android.components.settings.common.search.SettingsTargetRegistr
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.enableYouTubeSyncKey
+import app.n_zik.android.core.settings.enableYouTubeLoginKey
+import app.n_zik.android.core.settings.enableYouTubeSyncKey
 import app.n_zik.android.utils.cancelAllSyncs
-import app.n_zik.android.utils.syncImportHistoryKey
-import app.n_zik.android.utils.useLoginForBrowseKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.ytCookieExpiredKey
-import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.core.settings.syncImportHistoryKey
+import app.n_zik.android.core.settings.useLoginForBrowseKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.ytCookieExpiredKey
+import app.n_zik.android.core.settings.ytCookieKey
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
@@ -228,7 +228,7 @@ internal class YouTubeSettingsEmbeddingScenarios(
 
         }
 
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
 
         every { any<Context>().encryptedPreferences } returns secure
 

@@ -15,11 +15,11 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.utils.canPushToYTM
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.syncPushSongLikeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncPushSongLikeKey
 import app.n_zik.innertube.YouTubeSession
 import app.n_zik.innertube.YtMusic
 

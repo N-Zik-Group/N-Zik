@@ -22,10 +22,10 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.readDeviceLibrary
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.defaultFolderKey
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.defaultFolderKey
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.isAtLeastAndroid13
-import app.n_zik.android.utils.showFoldersOnDeviceKey
+import app.n_zik.android.core.settings.showFoldersOnDeviceKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow

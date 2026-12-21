@@ -44,7 +44,7 @@ import app.n_zik.android.components.player.layout.PlayerPortraitControlsScenario
 import app.n_zik.android.enums.PlayerPlayButtonType
 import app.n_zik.android.ui.screens.player.controls.Controls
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -137,8 +137,8 @@ class PlayerControlsTimelineLayoutTest {
                 for (style in PlayerPlayButtonType.entries) {
                     compose.runOnIdle {
                         width.value = w; inset.value = size.size.dp
-                        preferences.edit().putString(app.n_zik.android.utils.playerControlsTypeKey, variant.name)
-                            .putString(app.n_zik.android.utils.playerPlayButtonTypeKey, style.name)
+                        preferences.edit().putString(app.n_zik.android.core.settings.playerControlsTypeKey, variant.name)
+                            .putString(app.n_zik.android.core.settings.playerPlayButtonTypeKey, style.name)
                             .putBoolean(glassEnabledKey, false).commit()
                     }
                     val native = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot }
@@ -230,10 +230,10 @@ class PlayerControlsTimelineLayoutTest {
                 for (enabled in listOf(false, true, false)) {
                     compose.runOnIdle {
                         panelHeight.value = height; playerType.value = type; glass.value = enabled
-                        preferences.edit().putString(app.n_zik.android.utils.playerTypeKey, type.name)
-                            .putString(app.n_zik.android.utils.playerInfoTypeKey, info.name)
-                            .putString(app.n_zik.android.utils.playerTimelineSizeKey, size.name)
-                            .putString(app.n_zik.android.utils.playerTimelineTypeKey,
+                        preferences.edit().putString(app.n_zik.android.core.settings.playerTypeKey, type.name)
+                            .putString(app.n_zik.android.core.settings.playerInfoTypeKey, info.name)
+                            .putString(app.n_zik.android.core.settings.playerTimelineSizeKey, size.name)
+                            .putString(app.n_zik.android.core.settings.playerTimelineTypeKey,
                                 app.n_zik.android.enums.PlayerTimelineType.Default.name)
                             .putBoolean(glassEnabledKey, enabled).commit()
                     }
@@ -331,12 +331,12 @@ class PlayerControlsTimelineLayoutTest {
                     compose.runOnIdle {
                         glass.value = enabled
                         preferences.edit().putBoolean(glassEnabledKey, enabled)
-                            .putString(app.n_zik.android.utils.playerTypeKey, PlayerType.Essential.name)
-                            .putString(app.n_zik.android.utils.playerInfoTypeKey, info.name)
-                            .putString(app.n_zik.android.utils.playerControlsTypeKey, controls.name)
-                            .putString(app.n_zik.android.utils.playerTimelineSizeKey, size.name)
-                            .putBoolean(app.n_zik.android.utils.playerSwapControlsWithTimelineKey, swapped)
-                            .putString(app.n_zik.android.utils.playerTimelineTypeKey,
+                            .putString(app.n_zik.android.core.settings.playerTypeKey, PlayerType.Essential.name)
+                            .putString(app.n_zik.android.core.settings.playerInfoTypeKey, info.name)
+                            .putString(app.n_zik.android.core.settings.playerControlsTypeKey, controls.name)
+                            .putString(app.n_zik.android.core.settings.playerTimelineSizeKey, size.name)
+                            .putBoolean(app.n_zik.android.core.settings.playerSwapControlsWithTimelineKey, swapped)
+                            .putString(app.n_zik.android.core.settings.playerTimelineTypeKey,
                                 app.n_zik.android.enums.PlayerTimelineType.Default.name).commit()
                     }
                     fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

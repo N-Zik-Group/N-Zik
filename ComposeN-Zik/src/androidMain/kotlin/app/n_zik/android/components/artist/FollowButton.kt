@@ -52,11 +52,11 @@ import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
 import app.n_zik.android.utils.getSyncDirection
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.syncPushArtistFollowKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.syncPushArtistFollowKey
 import app.n_zik.innertube.YtMusic
 
 class FollowButton private constructor(

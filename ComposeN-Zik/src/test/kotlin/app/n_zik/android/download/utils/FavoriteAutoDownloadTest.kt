@@ -8,10 +8,10 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.utils.autoDownloadSongKey
-import app.n_zik.android.utils.autoDownloadSongWhenAlbumBookmarkedKey
-import app.n_zik.android.utils.autoDownloadSongWhenLikedKey
-import app.n_zik.android.utils.autoDownloadSongWhenPlaylistBookmarkedKey
+import app.n_zik.android.core.settings.autoDownloadSongKey
+import app.n_zik.android.core.settings.autoDownloadSongWhenAlbumBookmarkedKey
+import app.n_zik.android.core.settings.autoDownloadSongWhenLikedKey
+import app.n_zik.android.core.settings.autoDownloadSongWhenPlaylistBookmarkedKey
 
 class FavoriteAutoDownloadTest {
     @Test

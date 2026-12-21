@@ -24,12 +24,12 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.actionspacedevenlyKey
-import app.n_zik.android.utils.discordPersonalAccessTokenKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.writeProfileEntries
+import app.n_zik.android.core.settings.actionspacedevenlyKey
+import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.profiles.writeProfileEntries
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.R
 import app.n_zik.android.Dependencies
@@ -49,9 +49,9 @@ import app.n_zik.android.components.settings.common.registry.categoryId
 import app.n_zik.android.components.settings.common.search.parentCard
 import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.components.settings.general.applyPlaybackDefaults
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.persistentQueueKey
-import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.persistentQueueKey
+import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -119,7 +119,7 @@ class AllSettingsDefaultsTest {
             .putString("discordAdvancedName", "custom status")
             .putString(lastfmSessionKey, "session").putString("proxyPassword", "password").commit()
         GlassStore(context).apply { setProfile(GlassQuality.Quality); setFloat(glassFilmKey, .263f) }
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         every { any<Context>().encryptedPreferences } returns secure
         mockkObject(BackupManager)
         every { BackupManager.scheduleBackup(any(), BackupManager.INTERVAL_NONE) } just Runs

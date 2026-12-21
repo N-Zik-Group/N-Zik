@@ -6,8 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import app.n_zik.android.utils.logDebugEnabledKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.logDebugEnabledKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette

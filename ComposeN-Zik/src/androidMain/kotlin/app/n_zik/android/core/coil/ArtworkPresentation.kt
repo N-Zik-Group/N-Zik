@@ -52,11 +52,11 @@ import app.n_zik.android.core.coil.ImageCacheFactory.requestCacheKey
 import app.n_zik.android.core.coil.ImageCacheFactory.thumbnailRequest
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.core.profiles.activeProfileKey
 import app.n_zik.android.core.coil.ImageCacheFactory.artworkStoreVersion
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.profilePreferences
 
 /** Renders cached artwork and owns its Compose state. */
 @OptIn(ExperimentalCoilApi::class)

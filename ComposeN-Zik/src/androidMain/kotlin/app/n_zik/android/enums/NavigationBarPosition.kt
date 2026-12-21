@@ -3,8 +3,8 @@ package app.n_zik.android.enums
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import app.n_zik.android.R
-import app.n_zik.android.utils.navigationBarPositionKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.navigationBarPositionKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.enums.TextView
 
 enum class NavigationBarPosition(

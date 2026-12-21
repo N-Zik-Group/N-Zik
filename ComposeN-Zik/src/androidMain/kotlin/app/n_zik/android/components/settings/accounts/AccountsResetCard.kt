@@ -23,11 +23,11 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.playback.services.streaming.clearStreamCaches
 import app.n_zik.android.utils.cancelAllSyncs
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.enableYouTubeSyncKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.isDiscordPresenceEnabledKey
+import app.n_zik.android.core.settings.enableYouTubeLoginKey
+import app.n_zik.android.core.settings.enableYouTubeSyncKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.core.settings.isDiscordPresenceEnabledKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
 

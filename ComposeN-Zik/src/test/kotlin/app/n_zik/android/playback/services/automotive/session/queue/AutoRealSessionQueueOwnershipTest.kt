@@ -16,8 +16,8 @@ import androidx.media3.session.MediaSession
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.models.QueuedMediaItem
-import app.n_zik.android.utils.persistentQueueKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.persistentQueueKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.core.runtime.appContext

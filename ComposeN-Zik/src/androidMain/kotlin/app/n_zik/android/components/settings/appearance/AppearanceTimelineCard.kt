@@ -27,19 +27,19 @@ import app.n_zik.android.enums.PlayerControlsColors
 import app.n_zik.android.enums.PlayerPlayButtonType
 import app.n_zik.android.enums.PlayerTimelineSize
 import app.n_zik.android.enums.PlayerTimelineType
-import app.n_zik.android.utils.buttonzoomoutKey
-import app.n_zik.android.utils.iconLikeTypeKey
-import app.n_zik.android.utils.lastPlayerPlayButtonTypeKey
-import app.n_zik.android.utils.playerControlsColorsKey
-import app.n_zik.android.utils.playerPlayButtonTypeKey
-import app.n_zik.android.utils.playerSwapControlsWithTimelineKey
-import app.n_zik.android.utils.playerTimelineSizeKey
-import app.n_zik.android.utils.playerTimelineTypeKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showRemainingSongTimeKey
-import app.n_zik.android.utils.showSkipTimeButtonsKey
-import app.n_zik.android.utils.showTotalTimeQueueKey
-import app.n_zik.android.utils.transparentbarKey
+import app.n_zik.android.core.settings.buttonzoomoutKey
+import app.n_zik.android.core.settings.iconLikeTypeKey
+import app.n_zik.android.core.settings.lastPlayerPlayButtonTypeKey
+import app.n_zik.android.core.settings.playerControlsColorsKey
+import app.n_zik.android.core.settings.playerPlayButtonTypeKey
+import app.n_zik.android.core.settings.playerSwapControlsWithTimelineKey
+import app.n_zik.android.core.settings.playerTimelineSizeKey
+import app.n_zik.android.core.settings.playerTimelineTypeKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showRemainingSongTimeKey
+import app.n_zik.android.core.settings.showSkipTimeButtonsKey
+import app.n_zik.android.core.settings.showTotalTimeQueueKey
+import app.n_zik.android.core.settings.transparentbarKey
 
 @OptIn(ExperimentalAnimationApi::class)
 @UnstableApi

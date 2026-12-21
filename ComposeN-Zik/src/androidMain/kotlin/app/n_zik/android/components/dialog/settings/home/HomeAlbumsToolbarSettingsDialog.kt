@@ -27,17 +27,17 @@ import app.n_zik.android.components.dialog.settings.shared.rememberSettingsDialo
 import app.n_zik.android.components.settings.appearance.preview.format.PortableControlList
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.homeAlbumsDislikedSortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsDislikedToolbarOrderKey
-import app.n_zik.android.utils.homeAlbumsFavoritesSortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsFavoritesToolbarOrderKey
-import app.n_zik.android.utils.homeAlbumsHistorySortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsHistoryToolbarOrderKey
-import app.n_zik.android.utils.homeAlbumsLibrarySortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsLibraryToolbarOrderKey
-import app.n_zik.android.utils.homeAlbumsOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsOnDeviceToolbarOrderKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.homeAlbumsDislikedSortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsDislikedToolbarOrderKey
+import app.n_zik.android.core.settings.homeAlbumsFavoritesSortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsFavoritesToolbarOrderKey
+import app.n_zik.android.core.settings.homeAlbumsHistorySortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsHistoryToolbarOrderKey
+import app.n_zik.android.core.settings.homeAlbumsLibrarySortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsLibraryToolbarOrderKey
+import app.n_zik.android.core.settings.homeAlbumsOnDeviceSortMenuOrderKey
+import app.n_zik.android.core.settings.homeAlbumsOnDeviceToolbarOrderKey
+import app.n_zik.android.core.settings.preferences
 
 object HomeAlbumsToolbarSettingsDialog : ContentFramedDialog {
 

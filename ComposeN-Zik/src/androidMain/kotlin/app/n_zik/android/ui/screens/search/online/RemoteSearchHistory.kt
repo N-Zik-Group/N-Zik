@@ -24,8 +24,8 @@ import app.n_zik.android.components.ui.loading.InlineLoader
 import app.n_zik.android.core.youtube.rememberYouTubeAction
 import app.n_zik.android.components.search.paging.ItemsPageScope
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.requests.YouTubeSearchHistory
 import app.n_zik.innertube.requests.searchHistory
 

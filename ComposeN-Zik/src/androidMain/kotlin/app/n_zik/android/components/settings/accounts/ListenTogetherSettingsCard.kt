@@ -32,8 +32,8 @@ import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherManager
 import app.n_zik.android.listentogether.ListenTogetherServers
 import app.n_zik.android.listentogether.RoomRole
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.rememberDataStoreBooleanPreference
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.rememberDataStoreBooleanPreference
 
 internal const val LISTEN_TOGETHER_SETTINGS_TAG = "ListenTogetherSettings"
 

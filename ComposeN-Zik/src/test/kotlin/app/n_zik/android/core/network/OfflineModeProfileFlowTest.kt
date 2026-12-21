@@ -1,9 +1,9 @@
 package app.n_zik.android.core.network
 
 import android.app.Application
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.profilePreferences
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent

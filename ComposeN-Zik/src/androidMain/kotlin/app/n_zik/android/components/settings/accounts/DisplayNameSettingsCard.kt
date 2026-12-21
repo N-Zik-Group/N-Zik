@@ -73,22 +73,22 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.shortcuts.registerAppShortcuts
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.FACE_SOURCE_DISCORD
-import app.n_zik.android.utils.FACE_SOURCE_LASTFM
-import app.n_zik.android.utils.FACE_SOURCE_PROFILE
-import app.n_zik.android.utils.FACE_SOURCE_YOUTUBE
-import app.n_zik.android.utils.FaceAvatar
-import app.n_zik.android.utils.ProfileFace
+import app.n_zik.android.core.profiles.FACE_SOURCE_DISCORD
+import app.n_zik.android.core.profiles.FACE_SOURCE_LASTFM
+import app.n_zik.android.core.profiles.FACE_SOURCE_PROFILE
+import app.n_zik.android.core.profiles.FACE_SOURCE_YOUTUBE
+import app.n_zik.android.core.profiles.FaceAvatar
+import app.n_zik.android.core.profiles.ProfileFace
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.faceAvatarSource
-import app.n_zik.android.utils.faceNameSource
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.faceAvatarSource
+import app.n_zik.android.core.settings.faceNameSource
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.utils.medium
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.resolveProfileDisplayName
-import app.n_zik.android.utils.saveFaceAvatarSource
-import app.n_zik.android.utils.saveFaceNameSource
+import app.n_zik.android.core.profiles.profileDisplayName
+import app.n_zik.android.core.profiles.resolveProfileDisplayName
+import app.n_zik.android.core.settings.saveFaceAvatarSource
+import app.n_zik.android.core.settings.saveFaceNameSource
 
 private data class ProfileFaceCardData(
     val account: AccountLoginState,

@@ -35,12 +35,12 @@ import app.n_zik.android.download.utils.downloadRequestQuality
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Format
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isConnectionMetered
+import app.n_zik.android.core.network.isConnectionMetered
 import app.n_zik.android.utils.okHttpDataSourceFactory
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 
 internal class PlaybackRepresentationChangedException : IOException("The resolved playback format changed")
 

@@ -45,8 +45,8 @@ import app.n_zik.android.components.ui.buttons.UiTextButton
 import app.n_zik.android.components.ui.loading.InlineCircularLoader
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeChannel
 import app.n_zik.innertube.YouTubeSession

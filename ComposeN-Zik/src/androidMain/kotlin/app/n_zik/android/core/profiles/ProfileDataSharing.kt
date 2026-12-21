@@ -2,9 +2,9 @@ package app.n_zik.android.core.profiles
 
 import android.content.Context
 import androidx.core.content.edit
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.readProfileIds
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.readProfileIds
 import timber.log.Timber
 
 /**

@@ -3,7 +3,7 @@ package app.n_zik.android.playback.utils
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.listenTogetherGuestLock
-import app.n_zik.android.utils.discoverKey
+import app.n_zik.android.core.settings.discoverKey
 import io.mockk.every
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi

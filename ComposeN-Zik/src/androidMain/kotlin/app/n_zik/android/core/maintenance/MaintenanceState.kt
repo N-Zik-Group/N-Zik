@@ -5,7 +5,7 @@ import app.n_zik.android.core.migration.ConvergenceSummary
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber

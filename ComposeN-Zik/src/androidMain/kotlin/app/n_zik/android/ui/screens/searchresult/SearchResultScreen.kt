@@ -47,12 +47,12 @@ import app.n_zik.android.components.ui.header.Title
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.filterContentTypeKey
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.searchResultScreenTabIndexKey
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.filterContentTypeKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.searchResultScreenTabIndexKey
 
 
 fun String.toBooleanArray(): BooleanArray = this.map { it == '1' }.toBooleanArray()

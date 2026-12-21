@@ -11,8 +11,8 @@ import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaSession
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.profiles.profilePreferences
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.utils.MyDownloadHelper

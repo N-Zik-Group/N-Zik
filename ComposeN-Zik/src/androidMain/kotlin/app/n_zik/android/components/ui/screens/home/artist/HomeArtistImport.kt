@@ -13,9 +13,9 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.ThemeP
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.YouTubeArtistProvenance
 import app.n_zik.android.utils.autoSyncToolbutton
-import app.n_zik.android.utils.autosyncArtistsKey
+import app.n_zik.android.core.settings.autosyncArtistsKey
 import app.n_zik.android.utils.importYTMSubscribedChannels
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.rememberPreference
 import kotlinx.coroutines.launch
 
 @Composable

@@ -23,7 +23,7 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal abstract class ShufflerTestBase {
@@ -49,7 +49,7 @@ internal abstract class ShufflerTestBase {
         mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
 
-        mockkStatic("app.n_zik.android.utils.PreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.PreferencesKt")
         every { context.preferences } returns sharedPreferences
         every { sharedPreferences.edit() } returns editor
         every { editor.putString(any(), any()) } returns editor

@@ -1,7 +1,7 @@
 package app.n_zik.android.components.search.history
 
 import android.content.SharedPreferences
-import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals

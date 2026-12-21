@@ -10,12 +10,12 @@ import app.n_zik.android.core.notifications.cancelProfileNotifications
 import app.n_zik.android.core.notifications.ensureProfileChannels
 import app.n_zik.android.download.services.MyDownloadService
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.saveProfileLastUsed
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.intents.intent
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.saveProfileLastUsed
+import app.n_zik.android.core.profiles.setActiveProfile
 
 internal fun executeRegisteredProfileSwitch(profile: String, context: Context): Boolean =
     profileStorageIdentity(context, profile)?.let { executeRegisteredProfileSwitch(it, context) } == true

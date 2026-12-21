@@ -26,10 +26,10 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.autoLoadSongsInQueueKey
-import app.n_zik.android.utils.discoverKey
+import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
+import app.n_zik.android.core.settings.discoverKey
 import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class NZikRadioTestFixture {
@@ -78,7 +78,7 @@ internal class NZikRadioTestFixture {
         every { connectivity.activeNetworkInfo } returns networkInfo
         every { networkInfo.isConnected } returns true
 
-        mockkStatic("app.n_zik.android.utils.PreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.PreferencesKt")
         every { context.preferences } returns sharedPreferences
         every { sharedPreferences.edit() } returns editor
         every { editor.putBoolean(any(), any()) } returns editor

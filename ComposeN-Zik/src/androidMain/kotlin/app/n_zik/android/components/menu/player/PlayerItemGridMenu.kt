@@ -18,8 +18,8 @@ import app.n_zik.android.components.tab.collection.LikeComponent
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.enums.PlayerTimelineType
-import app.n_zik.android.utils.playerTimelineTypeKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.playerTimelineTypeKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @UnstableApi
 @ExperimentalFoundationApi

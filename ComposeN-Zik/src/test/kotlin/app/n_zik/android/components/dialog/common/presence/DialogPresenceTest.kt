@@ -44,7 +44,7 @@ import app.n_zik.android.components.playlist.PlaylistLinkImportResult
 import app.n_zik.android.components.settings.accounts.useLoginForSearchKey
 import app.n_zik.android.components.settings.common.reset.SettingsResetCard
 import app.n_zik.android.ui.screens.player.components.ManualVideoSearch
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.innertube.Innertube
 
 @RunWith(RobolectricTestRunner::class)

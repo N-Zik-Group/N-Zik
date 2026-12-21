@@ -24,10 +24,10 @@ import org.robolectric.annotation.GraphicsMode
 import app.n_zik.android.components.glass.policy.glassBlurKey
 import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.lyricsSizeKey
-import app.n_zik.android.utils.nowPlayingIndicatorKey
+import app.n_zik.android.core.settings.Preference
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.lyricsSizeKey
+import app.n_zik.android.core.settings.nowPlayingIndicatorKey
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme

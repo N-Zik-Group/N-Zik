@@ -20,8 +20,8 @@ import app.n_zik.android.playback.services.streaming.CommittedExplicitMarker
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.stubPreparedMarkerReads
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun PlayerServiceModernCrossfadeAudioSessionTest.recreatesForbiddenRemoteSource() {

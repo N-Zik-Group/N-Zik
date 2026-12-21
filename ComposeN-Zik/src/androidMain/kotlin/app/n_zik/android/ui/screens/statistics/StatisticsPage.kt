@@ -78,19 +78,19 @@ import app.n_zik.android.utils.UpdateYoutubeArtist
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.color
-import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.maxStatisticsItemsCustomValueKey
-import app.n_zik.android.utils.maxStatisticsItemsKey
-import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.core.settings.maxStatisticsItemsCustomValueKey
+import app.n_zik.android.core.settings.maxStatisticsItemsKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.showStatsListeningTimeKey
-import app.n_zik.android.utils.statisticsCategoryKey
+import app.n_zik.android.core.settings.showStatsListeningTimeKey
+import app.n_zik.android.core.settings.statisticsCategoryKey
 
 
 @ExperimentalTextApi

@@ -12,12 +12,12 @@ import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.utils.audioQualityFormatKey
+import app.n_zik.android.core.settings.audioQualityFormatKey
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.isConnectionMetered
+import app.n_zik.android.core.network.isConnectionMetered
 import app.n_zik.android.utils.okHttpDataSourceFactory
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.bridge.AudioQuality
 import app.n_zik.android.bridge.state.TrackMapping
 import app.n_zik.android.core.database.Database

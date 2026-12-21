@@ -1,10 +1,9 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.profiles
 
 import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
-
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build

@@ -1,5 +1,15 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.enableYouTubeLoginKey
+import app.n_zik.android.core.settings.enableYouTubeSyncKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.syncDirectionKey
+import app.n_zik.android.core.settings.useLoginForBrowseKey
+import app.n_zik.android.core.settings.ytAuthUserKey
+import app.n_zik.android.core.settings.ytCookieKey
+import app.n_zik.android.core.settings.ytDataSyncIdKey
+
 import android.content.Context
 import android.content.SharedPreferences
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncBuild

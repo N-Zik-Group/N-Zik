@@ -17,7 +17,7 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 internal class BrowseIdSave {
     var saving by mutableStateOf(false)

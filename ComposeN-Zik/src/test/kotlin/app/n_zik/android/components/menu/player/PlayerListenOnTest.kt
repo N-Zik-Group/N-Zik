@@ -60,10 +60,10 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.disableScrollingTextKey
+import app.n_zik.android.core.settings.encryptedPreferences
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.preferences
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
@@ -89,7 +89,7 @@ class PlayerListenOnTest {
         val navController = mockk<NavController>()
 
         mockkStatic(::appContext)
-        mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+        mockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
         mockkObject(Database)
         try {
             every { appContext() } returns app
@@ -139,7 +139,7 @@ class PlayerListenOnTest {
         } finally {
             prefs.edit().remove(fullOfflineModeKey).remove(disableScrollingTextKey).remove(menuStyleKey).commit()
             unmockkObject(Database)
-            unmockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
+            unmockkStatic("app.n_zik.android.core.settings.EncryptedPreferencesKt")
             unmockkStatic(::appContext)
         }
     }

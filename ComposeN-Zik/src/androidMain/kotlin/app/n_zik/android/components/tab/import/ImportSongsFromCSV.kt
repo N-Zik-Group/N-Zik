@@ -38,7 +38,7 @@ import app.n_zik.android.utils.playlist.importSongsToPlaylist
 import app.n_zik.android.utils.playlist.playlistYouTubeAccount
 import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
 import app.n_zik.android.utils.playlist.youtubePlaylistPushId
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 
 /** Imports valid CSV rows into their source playlists or one selected destination. */
 class ImportSongsFromCSV(

@@ -8,8 +8,8 @@ import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.setActiveProfile
 import io.mockk.mockk
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -112,7 +112,7 @@ class ThemeStoreAlertWorkerTest {
             document.encodeToByteArray()
         }
         val results = List(2) {
-            async { catalog.downloadAutomaticUpdates(context, library, listOf(update), app.n_zik.android.utils.DEFAULT_PROFILE_ID) { true } }
+            async { catalog.downloadAutomaticUpdates(context, library, listOf(update), DEFAULT_PROFILE_ID) { true } }
         }.awaitAll()
 
         assertEquals(listOf(true, true), results)

@@ -28,7 +28,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
 import app.n_zik.android.core.metadata.renamedSongTitle
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.nextPage
 

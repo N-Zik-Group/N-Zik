@@ -3,15 +3,12 @@ package app.n_zik.android.core.settings
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.putEnum
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.enums.ColorPaletteMode
 
 /**
  * Pins the theme-mode default seeding (spec-achromatic-ramp-luminance-cap, scope extension

@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.transport
 
 import kotlin.math.roundToInt
-
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
@@ -9,16 +8,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.pauseBetweenSongsKey
+import app.n_zik.android.core.settings.playbackDurationKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.enums.PauseBetweenSongs
 import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.pauseBetweenSongsKey
-import app.n_zik.android.utils.playbackDurationKey
-import app.n_zik.android.utils.preferences
 
 @UnstableApi
 internal class PlaybackTrackBoundaryControls(

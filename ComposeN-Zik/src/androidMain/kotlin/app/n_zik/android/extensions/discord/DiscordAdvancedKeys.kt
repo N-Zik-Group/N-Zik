@@ -2,7 +2,7 @@ package app.n_zik.android.extensions.discord
 
 import android.content.Context
 import android.content.SharedPreferences
-import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.core.settings.encryptedPreferences
 
 /**
  * Keys of the advanced Discord presence settings (item 6).

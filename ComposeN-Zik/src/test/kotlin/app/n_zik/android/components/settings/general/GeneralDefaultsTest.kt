@@ -9,10 +9,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.MusicAnimationType
-import app.n_zik.android.utils.nowPlayingIndicatorKey
-import app.n_zik.android.utils.playlistindicatorKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.settings.nowPlayingIndicatorKey
+import app.n_zik.android.core.settings.playlistindicatorKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before

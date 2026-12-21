@@ -55,8 +55,8 @@ import app.n_zik.android.playback.services.cache.MediaCacheLocation
 import app.n_zik.android.playback.services.cache.mediaCacheLocation
 import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnostics
 import app.n_zik.android.playback.services.history.recordLocalPlaybackHistory
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.profilePreferences
 import app.n_zik.android.MainActivity
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.runtime.appContext
@@ -70,10 +70,10 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.SyncDirection
 import app.n_zik.android.playback.services.diagnostics.DiagExoPlayer
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.persistentQueueKey
-import app.n_zik.android.utils.syncDirectionKey
-import app.n_zik.android.utils.syncPushHistoryKey
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.persistentQueueKey
+import app.n_zik.android.core.settings.syncDirectionKey
+import app.n_zik.android.core.settings.syncPushHistoryKey
 
 /** Executes the production startup prefix through primary creation and EQ-listener installation. */
 @RunWith(RobolectricTestRunner::class)

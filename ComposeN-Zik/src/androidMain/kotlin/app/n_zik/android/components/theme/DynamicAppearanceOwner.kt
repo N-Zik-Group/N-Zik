@@ -1,17 +1,6 @@
 package app.n_zik.android.components.theme
 
 import android.content.SharedPreferences
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.components.player.artwork.ARTWORK_METADATA_GRACE_MS
-import app.n_zik.android.components.player.artwork.ArtworkDisplayColors
-import app.n_zik.android.components.player.artwork.ArtworkColorSnapshot
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +10,17 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.components.player.artwork.ARTWORK_METADATA_GRACE_MS
+import app.n_zik.android.components.player.artwork.ArtworkColorSnapshot
+import app.n_zik.android.components.player.artwork.ArtworkDisplayColors
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.ColorPalette
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Owns current-artwork extraction and reversible live brightness updates. */
 internal class DynamicAppearanceOwner(

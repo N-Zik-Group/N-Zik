@@ -15,16 +15,16 @@ import org.robolectric.Shadows
 import app.n_zik.android.R
 import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.utils.enablePictureInPictureKey
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.playerBackgroundColorsKey
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showTipsKey
-import app.n_zik.android.utils.showlyricsthumbnailKey
-import app.n_zik.android.utils.showthumbnailKey
-import app.n_zik.android.utils.showvisthumbnailKey
-import app.n_zik.android.utils.thumbnailpauseKey
+import app.n_zik.android.core.settings.enablePictureInPictureKey
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.playerBackgroundColorsKey
+import app.n_zik.android.core.settings.playerTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showTipsKey
+import app.n_zik.android.core.settings.showlyricsthumbnailKey
+import app.n_zik.android.core.settings.showthumbnailKey
+import app.n_zik.android.core.settings.showvisthumbnailKey
+import app.n_zik.android.core.settings.thumbnailpauseKey
 import app.n_zik.android.components.settings.common.categories.settingsCardTargetId
 import app.n_zik.android.components.settings.common.index.SettingsNestedEntryTargets
 

@@ -15,8 +15,8 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.R
 import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

@@ -3,7 +3,7 @@ package app.n_zik.android.extensions.lastfm
 import android.content.Context
 import androidx.core.content.edit
 import androidx.media3.common.MediaItem
-import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.core.settings.encryptedPreferences
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.playback.services.isLocal

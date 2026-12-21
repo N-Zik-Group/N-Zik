@@ -65,7 +65,7 @@ import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.FaceAvatar
+import app.n_zik.android.core.profiles.FaceAvatar
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.shimmerEffect
 

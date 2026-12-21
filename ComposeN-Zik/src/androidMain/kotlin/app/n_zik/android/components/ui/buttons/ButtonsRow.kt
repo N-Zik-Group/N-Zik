@@ -18,8 +18,8 @@ import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.rememberPreference
 
 @Composable
 fun <E> ButtonsRow(

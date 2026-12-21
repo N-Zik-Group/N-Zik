@@ -14,9 +14,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.components.settings.other.applyOtherDefaults
-import app.n_zik.android.utils.closeWithBackButtonKey
-import app.n_zik.android.utils.isKeepScreenOnEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.closeWithBackButtonKey
+import app.n_zik.android.core.settings.isKeepScreenOnEnabledKey
+import app.n_zik.android.core.settings.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

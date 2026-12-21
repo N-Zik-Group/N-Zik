@@ -22,7 +22,7 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.core.settings.DataStoreUtils
 
 /** Owns the current socket, its endpoint and its retry state. */
 internal class ListenTogetherConnection(

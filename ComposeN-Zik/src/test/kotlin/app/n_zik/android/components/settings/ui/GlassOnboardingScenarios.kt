@@ -27,7 +27,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.R
 import app.n_zik.android.components.onboarding.OnboardingGlassScreen
 import app.n_zik.android.components.glass.policy.GlassArea

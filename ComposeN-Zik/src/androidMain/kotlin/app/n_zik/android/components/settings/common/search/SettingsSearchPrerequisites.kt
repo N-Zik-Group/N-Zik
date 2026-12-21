@@ -19,21 +19,21 @@ import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.PlayerInfoType
 import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.extensions.discord.discordAdvancedShowDetailsKey
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.enableYouTubeSyncKey
-import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.enableYouTubeLoginKey
+import app.n_zik.android.core.settings.enableYouTubeSyncKey
+import app.n_zik.android.core.settings.encryptedPreferences
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.playerBackgroundColorsKey
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showNextSongsInPlayerKey
-import app.n_zik.android.utils.showthumbnailKey
-import app.n_zik.android.utils.useLoginForBrowseKey
-import app.n_zik.android.utils.useSystemFontKey
-import app.n_zik.android.utils.ytCookieExpiredKey
-import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.core.settings.playerBackgroundColorsKey
+import app.n_zik.android.core.settings.playerTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showNextSongsInPlayerKey
+import app.n_zik.android.core.settings.showthumbnailKey
+import app.n_zik.android.core.settings.useLoginForBrowseKey
+import app.n_zik.android.core.settings.useSystemFontKey
+import app.n_zik.android.core.settings.ytCookieExpiredKey
+import app.n_zik.android.core.settings.ytCookieKey
 
 private val rewindNotificationPrerequisites = mapOf(
     "embedded.rewind.rw_settings_monthly_notification" to "embedded.rewind.rw_settings_monthly",

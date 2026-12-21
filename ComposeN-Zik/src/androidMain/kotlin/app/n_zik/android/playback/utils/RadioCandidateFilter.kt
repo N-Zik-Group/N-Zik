@@ -5,9 +5,9 @@ import androidx.media3.common.MediaItem
 import kotlinx.coroutines.flow.first
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
+import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
+import app.n_zik.android.core.settings.excludeDislikedArtistsKey
+import app.n_zik.android.core.settings.excludeDislikedSongsKey
 
 private const val DISCOVER_QUERY_CHUNK_SIZE = 900
 

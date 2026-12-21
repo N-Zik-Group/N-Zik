@@ -19,12 +19,11 @@ import androidx.media3.common.util.UnstableApi
 import enums.VisualizerWhiteColorOption
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-
 import app.n_zik.android.MainActivity
-import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.glass.artwork.PlayerArtworkObservation
-import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.artwork.rememberPlayerArtworkObservation
+import app.n_zik.android.components.glass.overlay.GlassMenuHostState
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.player.artwork.ArtworkDisplayColors
 import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.components.player.artwork.rememberArtworkDisplayResult
@@ -33,23 +32,23 @@ import app.n_zik.android.components.theme.DynamicAppearanceOwner
 import app.n_zik.android.components.theme.NativeSurfaceMix
 import app.n_zik.android.components.theme.forPaletteMode
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.settings.colorPaletteModeKey
+import app.n_zik.android.core.settings.colorPaletteNameKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.lyricsColorKey
+import app.n_zik.android.core.settings.playerControlsColorsKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.visualizerEnabledKey
+import app.n_zik.android.core.settings.visualizerWhiteColorOptionKey
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.PlayerControlsColors
 import app.n_zik.android.enums.lyrics.LyricsColor
-import app.n_zik.android.ui.styling.nativeSurfaceMix
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
+import app.n_zik.android.ui.styling.nativeSurfaceMix
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.lyricsColorKey
-import app.n_zik.android.utils.playerControlsColorsKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.visualizerEnabledKey
-import app.n_zik.android.utils.visualizerWhiteColorOptionKey
 import app.n_zik.android.widget.NZikWidgetManager
 
 @Stable

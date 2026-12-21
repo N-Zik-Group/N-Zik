@@ -4,26 +4,26 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.n_zik.android.components.search.history.SearchHistoryStore
+import app.n_zik.android.core.rewind.scheduleRewindWork
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.checkBetaUpdatesKey
+import app.n_zik.android.core.settings.checkUpdateStateKey
+import app.n_zik.android.core.settings.exoPlayerMinTimeForEventKey
+import app.n_zik.android.core.settings.otherLanguageAppUpdateKey
+import app.n_zik.android.core.settings.pauseListenHistoryKey
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.playbackDurationKey
+import app.n_zik.android.core.settings.playbackPitchKey
+import app.n_zik.android.core.settings.playbackSpeedKey
+import app.n_zik.android.core.settings.playbackVolumeKey
+import app.n_zik.android.core.settings.playerBackdropKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
 import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
-import app.n_zik.android.utils.exoPlayerMinTimeForEventKey
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.utils.checkUpdateStateKey
-import app.n_zik.android.utils.checkBetaUpdatesKey
-import app.n_zik.android.utils.otherLanguageAppUpdateKey
-import app.n_zik.android.utils.playbackDurationKey
-import app.n_zik.android.utils.playbackPitchKey
-import app.n_zik.android.utils.playbackSpeedKey
-import app.n_zik.android.utils.playbackVolumeKey
-import app.n_zik.android.utils.playerBackdropKey
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherManager
-import app.n_zik.android.core.rewind.scheduleRewindWork
 import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.privacy.blockScreenCaptureKey
-import app.n_zik.android.utils.DataStoreUtils
 
 private val additionalProfileSettingKeys = setOf(
     checkUpdateStateKey, checkBetaUpdatesKey, otherLanguageAppUpdateKey, "updateTranslationActive",

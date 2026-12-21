@@ -54,8 +54,8 @@ import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.setMusicStreamVolumeLevel
 
 /** Adds the connected PC and clears local selections while it holds the output, matching `AudioOutputManager.withBridgePc` (contract §8.5). */

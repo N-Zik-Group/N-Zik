@@ -57,9 +57,9 @@ import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.debug.debugLogFiles
 import app.n_zik.android.utils.debug.profileDiagnosticsDir
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.logDebugEnabledKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.logDebugEnabledKey
+import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.textCopyToClipboard
 

@@ -37,7 +37,7 @@ import app.n_zik.android.ui.styling.LocalAppearance
 
 import app.n_zik.android.ui.styling.typographyOf
 
-import app.n_zik.android.utils.playerTypeKey
+import app.n_zik.android.core.settings.playerTypeKey
 
 import app.n_zik.android.R
 

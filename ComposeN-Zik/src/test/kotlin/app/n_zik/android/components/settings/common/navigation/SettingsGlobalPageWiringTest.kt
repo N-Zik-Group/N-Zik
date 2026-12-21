@@ -71,10 +71,10 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.utils.FaceAvatar
-import app.n_zik.android.utils.ProfileFace
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.core.profiles.FaceAvatar
+import app.n_zik.android.core.profiles.ProfileFace
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.profiles.setActiveProfile
 
 /** The thematic hub keeps update gating, search callbacks and navigation state. */
 @RunWith(RobolectricTestRunner::class)

@@ -17,10 +17,10 @@ import org.junit.jupiter.api.io.TempDir
 import app.n_zik.android.core.backup.SettingsArchiveCredentials
 import app.n_zik.android.extensions.discord.discordAdvancedShowStateKey
 import app.n_zik.android.extensions.discord.discordAdvancedStateTemplateKey
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.proxyPasswordEncryptedKey
-import app.n_zik.android.utils.ytAuthUserKey
-import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.core.profiles.activeProfileKey
+import app.n_zik.android.core.settings.proxyPasswordEncryptedKey
+import app.n_zik.android.core.settings.ytAuthUserKey
+import app.n_zik.android.core.settings.ytCookieKey
 import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.applySettingsWithGitHubFixture
 import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.dirWithFile
 import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.editor

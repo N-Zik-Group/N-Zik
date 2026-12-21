@@ -75,14 +75,14 @@ import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.excludeMediaItems
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.maxSongsInQueueKey
+import app.n_zik.android.core.settings.maxSongsInQueueKey
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.playCollectionSelection
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.queueSwipeLeftActionKey
-import app.n_zik.android.utils.queueSwipeRightActionKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showFloatingIconKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.queueSwipeLeftActionKey
+import app.n_zik.android.core.settings.queueSwipeRightActionKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showFloatingIconKey
 import app.n_zik.android.utils.startPlaylistRowDownload
 
 @UnstableApi

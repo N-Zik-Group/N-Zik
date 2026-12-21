@@ -1,5 +1,10 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.profiles.profilePreferences
+import app.n_zik.android.core.settings.languageAppKey
+import app.n_zik.android.core.settings.preferences
+
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit

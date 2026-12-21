@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.settings
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider

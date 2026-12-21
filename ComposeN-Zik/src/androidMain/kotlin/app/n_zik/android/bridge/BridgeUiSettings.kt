@@ -2,8 +2,8 @@ package app.n_zik.android.bridge
 
 import android.content.SharedPreferences
 import app.n_zik.android.enums.MaxTopPlaylistItems
-import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
-import app.n_zik.android.utils.MaxTopPlaylistItemsKey
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsCustomValueKey
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsKey
 import kotlinx.serialization.Serializable
 
 /**

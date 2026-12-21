@@ -18,8 +18,8 @@ import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.encryptedPreferencesForProfile
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.settings.encryptedPreferencesForProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber

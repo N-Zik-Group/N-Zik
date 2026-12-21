@@ -39,8 +39,8 @@ import app.n_zik.android.listentogether.LogEntry
 import app.n_zik.android.listentogether.LogLevel
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Displays recent connection events and copies their localized details. */
 @Composable

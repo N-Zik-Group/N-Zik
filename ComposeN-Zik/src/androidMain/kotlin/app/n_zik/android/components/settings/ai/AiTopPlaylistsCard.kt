@@ -17,10 +17,10 @@ import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.MaxTopPlaylistItems
-import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
-import app.n_zik.android.utils.MaxTopPlaylistItemsKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showMyTopPlaylistKey
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsCustomValueKey
+import app.n_zik.android.core.settings.MaxTopPlaylistItemsKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.showMyTopPlaylistKey
 
 /** Preserves the original TopPlaylists settings and actions. */
 @UnstableApi

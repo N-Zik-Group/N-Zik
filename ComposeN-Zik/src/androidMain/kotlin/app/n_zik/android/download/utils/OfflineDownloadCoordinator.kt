@@ -28,9 +28,9 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.streaming.streamUrlCache
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.isConnectionMetered
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.network.isConnectionMetered
+import app.n_zik.android.core.settings.parentalControlEnabledKey
+import app.n_zik.android.core.settings.preferences
 
 /** Coordinates cached copy admission, publication and cancellation for the captured profile. */
 internal class OfflineDownloadCoordinator(

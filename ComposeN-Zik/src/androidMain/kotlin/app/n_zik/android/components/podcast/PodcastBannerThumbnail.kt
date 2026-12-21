@@ -15,8 +15,8 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.settings.DEFAULT_THUMBNAIL_SIZE_DP
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.thumbnailSizeDpKey
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.thumbnailSizeDpKey
 
 /** The large landscape banner keeps its native clips without an image contour. */
 @Composable

@@ -23,13 +23,13 @@ import app.n_zik.android.playback.services.automotive.session.commands.AutoPlayl
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.seed
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.historyEvent
-import app.n_zik.android.utils.homeAlbumsOrderKey
-import app.n_zik.android.utils.homeArtistsOrderKey
-import app.n_zik.android.utils.homePlaylistsOrderKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showHistoryAlbumsKey
-import app.n_zik.android.utils.showHistoryArtistsKey
-import app.n_zik.android.utils.showHistoryPlaylistsKey
+import app.n_zik.android.core.settings.homeAlbumsOrderKey
+import app.n_zik.android.core.settings.homeArtistsOrderKey
+import app.n_zik.android.core.settings.homePlaylistsOrderKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.showHistoryAlbumsKey
+import app.n_zik.android.core.settings.showHistoryArtistsKey
+import app.n_zik.android.core.settings.showHistoryPlaylistsKey
 
 internal fun AutoLibraryPlaylistActionsTest.collectionHistory() {
     val sample = MediaItem.Builder().setMediaId("one").build()

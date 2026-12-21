@@ -46,7 +46,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory.painterArtworkRequest
 import app.n_zik.android.core.coil.ImageCacheFactory.requestCacheKey
 import app.n_zik.android.core.coil.ImageCacheFactory.artworkStoreVersion
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.profiles.getActiveProfile
 
 private class PlayerArtworkContinuity(var painter: Painter? = null)
 

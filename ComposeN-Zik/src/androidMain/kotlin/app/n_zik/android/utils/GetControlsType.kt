@@ -2,6 +2,13 @@
 
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.settings.menuStyleKey
+import app.n_zik.android.core.settings.playbackSpeedKey
+import app.n_zik.android.core.settings.playerBackgroundColorsKey
+import app.n_zik.android.core.settings.playerControlsTypeKey
+import app.n_zik.android.core.settings.playerPlayButtonTypeKey
+import app.n_zik.android.core.settings.rememberPreference
+
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween

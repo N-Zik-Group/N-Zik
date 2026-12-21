@@ -45,9 +45,9 @@ import app.n_zik.android.components.settings.common.search.settingsSearchDescrip
 import app.n_zik.android.components.settings.common.search.settingsSearchTitle
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.core.settings.pauseSearchHistoryKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
 
 /** Filters general settings at the card level independently of the host. */
 @OptIn(ExperimentalAnimationApi::class)

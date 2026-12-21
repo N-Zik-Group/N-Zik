@@ -32,8 +32,8 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.ui.items.Playlist
 import app.n_zik.android.ui.screens.localplaylist.actions.PlaylistSongsSort
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.core.profiles.getActiveProfile
+import app.n_zik.android.core.settings.preferences
 
 @Composable
 internal fun observeLocalPlaylist(
