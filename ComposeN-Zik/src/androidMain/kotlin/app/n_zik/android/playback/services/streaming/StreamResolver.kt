@@ -31,7 +31,7 @@ import app.n_zik.android.playback.services.session.ResolvedSessionDuration
 import app.n_zik.android.data.metadata.LOCAL_KEY_PREFIX
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
 import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.core.media.options.AudioQualityFormat

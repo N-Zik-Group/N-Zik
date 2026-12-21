@@ -90,7 +90,7 @@ import app.n_zik.android.data.settings.coverThumbnailAnimationKey
 import app.n_zik.android.playback.controls.currentWindow
 import app.n_zik.android.design.helpers.ui.doubleShadowDrop
 import app.n_zik.android.core.configuration.isLandscape
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.showCoverThumbnailAnimationKey
 import app.n_zik.android.data.settings.showlyricsthumbnailKey

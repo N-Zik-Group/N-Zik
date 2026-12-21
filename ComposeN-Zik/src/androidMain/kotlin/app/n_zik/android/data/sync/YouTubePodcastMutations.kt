@@ -7,7 +7,7 @@ import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabl
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.core.media.string
 import app.n_zik.innertube.YtMusic
 

@@ -47,7 +47,7 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.data.sync.SyncDetailCapture
 import app.n_zik.android.data.sync.SyncStatusDetail
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.sync.pushYTMSavedEpisodes
 import app.n_zik.android.data.settings.syncPushPlaylistKey

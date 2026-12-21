@@ -9,7 +9,7 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.network.client.NetworkGate
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll

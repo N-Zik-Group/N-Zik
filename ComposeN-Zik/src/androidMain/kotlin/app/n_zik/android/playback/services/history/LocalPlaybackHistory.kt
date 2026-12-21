@@ -23,7 +23,7 @@ import app.n_zik.android.feature.listentogether.session.transport.ListenTogether
 import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.core.media.historyEvent
 import app.n_zik.innertube.Innertube
 

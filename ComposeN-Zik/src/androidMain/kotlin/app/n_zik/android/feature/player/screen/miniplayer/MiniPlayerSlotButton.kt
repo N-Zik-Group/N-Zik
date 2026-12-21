@@ -75,7 +75,7 @@ import app.n_zik.android.data.downloads.utils.getDownloadState
 import app.n_zik.android.feature.player.components.controls.getLikedIcon
 import app.n_zik.android.feature.player.components.controls.getUnlikedIcon
 import app.n_zik.android.app.intents.entry.intent
-import app.n_zik.android.core.network.utils.isNetworkAvailableComposable
+import app.n_zik.android.core.network.connectivity.isNetworkAvailableComposable
 import app.n_zik.android.data.downloads.utils.isStreamingCached
 import app.n_zik.android.data.downloads.utils.manageDownload
 import app.n_zik.android.data.settings.rememberPreference

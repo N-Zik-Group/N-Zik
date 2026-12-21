@@ -15,7 +15,7 @@ import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.feature.player.options.QueueSwipeAction
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.data.sync.PlaylistEditThrottle
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.feature.library.playlists.actions.playlistPushAllowed
 import app.n_zik.android.feature.library.playlists.actions.playlistSourceLock
 import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount

@@ -58,7 +58,7 @@ import app.n_zik.android.playback.exceptions.UnplayableException
 import app.n_zik.android.playback.exceptions.VideoIdMismatchException
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 
 private const val JOB_ID = 8888
 const val FOREGROUND_NOTIFICATION_ID = 8989

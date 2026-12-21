@@ -21,7 +21,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import org.junit.jupiter.api.AfterEach
 
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 
 internal abstract class DiscordImageTooltipTestBase {
     private val managers = mutableListOf<DiscordPresenceManager>()

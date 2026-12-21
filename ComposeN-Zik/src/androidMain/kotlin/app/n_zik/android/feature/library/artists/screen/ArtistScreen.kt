@@ -66,7 +66,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.metadata.PropUtils
 import app.n_zik.android.feature.player.options.PlayerPosition
 import app.n_zik.android.design.theme.options.TransitionEffect

@@ -33,7 +33,7 @@ import app.n_zik.android.data.downloads.utils.submission.unavailableBatchDownloa
 import app.n_zik.android.data.downloads.utils.progress.withDownloadBatch
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.innertube.Innertube
 
 internal fun List<Innertube.SongItem>.removablePlaylistDownloads(requestIds: Set<String>): Sequence<Innertube.SongItem> =

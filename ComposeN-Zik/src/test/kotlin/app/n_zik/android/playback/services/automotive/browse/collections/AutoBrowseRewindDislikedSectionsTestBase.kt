@@ -18,7 +18,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.feature.rewind.data.RewindPlaylists

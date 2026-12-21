@@ -27,7 +27,7 @@ import app.n_zik.android.feature.home.screen.shortcuts.shortcutIcon
 import app.n_zik.android.feature.home.screen.shortcuts.widgetShortcuts
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.models.library.Mood
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper

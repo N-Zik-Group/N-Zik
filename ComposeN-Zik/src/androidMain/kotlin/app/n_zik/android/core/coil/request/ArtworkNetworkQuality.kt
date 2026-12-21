@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
 import app.n_zik.android.core.media.options.NetworkQuality as NZikNetworkQuality
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.imageQualityFormatKey

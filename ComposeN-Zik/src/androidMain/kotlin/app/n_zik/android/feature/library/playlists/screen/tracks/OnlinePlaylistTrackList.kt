@@ -35,7 +35,7 @@ import app.n_zik.android.design.icons.shuffleButtonIcon
 import app.n_zik.android.design.loading.LazyShimmer
 import app.n_zik.android.design.loading.rememberShimmerRows
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.data.settings.options.Languages
 import app.n_zik.android.feature.library.options.PlaylistSwipeAction

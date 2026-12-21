@@ -21,7 +21,7 @@ import app.n_zik.android.app.navigation.tabs.playback.SmartShuffle
 import app.n_zik.android.app.navigation.tabs.playback.showSmartShuffleResult
 import app.n_zik.android.data.metadata.hasExplicitPrefix
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.data.settings.options.RecommendationsNumber
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock

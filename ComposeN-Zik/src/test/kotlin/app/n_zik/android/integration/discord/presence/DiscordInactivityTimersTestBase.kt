@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestDispatcher
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.integration.discord.settings.DiscordAdvancedSettings
 import app.n_zik.android.integration.discord.settings.DiscordUiState
 import app.n_zik.android.discordrpc.connection.DiscordRpcConnection

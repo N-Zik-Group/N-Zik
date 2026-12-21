@@ -23,7 +23,7 @@ import app.n_zik.android.data.settings.autoDownloadSongKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenAlbumBookmarkedKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenLikedKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenPlaylistBookmarkedKey
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.feature.library.playlists.actions.loadPlaylistSource
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.innertube.YtMusic

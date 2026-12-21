@@ -39,7 +39,7 @@ import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.design.loading.InlineCircularLoader
 import app.n_zik.android.data.metadata.hasExplicitPrefix
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.data.settings.options.RecommendationsNumber
 import app.n_zik.android.models.Song

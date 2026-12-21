@@ -16,7 +16,7 @@ import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.data.sync.canPushToYTM
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncPushSongLikeKey

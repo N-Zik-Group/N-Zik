@@ -28,7 +28,7 @@ import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybackMarkers
 import app.n_zik.android.playback.services.streaming.readCommittedPlaybackMarkers
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.fromSurface

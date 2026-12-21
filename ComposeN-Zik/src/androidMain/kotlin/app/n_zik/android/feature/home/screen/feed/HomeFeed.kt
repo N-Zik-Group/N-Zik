@@ -28,7 +28,7 @@ import app.n_zik.android.design.pullrefresh.OfflineGatedPullRefresh
 import app.n_zik.android.feature.settings.components.accounts.isYouTubeLoggedIn
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.design.state.persist.LocalPersistMap
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.data.settings.options.LocalRecommandationsNumber
 import app.n_zik.android.enums.PlayEventsType

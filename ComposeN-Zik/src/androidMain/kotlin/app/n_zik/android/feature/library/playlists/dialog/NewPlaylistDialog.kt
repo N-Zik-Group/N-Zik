@@ -38,7 +38,7 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.sync.getSyncDirection
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
 import app.n_zik.android.feature.library.playlists.actions.pushNewYouTubePlaylist
 import app.n_zik.android.data.settings.preferences

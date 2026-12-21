@@ -14,7 +14,7 @@ import app.n_zik.android.data.database.tables.SongArtistMapTable
 import app.n_zik.android.core.maintenance.DedupGroupRecord
 import app.n_zik.android.core.maintenance.DedupGroupStatus
 import app.n_zik.android.core.maintenance.DedupSkipReason
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.isDeviceArtistId
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.models.Artist

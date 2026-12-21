@@ -82,7 +82,7 @@ import app.n_zik.android.design.loading.rememberShimmerTransition
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.PlaylistStateManager
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.deviceLibraryEnabled
 import app.n_zik.android.data.ondevice.observeDeviceLibrary
 import app.n_zik.android.data.downloads.utils.MyDownloadHelper

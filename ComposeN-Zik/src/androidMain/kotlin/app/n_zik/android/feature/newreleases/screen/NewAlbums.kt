@@ -40,7 +40,7 @@ import app.n_zik.android.design.loading.forceLoadingShimmerPreview
 import app.n_zik.android.design.loading.rememberShimmerRows
 import app.n_zik.android.design.state.persist.persist
 import app.n_zik.android.data.database.state.BookmarkStateManager
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.design.header.HeaderWithIcon
 import app.n_zik.android.design.items.AlbumItem

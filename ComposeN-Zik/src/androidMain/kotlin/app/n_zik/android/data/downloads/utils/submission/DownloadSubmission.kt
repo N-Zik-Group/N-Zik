@@ -42,7 +42,7 @@ import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.isExplicit
 

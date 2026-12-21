@@ -1,6 +1,6 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import android.content.Context

@@ -13,7 +13,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.integration.discord.presence.DiscordPresenceMainThreadTestBase.Companion.DRAIN_BUDGET_MS
 import app.n_zik.android.integration.discord.settings.DiscordAdvancedSettings
 import app.n_zik.android.discordrpc.connection.DiscordRpcConnection

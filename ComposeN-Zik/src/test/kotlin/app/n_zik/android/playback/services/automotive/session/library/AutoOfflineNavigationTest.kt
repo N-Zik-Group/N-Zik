@@ -45,7 +45,7 @@ import app.n_zik.android.data.database.tables.EventTable
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.core.network.offline.fullOfflineModeKey
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.scanDeviceLibrary

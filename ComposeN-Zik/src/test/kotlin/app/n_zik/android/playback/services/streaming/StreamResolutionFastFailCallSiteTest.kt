@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.core.media.options.AudioQualityFormat
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.playback.exceptions.StreamResolutionOfflineException
 import io.mockk.coVerify
 import io.mockk.every

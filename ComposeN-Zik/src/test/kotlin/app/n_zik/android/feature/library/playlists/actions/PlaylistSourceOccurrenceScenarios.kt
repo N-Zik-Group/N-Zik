@@ -19,7 +19,7 @@ import app.n_zik.android.feature.library.playlists.components.removeStoredPlayli
 import app.n_zik.android.feature.settings.components.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncPushPlaylistKey
 import app.n_zik.innertube.YtMusic

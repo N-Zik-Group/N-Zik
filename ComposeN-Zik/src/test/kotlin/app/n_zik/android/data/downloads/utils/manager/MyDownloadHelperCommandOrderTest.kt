@@ -49,7 +49,7 @@ import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.data.settings.allowMobileDownloadsKey
 import app.n_zik.android.core.media.artistTextOrDb
 import app.n_zik.android.feature.player.components.lyrics.download.downloadSyncedLyrics
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.feature.library.playlists.actions.loadPlaylistSource
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.downloads.utils.MyDownloadHelper

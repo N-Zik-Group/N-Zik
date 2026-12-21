@@ -14,7 +14,7 @@ import app.n_zik.android.data.settings.options.SyncDirection
 import app.n_zik.android.models.Album
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.sync.getSyncDirection
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncPushAlbumBookmarkKey
 import kotlinx.coroutines.CancellationException

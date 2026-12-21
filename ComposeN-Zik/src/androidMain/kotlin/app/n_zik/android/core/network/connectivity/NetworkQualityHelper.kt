@@ -1,4 +1,4 @@
-package app.n_zik.android.core.network.utils
+package app.n_zik.android.core.network.connectivity
 
 import android.content.Context
 import android.content.ContextWrapper

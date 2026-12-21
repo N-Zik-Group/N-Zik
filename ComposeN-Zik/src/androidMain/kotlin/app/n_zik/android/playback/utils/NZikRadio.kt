@@ -35,7 +35,7 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.discoverKey
 import app.n_zik.android.playback.controls.forcePlay
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.playback.controls.mediaItems
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.preferences

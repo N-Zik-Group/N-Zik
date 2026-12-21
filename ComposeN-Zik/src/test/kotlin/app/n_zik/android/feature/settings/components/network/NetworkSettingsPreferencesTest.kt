@@ -19,8 +19,8 @@ import app.n_zik.android.feature.settings.components.common.registry.SettingsCar
 import app.n_zik.android.R
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.network.utils.NetworkQualityHelper.Restriction
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper.Restriction
 import app.n_zik.android.data.settings.isConnectionMeteredEnabled
 import app.n_zik.android.data.settings.allowMobileDownloadsKey
 import app.n_zik.android.data.settings.followAndroidDataSaverKey

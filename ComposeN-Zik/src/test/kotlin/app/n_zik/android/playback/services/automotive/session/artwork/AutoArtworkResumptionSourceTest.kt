@@ -2,7 +2,7 @@ package app.n_zik.android.playback.services.automotive.session.artwork
 
 import android.app.Application
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import io.mockk.coVerify
 import io.mockk.mockkObject
 import io.mockk.every

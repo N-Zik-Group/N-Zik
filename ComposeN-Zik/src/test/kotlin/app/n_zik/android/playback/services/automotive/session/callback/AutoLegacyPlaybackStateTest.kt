@@ -27,7 +27,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.SongTable
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock

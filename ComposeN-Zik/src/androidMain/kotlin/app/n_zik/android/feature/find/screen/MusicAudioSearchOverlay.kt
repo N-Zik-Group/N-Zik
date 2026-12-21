@@ -54,7 +54,7 @@ import app.n_zik.android.R
 import app.n_zik.android.feature.search.components.overlay.FmWaveformVisualizer
 import app.n_zik.android.feature.search.components.overlay.searchOverlayAction
 import app.n_zik.android.feature.search.components.overlay.searchOverlayForegroundColor
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.core.privacy.JournalPermission
 import app.n_zik.android.core.privacy.PermissionEventKind
 import app.n_zik.android.core.privacy.PermissionFeature

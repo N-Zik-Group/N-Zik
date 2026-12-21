@@ -19,7 +19,7 @@ import app.n_zik.android.feature.settings.components.common.controls.OtherSwitch
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.settings.components.common.search.settingsEntrySearchIndex
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
-import app.n_zik.android.core.network.utils.NetworkQualityHelper.Restriction
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper.Restriction
 import app.n_zik.android.data.settings.isConnectionMeteredEnabledKey
 import app.n_zik.android.data.settings.rememberPreference
 

@@ -50,7 +50,7 @@ import app.n_zik.android.feature.settings.components.common.search.settingsSearc
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTitle
 import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.settings.followAndroidDataSaverKey
 import app.n_zik.android.data.settings.isConnectionMeteredEnabledKey
 import app.n_zik.android.data.settings.pauseSearchHistoryKey

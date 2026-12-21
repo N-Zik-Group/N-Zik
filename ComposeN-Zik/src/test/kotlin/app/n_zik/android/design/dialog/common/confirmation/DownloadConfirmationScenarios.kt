@@ -32,7 +32,7 @@ import app.n_zik.android.R
 import app.n_zik.android.feature.library.media.dialog.runAdmittedDownloadBatch
 import app.n_zik.android.design.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.design.dialog.tab.DownloadAllSongsDialog
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.design.helpers.toast.Toaster

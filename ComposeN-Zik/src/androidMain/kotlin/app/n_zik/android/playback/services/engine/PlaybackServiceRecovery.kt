@@ -24,13 +24,13 @@ import app.n_zik.android.playback.services.streaming.matchesPlaybackErrorPeriod
 import app.n_zik.android.playback.services.streaming.playbackPolicyKey
 import app.n_zik.android.playback.services.streaming.playbackTransportLoadFailure
 import app.n_zik.android.R
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.playback.services.diagnostics.PlaybackServiceDiagnostics
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.skipMediaOnErrorKey
 

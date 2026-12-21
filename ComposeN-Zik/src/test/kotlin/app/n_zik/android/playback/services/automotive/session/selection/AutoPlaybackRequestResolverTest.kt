@@ -16,7 +16,7 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.SongTable
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.scanDeviceLibrary
 import app.n_zik.android.data.downloads.utils.MyDownloadHelper

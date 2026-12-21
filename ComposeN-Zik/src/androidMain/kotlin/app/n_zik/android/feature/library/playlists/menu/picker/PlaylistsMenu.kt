@@ -45,7 +45,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.PlaylistAddResult
 import app.n_zik.android.app.navigation.policy.LocalPlaylistPickerNavigation
 import app.n_zik.android.app.navigation.policy.navigateToPickedPlaylist
-import app.n_zik.android.core.network.utils.isNetworkAvailableComposable
+import app.n_zik.android.core.network.connectivity.isNetworkAvailableComposable
 import app.n_zik.android.data.ondevice.deviceLibraryEnabled
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.app.runtime.appContext

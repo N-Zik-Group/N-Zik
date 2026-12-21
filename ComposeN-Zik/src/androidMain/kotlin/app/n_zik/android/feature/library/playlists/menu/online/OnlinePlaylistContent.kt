@@ -33,7 +33,7 @@ import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.asPodcastMediaItem
 import app.n_zik.android.core.media.asSong
 import app.n_zik.android.data.sync.canPushToYTM
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.feature.library.playlists.actions.shouldPushPlaylistChanges
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncPushPlaylistKey

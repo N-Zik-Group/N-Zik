@@ -10,7 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestDispatcher
 import org.junit.jupiter.api.AfterEach
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.integration.discord.presence.discordTestContext
 import app.n_zik.android.integration.discord.presence.DiscordPresenceManager
 import app.n_zik.android.discordrpc.connection.ActivityType

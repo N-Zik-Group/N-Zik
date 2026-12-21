@@ -36,7 +36,7 @@ import app.n_zik.android.playback.services.streaming.storeStreamingRendition
 import app.n_zik.android.playback.services.streaming.streamingRendition
 import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
 import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile

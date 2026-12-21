@@ -25,7 +25,7 @@ import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.data.database.tables.SongAlbumMapTable
 import app.n_zik.android.data.database.tables.SongArtistMapTable
 import app.n_zik.android.data.database.tables.SongTable
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint

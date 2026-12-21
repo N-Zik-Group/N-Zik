@@ -45,7 +45,7 @@ import app.n_zik.android.feature.home.screen.activity.homeActivityFlow
 import app.n_zik.android.feature.home.screen.activity.homeShortcuts
 import app.n_zik.android.feature.home.screen.feed.state.currentHomeAccountIdentity
 import app.n_zik.android.feature.home.screen.loading.HomeAccountIdentity
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape

@@ -65,7 +65,7 @@ import app.n_zik.android.data.settings.effectRotationKey
 import app.n_zik.android.data.settings.expandedplayertoggleKey
 import app.n_zik.android.data.downloads.utils.getDownloadState
 import app.n_zik.android.core.configuration.isLandscape
-import app.n_zik.android.core.network.utils.isNetworkAvailableComposable
+import app.n_zik.android.core.network.connectivity.isNetworkAvailableComposable
 import app.n_zik.android.data.downloads.utils.isStreamingCached
 import app.n_zik.android.data.downloads.utils.manageDownload
 import app.n_zik.android.data.settings.playerActionBarButtonOrderKey

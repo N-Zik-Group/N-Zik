@@ -8,7 +8,7 @@ import androidx.compose.runtime.produceState
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.isDeviceAlbumId
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.models.Album

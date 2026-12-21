@@ -20,7 +20,7 @@ import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.app.navigation.options.NavRoutes

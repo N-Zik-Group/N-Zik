@@ -64,7 +64,7 @@ import app.n_zik.android.playback.services.streaming.ActivePlaybackSourceSession
 import app.n_zik.android.playback.services.transport.PlaybackServiceCommands
 import app.n_zik.android.playback.services.transport.PlaybackTrackBoundaryControls
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.storage.ProfileDataDirNames
 import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.core.media.options.AudioQualityFormat
@@ -77,7 +77,7 @@ import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.app.intents.entry.intent
 import app.n_zik.android.core.media.isExplicit
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.playback.controls.MenuQueueEdits
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.android.playback.services.session.binder

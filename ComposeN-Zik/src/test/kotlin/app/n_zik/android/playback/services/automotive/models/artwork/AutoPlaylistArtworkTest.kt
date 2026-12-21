@@ -36,7 +36,7 @@ import app.n_zik.android.feature.home.screen.auto.autoHomeShelves
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.SongPlaylistMapTable
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.ownedPlaylistThumbnail
 import app.n_zik.android.app.runtime.appContext

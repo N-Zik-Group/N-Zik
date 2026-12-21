@@ -1,7 +1,7 @@
 package app.n_zik.android.core.network.client
 
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import okhttp3.Interceptor
 import okhttp3.Protocol
 import okhttp3.Request

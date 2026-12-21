@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.data.settings.preferences
@@ -27,7 +27,7 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.notifications.playbackNotificationDownloadState
 import app.n_zik.android.playback.utils.fadeInEffect
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.core.media.isExplicit
 import app.n_zik.android.playback.controls.MenuQueueEdits
 import app.n_zik.android.playback.controls.shuffleQueue

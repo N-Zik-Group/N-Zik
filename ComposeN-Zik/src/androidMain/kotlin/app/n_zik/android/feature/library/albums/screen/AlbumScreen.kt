@@ -76,7 +76,7 @@ import app.n_zik.android.data.database.mappings.artistEntryNames
 import app.n_zik.android.data.database.queries.storeAlbumSourceTracks
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.metadata.PropUtils

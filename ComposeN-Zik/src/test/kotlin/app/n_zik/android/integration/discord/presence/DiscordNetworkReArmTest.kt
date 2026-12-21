@@ -5,7 +5,7 @@ import app.n_zik.android.integration.discord.settings.DiscordUiState
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.discordrpc.connection.DiscordRpcConnection
 import io.mockk.coVerify
 import io.mockk.every

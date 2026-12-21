@@ -4,7 +4,7 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.selection.TestApplication
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import io.mockk.mockkObject
 import io.mockk.every
 import android.content.Context

@@ -15,7 +15,7 @@ import app.n_zik.android.feature.lyrics.options.LyricsProvider
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.feature.lyrics.options.LyricsType
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.playback.services.streaming.isCanonicalLocalPlaybackKey

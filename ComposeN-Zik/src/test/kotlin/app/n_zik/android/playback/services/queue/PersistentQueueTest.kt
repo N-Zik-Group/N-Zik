@@ -39,7 +39,7 @@ import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.data.profiles.storage.coversDir
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.data.downloads.utils.MyDownloadHelper
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri

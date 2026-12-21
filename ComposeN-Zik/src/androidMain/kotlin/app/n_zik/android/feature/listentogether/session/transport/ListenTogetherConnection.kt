@@ -19,7 +19,7 @@ import okhttp3.WebSocketListener
 import okio.ByteString
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.app.runtime.appTextResources
 import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.feature.listentogether.session.room.ListenTogetherRoomSession

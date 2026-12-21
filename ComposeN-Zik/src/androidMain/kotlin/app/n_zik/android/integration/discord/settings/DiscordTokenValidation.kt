@@ -1,7 +1,7 @@
 package app.n_zik.android.integration.discord.settings
 
 import android.content.Context
-import app.n_zik.android.core.network.utils.isNetworkAvailable
+import app.n_zik.android.core.network.connectivity.isNetworkAvailable
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import java.io.IOException
 import java.net.HttpURLConnection.HTTP_UNAUTHORIZED

@@ -7,7 +7,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.settings.preferences
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -63,7 +63,7 @@ class NZikRadioOfflineTest {
         every { Toaster.e(any<Int>()) } just Runs
         every { Toaster.noInternet() } just Runs
 
-        mockkStatic("app.n_zik.android.core.network.utils.NetworkStatusKt")
+        mockkStatic("app.n_zik.android.core.network.connectivity.NetworkStatusKt")
         every { isNetworkConnected(context) } returns false
 
         nZikRadio = NZikRadio(context, binder, CoroutineScope(Dispatchers.Unconfined)) { }

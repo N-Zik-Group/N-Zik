@@ -79,7 +79,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.isYouTubePlaylistSource
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.deviceLibraryEnabled
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity

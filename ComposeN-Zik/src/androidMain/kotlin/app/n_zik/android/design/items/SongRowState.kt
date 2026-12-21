@@ -23,7 +23,7 @@ import app.n_zik.android.data.models.library.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.cache.hasAvailableStreamingEntry
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.utils.isNetworkAvailableComposable
+import app.n_zik.android.core.network.connectivity.isNetworkAvailableComposable
 
 @Stable
 @UnstableApi

@@ -54,7 +54,7 @@ import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.excludeDislikedArtistsKey
 import app.n_zik.android.data.sync.getSyncDirection
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncPushArtistFollowKey
 import app.n_zik.innertube.YtMusic

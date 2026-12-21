@@ -1,6 +1,6 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import android.content.Context
 
 import androidx.core.content.edit

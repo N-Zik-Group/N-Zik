@@ -20,7 +20,7 @@ import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.excludeDislikedSongsKey
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncPushSongLikeKey
 import app.n_zik.innertube.YtMusic.likeVideoOrSong

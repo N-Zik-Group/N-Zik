@@ -56,7 +56,7 @@ import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.R
 import app.n_zik.android.design.state.persist.PersistMap
 import app.n_zik.android.design.state.persist.PersistMapOwner
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.design.theme.options.FontType
 import app.n_zik.android.feature.player.components.sheet.PlayerSheetState

@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.core.coroutines.NzikDispatchers

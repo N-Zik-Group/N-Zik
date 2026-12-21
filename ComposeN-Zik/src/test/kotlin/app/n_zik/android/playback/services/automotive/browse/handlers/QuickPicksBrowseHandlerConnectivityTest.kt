@@ -46,7 +46,7 @@ import app.n_zik.android.feature.home.screen.shortcuts.quickPickQueue
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.EventTable
 import app.n_zik.android.core.network.offline.fullOfflineModeKey
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.scanDeviceLibrary
 import app.n_zik.android.data.downloads.utils.MyDownloadHelper

@@ -7,7 +7,7 @@ import kotlinx.coroutines.runInterruptible
 
 import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.data.metadata.hasExplicitPrefix
 import app.n_zik.android.models.Song

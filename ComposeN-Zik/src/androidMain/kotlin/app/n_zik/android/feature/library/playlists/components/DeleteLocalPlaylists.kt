@@ -20,7 +20,7 @@ import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.feature.library.playlists.actions.playlistPushAllowed
 import app.n_zik.android.feature.library.playlists.actions.playlistYouTubeAccount
 import app.n_zik.android.feature.library.playlists.actions.verifiedPlaylistMirrorAccountKey

@@ -24,7 +24,7 @@ import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.core.uri.ExternalUris
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.utils.isNetworkConnected
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.downloads.utils.MyDownloadHelper
 import app.n_zik.android.data.downloads.utils.manager.download
 import app.n_zik.android.data.downloads.utils.metadata.downloadRequestQuality
