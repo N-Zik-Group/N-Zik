@@ -1,11 +1,9 @@
 package app.n_zik.innertube.requests.playlist
 
-import app.n_zik.innertube.browse.PlaylistBrowseParsing
-
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import io.mockk.mockk
@@ -21,15 +19,16 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
-import app.n_zik.innertube.clients.YouTubeLocale
-import app.n_zik.innertube.models.responses.BrowseResponse
-import app.n_zik.innertube.models.endpoints.NavigationEndpoint
-import app.n_zik.innertube.utils.collectPlaylistSnapshot
-import app.n_zik.innertube.utils.collectPlaylistSongs
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.browse.PlaylistBrowseParsing
+import app.n_zik.innertube.clients.YouTubeLocale
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.models.responses.BrowseResponse
 import app.n_zik.innertube.transport.WebRemixBrowseContinuation
 import app.n_zik.innertube.transport.innertubeBody
+import app.n_zik.innertube.utils.collectPlaylistSongs
+import app.n_zik.innertube.utils.pagination.collectPlaylistSnapshot
 
 class YtMusicPlaylistContinuationTest {
     private val json = Json {

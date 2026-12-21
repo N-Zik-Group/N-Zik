@@ -11,6 +11,8 @@ import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.artist.ArtistItemsPage
 import app.n_zik.innertube.requests.playlist.PlaylistContinuationPage
 import app.n_zik.innertube.requests.playlist.PlaylistPage
+import app.n_zik.innertube.utils.pagination.collectArtistItems
+import app.n_zik.innertube.utils.pagination.collectPlaylistSnapshot
 
 /** Membership changes require a known identity for every raw entry, including repeats. */
 fun PlaylistPage.hasCompleteMembership(): Boolean =

@@ -1,19 +1,5 @@
 package app.n_zik.innertube.requests.catalogue
 
-import app.n_zik.innertube.browse.continueAlbumTrackPages
-import app.n_zik.innertube.browse.readAlbumTrackPages
-
-import app.n_zik.innertube.models.responses.BrowseResponse
-import app.n_zik.innertube.models.endpoints.NavigationEndpoint
-import app.n_zik.innertube.models.renderers.SectionListRenderer
-import app.n_zik.innertube.requests.artist.ArtistItemsContinuationPage
-import app.n_zik.innertube.requests.artist.ArtistItemsPage
-import app.n_zik.innertube.requests.artist.ArtistPage
-import app.n_zik.innertube.requests.artist.ArtistSection
-import app.n_zik.innertube.requests.playlist.PlaylistContinuationPage
-import app.n_zik.innertube.requests.artist.completeInlineItems
-import app.n_zik.innertube.requests.playlist.parsePlaylistOrAlbumPage
-import app.n_zik.innertube.utils.collectArtistItems
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -23,6 +9,19 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.browse.continueAlbumTrackPages
+import app.n_zik.innertube.browse.readAlbumTrackPages
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.models.renderers.SectionListRenderer
+import app.n_zik.innertube.models.responses.BrowseResponse
+import app.n_zik.innertube.requests.artist.ArtistItemsContinuationPage
+import app.n_zik.innertube.requests.artist.ArtistItemsPage
+import app.n_zik.innertube.requests.artist.ArtistPage
+import app.n_zik.innertube.requests.artist.ArtistSection
+import app.n_zik.innertube.requests.artist.completeInlineItems
+import app.n_zik.innertube.requests.playlist.PlaylistContinuationPage
+import app.n_zik.innertube.requests.playlist.parsePlaylistOrAlbumPage
+import app.n_zik.innertube.utils.pagination.collectArtistItems
 
 class AlbumArtistContinuationTest {
     private val json = Json { explicitNulls = false; ignoreUnknownKeys = true }

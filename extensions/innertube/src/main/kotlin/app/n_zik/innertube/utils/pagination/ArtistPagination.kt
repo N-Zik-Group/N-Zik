@@ -1,4 +1,4 @@
-package app.n_zik.innertube.utils
+package app.n_zik.innertube.utils.pagination
 
 import io.ktor.utils.io.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
