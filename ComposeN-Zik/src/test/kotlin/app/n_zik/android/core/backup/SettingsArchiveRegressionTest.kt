@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.components.import.ImportSettings
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.rescue.RescueSettingsCsv
-import app.n_zik.android.extensions.discord.discordAdvancedRefreshIntervalMsKey
+import app.n_zik.android.extensions.discord.settings.discordAdvancedRefreshIntervalMsKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.extensions.lastfm.lastfmMinTrackDurationSecondsKey
 import app.n_zik.android.core.settings.enableYouTubeLoginKey

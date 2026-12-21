@@ -10,7 +10,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.search.AllSettingsEntryTargets
 import app.n_zik.android.components.settings.common.registry.SettingsCards
-import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
+import app.n_zik.android.extensions.discord.settings.discordAdvancedSettingKeys
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

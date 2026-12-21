@@ -64,7 +64,7 @@ import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.navigation.dock.FloatingDockState
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
-import app.n_zik.android.extensions.discord.DiscordUiState
+import app.n_zik.android.extensions.discord.settings.DiscordUiState
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.updater.models.MajorUpdateConfig
 import org.junit.Assert.assertEquals

@@ -37,7 +37,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.search.SettingsTargetRegistry
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.extensions.discord.discordAdvancedShowSmallImageKey
+import app.n_zik.android.extensions.discord.settings.discordAdvancedShowSmallImageKey
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic

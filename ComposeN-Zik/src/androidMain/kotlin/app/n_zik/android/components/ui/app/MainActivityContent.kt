@@ -74,7 +74,7 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PendingMiniPlayerAction
 import app.n_zik.android.enums.PlayerPosition
-import app.n_zik.android.extensions.discord.DiscordUiState
+import app.n_zik.android.extensions.discord.settings.DiscordUiState
 import app.n_zik.android.extensions.pip.setAutoEnterPip
 import app.n_zik.android.extensions.pip.supportsPictureInPicture
 import app.n_zik.android.playback.services.diagnostics.UiFrameClockDiagnostics

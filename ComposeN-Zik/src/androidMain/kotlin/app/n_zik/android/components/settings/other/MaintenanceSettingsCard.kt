@@ -53,7 +53,7 @@ import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.extensions.discord.DiscordRpcErrorState
+import app.n_zik.android.extensions.discord.settings.DiscordRpcErrorState
 import app.n_zik.android.components.ui.loading.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography

@@ -1,5 +1,7 @@
 package app.n_zik.innertube
 
+import app.n_zik.innertube.commands.YouTubePublicationCommands
+
 import java.util.concurrent.atomic.AtomicBoolean
 
 import com.metrolist.innertubex.InnerTube

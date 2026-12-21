@@ -119,7 +119,7 @@ class MaintenanceTest(unittest.TestCase):
         parameters = [
             ("components/ui/screens/rewind/RewindDataFetcher.kt", "RewindDataFetcher",
              "monthGrid(year: Int, rows: List<RewindYearMonthStat>)", "year"),
-            ("extensions/discord/DiscordPresenceManager.kt", "DiscordPresenceManager",
+            ("extensions/discord/presence/DiscordPresenceManager.kt", "DiscordPresenceManager",
              "sendPausedPresence(duration: Long, now: Long, pausedPosition: Long)", "duration"),
             ("updater/ui/UpdateScreen.kt", "",
              "UpdateScreenContent(navController: NavController, settingsTarget: String)", "navController"),

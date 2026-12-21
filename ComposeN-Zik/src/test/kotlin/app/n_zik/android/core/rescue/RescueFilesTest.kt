@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 import app.n_zik.android.core.backup.SettingsArchiveCredentials
-import app.n_zik.android.extensions.discord.discordAdvancedShowStateKey
-import app.n_zik.android.extensions.discord.discordAdvancedStateTemplateKey
+import app.n_zik.android.extensions.discord.settings.discordAdvancedShowStateKey
+import app.n_zik.android.extensions.discord.settings.discordAdvancedStateTemplateKey
 import app.n_zik.android.core.profiles.activeProfileKey
 import app.n_zik.android.core.settings.proxyPasswordEncryptedKey
 import app.n_zik.android.core.settings.ytAuthUserKey

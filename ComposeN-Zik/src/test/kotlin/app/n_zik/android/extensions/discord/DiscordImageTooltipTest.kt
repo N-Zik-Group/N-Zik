@@ -1,5 +1,9 @@
 package app.n_zik.android.extensions.discord
 
+import app.n_zik.android.extensions.discord.presence.DiscordActivityBuilder
+import app.n_zik.android.extensions.discord.settings.DiscordAdvancedSettings
+import app.n_zik.android.extensions.discord.templates.DiscordTemplateRenderer
+
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import io.mockk.coEvery

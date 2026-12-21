@@ -51,11 +51,11 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.ui.feedback.shapedPressIndication
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.extensions.discord.DiscordActivityBuilder
-import app.n_zik.android.extensions.discord.DiscordAdvancedSettings
-import app.n_zik.android.extensions.discord.DiscordMediaInfo
-import app.n_zik.android.extensions.discord.DiscordStrings
-import app.n_zik.android.extensions.discord.DiscordTemplateRenderer
+import app.n_zik.android.extensions.discord.presence.DiscordActivityBuilder
+import app.n_zik.android.extensions.discord.settings.DiscordAdvancedSettings
+import app.n_zik.android.extensions.discord.presence.DiscordMediaInfo
+import app.n_zik.android.extensions.discord.presence.DiscordStrings
+import app.n_zik.android.extensions.discord.templates.DiscordTemplateRenderer
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

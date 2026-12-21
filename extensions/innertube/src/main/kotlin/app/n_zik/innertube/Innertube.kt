@@ -1,5 +1,19 @@
 package app.n_zik.innertube
 
+import app.n_zik.innertube.browse.InnertubeBrowseExecution
+import app.n_zik.innertube.browse.fetchLibrary
+import app.n_zik.innertube.browse.fetchLibraryContinuation
+import app.n_zik.innertube.browse.isOfficialMusicVideo
+import app.n_zik.innertube.browse.isUserGeneratedContent
+import app.n_zik.innertube.browse.parseChip
+import app.n_zik.innertube.browse.parseMood
+import app.n_zik.innertube.browse.parseQueueSong
+import app.n_zik.innertube.browse.rendererTitle
+import app.n_zik.innertube.browse.requiredBrowseId
+import app.n_zik.innertube.browse.requiredWatchId
+import app.n_zik.innertube.browse.songWatchId
+import app.n_zik.innertube.commands.InnertubeMutationCommands
+
 import java.net.Proxy
 import kotlin.concurrent.Volatile
 
@@ -287,15 +301,10 @@ object Innertube {
         val albums: List<AlbumItem>? = null,
         val artists: List<ArtistItem>? = null,
     )
-    data class RelatedSongs(
-        val songs: List<SongItem>? = null
-    )
+    data class RelatedSongs(val songs: List<SongItem>? = null)
 
     @Serializable
-    data class DiscoverPage(
-        val newReleaseAlbums: List<AlbumItem>,
-        val moods: List<Mood.Item>
-    )
+    data class DiscoverPage(val newReleaseAlbums: List<AlbumItem>, val moods: List<Mood.Item>)
 
     data class DiscoverPageAlbums(
         val newReleaseAlbums: List<AlbumItem>
@@ -303,10 +312,7 @@ object Innertube {
     )
 
     @Serializable
-    data class Mood(
-        val title: String,
-        val items: List<Item>
-    ) {
+    data class Mood(val title: String, val items: List<Item>) {
         @Serializable
         data class Item(
             val title: String,

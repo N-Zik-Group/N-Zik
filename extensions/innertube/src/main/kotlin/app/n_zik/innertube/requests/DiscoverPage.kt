@@ -7,12 +7,12 @@ import kotlinx.coroutines.CancellationException
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.InnertubeHttpException
 import app.n_zik.innertube.innertubeBody
-import app.n_zik.innertube.requireSuccess
+import app.n_zik.innertube.commands.requireSuccess
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicTwoRowItemRenderer
 import app.n_zik.innertube.models.oddElements
 import app.n_zik.innertube.models.splitBySeparator
-import app.n_zik.innertube.readCatalogueSession
+import app.n_zik.innertube.browse.readCatalogueSession
 
 private val explorePages = ExplorePageCache()
 

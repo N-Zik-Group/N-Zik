@@ -5,8 +5,8 @@ import com.metrolist.innertubex.pages.syncedLyricsForVideo
 
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.innertubeBody
-import app.n_zik.innertube.readCatalogueSession
-import app.n_zik.innertube.requireSuccess
+import app.n_zik.innertube.browse.readCatalogueSession
+import app.n_zik.innertube.commands.requireSuccess
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.NextResponse
 import app.n_zik.innertube.utils.runCatchingNonCancellable

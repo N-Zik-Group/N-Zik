@@ -1,10 +1,8 @@
 package app.n_zik.android.components.settings.common.search
 
 import java.net.Proxy
-
 import android.content.Context
 import android.content.SharedPreferences
-
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.accounts.discordSettingsSearchFallback
 import app.n_zik.android.components.settings.accounts.githubSettingsSearchFallback
@@ -14,17 +12,12 @@ import app.n_zik.android.components.settings.accounts.lastFmSettingsSearchFallba
 import app.n_zik.android.components.settings.appearance.appearanceBehaviorSearchFallback
 import app.n_zik.android.components.settings.common.index.RewindMasterSettingsTarget
 import app.n_zik.android.components.settings.common.index.RewindNotificationSectionTarget
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerInfoType
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.extensions.discord.discordAdvancedShowDetailsKey
 import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.core.settings.colorPaletteNameKey
 import app.n_zik.android.core.settings.enableYouTubeLoginKey
 import app.n_zik.android.core.settings.enableYouTubeSyncKey
 import app.n_zik.android.core.settings.encryptedPreferences
-import app.n_zik.android.utils.getEnum
+import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.playerBackgroundColorsKey
 import app.n_zik.android.core.settings.playerTypeKey
 import app.n_zik.android.core.settings.preferences
@@ -34,6 +27,11 @@ import app.n_zik.android.core.settings.useLoginForBrowseKey
 import app.n_zik.android.core.settings.useSystemFontKey
 import app.n_zik.android.core.settings.ytCookieExpiredKey
 import app.n_zik.android.core.settings.ytCookieKey
+import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.PlayerBackgroundColors
+import app.n_zik.android.enums.PlayerInfoType
+import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.extensions.discord.settings.discordAdvancedShowDetailsKey
 
 private val rewindNotificationPrerequisites = mapOf(
     "embedded.rewind.rw_settings_monthly_notification" to "embedded.rewind.rw_settings_monthly",

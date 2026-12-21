@@ -9,7 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import app.n_zik.android.R
-import app.n_zik.android.extensions.discord.DiscordUiState
+import app.n_zik.android.extensions.discord.settings.DiscordUiState
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 // Below this smallest width (dp) a device is a phone; tablets and unfolded foldables are above it

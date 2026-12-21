@@ -2,7 +2,7 @@ package app.n_zik.innertube.requests
 
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.Innertube.getBestQuality
-import app.n_zik.innertube.PlaylistBrowseParsing
+import app.n_zik.innertube.browse.PlaylistBrowseParsing
 import app.n_zik.innertube.PlaylistBrowseRequest
 import app.n_zik.innertube.browsePlaylist
 import app.n_zik.innertube.capturePlaylistBrowseRequest

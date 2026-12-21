@@ -1,5 +1,9 @@
 package app.n_zik.android.extensions.discord
 
+import app.n_zik.android.extensions.discord.presence.DiscordPresenceManager
+import app.n_zik.android.extensions.discord.settings.DiscordAdvancedSettings
+import app.n_zik.android.extensions.discord.settings.DiscordUiState
+
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager

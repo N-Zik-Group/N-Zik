@@ -1,7 +1,7 @@
 package app.n_zik.innertube.requests
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.PlaylistBrowseParsing
+import app.n_zik.innertube.browse.PlaylistBrowseParsing
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
 import app.n_zik.innertube.models.MusicShelfRenderer
 import app.n_zik.innertube.models.MusicTwoRowItemRenderer

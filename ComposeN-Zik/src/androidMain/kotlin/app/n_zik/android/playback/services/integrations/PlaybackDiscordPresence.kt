@@ -13,9 +13,9 @@ import kotlinx.coroutines.withContext
 
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.extensions.discord.DiscordAdvancedSettings
-import app.n_zik.android.extensions.discord.DiscordPresenceManager
-import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
+import app.n_zik.android.extensions.discord.settings.DiscordAdvancedSettings
+import app.n_zik.android.extensions.discord.presence.DiscordPresenceManager
+import app.n_zik.android.extensions.discord.settings.discordAdvancedSettingKeys
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.discordPersonalAccessTokenKey
 import app.n_zik.android.core.settings.isDiscordPresenceEnabledKey

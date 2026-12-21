@@ -11,7 +11,7 @@ import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.applySettingsWith
 import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.editor
 import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.githubIdentityFixture
 import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.roundTrip
-import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
+import app.n_zik.android.extensions.discord.settings.discordAdvancedSettingKeys
 import app.n_zik.android.extensions.lastfm.isLastfmNowPlayingEnabledKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobbleEnabledKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey

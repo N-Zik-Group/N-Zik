@@ -1,5 +1,7 @@
 package app.n_zik.android.extensions.discord
 
+import app.n_zik.android.extensions.discord.presence.DiscordPresenceManager
+
 import android.content.Context
 import app.n_zik.android.R
 import io.mockk.every

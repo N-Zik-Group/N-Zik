@@ -3,7 +3,7 @@ package app.n_zik.android.components.maintenance
 import androidx.work.WorkInfo
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.extensions.discord.DiscordRpcError
+import app.n_zik.android.extensions.discord.settings.DiscordRpcError
 import app.n_zik.android.updater.services.UpdateDownloadManager
 import org.junit.Assert.assertEquals
 import org.junit.Test

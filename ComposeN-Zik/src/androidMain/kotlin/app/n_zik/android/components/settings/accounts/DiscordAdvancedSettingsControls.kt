@@ -26,8 +26,8 @@ import app.n_zik.android.components.glass.controls.GlassCustomChip
 import app.n_zik.android.components.glass.controls.GlassOutlinedTextField as OutlinedTextField
 import app.n_zik.android.components.settings.common.controls.SettingsCardSectionDivider
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.extensions.discord.DiscordTemplateFieldActions
-import app.n_zik.android.extensions.discord.DiscordTemplateRenderer
+import app.n_zik.android.extensions.discord.templates.DiscordTemplateFieldActions
+import app.n_zik.android.extensions.discord.templates.DiscordTemplateRenderer
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.semiBold

@@ -1,5 +1,7 @@
 package app.n_zik.innertube
 
+import app.n_zik.innertube.browse.HomeBrowseScope
+
 import com.metrolist.innertubex.InnerTube
 import io.mockk.coEvery
 import io.mockk.coVerify

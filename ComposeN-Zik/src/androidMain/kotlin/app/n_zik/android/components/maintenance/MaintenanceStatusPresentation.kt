@@ -8,7 +8,7 @@ import androidx.work.WorkInfo
 
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.extensions.discord.DiscordRpcError
+import app.n_zik.android.extensions.discord.settings.DiscordRpcError
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.updater.services.UpdateDownloadManager
 

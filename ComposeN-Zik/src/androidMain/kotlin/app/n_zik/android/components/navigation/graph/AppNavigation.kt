@@ -98,7 +98,7 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.core.ondevice.isDeviceArtistId
-import app.n_zik.android.extensions.discord.DiscordUiState
+import app.n_zik.android.extensions.discord.settings.DiscordUiState
 import app.n_zik.android.components.ui.screens.home.header.LocalDrawHomeGlassPane
 import app.n_zik.android.components.ui.screens.home.header.LocalHomeGlassInAppHeader
 import app.n_zik.android.components.ui.screens.home.header.LocalHomeLandscapeTopCover

@@ -7,7 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.network.client.Store
-import app.n_zik.android.extensions.discord.DiscordAdvancedSettings
+import app.n_zik.android.extensions.discord.settings.DiscordAdvancedSettings
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.extensions.youtubelogin.putYouTubeSession
 import app.n_zik.android.extensions.youtubelogin.readYouTubeSession

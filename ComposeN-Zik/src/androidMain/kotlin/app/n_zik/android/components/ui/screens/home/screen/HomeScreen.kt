@@ -1,7 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.screen
 
+import app.n_zik.android.extensions.discord.settings.DiscordUiState
 import kotlin.system.exitProcess
-
 import android.app.Activity
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -33,7 +33,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.home.HomeTabsSettingsDialog
@@ -56,6 +55,16 @@ import app.n_zik.android.components.ui.screens.home.header.homeToolbarProgress
 import app.n_zik.android.components.ui.screens.home.library.HomeLibrary
 import app.n_zik.android.components.ui.screens.home.songs.HomeSongsScreen
 import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.core.settings.builtInPlaylistKey
+import app.n_zik.android.core.settings.closeWithBackButtonKey
+import app.n_zik.android.core.settings.enableQuickPicksPageKey
+import app.n_zik.android.core.settings.getEnum
+import app.n_zik.android.core.settings.homeScreenTabIndexKey
+import app.n_zik.android.core.settings.homeTabsOrderKey
+import app.n_zik.android.core.settings.indexNavigationTabKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.rememberPreference
+import app.n_zik.android.core.settings.transitionEffectKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.BuiltInPlaylist
@@ -63,17 +72,7 @@ import app.n_zik.android.enums.HomeScreenTabs
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.models.toUiMood
-import app.n_zik.android.core.settings.builtInPlaylistKey
-import app.n_zik.android.core.settings.closeWithBackButtonKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.settings.enableQuickPicksPageKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.core.settings.homeScreenTabIndexKey
-import app.n_zik.android.core.settings.homeTabsOrderKey
-import app.n_zik.android.core.settings.indexNavigationTabKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.core.settings.transitionEffectKey
 
 
 internal val homeScreenScope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
@@ -237,7 +236,7 @@ fun HomeScreen(
     val drawHomeGlassPane = LocalDrawHomeGlassPane.current
     val selectedHomeTab = activeTabs.getOrNull(tabIndex)
     LaunchedEffect(preview, selectedHomeTab) {
-        if (preview == null) app.n_zik.android.extensions.discord.DiscordUiState.currentHomeTab.value = selectedHomeTab
+        if (preview == null) DiscordUiState.currentHomeTab.value = selectedHomeTab
         else preview.homeTab.value = selectedHomeTab
     }
     HomeEntranceLayer(contentAlpha, showStartupLoader = !startupHandoffComplete) {

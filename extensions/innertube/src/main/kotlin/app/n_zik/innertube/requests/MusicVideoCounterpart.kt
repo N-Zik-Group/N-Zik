@@ -1,7 +1,7 @@
 package app.n_zik.innertube.requests
 
 import com.metrolist.innertubex.models.YouTubeClient
-import app.n_zik.innertube.readCatalogueSession
+import app.n_zik.innertube.browse.readCatalogueSession
 import io.ktor.client.call.body
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.JsonArray

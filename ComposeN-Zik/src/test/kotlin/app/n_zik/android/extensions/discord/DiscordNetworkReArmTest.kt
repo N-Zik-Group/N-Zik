@@ -1,5 +1,9 @@
 package app.n_zik.android.extensions.discord
 
+import app.n_zik.android.extensions.discord.presence.DiscordPresenceManager
+import app.n_zik.android.extensions.discord.settings.DiscordAdvancedSettings
+import app.n_zik.android.extensions.discord.settings.DiscordUiState
+
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import app.n_zik.android.core.network.utils.NetworkQualityHelper

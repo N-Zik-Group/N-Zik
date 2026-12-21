@@ -1,5 +1,7 @@
 package app.n_zik.innertube
 
+import app.n_zik.innertube.commands.YouTubePublicationCommands
+
 import java.io.IOException
 
 import kotlinx.coroutines.test.runTest

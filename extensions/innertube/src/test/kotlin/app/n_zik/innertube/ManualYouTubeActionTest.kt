@@ -1,7 +1,6 @@
 package app.n_zik.innertube
 
 import java.io.IOException
-
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -13,7 +12,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-
+import app.n_zik.innertube.browse.browseYouTubeHomePage
+import app.n_zik.innertube.browse.captureYouTubeHomeBrowseScope
 import app.n_zik.innertube.requests.relatedPage
 
 internal class ManualYouTubeActionTest : CatalogueRequestFixture() {

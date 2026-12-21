@@ -10,7 +10,7 @@ import app.n_zik.android.utils.LandscapeBars
 import app.n_zik.android.utils.hidesBarsInLandscape
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
-import app.n_zik.android.extensions.discord.DiscordUiState
+import app.n_zik.android.extensions.discord.settings.DiscordUiState
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Keeps outgoing page geometry tied to its own entry during navigation transitions. */

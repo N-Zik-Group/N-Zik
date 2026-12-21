@@ -63,12 +63,12 @@ import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.header.HeaderBadgeBox
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.extensions.discord.DiscordAdvancedSettings
+import app.n_zik.android.extensions.discord.settings.DiscordAdvancedSettings
 import app.n_zik.android.extensions.discord.DiscordLoginAndGetToken
-import app.n_zik.android.extensions.discord.DiscordPresenceManager
-import app.n_zik.android.extensions.discord.DiscordRpcError
-import app.n_zik.android.extensions.discord.DiscordRpcErrorState
-import app.n_zik.android.extensions.discord.isDiscordAdvancedModeKey
+import app.n_zik.android.extensions.discord.presence.DiscordPresenceManager
+import app.n_zik.android.extensions.discord.settings.DiscordRpcError
+import app.n_zik.android.extensions.discord.settings.DiscordRpcErrorState
+import app.n_zik.android.extensions.discord.settings.isDiscordAdvancedModeKey
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
