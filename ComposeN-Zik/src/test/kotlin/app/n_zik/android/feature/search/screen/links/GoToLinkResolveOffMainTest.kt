@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.search.screen
+package app.n_zik.android.feature.search.screen.links
 
 import android.net.Uri
 import java.net.URLEncoder
@@ -29,51 +29,23 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.feature.search.screen.links.resolveGoToLink
-
-/**
- * Issue #606 M12 (Lot 2, AD-4 tier 2 legacy in-place patch) -- `GoToLink.kt`'s deep-link resolution
- * used to run entirely inside `coroutineScope.launch(Dispatchers.Main)`, so the 2 network calls it
- * makes (`Innertube.playlistPage`, `Innertube.song`) blocked Main even though the eventual
- * `navController.navigate`/`forcePlay` calls are the only part that actually needs Main. It is now
- * extracted, unchanged, to [resolveGoToLink] (declared `internal` in `GoToLink.kt`,
- * `app.n_zik.android.*`, legacy), launched on `NzikDispatchers.DATA`, with each
- * `navController.navigate` call individually wrapped in `withContext(NzikDispatchers.UI)`.
- *
- * This test file itself lives under `app.n_zik.android.*` -- not the legacy package -- per the
- * gh-606 Lot 2 spec's "no new file under app.n_zik.android.*" boundary; `internal` visibility
- * is module-scoped in Kotlin, not package-scoped, so it still resolves [resolveGoToLink] from here.
- *
- * `Dispatchers.setMain` installs a real dedicated single thread standing in for
- * `NzikDispatchers.UI` (`== Dispatchers.Main`), so each test can assert that the thread
- * `navController.navigate` actually runs on is that Main stand-in thread, not whatever thread the
- * surrounding `withContext(NzikDispatchers.DATA)` used -- proving the individual `withContext(UI)`
- * wraps around `navigate` are load-bearing, not just present in the source. `Uri`/`NavController`
- * are mocked directly (same technique `PlayerQueueOffMainTest` and
- * `ChangeCoverDialogSaveCoverArtOffMainTest`, Lot 1, use for their legacy dependencies) so this
- * stays a fast, deterministic JVM unit test with no Robolectric needed.
- */
+/** Remote album lookup must leave Main, and navigation must run on Main. */
 @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
 class GoToLinkResolveOffMainTest {
 
     private val mainThreadDispatcher = newSingleThreadContext("go-to-link-test-main")
 
-    /** The actual thread name backing [mainThreadDispatcher], probed once rather than assumed --
-     *  `newSingleThreadContext`'s exact naming scheme isn't part of its public contract. */
     private lateinit var mainThreadName: String
 
-    /** Strips the coroutines-debug `" @coroutine#N"` suffix `Thread.currentThread().name` gets
-     *  when read from inside a coroutine (with the debug agent active, as under a JVM test run) --
-     *  the suffix's number differs per coroutine even on the same real OS thread, so comparing raw
-     *  names would flag two observations of the *same* thread as different. */
+    // Coroutine debug IDs vary even when the thread stays the same.
     private fun baseThreadName(name: String?) = name?.substringBefore(" @coroutine")
 
     @BeforeEach
     fun setup() {
         Dispatchers.setMain(mainThreadDispatcher)
-        mainThreadName = baseThreadName(
+        mainThreadName = checkNotNull(baseThreadName(
             runBlocking { withContext(mainThreadDispatcher) { Thread.currentThread().name } }
-        )!!
+        ))
         mockkStatic("app.n_zik.innertube.requests.playlist.PlaylistPageKt")
         mockkStatic(Uri::class)
         every { Uri.encode(any<String>()) } answers {
@@ -183,16 +155,15 @@ class GoToLinkResolveOffMainTest {
             resultAnswerFor(Result.success(page))
         }
 
-        withContext(NzikDispatchers.DATA) {
+        withContext(NzikDispatchers.UI) {
             resolveGoToLink(uri, navController, binder = null)
         }
 
         verify(exactly = 1) { navController.navigate(route = "${NavRoutes.playlist.name}/VLOLAK5uy_abc") }
         assertEquals(mainThreadName, baseThreadName(navigateThreadName))
-        assertNotEquals(
-            "the network call itself must stay on the surrounding NzikDispatchers.DATA context, not Main",
-            mainThreadName,
-            baseThreadName(dataThreadNameDuringNetworkCall)
-        )
+        val networkThreadName = checkNotNull(baseThreadName(dataThreadNameDuringNetworkCall)) {
+            "Expected the album playlist request to run"
+        }
+        assertNotEquals(mainThreadName, networkThreadName, "Album lookup must run off Main")
     }
 }
