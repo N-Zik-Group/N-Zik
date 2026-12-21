@@ -1,0 +1,109 @@
+"""Index the existing inventory without re-reading working files."""
+
+from collections import Counter, defaultdict
+from pathlib import PurePosixPath
+
+from check_maintenance import git
+
+
+ACTIONS = {
+    "merge": {"ParallelTrees", "IdenticalBytes", "SplitFeature"},
+    "rename": {"NameVariant", "PackageCase", "LegacyHome", "SharedFilename"},
+    "move": {"RootPackageFile", "GenericRole", "EnumLocation", "TestCounterpart",
+             "LooseFile", "CheckUiLocation", "ViewModelApartFromScreen", "PackagePathMismatch"},
+    "delete": {"EmptyDirectory"},
+}
+PROTECTED = {
+    "ComposeN-Zik/src/androidMain/localization": "Gradle localization input and Crowdin mapping",
+    "crowdin.yml": "Crowdin configuration",
+    "Updater": "Published updater history",
+    "fastlane": "Store listings and release metadata",
+}
+
+
+def _boundaries(root, links):
+    pending = sorted(links)
+    while pending:
+        path = pending.pop()
+        yield path
+        for entry in git(root / path, "ls-files", "-s", "-z").split("\0"):
+            if entry.startswith("160000 "):
+                pending.append(path + "/" + entry.split("\t", 1)[1])
+
+
+def _preserve(path, node, exceptions):
+    for base, reason in PROTECTED.items():
+        if path == base or path.startswith(base + "/"):
+            return reason
+    if path in exceptions:
+        return exceptions[path]["reason"]
+    if node["location"] == "accepted":
+        return "Contains only accepted files"
+    if node["location"] == "protected":
+        return "Reserved resource, schema, asset or documentation location"
+    if node["kind"] == "link":
+        return "Link target outside analysis"
+    return None
+
+
+def architecture(root, links, layout, files, discrepancies, review):
+    """Build a flat adjacency index so JSON nesting is independent of path depth."""
+    boundaries = set(_boundaries(root, links))
+    exceptions = {row["path"]: row["exception"] for row in files if "exception" in row}
+    nodes = {}
+    modules = defaultdict(Counter)
+    repositories = defaultdict(Counter)
+    directories = sorted(layout["directories"], key=lambda p: (p != ".", p))
+    for path in directories:
+        stats = layout["directories"][path]
+        nodes[path] = dict(stats, kind="directory", children=[], totalDirectories=0,
+                           mixed=bool(stats["directFiles"] and stats["childDirectories"]))
+    for row in layout["files"]:
+        nodes[row["path"]] = dict(row)
+
+    for path, node in nodes.items():
+        parent = str(PurePosixPath(path).parent) if path != "." else None
+        if parent:
+            nodes[parent]["children"].append(path)
+        repo = path if path in boundaries or not parent else nodes[parent]["repository"]
+        bucket = "directories" if node["kind"] == "directory" else "files"
+        for counts in (modules[node["module"]], repositories[repo]):
+            counts[bucket] += 1
+            counts.setdefault("files", 0)
+        node.update(parent=parent, repository=repo, submodule=path in boundaries,
+                    preserve=_preserve(path, node, exceptions), known=[], evidence=[], actions=[])
+
+    for path in reversed(directories):
+        node = nodes[path]
+        if node["parent"]:
+            nodes[node["parent"]]["totalDirectories"] += 1 + node["totalDirectories"]
+    for item in layout["known"]:
+        for path in item["paths"]:
+            nodes[path]["known"].append(item["knownReason"])
+
+    findings = []
+    for item in [*layout["review"], *discrepancies, *review]:
+        paths = item["paths"] if "paths" in item else [item["path"]]
+        eligible = [p for p in paths if p in nodes and not nodes[p]["preserve"]]
+        if item["rule"] in {"SharedFilename", "IdenticalBytes"} and eligible and len(eligible) < len(paths):
+            item = dict(item, protectedContext=[p for p in paths if p in nodes and nodes[p]["preserve"]])
+        elif len(eligible) < min(2, len(paths)):
+            continue
+        action = next((name for name, rules in ACTIONS.items() if item["rule"] in rules), "inspect")
+        for path in eligible:
+            node = nodes[path]
+            node["evidence"].append(len(findings))
+            if action not in node["actions"]:
+                node["actions"].append(action)
+        findings.append(dict(item, action=action, paths=eligible))
+
+    for node in nodes.values():
+        node["decision"] = ("preserve" if node["preserve"] else "review" if node["actions"]
+                            else "known" if node["known"] else "ordinary")
+
+    def rank(flag, metric):
+        return sorted((p for p in layout["directories"] if nodes[p][flag]),
+                      key=lambda p: (-nodes[p][metric], p))
+
+    return dict(nodes=nodes, modules=modules, repositories=repositories, findings=findings,
+                mixed=rank("mixed", "directFiles"), wide=rank("childDirectories", "childDirectories"))

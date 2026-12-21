@@ -6,10 +6,13 @@ import hashlib
 import json
 from pathlib import PurePosixPath
 import re
+import stat
 import subprocess
 import sys
 
 import organization_layout
+import organization_report
+from organization_architecture import architecture
 from check_maintenance import ROOT, git, sources
 
 APP = ":ComposeN-Zik"
@@ -20,19 +23,15 @@ MODULES = {
     "extensions/musicbrainz": (":musicbrainz", (BASE + ".musicbrainz",)),
     **{f"extensions/{name}": (":" + name, ("app.n_zik." + name,))
        for name in ("kugou", "lrclib", "lastfm")},
-    **{f"modules/{name}": (":" + name, ("com.metrolist.music." + name,))
-       for name in ("betterlyrics", "discordrpc")},
-    "modules/nextvisualizer": (":nextvisualizer", ("painters", "utils", "views", "enums")),
+    **{f"modules/{name}": (":" + name, (BASE + "." + name,))
+       for name in ("betterlyrics", "discordrpc", "nextvisualizer")},
 }
 PREFIXES = dict(MODULES.values())
-LEGACY_DOMAINS = {
-    "artist", "history", "info", "localplaylist", "mood", "newreleases",
-    "player", "playlist", "podcast", "search", "searchresult", "statistics",
-}
 EXCEPTIONS = {
     "test": r"ComposeN-Zik/src/test/kotlin/(?:utils|painters/misc|app/n_zik/android/(?:lyrics|database))/\w+\.kt",
     "ui": (r"ComposeN-Zik/src/androidMain/kotlin/app/n_zik/android/"
-           r"(?:components/(?:musicbrainz/insights|player/lyrics|settings/appearance/preview|onboarding)"
+           r"(?:feature/(?:metadata/components/insights|player/components/lyrics|onboarding/components"
+           r"|settings/components/appearance/preview/store)"
            r"|updater/ui)/\w+(?:Screen|ViewModel)\.kt"),
 }
 IDENT = r"(?:`[^`\n]+`|[^\W\d]\w*)"
@@ -131,11 +130,11 @@ def read_source(path, data, enums=None):
 
 
 def screen_root(package):
-    if package.startswith(BASE + ".components.ui.screens."):
-        return "components/ui/screens"
-    prefix = BASE + ".ui.screens."
-    if package.startswith(prefix) and package[len(prefix):].split(".")[0] in LEGACY_DOMAINS:
-        return "ui/screens"
+    prefix = BASE + ".feature."
+    if package.startswith(prefix):
+        parts = package[len(prefix):].split(".")
+        if "screen" in parts[1:]:
+            return "feature/" + parts[0]
     return None
 
 
@@ -234,19 +233,55 @@ def inventory(root):
                    stale=len(accepted))
     layout = organization_layout.layout(root, tree, MODULES, files, imports, symbols, enums, mask_non_code)
     summary["layout"] = layout["summary"]
-    return dict(layout=layout, summary=summary, files=files, discrepancies=discrepancies, review=review,
+    index = architecture(root, links, layout, files, discrepancies, review)
+    return dict(architecture=index, layout=layout, summary=summary, files=files,
+                discrepancies=discrepancies, review=review,
                 stale=accepted, excluded=sorted(p.relative_to(root).as_posix() for p in excluded))
 
 
+def _validate(path, directory=False):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return
+    expected = stat.S_ISDIR if directory else stat.S_ISREG
+    if (not expected(info.st_mode) or not directory and info.st_nlink != 1
+            or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+        raise ValueError(f"Unsafe report path: {path}")
+
+
 def run_inventory(root):
-    report = root / "build/maintenance/organization.json"
-    if report.resolve() != report or report.is_symlink():
-        raise ValueError(f"Unsafe report path: {report}")
-    report.parent.mkdir(parents=True, exist_ok=True)
-    report.unlink(missing_ok=True)
+    folder = root / "build/maintenance"
+    reports = [folder / name for name in ("organization.json", "organization.html")]
+    for directory in (folder.parent, folder):
+        _validate(directory, directory=True)
+        directory.mkdir(exist_ok=True)
+    for path in reports:
+        _validate(path)
+        if path.resolve() != path or subprocess.run(
+                ["git", "check-ignore", "-q", "--", path.relative_to(root).as_posix()], cwd=root
+        ).returncode:
+            raise ValueError(f"Unsafe report path: {path}")
+    for path in reports:
+        path.unlink(missing_ok=True)
     result = inventory(root)
-    report.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
-    print(json.dumps(result["summary"], sort_keys=True), "-", report.relative_to(root), flush=True)
+    outputs = [json.dumps(result, indent=2, sort_keys=True) + "\n",
+               organization_report.render(result["architecture"])]
+    created = []
+    try:
+        for path, content in zip(reports, outputs):
+            for directory in (folder.parent, folder):
+                _validate(directory, directory=True)
+            with path.open("x", encoding="utf-8", newline="\n") as stream:
+                created.append(path)
+                stream.write(content)
+    except OSError:
+        for path in created:
+            _validate(folder.parent, directory=True)
+            _validate(folder, directory=True)
+            path.unlink(missing_ok=True)
+        raise
+    print(json.dumps(result["summary"], sort_keys=True), "-", *(p.relative_to(root) for p in reports), flush=True)
 
 
 if __name__ == "__main__":

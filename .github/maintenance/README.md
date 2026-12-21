@@ -4,7 +4,7 @@ From the Mobile root, after the normal Android setup (initialized submodules,
 release notes, SDK and JDK 21 on PATH), run:
 
 ```sh
-python -B .github/scripts/check_maintenance.py
+python -B .github/scripts/maintenance/check_maintenance.py
 ```
 
 Use Python 3.10 or later. Run one check at a time. The wrapper resolves two
@@ -60,8 +60,8 @@ No run updates the reference.
 Run either command from Mobile with initialized submodules.
 
 ```sh
-python -B .github/scripts/check_organization.py
-python -B .github/scripts/check_maintenance.py --organization
+python -B .github/scripts/maintenance/check_organization.py
+python -B .github/scripts/maintenance/check_maintenance.py --organization
 ```
 
 The first command needs only Git and Python 3.10+. The second runs the inventory
@@ -77,6 +77,9 @@ untracked paths and skips output directories before `src`. The latter appear
 under `excluded`. Missing indexed Kotlin files, missing modules and unreadable
 sources invalidate the inventory. Keep the module map aligned with
 `settings.gradle.kts`, including `extensions/innertube` as `:oldtube`.
+The BetterLyrics, DiscordRPC and Next-Visualizer submodules each use their
+own `app.n_zik.android.<module>` namespace. Use the Gradle module and source
+set to distinguish library classes from Android app code.
 
 - `discrepancies` compares the declared package to directory segments below
   `src/<set>/kotlin` or `java` and reports missing declarations. Check the
@@ -88,10 +91,10 @@ sources invalidate the inventory. Keep the module map aligned with
   (SHA-256) are leads. Related paths are samples based on imports and names.
   Source sets containing "test" are treated as tests. This is not a Gradle
   dependency graph or a proof of duplication, dead code or necessary moves.
-- `summary.uiRoots` counts conventional screen and ViewModel locations, including
-  existing `ui/screens` domains. The tracked `organization.json` here records
-  individual domain UI and historical test exceptions as [kind, exact path,
-  reason]. Only matching declarations consume an entry. Review `stale` and
+- `summary.uiRoots` counts screen and ViewModel locations by `feature/<domain>`
+  for packages with a `screen` segment. The tracked `organization.json`
+  records individual domain UI and historical test exceptions as [kind,
+  exact path, reason]. Only matching declarations consume an entry. Review `stale` and
   justify any changes separately. New files never inherit a filename exemption.
 
 ### Repository layout
@@ -116,8 +119,9 @@ package cleanup suggestions. Other leaves with one file and directories with
 Production files directly under app/n_zik/android are reviewed separately
 except for MainActivity and MainApplication.
 Within a module and source root, variants ignore case and punctuation (-_. and
-space), and parallel nonempty trees share two trailing segments, for example
-components/navigation/nav and ui/components/navigation/nav. Standalone app enums outside the enums tree are review leads. Uppercase package
+space), and parallel nonempty trees share two trailing segments, such as
+`header/actions/` under different features. Standalone app enums outside
+domain `options/` folders or retained `enums/` packages are review leads. Uppercase package
 segments like onDevice, generic buckets, utilities or enums, Home filenames
 under quickpicks and shared production filename prefixes matching a folder
 are naming or ownership clues. Test counterparts use same-module production
@@ -125,21 +129,49 @@ stems. Literal settings mappings and selected old paths in Gradle, workflow,
 Crowdin and ignore files are lexical checks that cannot resolve dynamic DSLs.
 No lead proves a move is necessary.
 
-After child deduplication, seven reviewed Mobile ParallelTrees groups can
-appear in `layout.known`. The two production ui/screens trees serve distinct
-domains. Six test groups include seven specific legacyoffmain files under
-navigation and settings. The module, source root, directory set and historical
-members must match exactly. New disjoint production domains are allowed.
-A repeated Kotlin or Java filename across roots or a new shared immediate
-subdirectory keeps the detected overlap in review, sometimes as a child lead
-instead of its parent. These path checks do not compare source contents.
-Missing groups generate no entries. This classification has no effect on
-NoProductionPackage, exception matching or stale checks.
+Review parallel trees using their module, source root and actual contents.
+A matching folder suffix alone cannot establish duplicate code. Inspect
+shared Kotlin or Java filenames and immediate subdirectories. Check the
+package exceptions and stale entries separately.
 
 Run the suites sequentially before regenerating the report.
 
 ~~~sh
-python -B -m unittest discover -s .github/tests -p "test_maintenance*.py"
-python -B -m unittest discover -s .github/tests -p "test_organization*.py"
-python -B .github/scripts/check_organization.py
+python -B -m unittest discover -s .github/tests/maintenance -p "test_maintenance*.py"
+python -B -m unittest discover -s .github/tests/maintenance -p "test_organization*.py"
+python -B .github/scripts/maintenance/check_organization.py
 ~~~
+
+### Offline architecture browser
+
+Open `build/maintenance/organization.html` locally after a successful inventory.
+Both reports must be ignored regular files under the real build directory.
+An unsafe destination aborts before replacing the pair. Disregard previous
+reports after any failure (exit 2). The page embeds the snapshot and needs
+JavaScript, with no server, network or installation.
+
+Expand a folder to see its immediate subfolders and files together. Counts
+include eligible descendants across Git boundaries. Compare the module totals
+(Gradle ownership, with root for unmapped paths) with the Git repository totals
+(each nested checkout counted separately, including its own root).
+Search by path and combine decision, action and structure filters. Ancestors stay
+visible for context. Restore clears filters and returns to the previous expansion.
+The folder selector limits results to the selected directory and its descendants,
+retaining the search text and other filters. Expand related paths to inspect evidence.
+
+The JSON `architecture.nodes` index starts at `.`. Each child has one parent.
+`mixed` ranks folders containing both files and folders by direct file count.
+`wide` ranks all parents by immediate folder count. Both include namespace and
+protected roots. Neither ranking recommends changing a path.
+
+- Preserve takes priority for protected locations, links and accepted files.
+  The original diagnostics remain in the separate inventory sections.
+- Known explains accepted overlaps. Independent findings may still apply.
+  Ordinary indicates no finding. Neither guarantees correctness.
+- Review entries point to `architecture.findings` by zero-based evidence index.
+  Compare paths and package ownership before moving files. Check spelling
+  variants and shared Kotlin names before renaming. Compare parallel trees,
+  split features and identical Kotlin files before grouping or merging.
+  Delete review applies only to physically empty directories flagged by the
+  layout check. Inspect covers other clues. Check runtime, generated and
+  external references separately. Missing static references never prove disuse.
