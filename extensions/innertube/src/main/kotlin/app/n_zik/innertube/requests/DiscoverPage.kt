@@ -4,6 +4,8 @@ import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 
+import app.n_zik.innertube.requests.discovery.ExploreCacheKey
+import app.n_zik.innertube.requests.discovery.ExplorePageCache
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.InnertubeHttpException
 import app.n_zik.innertube.innertubeBody

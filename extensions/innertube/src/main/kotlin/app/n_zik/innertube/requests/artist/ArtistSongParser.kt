@@ -1,4 +1,4 @@
-package app.n_zik.innertube.requests
+package app.n_zik.innertube.requests.artist
 
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer

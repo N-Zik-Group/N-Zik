@@ -18,7 +18,6 @@ import app.n_zik.innertube.utils.from
 import app.n_zik.innertube.utils.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
 
-
 data class PlaylistPage(
     val playlist: Innertube.PlaylistItem,
     val description: String?,
@@ -92,7 +91,6 @@ internal fun parsePlaylistOrAlbumPage(browseId: String, response: BrowseResponse
             ?.tabRenderer?.content?.sectionListRenderer
         val contents = section?.contents
 
-
         val musicCarouselShelfRenderer = contents
             ?.getOrNull(1)
             ?.musicCarouselShelfRenderer
@@ -150,7 +148,6 @@ internal fun parsePlaylistOrAlbumPage(browseId: String, response: BrowseResponse
 
         val section = response.contents.twoColumnBrowseResultsRenderer.secondaryContents?.sectionListRenderer
         val contents = section?.contents
-
 
         val musicCarouselShelfRenderer = contents
             ?.getOrNull(1)
@@ -250,4 +247,10 @@ private fun BrowseResponse.ContinuationContents.MusicPlaylistShelfContinuation?.
         ?.firstOrNull()
         ?.nextContinuationData
         ?.continuation
+)
+
+data class PlaylistContinuationPage(
+    val songs: List<Innertube.SongItem>,
+    val continuation: String?,
+    val loadedEntries: Int = songs.size,
 )

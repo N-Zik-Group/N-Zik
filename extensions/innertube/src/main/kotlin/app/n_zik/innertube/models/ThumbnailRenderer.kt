@@ -26,7 +26,6 @@ data class ThumbnailRenderer(
     }
 }
 
-
 @Serializable
 data class ThumbnailOverlay(
     val musicItemThumbnailOverlayRenderer: MusicItemThumbnailOverlayRenderer,
@@ -46,3 +45,15 @@ data class ThumbnailOverlay(
         }
     }
 }
+
+@Serializable
+data class Thumbnail(
+    val url: String,
+    val height: Int?,
+    val width: Int?
+)
+
+@Serializable
+data class Thumbnails(
+    val thumbnails: List<Thumbnail>,
+)

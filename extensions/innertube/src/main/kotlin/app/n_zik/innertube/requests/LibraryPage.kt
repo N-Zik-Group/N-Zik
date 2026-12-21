@@ -8,7 +8,6 @@ import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.oddElements
 import app.n_zik.innertube.utils.InnertubeLogger
 
-
 data class LibraryPage(
     val items: List<Innertube.Item>,
     val continuation: String?,
@@ -111,3 +110,8 @@ data class LibraryPage(
 
     }
 }
+
+data class LibraryContinuationPage(
+    val items: List<Innertube.Item>,
+    val continuation: String?,
+)

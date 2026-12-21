@@ -1,5 +1,6 @@
 package app.n_zik.innertube.requests
 
+import app.n_zik.innertube.requests.artist.parseArtistSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.browse.PlaylistBrowseParsing
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
@@ -159,3 +160,9 @@ data class ArtistItemsPage(
         }
     }
 }
+
+data class ArtistItemsContinuationPage(
+    val items: List<Innertube.Item>,
+    val continuation: String?,
+    internal val siblings: List<String> = emptyList(),
+)

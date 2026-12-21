@@ -1,4 +1,4 @@
-package app.n_zik.innertube.requests
+package app.n_zik.innertube.requests.discovery
 
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
@@ -19,6 +19,9 @@ import org.junit.jupiter.api.Test
 
 import app.n_zik.innertube.CatalogueRequestFixture
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.discoverPage
+import app.n_zik.innertube.requests.lyrics
+import app.n_zik.innertube.requests.relatedSongs
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExplorePageCacheTest {

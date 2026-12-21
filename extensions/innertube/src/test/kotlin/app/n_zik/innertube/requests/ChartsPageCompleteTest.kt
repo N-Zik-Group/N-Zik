@@ -1,4 +1,4 @@
-package app.n_zik.innertube
+package app.n_zik.innertube.requests
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
@@ -8,8 +8,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-
-import app.n_zik.innertube.requests.chartsPageComplete
+import app.n_zik.innertube.CatalogueRequestFixture
+import app.n_zik.innertube.Innertube
 
 internal class ChartsPageCompleteTest : CatalogueRequestFixture() {
     private val artistChart = """

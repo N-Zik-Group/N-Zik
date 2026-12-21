@@ -9,7 +9,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
-import app.n_zik.innertube.requests.parseArtistSong
+import app.n_zik.innertube.requests.artist.parseArtistSong
 import app.n_zik.innertube.utils.from
 
 /** A reload cursor belongs only to the channel and playlist that produced it. */

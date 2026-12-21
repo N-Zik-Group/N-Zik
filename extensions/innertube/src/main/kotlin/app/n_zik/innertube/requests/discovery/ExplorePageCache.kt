@@ -1,4 +1,4 @@
-package app.n_zik.innertube.requests
+package app.n_zik.innertube.requests.discovery
 
 import app.n_zik.innertube.Innertube
 import kotlinx.coroutines.CoroutineScope
