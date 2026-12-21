@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -86,6 +87,17 @@ class RewindSettingsCardLayoutTest {
         unmockkStatic("app.n_zik.android.core.rewind.RewindWorkSchedulingKt")
     }
 
+    private fun advanceExitAfterDisable(key: String) {
+        // Deliver the preference listener and publish its snapshot write before the frozen clock ticks.
+        shadowOf(Looper.getMainLooper()).idle()
+        composeRule.runOnUiThread {
+            assertFalse(DataStoreUtils.getBoolean(context, key, true))
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.mainClock.advanceTimeBy(64)
+        composeRule.waitForIdle()
+    }
+
     @Test
     fun `clicking the yearly recap entry toggles its own preference`() {
         composeRule.setContent {
@@ -158,9 +170,7 @@ class RewindSettingsCardLayoutTest {
 
         composeRule.mainClock.autoAdvance = false
         monthlyPlaylist.performClick()
-        shadowOf(Looper.getMainLooper()).idle()
-        composeRule.mainClock.advanceTimeBy(64)
-        composeRule.waitForIdle()
+        advanceExitAfterDisable(DataStoreUtils.KEY_REWIND_MONTHLY_PLAYLIST_ENABLED)
 
         monthlyNotification.assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.rewind_settings_playlists_yearly_notification))
@@ -229,9 +239,7 @@ class RewindSettingsCardLayoutTest {
         toggle.performScrollTo()
         composeRule.mainClock.autoAdvance = false
         toggle.performClick()
-        shadowOf(Looper.getMainLooper()).idle()
-        composeRule.mainClock.advanceTimeBy(64)
-        composeRule.waitForIdle()
+        advanceExitAfterDisable(DataStoreUtils.KEY_REWIND_ENABLED)
         assertFalse(DataStoreUtils.getBoolean(context, DataStoreUtils.KEY_REWIND_ENABLED, true))
         yearly.assertDoesNotExist()
 
