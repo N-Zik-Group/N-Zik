@@ -1,7 +1,7 @@
 package app.n_zik.innertube.utils
 
-import app.n_zik.innertube.requests.PlaylistContinuationPage
-import app.n_zik.innertube.requests.PlaylistPage
+import app.n_zik.innertube.requests.playlist.PlaylistContinuationPage
+import app.n_zik.innertube.requests.playlist.PlaylistPage
 
 internal fun PlaylistPage.firstSongContinuation(): String? {
     val tokens = listOfNotNull(songsContinuation, continuation).distinct()

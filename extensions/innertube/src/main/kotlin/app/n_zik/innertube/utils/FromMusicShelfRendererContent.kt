@@ -1,8 +1,8 @@
 package app.n_zik.innertube.utils
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.MusicShelfRenderer
-import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.models.renderers.MusicShelfRenderer
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 
 private val MusicShelfRenderer.Content.hasExplicitBadge: Boolean
     get() = musicResponsiveListItemRenderer?.badges?.any {

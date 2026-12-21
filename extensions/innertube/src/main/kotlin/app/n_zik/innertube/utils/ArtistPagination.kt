@@ -5,8 +5,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 
-import app.n_zik.innertube.requests.ArtistItemsContinuationPage
-import app.n_zik.innertube.requests.ArtistItemsPage
+import app.n_zik.innertube.requests.artist.ArtistItemsContinuationPage
+import app.n_zik.innertube.requests.artist.ArtistItemsPage
 
 internal suspend fun ArtistItemsPage.collectArtistItems(
     canContinue: () -> Boolean,

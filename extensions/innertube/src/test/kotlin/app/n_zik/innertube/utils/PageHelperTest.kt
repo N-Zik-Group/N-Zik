@@ -4,7 +4,7 @@ import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-import app.n_zik.innertube.models.MusicResponsiveListItemRenderer.FlexColumn
+import app.n_zik.innertube.models.renderers.MusicResponsiveListItemRenderer.FlexColumn
 
 class PageHelperTest {
     private val json = Json { explicitNulls = false }

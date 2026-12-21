@@ -1,6 +1,6 @@
 package app.n_zik.innertube.utils
 
-import app.n_zik.innertube.models.SectionListRenderer
+import app.n_zik.innertube.models.renderers.SectionListRenderer
 
 internal fun SectionListRenderer.findSectionByTitle(text: String): SectionListRenderer.Content? {
     return contents?.find { content ->

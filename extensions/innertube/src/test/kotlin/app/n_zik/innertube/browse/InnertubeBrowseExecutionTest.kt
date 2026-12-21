@@ -15,14 +15,11 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import app.n_zik.innertube.CatalogueRequestFixture
+import app.n_zik.innertube.requests.catalogue.CatalogueRequestFixture
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.PlaylistBrowseRequest
 import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.browsePlaylist
-import app.n_zik.innertube.capturePlaylistBrowseRequest
 import app.n_zik.innertube.clients.YouTubeLocale
-import app.n_zik.innertube.requests.albumVideoItems
+import app.n_zik.innertube.requests.playback.albumVideoItems
 
 internal class InnertubeBrowseExecutionTest : CatalogueRequestFixture() {
     @Test

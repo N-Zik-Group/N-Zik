@@ -29,6 +29,12 @@ import java.net.URLEncoder
 import okhttp3.Protocol
 import okhttp3.Response
 
+import app.n_zik.android.musicbrainz.logging.MBLogger
+import app.n_zik.android.musicbrainz.network.MBNetwork
+import app.n_zik.android.musicbrainz.network.ProxyBoundClient
+import app.n_zik.android.musicbrainz.wikipedia.parseWikipediaExtract
+import app.n_zik.android.musicbrainz.wikipedia.wikipediaExtractUrl
+
 /**
  * Thrown instead of making a request while the circuit breaker is open
  * (too many consecutive MusicBrainz failures — see [MusicBrainz.rateLimitedGet]).

@@ -5,9 +5,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
-import app.n_zik.innertube.models.BrowseResponse
-import app.n_zik.innertube.requests.LibraryContinuationPage
-import app.n_zik.innertube.requests.LibraryPage
+import app.n_zik.innertube.models.responses.BrowseResponse
+import app.n_zik.innertube.requests.library.LibraryContinuationPage
+import app.n_zik.innertube.requests.library.LibraryPage
 
 class InnertubeLibraryPageTest {
     private val json = Json {

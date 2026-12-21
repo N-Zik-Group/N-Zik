@@ -9,10 +9,10 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-import app.n_zik.innertube.CatalogueRequestFixture
+import app.n_zik.innertube.requests.catalogue.CatalogueRequestFixture
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.models.BrowseEndpoint
+import app.n_zik.innertube.models.endpoints.BrowseEndpoint
 
 internal class ArtistBrowseTabTest : CatalogueRequestFixture() {
     @Test

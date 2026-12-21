@@ -6,9 +6,9 @@ import com.metrolist.innertubex.models.YouTubeLocale as InnerTubeLocale
 import io.ktor.client.statement.HttpResponse
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.clients.YouTubeLocale
-import app.n_zik.innertube.innerTubeX
-import app.n_zik.innertube.innertubeBody
-import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.transport.innerTubeX
+import app.n_zik.innertube.transport.innertubeBody
+import app.n_zik.innertube.models.responses.BrowseResponse
 
 /** Executes browse requests with the session and locale required by each caller. */
 internal class InnertubeBrowseExecution(private val innertube: Innertube) {

@@ -9,10 +9,10 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.clients.YouTubeRoute
 import app.n_zik.innertube.clients.route
 import app.n_zik.innertube.commands.requireSuccess
-import app.n_zik.innertube.innerTubeX
-import app.n_zik.innertube.innertubeBody
-import app.n_zik.innertube.isSignedOutResponse
-import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.transport.innerTubeX
+import app.n_zik.innertube.transport.innertubeBody
+import app.n_zik.innertube.session.isSignedOutResponse
+import app.n_zik.innertube.models.responses.BrowseResponse
 
 internal class YouTubeSignedOut : IllegalStateException("YouTube account signed out")
 

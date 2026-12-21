@@ -6,12 +6,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.innertubeBody
-import app.n_zik.innertube.models.BrowseResponse
-import app.n_zik.innertube.models.Runs
-import app.n_zik.innertube.requests.AlbumPage
-import app.n_zik.innertube.requests.AlbumTrackCheckpoint
-import app.n_zik.innertube.requests.PlaylistContinuationPage
+import app.n_zik.innertube.transport.innertubeBody
+import app.n_zik.innertube.models.responses.BrowseResponse
+import app.n_zik.innertube.models.common.Runs
+import app.n_zik.innertube.requests.catalogue.AlbumPage
+import app.n_zik.innertube.requests.catalogue.AlbumTrackCheckpoint
+import app.n_zik.innertube.requests.playlist.PlaylistContinuationPage
 
 // Album headers can omit the views field. Only a labelled track count is safe to use as a lower bound.
 private val albumTrackCount = Regex(

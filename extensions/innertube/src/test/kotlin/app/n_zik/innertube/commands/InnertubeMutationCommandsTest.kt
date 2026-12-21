@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.InnertubeHttpException
-import app.n_zik.innertube.innerTubeX
+import app.n_zik.innertube.transport.InnertubeHttpException
+import app.n_zik.innertube.transport.innerTubeX
 
 class InnertubeMutationCommandsTest {
     @Test

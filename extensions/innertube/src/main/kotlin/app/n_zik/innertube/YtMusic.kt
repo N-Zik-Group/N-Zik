@@ -16,26 +16,36 @@ import com.metrolist.innertubex.models.YouTubeClient
 import kotlinx.coroutines.CancellationException
 
 import app.n_zik.innertube.clients.YouTubeLocale
-import app.n_zik.innertube.models.BrowseEndpoint
-import app.n_zik.innertube.models.BrowseResponse
-import app.n_zik.innertube.models.Continuation
-import app.n_zik.innertube.models.MusicResponsiveHeaderRenderer
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.oddElements
-import app.n_zik.innertube.models.Runs
-import app.n_zik.innertube.models.SectionListRenderer
-import app.n_zik.innertube.requests.AlbumPage
-import app.n_zik.innertube.requests.AlbumTrackCheckpoint
-import app.n_zik.innertube.requests.ArtistItemsContinuationPage
-import app.n_zik.innertube.requests.ArtistItemsPage
-import app.n_zik.innertube.requests.ArtistPage
-import app.n_zik.innertube.requests.collectHistory
-import app.n_zik.innertube.requests.HistoryPage
-import app.n_zik.innertube.requests.HomePage
-import app.n_zik.innertube.requests.NewReleaseAlbumPage
-import app.n_zik.innertube.requests.PlaylistContinuationPage
-import app.n_zik.innertube.requests.PlaylistPage
+import app.n_zik.innertube.models.endpoints.BrowseEndpoint
+import app.n_zik.innertube.models.responses.BrowseResponse
+import app.n_zik.innertube.models.common.Continuation
+import app.n_zik.innertube.models.renderers.MusicResponsiveHeaderRenderer
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.models.common.oddElements
+import app.n_zik.innertube.models.common.Runs
+import app.n_zik.innertube.models.renderers.SectionListRenderer
+import app.n_zik.innertube.requests.catalogue.AlbumPage
+import app.n_zik.innertube.requests.catalogue.AlbumTrackCheckpoint
+import app.n_zik.innertube.requests.artist.ArtistItemsContinuationPage
+import app.n_zik.innertube.requests.artist.ArtistItemsPage
+import app.n_zik.innertube.requests.artist.ArtistPage
+import app.n_zik.innertube.requests.library.collectHistory
+import app.n_zik.innertube.requests.library.HistoryPage
+import app.n_zik.innertube.requests.discovery.HomePage
+import app.n_zik.innertube.requests.discovery.NewReleaseAlbumPage
+import app.n_zik.innertube.requests.playlist.PlaylistContinuationPage
+import app.n_zik.innertube.requests.playlist.PlaylistPage
 import app.n_zik.innertube.utils.InnertubeLogger
+import app.n_zik.innertube.browse.PlaylistBrowseRequest
+import app.n_zik.innertube.browse.browsePlaylist
+import app.n_zik.innertube.browse.capturePlaylistBrowseRequest
+import app.n_zik.innertube.browse.publicYouTubePlaylistId
+import app.n_zik.innertube.commands.YouTubeAction
+import app.n_zik.innertube.commands.YouTubePlaylistEditor
+import app.n_zik.innertube.commands.checkedYouTubeResult
+import app.n_zik.innertube.commands.submitHistoryFeedback
+import app.n_zik.innertube.session.YouTubeSession
+import app.n_zik.innertube.transport.innertubeBody
 
 object YtMusic {
 

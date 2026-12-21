@@ -17,11 +17,9 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-import app.n_zik.innertube.CatalogueRequestFixture
+import app.n_zik.innertube.requests.catalogue.CatalogueRequestFixture
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.discoverPage
-import app.n_zik.innertube.requests.lyrics
-import app.n_zik.innertube.requests.relatedSongs
+import app.n_zik.innertube.requests.playback.lyrics
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExplorePageCacheTest {

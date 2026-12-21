@@ -4,7 +4,7 @@ import java.io.IOException
 import com.metrolist.innertubex.InnerTube
 import okhttp3.Interceptor
 import okhttp3.Response
-import app.n_zik.innertube.YouTubeSession
+import app.n_zik.innertube.session.YouTubeSession
 
 internal fun YouTubeSession.route() = YouTubeRoute(authUser ?: "0", dataSyncId.takeIf { delegated })
 

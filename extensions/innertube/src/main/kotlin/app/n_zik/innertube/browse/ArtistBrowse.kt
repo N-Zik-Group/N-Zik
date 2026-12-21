@@ -9,18 +9,18 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.commands.requireSuccess
-import app.n_zik.innertube.innerTubeX
-import app.n_zik.innertube.innertubeBody
-import app.n_zik.innertube.models.BrowseEndpoint
-import app.n_zik.innertube.models.BrowseResponse
-import app.n_zik.innertube.models.MusicCarouselShelfRenderer
-import app.n_zik.innertube.models.MusicShelfRenderer
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.SectionListRenderer
-import app.n_zik.innertube.models.Tabs
-import app.n_zik.innertube.requests.ArtistItemsContinuationPage
-import app.n_zik.innertube.requests.ArtistItemsPage
-import app.n_zik.innertube.requests.ArtistPage
+import app.n_zik.innertube.transport.innerTubeX
+import app.n_zik.innertube.transport.innertubeBody
+import app.n_zik.innertube.models.endpoints.BrowseEndpoint
+import app.n_zik.innertube.models.responses.BrowseResponse
+import app.n_zik.innertube.models.renderers.MusicCarouselShelfRenderer
+import app.n_zik.innertube.models.renderers.MusicShelfRenderer
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.models.renderers.SectionListRenderer
+import app.n_zik.innertube.models.renderers.Tabs
+import app.n_zik.innertube.requests.artist.ArtistItemsContinuationPage
+import app.n_zik.innertube.requests.artist.ArtistItemsPage
+import app.n_zik.innertube.requests.artist.ArtistPage
 import app.n_zik.innertube.utils.InnertubeLogger
 
 internal object ArtistBrowse {

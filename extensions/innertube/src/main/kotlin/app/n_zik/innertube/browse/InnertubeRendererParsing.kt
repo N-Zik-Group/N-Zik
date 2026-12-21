@@ -3,10 +3,10 @@ package app.n_zik.innertube.browse
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.Innertube.Info
 import app.n_zik.innertube.Innertube.Mood
-import app.n_zik.innertube.models.MusicNavigationButtonRenderer
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.PlaylistPanelVideoRenderer
-import app.n_zik.innertube.models.SectionListRenderer
+import app.n_zik.innertube.models.renderers.MusicNavigationButtonRenderer
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.models.responses.PlaylistPanelVideoRenderer
+import app.n_zik.innertube.models.renderers.SectionListRenderer
 
 internal fun songWatchId(info: Info<NavigationEndpoint.Endpoint.Watch>?): String =
     info?.endpoint?.videoId ?: ""

@@ -1,0 +1,125 @@
+package app.n_zik.innertube.requests.catalogue
+
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.browse.capturePodcastBrowseRequest
+import app.n_zik.innertube.transport.innertubeResponseJson
+import app.n_zik.innertube.browse.podcastBrowseBody
+import app.n_zik.innertube.models.renderers.Thumbnail
+import app.n_zik.innertube.models.podcasts.BrowsePodcastsResponse
+import app.n_zik.innertube.models.podcasts.MusicShelfRendererContent
+import app.n_zik.innertube.utils.runCatchingNonCancellable
+
+
+/** Reads podcast metadata without traversing the episode feed. */
+suspend fun Innertube.podcastHeader(browseId: String) = runCatchingNonCancellable {
+    val request = capturePodcastBrowseRequest()
+    val response = innertubeResponseJson.decodeFromString<BrowsePodcastsResponse>(podcastBrowseBody(request, browseId))
+
+    val thumbnail =
+        response.background?.musicThumbnailRenderer?.thumbnail?.thumbnails
+            ?.map {
+                Thumbnail(
+                    url = it.url ?: "",
+                    width = it.width?.toInt(),
+                    height = it.height?.toInt()
+                )
+            }
+    val title =
+        response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()
+            ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()
+            ?.musicResponsiveHeaderRenderer?.title?.runs?.firstOrNull()?.text
+    val creator = response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()
+        ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()
+        ?.musicResponsiveHeaderRenderer?.straplineTextOne?.runs.orEmpty().firstOrNull { !it.text.isNullOrBlank() }
+    val author = creator?.text
+    val authorBrowseId = creator?.navigationEndpoint?.browseEndpoint?.browseID
+        ?.takeIf { it.startsWith("UC") && it.length > 2 }
+    val authorThumbnail =
+        response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()
+            ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()
+            ?.musicResponsiveHeaderRenderer?.let {
+                it.straplineThumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails
+                ?.maxByOrNull { (it.width ?: 0) * (it.height ?: 0) }
+                ?.url
+            }
+    val description =
+        response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()?.tabRenderer?.content?.sectionListRenderer
+            ?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer
+            ?.description?.musicDescriptionShelfRenderer?.description?.runs?.joinToString("") {
+                it.text.toString()
+            }
+    Innertube.Podcast(
+        title = title ?: "",
+        author = author,
+        authorBrowseId = authorBrowseId,
+        authorThumbnail = authorThumbnail,
+        thumbnail = thumbnail ?: emptyList(),
+        description = description ?: "",
+        listEpisode = emptyList()
+    )
+}
+
+fun parsePodcastData(
+    listContent: List<MusicShelfRendererContent>?,
+    author: String?
+): List<Innertube.Podcast.EpisodeItem> {
+        val listEpisode: ArrayList<Innertube.Podcast.EpisodeItem> = arrayListOf()
+        listContent?.forEach { content ->
+            listEpisode.add(
+                Innertube.Podcast.EpisodeItem(
+                    title = content.musicMultiRowListItemRenderer?.title?.runs?.firstOrNull()?.text
+                        ?: "",
+                    author = author,
+                    description = content.musicMultiRowListItemRenderer?.description?.runs?.joinToString(
+                        separator = ""
+                    ) { it.text.toString() } ?: "",
+                    thumbnail = content.musicMultiRowListItemRenderer?.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails
+                        ?.map {
+                            Thumbnail(
+                                url = it.url ?: "",
+                                width = it.width?.toInt(),
+                                height = it.height?.toInt()
+                            )
+                        }
+                        ?: emptyList(),
+                    createdDay = content.musicMultiRowListItemRenderer?.subtitle?.runs
+                        ?.firstOrNull()?.text ?: "",
+                    durationString = parsePodcastDuration(
+                        content.musicMultiRowListItemRenderer?.playbackProgress
+                            ?.musicPlaybackProgressRenderer?.durationText?.runs
+                            ?.getOrNull(1)?.text ?: ""
+                    ),
+                    videoId = content.musicMultiRowListItemRenderer?.onTap?.watchEndpoint?.videoID ?: ""
+                )
+            )
+        }
+
+        return listEpisode
+}
+
+fun List<Thumbnail>.toListThumbnail(): List<Thumbnail> {
+    val list = mutableListOf<Thumbnail>()
+    this.forEach {
+        list.add(it.toThumbnail())
+    }
+    return list
+}
+
+fun Thumbnail.toThumbnail(): Thumbnail {
+    return Thumbnail(
+        height = this.height ?: 0,
+        url = this.url,
+        width = this.width ?: 0
+    )
+}
+
+fun parsePodcastDuration(ytDuration: String): String {
+    val hours = Regex("(\\d+)\\s*hr").find(ytDuration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+    val minutes = Regex("(\\d+)\\s*min").find(ytDuration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+
+    return if (hours > 0) {
+        String.format("%d:%02d:00", hours, minutes)
+    } else {
+        String.format("%02d:00", minutes)
+    }
+}

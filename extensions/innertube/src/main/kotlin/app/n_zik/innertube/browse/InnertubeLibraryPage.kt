@@ -1,11 +1,11 @@
 package app.n_zik.innertube.browse
 
-import app.n_zik.innertube.models.BrowseResponse
-import app.n_zik.innertube.models.Continuation
-import app.n_zik.innertube.models.GridRenderer
-import app.n_zik.innertube.models.MusicShelfRenderer
-import app.n_zik.innertube.requests.LibraryContinuationPage
-import app.n_zik.innertube.requests.LibraryPage
+import app.n_zik.innertube.models.responses.BrowseResponse
+import app.n_zik.innertube.models.common.Continuation
+import app.n_zik.innertube.models.renderers.GridRenderer
+import app.n_zik.innertube.models.renderers.MusicShelfRenderer
+import app.n_zik.innertube.requests.library.LibraryContinuationPage
+import app.n_zik.innertube.requests.library.LibraryPage
 
 internal fun parseLibraryFirstPage(
     response: BrowseResponse,

@@ -1,6 +1,6 @@
 package app.n_zik.innertube.models.podcasts
 
-import app.n_zik.innertube.models.BrowseResponse.ContinuationItemRenderer
+import app.n_zik.innertube.models.responses.BrowseResponse.ContinuationItemRenderer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

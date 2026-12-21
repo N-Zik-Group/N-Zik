@@ -1,9 +1,9 @@
 package app.n_zik.innertube.requests.artist
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.oddElements
+import app.n_zik.innertube.models.renderers.MusicResponsiveListItemRenderer
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.models.common.oddElements
 
 internal fun parseArtistSong(renderer: MusicResponsiveListItemRenderer): Innertube.SongItem? {
     return Innertube.SongItem(

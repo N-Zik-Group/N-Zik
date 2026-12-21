@@ -1,8 +1,8 @@
 package app.n_zik.innertube.browse
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.innertubeBody
-import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.transport.innertubeBody
+import app.n_zik.innertube.models.responses.BrowseResponse
 
 internal suspend fun Innertube.fetchLibrary(browseId: String, tabIndex: Int, requireLibraryRenderer: Boolean) = runCatching {
     val response = browse(

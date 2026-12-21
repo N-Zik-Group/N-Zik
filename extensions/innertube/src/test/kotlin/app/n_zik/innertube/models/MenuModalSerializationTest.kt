@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test
 
 import app.n_zik.innertube.models.charts.DefaultServiceEndpoint
 import app.n_zik.innertube.models.charts.Style
+import app.n_zik.innertube.models.common.Menu
 
 @OptIn(ExperimentalSerializationApi::class)
 class MenuModalSerializationTest {

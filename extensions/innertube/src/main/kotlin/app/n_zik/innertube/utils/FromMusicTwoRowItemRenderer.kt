@@ -1,7 +1,7 @@
 package app.n_zik.innertube.utils
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.MusicTwoRowItemRenderer
+import app.n_zik.innertube.models.renderers.MusicTwoRowItemRenderer
 
 fun Innertube.VideoItem.Companion.from(renderer: MusicTwoRowItemRenderer): Innertube.VideoItem? {
     return Innertube.VideoItem(

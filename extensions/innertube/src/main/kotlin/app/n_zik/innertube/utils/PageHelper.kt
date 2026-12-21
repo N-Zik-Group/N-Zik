@@ -1,8 +1,7 @@
 package app.n_zik.innertube.utils
 
-
-import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
-import app.n_zik.innertube.models.Runs
+import app.n_zik.innertube.models.renderers.MusicResponsiveListItemRenderer
+import app.n_zik.innertube.models.common.Runs
 
 object PageHelper {
     fun extractRuns(columns: List<MusicResponsiveListItemRenderer.FlexColumn>, typeLike: String): List<Runs.Run> {

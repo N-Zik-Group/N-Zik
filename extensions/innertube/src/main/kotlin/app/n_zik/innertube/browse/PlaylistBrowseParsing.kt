@@ -2,16 +2,16 @@ package app.n_zik.innertube.browse
 
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.Innertube.getBestQuality
-import app.n_zik.innertube.models.BrowseResponse
-import app.n_zik.innertube.models.Continuation
-import app.n_zik.innertube.models.MusicPlaylistShelfRenderer
-import app.n_zik.innertube.models.MusicResponsiveHeaderRenderer
-import app.n_zik.innertube.models.MusicShelfRenderer
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.Runs
-import app.n_zik.innertube.models.SectionListRenderer
-import app.n_zik.innertube.requests.PlaylistContinuationPage
-import app.n_zik.innertube.requests.PlaylistPage
+import app.n_zik.innertube.models.responses.BrowseResponse
+import app.n_zik.innertube.models.common.Continuation
+import app.n_zik.innertube.models.renderers.MusicPlaylistShelfRenderer
+import app.n_zik.innertube.models.renderers.MusicResponsiveHeaderRenderer
+import app.n_zik.innertube.models.renderers.MusicShelfRenderer
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.models.common.Runs
+import app.n_zik.innertube.models.renderers.SectionListRenderer
+import app.n_zik.innertube.requests.playlist.PlaylistContinuationPage
+import app.n_zik.innertube.requests.playlist.PlaylistPage
 import app.n_zik.innertube.utils.InnertubeLogger
 import app.n_zik.innertube.utils.firstSongContinuation
 

@@ -1,15 +1,15 @@
 package app.n_zik.innertube.utils
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
-import app.n_zik.innertube.models.MusicShelfRenderer
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.Runs
-import app.n_zik.innertube.models.SectionListRenderer
-import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.models.ThumbnailRenderer
-import app.n_zik.innertube.requests.ArtistItemsPage
-import app.n_zik.innertube.requests.ArtistPage
+import app.n_zik.innertube.models.renderers.MusicResponsiveListItemRenderer
+import app.n_zik.innertube.models.renderers.MusicShelfRenderer
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.models.common.Runs
+import app.n_zik.innertube.models.renderers.SectionListRenderer
+import app.n_zik.innertube.models.renderers.Thumbnail
+import app.n_zik.innertube.models.renderers.ThumbnailRenderer
+import app.n_zik.innertube.requests.artist.ArtistItemsPage
+import app.n_zik.innertube.requests.artist.ArtistPage
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull

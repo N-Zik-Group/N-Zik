@@ -9,10 +9,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.Innertube.toMood
-import app.n_zik.innertube.models.MusicNavigationButtonRenderer
-import app.n_zik.innertube.models.PlaylistPanelVideoRenderer
-import app.n_zik.innertube.models.Runs
-import app.n_zik.innertube.models.SectionListRenderer.Header.ChipCloudRenderer.Chip
+import app.n_zik.innertube.models.renderers.MusicNavigationButtonRenderer
+import app.n_zik.innertube.models.responses.PlaylistPanelVideoRenderer
+import app.n_zik.innertube.models.common.Runs
+import app.n_zik.innertube.models.renderers.SectionListRenderer.Header.ChipCloudRenderer.Chip
 
 class InnertubeRendererParsingTest {
     private val json = Json { explicitNulls = false }

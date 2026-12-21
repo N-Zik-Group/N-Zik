@@ -26,12 +26,18 @@ import okhttp3.Authenticator
 import okhttp3.Cache
 
 import app.n_zik.innertube.clients.YouTubeLocale
-import app.n_zik.innertube.models.MusicNavigationButtonRenderer
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.PlaylistPanelVideoRenderer
-import app.n_zik.innertube.models.Runs
-import app.n_zik.innertube.models.SectionListRenderer
-import app.n_zik.innertube.models.Thumbnail
+import app.n_zik.innertube.models.renderers.MusicNavigationButtonRenderer
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.models.responses.PlaylistPanelVideoRenderer
+import app.n_zik.innertube.models.common.Runs
+import app.n_zik.innertube.models.renderers.SectionListRenderer
+import app.n_zik.innertube.models.renderers.Thumbnail
+import app.n_zik.innertube.browse.PlaylistBrowseRequest
+import app.n_zik.innertube.session.YouTubeAccountDetails
+import app.n_zik.innertube.session.YouTubeChannel
+import app.n_zik.innertube.session.YouTubeSession
+import app.n_zik.innertube.transport.InnertubeDirectRequests
+import app.n_zik.innertube.transport.InnertubeTransport
 
 object Innertube {
 

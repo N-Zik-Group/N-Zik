@@ -7,9 +7,9 @@ import kotlinx.coroutines.delay
 
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.requests.ArtistItemsPage
-import app.n_zik.innertube.requests.PlaylistContinuationPage
-import app.n_zik.innertube.requests.PlaylistPage
+import app.n_zik.innertube.requests.artist.ArtistItemsPage
+import app.n_zik.innertube.requests.playlist.PlaylistContinuationPage
+import app.n_zik.innertube.requests.playlist.PlaylistPage
 
 /** Membership changes require a known identity for every raw entry, including repeats. */
 fun PlaylistPage.hasCompleteMembership(): Boolean =

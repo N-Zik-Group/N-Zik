@@ -6,12 +6,8 @@ import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.isSuccess
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.InnertubeHttpException
-import app.n_zik.innertube.PrivateTrack
-import app.n_zik.innertube.YouTubeRating
-import app.n_zik.innertube.checkedYouTubeResult
-import app.n_zik.innertube.innerTubeX
-import app.n_zik.innertube.requireMusicConfirmation
+import app.n_zik.innertube.transport.InnertubeHttpException
+import app.n_zik.innertube.transport.innerTubeX
 
 /** Low-level requests for YouTube playlist, subscription and favorite changes. */
 internal class InnertubeMutationCommands(private val innertube: Innertube) {

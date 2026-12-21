@@ -21,6 +21,8 @@ import kotlinx.serialization.json.Json
 import okhttp3.Protocol
 import okhttp3.Response
 
+import app.n_zik.kugou.models.recoverIfCancelled
+
 object KuGou {
 
     /**

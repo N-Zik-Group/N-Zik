@@ -23,6 +23,9 @@ import kotlinx.serialization.json.Json
 import okhttp3.Protocol
 import okhttp3.Response
 
+import app.n_zik.lastfm.requests.nowPlayingParams
+import app.n_zik.lastfm.requests.scrobbleParams
+
 object LastFm {
 
     /**

@@ -2,8 +2,8 @@ package app.n_zik.innertube.utils
 
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.Innertube.getBestQuality
-import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
-import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.models.renderers.MusicResponsiveListItemRenderer
+import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 
 fun Innertube.SongItem.Companion.from(renderer: MusicResponsiveListItemRenderer): Innertube.SongItem? {
     val albumId = renderer
