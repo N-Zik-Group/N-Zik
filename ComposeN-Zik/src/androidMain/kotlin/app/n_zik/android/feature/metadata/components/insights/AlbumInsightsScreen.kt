@@ -37,7 +37,7 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.feature.library.albums.menu.OnlineAlbumItemMenu
 import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.feature.metadata.components.metadata.KeywordChips
+import app.n_zik.android.feature.metadata.components.KeywordChips
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.design.loading.ShimmerSlot

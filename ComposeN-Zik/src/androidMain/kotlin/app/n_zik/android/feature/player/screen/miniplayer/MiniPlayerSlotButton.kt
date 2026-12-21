@@ -70,10 +70,10 @@ import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.data.downloads.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.data.settings.discoverKey
-import app.n_zik.android.feature.player.components.controls.getDislikedIcon
+import app.n_zik.android.design.icons.getDislikedIcon
 import app.n_zik.android.data.downloads.getDownloadState
-import app.n_zik.android.feature.player.components.controls.getLikedIcon
-import app.n_zik.android.feature.player.components.controls.getUnlikedIcon
+import app.n_zik.android.design.icons.getLikedIcon
+import app.n_zik.android.design.icons.getUnlikedIcon
 import app.n_zik.android.app.intents.entry.intent
 import app.n_zik.android.core.network.connectivity.isNetworkAvailableComposable
 import app.n_zik.android.data.downloads.isStreamingCached

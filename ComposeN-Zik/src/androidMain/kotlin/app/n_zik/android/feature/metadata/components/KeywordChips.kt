@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.metadata.components.metadata
+package app.n_zik.android.feature.metadata.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement

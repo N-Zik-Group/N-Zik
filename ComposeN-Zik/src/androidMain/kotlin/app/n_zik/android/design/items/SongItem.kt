@@ -74,8 +74,8 @@ import app.n_zik.android.design.helpers.ui.conditional
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.playback.controls.currentMediaItemIdAsState
 import app.n_zik.android.data.settings.disableScrollingTextKey
-import app.n_zik.android.feature.player.components.controls.getDislikedIcon
-import app.n_zik.android.feature.player.components.controls.getLikedIcon
+import app.n_zik.android.design.icons.getDislikedIcon
+import app.n_zik.android.design.icons.getLikedIcon
 import app.n_zik.android.core.media.localTrackTag
 import app.n_zik.android.design.helpers.ui.medium
 import app.n_zik.android.data.settings.playlistindicatorKey

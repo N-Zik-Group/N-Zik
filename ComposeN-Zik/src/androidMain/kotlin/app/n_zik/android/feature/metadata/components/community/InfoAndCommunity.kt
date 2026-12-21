@@ -56,7 +56,7 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.design.helpers.ui.secondary
 import app.n_zik.android.design.helpers.ui.semiBold
 import app.n_zik.android.design.helpers.ui.shimmerEffect
-import app.n_zik.android.feature.metadata.components.metadata.KeywordChips
+import app.n_zik.android.feature.metadata.components.KeywordChips
 
 /** Collapsible "Info and Community" section with MusicBrainz metadata (rating, year/country, keywords, external links, bio) and the Insights entry. */
 @Composable

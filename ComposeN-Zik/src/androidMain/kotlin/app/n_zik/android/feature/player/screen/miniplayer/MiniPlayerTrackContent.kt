@@ -35,8 +35,8 @@ import app.n_zik.android.design.buttons.icon.HeaderIconButton
 import app.n_zik.android.design.items.NowPlayingSongIndicator
 import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.helpers.ui.conditional
-import app.n_zik.android.feature.player.components.controls.getDislikedIcon
-import app.n_zik.android.feature.player.components.controls.getLikedIcon
+import app.n_zik.android.design.icons.getDislikedIcon
+import app.n_zik.android.design.icons.getLikedIcon
 import app.n_zik.android.core.media.isExplicit
 import app.n_zik.android.design.helpers.ui.semiBold
 

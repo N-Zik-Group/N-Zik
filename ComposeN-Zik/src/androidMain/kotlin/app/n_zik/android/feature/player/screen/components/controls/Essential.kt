@@ -2,11 +2,8 @@
 
 package app.n_zik.android.feature.player.screen.components.controls
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
@@ -98,7 +95,7 @@ import app.n_zik.android.data.settings.colorPaletteModeKey
 import app.n_zik.android.data.settings.colorPaletteNameKey
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.effectRotationKey
-import app.n_zik.android.feature.player.components.controls.getUnlikedIcon
+import app.n_zik.android.design.icons.getUnlikedIcon
 import app.n_zik.android.data.settings.jumpPreviousKey
 import app.n_zik.android.data.settings.playerBackgroundColorsKey
 import app.n_zik.android.data.settings.playerControlsColorsKey
@@ -158,12 +155,6 @@ fun ControlsEssential(
         animationSpec = tween(durationMillis = 200), label = ""
     )
     val transportPlayShape = playerTransportPlayShape(playerPlayButtonType, rotationAngle)
-    val shouldBePlayingTransition = updateTransition(shouldBePlaying, label = stringResource(R.string.player_debug_should_be_playing))
-    val playPauseRoundness by shouldBePlayingTransition.animateDp(
-        transitionSpec = { tween(durationMillis = 100, easing = LinearEasing) },
-        label = stringResource(R.string.player_debug_play_pause_roundness),
-        targetValueByState = { if (it) 32.dp else 16.dp }
-    )
 
     var queueLoopType by rememberPreference(queueLoopTypeKey, defaultValue = QueueLoopType.Default)
     val surfaceMix = LocalNativeSurfaceMix.current

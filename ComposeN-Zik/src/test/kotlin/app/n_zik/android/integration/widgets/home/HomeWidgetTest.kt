@@ -47,7 +47,7 @@ import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.feature.home.screen.shortcuts.ShortcutBadges
 import app.n_zik.android.design.theme.options.IconLikeType
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
-import app.n_zik.android.feature.player.components.controls.likedIconResource
+import app.n_zik.android.design.icons.likedIconResource
 import app.n_zik.android.integration.widgets.QuickAccessWidgetReceiver
 import app.n_zik.android.integration.widgets.QuickPicksWidgetReceiver
 import app.n_zik.android.integration.widgets.intents.getOpenAppIntent
