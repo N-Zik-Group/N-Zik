@@ -10,25 +10,26 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
-import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
-import app.n_zik.android.feature.search.components.feedback.SearchEmptySpace
-import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreEmptyMessage
-import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreSectionHeader
-import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreSection
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
+import app.n_zik.android.design.loading.forceLoadingShimmerPreview
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
+import app.n_zik.android.feature.search.components.feedback.SearchEmptySpace
+import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreEmptyMessage
 import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreLoadingLine
+import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreSectionHeader
 import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreText
 import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeCardSurface
 import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreCard
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreSection
 import app.n_zik.android.feature.settings.components.appearance.preview.store.canonicalStoreTags
 import app.n_zik.android.feature.settings.components.appearance.preview.store.matchesStoreSearchTerm
 import app.n_zik.android.feature.settings.components.appearance.preview.store.storeSearchTerm
-import app.n_zik.android.design.loading.forceLoadingShimmerPreview
-import app.n_zik.android.design.styling.typography
 
 internal fun LazyGridScope.downloadedThemeItems(
     builtIn: SavedTheme,

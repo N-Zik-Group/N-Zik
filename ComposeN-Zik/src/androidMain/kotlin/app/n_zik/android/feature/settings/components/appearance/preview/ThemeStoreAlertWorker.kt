@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.settings.components.appearance.preview
 
+import java.util.concurrent.TimeUnit
+
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
@@ -12,26 +14,26 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
+
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
-import app.n_zik.android.feature.settings.components.appearance.preview.catalog.expireThemeStoreIndex
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
+import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
+import app.n_zik.android.feature.settings.components.appearance.preview.catalog.expireThemeStoreIndex
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.dueCreatorDecisions
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.notifyCreatorDecisions
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.pendingCreatorSubmissions
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.recordCreatorCheck
 import app.n_zik.android.feature.settings.components.appearance.preview.downloads.bindRestoredDownloads
 import app.n_zik.android.feature.settings.components.appearance.preview.downloads.downloadAutomaticUpdates
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.feature.settings.components.appearance.preview.submissions.notifyThemeStoreAlerts
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import timber.log.Timber
 
 internal class ThemeStoreAlertWorker internal constructor(
     context: Context,

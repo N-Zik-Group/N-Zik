@@ -1,4 +1,4 @@
-package app.n_zik.android.components.settings.appearance.preview.store
+package app.n_zik.android.feature.settings.components.appearance.preview.store
 
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 import app.n_zik.android.BuildConfig
@@ -18,24 +17,8 @@ import app.n_zik.android.components.settings.appearance.preview.archive.BundledT
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
-import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreSupport
-import app.n_zik.android.feature.settings.components.appearance.preview.store.supportAt
-import app.n_zik.android.feature.settings.components.appearance.preview.store.withMinimumCompatibility
-
-@Serializable
-internal data class ThemeStoreOrigin(val themeId: String, val revision: Int)
-
-@Serializable
-internal data class SavedTheme(
-    val name: String,
-    val document: String,
-    val theme: StoreTheme? = null,
-    val imported: Boolean = false,
-    val storeOrigin: ThemeStoreOrigin? = null,
-) {
-    val id: String get() = theme?.let { "${it.themeId}:${it.revision}" }
-        ?: document.encodeToByteArray().sha256()
-}
+import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreOrigin
 
 /** Resolves an open restored detail only after its local copy has been bound to a verified Store revision. */
 internal fun SavedTheme.restoredStoreDownload(downloads: List<SavedTheme>): SavedTheme? {

@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.components.settings.appearance.preview.archive.defaultThemeAppearanceDocument
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
@@ -23,9 +24,7 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFil
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreOrigin
-import app.n_zik.android.components.settings.appearance.preview.store.restoredStoreDownload
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

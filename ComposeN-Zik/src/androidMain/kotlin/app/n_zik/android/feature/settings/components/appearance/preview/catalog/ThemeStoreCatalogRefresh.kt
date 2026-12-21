@@ -2,28 +2,29 @@ package app.n_zik.android.feature.settings.components.appearance.preview.catalog
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import app.n_zik.android.R
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import app.n_zik.android.feature.settings.components.appearance.preview.downloads.bindRestoredDownloads
-import app.n_zik.android.feature.settings.components.appearance.preview.downloads.downloadAutomaticUpdates
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
-import app.n_zik.android.feature.settings.components.appearance.preview.submissions.notifyThemeStoreAlerts
+
+import app.n_zik.android.R
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.feature.settings.components.appearance.preview.downloads.bindRestoredDownloads
+import app.n_zik.android.feature.settings.components.appearance.preview.downloads.downloadAutomaticUpdates
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.feature.settings.components.appearance.preview.submissions.notifyThemeStoreAlerts
 
 @Stable
 internal data class ThemeStoreCatalogRefresh(

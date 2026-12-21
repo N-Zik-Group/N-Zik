@@ -6,6 +6,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.attribute.BasicFileAttributes
 import javax.xml.parsers.DocumentBuilderFactory
+
 import android.content.Context
 import android.os.Build
 import android.system.Os
@@ -14,9 +15,9 @@ import kotlinx.coroutines.delay
 import org.xml.sax.InputSource
 import org.xml.sax.helpers.DefaultHandler
 import timber.log.Timber
+
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalogDirectory
 import app.n_zik.android.components.settings.appearance.preview.catalog.withThemeCatalogMetadata
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.debug.debugLogFiles
 import app.n_zik.android.core.debug.diagnosticFileMutationLock
@@ -34,6 +35,7 @@ import app.n_zik.android.data.profiles.storage.isProcessStorageProfile
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.data.profiles.storage.resolveProfileDataDirNames
 import app.n_zik.android.data.profiles.storage.waveformsDir
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
 
 internal data class WaveformCleanupFile(
     val name: String,

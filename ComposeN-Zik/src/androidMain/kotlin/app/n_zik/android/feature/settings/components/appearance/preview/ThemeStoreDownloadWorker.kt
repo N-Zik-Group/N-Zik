@@ -1,5 +1,8 @@
 package app.n_zik.android.feature.settings.components.appearance.preview
 
+import java.io.IOException
+import java.util.UUID
+
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -12,30 +15,29 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import java.io.IOException
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
+import app.n_zik.android.BuildConfig
 import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
-import app.n_zik.android.feature.settings.components.appearance.preview.catalog.StoreFileNotFound
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
+import app.n_zik.android.data.profiles.cleanup.withPreviewWrites
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
+import app.n_zik.android.feature.settings.components.appearance.preview.catalog.StoreFileNotFound
 import app.n_zik.android.feature.settings.components.appearance.preview.downloads.ThemeDownloadNotification
 import app.n_zik.android.feature.settings.components.appearance.preview.downloads.downloadForOffline
-import app.n_zik.android.data.profiles.cleanup.withPreviewWrites
-import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreSupport
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.feature.settings.components.appearance.preview.store.supportAt
 
 internal class ThemeStoreDownloadWorker internal constructor(

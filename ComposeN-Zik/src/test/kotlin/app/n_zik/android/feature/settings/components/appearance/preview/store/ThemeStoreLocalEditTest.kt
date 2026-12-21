@@ -3,8 +3,6 @@ package app.n_zik.android.feature.settings.components.appearance.preview.store
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.design.theme.options.ColorPaletteMode
-import app.n_zik.android.data.settings.colorPaletteModeKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
@@ -14,16 +12,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.components.settings.appearance.preview.archive.defaultThemeAppearanceDocument
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
-import app.n_zik.android.feature.settings.components.appearance.preview.format.encodeThemeAppearance
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreOrigin
+import app.n_zik.android.data.settings.colorPaletteModeKey
+import app.n_zik.android.design.theme.options.ColorPaletteMode
+import app.n_zik.android.feature.settings.components.appearance.preview.format.encodeThemeAppearance
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

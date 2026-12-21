@@ -18,26 +18,26 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.profiles.preferences.writeProfileEntriesOrThrow
+import app.n_zik.android.components.settings.appearance.preview.archive.StockPreviewIndexFileName
+import app.n_zik.android.components.settings.appearance.preview.archive.bundledDefaultTheme
+import app.n_zik.android.components.settings.appearance.preview.archive.readThemeCollectionIndex
+import app.n_zik.android.components.settings.appearance.preview.archive.stageThemeCollection
+import app.n_zik.android.components.settings.appearance.preview.archive.withThemeCollection
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
 import app.n_zik.android.components.settings.appearance.preview.catalog.StorePreview
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
-import app.n_zik.android.feature.settings.components.appearance.preview.format.encodeThemeAppearance
+import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
+import app.n_zik.android.components.settings.appearance.preview.submissions.requiredPreviews
 import app.n_zik.android.data.profiles.cleanup.reclaimableThemeFiles
 import app.n_zik.android.data.profiles.cleanup.withPreviewWrites
-import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
-import app.n_zik.android.components.settings.appearance.preview.submissions.requiredPreviews
-import app.n_zik.android.components.settings.appearance.preview.archive.StockPreviewIndexFileName
-import app.n_zik.android.components.settings.appearance.preview.archive.bundledDefaultTheme
-import app.n_zik.android.components.settings.appearance.preview.archive.readThemeCollectionIndex
-import app.n_zik.android.components.settings.appearance.preview.archive.stageThemeCollection
-import app.n_zik.android.components.settings.appearance.preview.archive.withThemeCollection
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.writeProfileEntriesOrThrow
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.feature.settings.components.appearance.preview.format.encodeThemeAppearance
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
 
 abstract class ThemeArchiveFixture {
     protected val context = ApplicationProvider.getApplicationContext<Context>()

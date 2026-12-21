@@ -22,19 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.R
-import app.n_zik.android.feature.backup.exporting.dialog.BackupDetailOption
-import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
-import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.data.profiles.storage.profileStorageIdentity
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
@@ -42,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.R
 import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
 import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionEntry
 import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionResult
@@ -49,6 +37,18 @@ import app.n_zik.android.components.settings.appearance.preview.archive.prepareS
 import app.n_zik.android.components.settings.appearance.preview.archive.readThemeCollectionIndex
 import app.n_zik.android.components.settings.appearance.preview.archive.writeStagedThemeArchive
 import app.n_zik.android.components.settings.appearance.preview.archive.writeThemeCollectionArchive
+import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.feature.backup.exporting.dialog.BackupDetailOption
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
 
 internal data class ThemeCollectionImport(val source: Uri, val ids: Set<String>) {
     companion object {

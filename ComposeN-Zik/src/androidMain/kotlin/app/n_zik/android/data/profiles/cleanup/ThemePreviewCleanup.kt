@@ -1,13 +1,11 @@
 package app.n_zik.android.data.profiles.cleanup
 
 import java.io.File
+
 import android.content.Context
 import kotlinx.serialization.json.Json
 import timber.log.Timber
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.data.profiles.preferences.parseProfileEntries
+
 import app.n_zik.android.components.settings.appearance.preview.archive.StockPreviewIndex
 import app.n_zik.android.components.settings.appearance.preview.archive.StockPreviewIndexFileName
 import app.n_zik.android.components.settings.appearance.preview.catalog.StorePreview
@@ -17,7 +15,11 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.readThem
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeCatalogMetadataFiles
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreSha256Pattern
 import app.n_zik.android.components.settings.appearance.preview.catalog.withThemeCatalogMetadata
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.data.profiles.preferences.parseProfileEntries
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
 
 private var previewWriters = 0
 

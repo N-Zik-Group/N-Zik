@@ -21,30 +21,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-import app.n_zik.android.design.glass.policy.glassBlurKey
-import app.n_zik.android.data.profiles.storage.invalidateProfileStorageIdentity
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.data.settings.Preference
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.settings.lyricsSizeKey
-import app.n_zik.android.data.settings.nowPlayingIndicatorKey
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
-import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeDocumentLimit
-import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeMetadataLimit
-import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
-import app.n_zik.android.components.settings.appearance.preview.catalog.parseStoreTheme
-import app.n_zik.android.components.settings.appearance.preview.catalog.readThemeBytes
-import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
-import app.n_zik.android.feature.settings.components.appearance.preview.format.encodeThemeAppearance
-import app.n_zik.android.feature.settings.components.appearance.preview.format.parseThemeAppearance
-import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreOrigin
-import app.n_zik.android.feature.settings.components.appearance.preview.store.applyTo
-import app.n_zik.android.feature.settings.components.appearance.preview.store.toStoreGroups
-import app.n_zik.android.components.settings.appearance.preview.submissions.SubmissionPreviewLimit
 import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
 import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionResult
 import app.n_zik.android.components.settings.appearance.preview.archive.bindRestoredStoreThemes
@@ -58,6 +34,30 @@ import app.n_zik.android.components.settings.appearance.preview.archive.withThem
 import app.n_zik.android.components.settings.appearance.preview.archive.writeRescueThemeArchive
 import app.n_zik.android.components.settings.appearance.preview.archive.writeStagedThemeArchive
 import app.n_zik.android.components.settings.appearance.preview.archive.writeThemeCollectionArchive
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
+import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeDocumentLimit
+import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeMetadataLimit
+import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.catalog.parseStoreTheme
+import app.n_zik.android.components.settings.appearance.preview.catalog.readThemeBytes
+import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
+import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreOrigin
+import app.n_zik.android.components.settings.appearance.preview.submissions.SubmissionPreviewLimit
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.invalidateProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.data.settings.Preference
+import app.n_zik.android.data.settings.lyricsSizeKey
+import app.n_zik.android.data.settings.nowPlayingIndicatorKey
+import app.n_zik.android.design.glass.policy.glassBlurKey
+import app.n_zik.android.feature.settings.components.appearance.preview.format.encodeThemeAppearance
+import app.n_zik.android.feature.settings.components.appearance.preview.format.parseThemeAppearance
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.feature.settings.components.appearance.preview.store.applyTo
+import app.n_zik.android.feature.settings.components.appearance.preview.store.toStoreGroups
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

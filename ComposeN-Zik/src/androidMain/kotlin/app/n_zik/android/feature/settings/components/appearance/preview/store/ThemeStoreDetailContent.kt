@@ -1,6 +1,5 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.store
 
-import app.n_zik.android.data.settings.DataStoreUtils
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.text.format.Formatter
@@ -39,9 +38,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.flowOf
+
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.artists.components.ArtistFollowButton
+import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
+import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeLegacyMaxVersionCode
+import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfile
+import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.profiles.preferences.FaceAvatar
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.buttons.UiTextButton
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
@@ -49,13 +61,16 @@ import app.n_zik.android.design.dialog.common.frame.DialogButtonPlacement
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.glass.profile.GlassProfilePreferences
-import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
-import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeLegacyMaxVersionCode
-import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
+import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.loading.forceLoadingShimmerPreview
+import app.n_zik.android.design.styling.artistThumbnailShape
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.feature.library.artists.components.ArtistFollowButton
 import app.n_zik.android.feature.settings.components.appearance.preview.catalog.expireThemeStoreReviews
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorAvatar
-import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfile
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorPublicationBell
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.localThemeCreatorName
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.signedInCreatorId
@@ -65,22 +80,6 @@ import app.n_zik.android.feature.settings.components.appearance.preview.remember
 import app.n_zik.android.feature.settings.components.appearance.preview.submissions.ThemeWithdrawalDialog
 import app.n_zik.android.feature.settings.components.common.controls.OtherInfoSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
-import app.n_zik.android.design.buttons.UiTextButton
-import app.n_zik.android.design.loading.forceLoadingShimmerPreview
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.design.styling.artistThumbnailShape
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.profiles.preferences.FaceAvatar
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.design.helpers.ui.shimmerEffect
-import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeUpdateMode
 
 private enum class DetailDialog { Customize, Reviews, Revisions, Remove, UpdateSettings, Withdraw }
 

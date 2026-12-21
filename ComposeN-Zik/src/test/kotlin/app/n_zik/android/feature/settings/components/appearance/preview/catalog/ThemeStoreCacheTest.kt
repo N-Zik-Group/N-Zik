@@ -19,11 +19,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.components.settings.appearance.preview.creators.CreatorMedia
-import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfile
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
-import app.n_zik.android.feature.settings.components.appearance.preview.submissions.ThemeSubmissionRevision
-import app.n_zik.android.feature.settings.components.appearance.preview.submissions.themeSubmissionRevision
+
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
@@ -36,6 +32,11 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeMet
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreImageLimit
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
+import app.n_zik.android.components.settings.appearance.preview.creators.CreatorMedia
+import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfile
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.feature.settings.components.appearance.preview.submissions.ThemeSubmissionRevision
+import app.n_zik.android.feature.settings.components.appearance.preview.submissions.themeSubmissionRevision
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

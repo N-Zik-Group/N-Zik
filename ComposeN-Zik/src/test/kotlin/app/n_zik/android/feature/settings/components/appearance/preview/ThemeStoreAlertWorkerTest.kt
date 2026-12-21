@@ -23,22 +23,23 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.BuildConfig
-import app.n_zik.android.feature.settings.components.appearance.preview.archive.localThemeArchiveId
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
-import app.n_zik.android.feature.settings.components.appearance.preview.downloads.downloadAutomaticUpdates
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreOrigin
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeUpdateMode
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.feature.settings.components.appearance.preview.archive.localThemeArchiveId
+import app.n_zik.android.feature.settings.components.appearance.preview.downloads.downloadAutomaticUpdates
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeUpdateMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

@@ -36,23 +36,36 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
+import app.n_zik.android.components.settings.appearance.preview.archive.rememberBundledDefaultTheme
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
+import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.data.settings.transitionEffectKey
 import app.n_zik.android.design.glass.actions.GlassFloatingActions
 import app.n_zik.android.design.glass.actions.glassFloatingActionContent
 import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
+import app.n_zik.android.design.loading.LazyShimmer
+import app.n_zik.android.design.loading.forceLoadingShimmerPreview
+import app.n_zik.android.design.loading.rememberShimmerRows
 import app.n_zik.android.design.pullrefresh.AppPullToRefreshBox
+import app.n_zik.android.design.theme.options.TransitionEffect
+import app.n_zik.android.feature.search.components.bar.UnifiedSearchBar
 import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
 import app.n_zik.android.feature.search.components.feedback.SearchEmptySpace
-import app.n_zik.android.feature.search.components.bar.UnifiedSearchBar
-import app.n_zik.android.components.settings.appearance.preview.archive.rememberBundledDefaultTheme
 import app.n_zik.android.feature.settings.components.appearance.preview.catalog.ObserveThemeStoreCatalogRefresh
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.feature.settings.components.appearance.preview.catalog.expireThemeStoreReads
 import app.n_zik.android.feature.settings.components.appearance.preview.catalog.rememberThemeStoreCatalogRefresh
-import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorCard
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.StoreCatalogFailure
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.ThemeStoreCreator
@@ -65,19 +78,6 @@ import app.n_zik.android.feature.settings.components.appearance.preview.download
 import app.n_zik.android.feature.settings.components.appearance.preview.rememberThemeStoreDownloadQueue
 import app.n_zik.android.feature.settings.components.appearance.preview.submissions.ThemeWithdrawalDialog
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsScrollToTop
-import app.n_zik.android.design.loading.LazyShimmer
-import app.n_zik.android.design.loading.forceLoadingShimmerPreview
-import app.n_zik.android.design.loading.rememberShimmerRows
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.design.theme.options.TransitionEffect
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.settings.transitionEffectKey
-import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 
 internal enum class StoreTab(val label: Int) {
     Explore(R.string.theme_store_explore),

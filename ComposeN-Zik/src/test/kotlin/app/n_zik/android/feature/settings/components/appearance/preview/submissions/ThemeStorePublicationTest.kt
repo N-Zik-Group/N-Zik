@@ -9,18 +9,19 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
+import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorSubmission
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.dueCreatorDecisions
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.notifyCreatorDecisions
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.pendingCreatorDecisions
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.recordCreatorCheck
-import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeUpdateMode
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeUpdateMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

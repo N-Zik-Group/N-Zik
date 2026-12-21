@@ -1,17 +1,18 @@
 package app.n_zik.android.components.settings.appearance.preview.archive
 
-import android.content.Context
-import android.net.Uri
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import java.io.File
 import java.io.Closeable
+import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+
+import android.content.Context
+import android.net.Uri
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeDocumentLimit
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeMetadataLimit
@@ -19,13 +20,11 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeSto
 import app.n_zik.android.components.settings.appearance.preview.catalog.parseStoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.readThemeBytes
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
-import app.n_zik.android.feature.settings.components.appearance.preview.format.parseThemeAppearance
-import app.n_zik.android.data.profiles.cleanup.withPreviewWrites
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreOrigin
-import app.n_zik.android.feature.settings.components.appearance.preview.store.withMinimumCompatibility
 import app.n_zik.android.components.settings.appearance.preview.submissions.SubmissionPreviewLimit
+import app.n_zik.android.data.profiles.cleanup.withPreviewWrites
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.feature.settings.components.appearance.preview.archive.ThemeCollectionImport
 import app.n_zik.android.feature.settings.components.appearance.preview.archive.cacheThemeArchivePreviews
 import app.n_zik.android.feature.settings.components.appearance.preview.archive.localThemeArchiveId
@@ -33,6 +32,9 @@ import app.n_zik.android.feature.settings.components.appearance.preview.archive.
 import app.n_zik.android.feature.settings.components.appearance.preview.archive.themeArchivePreviewFile
 import app.n_zik.android.feature.settings.components.appearance.preview.archive.validateThemeArchiveDocuments
 import app.n_zik.android.feature.settings.components.appearance.preview.archive.validateThemeArchivePreview
+import app.n_zik.android.feature.settings.components.appearance.preview.format.parseThemeAppearance
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.feature.settings.components.appearance.preview.store.withMinimumCompatibility
 
 private const val CollectionIndexPath = "collection.json"
 private const val CollectionThemeLimit = 512

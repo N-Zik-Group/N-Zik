@@ -30,11 +30,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.frame.ButtonRow
-import app.n_zik.android.design.dialog.common.frame.DialogButton
-import app.n_zik.android.design.dialog.common.frame.DialogFrame
-import app.n_zik.android.feature.backup.exporting.dialog.BackupDetailOption
 import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
 import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionEntry
 import app.n_zik.android.components.settings.appearance.preview.archive.readRescueThemeArchive
@@ -42,10 +39,14 @@ import app.n_zik.android.components.settings.appearance.preview.archive.restoreR
 import app.n_zik.android.components.settings.appearance.preview.archive.writeRescueThemeArchive
 import app.n_zik.android.components.settings.appearance.preview.archive.writeStagedThemeArchive
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.offline.fullOfflineModeKey
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.design.dialog.common.frame.ButtonRow
+import app.n_zik.android.design.dialog.common.frame.DialogButton
+import app.n_zik.android.design.dialog.common.frame.DialogFrame
+import app.n_zik.android.feature.backup.exporting.dialog.BackupDetailOption
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
 
 @Composable
 internal fun RescueThemesCard(profiles: Map<String, String>, guardWrite: (() -> Unit) -> Unit) {
