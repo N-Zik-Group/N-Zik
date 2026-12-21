@@ -16,7 +16,7 @@ omitted. These exports belong in README/site previews, not Fastlane screenshots.
 From the mobile repository root:
 
 ```powershell
-python assets/design/preview/convert-framed-preview.py --input "$HOME/Downloads/video.mp4" --frame "assets/design/X17Ultra Frame1.png" --mp4 "../N-Zik-Website/videos/glass-demo.mp4" --gif "assets/design/preview/framed_videos/glass-demo.gif"
+python assets/design/preview/convert-framed-preview.py --input "$HOME/Downloads/video.mp4" --frame "assets/design/preview/frames/X17Ultra Frame1.png" --mp4 "../N-Zik-Website/videos/glass-demo.mp4" --gif "assets/design/preview/framed_videos/glass-demo.gif"
 ```
 
 Choose the input, frame and output paths for any new preview. Omit `--gif` for
