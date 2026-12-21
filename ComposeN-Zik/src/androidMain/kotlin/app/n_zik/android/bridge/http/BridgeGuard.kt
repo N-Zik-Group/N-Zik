@@ -1,4 +1,4 @@
-package app.n_zik.android.bridge
+package app.n_zik.android.bridge.http
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.createApplicationPlugin
@@ -6,6 +6,9 @@ import io.ktor.server.application.hooks.CallFailed
 import io.ktor.server.request.path
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
+import app.n_zik.android.bridge.BRIDGE_SERVER_TAG
+import app.n_zik.android.bridge.BridgeErrorCode
+import app.n_zik.android.bridge.respondError
 
 internal fun createBridgeGuard(isStopping: () -> Boolean) =
     createApplicationPlugin("BridgeGuard") {

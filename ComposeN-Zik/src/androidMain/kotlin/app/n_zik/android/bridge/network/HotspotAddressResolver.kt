@@ -1,4 +1,4 @@
-package app.n_zik.android.bridge
+package app.n_zik.android.bridge.network
 
 import java.net.Inet4Address
 import java.net.NetworkInterface

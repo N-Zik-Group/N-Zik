@@ -1,13 +1,14 @@
-package app.n_zik.android.bridge
+package app.n_zik.android.bridge.audio
 
-import app.n_zik.android.bridge.command.AudioOutputSelector
-import app.n_zik.android.bridge.command.CommandResult
-import app.n_zik.android.bridge.command.PlayerAccess
-import app.n_zik.android.bridge.state.BridgeStateHub
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import app.n_zik.android.bridge.AudioOutput
+import app.n_zik.android.bridge.command.AudioOutputSelector
+import app.n_zik.android.bridge.command.CommandResult
+import app.n_zik.android.bridge.command.PlayerAccess
+import app.n_zik.android.bridge.state.BridgeStateHub
 
 private const val TAG = "BridgeAudioOutput"
 

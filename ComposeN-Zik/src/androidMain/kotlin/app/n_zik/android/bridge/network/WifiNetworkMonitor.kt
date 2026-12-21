@@ -1,4 +1,4 @@
-package app.n_zik.android.bridge
+package app.n_zik.android.bridge.network
 
 import android.content.Context
 import android.net.ConnectivityManager

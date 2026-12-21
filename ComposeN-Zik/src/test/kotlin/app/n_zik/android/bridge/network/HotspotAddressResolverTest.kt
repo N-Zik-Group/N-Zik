@@ -1,6 +1,6 @@
-package app.n_zik.android.bridge
+package app.n_zik.android.bridge.network
 
-import app.n_zik.android.bridge.HotspotAddressResolver.NicAddresses
+import app.n_zik.android.bridge.network.HotspotAddressResolver.NicAddresses
 import java.net.Inet4Address
 import java.net.InetAddress
 import org.junit.jupiter.api.Assertions.assertEquals

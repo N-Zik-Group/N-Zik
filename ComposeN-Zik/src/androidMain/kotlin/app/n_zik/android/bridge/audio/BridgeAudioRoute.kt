@@ -1,19 +1,11 @@
-package app.n_zik.android.bridge
+package app.n_zik.android.bridge.audio
 
-import app.n_zik.android.bridge.audio.AudioLibrary
-import app.n_zik.android.bridge.audio.AudioOpenResult
-import app.n_zik.android.bridge.audio.AudioSourceGoneException
-import app.n_zik.android.bridge.audio.AudioStream
-import app.n_zik.android.bridge.audio.AudioTokenCheck
-import app.n_zik.android.bridge.audio.AudioTokens
-import app.n_zik.android.bridge.audio.ByteRange
-import app.n_zik.android.bridge.audio.ByteRanges
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import java.io.IOException
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.encodeURLParameter
 import io.ktor.http.content.OutgoingContent
+import io.ktor.http.encodeURLParameter
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
@@ -22,8 +14,15 @@ import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import timber.log.Timber
+import app.n_zik.android.bridge.AudioQuality
+import app.n_zik.android.bridge.AudioUrlResponse
+import app.n_zik.android.bridge.BRIDGE_SERVER_TAG
+import app.n_zik.android.bridge.BridgeContract
+import app.n_zik.android.bridge.BridgeErrorCode
+import app.n_zik.android.bridge.receiveBoundedText
+import app.n_zik.android.bridge.respondError
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Contract §8.1: `{ "quality" }`, library lookup, then a URL signed for the calling device. */
 internal suspend fun ApplicationCall.handleBridgeAudioForge(

@@ -1,5 +1,9 @@
 package app.n_zik.android.bridge
 
+import app.n_zik.android.bridge.audio.AudioOutputController
+import app.n_zik.android.bridge.network.HotspotAddressResolver
+import app.n_zik.android.bridge.network.WifiNetworkMonitor
+
 import java.util.Locale
 import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.privacy.PermissionFeature

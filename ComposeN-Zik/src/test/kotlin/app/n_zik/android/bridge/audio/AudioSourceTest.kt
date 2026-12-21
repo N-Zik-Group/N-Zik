@@ -1,7 +1,7 @@
 package app.n_zik.android.bridge.audio
 
 import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.bridge.AudioBodyContent
+import app.n_zik.android.bridge.audio.AudioBodyContent
 import app.n_zik.android.bridge.AudioQuality
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi

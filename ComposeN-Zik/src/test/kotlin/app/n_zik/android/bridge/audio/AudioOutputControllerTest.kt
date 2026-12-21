@@ -1,17 +1,6 @@
-package app.n_zik.android.bridge
+package app.n_zik.android.bridge.audio
 
 import androidx.media3.common.Player
-import app.n_zik.android.bridge.command.CommandResult
-import app.n_zik.android.bridge.command.PlayerAccess
-import app.n_zik.android.bridge.command.PlayerCommandExecutor
-import app.n_zik.android.bridge.command.LateFailureTracker
-import app.n_zik.android.bridge.command.PlayerSettings
-import app.n_zik.android.bridge.command.Sampled
-import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
-import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
-import app.n_zik.android.bridge.state.BridgeServerMessage
-import app.n_zik.android.bridge.state.BridgeStateHub
-import app.n_zik.android.bridge.state.playingSample
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
@@ -30,9 +19,9 @@ import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import io.mockk.mockk
 import io.mockk.verify
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -43,6 +32,21 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import app.n_zik.android.bridge.AudioOutput
+import app.n_zik.android.bridge.BridgeJson
+import app.n_zik.android.bridge.BridgeServerCore
+import app.n_zik.android.bridge.BridgeStopCode
+import app.n_zik.android.bridge.command.CommandResult
+import app.n_zik.android.bridge.command.LateFailureTracker
+import app.n_zik.android.bridge.command.PlayerAccess
+import app.n_zik.android.bridge.command.PlayerCommandExecutor
+import app.n_zik.android.bridge.command.PlayerSettings
+import app.n_zik.android.bridge.command.Sampled
+import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
+import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
+import app.n_zik.android.bridge.state.BridgeServerMessage
+import app.n_zik.android.bridge.state.BridgeStateHub
+import app.n_zik.android.bridge.state.playingSample
 
 /** Contract 1.2 audio output: `player/output`, `outputChanged`, and the fallback of §6.2. */
 class AudioOutputControllerTest {

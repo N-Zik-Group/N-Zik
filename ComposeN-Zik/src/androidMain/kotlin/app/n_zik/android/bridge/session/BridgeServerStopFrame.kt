@@ -1,4 +1,7 @@
-package app.n_zik.android.bridge
+package app.n_zik.android.bridge.session
+
+import app.n_zik.android.bridge.BridgeStopCode
+import app.n_zik.android.bridge.ServerStoppedFrame
 
 internal fun serverStoppedFrame(code: BridgeStopCode): ServerStoppedFrame = ServerStoppedFrame(
     code = code,

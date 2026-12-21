@@ -1,4 +1,9 @@
-package app.n_zik.android.bridge
+package app.n_zik.android.bridge.http
+
+import app.n_zik.android.bridge.AuthResult
+import app.n_zik.android.bridge.BridgeErrorCode
+import app.n_zik.android.bridge.DeviceAuthenticator
+import app.n_zik.android.bridge.ErrorResponse
 
 private const val BEARER_PREFIX = "Bearer "
 
