@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.resources
 
 internal fun playlistToRecognitionAliases(): Map<String, String> = mapOf(
     "playlist_import_format_riplay_csv" to "import_playlist_riplay",

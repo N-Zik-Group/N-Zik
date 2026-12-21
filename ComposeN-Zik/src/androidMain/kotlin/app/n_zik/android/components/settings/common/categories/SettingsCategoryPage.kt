@@ -126,7 +126,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.StringResourceIdentity
+import app.n_zik.android.core.resources.StringResourceIdentity
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.pauseSearchHistoryKey

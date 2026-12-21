@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.resources
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

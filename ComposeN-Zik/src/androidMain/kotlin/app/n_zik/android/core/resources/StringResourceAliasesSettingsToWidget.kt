@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.resources
 
 internal fun settingsToThemeAliases(): Map<String, String> = mapOf(
     "settings_theme_keep_dark_mode_label" to "dynamic_theme_respect_brightness",

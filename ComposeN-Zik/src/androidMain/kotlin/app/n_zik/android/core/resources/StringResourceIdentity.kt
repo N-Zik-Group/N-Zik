@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.resources
 
 /** Preserves published resource-name identities across the string naming migration. */
 internal object StringResourceIdentity {

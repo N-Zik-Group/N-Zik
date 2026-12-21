@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.resources
 
 internal fun MutableMap<String, String>.addStringIdentityAliasesSecond() {
     putAll(aliases5())

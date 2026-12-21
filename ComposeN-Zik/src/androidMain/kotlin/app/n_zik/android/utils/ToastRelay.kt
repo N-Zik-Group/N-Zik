@@ -1,5 +1,6 @@
 package app.n_zik.android.utils
 
+import app.n_zik.android.core.resources.StringResourceIdentity
 import java.util.concurrent.CopyOnWriteArrayList
 import android.content.res.Resources
 import android.widget.Toast

@@ -1,4 +1,4 @@
-package app.n_zik.android.utils
+package app.n_zik.android.core.resources
 
 internal fun glassToHomeAliases(): Map<String, String> = mapOf(
     "glass_effect_role_queue_surface_description" to "glass_role_queue_surface_description",
