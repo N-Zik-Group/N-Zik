@@ -9,10 +9,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import timber.log.Timber
 
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
+import app.n_zik.android.data.settings.isHandleAudioFocusEnabled
 import app.n_zik.android.data.settings.playbackVolumeKey
 import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 
 @UnstableApi
 internal class PlaybackCrossfadeHandoff(
@@ -33,6 +34,7 @@ internal class PlaybackCrossfadeHandoff(
     ) {
         var timeline: CrossfadeTimeline? = null
         var outgoingEnded = false
+        var focusLostAtStartup = false
         // True once the MediaSession actually wraps the incoming player; false means the
         // session still wraps the outgoing one and cleanup must re-bind it before release.
         var sessionSwapped = false
@@ -43,6 +45,22 @@ internal class PlaybackCrossfadeHandoff(
 
     var isInternalCrossfadeSeek = false
         private set
+
+    private fun transferAudioFocus(outgoing: ExoPlayer, incoming: ExoPlayer): Boolean {
+        if (!isHandleAudioFocusEnabled()) return true
+        return try {
+            outgoing.setAudioAttributes(outgoing.audioAttributes, false)
+            incoming.setAudioAttributes(incoming.audioAttributes, true)
+            true
+        } catch (failure: RuntimeException) {
+            Timber.tag("PlayerServiceModern").w(failure, "Crossfade focus transfer failed")
+            runCatching { incoming.setAudioAttributes(incoming.audioAttributes, false) }
+                .onFailure { Timber.tag("PlayerServiceModern").w(it, "Could not disable incoming focus") }
+            runCatching { outgoing.setAudioAttributes(outgoing.audioAttributes, true) }
+                .onFailure { Timber.tag("PlayerServiceModern").e(it, "Could not restore primary focus") }
+            false
+        }
+    }
 
     fun commitPreparedCrossfade(armedDuration: Int) {
         if (isCrossfading) return
@@ -70,6 +88,13 @@ internal class PlaybackCrossfadeHandoff(
         val repeatMode = currentPlayer.repeatMode
         nextPlayer.repeatMode = repeatMode
         nextPlayer.shuffleModeEnabled = currentPlayer.shuffleModeEnabled
+        // The preloaded player is paused. Enable focus handling before copying playWhenReady.
+        if (!transferAudioFocus(currentPlayer, nextPlayer)) {
+            activeCrossfade = null
+            isInternalCrossfadeSeek = false
+            isCrossfading = false
+            return service.preparation.discardCrossfadePreparation()
+        }
         currentPlayer.removeListener(service)
         currentPlayer.removeListener(service.recovery.playbackDiagnosticsListener)
         // The outgoing track must never advance into the already-playing incoming track.
@@ -97,6 +122,17 @@ internal class PlaybackCrossfadeHandoff(
         }
         currentPlayer.addListener(handoff.endListener)
         handoff.syncListener = object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                // A denied focus request can leave isPlaying false without a change event.
+                if (activeCrossfade === handoff && !playWhenReady &&
+                    reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
+                ) {
+                    // A synchronous refusal must still publish the already committed track.
+                    if (isInternalCrossfadeSeek) handoff.focusLostAtStartup = true
+                    else cancelCrossfadeAndReset()
+                }
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (activeCrossfade === handoff) {
                     // The fade clock only elapses while the incoming track actually plays audio;
@@ -151,11 +187,11 @@ internal class PlaybackCrossfadeHandoff(
         val durationMs = (armedDuration.toLong() / fadeSpeed).toLong().coerceAtLeast(0L)
         val timeline = CrossfadeTimeline(crossfadeClockMs(), nextPlayer.isPlaying)
         handoff.timeline = timeline
-        service.players.crossfadeAudioDiagnostics.markHandoff("FADE_BEGIN", currentPlayer, nextPlayer)
         if (activeCrossfade !== handoff) {
             isInternalCrossfadeSeek = false
             return
         }
+        service.players.crossfadeAudioDiagnostics.markHandoff("FADE_BEGIN", currentPlayer, nextPlayer)
         // Preparation happened before the primary listener was attached. Publish the same
         // transition as normal playback, including repeat-one's radio suppression.
         try {
@@ -179,6 +215,9 @@ internal class PlaybackCrossfadeHandoff(
         } finally {
             isInternalCrossfadeSeek = false
         }
+
+        if (activeCrossfade !== handoff) return
+        if (handoff.focusLostAtStartup) return cancelCrossfadeAndReset()
 
         crossfadeJob = launchCrossfadeGain(
             scope = service.coroutineScope,

@@ -1,9 +1,9 @@
 package app.n_zik.android.playback.services.crossfade
 
 import android.app.Application
-import android.content.SharedPreferences
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.media.audiofx.AudioEffect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
@@ -18,6 +18,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,8 +41,19 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.settings.crossfadeDurationKey
+import app.n_zik.android.data.settings.crossfadeEnabledKey
+import app.n_zik.android.data.settings.encryptedPreferences
+import app.n_zik.android.data.settings.handleAudioFocusEnabledKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.audio.PlaybackAudioEffects
+import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.close
+import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.events
+import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.open
+import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnosticsRegistry
 import app.n_zik.android.playback.services.engine.PlaybackServicePlayers
 import app.n_zik.android.playback.services.lifecycle.playbackServiceSpy
 import app.n_zik.android.playback.services.streaming.PlaybackAudioSourceInfo
@@ -49,16 +61,6 @@ import app.n_zik.android.playback.services.streaming.PlaybackSourceSession
 import app.n_zik.android.playback.services.streaming.PlaybackSourceType
 import app.n_zik.android.playback.services.streaming.SourcePeriodFixture
 import app.n_zik.android.playback.services.streaming.isCurrentPlaybackCacheKey
-import app.n_zik.android.data.settings.encryptedPreferences
-import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnosticsRegistry
-import app.n_zik.android.data.settings.crossfadeDurationKey
-import app.n_zik.android.data.settings.crossfadeEnabledKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.models.Format
-import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.close
-import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.events
-import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.open
 
 /** Exercises audio-session ownership through the real crossfade swap and captured listeners. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -263,6 +265,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         assertEquals(listOf(primaryAnalytics), primary.analyticsListeners)
         verify(exactly = 1) { preloaded.player.removeAnalyticsListener(preloadAnalytics) }
         verify(exactly = 1) { preloaded.player.release() }
+        verify(exactly = 0) { preloaded.player.setAudioAttributes(any(), true) }
         verify(exactly = 0) { primary.player.removeAnalyticsListener(any()) }
         verify(exactly = 0) { primary.player.release() }
     }
@@ -295,6 +298,31 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     @Test
     fun `destruction detaches session cancels recovery and releases both raw players exactly once`() =
         destroysDuringRecovery()
+
+    @Test
+    fun `focus rejected at startup disposes the fade without a playing change`() {
+        val outgoing = Target("A", 41)
+        val incoming = Target("B", 42).apply { readyToPlay = false }
+        prepareHandoff(outgoing, incoming)
+        every { incoming.player.playWhenReady = true } answers {
+            incoming.listeners.toList().filter { it !== service }.forEach {
+                it.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS)
+            }
+        }
+
+        startPreparedCrossfade()
+        scheduler.runCurrent()
+
+        assertSame(incoming.player, service.player)
+        assertEquals("B", service.currentMediaItem.value?.mediaId)
+        verify(exactly = 1) { service.onMediaItemTransition(any(), any()) }
+        assertFalse(service.crossfade.isCrossfading)
+        assertFalse(service.crossfade.isInternalCrossfadeSeek)
+        assertTrue(incoming.currentVolume > 0f)
+        verify(exactly = 1) { outgoing.player.release() }
+        verify(exactly = 0) { incoming.player.release() }
+        verify(exactly = 0) { incoming.player.play() }
+    }
 
     @Test
     fun `terminal incoming end disposes fade without restarting playback`() = assertTerminalCleanup(Player.STATE_ENDED)
@@ -355,6 +383,48 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
 
     @Test
     fun `scheduled handoff leaves the primary playing when the preload is still buffering`() = keepsPrimaryPlayingWhenPreloadBuffers()
+
+    @Test
+    fun `successive committed fades transfer focus to each new primary`() {
+        val first = Target("one", 1)
+        val second = Target("two", 2)
+        val third = Target("three", 3)
+        prepareHandoff(first, second)
+        startPreparedCrossfade()
+        service.crossfade.cancelCrossfadeAndReset()
+        prepareHandoff(second, third)
+        startPreparedCrossfade()
+        verifyOrder {
+            first.player.setAudioAttributes(any(), false)
+            second.player.setAudioAttributes(any(), true)
+            second.player.setAudioAttributes(any(), false)
+            third.player.setAudioAttributes(any(), true)
+        }
+        service.crossfade.cancelCrossfadeAndReset()
+    }
+
+    @Test
+    fun `disabled policy never enables incoming focus`() {
+        val incoming = Target("two", 2)
+        prepareHandoff(Target("one", 1), incoming)
+        application.preferences.edit().putBoolean(handleAudioFocusEnabledKey, false).commit()
+        startPreparedCrossfade()
+        assertSame(incoming.player, service.player)
+        verify(exactly = 0) { incoming.player.setAudioAttributes(any(), true) }
+        service.crossfade.cancelCrossfadeAndReset()
+    }
+
+    @Test
+    fun `failed focus transfer restores primary and releases preload`() {
+        val first = Target("one", 1)
+        val second = Target("two", 2)
+        prepareHandoff(first, second)
+        every { second.player.setAudioAttributes(any(), true) } throws IllegalStateException()
+        startPreparedCrossfade()
+        assertSame(first.player, service.player)
+        verify { first.player.setAudioAttributes(any(), true) }
+        verify { second.player.release() }
+    }
 
     internal fun configureScheduledCrossfade(outgoing: Target, vararg upcoming: Target) {
         mockkStatic("app.n_zik.android.data.settings.EncryptedPreferencesKt")
