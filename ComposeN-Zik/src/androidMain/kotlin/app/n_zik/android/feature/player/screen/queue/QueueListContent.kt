@@ -57,7 +57,7 @@ import app.n_zik.android.design.buttons.icon.IconButton
 import app.n_zik.android.design.items.SongItem
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.data.downloads.utils.isDownloadedSong
+import app.n_zik.android.data.downloads.isDownloadedSong
 import app.n_zik.android.core.media.podcastBrowseId
 
 @Stable

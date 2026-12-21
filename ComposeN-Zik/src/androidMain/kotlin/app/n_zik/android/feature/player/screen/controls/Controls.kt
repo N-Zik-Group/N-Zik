@@ -56,7 +56,7 @@ import app.n_zik.android.feature.player.screen.components.controls.InfoAlbumAndA
 import app.n_zik.android.feature.player.screen.components.controls.InfoAlbumAndArtistModern
 import app.n_zik.android.feature.player.components.timeline.GetSeekBar
 import app.n_zik.android.data.settings.disableScrollingTextKey
-import app.n_zik.android.data.downloads.utils.isDownloadedSong
+import app.n_zik.android.data.downloads.isDownloadedSong
 import app.n_zik.android.core.media.isExplicit
 import app.n_zik.android.core.configuration.isLandscape
 import app.n_zik.android.data.settings.playerControlsTypeKey

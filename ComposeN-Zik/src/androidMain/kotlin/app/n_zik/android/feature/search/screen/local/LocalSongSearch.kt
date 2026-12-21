@@ -58,7 +58,7 @@ import app.n_zik.android.design.loading.rememberShimmerRows
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.PlaylistStateManager
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.models.Song
 import app.n_zik.android.app.navigation.floating.FloatingActionsContainerWithScrollToTop

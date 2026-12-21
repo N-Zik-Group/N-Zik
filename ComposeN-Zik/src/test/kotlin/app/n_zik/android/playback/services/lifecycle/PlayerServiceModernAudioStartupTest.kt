@@ -66,7 +66,7 @@ import app.n_zik.android.data.backup.startup.LibraryStartup
 import app.n_zik.android.data.backup.startup.LibraryStartupException
 import app.n_zik.android.data.backup.startup.LibraryStartupState
 import app.n_zik.android.data.backup.startup.isLibraryReady
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.SyncDirection
 import app.n_zik.android.playback.services.diagnostics.DiagExoPlayer
 import app.n_zik.android.core.network.connectivity.isNetworkConnected

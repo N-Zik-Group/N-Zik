@@ -13,7 +13,7 @@ import app.n_zik.android.R
 import app.n_zik.android.integration.bridge.BRIDGE_SERVER_CHANNEL_ID
 import app.n_zik.android.feature.rewind.screen.RewindReminderWorker
 import app.n_zik.android.data.matching.SONG_MATCH_NOTIFICATION_CHANNEL_ID
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
 import app.n_zik.android.integration.downloadable.download.AndroidModuleDownloadListener
 import app.n_zik.android.playback.services.PlayerServiceModern

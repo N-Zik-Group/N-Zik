@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.feature.library.options.PlaylistSwipeAction
 import app.n_zik.android.feature.history.screen.list.historyDownloadState

@@ -15,7 +15,7 @@ import app.n_zik.android.data.profiles.preferences.activeProfileKey
 import app.n_zik.android.data.profiles.preferences.profilePreferences
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.collections.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import io.mockk.coEvery

@@ -15,7 +15,7 @@ import app.n_zik.android.data.settings.excludeDislikedSongsKey
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.notificationPlayerFirstIconKey
 import app.n_zik.android.data.settings.notificationPlayerSecondIconKey
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.feature.player.options.NotificationButtons
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock

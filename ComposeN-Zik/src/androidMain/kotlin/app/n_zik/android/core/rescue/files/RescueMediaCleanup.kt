@@ -9,7 +9,7 @@ import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.data.profiles.preferences.readProfileIds
 import app.n_zik.android.data.profiles.storage.resolveProfileDataDirNames
 import app.n_zik.android.core.rescue.snapshot.ProfileResetSnapshot
-import app.n_zik.android.data.downloads.utils.cleanup.InactiveDownloadCleanup
+import app.n_zik.android.data.downloads.cleanup.InactiveDownloadCleanup
 
 /** Plans and clears closed media stores under the caller's Rescue mutation lock. */
 internal object RescueMediaCleanup {

@@ -35,7 +35,7 @@ import app.n_zik.android.data.settings.showHistoryPlaylistKey
 import app.n_zik.android.data.settings.showMyTopPlaylistKey
 import app.n_zik.android.data.settings.showOnDevicePlaylistKey
 import app.n_zik.android.core.device.PathUtils
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.data.settings.options.DurationInMinutes
 import app.n_zik.android.feature.library.options.FilterBy

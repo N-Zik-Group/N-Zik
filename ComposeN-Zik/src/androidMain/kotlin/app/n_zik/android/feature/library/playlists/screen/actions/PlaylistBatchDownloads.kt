@@ -26,11 +26,11 @@ import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.design.collection.collectionToolbarAction
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.utils.progress.BatchSubmissionStopped
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
-import app.n_zik.android.data.downloads.utils.submission.canStartManualDownload
-import app.n_zik.android.data.downloads.utils.submission.unavailableBatchDownloadIds
-import app.n_zik.android.data.downloads.utils.progress.withDownloadBatch
+import app.n_zik.android.data.downloads.progress.BatchSubmissionStopped
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.submission.canStartManualDownload
+import app.n_zik.android.data.downloads.submission.unavailableBatchDownloadIds
+import app.n_zik.android.data.downloads.progress.withDownloadBatch
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.connectivity.isNetworkConnected

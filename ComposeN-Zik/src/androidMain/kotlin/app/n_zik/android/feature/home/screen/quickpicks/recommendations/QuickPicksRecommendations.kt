@@ -61,7 +61,7 @@ import app.n_zik.android.feature.home.screen.activity.quickPicksRowHeight
 import app.n_zik.android.feature.home.screen.feed.sections.homeSectionSpacing
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.PlaylistStateManager
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song

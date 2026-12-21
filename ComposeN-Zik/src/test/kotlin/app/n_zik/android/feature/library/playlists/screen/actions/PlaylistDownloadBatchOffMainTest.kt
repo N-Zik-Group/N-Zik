@@ -42,9 +42,9 @@ import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.utils.submission.DownloadCommandLedger
-import app.n_zik.android.data.downloads.utils.submission.DownloadSubmission
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.submission.DownloadCommandLedger
+import app.n_zik.android.data.downloads.submission.DownloadSubmission
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube

@@ -41,7 +41,7 @@ import app.n_zik.android.data.metadata.PINNED_PREFIX
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.feature.library.options.PlaylistSongSortBy
 import app.n_zik.android.feature.library.options.PlaylistSortBy
 import app.n_zik.android.enums.SortOrder

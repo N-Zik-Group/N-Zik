@@ -16,7 +16,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.onDatabase
 

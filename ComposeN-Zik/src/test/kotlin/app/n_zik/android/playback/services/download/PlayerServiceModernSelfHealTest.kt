@@ -16,7 +16,7 @@ import app.n_zik.android.playback.services.engine.selfHealStaleDownloadEntry
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just

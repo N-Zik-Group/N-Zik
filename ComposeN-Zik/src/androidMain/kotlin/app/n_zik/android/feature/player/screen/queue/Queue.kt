@@ -67,8 +67,8 @@ import app.n_zik.android.design.state.persist.persistMap
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.PlaylistStateManager
 import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
-import app.n_zik.android.data.downloads.utils.submission.completedDownloadRequestIds
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.submission.completedDownloadRequestIds
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.feature.player.options.QueueLoopType
 import app.n_zik.android.feature.player.options.QueueSwipeAction
@@ -97,7 +97,7 @@ import app.n_zik.android.data.settings.queueTypeKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.rememberQueueScrollPositionKey
 import app.n_zik.android.playback.controls.shouldBePlaying
-import app.n_zik.android.data.downloads.utils.startPlaylistRowDownload
+import app.n_zik.android.data.downloads.startPlaylistRowDownload
 import app.n_zik.android.playback.controls.windows
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock as roomGuestLock
 

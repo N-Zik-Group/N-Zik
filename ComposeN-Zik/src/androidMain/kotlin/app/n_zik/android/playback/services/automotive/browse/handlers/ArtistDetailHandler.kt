@@ -25,7 +25,7 @@ import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.R
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.artistEntryNames
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.PlayerServiceModern

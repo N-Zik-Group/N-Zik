@@ -12,7 +12,7 @@ import app.n_zik.android.data.database.mappings.artistEntryNames
 import app.n_zik.android.data.database.queries.storeAlbumSourceTracks
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern

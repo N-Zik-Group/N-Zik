@@ -64,7 +64,7 @@ import app.n_zik.android.data.settings.hideStatusBarKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.useVolumeKeysToChangeSongKey
 import app.n_zik.android.data.downloads.services.withProfileDownloadCommandOwner
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.design.theme.options.ColorPaletteName
 import app.n_zik.android.app.navigation.options.OnboardingStep
 import app.n_zik.android.feature.player.options.PendingMiniPlayerAction

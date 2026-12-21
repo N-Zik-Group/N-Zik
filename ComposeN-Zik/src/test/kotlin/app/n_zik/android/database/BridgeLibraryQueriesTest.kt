@@ -41,7 +41,7 @@ import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.data.database.tables.PlaylistSongRef
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.scanDeviceLibrary
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.feature.library.options.BuiltInPlaylist
 import app.n_zik.android.data.settings.options.DurationInMinutes
 import app.n_zik.android.feature.library.options.FilterBy

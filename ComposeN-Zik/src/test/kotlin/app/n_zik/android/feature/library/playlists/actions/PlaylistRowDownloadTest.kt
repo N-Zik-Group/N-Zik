@@ -21,7 +21,7 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 import app.n_zik.android.core.network.offline.fullOfflineModeKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.data.downloads.utils.startPlaylistRowDownload
+import app.n_zik.android.data.downloads.startPlaylistRowDownload
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

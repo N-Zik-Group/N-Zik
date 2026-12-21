@@ -5,7 +5,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.feature.library.options.AlbumSortBy
 import app.n_zik.android.feature.library.options.ArtistSortBy
 import app.n_zik.android.enums.SortOrder

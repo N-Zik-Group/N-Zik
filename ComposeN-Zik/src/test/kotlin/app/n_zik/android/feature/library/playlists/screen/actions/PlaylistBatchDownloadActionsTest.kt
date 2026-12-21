@@ -42,7 +42,7 @@ import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 

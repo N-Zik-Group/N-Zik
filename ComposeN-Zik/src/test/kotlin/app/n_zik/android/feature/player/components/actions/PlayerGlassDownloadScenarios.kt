@@ -30,9 +30,9 @@ import app.n_zik.android.feature.player.options.MiniPlayerButton
 import app.n_zik.android.feature.player.screen.miniplayer.MiniPlayerSlotButton
 import app.n_zik.android.R
 import app.n_zik.android.LocalDownloadHelper
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
-import app.n_zik.android.data.downloads.utils.DOWNLOAD_STATE_ABSENT
-import app.n_zik.android.data.downloads.utils.getDownloadState
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.DOWNLOAD_STATE_ABSENT
+import app.n_zik.android.data.downloads.getDownloadState
 import app.n_zik.android.design.glass.policy.GlassSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

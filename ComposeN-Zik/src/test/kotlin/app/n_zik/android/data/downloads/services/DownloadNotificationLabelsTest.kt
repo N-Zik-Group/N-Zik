@@ -22,8 +22,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
-import app.n_zik.android.data.downloads.utils.metadata.encodeDownloadDisplayName
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.metadata.encodeDownloadDisplayName
 import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
 
 @UnstableApi

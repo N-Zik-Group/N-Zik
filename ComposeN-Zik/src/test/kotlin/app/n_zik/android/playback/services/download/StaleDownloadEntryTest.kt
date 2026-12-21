@@ -10,7 +10,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.playback.services.engine.isStaleDownloadEntry
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,7 +30,7 @@ import java.io.File
  *
  * JUnit 4 + [RobolectricTestRunner] (executed through junit-vintage-engine on the JUnit
  * 5 platform), mirroring [MyDownloadHelperStaleRevalidationTest]: a real [SimpleCache]
- * backs [app.n_zik.android.data.downloads.utils.validation.DownloadValidator.hasValidDownload].
+ * backs [app.n_zik.android.data.downloads.validation.DownloadValidator.hasValidDownload].
  */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

@@ -17,7 +17,7 @@ import app.n_zik.android.playback.services.streaming.formatFromRepresentation
 import app.n_zik.android.playback.services.streaming.storeStreamingRendition
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.automotive.browse.collections.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants

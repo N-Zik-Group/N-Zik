@@ -20,7 +20,7 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.data.profiles.storage.mediaCacheDir
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.AudioQualityFormat
 import app.n_zik.android.models.Format
 import io.mockk.every

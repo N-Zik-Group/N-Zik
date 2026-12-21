@@ -89,7 +89,7 @@ import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.PlaylistStateManager
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.feature.library.options.AlbumSwipeAction
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.data.settings.options.Languages

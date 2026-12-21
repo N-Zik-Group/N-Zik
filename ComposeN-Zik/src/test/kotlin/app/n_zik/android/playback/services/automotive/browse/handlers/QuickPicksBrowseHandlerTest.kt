@@ -29,7 +29,7 @@ import app.n_zik.android.data.database.Database
 
 import app.n_zik.android.data.database.tables.EventTable
 
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 
 import app.n_zik.android.playback.services.automotive.browse.TestApplication
 

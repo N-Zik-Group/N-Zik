@@ -29,9 +29,9 @@ import app.n_zik.android.playback.services.sabr.matchesSabrDigest
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.storage.ReadOnlyProfileCache
-import app.n_zik.android.data.downloads.utils.validation.DownloadValidator
-import app.n_zik.android.data.downloads.utils.submission.cacheKey
-import app.n_zik.android.data.downloads.utils.metadata.downloadRequestQuality
+import app.n_zik.android.data.downloads.validation.DownloadValidator
+import app.n_zik.android.data.downloads.submission.cacheKey
+import app.n_zik.android.data.downloads.metadata.downloadRequestQuality
 import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
 import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Format

@@ -61,7 +61,7 @@ import app.n_zik.android.feature.home.screen.playback.shelfTracks
 import app.n_zik.android.data.database.state.BookmarkStateManager
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.PlaylistStateManager
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.models.Song
 import app.n_zik.android.design.loading.ItemTextPlaceholder

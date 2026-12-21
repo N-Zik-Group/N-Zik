@@ -14,7 +14,7 @@ import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.downloads.services.MyDownloadService
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography

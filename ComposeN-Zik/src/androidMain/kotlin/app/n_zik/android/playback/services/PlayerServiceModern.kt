@@ -66,7 +66,7 @@ import app.n_zik.android.playback.services.transport.PlaybackTrackBoundaryContro
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.storage.ProfileDataDirNames
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.AudioQualityFormat
 import app.n_zik.android.core.media.options.ImageQualityFormat
 import app.n_zik.android.integration.audiovolume.OnAudioVolumeChangedListener

@@ -18,7 +18,7 @@ import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.SongTable
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
 import coil3.ImageLoader
 import coil3.asImage

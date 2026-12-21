@@ -14,10 +14,10 @@ import androidx.media3.exoplayer.offline.DownloadService
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.R
 import app.n_zik.android.core.notifications.channelId
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID
-import app.n_zik.android.data.downloads.utils.metadata.downloadDisplayName
-import app.n_zik.android.data.downloads.utils.notifications.hasNotificationCancellation
-import app.n_zik.android.data.downloads.utils.startup.isPendingStartupTransfer
+import app.n_zik.android.data.downloads.MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID
+import app.n_zik.android.data.downloads.metadata.downloadDisplayName
+import app.n_zik.android.data.downloads.notifications.hasNotificationCancellation
+import app.n_zik.android.data.downloads.startup.isPendingStartupTransfer
 import java.text.NumberFormat
 
 internal const val PAUSED_DOWNLOAD_NOTIFICATION_ID = FOREGROUND_NOTIFICATION_ID + 2

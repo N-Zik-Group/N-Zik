@@ -36,7 +36,7 @@ import app.n_zik.android.data.database.Converters
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.QueuedMediaItemTable
 import app.n_zik.android.data.database.tables.SongTable
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
 import io.mockk.mockk

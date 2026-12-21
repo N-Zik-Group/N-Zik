@@ -35,7 +35,7 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.SongArtistMapTable
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.TestApplication
 
 @RunWith(RobolectricTestRunner::class)

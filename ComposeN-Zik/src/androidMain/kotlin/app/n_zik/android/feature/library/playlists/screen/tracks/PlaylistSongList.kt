@@ -102,7 +102,7 @@ import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.playback.controls.addNextOffMain
 import app.n_zik.android.playback.controls.queueMediaItemsOffMain
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.downloads.utils.startPlaylistRowDownload
+import app.n_zik.android.data.downloads.startPlaylistRowDownload
 import app.n_zik.android.core.media.withHistorySource
 import app.n_zik.innertube.Innertube
 

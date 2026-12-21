@@ -21,7 +21,7 @@ import app.n_zik.android.feature.rewind.data.RewindPlaylists.rewindDisplayName
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.homePlaylistsOrderKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.feature.library.options.PlaylistSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist

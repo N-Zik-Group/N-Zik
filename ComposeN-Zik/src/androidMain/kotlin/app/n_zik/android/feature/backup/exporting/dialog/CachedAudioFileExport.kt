@@ -31,7 +31,7 @@ import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.downloads.utils.submission.cacheKey
+import app.n_zik.android.data.downloads.submission.cacheKey
 import app.n_zik.android.models.Song
 import app.n_zik.android.integration.downloadable.catalog.ModuleState
 import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY

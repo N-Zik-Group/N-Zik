@@ -14,7 +14,7 @@ import app.n_zik.android.integration.bridge.library.PlaylistMembership
 import app.n_zik.android.integration.bridge.command.PlayerAccess
 import app.n_zik.android.integration.bridge.command.Sampled
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException

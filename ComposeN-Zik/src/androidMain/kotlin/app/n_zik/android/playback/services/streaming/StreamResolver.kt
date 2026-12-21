@@ -33,7 +33,7 @@ import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.AudioQualityFormat
 import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Album

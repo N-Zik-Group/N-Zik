@@ -22,12 +22,12 @@ import app.n_zik.android.feature.player.options.NotificationButtons
 import app.n_zik.android.models.Song
 import app.n_zik.android.data.settings.crossfadeDurationKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.downloads.utils.manageDownload
+import app.n_zik.android.data.downloads.manageDownload
 import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.app.runtime.appTextResources
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
@@ -230,7 +230,7 @@ class PlayerServiceModernNotificationIdentityTest {
 
     @Test
     fun `download command captures B state instead of the stale cached A state`() {
-        mockkStatic("app.n_zik.android.data.downloads.utils.DownloadUtilsKt")
+        mockkStatic("app.n_zik.android.data.downloads.DownloadUtilsKt")
         every { manageDownload(any(), any(), any()) } just Runs
         val b = item("B")
         service.currentMediaItem.value = b

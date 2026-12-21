@@ -13,9 +13,9 @@ import androidx.media3.exoplayer.scheduler.Requirements
 import app.n_zik.android.R
 import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
 import app.n_zik.android.data.profiles.storage.ProfileDataItem
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID
+import app.n_zik.android.data.downloads.MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 @UnstableApi

@@ -8,8 +8,8 @@ import androidx.media3.exoplayer.offline.DownloadService
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
-import app.n_zik.android.data.downloads.utils.submission.cacheKey
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.submission.cacheKey
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 
 @UnstableApi

@@ -18,7 +18,7 @@ import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.sync.YouTubeSync
 import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.data.downloads.utils.manageDownload
+import app.n_zik.android.data.downloads.manageDownload
 import app.n_zik.android.data.settings.options.DurationInMilliseconds
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern

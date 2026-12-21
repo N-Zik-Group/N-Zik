@@ -16,9 +16,9 @@ import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
 import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import app.n_zik.android.data.profiles.storage.invalidateProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.downloads.utils.startup.DOWNLOAD_STARTUP_HOLD
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
-import app.n_zik.android.data.downloads.utils.metadata.encodeDownloadDisplayName
+import app.n_zik.android.data.downloads.startup.DOWNLOAD_STARTUP_HOLD
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.metadata.encodeDownloadDisplayName
 import app.n_zik.android.core.media.options.DownloadQualityFormat
 import io.mockk.every
 import io.mockk.mockk

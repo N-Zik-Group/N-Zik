@@ -5,7 +5,7 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.runInterruptible
 
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.sabr.DigestUse
 import app.n_zik.android.playback.services.sabr.downloadAvailable
 import app.n_zik.android.playback.services.streaming.probeCacheEntry

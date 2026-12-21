@@ -8,7 +8,7 @@ import app.n_zik.android.feature.settings.dialog.home.buildHomeTabDefs
 import app.n_zik.android.feature.home.screen.activeHomeTabIds
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri

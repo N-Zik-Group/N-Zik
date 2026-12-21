@@ -59,7 +59,7 @@ import app.n_zik.android.data.database.tables.SongArtistMapTable
 import app.n_zik.android.data.database.tables.SongPlaylistMapTable
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
 import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri

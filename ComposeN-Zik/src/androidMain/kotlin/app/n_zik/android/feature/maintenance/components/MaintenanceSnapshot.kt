@@ -35,7 +35,7 @@ import app.n_zik.android.data.settings.logDebugEnabledKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.sync.getLastSyncTime
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.integration.lastfm.LastFmActions
 import app.n_zik.android.integration.musicbrainz.MBMetadataHelper

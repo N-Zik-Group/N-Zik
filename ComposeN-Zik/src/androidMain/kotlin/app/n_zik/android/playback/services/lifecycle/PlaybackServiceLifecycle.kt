@@ -26,7 +26,7 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.queueLoopTypeKey
 import app.n_zik.android.data.settings.skipSilenceKey
 import app.n_zik.android.data.downloads.services.MyDownloadService
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.feature.player.options.QueueLoopType
 import app.n_zik.android.app.intents.entry.broadcastPendingIntent
 import app.n_zik.android.app.intents.entry.intent

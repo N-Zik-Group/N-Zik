@@ -80,7 +80,7 @@ import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.playerPositionKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.downloads.utils.InitDownloader
+import app.n_zik.android.data.downloads.InitDownloader
 import app.n_zik.android.design.theme.options.AnimatedGradient
 import app.n_zik.android.core.media.options.AudioQualityFormat
 import app.n_zik.android.design.theme.options.ColorPaletteMode

@@ -9,7 +9,7 @@ import app.n_zik.android.feature.settings.dialog.home.albumsDefaultOrder
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.ondevice.isDeviceAlbumId
 import app.n_zik.android.data.ondevice.isDeviceLibraryEnabled
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri

@@ -55,7 +55,7 @@ import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.feature.player.components.lyrics.fetching.LyricsFileCodec
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.FormatTable
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.feature.lyrics.options.LyricsType
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song

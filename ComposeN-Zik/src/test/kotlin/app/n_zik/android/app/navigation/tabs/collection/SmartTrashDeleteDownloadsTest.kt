@@ -2,7 +2,7 @@ package app.n_zik.android.app.navigation.tabs.collection
 
 import android.content.Context
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.utils.cleanup.ActiveDownloadCleanup
+import app.n_zik.android.data.downloads.cleanup.ActiveDownloadCleanup
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import io.mockk.coEvery

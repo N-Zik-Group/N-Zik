@@ -26,8 +26,8 @@ import app.n_zik.android.R
 import app.n_zik.android.data.profiles.storage.ProfileDataItem
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.data.profiles.preferences.setProfileShares
-import app.n_zik.android.data.downloads.utils.cache.DownloadCacheSpace
-import app.n_zik.android.data.downloads.utils.cache.DownloadQuotaCache
+import app.n_zik.android.data.downloads.cache.DownloadCacheSpace
+import app.n_zik.android.data.downloads.cache.DownloadQuotaCache
 import app.n_zik.android.data.settings.options.CacheType
 import app.n_zik.android.data.settings.options.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.data.settings.options.ExoPlayerDiskDownloadCacheMaxSize

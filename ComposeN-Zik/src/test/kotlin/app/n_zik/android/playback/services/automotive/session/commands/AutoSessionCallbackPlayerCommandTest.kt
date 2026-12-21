@@ -12,7 +12,7 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import io.mockk.every
 import io.mockk.mockk

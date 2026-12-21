@@ -19,7 +19,7 @@ import org.junit.Before
 import org.junit.Test
 
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)

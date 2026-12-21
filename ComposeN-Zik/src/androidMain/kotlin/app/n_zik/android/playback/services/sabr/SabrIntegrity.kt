@@ -30,7 +30,7 @@ import app.n_zik.android.playback.services.cache.StreamingCacheChanges
 import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 import app.n_zik.android.playback.services.streaming.probeCacheEntry
-import app.n_zik.android.data.downloads.utils.submission.cacheKey
+import app.n_zik.android.data.downloads.submission.cacheKey
 
 internal enum class DigestUse { Verify, Probe, Open, Availability }
 

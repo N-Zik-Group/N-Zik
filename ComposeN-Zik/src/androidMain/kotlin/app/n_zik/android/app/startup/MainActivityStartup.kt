@@ -17,8 +17,8 @@ import androidx.lifecycle.lifecycleScope
 import com.kieronquinn.monetcompat.core.MonetCompat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
-import app.n_zik.android.data.downloads.utils.startup.showStaleDownloadStartupWarning
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.startup.showStaleDownloadStartupWarning
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import timber.log.Timber
 

@@ -14,7 +14,7 @@ import app.n_zik.android.core.maintenance.MaintenanceDedupState
 import app.n_zik.android.core.maintenance.MaintenanceDownloadRevalidationState
 import app.n_zik.android.core.maintenance.MaintenanceDownloadSelfHealState
 import app.n_zik.android.data.migration.ConvergenceSummary
-import app.n_zik.android.data.downloads.utils.metadata.downloadDisplayName
+import app.n_zik.android.data.downloads.metadata.downloadDisplayName
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter

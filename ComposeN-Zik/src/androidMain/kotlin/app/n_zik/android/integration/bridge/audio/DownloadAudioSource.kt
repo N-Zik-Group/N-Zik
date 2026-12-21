@@ -9,7 +9,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.offline.Download
-import app.n_zik.android.data.downloads.utils.submission.cacheKey
+import app.n_zik.android.data.downloads.submission.cacheKey
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.playback.services.sabr.matchesSabrDigest
 import app.n_zik.android.playback.services.streaming.playbackDownloadLength

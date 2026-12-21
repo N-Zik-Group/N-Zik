@@ -16,7 +16,7 @@ import app.n_zik.android.core.media.asSong
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.artistEntryNames
 import app.n_zik.android.data.database.mappings.podcastSourceBrowseId
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri

@@ -25,7 +25,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.data.ondevice.scanDeviceLibrary
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist

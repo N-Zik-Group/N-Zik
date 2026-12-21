@@ -56,7 +56,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.database.state.BookmarkStateManager
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.ContentType
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.app.navigation.options.NavRoutes
@@ -85,7 +85,7 @@ import app.n_zik.android.playback.controls.playNextFromSwipe
 import app.n_zik.android.data.settings.playlistSwipeLeftActionKey
 import app.n_zik.android.data.settings.playlistSwipeRightActionKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.downloads.utils.startPlaylistRowDownload
+import app.n_zik.android.data.downloads.startPlaylistRowDownload
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.renderers.MusicShelfRenderer
 import app.n_zik.innertube.requests.search.searchPage

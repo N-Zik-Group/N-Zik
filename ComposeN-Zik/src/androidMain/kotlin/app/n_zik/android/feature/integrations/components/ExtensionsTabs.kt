@@ -53,8 +53,8 @@ import app.n_zik.android.design.loading.ItemTextPlaceholder
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.downloads.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
-import app.n_zik.android.data.downloads.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
+import app.n_zik.android.data.downloads.DOWNLOAD_INDICATOR_SIZE_NORMAL
+import app.n_zik.android.data.downloads.DOWNLOAD_INDICATOR_STROKE_WIDTH
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.formatting.percentLabel
 import app.n_zik.android.design.helpers.ui.semiBold

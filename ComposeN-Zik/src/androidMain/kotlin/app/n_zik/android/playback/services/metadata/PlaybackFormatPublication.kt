@@ -8,7 +8,7 @@ import timber.log.Timber
 import app.n_zik.android.playback.services.streaming.STREAM_RESOLVER_TAG
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
 

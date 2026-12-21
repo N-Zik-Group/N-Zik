@@ -58,7 +58,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.QueuedMediaItemTable
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
 

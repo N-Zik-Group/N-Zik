@@ -14,7 +14,7 @@ import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.showOnDeviceAlbumsKey
 import app.n_zik.android.data.settings.showOnDeviceArtistsKey
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.feature.library.options.AlbumSortBy
 import app.n_zik.android.feature.library.options.ArtistSortBy
 import app.n_zik.android.data.settings.options.DurationInMinutes

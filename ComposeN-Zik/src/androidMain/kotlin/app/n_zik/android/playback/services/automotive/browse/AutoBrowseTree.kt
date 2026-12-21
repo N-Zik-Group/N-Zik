@@ -7,7 +7,7 @@ import androidx.media3.common.MediaMetadata
 
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.collections.DislikedExclusion

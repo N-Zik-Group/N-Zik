@@ -63,7 +63,7 @@ import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.offline.fullOfflineModeKey
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper.Restriction
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.AudioQualityFormat
 import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.design.theme.options.FontType

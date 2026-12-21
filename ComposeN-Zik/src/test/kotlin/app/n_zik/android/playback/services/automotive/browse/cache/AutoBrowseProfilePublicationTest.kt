@@ -40,7 +40,7 @@ import app.n_zik.android.data.settings.colorPaletteNameKey
 import app.n_zik.android.data.settings.customThemeDark_accentKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.putEnum
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.design.theme.options.ColorPaletteName
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler

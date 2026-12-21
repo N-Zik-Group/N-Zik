@@ -23,7 +23,7 @@ import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
 import app.n_zik.android.data.settings.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import app.n_zik.android.data.profiles.preferences.profileShareKey
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
 import androidx.media3.datasource.cache.Cache
 import io.mockk.every

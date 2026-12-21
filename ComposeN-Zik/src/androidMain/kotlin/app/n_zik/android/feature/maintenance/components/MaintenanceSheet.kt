@@ -41,8 +41,8 @@ import app.n_zik.android.feature.maintenance.logs.dialog.DebugLogDialog
 import app.n_zik.android.design.glass.menu.SampledMenuSheet
 import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.data.backup.BackupManager
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
-import app.n_zik.android.data.downloads.utils.metadata.downloadDisplayName
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.metadata.downloadDisplayName
 import app.n_zik.android.data.settings.options.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.integration.discord.settings.DiscordRpcError
 import app.n_zik.android.integration.discord.settings.DiscordRpcErrorState

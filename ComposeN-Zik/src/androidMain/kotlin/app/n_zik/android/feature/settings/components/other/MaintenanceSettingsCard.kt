@@ -52,7 +52,7 @@ import app.n_zik.android.design.feedback.horizontalLayoutOutset
 import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.integration.discord.settings.DiscordRpcErrorState
 import app.n_zik.android.design.loading.ItemTextPlaceholder
 import app.n_zik.android.design.styling.colorPalette

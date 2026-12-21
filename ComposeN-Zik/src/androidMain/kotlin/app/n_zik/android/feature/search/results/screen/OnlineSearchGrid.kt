@@ -76,7 +76,7 @@ import app.n_zik.android.playback.controls.forcePlay
 import app.n_zik.android.core.media.fromSurface
 import app.n_zik.android.playback.controls.enqueueFromSwipe
 import app.n_zik.android.playback.controls.playNextFromSwipe
-import app.n_zik.android.data.downloads.utils.startPlaylistRowDownload
+import app.n_zik.android.data.downloads.startPlaylistRowDownload
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.renderers.MusicShelfRenderer
 import app.n_zik.innertube.requests.search.searchPage

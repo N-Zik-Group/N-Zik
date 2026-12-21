@@ -34,7 +34,7 @@ import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.playEventsTypeKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.quickPicsRelatedPageKey
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.LocalRecommandationsNumber
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song

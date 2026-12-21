@@ -59,7 +59,7 @@ import app.n_zik.android.data.database.state.PlaylistStateManager
 import app.n_zik.android.data.database.mappings.artistEntryNames
 import app.n_zik.android.data.database.mappings.isPodcastBrowseId
 import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.feature.library.options.PlaylistSwipeAction
@@ -97,7 +97,7 @@ import app.n_zik.android.data.settings.playlistSwipeRightActionKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.helpers.ui.secondary
 import app.n_zik.android.design.helpers.ui.semiBold
-import app.n_zik.android.data.downloads.utils.startPlaylistRowDownload
+import app.n_zik.android.data.downloads.startPlaylistRowDownload
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.catalogue.BrowseResult
 import app.n_zik.innertube.requests.catalogue.browseCategory

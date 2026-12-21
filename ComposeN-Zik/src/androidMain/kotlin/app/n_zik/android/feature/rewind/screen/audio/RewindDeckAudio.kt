@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.data.settings.rememberDataStoreBooleanPreference
 import app.n_zik.android.data.settings.rememberDataStoreIntPreference

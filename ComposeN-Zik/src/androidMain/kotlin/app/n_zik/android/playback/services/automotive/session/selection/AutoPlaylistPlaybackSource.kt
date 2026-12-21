@@ -12,7 +12,7 @@ import app.n_zik.android.playback.services.automotive.session.contract.AutoSessi
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.podcastEpisodeFallback
 import app.n_zik.android.data.database.mappings.podcastSourceBrowseId
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.models.access.autoDownloads
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern

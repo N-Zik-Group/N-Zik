@@ -58,7 +58,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.data.metadata.hasExplicitPrefix
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.data.models.library.Info
 import app.n_zik.android.models.Song

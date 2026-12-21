@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.FormatTable
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.coroutines.NzikDispatchers
 

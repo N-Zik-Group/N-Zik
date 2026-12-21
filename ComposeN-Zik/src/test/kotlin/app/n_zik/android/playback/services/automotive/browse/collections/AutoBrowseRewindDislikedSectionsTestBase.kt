@@ -22,7 +22,7 @@ import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.feature.rewind.data.RewindPlaylists
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.collections.AutoRewindDislikedBrowseTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumDetailHandler

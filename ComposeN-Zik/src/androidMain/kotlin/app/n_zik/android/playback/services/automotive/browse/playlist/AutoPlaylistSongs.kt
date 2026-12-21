@@ -18,7 +18,7 @@ import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.DurationInMinutes
 import app.n_zik.android.feature.library.options.MaxTopPlaylistItems
 import app.n_zik.android.feature.library.options.PlaylistSongSortBy

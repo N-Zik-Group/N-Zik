@@ -45,11 +45,11 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.allowMobileDownloadsKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.downloads.utils.network.downloadNetworkBlocked
+import app.n_zik.android.data.downloads.network.downloadNetworkBlocked
 import app.n_zik.android.data.backup.startup.isLibraryReady
-import app.n_zik.android.data.downloads.utils.startup.DOWNLOAD_STARTUP_HOLD
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
-import app.n_zik.android.data.downloads.utils.offline.OfflineDownloadPause
+import app.n_zik.android.data.downloads.startup.DOWNLOAD_STARTUP_HOLD
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.offline.OfflineDownloadPause
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

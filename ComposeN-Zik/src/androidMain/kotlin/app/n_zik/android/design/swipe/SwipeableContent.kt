@@ -39,7 +39,7 @@ import app.n_zik.android.R
 import app.n_zik.android.design.glass.material.backgrounds.LocalSwipeMovingContent
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.sync.YouTubeSync
-import app.n_zik.android.data.downloads.utils.MyDownloadHelper
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.feature.library.options.PlaylistSwipeAction
@@ -47,13 +47,13 @@ import app.n_zik.android.feature.player.options.QueueSwipeAction
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.downloads.utils.DOWNLOAD_INDICATOR_SIZE_SWIPE
-import app.n_zik.android.data.downloads.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
-import app.n_zik.android.data.downloads.utils.DOWNLOAD_STATE_ABSENT
+import app.n_zik.android.data.downloads.DOWNLOAD_INDICATOR_SIZE_SWIPE
+import app.n_zik.android.data.downloads.DOWNLOAD_INDICATOR_STROKE_WIDTH
+import app.n_zik.android.data.downloads.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.downloads.utils.downloadedStateMedia
+import app.n_zik.android.data.downloads.downloadedStateMedia
 import app.n_zik.android.data.settings.excludeDislikedSongsKey
-import app.n_zik.android.data.downloads.utils.getDownloadState
+import app.n_zik.android.data.downloads.getDownloadState
 import app.n_zik.android.data.settings.playlistSwipeLeftActionKey
 import app.n_zik.android.data.settings.playlistSwipeRightActionKey
 import app.n_zik.android.data.settings.preferences

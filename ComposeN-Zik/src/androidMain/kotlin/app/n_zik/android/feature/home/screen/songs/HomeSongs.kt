@@ -120,7 +120,7 @@ import app.n_zik.android.data.settings.playlistSwipeLeftActionKey
 import app.n_zik.android.data.settings.playlistSwipeRightActionKey
 import app.n_zik.android.data.settings.playlistindicatorKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.downloads.utils.startPlaylistRowDownload
+import app.n_zik.android.data.downloads.startPlaylistRowDownload
 import app.n_zik.innertube.Innertube
 
 @UnstableApi

@@ -20,8 +20,8 @@ import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
 import app.n_zik.android.data.profiles.preferences.isLegacyStorageShared
 import app.n_zik.android.data.profiles.storage.isProcessStorageProfile
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
-import app.n_zik.android.data.downloads.utils.cleanup.ActiveDownloadCleanup
-import app.n_zik.android.data.downloads.utils.cleanup.InactiveDownloadCleanup
+import app.n_zik.android.data.downloads.cleanup.ActiveDownloadCleanup
+import app.n_zik.android.data.downloads.cleanup.InactiveDownloadCleanup
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.core.coroutines.NzikDispatchers
