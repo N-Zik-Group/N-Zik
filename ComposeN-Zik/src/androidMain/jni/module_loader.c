@@ -20,7 +20,7 @@
 #include <string.h>
 
 JNIEXPORT jstring JNICALL
-Java_app_n_1zik_android_modules_ModuleNativeLoader_nativeLoadTree(
+Java_app_n_1zik_android_integration_downloadable_native_ModuleNativeLoader_nativeLoadTree(
         JNIEnv *env, jclass, jstring j_dir, jstring j_order) {
     char report[12288];
     int pos = 0;
