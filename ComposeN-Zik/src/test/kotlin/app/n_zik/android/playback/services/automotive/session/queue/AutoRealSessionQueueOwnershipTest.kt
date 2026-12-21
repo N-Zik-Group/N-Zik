@@ -6,13 +6,11 @@ import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.session.MediaBrowser
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.MediaController
-import androidx.media3.session.MediaSession
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.models.QueuedMediaItem

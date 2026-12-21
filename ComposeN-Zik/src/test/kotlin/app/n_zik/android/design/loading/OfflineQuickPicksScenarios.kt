@@ -24,14 +24,12 @@ import androidx.test.core.app.ApplicationProvider
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import app.n_zik.android.feature.home.screen.feed.content.HomeFeedContent
 import app.n_zik.android.feature.home.screen.feed.sections.showQuickAccessKey
 import app.n_zik.android.feature.home.screen.feed.state.HomeFeedState
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
-import app.n_zik.android.models.Artist
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.data.settings.preferences

@@ -68,8 +68,6 @@ import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.metadata.PropUtils
-import app.n_zik.android.feature.player.options.PlayerPosition
-import app.n_zik.android.design.theme.options.TransitionEffect
 import app.n_zik.android.integration.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
@@ -82,9 +80,6 @@ import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.playerPositionKey
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.settings.transitionEffectKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.artist.ArtistPage
@@ -113,8 +108,6 @@ fun ArtistScreen(
 
     val saveableStateHolder = rememberSaveableStateHolder()
 
-    val transitionEffect by rememberPreference(transitionEffectKey, TransitionEffect.Fade)
-    val playerPosition by rememberPreference(playerPositionKey, PlayerPosition.Bottom)
 
     var selectedTabIndex by rememberSaveable(browseId) { mutableStateOf(0) }
 

@@ -70,7 +70,6 @@ import app.n_zik.android.app.navigation.policy.MiniPlayerQueueInterceptor
 import app.n_zik.android.app.navigation.policy.rememberScaffoldScrollConnection
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.settings.animatedGradientKey
 import app.n_zik.android.data.settings.audioQualityFormatKey
 import app.n_zik.android.data.settings.colorPaletteModeKey
 import app.n_zik.android.data.settings.colorPaletteNameKey
@@ -81,7 +80,6 @@ import app.n_zik.android.data.settings.playerPositionKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.downloads.InitDownloader
-import app.n_zik.android.design.theme.options.AnimatedGradient
 import app.n_zik.android.core.media.options.AudioQualityFormat
 import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.design.theme.options.ColorPaletteName
@@ -161,7 +159,6 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
     // Issue #881 (gh-881): tolerant savers (spec M5).
     val isShowingLyrics = rememberSaveable(saver = TolerantBoolStateSaver("main.isShowingLyrics")) { mutableStateOf(false) }
     val isShowingVisualizer = rememberSaveable(saver = TolerantBoolStateSaver("main.isShowingVisualizer")) { mutableStateOf(false) }
-    var animatedGradient by rememberPreference(animatedGradientKey, AnimatedGradient.M3EMorphingCover)
 
     LocalePreferences.preference =
         LocalePreferenceItem(
@@ -249,9 +246,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
     val topBarOffsetState = scaffoldScroll.bars.topOffset
     val bottomBarOffsetState = scaffoldScroll.bars.bottomOffset
     var topBarOffset by topBarOffsetState
-    var bottomBarOffset by bottomBarOffsetState
     val floatingDock = scaffoldScroll.dock
-    val floatingDockEnabled = floatingDock.enabled
     val floatingDockProgress = floatingDock.progress
     val classicDock = dockNavigationPosition == NavigationBarPosition.Bottom
     val topDock = dockNavigationPosition == NavigationBarPosition.Top

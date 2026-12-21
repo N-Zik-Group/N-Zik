@@ -15,7 +15,6 @@ import kotlinx.serialization.json.put
 import app.n_zik.android.feature.settings.dialog.home.defaultHomeTabsOrder
 import app.n_zik.android.design.glass.policy.GlassQuality
 import app.n_zik.android.design.glass.policy.glassEnabledKey
-import app.n_zik.android.design.glass.policy.mode
 import app.n_zik.android.feature.settings.components.ui.ToolbarAction
 import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
 import app.n_zik.android.design.theme.dynamicThemeRespectBrightnessKey

@@ -1,9 +1,6 @@
 package app.n_zik.android.data.database.queries
 
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Song
-import app.n_zik.android.models.SongAlbumMap
 
 internal object SongOrderQueries {
     const val SORT_ALL_BY_POSITION = """

@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFilter
@@ -127,7 +126,6 @@ internal fun PlaylistSongList(
     val menuState = LocalMenuState.current
     var bookmarkPending by remember(browseId) { mutableStateOf(false) }
     var rowPlaybackJob by remember(browseId, browseScope) { mutableStateOf<Job?>(null) }
-    val hapticFeedback = LocalHapticFeedback.current
     val lazyListState = rememberLazyListState()
     val forceSongPlaceholders = forceLoadingShimmerPreview()
     val ltGuestLocked = rememberListenTogetherGuestLock()

@@ -8,7 +8,6 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import io.mockk.every
 import io.mockk.mockk
-import coil3.request.crossfade
 import org.junit.Before
 import androidx.core.graphics.ColorUtils
 import androidx.compose.foundation.Image
@@ -21,7 +20,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.SolidColor

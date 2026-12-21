@@ -45,8 +45,6 @@ import app.n_zik.android.app.navigation.tabs.collection.HiddenSongs
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.app.navigation.tabs.toolbar.Button
-import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
-import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.state.PlaylistStateManager
@@ -69,7 +67,6 @@ import app.n_zik.android.data.settings.Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD
 import app.n_zik.android.data.settings.Preference.HOME_SONGS_TOP_SORT_BY
 import app.n_zik.android.data.settings.Preference.HOME_SONGS_TOP_SORT_ORDER
 import app.n_zik.android.data.settings.autosyncLikesKey
-import app.n_zik.android.data.settings.excludeDislikedSongsKey
 import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.data.settings.homeSongsAllSortMenuOrderKey
 import app.n_zik.android.data.settings.homeSongsCachedSortMenuOrderKey
@@ -78,7 +75,6 @@ import app.n_zik.android.data.settings.homeSongsDownloadedSortMenuOrderKey
 import app.n_zik.android.data.settings.homeSongsFavoritesSortMenuOrderKey
 import app.n_zik.android.data.settings.homeSongsHistorySortMenuOrderKey
 import app.n_zik.android.data.settings.homeSongsTopSortMenuOrderKey
-import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.data.settings.options.DurationInMinutes
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.playlistSwipeLeftActionKey
@@ -119,7 +115,6 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.controls.enqueueFromSwipe
 import app.n_zik.android.playback.controls.launchMobileCollectionPlayback
 import app.n_zik.android.playback.controls.playNextFromSwipe
-import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
@@ -142,7 +137,6 @@ fun HomeSongs(
     isRecommendationEnabled: Boolean = false,
     onRecommendationLoadFinished: (Int) -> Unit = {},
     refreshKey: Int = 0,
-    onMatchClick: (() -> Unit)? = null,
     headerPadding: Dp = 0.dp,
     visibleHeaderPadding: () -> Dp = { headerPadding },
     topContentInsetProvider: () -> Dp = { 0.dp },
@@ -156,7 +150,6 @@ fun HomeSongs(
     val maxTopPlaylistItems by rememberPreference( MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10` )
     val maxTopPlaylistItemsCustomValue by rememberPreference( MaxTopPlaylistItemsCustomValueKey, 10 )
     val excludeSongWithDurationLimit by rememberPreference( excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled )
-    val showDislikedPlaylist by rememberPreference(excludeDislikedSongsKey, DislikeMode.Enabled)
 
     val preview = LocalThemePreview.current
     var items by remember(preview) { mutableStateOf(if (preview != null) ThemePreviewDemo.songs else emptyList()) }
@@ -314,24 +307,6 @@ fun HomeSongs(
             hasCompletedSongProjection = true
         }
     }
-
-    val hasUnmatchedSongs by remember {
-        derivedStateOf {
-            itemsOnDisplay.any { (it.id.length != 11 || (it.durationText == "00:00" && it.totalPlayTimeMs == 1L)) && !it.id.startsWith( LOCAL_KEY_PREFIX ) }
-        }
-    }
-
-    val localMatchButton = remember {
-        object : MenuIcon,
-            Descriptive {
-            override val iconId: Int = R.drawable.alert
-            override val messageId: Int = R.string.song_matching_action_open
-            @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
-            override fun onShortClick() { onMatchClick?.invoke() }
-        }
-    }
-
-
 
     val hapticFeedback = LocalHapticFeedback.current
     val reorderableLazyListState = rememberReorderableLazyListState(

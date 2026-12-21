@@ -3,7 +3,6 @@ package app.n_zik.android.playback.services.crossfade
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 
-import androidx.media3.common.C
 import androidx.media3.common.Player
 import io.mockk.every
 import io.mockk.verify

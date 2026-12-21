@@ -1,8 +1,6 @@
 package app.n_zik.android.data.database.queries
 
 import app.n_zik.android.data.ondevice.DEVICE_ARTIST_PREFIX
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Song
 
 internal object ArtistOrderQueries {
     const val SORT_FOLLOWING_BY_POSITION = """

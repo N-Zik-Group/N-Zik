@@ -2,7 +2,6 @@ package app.n_zik.android.core.rescue.snapshot
 
 import app.n_zik.android.core.rescue.files.RescueFiles
 
-import io.mockk.every
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

@@ -21,7 +21,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.isConnectionMeteredEnabledKey

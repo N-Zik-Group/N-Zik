@@ -1,7 +1,5 @@
 package app.n_zik.android.integration.musicbrainz
 
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Artist
 import app.n_zik.android.data.database.tables.AlbumTable
 import app.n_zik.android.data.database.tables.ArtistTable
 import app.n_zik.android.data.database.Database

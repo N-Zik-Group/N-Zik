@@ -26,15 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.design.glass.controls.PageButtonFeedback
 import app.n_zik.android.design.menu.dropdown.GlassDropdownMenu
@@ -51,7 +48,6 @@ import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.data.settings.Preference
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.filterContentTypeKey
-import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.searchResultScreenTabIndexKey
 
@@ -73,8 +69,6 @@ fun SearchResultScreen(
     initialTab: Int? = null,
     onSearchAgain: () -> Unit
 ) {
-    val context = LocalContext.current
-    val binder = LocalPlayerServiceBinder.current
     val saveableStateHolder = rememberSaveableStateHolder()
     val (savedTab, saveTab) = rememberPreference(searchResultScreenTabIndexKey, 0)
     val routeTab = rememberSaveable(query, initialTab) { mutableStateOf(initialTab) }
@@ -83,9 +77,7 @@ fun SearchResultScreen(
         if (initialTab == null) saveTab(tab) else routeTab.value = tab
     }
 
-    val hapticFeedback = LocalHapticFeedback.current
 
-    val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
 
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 

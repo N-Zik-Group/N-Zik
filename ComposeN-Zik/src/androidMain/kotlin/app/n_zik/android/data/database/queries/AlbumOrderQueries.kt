@@ -1,8 +1,6 @@
 package app.n_zik.android.data.database.queries
 
 import app.n_zik.android.data.ondevice.DEVICE_ALBUM_PREFIX
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Song
 
 internal object AlbumOrderQueries {
     const val SORT_BOOKMARKED_BY_POSITION = """

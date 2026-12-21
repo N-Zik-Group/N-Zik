@@ -65,9 +65,7 @@ import app.n_zik.android.app.navigation.floating.FloatingActionsContainerWithScr
 import app.n_zik.android.design.items.SongItem
 import app.n_zik.android.design.items.SongItemPlaceholder
 import app.n_zik.android.design.items.SongItemPlaceholders
-import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.px
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.core.media.asMediaItem
@@ -148,8 +146,6 @@ fun LocalSongSearch(
         Timber.tag(TAG).d("recorded local search '$query' (entries=${history.value.size})")
     }
 
-    val thumbnailSizeDp = Dimensions.thumbnails.song
-    val thumbnailSizePx = thumbnailSizeDp.px
 
     val lazyListState = rememberLazyListState()
 

@@ -23,7 +23,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -207,7 +206,6 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         getTargets = ::getSongs,
         selectionActive = { itemSelector.isActive },
     )
-    val coroutineScope = rememberCoroutineScope()
 
     val importMenu = rememberHomeSongsImportMenu(builtInPlaylist) { offlineMode }
 
@@ -476,7 +474,6 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                                     }
                                 },
                                 refreshKey = songsRefreshKey,
-                                onMatchClick = openMatch,
                                 headerPadding = headerPadding,
                                 topContentInsetProvider = scrollContentInsetProvider,
                                 sourceFilter = sourceFilter,

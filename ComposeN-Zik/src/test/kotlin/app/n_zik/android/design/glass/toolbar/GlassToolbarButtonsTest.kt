@@ -59,7 +59,6 @@ import app.n_zik.android.app.navigation.tabs.toolbar.Button
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.app.shell.MenuStackContent
 import app.n_zik.android.design.theme.options.TransitionEffect
-import app.n_zik.android.feature.player.screen.queue.Discover
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
 
 @RunWith(RobolectricTestRunner::class)

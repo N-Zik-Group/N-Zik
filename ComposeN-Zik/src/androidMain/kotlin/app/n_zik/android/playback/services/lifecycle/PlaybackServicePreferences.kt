@@ -4,7 +4,6 @@ import android.content.SharedPreferences
 import androidx.annotation.MainThread
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import timber.log.Timber

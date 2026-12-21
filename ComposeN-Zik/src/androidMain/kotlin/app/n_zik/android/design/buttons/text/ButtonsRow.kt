@@ -10,16 +10,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.design.glass.controls.GlassFilterChip
 import app.n_zik.android.feature.library.options.BuiltInPlaylist
-import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.settings.colorPaletteModeKey
-import app.n_zik.android.data.settings.rememberPreference
 
 @Composable
 fun <E> ButtonsRow(
@@ -29,7 +25,6 @@ fun <E> ButtonsRow(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    val colorPaletteMode by rememberPreference(colorPaletteModeKey, ColorPaletteMode.Dark)
     Row(
         modifier = modifier
             .horizontalScroll(rememberScrollState())
@@ -63,7 +58,6 @@ fun ButtonsRow(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    val colorPaletteMode by rememberPreference(colorPaletteModeKey, ColorPaletteMode.Dark)
     Row(
         modifier = modifier
             .horizontalScroll(rememberScrollState())

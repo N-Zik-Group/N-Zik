@@ -100,7 +100,6 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.core.formatting.durationTextToMillis
 import app.n_zik.android.core.formatting.formatAsDuration
 import app.n_zik.android.playback.controls.enqueueFromSwipe
@@ -142,7 +141,6 @@ fun ArtistLocalSongs(
     val currentBinder by rememberUpdatedState(binder)
     val playbackScope = rememberCoroutineScope()
     var songs by songsState
-    val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
     val search = key(browseId) { Search.detail() }
     val query = search.filterQuery
     val visibleSongs = remember(songs, query) {
