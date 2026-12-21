@@ -36,9 +36,6 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncPushPlaylistKey
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.utils.completed
-import app.n_zik.android.utils.playlist.readPlaylistSourceState
-import app.n_zik.android.utils.playlist.snapshot
-import app.n_zik.android.utils.playlist.writePlaylistSourceState
 
 private const val MAX_YOUTUBE_PLAYLIST_SONGS = 5_000
 

@@ -44,10 +44,6 @@ import app.n_zik.innertube.requests.playlist.PlaylistPage
 import app.n_zik.innertube.utils.collectPlaylistSongs
 import app.n_zik.innertube.utils.completed
 import app.n_zik.innertube.utils.hasCompleteMembership
-import app.n_zik.android.utils.playlist.PlaylistSourceSnapshot
-import app.n_zik.android.utils.playlist.readPlaylistSourceState
-import app.n_zik.android.utils.playlist.snapshot
-import app.n_zik.android.utils.playlist.writePlaylistSourceState
 
 /** Fetches the complete source before permitting any local membership changes. */
 internal suspend fun loadPlaylistSource(browseId: String): List<MediaItem>? = readPlaylistSource(browseId)?.items

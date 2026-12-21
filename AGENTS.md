@@ -1,6 +1,6 @@
 # AGENTS.md — NZik
 
-**Version:** 1.20.0 | **Last updated:** 2026-12-21
+**Version:** 1.20.1 | **Last updated:** 2026-12-21
 
 **MANDATORY: Read this file + rules/*.md before any task.**
 
@@ -86,7 +86,7 @@ N-Zik/                     ← git repo root (run gradlew/git from here)
 ├── ComposeN-Zik/gradle/    Applied scripts for native packaging and unit tests
 ├── ComposeN-Zik/src/
 │   ├── androidMain/           AndroidManifest.xml + res (themes, drawables, fonts, raw, XML…) + localization/ (source/ and translations/<locale>/) + kotlin/ (`app/n_zik/android/`)
-│   ├── commonMain/            KMP shared logic (effectively one file - `app/n_zik/android/data/metadata/MediaPrefixes.kt`)
+│   ├── androidMain/kotlin/app/n_zik/android/data/metadata/  MediaPrefixes.kt and PropUtils.kt
 │   ├── main/                  res (drawables, mipmap) + proto/listentogether.proto (protobuf source set for Listen Together)
 │   ├── test/                  Tests
 │   └── debug/                 Per-buildType source set — `debug` holds its own AndroidManifest.xml (the Compose test-harness activity); the other build types have no source set dir (see rules/BUILD.md)

@@ -1,6 +1,6 @@
 # Code Quality Rules
 
-**Version:** 1.19.0 | **Last updated:** 2026-12-21
+**Version:** 1.19.1 | **Last updated:** 2026-12-21
 
 ## Portable theme settings
 
@@ -126,7 +126,7 @@ Preserve existing Room and serialized class names when grouping files. Check com
 
 ## File size review
 
-- Use 500 physical lines as a review threshold for handwritten source files, with no hard maximum. Split cohesive responsibilities and keep tightly coupled state together.
+- Review handwritten Kotlin files above 500 lines excluding import directives. Count package declarations, comments and blank lines. Exactly 500 lines is accepted. Split cohesive responsibilities and keep tightly coupled state together.
 
 ## Imports
 

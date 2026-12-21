@@ -2972,3 +2972,10 @@ Other:
 - chore(maintenance): group build and repository checks and add an offline architecture browser
   - Moved native packaging and test configuration scripts under ComposeN-Zik/gradle. Updated CI and maintenance paths.
   - Added a searchable directory report for Mobile, extensions and submodules in build/maintenance/organization.html. Updated the wiki configuration and development guides.
+Refactor:
+- refactor(android): group media prefixes and playlist snapshots with their consumers
+  - Moved MediaPrefixes.kt next to PropUtils.kt in androidMain and kept the Gradle commonMain configuration.
+  - Moved PlaylistSourceSnapshot.kt into playlist actions. Preserved its serialized name and tested restoration of stored song IDs, local changes and tracking state.
+Other:
+- chore(maintenance): exclude Kotlin imports from the 500-line review threshold
+  - Shared comment and string masking with the organization check. Count package declarations, comments and blank lines and report the physical location of the 501st counted line.

@@ -13,7 +13,7 @@ import sys
 import organization_layout
 import organization_report
 from organization_architecture import architecture
-from check_maintenance import ROOT, git, sources
+from check_maintenance import IDENT, ROOT, git, mask_non_code, sources
 
 APP = ":ComposeN-Zik"
 BASE = "app.n_zik.android"
@@ -34,44 +34,11 @@ EXCEPTIONS = {
            r"|settings/components/appearance/preview/store)"
            r"|updater/ui)/\w+(?:Screen|ViewModel)\.kt"),
 }
-IDENT = r"(?:`[^`\n]+`|[^\W\d]\w*)"
 HEADER = re.compile(rf"(?m)^[ \t]*(package|import)\s+({IDENT}(?:[ \t]*\.[ \t]*{IDENT})*(?:\.\*)?)")
 DECLARATION = re.compile(
     rf"(?m)^(?:(?:internal|public|data|sealed|open|abstract|enum|inline|suspend|const|value)[ \t]+)*"
     rf"(?:class|interface|object|fun|val|var|typealias)[ \t]+(?:[^\s(=]+\.)?({IDENT})"
 )
-LITERALS = re.compile(
-    r'//[^\n]*|/\*|"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'
-    r"'(?:\\.|[^'\\\n])*'"
-)
-
-
-BLOCK_MARKER = re.compile(r"/\*|\*/")
-
-
-def mask_non_code(text, *, keep_literals=False):
-    """Preserve line numbers and ignore nested Kotlin block comments."""
-    parts = []
-    pos = 0
-    while match := LITERALS.search(text, pos):
-        parts.append(text[pos:match.start()])
-        end = match.end()
-        if keep_literals and not match[0].startswith("/"):
-            parts.append(match[0])
-            pos = end
-            continue
-        if match[0] == "/*":
-            depth = 1
-            for marker in BLOCK_MARKER.finditer(text, end):
-                depth += 1 if marker[0] == "/*" else -1
-                if not depth:
-                    end = marker.end()
-                    break
-            else:
-                raise ValueError("Unclosed Kotlin block comment")
-        parts.append(" " + "\n" * text.count("\n", match.start(), end))
-        pos = end
-    return "".join(parts) + text[pos:]
 
 
 def exceptions(file):

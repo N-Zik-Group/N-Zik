@@ -26,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.R
+import app.n_zik.android.core.database.PlaylistSourceState
 import app.n_zik.android.design.image.PosixAtomicFileShadow
 import app.n_zik.android.feature.library.playlists.components.PlaylistRemovalResult
 import app.n_zik.android.feature.library.playlists.components.launchLoadedPlaylistImport
@@ -55,8 +56,6 @@ import app.n_zik.innertube.session.YouTubeSession
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.playlist.PlaylistContinuationPage
 import app.n_zik.innertube.requests.playlist.PlaylistPage
-import app.n_zik.android.utils.playlist.PlaylistSourceSnapshot
-import app.n_zik.android.utils.playlist.seedImportedPlaylistSource
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, shadows = [PosixAtomicFileShadow::class])
@@ -68,6 +67,20 @@ class PlaylistSourceRefreshTest {
         assertEquals(
             "app.n_zik.android.components.playlist.PlaylistSourceSnapshot",
             PlaylistSourceSnapshot.serializer().descriptor.serialName,
+        )
+    }
+
+    @Test fun `stored playlist provenance survives the package move`() {
+        val saved = """{"songIds":["a"],"localAdditions":["b"],"localRemovals":["c"],"tracked":true}"""
+        val restored = PlaylistSourceState(1L, "source", saved).snapshot()
+        assertEquals(
+            PlaylistSourceSnapshot(
+                songIds = setOf("a"),
+                localAdditions = setOf("b"),
+                localRemovals = setOf("c"),
+                tracked = true,
+            ),
+            restored,
         )
     }
 

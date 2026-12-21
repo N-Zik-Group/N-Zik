@@ -25,8 +25,10 @@ Ordinary assembly has no dependency on the analysis tools.
   and checks a probe in the same run. Checkstyle alone omits clean files.
   The temporary copy escapes bare calls to the private test helper `context()`
   in two Auto test files, leaving strings and comments unchanged.
-- Physical lines count LF and CRLF, including an unterminated last line.
-  Review files from line 501 onward. Exactly 500 lines is accepted.
+- The file size check excludes Kotlin import directives. Package declarations,
+  blank lines, comments and the final unterminated line still count. Exactly
+  500 lines is accepted. The report points to the original location of the
+  501st counted line. Detekt and ktlint retain physical line numbers.
 - Git provides tracked working files and non-ignored untracked Kotlin files
   in Mobile and its initialized submodules, including extensions and tests.
   Output directories before the source tree are excluded. Kotlin packages

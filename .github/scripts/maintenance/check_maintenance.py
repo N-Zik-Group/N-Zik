@@ -22,6 +22,43 @@ def git(directory, *args):
     return subprocess.check_output(["git", *args], cwd=directory).decode("utf-8")
 
 
+IDENT = r"(?:`[^`\n]+`|[^\W\d]\w*)"
+LITERALS = re.compile(
+    r'//[^\n]*|/\*|"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'
+    r"'(?:\\.|[^'\\\n])*'"
+)
+
+
+BLOCK_MARKER = re.compile(r"/\*|\*/")
+
+
+def mask_non_code(text, *, keep_literals=False, stop_after=None):
+    """Preserve line numbers and ignore nested Kotlin block comments."""
+    parts = []
+    pos = 0
+    while match := LITERALS.search(text, pos):
+        if stop_after is not None and match.start() > stop_after:
+            break
+        parts.append(text[pos:match.start()])
+        end = match.end()
+        if keep_literals and not match[0].startswith("/"):
+            parts.append(match[0])
+            pos = end
+            continue
+        if match[0] == "/*":
+            depth = 1
+            for marker in BLOCK_MARKER.finditer(text, end):
+                depth += 1 if marker[0] == "/*" else -1
+                if not depth:
+                    end = marker.end()
+                    break
+            else:
+                raise ValueError("Unclosed Kotlin block comment")
+        parts.append(" " + "\n" * text.count("\n", match.start(), end))
+        pos = end
+    return "".join(parts) + text[pos:]
+
+
 def sources(directory, *, excluded=None):
     paths = git(directory, "ls-files", "-t", "-z", "--cached", "--others",
                 "--exclude-standard", "--", "*.kt").split("\0")
@@ -295,9 +332,35 @@ def compare(findings, accepted):
         yield dict(rule=rule, path=path, message=message, line=line, new=not known)
 
 
-def long_files(counts):
-    return [("PhysicalLines", path, "Over 500 lines", 501)
-            for path, size in counts.items() if size > 500]
+IMPORT_DIRECTIVE = (
+    rf"[ \t]*import[ \t]+{IDENT}(?:[ \t]*\.[ \t]*{IDENT})*"
+    rf"(?:[ \t]*\.[ \t]*\*|[ \t]+as[ \t]+{IDENT})?[ \t]*"
+)
+IMPORT_LINE = re.compile(rf"{IMPORT_DIRECTIVE}(?:;{IMPORT_DIRECTIVE})*;?[ \t]*")
+IMPORT_CANDIDATE = re.compile(r"(?m)^[ \t]*import\b[^\n]*")
+
+
+def long_files(directory, counts):
+    """Report the physical location of the 501st non-import line."""
+    results = []
+    for path, physical in counts.items():
+        if physical <= 500:
+            continue
+        text = (directory / path).read_text(encoding="utf-8-sig")
+        # Keep blank lines and comments in the budget. Masking only prevents
+        # import-like text in a comment or raw string from receiving a discount.
+        # Do not parse unrelated string interpolation in the implementation.
+        last = max((m.end() for m in IMPORT_CANDIDATE.finditer(text)), default=-1)
+        masked = mask_non_code(text, stop_after=last).split("\n")
+        used = 0
+        for line in range(1, physical + 1):
+            if IMPORT_LINE.fullmatch(masked[line - 1]):
+                continue
+            used += 1
+            if used == 501:
+                results.append(("PhysicalLines", path, "Over 500 lines excluding imports", line))
+                break
+    return results
 
 
 def run(*, organization=False):
@@ -318,7 +381,7 @@ def run(*, organization=False):
         subprocess.run([wrapper, "--no-daemon", "--max-workers=1", "--no-parallel", "-Pmaintenance",
                         "prepareMaintenanceTools", ":ComposeN-Zik:lintDebug"], cwd=ROOT, check=True)
         findings = list(lint_findings(lint))
-        findings.extend(long_files(counts))
+        findings.extend(long_files(directory, counts))
         findings.extend(scan(directory, counts))
     accepted = reference(CONFIG / "reference.json")
     rows = list(compare(findings, accepted))

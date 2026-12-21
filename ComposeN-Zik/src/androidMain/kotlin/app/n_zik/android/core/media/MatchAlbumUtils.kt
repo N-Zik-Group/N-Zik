@@ -19,7 +19,7 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.core.formatting.durationTextToMillis
-import app.n_zik.android.utils.playlist.replacePlaylistLocalAddition
+import app.n_zik.android.feature.library.playlists.actions.replacePlaylistLocalAddition
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.search.searchPage
 import app.n_zik.innertube.utils.from

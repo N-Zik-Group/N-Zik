@@ -150,7 +150,7 @@
       "parent": "Technology Stack",
       "page_notes": [
         {
-          "content": "Explain the Android target and the commonMain, androidMain, debug and test source sets. Trace how Gradle wires resources and test helpers."
+          "content": "Explain how androidMain inherits commonMain dependencies without a commonMain source directory. Locate MediaPrefixes.kt and PropUtils.kt under Android metadata and trace the debug and test source sets, resources and test helpers."
         }
       ]
     },

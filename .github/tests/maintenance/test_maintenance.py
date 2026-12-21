@@ -41,9 +41,33 @@ class MaintenanceTest(unittest.TestCase):
                     stage.mkdir(exist_ok=True)
                     counts = checks.stage(stage)
                 self.assertEqual(counts, {"500.kt": 500, "501.kt": 501})
-                self.assertEqual(checks.long_files(counts), [
-                    ("PhysicalLines", "501.kt", "Over 500 lines", 501)
+                self.assertEqual(checks.long_files(stage, counts), [
+                    ("PhysicalLines", "501.kt", "Over 500 lines excluding imports", 501)
                 ])
+
+    def test_only_import_directives_are_discounted_and_locations_stay_physical(self):
+        imports = ["import a.A; import b.B", "import a.b", "  import c.d as Alias // name", "import e.*;",
+                   "import f.`when` /* trailing */", "import a /* part */ . b"]
+        body = ["package sample", "", "// import fake.A", "/* outer /* nested */",
+                "import fake.B", "*/", 'val example = """', "import fake.C", '"""',
+                "val important = 1", "val importCount = 0", "import a.b; val x = 1"]
+        lines = [body[0], *imports, *body[1:]] + ["// comment"] * (500 - len(body))
+        for newline in ("\n", "\r\n"):
+            for extra in ([], ["val last = 1"]):
+                source = self.root / "Example.kt"
+                source.write_bytes(newline.join(lines + extra).encode("utf-8-sig"))
+                counts = {source.name: len(source.read_bytes().splitlines())}
+                expected = [("PhysicalLines", source.name, "Over 500 lines excluding imports",
+                             501 + len(imports))] if extra else []
+                self.assertEqual(checks.long_files(self.root, counts), expected)
+
+    def test_interpolated_comment_marker_after_imports_is_code(self):
+        source = self.root / "Example.kt"
+        lines = ["import a.b", 'val s = "${"/*"}"'] + ["// comment"] * 500
+        source.write_text("\n".join(lines), encoding="utf-8")
+        self.assertEqual(checks.long_files(self.root, {source.name: len(lines)}), [
+            ("PhysicalLines", source.name, "Over 500 lines excluding imports", 502)
+        ])
 
     def test_moved_lines_and_nearby_new_issues(self):
         key = ("UnusedParameter", "Example.kt", "Unused parameter a")
