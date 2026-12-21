@@ -26,7 +26,7 @@ import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.design.menu.state.MenuState
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal

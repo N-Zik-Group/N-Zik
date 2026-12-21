@@ -1,21 +1,26 @@
-package app.n_zik.android.integration.audiobar.utils
+package app.n_zik.android.integration.audiobar.waveform
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.media3.datasource.cache.Cache
+import com.google.gson.Gson
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.util.TreeSet
 
-class WaveformExtractorNoCacheTest {
+/** Manual refresh reports the extraction outcome and preserves the last complete waveform on failure. */
+class UpdateWaveformTest {
 
     @Test
-    fun `caches with no spans returns NoCache`(@TempDir tempDir: File) = runTest {
+    fun `a failed refresh skips the stored samples and preserves them for playback`(@TempDir tempDir: File) = runTest {
+        val waveformDir = File(tempDir, "waveforms").apply { mkdirs() }
+        val savedFile = File(waveformDir, "media-update-test.json")
+        savedFile.writeText(Gson().toJson(List(150) { it }))
+
         val context = mockk<Context>()
         every { context.filesDir } returns tempDir
         every { context.cacheDir } returns tempDir
@@ -26,11 +31,10 @@ class WaveformExtractorNoCacheTest {
         every { profilePrefs.getBoolean(any(), any()) } returns false
         every { context.getSharedPreferences(any(), any()) } returns profilePrefs
 
-        val emptyCache = mockk<Cache>()
-        every { emptyCache.getCachedSpans(any()) } returns TreeSet()
-
-        val result = WaveformExtractor.getOrExtractWaveform(context, "media-2", listOf(emptyCache))
+        val result = WaveformExtractor.updateWaveform(context, "media-update-test", emptyList())
 
         assertEquals(WaveformResult.NoCache, result)
+        assertTrue(savedFile.exists())
+        assertEquals(Gson().toJson(List(150) { it }), savedFile.readText())
     }
 }

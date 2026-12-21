@@ -48,7 +48,7 @@ import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.R
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.data.backup.startup.isLibraryReady
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.data.downloads.startup.DOWNLOAD_STARTUP_HOLD
 import app.n_zik.android.data.downloads.MyDownloadHelper

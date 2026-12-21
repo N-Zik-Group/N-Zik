@@ -41,7 +41,7 @@ import app.n_zik.android.data.downloads.services.DOWNLOAD_REPLACEMENT_QUALITY_EX
 import app.n_zik.android.data.downloads.services.MyDownloadService
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.services.releaseRejectedCommand
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

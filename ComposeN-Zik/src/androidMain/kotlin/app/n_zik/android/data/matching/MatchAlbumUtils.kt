@@ -16,7 +16,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.canEditStoredPlaylistMembership
 import app.n_zik.android.data.metadata.PropUtils
 import app.n_zik.android.data.sync.replacePlaylistLocalAddition
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song

@@ -1,4 +1,4 @@
-package app.n_zik.android.integration.audiobar.utils
+package app.n_zik.android.integration.audiobar.waveform
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

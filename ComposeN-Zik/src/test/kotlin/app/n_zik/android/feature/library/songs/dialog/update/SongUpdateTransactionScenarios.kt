@@ -19,7 +19,7 @@ import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.data.database.tables.LyricsTable
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.data.profiles.preferences.getActiveProfile

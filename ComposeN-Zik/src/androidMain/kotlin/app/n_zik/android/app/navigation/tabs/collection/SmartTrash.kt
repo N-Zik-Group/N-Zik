@@ -30,7 +30,7 @@ import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.cleanup.ActiveDownloadCleanup
 import app.n_zik.android.feature.library.options.BuiltInPlaylist
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern

@@ -44,7 +44,7 @@ import app.n_zik.android.feature.settings.components.common.reset.LocalSettingsP
 import app.n_zik.android.feature.settings.components.common.reset.SettingsPlayerRestart
 import app.n_zik.android.feature.settings.components.common.search.LocalSettingsTargets
 import app.n_zik.android.feature.settings.components.data.space.ProfileStorageUsage
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 

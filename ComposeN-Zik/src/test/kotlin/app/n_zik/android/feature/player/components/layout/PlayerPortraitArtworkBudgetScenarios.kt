@@ -33,7 +33,6 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.common.Player
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -83,7 +82,6 @@ import app.n_zik.android.data.settings.thumbnailTypeKey
 internal class PlayerPortraitArtworkBudgetScenarios(
     private val compose: ComposeContentTestRule,
     private val preferences: SharedPreferences,
-    private val player: Player,
     private val binder: PlayerServiceModern.Binder,
     private val playerPortraitArtworkMeasurements: PlayerPortraitArtworkMeasurements,
     private val setPlayingItem: (MediaItem) -> Unit,

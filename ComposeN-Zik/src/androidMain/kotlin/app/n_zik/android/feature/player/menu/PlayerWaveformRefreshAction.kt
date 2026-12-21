@@ -14,9 +14,9 @@ import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.design.helpers.toast.Toaster
 import app.n_zik.android.core.media.options.DownloadedStateMedia
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
-import app.n_zik.android.integration.audiobar.utils.WaveformResult
-import app.n_zik.android.integration.audiobar.utils.waveformDurationHint
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformResult
+import app.n_zik.android.integration.audiobar.waveform.waveformDurationHint
 import app.n_zik.android.playback.services.PlayerServiceModern
 
 @OptIn(UnstableApi::class)

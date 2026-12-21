@@ -31,8 +31,8 @@ import app.n_zik.android.data.models.ui.UiMedia
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
-import app.n_zik.android.integration.audiobar.utils.WaveformResult
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformResult
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext

@@ -75,9 +75,9 @@ import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.feature.player.options.PlayerTimelineType
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
-import app.n_zik.android.integration.audiobar.utils.WaveformResult
-import app.n_zik.android.integration.audiobar.utils.waveformDurationHint
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformResult
+import app.n_zik.android.integration.audiobar.waveform.waveformDurationHint
 import app.n_zik.android.integration.lastfm.LastFmActions
 import app.n_zik.android.integration.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.integration.lastfm.lastfmSessionKey

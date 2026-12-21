@@ -68,8 +68,8 @@ import app.n_zik.android.design.glass.policy.glassEnabledKey
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.FormatTable
 import app.n_zik.android.data.database.tables.SongTable
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
-import app.n_zik.android.integration.audiobar.utils.WaveformResult
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformResult
 import app.n_zik.android.playback.services.PlayerServiceModern
 import io.mockk.coEvery
 import io.mockk.every

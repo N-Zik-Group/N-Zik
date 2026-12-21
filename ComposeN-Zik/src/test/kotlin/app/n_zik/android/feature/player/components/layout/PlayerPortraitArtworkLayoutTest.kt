@@ -74,8 +74,8 @@ import app.n_zik.android.data.database.tables.FormatTable
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.feature.player.options.PlayerType
 import app.n_zik.android.design.theme.options.ThumbnailType
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
-import app.n_zik.android.integration.audiobar.utils.WaveformResult
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformResult
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.thumbnailTypeKey
@@ -88,7 +88,7 @@ import app.n_zik.android.data.settings.thumbnailTypeKey
 class PlayerPortraitArtworkLayoutTest {
 
     private val playerPortraitArtworkBudgetScenarios by lazy {
-        PlayerPortraitArtworkBudgetScenarios(compose, preferences, player, binder, playerPortraitArtworkMeasurements, ::setPlayingItem, ::cachedArtwork)
+        PlayerPortraitArtworkBudgetScenarios(compose, preferences, binder, playerPortraitArtworkMeasurements, ::setPlayingItem, ::cachedArtwork)
     }
     private val playerPortraitArtworkMeasurements by lazy { PlayerPortraitArtworkMeasurements(compose) }
 

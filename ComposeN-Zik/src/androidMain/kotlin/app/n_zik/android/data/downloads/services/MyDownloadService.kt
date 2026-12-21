@@ -43,7 +43,7 @@ import app.n_zik.android.data.downloads.metadata.downloadDisplayName
 import app.n_zik.android.data.downloads.startup.isPendingStartupTransfer
 import app.n_zik.android.data.downloads.submission.replacementSongId
 import app.n_zik.android.data.downloads.startup.whenInitialized
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.LoginRequiredException
 import app.n_zik.android.playback.exceptions.NoInternetException

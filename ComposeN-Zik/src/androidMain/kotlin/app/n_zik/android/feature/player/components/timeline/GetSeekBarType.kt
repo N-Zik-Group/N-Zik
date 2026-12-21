@@ -40,7 +40,7 @@ import app.n_zik.android.data.settings.playerTimelineTypeKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.transparentbarKey
 import app.n_zik.android.feature.player.options.PlayerTimelineType
-import app.n_zik.android.integration.audiobar.utils.waveformDurationHint
+import app.n_zik.android.integration.audiobar.waveform.waveformDurationHint
 import app.n_zik.android.integration.audiobar.views.ProgressPercentage
 import app.n_zik.android.integration.audiobar.views.SeekBarStaticAudioWaves
 import app.n_zik.android.integration.audiobar.views.SeekBarVisualizer

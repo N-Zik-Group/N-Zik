@@ -17,7 +17,7 @@ import app.n_zik.android.data.metadata.renamedSongTitle
 import app.n_zik.android.data.migration.NameConvergence
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.integration.audiobar.utils.WaveformExtractor
+import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern

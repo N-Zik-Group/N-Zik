@@ -1,4 +1,4 @@
-package app.n_zik.android.integration.audiobar.utils
+package app.n_zik.android.integration.audiobar.waveform
 
 /**
  * Outcome of a waveform lookup/extraction attempt ([WaveformExtractor.getOrExtractWaveform]).
