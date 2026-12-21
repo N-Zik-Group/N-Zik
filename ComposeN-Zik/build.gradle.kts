@@ -216,9 +216,9 @@ android {
         }
     }
 
-    project.apply(from = "native-abi-packaging.gradle")
+    project.apply(from = "gradle/native-abi-packaging.gradle")
 
-    project.apply(from = "verify-native-packaging.gradle.kts")
+    project.apply(from = "gradle/verify-native-packaging.gradle.kts")
 
     namespace = libs.versions.nzikNamespace.get()
 
@@ -455,7 +455,7 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
-apply(from = "unit-test-configuration.gradle.kts")
+apply(from = "gradle/unit-test-configuration.gradle.kts")
 
 tasks.register("assembleFossRelease") {
     dependsOn("assembleFoss")
