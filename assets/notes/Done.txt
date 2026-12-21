@@ -2992,3 +2992,32 @@ Refactor:
 - refactor(home): share profile state and keep recommendation preferences compatible
   - Moved account identity and local library state out of Home. Kept the historical LocalRecommandationsNumber key and enum identity.
   - Added HomeRecommendationCountTest to verify changes in Home, Android Auto and widgets.
+
+Fixed:
+- fix(player): transfer audio focus when switching tracks during a crossfade (issue https://github.com/N-Zik-Group/N-Zik/issues/1059)
+  - PlaybackCrossfadeHandoff now hands focus management to the incoming player when enabled. If setup fails, it restores the outgoing player and discards the preload.
+  - If Android denies focus during startup, publish the committed track once and stop the fade even when isPlaying never changes. The Toyota audio route still needs confirmation in the car.
+- fix(profiles): report photo removal only after the file is deleted
+  - ProfileStorageFiles now logs failed deletions and updates the profile face only on success. Removed unconditional success messages from onboarding and account settings.
+
+Refactor:
+- refactor(settings): group saved choices by domain and preserve old Android state
+  - Moved Countries, PlayEventsType and SortOrder to their respective options folders. Restricted the organization check to three explicit historical JVM names.
+  - Home and Rewind now save names. TolerantEnumStateSaver reads older selections and falls back to the current default for unknown values.
+  - Grouped Glass settings and tests, separated cleanup labels and icons from CleanupAction and aligned the language, swipe and playlist test filenames with their owners.
+- refactor(profiles): separate profile storage and change notifications from the profile screen
+  - ProfileStateArchive publishes a revision after installation succeeds. Tests check the active profile and revision after cancellation and journal recovery.
+- refactor(home): share song selection across Home, Bridge and Android Auto
+  - Moved eligibleTopSongs into recommendations and kept parental controls, duration checks and filtering before the result limit. Grouped song overlays and recommendations separately.
+- refactor(rewind): isolate reminder scheduling from the Android workers
+  - Moved calendar and scheduling logic to Rewind data while preserving the identities of existing scheduled jobs.
+- refactor(storage): separate Bridge and Theme Store implementations from stored models
+  - Moved pairing transport and device storage into the Bridge integration. Kept the serialized pairing and saved theme models in their original packages.
+- refactor(innertube): group renderer conversions and pagination
+  - Kept public conversion entry points and the UtilsKt facade available to existing callers.
+
+Other:
+- test(network): cover Android refusing a network callback during track changes (issue https://github.com/N-Zik-Group/N-Zik/issues/1058)
+  - NetworkQualityHelperObserveConnectionTest checks the existing retry, sharing across 100 subscriptions and cleanup of the recovered callback.
+- test(resources): verify shuffle and statistics drawables render
+  - Checked distinct resource IDs and visible pixels. Renamed the green screen preview frame to distinguish it from the transparent frame.
