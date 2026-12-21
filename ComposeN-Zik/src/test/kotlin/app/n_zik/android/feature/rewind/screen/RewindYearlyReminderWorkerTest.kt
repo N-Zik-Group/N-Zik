@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
+
 import android.Manifest
 import android.app.Notification
 import android.content.Context
@@ -21,13 +22,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
-import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.app.intents.entry.rewindDeckTargetFromIntent
-import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import app.n_zik.android.data.profiles.preferences.writeProfileEntries
+import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.feature.rewind.data.RewindYearlyReminderSchedule
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -197,21 +200,21 @@ internal class RewindYearlyReminderWorkerTest : RewindYearlyReminderWorkerTestBa
     fun scheduleGateFollowsTheHierarchicalToggles() {
         val app = RuntimeEnvironment.getApplication()
         // Nothing saved: the defaults are all on, so the work is enqueued as today
-        assertTrue(RewindYearlyReminderWorker.isYearlyReminderEnabled(app))
+        assertTrue(RewindYearlyReminderSchedule.isYearlyReminderEnabled(app))
 
         // Each off-toggle alone disables the gate, in which case schedule() cancels the work
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_ENABLED, false)
-        assertFalse(RewindYearlyReminderWorker.isYearlyReminderEnabled(app))
+        assertFalse(RewindYearlyReminderSchedule.isYearlyReminderEnabled(app))
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_ENABLED, true)
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_YEARLY_ENABLED, false)
-        assertFalse(RewindYearlyReminderWorker.isYearlyReminderEnabled(app))
+        assertFalse(RewindYearlyReminderSchedule.isYearlyReminderEnabled(app))
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_YEARLY_ENABLED, true)
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_YEARLY_NOTIF_ENABLED, false)
-        assertFalse(RewindYearlyReminderWorker.isYearlyReminderEnabled(app))
+        assertFalse(RewindYearlyReminderSchedule.isYearlyReminderEnabled(app))
 
         // Re-enable: the gate is on again and the next schedule() re-enqueues the work
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_YEARLY_NOTIF_ENABLED, true)
-        assertTrue(RewindYearlyReminderWorker.isYearlyReminderEnabled(app))
+        assertTrue(RewindYearlyReminderSchedule.isYearlyReminderEnabled(app))
     }
 
     @Test
@@ -221,25 +224,25 @@ internal class RewindYearlyReminderWorkerTest : RewindYearlyReminderWorkerTestBa
         val mid2026 = ZonedDateTime.of(2026, 9, 24, 10, 30, 0, 0, utc)
         assertEquals(
             Duration.between(mid2026, ZonedDateTime.of(2027, 1, 1, 0, 0, 0, 0, utc)).toMillis(),
-            RewindYearlyReminderWorker.msUntilNextYearStart(mid2026)
+            RewindYearlyReminderSchedule.msUntilNextYearStart(mid2026)
         )
         // A year-end date counts the few remaining minutes
         val newYearsEve = ZonedDateTime.of(2026, 12, 31, 23, 59, 0, 0, utc)
         assertEquals(
             Duration.between(newYearsEve, ZonedDateTime.of(2027, 1, 1, 0, 0, 0, 0, utc)).toMillis(),
-            RewindYearlyReminderWorker.msUntilNextYearStart(newYearsEve)
+            RewindYearlyReminderSchedule.msUntilNextYearStart(newYearsEve)
         )
         // On the 1st of January itself (the execution day), the next target is the year after
         val januaryFirst = ZonedDateTime.of(2027, 1, 1, 0, 0, 0, 0, utc)
         assertEquals(
             Duration.between(januaryFirst, ZonedDateTime.of(2028, 1, 1, 0, 0, 0, 0, utc)).toMillis(),
-            RewindYearlyReminderWorker.msUntilNextYearStart(januaryFirst)
+            RewindYearlyReminderSchedule.msUntilNextYearStart(januaryFirst)
         )
         // Same, a few hours into the 1st
         val januaryFirstNoon = ZonedDateTime.of(2027, 1, 1, 12, 0, 0, 0, utc)
         assertEquals(
             Duration.between(januaryFirstNoon, ZonedDateTime.of(2028, 1, 1, 0, 0, 0, 0, utc)).toMillis(),
-            RewindYearlyReminderWorker.msUntilNextYearStart(januaryFirstNoon)
+            RewindYearlyReminderSchedule.msUntilNextYearStart(januaryFirstNoon)
         )
         // A non-UTC zone: the target is 00:00 in now's own zone (here CEST in June, CET in
         // January - the offset difference is part of the expected duration)
@@ -247,15 +250,15 @@ internal class RewindYearlyReminderWorkerTest : RewindYearlyReminderWorkerTestBa
         val parisSummer = ZonedDateTime.of(2026, 6, 15, 12, 0, 0, 0, paris)
         assertEquals(
             Duration.between(parisSummer, ZonedDateTime.of(2027, 1, 1, 0, 0, 0, 0, paris)).toMillis(),
-            RewindYearlyReminderWorker.msUntilNextYearStart(parisSummer)
+            RewindYearlyReminderSchedule.msUntilNextYearStart(parisSummer)
         )
     }
 
     @Test
     fun applyJitterClampsTheDelayToNonNegative() {
-        assertEquals(15_000L, RewindYearlyReminderWorker.applyJitter(10_000L, 5_000L))
-        assertEquals(0L, RewindYearlyReminderWorker.applyJitter(0L, -5_000L))
-        assertEquals(0L, RewindYearlyReminderWorker.applyJitter(5_000L, -10_000L))
+        assertEquals(15_000L, RewindYearlyReminderSchedule.applyJitter(10_000L, 5_000L))
+        assertEquals(0L, RewindYearlyReminderSchedule.applyJitter(0L, -5_000L))
+        assertEquals(0L, RewindYearlyReminderSchedule.applyJitter(5_000L, -10_000L))
     }
 
 }

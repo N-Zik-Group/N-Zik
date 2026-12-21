@@ -1,8 +1,9 @@
 package app.n_zik.android.feature.rewind.screen
 
-import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import io.mockk.every
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
+
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
@@ -11,9 +12,7 @@ import androidx.core.app.AppLocalesStorageHelper
 import androidx.core.content.ContextCompat
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
-import app.n_zik.android.MainActivity
-import app.n_zik.android.R
-import app.n_zik.android.data.settings.DataStoreUtils
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -27,10 +26,13 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowInstrumentation
-import java.time.LocalDate
-import java.time.format.TextStyle
-import java.util.Locale
 
+import app.n_zik.android.MainActivity
+import app.n_zik.android.R
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
+import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.feature.rewind.data.RewindReminderSchedule
 
 /**
  * Tests [RewindReminderWorker.doWork] against the frozen matrix row
@@ -200,21 +202,21 @@ class RewindReminderWorkerTest {
     fun scheduleGateFollowsTheHierarchicalToggles() {
         val app = RuntimeEnvironment.getApplication()
         // Nothing saved: the defaults are all on, so the work is enqueued as today
-        assertTrue(RewindReminderWorker.isMonthlyReminderEnabled(app))
+        assertTrue(RewindReminderSchedule.isMonthlyReminderEnabled(app))
 
         // Each off-toggle alone disables the gate, in which case schedule() cancels the work
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_ENABLED, false)
-        assertFalse(RewindReminderWorker.isMonthlyReminderEnabled(app))
+        assertFalse(RewindReminderSchedule.isMonthlyReminderEnabled(app))
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_ENABLED, true)
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_MONTHLY_ENABLED, false)
-        assertFalse(RewindReminderWorker.isMonthlyReminderEnabled(app))
+        assertFalse(RewindReminderSchedule.isMonthlyReminderEnabled(app))
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_MONTHLY_ENABLED, true)
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_MONTHLY_NOTIF_ENABLED, false)
-        assertFalse(RewindReminderWorker.isMonthlyReminderEnabled(app))
+        assertFalse(RewindReminderSchedule.isMonthlyReminderEnabled(app))
 
         // Re-enable: the gate is on again and the next schedule() re-enqueues the work
         DataStoreUtils.saveBoolean(app, DataStoreUtils.KEY_REWIND_MONTHLY_NOTIF_ENABLED, true)
-        assertTrue(RewindReminderWorker.isMonthlyReminderEnabled(app))
+        assertTrue(RewindReminderSchedule.isMonthlyReminderEnabled(app))
     }
 
     private fun workerWithRescheduleHook(reschedules: MutableList<Context>): RewindReminderWorker {

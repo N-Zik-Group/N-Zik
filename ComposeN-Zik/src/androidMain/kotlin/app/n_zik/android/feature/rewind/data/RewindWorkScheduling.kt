@@ -1,8 +1,7 @@
 package app.n_zik.android.feature.rewind.data
 
 import android.content.Context
-import app.n_zik.android.feature.rewind.screen.RewindReminderWorker
-import app.n_zik.android.feature.rewind.screen.RewindYearlyReminderWorker
+
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.data.settings.DataStoreUtils
 
@@ -17,15 +16,15 @@ internal fun scheduleRewindWork(context: Context, changedKey: String = DataStore
     val owner = ProfileWorkOwner.capture(context) ?: return
     when (changedKey) {
         DataStoreUtils.KEY_REWIND_ENABLED -> {
-            RewindReminderWorker.schedule(context, owner)
-            RewindYearlyReminderWorker.schedule(context, owner)
+            RewindReminderSchedule.schedule(context, owner)
+            RewindYearlyReminderSchedule.schedule(context, owner)
             RewindPlaylistSchedule.Monthly.schedule(context, owner)
             RewindPlaylistSchedule.Yearly.schedule(context, owner)
         }
         DataStoreUtils.KEY_REWIND_MONTHLY_ENABLED, DataStoreUtils.KEY_REWIND_MONTHLY_NOTIF_ENABLED ->
-            RewindReminderWorker.schedule(context, owner)
+            RewindReminderSchedule.schedule(context, owner)
         DataStoreUtils.KEY_REWIND_YEARLY_ENABLED, DataStoreUtils.KEY_REWIND_YEARLY_NOTIF_ENABLED ->
-            RewindYearlyReminderWorker.schedule(context, owner)
+            RewindYearlyReminderSchedule.schedule(context, owner)
         DataStoreUtils.KEY_REWIND_MONTHLY_PLAYLIST_ENABLED ->
             RewindPlaylistSchedule.Monthly.schedule(context, owner)
         DataStoreUtils.KEY_REWIND_YEARLY_PLAYLIST_ENABLED ->
