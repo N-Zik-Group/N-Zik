@@ -10,15 +10,6 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.downloadAddToken
-import app.n_zik.android.download.utils.downloadDisplayName
-import app.n_zik.android.download.utils.downloadRequestQuality
-import app.n_zik.android.download.utils.downloadRequestEffectiveQuality
-import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
-import app.n_zik.android.download.utils.encodeDownloadDisplayName
-import app.n_zik.android.enums.media.DownloadQualityFormat
-import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
@@ -26,17 +17,19 @@ import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.utils.encodeDownloadDisplayName
+import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
-class DownloadDisplayNamesTest {
+class DownloadNotificationLabelsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @After
@@ -104,34 +97,5 @@ class DownloadDisplayNamesTest {
             val notification = builder.build(listOf(download(encoded)), false, 1, 0)
             assertEquals(label, notification.extras.getString(Notification.EXTRA_TEXT))
         }
-    }
-
-    @Test
-    fun `Auto keeps the selected effective quality in the admitted request`() {
-        val label = "Artist - Song"
-        val token = "12345678-1234-1234-1234-123456789abc"
-        val data = encodeDownloadDisplayName(label, token, DownloadQualityFormat.Auto, InnerTubeXAudioQuality.LOW)
-
-        assertEquals(DownloadQualityFormat.Auto, downloadRequestQuality(data))
-        assertEquals(InnerTubeXAudioQuality.LOW, downloadRequestEffectiveQuality(data))
-        assertEquals(label, downloadDisplayName(data.decodeToString()))
-        assertEquals(token, downloadAddToken(data))
-        assertNull(downloadRequestEffectiveQuality(encodeDownloadDisplayName(label, token, DownloadQualityFormat.Auto)))
-    }
-
-    @Test
-    fun `new download requests carry selected quality without changing labels or ownership tokens`() {
-        val label = "Artist - Song"
-        val token = "12345678-1234-1234-1234-123456789abc"
-        DownloadQualityFormat.entries.forEach { quality ->
-            val data = encodeDownloadDisplayName(label, token, quality)
-
-            assertEquals(quality, downloadRequestQuality(data))
-            assertEquals(token, downloadAddToken(data))
-            assertEquals(label, downloadDisplayName(data.decodeToString()))
-        }
-        val legacy = encodeDownloadDisplayName(label, token)
-        assertNull(downloadRequestQuality(legacy))
-        assertEquals(token, downloadAddToken(legacy))
     }
 }

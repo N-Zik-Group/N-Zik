@@ -1,4 +1,4 @@
-package app.n_zik.android.components.settings.appearance.preview.store
+package app.n_zik.android.components.settings.appearance.preview
 
 import android.app.Application
 import android.app.NotificationManager
@@ -6,10 +6,6 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
-import app.n_zik.android.core.profiles.setActiveProfile
 import io.mockk.mockk
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -27,7 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreAlertWorker
+import app.n_zik.android.BuildConfig
 import app.n_zik.android.components.settings.appearance.preview.archive.localThemeArchiveId
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
@@ -36,6 +32,13 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.StoreThe
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
 import app.n_zik.android.components.settings.appearance.preview.downloads.downloadAutomaticUpdates
+import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreOrigin
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeUpdateMode
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

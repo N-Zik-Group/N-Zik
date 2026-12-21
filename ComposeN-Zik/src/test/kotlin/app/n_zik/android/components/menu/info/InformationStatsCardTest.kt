@@ -1,4 +1,4 @@
-package app.n_zik.android.components.player.information
+package app.n_zik.android.components.menu.info
 
 import android.app.Application
 import androidx.compose.foundation.background
@@ -20,18 +20,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.enums.appearance.FontType
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.policy.GlassAreaMode
-import app.n_zik.android.components.glass.policy.GlassContextArea
-import app.n_zik.android.components.glass.policy.GlassQuality
-import app.n_zik.android.components.glass.policy.GlassScope
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.menu.info.InformationStatsCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -40,6 +28,17 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassContextArea
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

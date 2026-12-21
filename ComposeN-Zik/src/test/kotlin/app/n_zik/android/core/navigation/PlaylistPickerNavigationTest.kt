@@ -1,4 +1,4 @@
-package app.n_zik.android.components.menu.player
+package app.n_zik.android.core.navigation
 
 import android.app.Application
 import android.os.Bundle
@@ -14,16 +14,6 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.R
-import app.n_zik.android.components.navigation.graph.COLLECTION_SOURCE_ONLY_ARGUMENT
-import app.n_zik.android.components.menu.playlist.picker.PlaylistPickerOpenButton
-import app.n_zik.android.core.navigation.LocalPlaylistPickerNavigation
-import app.n_zik.android.core.navigation.RegisterDisplayedPlaylistAlias
-import app.n_zik.android.core.navigation.navigateToPickedPlaylist
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -33,6 +23,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.playlist.picker.PlaylistPickerOpenButton
+import app.n_zik.android.components.navigation.graph.COLLECTION_SOURCE_ONLY_ARGUMENT
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.ColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

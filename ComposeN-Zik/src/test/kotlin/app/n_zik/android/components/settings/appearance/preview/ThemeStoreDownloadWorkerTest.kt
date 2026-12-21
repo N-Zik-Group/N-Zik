@@ -1,4 +1,4 @@
-package app.n_zik.android.components.settings.appearance.preview.downloads
+package app.n_zik.android.components.settings.appearance.preview
 
 import android.app.Application
 import android.app.NotificationManager
@@ -7,12 +7,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.Data
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
-import app.n_zik.android.core.profiles.setActiveProfile
-import app.n_zik.android.core.profiles.writeProfileEntries
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -28,7 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreDownloadWorker
+import app.n_zik.android.BuildConfig
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
@@ -37,6 +31,11 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeCat
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.setActiveProfile
+import app.n_zik.android.core.profiles.writeProfileEntries
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
