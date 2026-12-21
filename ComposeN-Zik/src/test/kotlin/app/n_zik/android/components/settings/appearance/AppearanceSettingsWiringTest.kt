@@ -40,11 +40,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.NotificationButtons
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.enums.PlayerBackgroundColors
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.player.NotificationButtons
+import app.n_zik.android.enums.player.PlayerType
+import app.n_zik.android.enums.player.PlayerBackgroundColors
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

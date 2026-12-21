@@ -1,6 +1,6 @@
 package app.n_zik.android.components.menu.player
 
-import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.enums.media.DownloadedStateMedia
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue

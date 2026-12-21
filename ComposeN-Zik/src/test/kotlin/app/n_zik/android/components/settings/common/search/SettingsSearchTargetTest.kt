@@ -41,11 +41,11 @@ import app.n_zik.android.components.dialog.settings.player.PlayerActionBarSettin
 import app.n_zik.android.components.settings.common.categories.settingsCardTargetId
 import app.n_zik.android.components.settings.common.registry.categoryId
 import app.n_zik.android.components.settings.common.registry.searchSettingsCards
-import app.n_zik.android.enums.AnimatedGradient
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.appearance.AnimatedGradient
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.privacy.PermissionFeature

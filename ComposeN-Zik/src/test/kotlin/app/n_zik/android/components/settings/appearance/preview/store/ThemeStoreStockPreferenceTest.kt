@@ -30,7 +30,7 @@ import app.n_zik.android.core.settings.playerActionBarButtonOrderKey
 import app.n_zik.android.core.settings.playerActionBarFollowsTimelineKey
 import app.n_zik.android.core.settings.playerActionBarWidthKey
 import app.n_zik.android.core.settings.rememberPreference
-import app.n_zik.android.enums.PlayerActionBarWidth
+import app.n_zik.android.enums.player.PlayerActionBarWidth
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

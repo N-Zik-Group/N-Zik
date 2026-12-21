@@ -20,7 +20,7 @@ import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

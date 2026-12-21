@@ -25,7 +25,7 @@ import app.n_zik.android.core.settings.customThemeLight_textDisabledKey
 import app.n_zik.android.core.settings.customThemeLight_textSecondaryKey
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteMode
 
 
 fun customColorPalette(colorPalette: ColorPalette, context: Context, isSystemInDarkTheme: Boolean): ColorPalette {

@@ -2,7 +2,7 @@ package app.n_zik.android.components.player.slide
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import app.n_zik.android.enums.PlayerSwipeSensitivity
+import app.n_zik.android.enums.player.PlayerSwipeSensitivity
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue

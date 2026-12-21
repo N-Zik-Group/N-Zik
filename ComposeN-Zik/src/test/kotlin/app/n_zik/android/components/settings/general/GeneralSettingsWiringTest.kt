@@ -63,7 +63,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.navigation.AppShortcutsSettingsDialog
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.compose.persist.findActivityNullable
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.shortcuts.SHORTCUT_ALBUMS_ID
 import app.n_zik.android.shortcuts.appShortcutsEnabledKey

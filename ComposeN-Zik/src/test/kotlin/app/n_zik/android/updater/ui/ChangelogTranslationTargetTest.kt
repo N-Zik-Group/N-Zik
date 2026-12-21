@@ -1,6 +1,6 @@
 package app.n_zik.android.updater.ui
 
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.utils.configuration.contentTranslationLanguage
 import dev.rebelonion.translator.Language
 import java.util.Locale

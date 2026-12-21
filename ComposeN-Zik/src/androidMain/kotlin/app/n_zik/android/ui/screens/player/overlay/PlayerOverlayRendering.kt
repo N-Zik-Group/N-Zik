@@ -15,7 +15,7 @@ import app.n_zik.android.components.glass.overlay.rememberOverlayTransition
 import app.n_zik.android.components.menu.player.PlayerStatsMenuControl
 import app.n_zik.android.components.player.artwork.playerStandaloneLyricsVisible
 import app.n_zik.android.components.player.artwork.playerStandaloneVisualizerVisible
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkRouting
 import app.n_zik.android.ui.screens.player.scene.PlayerArtworkPreferences

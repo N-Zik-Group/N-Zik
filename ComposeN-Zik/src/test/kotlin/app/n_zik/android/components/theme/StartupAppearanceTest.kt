@@ -6,8 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

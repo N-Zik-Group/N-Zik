@@ -20,8 +20,8 @@ import app.n_zik.android.components.player.background.BlurAdjuster
 import app.n_zik.android.components.player.background.PlayerM3EOccurrences
 import app.n_zik.android.components.player.background.canSkipStandalonePlayerCover
 import app.n_zik.android.components.player.background.m3ePlaybackIsActive
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState
 import app.n_zik.android.ui.screens.player.scene.PlayerArtworkPreferences
 import app.n_zik.android.ui.screens.player.scene.PlayerSceneBackdrop

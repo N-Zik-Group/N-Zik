@@ -20,8 +20,8 @@ import androidx.media3.common.Player
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.PlayerTimelineType
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.player.PlayerTimelineType
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

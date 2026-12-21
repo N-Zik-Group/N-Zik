@@ -113,11 +113,11 @@ import app.n_zik.android.components.theme.appearanceBackground
 import app.n_zik.android.components.ui.screens.home.header.HomeTopMiniPlayerAnchorState
 import app.n_zik.android.components.ui.screens.home.header.LocalHomeTopMiniPlayerAnchor
 import app.n_zik.android.compose.persist.LocalPersistMap
-import app.n_zik.android.enums.HomeScreenTabs
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.PendingMiniPlayerAction
-import app.n_zik.android.enums.PlayerPosition
+import app.n_zik.android.enums.navigation.HomeScreenTabs
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.player.PendingMiniPlayerAction
+import app.n_zik.android.enums.player.PlayerPosition
 import app.n_zik.android.ui.screens.player.miniplayer.MiniPlayer
 import app.n_zik.android.ui.screens.player.scene.Player
 import app.n_zik.android.ui.screens.player.scene.collapsedAnchor

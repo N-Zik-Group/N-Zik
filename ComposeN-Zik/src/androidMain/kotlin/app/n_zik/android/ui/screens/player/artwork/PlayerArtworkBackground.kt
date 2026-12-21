@@ -30,9 +30,9 @@ import app.n_zik.android.components.player.artwork.rememberPlayerCoverIdentity
 import app.n_zik.android.components.theme.LocalPaletteFadeTarget
 import app.n_zik.android.components.theme.dynamicArtworkFallback
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.PlayerBackgroundColors
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.player.PlayerBackgroundColors
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.applyPitchBlack

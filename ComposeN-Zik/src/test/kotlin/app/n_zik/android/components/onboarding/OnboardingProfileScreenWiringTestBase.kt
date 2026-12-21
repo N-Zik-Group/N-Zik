@@ -23,7 +23,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

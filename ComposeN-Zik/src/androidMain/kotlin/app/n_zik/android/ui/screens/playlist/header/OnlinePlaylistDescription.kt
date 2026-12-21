@@ -35,7 +35,7 @@ import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.glass.controls.GlassDescriptionExpansion
 import app.n_zik.android.components.glass.controls.GlassDescriptionTranslate
 import app.n_zik.android.components.ui.loading.ShimmerSlot
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.colorPalette

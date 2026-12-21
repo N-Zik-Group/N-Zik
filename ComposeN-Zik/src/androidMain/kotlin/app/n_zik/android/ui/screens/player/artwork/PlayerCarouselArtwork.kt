@@ -29,7 +29,7 @@ import app.n_zik.android.components.player.artwork.rememberPlayerCoverIdentity
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.imageLoadingViewport
 import app.n_zik.android.core.coil.rememberImageLoadingViewportPainter
-import app.n_zik.android.enums.ThumbnailCoverType
+import app.n_zik.android.enums.appearance.ThumbnailCoverType
 import app.n_zik.android.ui.items.NowPlayingSongIndicator
 import app.n_zik.android.components.player.artwork.RotateThumbnailCoverAnimationModern
 import app.n_zik.android.ui.screens.player.stats.StatsCoverAvailability

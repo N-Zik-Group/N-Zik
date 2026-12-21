@@ -40,10 +40,10 @@ import app.n_zik.android.components.glass.material.LocalSwipeMovingContent
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.PlaylistSwipeAction
-import app.n_zik.android.enums.QueueSwipeAction
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.library.PlaylistSwipeAction
+import app.n_zik.android.enums.player.QueueSwipeAction
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape

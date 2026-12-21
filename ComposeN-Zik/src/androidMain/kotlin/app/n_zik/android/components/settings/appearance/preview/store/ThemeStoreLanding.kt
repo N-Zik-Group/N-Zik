@@ -72,7 +72,7 @@ import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.preferences

@@ -35,7 +35,7 @@ import app.n_zik.android.components.navigation.dock.artistDockTabs
 import app.n_zik.android.components.navigation.dock.searchDockTabs
 import app.n_zik.android.components.navigation.dock.searchResultDockTabs
 import app.n_zik.android.components.navigation.dock.statisticsDockTabs
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

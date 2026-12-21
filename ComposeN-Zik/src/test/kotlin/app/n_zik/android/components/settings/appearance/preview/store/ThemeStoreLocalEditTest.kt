@@ -3,7 +3,7 @@ package app.n_zik.android.components.settings.appearance.preview.store
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteMode
 import app.n_zik.android.core.settings.colorPaletteModeKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement

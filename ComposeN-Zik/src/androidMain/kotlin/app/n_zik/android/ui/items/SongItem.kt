@@ -59,7 +59,7 @@ import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal

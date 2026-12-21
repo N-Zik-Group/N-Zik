@@ -23,9 +23,9 @@ import app.n_zik.android.components.settings.common.controls.settingsCardEnter
 import app.n_zik.android.components.settings.common.controls.settingsCardExit
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.enums.AlbumSwipeAction
-import app.n_zik.android.enums.PlaylistSwipeAction
-import app.n_zik.android.enums.QueueSwipeAction
+import app.n_zik.android.enums.library.AlbumSwipeAction
+import app.n_zik.android.enums.library.PlaylistSwipeAction
+import app.n_zik.android.enums.player.QueueSwipeAction
 import app.n_zik.android.core.settings.albumSwipeLeftActionKey
 import app.n_zik.android.core.settings.albumSwipeRightActionKey
 import app.n_zik.android.core.settings.isSwipeToActionEnabledKey

@@ -1,6 +1,6 @@
 package app.n_zik.android.intents
 
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic

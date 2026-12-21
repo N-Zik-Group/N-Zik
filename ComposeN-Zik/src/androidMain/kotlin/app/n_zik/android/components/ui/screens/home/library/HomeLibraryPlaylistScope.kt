@@ -15,8 +15,8 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isYouTubePlaylistSource
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.enums.PlaylistSortBy
-import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.enums.library.PlaylistSortBy
+import app.n_zik.android.enums.library.PlaylistsType
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview

@@ -26,7 +26,7 @@ import app.n_zik.android.components.dialog.common.selection.ToggleItem
 import app.n_zik.android.components.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.library.BuiltInPlaylist
 import app.n_zik.android.core.settings.homeSongsAllSortMenuOrderKey
 import app.n_zik.android.core.settings.homeSongsCachedSortMenuOrderKey
 import app.n_zik.android.core.settings.homeSongsDislikedSortMenuOrderKey

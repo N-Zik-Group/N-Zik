@@ -46,9 +46,9 @@ import app.n_zik.android.core.settings.swipeUpQueueKey
 import app.n_zik.android.core.settings.tapqueueKey
 import app.n_zik.android.core.settings.topPaddingKey
 import app.n_zik.android.core.settings.transparentBackgroundPlayerActionBarKey
-import app.n_zik.android.enums.PlayerActionBarWidth
-import app.n_zik.android.enums.PlayerOpeningMode
-import app.n_zik.android.enums.SongsNumber
+import app.n_zik.android.enums.player.PlayerActionBarWidth
+import app.n_zik.android.enums.player.PlayerOpeningMode
+import app.n_zik.android.enums.library.SongsNumber
 import app.n_zik.android.utils.configuration.isLandscape
 
 @UnstableApi

@@ -15,9 +15,9 @@ import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.showOnDeviceAlbumsKey
 import app.n_zik.android.core.settings.showOnDeviceArtistsKey
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.AlbumSortBy
-import app.n_zik.android.enums.ArtistSortBy
-import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.enums.library.AlbumSortBy
+import app.n_zik.android.enums.library.ArtistSortBy
+import app.n_zik.android.enums.preferences.DurationInMinutes
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist

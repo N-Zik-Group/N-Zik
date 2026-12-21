@@ -11,8 +11,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.enums.PlaylistSongSortBy
+import app.n_zik.android.enums.appearance.MenuStyle
+import app.n_zik.android.enums.library.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

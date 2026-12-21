@@ -9,8 +9,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import app.n_zik.android.ui.saveable.reportSaveableMismatch
 import app.n_zik.android.ui.saveable.reportTruncatedSaveable
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
 
 
 @Immutable

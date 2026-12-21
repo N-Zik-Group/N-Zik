@@ -1,6 +1,6 @@
 package app.n_zik.android.components.navigation.graph
 
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

@@ -17,7 +17,7 @@ import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.ui.header.HeaderIconAction
 import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
 import app.n_zik.android.components.ui.swipe.playlistSwipeDownload
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.library.PlaylistSwipeAction
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.streaming.committedExplicitMarker

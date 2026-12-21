@@ -67,10 +67,10 @@ import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.transitionEffectKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.HomeScreenTabs
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.library.BuiltInPlaylist
+import app.n_zik.android.enums.navigation.HomeScreenTabs
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.models.toUiMood
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 

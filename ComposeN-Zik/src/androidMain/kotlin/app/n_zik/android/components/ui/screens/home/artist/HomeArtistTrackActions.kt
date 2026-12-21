@@ -30,7 +30,7 @@ import app.n_zik.android.components.ui.screens.home.screen.rememberHomeSongActio
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.enums.ArtistsType
+import app.n_zik.android.enums.library.ArtistsType
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern

@@ -51,7 +51,7 @@ import app.n_zik.android.components.ui.sliders.SeekBarColored
 import app.n_zik.android.components.ui.sliders.SeekBarCustom
 import app.n_zik.android.components.ui.sliders.SeekBarThin
 import app.n_zik.android.components.ui.sliders.SeekBarWaved
-import app.n_zik.android.enums.PlayerTimelineType
+import app.n_zik.android.enums.player.PlayerTimelineType
 import app.n_zik.android.extensions.audiobar.views.ProgressPercentage
 import app.n_zik.android.extensions.audiobar.views.SeekBarStaticAudioWaves
 import app.n_zik.android.extensions.audiobar.views.SeekBarVisualizer

@@ -50,8 +50,8 @@ import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern

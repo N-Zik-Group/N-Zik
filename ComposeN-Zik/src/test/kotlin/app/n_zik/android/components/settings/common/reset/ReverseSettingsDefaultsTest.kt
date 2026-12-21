@@ -40,10 +40,10 @@ import app.n_zik.android.core.settings.otherLanguageAppArtistKey
 import app.n_zik.android.core.settings.otherLanguageAppPlaylistKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.selectedCountryCodeKey
-import app.n_zik.android.enums.ContentType
+import app.n_zik.android.enums.media.ContentType
 import app.n_zik.android.enums.Countries
-import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.preferences.Languages
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.playlist.PlaylistInsertionPosition

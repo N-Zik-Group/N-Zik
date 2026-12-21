@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.enums.AudioQualityFormat
+import app.n_zik.android.enums.media.AudioQualityFormat
 import app.n_zik.innertube.Innertube
 
 class StreamResolverSessionChangeTest {

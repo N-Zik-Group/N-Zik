@@ -19,7 +19,7 @@ import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.manageDownload
-import app.n_zik.android.enums.DurationInMilliseconds
+import app.n_zik.android.enums.preferences.DurationInMilliseconds
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.audio.AudioOutputSwitch

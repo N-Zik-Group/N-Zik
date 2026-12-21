@@ -24,7 +24,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.submission.completedDownloadRequestIds
-import app.n_zik.android.enums.PlaylistSongSortBy
+import app.n_zik.android.enums.library.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song

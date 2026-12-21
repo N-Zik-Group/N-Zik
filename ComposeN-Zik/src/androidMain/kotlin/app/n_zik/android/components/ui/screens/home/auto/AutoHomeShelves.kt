@@ -48,8 +48,8 @@ import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.quickPicksSectionOrderKey
 import app.n_zik.android.core.settings.selectedCountryCodeKey
 import app.n_zik.android.enums.Countries
-import app.n_zik.android.enums.DurationInMinutes
-import app.n_zik.android.enums.MaxTopPlaylistItems
+import app.n_zik.android.enums.preferences.DurationInMinutes
+import app.n_zik.android.enums.library.MaxTopPlaylistItems
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube

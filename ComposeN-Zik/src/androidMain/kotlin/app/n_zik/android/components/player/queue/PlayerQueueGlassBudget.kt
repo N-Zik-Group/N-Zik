@@ -2,7 +2,7 @@ package app.n_zik.android.components.player.queue
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import app.n_zik.android.enums.QueueType
+import app.n_zik.android.enums.player.QueueType
 import app.n_zik.android.core.settings.queueTypeKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.components.glass.policy.rememberGlassSettings

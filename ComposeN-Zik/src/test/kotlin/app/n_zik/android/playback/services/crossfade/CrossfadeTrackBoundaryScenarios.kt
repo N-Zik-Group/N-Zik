@@ -19,7 +19,7 @@ import app.n_zik.android.playback.services.lifecycle.playbackField
 import app.n_zik.android.playback.services.transport.PlaybackSleepTimer
 import app.n_zik.android.playback.services.transport.PlaybackSleepTimerControls
 import app.n_zik.android.playback.services.transport.TrackBoundaryPause
-import app.n_zik.android.enums.PauseBetweenSongs
+import app.n_zik.android.enums.player.PauseBetweenSongs
 import app.n_zik.android.core.settings.crossfadeEnabledKey
 import app.n_zik.android.core.settings.pauseBetweenSongsKey
 import app.n_zik.android.core.settings.preferences

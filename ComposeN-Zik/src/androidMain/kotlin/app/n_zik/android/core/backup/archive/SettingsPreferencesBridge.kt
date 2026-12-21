@@ -60,8 +60,8 @@ import app.n_zik.android.core.settings.useLoginForBrowseKey
 import app.n_zik.android.core.settings.useVolumeKeysToChangeSongKey
 import app.n_zik.android.core.settings.ytCookieExpiredKey
 import app.n_zik.android.core.settings.ytCookieKey
-import app.n_zik.android.enums.ExoPlayerCacheLocation
-import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
+import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
+import app.n_zik.android.enums.preferences.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.utils.debug.CRASH_CLEAN_BOOT_STREAK_KEY
 import app.n_zik.android.utils.debug.CRASH_LAST_SEEN_COUNT_KEY
 

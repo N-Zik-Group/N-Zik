@@ -39,9 +39,9 @@ import app.n_zik.android.components.navigation.dock.miniPlayerFoldEligible
 import app.n_zik.android.components.navigation.chrome.pageSupportsChromeScroll
 import app.n_zik.android.components.player.miniplayer.APP_HEADER_HEIGHT
 import app.n_zik.android.components.ui.screens.home.header.HomeHeaderMotionRegistry
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.PlayerPosition
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.player.PlayerPosition
 import app.n_zik.android.utils.ui.LandscapeBars
 import app.n_zik.android.core.settings.playerPositionKey
 import app.n_zik.android.core.settings.rememberPreference

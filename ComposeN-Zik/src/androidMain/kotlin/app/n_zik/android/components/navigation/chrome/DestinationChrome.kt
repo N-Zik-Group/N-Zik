@@ -28,9 +28,9 @@ import app.n_zik.android.components.navigation.header.appHeaderViewport
 import app.n_zik.android.components.navigation.rail.LocalSideRailContentInsets
 import app.n_zik.android.components.navigation.rail.sideNavigationOwnsHeader
 import app.n_zik.android.components.navigation.rail.sidePageOwnsTopInset
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.PlayerPosition
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.player.PlayerPosition
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.components.glass.policy.LocalGlassScope

@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.intents.consumeRewindDeckExtras
 import app.n_zik.android.intents.consumeRewindPlaylistExtras
 import app.n_zik.android.intents.rewindDeckRoute

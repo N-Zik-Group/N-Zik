@@ -47,7 +47,7 @@ import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.ui.loading.TextPlaceholder
 import app.n_zik.android.components.ui.header.TitleMiniSection

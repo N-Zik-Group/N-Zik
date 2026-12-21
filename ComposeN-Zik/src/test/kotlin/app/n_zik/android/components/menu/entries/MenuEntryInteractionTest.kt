@@ -55,11 +55,11 @@ import app.n_zik.android.components.menu.state.LocalMenuBack
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.song.PeriodSelector
 import app.n_zik.android.components.ui.app.MenuStackContent
-import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.enums.PlaylistSortBy
+import app.n_zik.android.enums.appearance.MenuStyle
+import app.n_zik.android.enums.library.PlaylistSortBy
 import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.enums.StatisticsType
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.library.StatisticsType
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

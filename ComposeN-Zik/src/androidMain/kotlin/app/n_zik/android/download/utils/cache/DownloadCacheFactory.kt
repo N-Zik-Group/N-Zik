@@ -20,7 +20,7 @@ import app.n_zik.android.core.profiles.settingsProfileFor
 import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.download.utils.download
-import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
+import app.n_zik.android.enums.preferences.ExoPlayerDiskDownloadCacheMaxSize
 
 @UnstableApi
 /** A null [dir] uses a process-local cache named [tempDirName] and removed on close. */

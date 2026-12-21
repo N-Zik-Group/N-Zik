@@ -43,7 +43,7 @@ import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.actions.GlassActionGroup
 import app.n_zik.android.components.glass.actions.GlassActionGroupItem
 import app.n_zik.android.components.glass.actions.GlassActionIconSize
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

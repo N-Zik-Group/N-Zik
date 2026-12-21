@@ -1,7 +1,7 @@
 package app.n_zik.android.components.navigation.rail
 
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.navigation.NavigationBarPosition
 
 /** Configured side navigation always owns the header, including routes without tabs. */
 internal fun sideNavigationOwnsHeader(

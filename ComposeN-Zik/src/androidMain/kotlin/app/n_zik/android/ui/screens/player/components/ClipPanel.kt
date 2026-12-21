@@ -59,7 +59,7 @@ import app.n_zik.android.components.ui.app.AppAppearanceMenu
 import app.n_zik.android.components.ui.collection.CollectionPageStatus
 import app.n_zik.android.components.ui.collection.CollectionRetryStatus
 import app.n_zik.android.components.ui.loading.InlineLoader
-import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen

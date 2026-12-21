@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.common.controls
 
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.preferences.Languages
 
 internal const val AutoHideVideoButtonsTarget = "appearance.player_behavior_and_visuals.auto_hide_video_buttons"
 internal const val AutoHideLyricsButtonsTarget = "appearance.player_behavior_and_visuals.auto_hide_lyrics_buttons"

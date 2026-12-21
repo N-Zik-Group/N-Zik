@@ -22,7 +22,7 @@ import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.homePlaylistsOrderKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.PlaylistSortBy
+import app.n_zik.android.enums.library.PlaylistSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.PlayerServiceModern

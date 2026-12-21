@@ -40,8 +40,8 @@ import app.n_zik.android.components.ui.loading.InlineCircularLoader
 import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.enums.MaxSongs
-import app.n_zik.android.enums.RecommendationsNumber
+import app.n_zik.android.enums.library.MaxSongs
+import app.n_zik.android.enums.preferences.RecommendationsNumber
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions

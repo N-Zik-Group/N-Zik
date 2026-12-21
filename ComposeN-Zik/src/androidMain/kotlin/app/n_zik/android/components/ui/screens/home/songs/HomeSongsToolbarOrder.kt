@@ -6,7 +6,7 @@ import androidx.compose.runtime.key
 import org.json.JSONArray
 import app.n_zik.android.components.dialog.settings.home.HomeSongsToolbarSettingsDialog
 import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
-import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.library.BuiltInPlaylist
 import app.n_zik.android.core.settings.homeSongsDislikedToolbarOrderKey
 import app.n_zik.android.core.settings.homeSongsDownloadedToolbarOrderKey
 import app.n_zik.android.core.settings.homeSongsFavoritesToolbarOrderKey

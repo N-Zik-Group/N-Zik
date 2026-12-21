@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import app.n_zik.android.enums.SwipeAnimationNoThumbnail
+import app.n_zik.android.enums.appearance.SwipeAnimationNoThumbnail
 import app.n_zik.android.utils.conditional
 import kotlin.math.absoluteValue
 import kotlin.math.sqrt

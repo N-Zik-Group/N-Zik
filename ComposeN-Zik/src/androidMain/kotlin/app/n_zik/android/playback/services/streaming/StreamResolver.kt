@@ -34,7 +34,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.AudioQualityFormat
+import app.n_zik.android.enums.media.AudioQualityFormat
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Format

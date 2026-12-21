@@ -82,8 +82,8 @@ import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.library.PlaylistSwipeAction
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song

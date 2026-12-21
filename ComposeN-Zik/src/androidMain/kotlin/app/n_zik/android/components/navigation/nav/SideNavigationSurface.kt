@@ -10,7 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
-import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarPosition
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.material.GlassScreenEdge
 import app.n_zik.android.components.glass.policy.GlassSettings

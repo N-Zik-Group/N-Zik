@@ -27,7 +27,7 @@ import app.n_zik.android.download.utils.submission.stageReplacement
 import app.n_zik.android.download.utils.submission.storeDownloadTechnicalFormat
 import app.n_zik.android.download.utils.publishCachedDownloadFormat
 import app.n_zik.android.download.utils.qualityRefreshTargets
-import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
 import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.metadata.publishStoredRoomFormat
 import app.n_zik.android.playback.services.metadata.saveFormatSafe

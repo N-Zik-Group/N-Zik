@@ -47,8 +47,8 @@ import app.n_zik.android.download.utils.submission.replacementSongId
 import app.n_zik.android.download.utils.submission.restoreDownloadMetadata
 import app.n_zik.android.download.utils.submission.resumeDownloadMetadata
 import app.n_zik.android.download.utils.submission.stageReplacement
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.enums.media.DownloadQualityFormat
+import app.n_zik.android.enums.media.downloadQualityFormatKey
 import app.n_zik.android.playback.services.download.DownloadStreamFormat
 import app.n_zik.android.playback.services.sabr.SabrIntegrity
 import app.n_zik.android.playback.services.streaming.isCurrentPlaybackCacheKey

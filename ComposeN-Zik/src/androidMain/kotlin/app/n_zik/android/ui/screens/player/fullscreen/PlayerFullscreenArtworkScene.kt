@@ -25,7 +25,7 @@ import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.appRunningInBackground
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.enums.SwipeAnimationNoThumbnail
+import app.n_zik.android.enums.appearance.SwipeAnimationNoThumbnail
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkLayers
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkRouting
 import app.n_zik.android.ui.screens.player.artwork.conditional

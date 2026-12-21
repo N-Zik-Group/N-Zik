@@ -27,7 +27,7 @@ import app.n_zik.android.components.player.background.PlayerArtworkPaint
 import app.n_zik.android.components.glass.material.glassPaneForeground
 import app.n_zik.android.components.glass.material.TextContrast
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteMode
 import app.n_zik.android.enums.lyrics.LyricsAlignment
 import app.n_zik.android.enums.lyrics.LyricsBackground
 import app.n_zik.android.enums.lyrics.LyricsColor

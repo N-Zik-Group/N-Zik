@@ -66,7 +66,7 @@ import app.n_zik.android.components.search.history.SearchHistorySection
 import app.n_zik.android.components.search.history.SearchHistoryStore
 import app.n_zik.android.components.search.history.rememberSearchHistory
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.core.settings.pauseSearchHistoryKey
 import app.n_zik.android.core.settings.preferences

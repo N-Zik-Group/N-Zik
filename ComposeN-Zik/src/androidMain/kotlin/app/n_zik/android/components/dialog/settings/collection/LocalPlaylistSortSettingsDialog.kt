@@ -95,7 +95,7 @@ object LocalPlaylistSortSettingsDialog : ContentFramedDialog {
 
     @Composable
     private fun getSortLabel(id: String): String = if (id == "ArtistAndAlbum") {
-        app.n_zik.android.enums.PlaylistSongSortBy.ArtistAndAlbum.text
+        app.n_zik.android.enums.library.PlaylistSongSortBy.ArtistAndAlbum.text
     } else getSortLabelRes(id)?.let { stringResource(it) } ?: id
 
     @Composable

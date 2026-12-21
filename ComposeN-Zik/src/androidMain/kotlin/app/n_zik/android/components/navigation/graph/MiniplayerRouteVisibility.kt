@@ -1,6 +1,6 @@
 package app.n_zik.android.components.navigation.graph
 
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 
 /** Routes where the player sheet and mini-player slide out of view. */
 internal fun isMiniplayerHiddenRoute(currentRoute: String?): Boolean =

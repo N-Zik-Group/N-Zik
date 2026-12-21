@@ -26,7 +26,7 @@ import app.n_zik.android.download.utils.submission.DOWNLOAD_SAMPLE_RATE_KEY
 import app.n_zik.android.download.utils.DownloadValidator
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.submission.cacheKey
-import app.n_zik.android.enums.AudioQualityFormat
+import app.n_zik.android.enums.media.AudioQualityFormat
 import app.n_zik.android.models.Format
 
 private const val STREAM_REPRESENTATION = "nzik_stream_representation"

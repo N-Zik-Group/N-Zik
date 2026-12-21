@@ -46,7 +46,7 @@ import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.ContentType
+import app.n_zik.android.enums.media.ContentType
 import app.n_zik.android.components.navigation.floating.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette

@@ -21,7 +21,7 @@ import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.screens.home.header.CollapsibleTitleRow
-import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.enums.library.PlaylistsType
 import app.n_zik.android.models.PlaylistPreview
 
 @Composable

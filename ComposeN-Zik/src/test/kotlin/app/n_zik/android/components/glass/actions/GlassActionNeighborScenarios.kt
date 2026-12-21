@@ -36,7 +36,7 @@ import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.controls.LiquidButton
 import app.n_zik.android.components.glass.menu.GlassMenuTrigger
 import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

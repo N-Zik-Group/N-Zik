@@ -32,8 +32,8 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.preferences.ExoPlayerMinTimeForEvent
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.exoPlayerMinTimeForEventKey
 import app.n_zik.android.core.settings.pauseListenHistoryKey

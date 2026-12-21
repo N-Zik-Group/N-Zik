@@ -22,9 +22,9 @@ import app.n_zik.android.core.settings.showHistoryPlaylistKey
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
-import app.n_zik.android.enums.BackgroundProgress
+import app.n_zik.android.enums.player.BackgroundProgress
 import app.n_zik.android.core.settings.backgroundProgressKey
-import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteMode
 import app.n_zik.android.core.settings.actionspacedevenlyKey
 import app.n_zik.android.core.settings.m3eAlwaysShowShapesKey
 import app.n_zik.android.core.settings.lyricsCoverDimmingEnabledKey

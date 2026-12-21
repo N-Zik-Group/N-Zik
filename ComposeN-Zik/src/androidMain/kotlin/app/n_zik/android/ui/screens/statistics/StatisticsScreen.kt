@@ -15,7 +15,7 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.compose.persist.PersistMapCleanup
-import app.n_zik.android.enums.StatisticsType
+import app.n_zik.android.enums.library.StatisticsType
 import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.components.navigation.dock.statisticsDockTabs
 

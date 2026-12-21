@@ -59,8 +59,8 @@ import app.n_zik.android.components.menu.sheet.MenuDragHandleBar
 import app.n_zik.android.components.player.queue.queuePanelAtExpandedEndpoint
 import app.n_zik.android.components.player.queue.queuePanelDragHandle
 import app.n_zik.android.components.player.queue.rememberPlayerQueueBackdrop
-import app.n_zik.android.enums.QueueLoopType
-import app.n_zik.android.enums.QueueType
+import app.n_zik.android.enums.player.QueueLoopType
+import app.n_zik.android.enums.player.QueueType
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.topUiRoundnessShape
 

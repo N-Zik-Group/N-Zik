@@ -9,7 +9,7 @@ import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.profiles.profilePreferences
 import app.n_zik.android.core.settings.languageAppKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.preferences.Languages
 
 /**
  * Builds the locale list applied to the app for the selected app language.

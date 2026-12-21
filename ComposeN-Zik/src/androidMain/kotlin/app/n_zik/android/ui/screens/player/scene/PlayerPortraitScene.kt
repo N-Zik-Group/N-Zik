@@ -43,9 +43,9 @@ import app.n_zik.android.components.player.layout.playerPortraitUsesWeightedInfo
 import app.n_zik.android.components.player.artwork.playerStandaloneVisualizerVisible
 import app.n_zik.android.components.player.layout.playerThumbnailPadding
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.enums.SwipeAnimationNoThumbnail
-import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.enums.player.PlayerType
+import app.n_zik.android.enums.appearance.SwipeAnimationNoThumbnail
+import app.n_zik.android.enums.appearance.ThumbnailType
 import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkGestures
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkRouting

@@ -29,7 +29,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.player.background.rememberCoverSpin
 import app.n_zik.android.core.coil.imageLoadingViewport
 import app.n_zik.android.core.coil.rememberImageLoadingViewportPainter
-import app.n_zik.android.enums.ThumbnailCoverType
+import app.n_zik.android.enums.appearance.ThumbnailCoverType
 import androidx.compose.ui.res.stringResource
 
 private val DiscCoverShape = object : Shape {

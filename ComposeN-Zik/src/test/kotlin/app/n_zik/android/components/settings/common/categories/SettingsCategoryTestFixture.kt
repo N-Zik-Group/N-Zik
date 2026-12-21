@@ -14,7 +14,7 @@ import org.robolectric.Shadows
 
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.typographyOf

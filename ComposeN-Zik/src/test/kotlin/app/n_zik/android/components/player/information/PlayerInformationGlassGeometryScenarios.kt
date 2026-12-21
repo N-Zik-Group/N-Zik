@@ -8,7 +8,7 @@ import app.n_zik.android.components.player.actions.playerActionToolbarWidth
 import app.n_zik.android.components.player.layout.PlayerLandscapeColumns
 import app.n_zik.android.components.player.timeline.PlayerQueueDurationGlass
 import app.n_zik.android.components.player.timeline.PlayerSkipTimeGlass
-import app.n_zik.android.enums.PlayerTimelineType
+import app.n_zik.android.enums.player.PlayerTimelineType
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistEssential
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistModern
@@ -47,8 +47,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.PlayerTimelineSize
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.player.PlayerTimelineSize
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
@@ -298,7 +298,7 @@ internal class PlayerInformationGlassGeometryScenarios(
                 } else NativeFlow()
             }
         } } }
-        for (w in listOf(360.dp, 640.dp)) for (size in app.n_zik.android.enums.PlayerTimelineSize.entries)
+        for (w in listOf(360.dp, 640.dp)) for (size in app.n_zik.android.enums.player.PlayerTimelineSize.entries)
             for (isModern in listOf(false, true)) for (enabled in listOf(false, true)) {
                 compose.runOnIdle {
                     width.value = w; inset.value = size.size.dp; modern.value = isModern
@@ -331,7 +331,7 @@ internal class PlayerInformationGlassGeometryScenarios(
                         pane.left - viewport.left, viewport.right - pane.right, 1f)
                     val visualCapsules = listOf("player.queueDuration.material", "player.infoRail.surface", "player.skipTime.material")
                         .flatMap { tag -> compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().map { it.boundsInRoot } }
-                    if (size != app.n_zik.android.enums.PlayerTimelineSize.Expanded) {
+                    if (size != app.n_zik.android.enums.player.PlayerTimelineSize.Expanded) {
                         val minimumOutset = with(compose.density) { 10.dp.toPx() } - 1f
                         assertTrue("At least 10dp outside every passive capsule $w $size modern=$isModern",
                             visualCapsules.all { it.left - pane.left >= minimumOutset && pane.right - it.right >= minimumOutset })

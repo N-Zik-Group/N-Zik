@@ -24,7 +24,7 @@ import timber.log.Timber
 
 import app.n_zik.android.R
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.components.player.lyrics.provider.LyricsProvider
+import app.n_zik.android.enums.lyrics.LyricsProvider
 import app.n_zik.android.components.player.lyrics.rendering.parseSyncedSentences
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster

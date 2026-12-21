@@ -52,7 +52,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.putEnum
-import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteMode
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

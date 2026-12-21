@@ -25,11 +25,11 @@ import app.n_zik.android.core.settings.showRelatedAlbumsKey
 import app.n_zik.android.core.settings.showSimilarArtistsKey
 import app.n_zik.android.core.settings.showStatsListeningTimeKey
 import app.n_zik.android.core.settings.showTipsKey
-import app.n_zik.android.enums.LocalRecommandationsNumber
-import app.n_zik.android.enums.MaxStatisticsItems
-import app.n_zik.android.enums.MaxTopPlaylistItems
+import app.n_zik.android.enums.preferences.LocalRecommandationsNumber
+import app.n_zik.android.enums.library.MaxStatisticsItems
+import app.n_zik.android.enums.library.MaxTopPlaylistItems
 import app.n_zik.android.enums.PlayEventsType
-import app.n_zik.android.enums.RecommendationsNumber
+import app.n_zik.android.enums.preferences.RecommendationsNumber
 import app.n_zik.android.widget.refreshHomeWidgets
 
 /** Restores the original AI defaults once for the active profile. */

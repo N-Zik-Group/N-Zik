@@ -53,10 +53,10 @@ import app.n_zik.android.components.ui.icons.shuffleButtonIcon
 import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.MiniPlayerButton
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.PendingMiniPlayerAction
-import app.n_zik.android.enums.QueueLoopType
+import app.n_zik.android.enums.player.MiniPlayerButton
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.player.PendingMiniPlayerAction
+import app.n_zik.android.enums.player.QueueLoopType
 import app.n_zik.android.listentogether.guestLockedAlpha
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.audio.AudioOutputManager

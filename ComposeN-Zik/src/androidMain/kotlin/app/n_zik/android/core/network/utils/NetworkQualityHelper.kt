@@ -34,7 +34,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.network.models.NetworkQuality
+import app.n_zik.android.enums.media.NetworkQuality
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.followAndroidDataSaverKey

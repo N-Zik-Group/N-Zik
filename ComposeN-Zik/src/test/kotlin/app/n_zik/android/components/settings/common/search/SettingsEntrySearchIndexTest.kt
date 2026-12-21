@@ -43,8 +43,8 @@ import app.n_zik.android.components.settings.common.registry.visibleCardTitleRes
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.playerTypeKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.preferences.Languages
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.extensions.contributors.countDevelopers
 import app.n_zik.android.extensions.contributors.countTranslators
 import app.n_zik.android.utils.isAtLeastAndroid12

@@ -33,7 +33,7 @@ import app.n_zik.android.components.player.layout.playerThumbnailPadding
 import app.n_zik.android.components.player.slide.CAROUSEL_SETTLE_DURATION_MS
 import app.n_zik.android.components.player.slide.flingBehaviorFor
 import app.n_zik.android.components.player.slide.landscapeCarouselDrag
-import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.enums.appearance.ThumbnailType
 import app.n_zik.android.ui.screens.player.controls.PlayerHeaderActions
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState
 import app.n_zik.android.ui.screens.player.scene.PlayerArtworkPreferences

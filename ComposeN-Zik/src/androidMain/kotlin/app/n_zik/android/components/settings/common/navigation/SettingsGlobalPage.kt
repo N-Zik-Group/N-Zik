@@ -92,7 +92,7 @@ import app.n_zik.android.components.ui.feedback.horizontalLayoutOutset
 import app.n_zik.android.components.ui.header.HeaderBadgeBox
 import app.n_zik.android.components.ui.screens.home.screen.rememberDefaultHomePageChoices
 import app.n_zik.android.components.ui.screens.profiles.ProfileCardAvatar
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography

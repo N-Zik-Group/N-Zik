@@ -54,7 +54,7 @@ import app.n_zik.android.core.settings.menuStyleKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.showOnDevicePlaylistsKey
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal

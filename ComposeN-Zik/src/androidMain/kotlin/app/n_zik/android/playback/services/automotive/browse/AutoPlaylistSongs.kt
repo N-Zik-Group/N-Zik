@@ -19,10 +19,10 @@ import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DurationInMinutes
-import app.n_zik.android.enums.MaxTopPlaylistItems
-import app.n_zik.android.enums.PlaylistSongSortBy
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.preferences.DurationInMinutes
+import app.n_zik.android.enums.library.MaxTopPlaylistItems
+import app.n_zik.android.enums.library.PlaylistSongSortBy
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song

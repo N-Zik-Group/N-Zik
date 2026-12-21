@@ -72,9 +72,9 @@ import app.n_zik.android.core.database.collectionFavoriteSongId
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.preferences.Languages
+import app.n_zik.android.enums.library.MaxSongs
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.Shuffler

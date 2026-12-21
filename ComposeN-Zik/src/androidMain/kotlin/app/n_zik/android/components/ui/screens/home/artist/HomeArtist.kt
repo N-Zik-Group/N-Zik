@@ -74,10 +74,10 @@ import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
-import app.n_zik.android.enums.ArtistSortBy
-import app.n_zik.android.enums.ArtistsType
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.enums.library.ArtistSortBy
+import app.n_zik.android.enums.library.ArtistsType
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.library.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Artist
 import app.n_zik.android.components.playlist.PositionLock

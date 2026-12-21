@@ -42,7 +42,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.navigation.NavController
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.components.ui.buttons.IconButton

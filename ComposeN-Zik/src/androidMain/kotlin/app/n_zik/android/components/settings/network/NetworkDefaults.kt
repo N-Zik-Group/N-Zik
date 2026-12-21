@@ -25,10 +25,10 @@ import app.n_zik.android.core.settings.streamClientAndroidVrEnabledKey
 import app.n_zik.android.core.settings.streamClientRestartNeededKey
 import app.n_zik.android.core.settings.streamClientWebRemixEnabledKey
 import app.n_zik.android.core.settings.videoQualityKey
-import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.ImageQualityFormat
-import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.enums.media.AudioQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
+import app.n_zik.android.enums.media.ImageQualityFormat
+import app.n_zik.android.enums.media.downloadQualityFormatKey
 
 internal fun applyNetworkDefaults(context: Context) {
     BridgeServerController.setAutoStopNoClient(context, AutoStopSettings.DEFAULT_NO_CLIENT_MINUTES)

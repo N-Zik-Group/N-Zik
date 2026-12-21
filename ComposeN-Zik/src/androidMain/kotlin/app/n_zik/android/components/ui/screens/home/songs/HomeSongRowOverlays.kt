@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.library.BuiltInPlaylist
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography

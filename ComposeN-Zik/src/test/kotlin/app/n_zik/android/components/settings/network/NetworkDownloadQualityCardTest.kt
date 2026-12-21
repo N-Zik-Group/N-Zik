@@ -64,11 +64,11 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.core.network.utils.NetworkQualityHelper.Restriction
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.ImageQualityFormat
-import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.enums.media.AudioQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.media.ImageQualityFormat
+import app.n_zik.android.enums.media.downloadQualityFormatKey
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

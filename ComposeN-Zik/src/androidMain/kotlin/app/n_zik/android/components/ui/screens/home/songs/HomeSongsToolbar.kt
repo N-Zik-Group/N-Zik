@@ -16,7 +16,7 @@ import app.n_zik.android.components.tab.collection.isGlobalStreamingCleanup
 import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.library.BuiltInPlaylist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isUnmatched
 

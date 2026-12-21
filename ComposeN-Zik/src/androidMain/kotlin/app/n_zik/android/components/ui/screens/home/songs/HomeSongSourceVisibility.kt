@@ -1,6 +1,6 @@
 package app.n_zik.android.components.ui.screens.home.songs
 
-import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.library.BuiltInPlaylist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 

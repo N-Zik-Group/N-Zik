@@ -22,7 +22,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.artwork.Thumbnail
 import app.n_zik.android.ui.styling.Appearance

@@ -45,7 +45,7 @@ import app.n_zik.android.components.player.controls.LocalPlayerTransportGeometry
 import app.n_zik.android.components.player.controls.PlayerTransportGeometry
 import app.n_zik.android.components.player.controls.playerTransportGeometryHost
 import app.n_zik.android.components.player.layout.PlayerLowerContentViewport
-import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.enums.appearance.ThumbnailType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

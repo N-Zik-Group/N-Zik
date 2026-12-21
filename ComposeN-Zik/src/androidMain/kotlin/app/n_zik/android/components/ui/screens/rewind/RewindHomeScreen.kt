@@ -36,7 +36,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.core.settings.DataStoreUtils

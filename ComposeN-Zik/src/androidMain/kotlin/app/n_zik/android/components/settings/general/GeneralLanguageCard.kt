@@ -22,7 +22,7 @@ import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.utils.configuration.appLanguageForLocales
 import app.n_zik.android.core.settings.languageAppKey
 import app.n_zik.android.utils.configuration.localeListForAppLanguage

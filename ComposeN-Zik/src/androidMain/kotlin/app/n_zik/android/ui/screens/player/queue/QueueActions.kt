@@ -28,7 +28,7 @@ import app.n_zik.android.components.tab.toolbar.Icon
 import app.n_zik.android.components.ui.collection.CollectionFavoritesKind
 import app.n_zik.android.components.ui.collection.rememberCollectionFavoritesButton
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.enums.QueueLoopType
+import app.n_zik.android.enums.player.QueueLoopType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.components.playlist.PositionLock

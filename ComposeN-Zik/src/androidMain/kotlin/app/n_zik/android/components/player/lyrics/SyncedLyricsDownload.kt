@@ -3,7 +3,7 @@ package app.n_zik.android.components.player.lyrics
 import kotlinx.coroutines.flow.first
 import app.n_zik.android.components.player.lyrics.fetching.LyricsFetchWorker
 import app.n_zik.android.components.player.lyrics.fetching.LyricsPreloadInterrupted
-import app.n_zik.android.components.player.lyrics.provider.LyricsProvider
+import app.n_zik.android.enums.lyrics.LyricsProvider
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.settings.getEnum

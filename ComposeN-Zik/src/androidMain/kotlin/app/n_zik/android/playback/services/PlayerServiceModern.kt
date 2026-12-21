@@ -67,8 +67,8 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileDataDirNames
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.enums.ImageQualityFormat
+import app.n_zik.android.enums.media.AudioQualityFormat
+import app.n_zik.android.enums.media.ImageQualityFormat
 import app.n_zik.android.extensions.audiovolume.OnAudioVolumeChangedListener
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.models.Song

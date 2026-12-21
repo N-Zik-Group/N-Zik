@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.entries.SelectionMenu
-import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.enums.library.FilterBy
 
 @get:StringRes
 internal val FilterBy.originLabelRes: Int

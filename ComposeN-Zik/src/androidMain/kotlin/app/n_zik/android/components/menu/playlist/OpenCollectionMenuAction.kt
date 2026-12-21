@@ -21,7 +21,7 @@ import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.preferences
 

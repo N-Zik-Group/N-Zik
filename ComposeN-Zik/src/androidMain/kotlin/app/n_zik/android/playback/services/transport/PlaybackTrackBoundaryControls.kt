@@ -12,7 +12,7 @@ import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.pauseBetweenSongsKey
 import app.n_zik.android.core.settings.playbackDurationKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.PauseBetweenSongs
+import app.n_zik.android.enums.player.PauseBetweenSongs
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.utils.playNextIfAvailable

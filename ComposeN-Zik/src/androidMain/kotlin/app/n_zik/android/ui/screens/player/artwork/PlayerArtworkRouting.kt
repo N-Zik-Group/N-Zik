@@ -30,9 +30,9 @@ import app.n_zik.android.components.player.artwork.playerCoverArtworkVisible
 import app.n_zik.android.components.player.artwork.playerCoverOverlayPolicy
 import app.n_zik.android.components.player.layout.playerLandscapeArtworkColumnVisible
 import app.n_zik.android.components.player.artwork.shouldWaitForPlayerBackdrop
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.enums.ThumbnailCoverType
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.player.PlayerType
+import app.n_zik.android.enums.appearance.ThumbnailCoverType
 import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.playback.utils.playPreviousIfAvailable
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState

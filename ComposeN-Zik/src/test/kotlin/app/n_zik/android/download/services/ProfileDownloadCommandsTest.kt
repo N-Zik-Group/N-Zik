@@ -19,7 +19,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.download.utils.startup.DOWNLOAD_STARTUP_HOLD
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.encodeDownloadDisplayName
-import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject

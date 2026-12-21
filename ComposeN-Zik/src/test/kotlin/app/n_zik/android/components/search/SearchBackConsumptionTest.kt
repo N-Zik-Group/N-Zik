@@ -46,8 +46,8 @@ import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.app.MenuStackContent
 import app.n_zik.android.core.navigation.rememberAppBackAction
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

@@ -16,7 +16,7 @@ import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingE
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.enums.MaxTopPlaylistItems
+import app.n_zik.android.enums.library.MaxTopPlaylistItems
 import app.n_zik.android.core.settings.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.core.settings.MaxTopPlaylistItemsKey
 import app.n_zik.android.core.settings.rememberPreference

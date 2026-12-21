@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.core.database.ext.EventWithSong
-import app.n_zik.android.enums.HistorySortOrder
+import app.n_zik.android.enums.library.HistorySortOrder
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Event
 import app.n_zik.android.models.Song

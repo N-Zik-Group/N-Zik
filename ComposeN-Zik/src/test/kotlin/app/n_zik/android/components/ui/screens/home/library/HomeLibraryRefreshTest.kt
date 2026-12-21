@@ -1,6 +1,6 @@
 package app.n_zik.android.components.ui.screens.home.library
 
-import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.enums.library.PlaylistsType
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.core.rewind.RewindPlaylists

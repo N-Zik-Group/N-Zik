@@ -44,7 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarPosition
 import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle

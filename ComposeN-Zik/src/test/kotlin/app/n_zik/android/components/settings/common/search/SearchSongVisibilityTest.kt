@@ -29,7 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.components.song.EmptySongMetadataRule
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.styling.Appearance

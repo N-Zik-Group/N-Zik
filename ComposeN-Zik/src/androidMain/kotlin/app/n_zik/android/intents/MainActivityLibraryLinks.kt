@@ -5,7 +5,7 @@ import java.util.UUID
 import android.net.Uri
 import app.n_zik.android.components.navigation.graph.onlinePlaylistBrowseIdFromLink
 import app.n_zik.android.components.navigation.graph.onlinePlaylistRoute
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.listentogether.parseListenTogetherInvite
 
 internal sealed interface LibraryLinkDestination {

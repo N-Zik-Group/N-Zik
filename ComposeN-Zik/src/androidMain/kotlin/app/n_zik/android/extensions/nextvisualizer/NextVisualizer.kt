@@ -84,7 +84,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.rememberDisplayArtworkSource
 import app.n_zik.android.core.coil.resize
 import app.n_zik.android.drawable.APP_ICON_BITMAP
-import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteMode
 import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.privacy.PermissionFeature

@@ -15,7 +15,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.ui.collection.CollectionRetryStatus
 import app.n_zik.android.components.ui.screens.artist.ArtistPlaybackSource
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.innertube.Innertube

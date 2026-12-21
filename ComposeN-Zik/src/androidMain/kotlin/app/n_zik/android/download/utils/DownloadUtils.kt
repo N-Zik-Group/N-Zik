@@ -22,7 +22,7 @@ import app.n_zik.android.LocalDownloadHelper
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.download.utils.startup.restoreDownloadsOnForeground
-import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.enums.media.DownloadedStateMedia
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.hasAvailableStreamingEntry

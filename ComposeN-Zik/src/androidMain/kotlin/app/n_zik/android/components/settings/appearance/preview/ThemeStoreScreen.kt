@@ -30,8 +30,8 @@ import app.n_zik.android.components.settings.appearance.preview.store.ThemeStore
 import app.n_zik.android.components.settings.appearance.preview.store.canonicalStoreTags
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.navigation.NavigationBarPosition
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography

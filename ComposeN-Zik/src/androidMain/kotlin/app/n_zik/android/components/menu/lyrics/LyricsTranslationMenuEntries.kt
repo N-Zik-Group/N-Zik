@@ -10,7 +10,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.menu.entries.MenuSectionTitle
 import app.n_zik.android.components.menu.entries.ToggleSettingEntry
 import app.n_zik.android.components.menu.entries.animatedMenuItem
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.utils.configuration.contentTranslationChoices
 
 @Composable

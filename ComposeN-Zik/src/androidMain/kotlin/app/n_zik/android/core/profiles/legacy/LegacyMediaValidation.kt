@@ -11,7 +11,7 @@ import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import androidx.media3.exoplayer.offline.Download
 import app.n_zik.android.core.profiles.ReadOnlyProfileCache
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
-import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
+import app.n_zik.android.enums.preferences.ExoPlayerDiskDownloadCacheMaxSize
 
 internal val legacyMediaDatabaseSideFiles = listOf("", "-wal", "-journal")
 

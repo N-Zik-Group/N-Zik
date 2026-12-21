@@ -71,10 +71,10 @@ import app.n_zik.android.core.sync.FavoriteAction
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.enums.PlayerTimelineType
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.appearance.MenuStyle
+import app.n_zik.android.enums.player.PlayerTimelineType
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.extensions.audiobar.utils.WaveformResult
 import app.n_zik.android.extensions.audiobar.utils.waveformDurationHint

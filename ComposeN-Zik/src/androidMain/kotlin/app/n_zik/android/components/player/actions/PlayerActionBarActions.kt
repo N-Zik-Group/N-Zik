@@ -46,8 +46,8 @@ import app.n_zik.android.components.ui.icons.shuffleButtonIcon
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.enums.QueueLoopType
+import app.n_zik.android.enums.player.PlayerType
+import app.n_zik.android.enums.player.QueueLoopType
 import app.n_zik.android.listentogether.guestLockedAlpha
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.isLocal

@@ -26,8 +26,8 @@ import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.preferences.DurationInMinutes
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.metadata.launchStoredDurationSelection
 import app.n_zik.android.playback.services.streaming.upsertSongInfo

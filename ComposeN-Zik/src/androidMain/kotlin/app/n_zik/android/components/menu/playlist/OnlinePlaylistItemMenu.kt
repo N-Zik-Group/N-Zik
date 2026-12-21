@@ -66,7 +66,7 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.menu.playlist.picker.PlaylistsMenu

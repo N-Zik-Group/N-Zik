@@ -1,6 +1,6 @@
 package app.n_zik.android.utils.ui
 
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 
 /**

@@ -20,7 +20,7 @@ import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.core.settings.persistentQueueKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.enums.library.MaxSongs
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy

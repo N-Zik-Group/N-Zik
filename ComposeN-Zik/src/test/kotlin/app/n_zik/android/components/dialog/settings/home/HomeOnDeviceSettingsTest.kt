@@ -6,9 +6,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
-import app.n_zik.android.enums.AlbumSortBy
-import app.n_zik.android.enums.ArtistSortBy
-import app.n_zik.android.enums.PlaylistSortBy
+import app.n_zik.android.enums.library.AlbumSortBy
+import app.n_zik.android.enums.library.ArtistSortBy
+import app.n_zik.android.enums.library.PlaylistSortBy
 
 class HomeOnDeviceSettingsTest {
     @Test

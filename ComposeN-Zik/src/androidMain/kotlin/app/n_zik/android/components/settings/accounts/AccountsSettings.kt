@@ -36,7 +36,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.core.settings.enableYouTubeLoginKey
 import app.n_zik.android.core.settings.enableYouTubeSyncKey
 import app.n_zik.android.core.settings.encryptedPreferences

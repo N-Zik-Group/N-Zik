@@ -31,8 +31,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.NavigationBarType
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarType
 import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.components.navigation.nav.AbstractNavigationBar
 import app.n_zik.android.components.navigation.nav.HorizontalNavigationBar

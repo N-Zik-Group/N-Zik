@@ -8,7 +8,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.n_zik.android.enums.ContentType
+import app.n_zik.android.enums.media.ContentType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.streaming.committedExplicitMarker
 import app.n_zik.android.playback.services.streaming.resolveExplicitMarker

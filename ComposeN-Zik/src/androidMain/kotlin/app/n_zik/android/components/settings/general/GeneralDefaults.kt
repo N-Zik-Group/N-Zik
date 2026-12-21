@@ -49,13 +49,13 @@ import app.n_zik.android.core.settings.skipSilenceKey
 import app.n_zik.android.core.settings.useVolumeKeysToChangeSongKey
 import app.n_zik.android.core.settings.volumeBoostLevelKey
 import app.n_zik.android.core.settings.volumeNormalizationKey
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.DurationInMinutes
-import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.MaxSongs
-import app.n_zik.android.enums.PauseBetweenSongs
-import app.n_zik.android.enums.PipModule
-import app.n_zik.android.enums.PresetsReverb
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.preferences.DurationInMinutes
+import app.n_zik.android.enums.preferences.Languages
+import app.n_zik.android.enums.library.MaxSongs
+import app.n_zik.android.enums.player.PauseBetweenSongs
+import app.n_zik.android.enums.player.PipModule
+import app.n_zik.android.enums.media.PresetsReverb
 import app.n_zik.android.utils.configuration.shouldRecreateActivity
 
 /** Restores General settings without touching saved queue contents or account data. */

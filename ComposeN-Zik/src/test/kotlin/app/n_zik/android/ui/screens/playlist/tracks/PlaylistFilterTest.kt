@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.library.PlaylistSwipeAction
 import app.n_zik.android.ui.screens.playlist.actions.removablePlaylistDownloads
 import app.n_zik.android.utils.media.asMediaItem
 import app.n_zik.android.utils.media.asSong

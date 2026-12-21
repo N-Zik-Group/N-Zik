@@ -16,8 +16,8 @@ import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.notificationPlayerFirstIconKey
 import app.n_zik.android.core.settings.notificationPlayerSecondIconKey
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.NotificationButtons
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.player.NotificationButtons
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.utils.NZikRadio

@@ -62,7 +62,7 @@ import app.n_zik.android.components.player.lyrics.overlay.LyricsOverlayLoadState
 import app.n_zik.android.components.player.lyrics.overlay.LyricsOverlaySettings
 import app.n_zik.android.components.player.lyrics.overlay.LyricsOverlayTransportControls
 import app.n_zik.android.components.player.lyrics.overlay.LyricsSizeDialogPresence
-import app.n_zik.android.components.player.lyrics.provider.LyricsProvider
+import app.n_zik.android.enums.lyrics.LyricsProvider
 import app.n_zik.android.components.player.lyrics.provider.LyricsProviderPreferenceDialog
 import app.n_zik.android.components.player.lyrics.provider.LyricsTrackSelector
 import app.n_zik.android.components.player.lyrics.rendering.LyricsRenderer
@@ -71,10 +71,10 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.LocalT
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.PlayerBackgroundColors
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.preferences.Languages
+import app.n_zik.android.enums.player.PlayerBackgroundColors
 import app.n_zik.android.enums.lyrics.LyricsAlignment
 import app.n_zik.android.enums.lyrics.LyricsBackground
 import app.n_zik.android.enums.lyrics.LyricsColor

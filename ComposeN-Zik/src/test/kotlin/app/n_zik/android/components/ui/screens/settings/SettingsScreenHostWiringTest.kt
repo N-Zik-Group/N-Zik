@@ -49,8 +49,8 @@ import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassStore
 import app.n_zik.android.components.settings.common.updates.hasAutoUpdate
 import app.n_zik.android.core.navigation.SettingsBackNavigation
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.typographyOf

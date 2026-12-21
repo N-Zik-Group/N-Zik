@@ -58,8 +58,8 @@ import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerIconButton
 import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerPlayPauseButton
 import app.n_zik.android.components.player.artwork.monochromeControlsColor
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.enums.MiniPlayerButton
-import app.n_zik.android.enums.PlayerControlsColors
+import app.n_zik.android.enums.player.MiniPlayerButton
+import app.n_zik.android.enums.player.PlayerControlsColors
 import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography

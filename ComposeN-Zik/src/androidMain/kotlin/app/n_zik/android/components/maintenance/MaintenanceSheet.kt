@@ -43,7 +43,7 @@ import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.downloadDisplayName
-import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
+import app.n_zik.android.enums.preferences.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.extensions.discord.settings.DiscordRpcError
 import app.n_zik.android.extensions.discord.settings.DiscordRpcErrorState
 import app.n_zik.android.ui.styling.colorPalette

@@ -16,7 +16,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.iconLikeTypeKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.IconLikeType
+import app.n_zik.android.enums.appearance.IconLikeType
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.ui.styling.ColorPalette

@@ -11,7 +11,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 
 import app.n_zik.android.core.navigation.SettingsBackNavigation
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 
 @Composable
 internal fun AppBackToHomeEffect(

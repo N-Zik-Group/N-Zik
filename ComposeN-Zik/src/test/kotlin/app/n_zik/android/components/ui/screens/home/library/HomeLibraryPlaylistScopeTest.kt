@@ -9,8 +9,8 @@ import org.junit.Test
 import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.core.database.HomeParentSong
 import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.enums.PlaylistSortBy
-import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.enums.library.PlaylistSortBy
+import app.n_zik.android.enums.library.PlaylistsType
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview

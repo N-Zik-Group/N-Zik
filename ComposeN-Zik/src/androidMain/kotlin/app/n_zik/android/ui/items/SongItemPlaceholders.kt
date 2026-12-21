@@ -21,7 +21,7 @@ import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.enums.media.DownloadedStateMedia
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.components.ui.buttons.IconButton

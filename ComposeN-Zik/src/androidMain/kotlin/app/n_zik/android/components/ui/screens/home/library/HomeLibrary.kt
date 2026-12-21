@@ -85,8 +85,8 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
-import app.n_zik.android.enums.PlaylistSortBy
-import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.enums.library.PlaylistSortBy
+import app.n_zik.android.enums.library.PlaylistsType
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.components.playlist.PositionLock

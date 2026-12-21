@@ -29,7 +29,7 @@ import app.n_zik.android.components.menu.entries.SettingIcon
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.icons.iconBadgeGlyphColor
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.enums.lyrics.LyricsBackground
 import app.n_zik.android.enums.lyrics.LyricsColor
 import app.n_zik.android.enums.lyrics.LyricsFontSize

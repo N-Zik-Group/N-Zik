@@ -24,7 +24,7 @@ import androidx.media3.common.Player
 import kotlinx.coroutines.flow.first
 
 import app.n_zik.android.components.player.artwork.playerArtworkShadowOverflow
-import app.n_zik.android.enums.BackgroundProgress
+import app.n_zik.android.enums.player.BackgroundProgress
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkLayers
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.favoritesOverlay

@@ -2,7 +2,7 @@ package app.n_zik.android.components.tab.collection
 
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
-import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.library.BuiltInPlaylist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import io.mockk.mockk

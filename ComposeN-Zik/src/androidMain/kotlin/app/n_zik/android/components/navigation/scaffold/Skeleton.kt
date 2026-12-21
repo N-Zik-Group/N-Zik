@@ -72,9 +72,9 @@ import app.n_zik.android.components.search.overlay.RegisterSearchOverlayPageBack
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.core.navigation.RevealScaffoldOnPageSelection
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.NavigationBarType
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarType
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.updater.models.CheckUpdateState

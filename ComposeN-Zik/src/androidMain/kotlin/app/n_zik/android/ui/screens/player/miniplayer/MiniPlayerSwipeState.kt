@@ -22,7 +22,7 @@ import app.n_zik.android.components.player.miniplayer.MiniPlayerSwipeAction
 import app.n_zik.android.components.player.miniplayer.miniPlayerSwipeAction
 import app.n_zik.android.components.ui.swipe.swipeActionThreshold
 import app.n_zik.android.core.sync.YouTubeSync
-import app.n_zik.android.enums.MiniPlayerType
+import app.n_zik.android.enums.player.MiniPlayerType
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @OptIn(ExperimentalMaterial3Api::class)

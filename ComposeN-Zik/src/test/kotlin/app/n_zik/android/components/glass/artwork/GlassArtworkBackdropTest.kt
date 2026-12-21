@@ -30,7 +30,7 @@ import app.n_zik.android.components.glass.backdrop.drawPlainBackdrop
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.screens.localplaylist.header.LocalPlaylistHeaderSurfaceScope
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

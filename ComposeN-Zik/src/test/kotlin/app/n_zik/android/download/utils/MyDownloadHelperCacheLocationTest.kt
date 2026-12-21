@@ -1,7 +1,7 @@
 package app.n_zik.android.download.utils
 
 import android.app.Application
-import app.n_zik.android.enums.ExoPlayerCacheLocation
+import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
 import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.core.profiles.activeProfileKey
 import app.n_zik.android.core.settings.exoPlayerCacheLocationKey

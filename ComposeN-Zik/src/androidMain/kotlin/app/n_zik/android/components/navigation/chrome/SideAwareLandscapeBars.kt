@@ -2,7 +2,7 @@ package app.n_zik.android.components.navigation.chrome
 
 import androidx.compose.runtime.Composable
 import app.n_zik.android.components.navigation.rail.sideNavigationOwnsHeader
-import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarPosition
 import app.n_zik.android.utils.ui.LandscapeBarsToggleButton
 import app.n_zik.android.utils.ui.landscapeBarsToggleButton
 

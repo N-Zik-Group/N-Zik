@@ -62,11 +62,11 @@ import app.n_zik.android.components.glass.material.contrastAgainst
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.enums.AnimatedGradient
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerControlsColors
-import app.n_zik.android.enums.PlayerControlsType
-import app.n_zik.android.enums.PlayerPlayButtonType
+import app.n_zik.android.enums.appearance.AnimatedGradient
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.player.PlayerControlsColors
+import app.n_zik.android.enums.player.PlayerControlsType
+import app.n_zik.android.enums.player.PlayerPlayButtonType
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.components.controls.ControlsEssential

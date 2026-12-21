@@ -26,7 +26,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.MiniPlayerButton
+import app.n_zik.android.enums.player.MiniPlayerButton
 import app.n_zik.android.ui.screens.player.miniplayer.MiniPlayerSlotButton
 import app.n_zik.android.R
 import app.n_zik.android.LocalDownloadHelper

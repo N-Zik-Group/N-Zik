@@ -30,7 +30,7 @@ import app.n_zik.android.components.dialog.settings.home.HomeSongsSortSettingsDi
 import app.n_zik.android.components.dialog.settings.home.HomeSongsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.home.HomeTabsSettingsDialog
 import app.n_zik.android.components.dialog.settings.navigation.BurgerMenuSettingsDialog
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

@@ -1,7 +1,7 @@
 package app.n_zik.android.utils.configuration
 
 import androidx.core.os.LocaleListCompat
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.preferences.Languages
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

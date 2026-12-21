@@ -41,8 +41,8 @@ import app.n_zik.android.components.navigation.header.rememberTopContentInsetPro
 import app.n_zik.android.components.navigation.rail.LocalSideRail
 import app.n_zik.android.components.navigation.rail.SideRailState
 import app.n_zik.android.components.navigation.scaffold.Skeleton
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.NavigationBarType
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.Dimensions

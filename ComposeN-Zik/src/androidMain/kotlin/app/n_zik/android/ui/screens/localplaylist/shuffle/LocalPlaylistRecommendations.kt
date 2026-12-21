@@ -5,7 +5,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import timber.log.Timber
-import app.n_zik.android.enums.RecommendationsNumber
+import app.n_zik.android.enums.preferences.RecommendationsNumber
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions

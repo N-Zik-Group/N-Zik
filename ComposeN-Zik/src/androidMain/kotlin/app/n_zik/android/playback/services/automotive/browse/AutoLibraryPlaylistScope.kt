@@ -21,8 +21,8 @@ import app.n_zik.android.core.settings.showMonthlyPlaylistsKey
 import app.n_zik.android.core.settings.showOnDevicePlaylistsKey
 import app.n_zik.android.core.settings.showPinnedPlaylistsKey
 import app.n_zik.android.core.settings.showYtPlaylistsKey
-import app.n_zik.android.enums.PlaylistSortBy
-import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.enums.library.PlaylistSortBy
+import app.n_zik.android.enums.library.PlaylistsType
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants

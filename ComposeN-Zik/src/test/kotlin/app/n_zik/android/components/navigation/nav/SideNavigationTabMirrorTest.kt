@@ -29,9 +29,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.navigation.NavController
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.NavigationBarType
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

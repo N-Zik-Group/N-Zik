@@ -47,8 +47,8 @@ import app.n_zik.android.components.settings.ui.UiSettings
 import app.n_zik.android.core.navigation.LocalSettingsBackNavigation
 import app.n_zik.android.core.navigation.RevealScaffoldOnNavigation
 import app.n_zik.android.core.navigation.ScreenTransitions
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.core.settings.rememberPreference

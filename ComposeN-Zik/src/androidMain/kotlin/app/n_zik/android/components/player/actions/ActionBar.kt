@@ -60,8 +60,8 @@ import app.n_zik.android.R
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.SongsNumber
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.library.SongsNumber
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.components.glass.policy.rememberGlassSettings

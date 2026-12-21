@@ -19,7 +19,7 @@ import app.n_zik.android.core.settings.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.enums.library.MaxSongs
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion

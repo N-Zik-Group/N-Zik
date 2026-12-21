@@ -55,7 +55,7 @@ import app.n_zik.android.components.musicbrainz.insights.ArtistInsightsViewModel
 import app.n_zik.android.components.ui.screens.home.feed.HomeFeedContent
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen

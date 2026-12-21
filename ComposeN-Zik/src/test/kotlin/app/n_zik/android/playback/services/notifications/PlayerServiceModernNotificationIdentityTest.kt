@@ -18,7 +18,7 @@ import app.n_zik.android.playback.services.crossfade.PlaybackCrossfadeHandoff
 import app.n_zik.android.playback.services.crossfade.PlaybackCrossfadePreparation
 import app.n_zik.android.playback.services.lifecycle.playbackServiceSpy
 import app.n_zik.android.playback.services.transport.SeekCoalescingPlayer
-import app.n_zik.android.enums.NotificationButtons
+import app.n_zik.android.enums.player.NotificationButtons
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.settings.crossfadeDurationKey
 import app.n_zik.android.core.settings.preferences
@@ -28,7 +28,7 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.utils.NZikRadio

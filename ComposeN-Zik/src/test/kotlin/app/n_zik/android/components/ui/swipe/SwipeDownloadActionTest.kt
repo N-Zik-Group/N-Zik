@@ -17,8 +17,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.library.PlaylistSwipeAction
 import app.n_zik.android.ui.screens.history.historyDownloadState
 
 @RunWith(RobolectricTestRunner::class)

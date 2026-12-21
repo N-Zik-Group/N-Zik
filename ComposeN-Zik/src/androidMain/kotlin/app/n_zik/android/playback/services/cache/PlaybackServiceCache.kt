@@ -15,7 +15,7 @@ import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
+import app.n_zik.android.enums.preferences.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.download.DownloadCachePromotion
 import app.n_zik.android.playback.services.metadata.StoredPlaybackMetadata

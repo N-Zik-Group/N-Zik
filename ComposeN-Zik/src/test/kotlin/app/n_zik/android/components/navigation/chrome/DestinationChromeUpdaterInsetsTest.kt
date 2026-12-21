@@ -23,8 +23,8 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.components.navigation.header.LocalAppHeaderContentInset
 import app.n_zik.android.components.navigation.header.LocalAppHeaderOverlayInset
 import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.PlayerPosition
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.player.PlayerPosition
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.core.settings.navigationBarPositionKey
 import app.n_zik.android.core.settings.playerPositionKey

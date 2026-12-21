@@ -49,7 +49,7 @@ import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.GlassTintSource
 import app.n_zik.android.components.glass.policy.forArea
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.items.ExplicitBadge
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

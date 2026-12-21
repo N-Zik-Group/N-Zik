@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.components.navigation.header.LocalAppHeaderContentInset
-import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarPosition
 import app.n_zik.android.core.settings.navigationBarPositionKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.profiles.setActiveProfile

@@ -20,8 +20,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.AnnotatedString
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

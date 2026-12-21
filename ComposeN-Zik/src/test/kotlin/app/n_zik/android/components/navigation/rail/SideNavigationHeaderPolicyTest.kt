@@ -10,7 +10,7 @@ import app.n_zik.android.components.navigation.chrome.CommittedNavigationPresent
 import app.n_zik.android.components.navigation.header.appHeaderOverlayTopPx
 import app.n_zik.android.components.player.miniplayer.miniPlayerTopInset
 import app.n_zik.android.components.player.miniplayer.miniPlayerTopPaddingPx
-import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarPosition
 
 class SideNavigationHeaderPolicyTest {
     @Test

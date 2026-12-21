@@ -47,7 +47,7 @@ import app.n_zik.android.components.player.lyrics.overlay.lyricsReadingFontSize
 import app.n_zik.android.components.player.lyrics.rendering.LyricsIntervalIndicator
 import app.n_zik.android.components.player.lyrics.translation.rememberLyricsTranslations
 import app.n_zik.android.components.theme.LaunchedAppearanceAnimationEffect
-import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteMode
 import app.n_zik.android.enums.lyrics.LyricsAlignment
 import app.n_zik.android.enums.lyrics.LyricsBackground
 import app.n_zik.android.enums.lyrics.LyricsColor

@@ -1,6 +1,6 @@
 package app.n_zik.android.core.network.utils
 
-import app.n_zik.android.core.network.models.NetworkQuality
+import app.n_zik.android.enums.media.NetworkQuality
 
 import android.content.Context
 import androidx.compose.runtime.Composable

@@ -35,8 +35,8 @@ import app.n_zik.android.core.settings.customThemeDark_accentKey
 import app.n_zik.android.core.settings.customThemeLight_accentKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.putEnum
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants

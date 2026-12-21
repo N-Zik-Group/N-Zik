@@ -52,10 +52,10 @@ import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
 import app.n_zik.android.components.ui.swipe.playlistSwipeDownload
-import app.n_zik.android.enums.MaxStatisticsItems
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.StatisticsCategory
-import app.n_zik.android.enums.StatisticsType
+import app.n_zik.android.enums.library.MaxStatisticsItems
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.library.StatisticsCategory
+import app.n_zik.android.enums.library.StatisticsType
 import app.n_zik.android.components.ui.header.HeaderWithIcon
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.AlbumItemPlaceholder

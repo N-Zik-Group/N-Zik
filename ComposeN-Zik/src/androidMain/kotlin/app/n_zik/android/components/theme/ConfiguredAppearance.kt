@@ -16,9 +16,9 @@ import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.thumbnailRoundnessDpKey
 import app.n_zik.android.core.settings.useSystemFontKey
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.BoundedCornerSize
 import app.n_zik.android.ui.styling.ColorPalette

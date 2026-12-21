@@ -22,8 +22,8 @@ import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.library.BuiltInPlaylist
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.utils.media.PlaybackSurface

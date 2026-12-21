@@ -2,15 +2,15 @@ package app.n_zik.android.core.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
-import app.n_zik.android.enums.AlbumSortBy
-import app.n_zik.android.enums.ArtistSortBy
-import app.n_zik.android.enums.HomeItemSize
-import app.n_zik.android.enums.OnDeviceSongSortBy
-import app.n_zik.android.enums.PlaylistSortBy
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.library.AlbumSortBy
+import app.n_zik.android.enums.library.ArtistSortBy
+import app.n_zik.android.enums.appearance.HomeItemSize
+import app.n_zik.android.enums.library.OnDeviceSongSortBy
+import app.n_zik.android.enums.library.PlaylistSortBy
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.enums.StatisticsType
-import app.n_zik.android.enums.HistorySortOrder
+import app.n_zik.android.enums.library.StatisticsType
+import app.n_zik.android.enums.library.HistorySortOrder
 
 object Preference {
 

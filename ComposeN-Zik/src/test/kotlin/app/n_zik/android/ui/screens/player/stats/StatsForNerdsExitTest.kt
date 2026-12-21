@@ -39,8 +39,8 @@ import app.n_zik.android.components.glass.overlay.hasOverlayContent
 import app.n_zik.android.components.glass.overlay.rememberOverlayTransition
 import app.n_zik.android.components.player.artwork.PlayerCoverOverlayHost
 import app.n_zik.android.components.player.artwork.PlayerCoverOverlayVisibility
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.playback.services.streaming.ActivePlaybackSourceSessions
 import app.n_zik.android.playback.services.streaming.PlaybackAudioSourceInfo
 import app.n_zik.android.playback.services.streaming.PlaybackRendition

@@ -46,11 +46,11 @@ import androidx.navigation.NavController
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.enums.PlayerControlsType
-import app.n_zik.android.enums.PlayerInfoType
-import app.n_zik.android.enums.PlayerPlayButtonType
-import app.n_zik.android.enums.PlayerTimelineSize
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.player.PlayerControlsType
+import app.n_zik.android.enums.player.PlayerInfoType
+import app.n_zik.android.enums.player.PlayerPlayButtonType
+import app.n_zik.android.enums.player.PlayerTimelineSize
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.models.ui.toUiMedia
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistEssential
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistModern

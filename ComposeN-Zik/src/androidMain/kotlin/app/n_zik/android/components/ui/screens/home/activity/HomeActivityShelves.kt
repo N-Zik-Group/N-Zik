@@ -34,7 +34,7 @@ import app.n_zik.android.components.ui.screens.home.shortcuts.rememberShortcutCo
 import app.n_zik.android.components.ui.screens.home.shortcuts.saveShortcuts
 import app.n_zik.android.components.ui.screens.home.shortcuts.selection
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.ui.screens.history.activity.HistoryActivity
 import app.n_zik.android.utils.media.PlaybackSurface
 import app.n_zik.android.utils.media.asMediaItem

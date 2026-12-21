@@ -18,8 +18,8 @@ import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.components.dialog.common.confirmation.SamsungStorageAdviceDialog
 import app.n_zik.android.components.glass.policy.GlassScope
 import app.n_zik.android.components.glass.policy.LocalGlassScope
-import app.n_zik.android.enums.OnboardingStep
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.navigation.OnboardingStep
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.transitionEffectKey
 

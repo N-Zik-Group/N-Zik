@@ -14,7 +14,7 @@ import app.n_zik.android.components.tab.playback.showSmartShuffleResult
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.enums.RecommendationsNumber
+import app.n_zik.android.enums.preferences.RecommendationsNumber
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
 import app.n_zik.android.components.playlist.PositionLock

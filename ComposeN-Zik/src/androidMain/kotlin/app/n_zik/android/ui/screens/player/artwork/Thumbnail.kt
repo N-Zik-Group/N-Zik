@@ -69,8 +69,8 @@ import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.enums.ThumbnailCoverType
-import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.enums.appearance.ThumbnailCoverType
+import app.n_zik.android.enums.appearance.ThumbnailType
 import app.n_zik.android.playback.services.engine.isDnsFailure
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.engine.isRawConnectionFailure

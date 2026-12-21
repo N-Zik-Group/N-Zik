@@ -1,6 +1,6 @@
 package app.n_zik.android.components.ui.screens.home.screen
 
-import app.n_zik.android.enums.HomeScreenTabs
+import app.n_zik.android.enums.navigation.HomeScreenTabs
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue

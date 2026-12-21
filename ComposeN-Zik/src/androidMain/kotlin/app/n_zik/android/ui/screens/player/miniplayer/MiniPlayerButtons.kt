@@ -15,7 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.components.player.miniplayer.LocalMiniPlayerActionRowScrollable
-import app.n_zik.android.enums.MiniPlayerButton
+import app.n_zik.android.enums.player.MiniPlayerButton
 import app.n_zik.android.core.settings.miniPlayerButtonOrderKey
 import app.n_zik.android.core.settings.miniPlayerSlot1Key
 import app.n_zik.android.core.settings.miniPlayerSlot2Key

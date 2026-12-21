@@ -66,7 +66,7 @@ import app.n_zik.android.components.player.information.PlayerInformationVertical
 import app.n_zik.android.components.player.timeline.PlayerQueueDurationGlass
 import app.n_zik.android.components.player.controls.PlayerTransportGeometry
 import app.n_zik.android.components.player.controls.playerTransportGeometryHost
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

@@ -32,7 +32,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.navigation.NavController
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.DataStoreUtils

@@ -34,7 +34,7 @@ import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.components.ui.screens.home.grid.MoodGridItemColored
 import app.n_zik.android.compose.persist.persist
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.models.toUiMood
 import app.n_zik.android.components.ui.header.HeaderWithIcon
 import app.n_zik.android.ui.styling.Dimensions

@@ -32,8 +32,8 @@ import app.n_zik.android.core.profiles.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.core.settings.playerTypeKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.putEnum
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.listentogether.ListenTogetherServers
 
 /** Registry contracts for thematic destinations and legacy tab compatibility. */

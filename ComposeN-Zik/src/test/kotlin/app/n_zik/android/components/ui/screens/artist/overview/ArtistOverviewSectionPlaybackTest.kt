@@ -12,7 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import app.n_zik.android.core.metadata.renamedSongTitle
-import app.n_zik.android.enums.ContentType
+import app.n_zik.android.enums.media.ContentType
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.search.paging.OnlineSearchTrackRows
 import app.n_zik.android.components.search.paging.onlineSearchTrackIds

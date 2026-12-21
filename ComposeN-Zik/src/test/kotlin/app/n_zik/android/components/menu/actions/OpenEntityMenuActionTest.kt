@@ -3,7 +3,7 @@ package app.n_zik.android.components.menu.actions
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 
 class OpenEntityMenuActionTest {
     @Test

@@ -26,7 +26,7 @@ import app.n_zik.android.R
 import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.tab.controls.ItemSelector
-import app.n_zik.android.enums.ArtistSortBy
+import app.n_zik.android.enums.library.ArtistSortBy
 import app.n_zik.android.models.Artist
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.styling.Typography

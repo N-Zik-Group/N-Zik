@@ -64,8 +64,8 @@ import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentP
 import app.n_zik.android.components.settings.common.registry.UPDATER_CHANGELOG_TARGET
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.typography

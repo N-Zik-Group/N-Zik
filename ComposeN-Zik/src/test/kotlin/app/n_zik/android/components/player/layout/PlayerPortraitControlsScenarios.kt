@@ -62,10 +62,10 @@ import app.n_zik.android.components.player.controls.LocalPlayerTransportGeometry
 import app.n_zik.android.components.player.controls.PlayerTransportGeometry
 import app.n_zik.android.components.player.controls.playerTransportGeometryHost
 import app.n_zik.android.components.player.information.PlayerInformationGlassBlock
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.PlayerInfoType
-import app.n_zik.android.enums.PlayerTimelineSize
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.player.PlayerInfoType
+import app.n_zik.android.enums.player.PlayerTimelineSize
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.extensions.audiobar.utils.WaveformResult
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -115,9 +115,9 @@ internal class PlayerPortraitControlsScenarios(
         preferences.edit().putString(playerTypeKey, PlayerType.Essential.name)
             .putString(playerInfoTypeKey, PlayerInfoType.Modern.name)
             .putString(playerControlsTypeKey,
-                app.n_zik.android.enums.PlayerControlsType.Modern.name)
+                app.n_zik.android.enums.player.PlayerControlsType.Modern.name)
             .putString(playerTimelineTypeKey,
-                app.n_zik.android.enums.PlayerTimelineType.AudioWaves.name)
+                app.n_zik.android.enums.player.PlayerTimelineType.AudioWaves.name)
             .putString(playerTimelineSizeKey, PlayerTimelineSize.Biggest.name)
             .putBoolean(showlyricsthumbnailKey, true)
             .putBoolean(showthumbnailKey, true)
@@ -255,7 +255,7 @@ internal class PlayerPortraitControlsScenarios(
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Panel title").setArtist("Panel artist").build()).build()
         preferences.edit().putBoolean(showlyricsthumbnailKey, false)
             .putString(playerTimelineTypeKey,
-                app.n_zik.android.enums.PlayerTimelineType.Default.name).commit()
+                app.n_zik.android.enums.player.PlayerTimelineType.Default.name).commit()
         compose.setContent { AppearanceProvider {
             CompositionLocalProvider(LocalPlayerServiceBinder provides binder,
                 LocalPlayerTransportGeometry provides remember { PlayerTransportGeometry() }) {

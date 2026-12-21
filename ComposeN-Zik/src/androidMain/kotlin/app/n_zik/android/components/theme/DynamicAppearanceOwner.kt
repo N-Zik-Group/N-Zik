@@ -16,8 +16,8 @@ import app.n_zik.android.components.player.artwork.ArtworkDisplayColors
 import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.core.settings.colorPaletteNameKey
 import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers

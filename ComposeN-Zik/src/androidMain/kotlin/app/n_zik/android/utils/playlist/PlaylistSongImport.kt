@@ -9,7 +9,7 @@ import app.n_zik.android.core.database.canAddTracksToPlaylist
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.enums.PlaylistSongSortBy
+import app.n_zik.android.enums.library.PlaylistSongSortBy
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal

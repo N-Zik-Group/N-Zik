@@ -24,7 +24,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.appearance.TransitionEffect
 import java.io.File
 import java.time.Duration
 import org.junit.Assert.assertEquals

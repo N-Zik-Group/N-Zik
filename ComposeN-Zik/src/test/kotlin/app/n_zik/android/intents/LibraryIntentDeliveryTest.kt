@@ -18,8 +18,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.n_zik.android.MainActivity
-import app.n_zik.android.enums.HomeScreenTabs
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.HomeScreenTabs
+import app.n_zik.android.enums.navigation.NavRoutes
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

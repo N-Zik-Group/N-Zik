@@ -36,8 +36,8 @@ import app.n_zik.android.components.glass.policy.mode
 import app.n_zik.android.components.player.actions.OverlayButtonVisibility
 import app.n_zik.android.components.player.actions.rememberOverlayButtons
 import app.n_zik.android.components.ui.app.MenuStackContent
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.playback.services.video.PlayerVideoStream
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

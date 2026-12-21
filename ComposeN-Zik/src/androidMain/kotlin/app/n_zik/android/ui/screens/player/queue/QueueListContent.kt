@@ -48,8 +48,8 @@ import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.loading.LazyShimmer
 import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.components.ui.swipe.SwipeableQueueItem
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.QueueSwipeAction
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.player.QueueSwipeAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation

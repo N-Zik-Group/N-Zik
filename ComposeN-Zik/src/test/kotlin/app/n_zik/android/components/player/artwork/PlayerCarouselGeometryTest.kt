@@ -1,7 +1,7 @@
 package app.n_zik.android.components.player.artwork
 
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.enums.appearance.ThumbnailType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

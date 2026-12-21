@@ -42,8 +42,8 @@ import app.n_zik.android.components.menu.entries.menuSelectionSemantics
 import app.n_zik.android.components.navigation.dock.searchResultDockTabs
 import app.n_zik.android.components.navigation.header.rememberTopContentInsetProvider
 import app.n_zik.android.components.navigation.scaffold.Skeleton
-import app.n_zik.android.enums.ContentType
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.media.ContentType
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.components.ui.header.Title
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography

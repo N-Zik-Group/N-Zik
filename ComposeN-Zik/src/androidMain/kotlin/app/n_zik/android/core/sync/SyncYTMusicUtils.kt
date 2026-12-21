@@ -35,7 +35,7 @@ import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.youtube.YouTubeArtistProvenance
 import app.n_zik.android.core.youtube.completeYouTubeArtistLibrary
-import app.n_zik.android.enums.SyncDirection
+import app.n_zik.android.enums.preferences.SyncDirection
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.coroutines.NzikDispatchers

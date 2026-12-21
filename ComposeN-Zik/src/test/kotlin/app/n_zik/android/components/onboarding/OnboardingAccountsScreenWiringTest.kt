@@ -24,7 +24,7 @@ import androidx.compose.ui.test.performScrollTo
 
 import androidx.test.core.app.ApplicationProvider
 
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
 import app.n_zik.android.ui.styling.Appearance

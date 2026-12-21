@@ -73,7 +73,7 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.ThemeP
 import app.n_zik.android.components.settings.appearance.preview.rendering.rememberThemePreviewAppearance
 import app.n_zik.android.components.settings.appearance.preview.rendering.themePreviewFollowsSystem
 import app.n_zik.android.components.ui.layout.InterfaceLayoutDirection
-import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteMode
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.hideStatusBarKey

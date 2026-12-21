@@ -52,7 +52,7 @@ import app.n_zik.android.playback.services.sabr.SabrAttestationRejectedException
 import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
 import app.n_zik.android.playback.services.sabr.SabrSeekHints
 import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.enums.AudioQualityFormat
+import app.n_zik.android.enums.media.AudioQualityFormat
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.innertube.YouTubeSession
 

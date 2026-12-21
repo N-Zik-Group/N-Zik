@@ -50,9 +50,9 @@ import app.n_zik.android.components.player.actions.PlayerControlsWidthFraction
 import app.n_zik.android.components.player.actions.playerJoinedActionPanelExtraHeight
 import app.n_zik.android.components.player.actions.rememberPlayerActionBarWidth
 import app.n_zik.android.components.player.actions.rememberPlayerActionToolbarLayout
-import app.n_zik.android.enums.PlayerActionBarWidth
-import app.n_zik.android.enums.PlayerTimelineSize
-import app.n_zik.android.enums.SongsNumber
+import app.n_zik.android.enums.player.PlayerActionBarWidth
+import app.n_zik.android.enums.player.PlayerTimelineSize
+import app.n_zik.android.enums.library.SongsNumber
 import app.n_zik.android.components.player.actions.PagerViewPort
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassArea

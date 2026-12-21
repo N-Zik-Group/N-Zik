@@ -20,8 +20,8 @@ import app.n_zik.android.components.settings.common.controls.videoQualityOptions
 import app.n_zik.android.components.settings.common.search.settingsEntrySearchIndex
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.enums.ImageQualityFormat
+import app.n_zik.android.enums.media.AudioQualityFormat
+import app.n_zik.android.enums.media.ImageQualityFormat
 import app.n_zik.android.playback.services.video.RESTRICTED_VIDEO_HEIGHT
 import app.n_zik.android.core.settings.DEFAULT_VIDEO_QUALITY
 import app.n_zik.android.core.settings.audioQualityFormatKey

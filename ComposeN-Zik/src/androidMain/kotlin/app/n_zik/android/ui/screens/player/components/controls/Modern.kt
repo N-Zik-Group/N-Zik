@@ -75,10 +75,10 @@ import app.n_zik.android.components.player.controls.rememberPlayerSkipAvailabili
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
 import app.n_zik.android.components.ui.icons.nativeControlIndication
 import app.n_zik.android.components.ui.toolbar.toolbarInformation
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.PlayerControlsColors
-import app.n_zik.android.enums.PlayerPlayButtonType
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.player.PlayerControlsColors
+import app.n_zik.android.enums.player.PlayerPlayButtonType
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.guestLockedAlpha
 import app.n_zik.android.playback.services.PlayerServiceModern

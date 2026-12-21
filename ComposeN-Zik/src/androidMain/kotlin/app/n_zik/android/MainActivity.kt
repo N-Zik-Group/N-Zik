@@ -64,9 +64,9 @@ import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.useVolumeKeysToChangeSongKey
 import app.n_zik.android.download.services.withProfileDownloadCommandOwner
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.OnboardingStep
-import app.n_zik.android.enums.PendingMiniPlayerAction
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.navigation.OnboardingStep
+import app.n_zik.android.enums.player.PendingMiniPlayerAction
 import app.n_zik.android.intents.MainActivityLibraryIntentCoordinator
 import app.n_zik.android.intents.RewindPlaylistNotificationTarget
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -488,4 +488,4 @@ val LocalIsShowingLyrics = staticCompositionLocalOf<MutableState<Boolean>> { err
 val LocalIsShowingVisualizer = staticCompositionLocalOf<MutableState<Boolean>> { error("No LocalIsShowingVisualizer provided") }
 val LocalTopBarOffset = staticCompositionLocalOf<State<Float>> { mutableStateOf(0f) }
 val LocalBottomBarOffset = staticCompositionLocalOf<State<Float>> { mutableStateOf(0f) }
-val LocalDownloadStatesMap = staticCompositionLocalOf<Map<String, app.n_zik.android.enums.DownloadedStateMedia>> { emptyMap() }
+val LocalDownloadStatesMap = staticCompositionLocalOf<Map<String, app.n_zik.android.enums.media.DownloadedStateMedia>> { emptyMap() }

@@ -69,8 +69,8 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.playerTypeKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.extensions.pip.supportsPictureInPicture
 import app.n_zik.android.updater.models.UpdateEndpoints
 import app.n_zik.android.utils.coroutines.NzikDispatchers

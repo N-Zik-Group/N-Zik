@@ -6,7 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.offline.Download
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.enums.media.DownloadedStateMedia
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @Composable

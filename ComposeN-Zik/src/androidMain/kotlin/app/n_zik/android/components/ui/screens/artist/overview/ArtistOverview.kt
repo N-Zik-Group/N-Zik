@@ -83,8 +83,8 @@ import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.Shuffler

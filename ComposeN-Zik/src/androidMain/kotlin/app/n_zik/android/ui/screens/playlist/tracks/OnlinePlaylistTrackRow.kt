@@ -13,8 +13,8 @@ import app.n_zik.android.components.ui.collection.CollectionRecommendationSong
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
 import app.n_zik.android.components.ui.loading.ShimmerRows
 import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.library.PlaylistSwipeAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.items.SongItem
 import app.n_zik.innertube.Innertube

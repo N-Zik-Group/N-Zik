@@ -43,7 +43,7 @@ import app.n_zik.android.components.ui.feedback.PressFeedbackHorizontalInset
 import app.n_zik.android.components.ui.icons.LeadingIconBadge
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.components.ui.buttons.IconButton

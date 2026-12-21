@@ -3,7 +3,7 @@ package app.n_zik.android.components.onboarding
 import android.content.Context
 import timber.log.Timber
 
-import app.n_zik.android.enums.OnboardingStep
+import app.n_zik.android.enums.navigation.OnboardingStep
 import app.n_zik.android.core.settings.DataStoreUtils
 
 internal fun Context.readOnboardingStep(): OnboardingStep? =

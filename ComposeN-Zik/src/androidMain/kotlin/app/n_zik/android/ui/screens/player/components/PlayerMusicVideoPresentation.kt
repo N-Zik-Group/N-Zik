@@ -100,7 +100,7 @@ import app.n_zik.android.utils.conditional
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.enums.PlayerTimelineSize
+import app.n_zik.android.enums.player.PlayerTimelineSize
 import app.n_zik.android.models.ui.toUiMedia
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.screens.player.stats.StatsForNerds

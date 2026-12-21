@@ -52,9 +52,9 @@ import app.n_zik.android.components.player.artwork.playerCarouselGeometry
 import app.n_zik.android.components.player.controls.LocalPlayerTransportGeometry
 import app.n_zik.android.components.player.controls.PlayerTransportGeometry
 import app.n_zik.android.components.player.controls.playerTransportGeometryHost
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.player.PlayerType
+import app.n_zik.android.enums.appearance.ThumbnailType
 import app.n_zik.android.ui.screens.player.artwork.Thumbnail
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

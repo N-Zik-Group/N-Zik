@@ -17,7 +17,7 @@ import app.n_zik.android.core.settings.lyricsTypeKey
 import app.n_zik.android.core.settings.otherLanguageAppLyricsKey
 import app.n_zik.android.core.settings.romanizationEnabledKey
 import app.n_zik.android.core.settings.showSecondLineKey
-import app.n_zik.android.components.player.lyrics.provider.LyricsProvider
+import app.n_zik.android.enums.lyrics.LyricsProvider
 import app.n_zik.android.components.player.lyrics.karaoke.karaokeClipRectsDebugKey
 import app.n_zik.android.enums.lyrics.LyricsType
 

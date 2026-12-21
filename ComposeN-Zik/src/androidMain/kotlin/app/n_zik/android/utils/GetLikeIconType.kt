@@ -6,7 +6,7 @@ import app.n_zik.android.core.settings.rememberPreference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import app.n_zik.android.R
-import app.n_zik.android.enums.IconLikeType
+import app.n_zik.android.enums.appearance.IconLikeType
 
 @Composable
 fun getLikedIcon(): Int {

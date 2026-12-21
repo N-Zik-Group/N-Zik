@@ -2,7 +2,7 @@ package app.n_zik.android.components.player.timeline
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.enums.PlayerTimelineType
+import app.n_zik.android.enums.player.PlayerTimelineType
 
 internal val PLAYER_SEEK_OPTICAL_PANE_SIZE = 36.dp
 

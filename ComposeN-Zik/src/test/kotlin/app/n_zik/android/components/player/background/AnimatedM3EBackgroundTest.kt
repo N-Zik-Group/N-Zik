@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.enums.AnimatedGradient
+import app.n_zik.android.enums.appearance.AnimatedGradient
 
 class AnimatedM3EBackgroundTest {
     private val theme = AnimatedGradient.M3EMorphingTheme

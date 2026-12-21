@@ -2,8 +2,8 @@ package app.n_zik.android.ui.screens.history
 
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.HistoryType
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.library.HistoryType
 
 internal enum class HistoryView { Activity, Songs, YouTube }
 

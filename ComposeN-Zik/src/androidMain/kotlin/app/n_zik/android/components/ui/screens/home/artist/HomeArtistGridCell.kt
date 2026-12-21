@@ -9,7 +9,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyGridState
 import app.n_zik.android.components.tab.controls.ItemSelector
-import app.n_zik.android.enums.ArtistSortBy
+import app.n_zik.android.enums.library.ArtistSortBy
 import app.n_zik.android.models.Artist
 import app.n_zik.android.components.tab.controls.ItemSize
 import app.n_zik.android.ui.styling.Typography

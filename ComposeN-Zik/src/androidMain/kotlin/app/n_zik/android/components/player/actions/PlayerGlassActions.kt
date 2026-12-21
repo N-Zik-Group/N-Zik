@@ -96,7 +96,7 @@ import app.n_zik.android.components.ui.buttons.UiIconButton
 import app.n_zik.android.components.ui.loading.InlineCircularLoader
 import app.n_zik.android.components.ui.toolbar.ToolbarGlyph
 import app.n_zik.android.components.ui.toolbar.toolbarInformation
-import app.n_zik.android.enums.PlayerActionBarWidth
+import app.n_zik.android.enums.player.PlayerActionBarWidth
 import app.n_zik.android.components.ui.buttons.IconButton
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.core.settings.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT

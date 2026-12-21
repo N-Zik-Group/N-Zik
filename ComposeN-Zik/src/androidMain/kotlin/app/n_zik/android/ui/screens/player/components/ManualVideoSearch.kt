@@ -54,7 +54,7 @@ import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
-import app.n_zik.android.enums.ContentType
+import app.n_zik.android.enums.media.ContentType
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.VideoItemPlaceholder

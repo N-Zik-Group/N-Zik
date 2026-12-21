@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import app.n_zik.android.enums.HistoryType
+import app.n_zik.android.enums.library.HistoryType
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.screens.history.online.visibleInOnlineHistory
 

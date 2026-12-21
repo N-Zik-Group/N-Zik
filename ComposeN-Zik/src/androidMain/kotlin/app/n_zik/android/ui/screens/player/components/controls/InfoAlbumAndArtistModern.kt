@@ -60,8 +60,8 @@ import app.n_zik.android.components.song.openTrackMetadataSearch
 import app.n_zik.android.components.song.trackAlbumSearchQuery
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.sync.YouTubeSync
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.PlayerControlsType
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.player.PlayerControlsType
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.ui.styling.colorPalette

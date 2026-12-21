@@ -46,8 +46,8 @@ import app.n_zik.android.components.ui.icons.LeadingIconBadge
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.runtime.appTextResources
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.typography

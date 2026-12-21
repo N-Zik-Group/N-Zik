@@ -10,7 +10,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 
 // Sibling recognition overlays cannot inherit Skeleton's CompositionLocals.
 private class SearchOverlayPageBackdropState : ViewModel() {

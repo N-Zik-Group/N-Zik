@@ -44,7 +44,7 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarPosition
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.components.glass.policy.glassEnabledKey

@@ -80,15 +80,15 @@ import app.n_zik.android.core.settings.playerPositionKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.download.utils.InitDownloader
-import app.n_zik.android.enums.AnimatedGradient
-import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.HomeScreenTabs
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.PendingMiniPlayerAction
-import app.n_zik.android.enums.PlayerPosition
+import app.n_zik.android.enums.appearance.AnimatedGradient
+import app.n_zik.android.enums.media.AudioQualityFormat
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.navigation.HomeScreenTabs
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.player.PendingMiniPlayerAction
+import app.n_zik.android.enums.player.PlayerPosition
 import app.n_zik.android.extensions.discord.settings.DiscordUiState
 import app.n_zik.android.extensions.pip.setAutoEnterPip
 import app.n_zik.android.extensions.pip.supportsPictureInPicture
@@ -285,7 +285,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
 
         // Calculate player padding before initializing playerSheetState
         val isFloatingNavBar = NavigationBarPosition.BottomFloating.isCurrent()
-        val isIconOnlyNav = app.n_zik.android.enums.NavigationBarType.IconOnly.isCurrent()
+        val isIconOnlyNav = app.n_zik.android.enums.navigation.NavigationBarType.IconOnly.isCurrent()
         val navBarBottomPad = Dimensions.navBarBottomPadding(isFloatingNavBar)
         val bottomNavigationImeLift = rememberBottomNavigationImeLift(dockNavigationPosition)
         // Use the active route so layout does not depend on the Discord destination listener.

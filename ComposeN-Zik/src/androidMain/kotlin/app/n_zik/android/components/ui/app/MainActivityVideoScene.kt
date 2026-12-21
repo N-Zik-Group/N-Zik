@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.core.coil.resize
-import app.n_zik.android.enums.PipModule
+import app.n_zik.android.enums.player.PipModule
 import app.n_zik.android.extensions.pip.PipModuleContainer
 import app.n_zik.android.extensions.pip.PipModuleCover
 import app.n_zik.android.playback.services.PlayerServiceModern

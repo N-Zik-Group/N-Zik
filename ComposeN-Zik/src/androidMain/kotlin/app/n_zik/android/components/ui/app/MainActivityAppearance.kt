@@ -41,9 +41,9 @@ import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.visualizerEnabledKey
 import app.n_zik.android.core.settings.visualizerWhiteColorOptionKey
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.PlayerControlsColors
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.player.PlayerControlsColors
 import app.n_zik.android.enums.lyrics.LyricsColor
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette

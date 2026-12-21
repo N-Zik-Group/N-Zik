@@ -29,8 +29,8 @@ import app.n_zik.android.core.settings.colorPaletteNameKey
 import app.n_zik.android.core.settings.customColorKey
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
 import app.n_zik.android.ui.styling.applyPitchBlack
 import app.n_zik.android.ui.styling.colorPaletteOf
 import app.n_zik.android.ui.styling.customColorPalette

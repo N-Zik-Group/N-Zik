@@ -81,10 +81,10 @@ import app.n_zik.android.core.matching.SongMatchStatus
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.FilterBy
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.library.BuiltInPlaylist
+import app.n_zik.android.enums.library.FilterBy
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched

@@ -29,8 +29,8 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.enums.HistorySortOrder
-import app.n_zik.android.enums.PlaylistSongSortBy
+import app.n_zik.android.enums.library.HistorySortOrder
+import app.n_zik.android.enums.library.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Event

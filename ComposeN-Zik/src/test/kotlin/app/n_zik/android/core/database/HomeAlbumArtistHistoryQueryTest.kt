@@ -21,10 +21,10 @@ import app.n_zik.android.components.ui.screens.home.library.YouTubeLibraryFilter
 import app.n_zik.android.components.ui.screens.home.library.historyRows
 import app.n_zik.android.components.ui.screens.home.library.storedPreviews
 import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.enums.AlbumSortBy
-import app.n_zik.android.enums.ArtistSortBy
-import app.n_zik.android.enums.PlaylistSortBy
-import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.enums.library.AlbumSortBy
+import app.n_zik.android.enums.library.ArtistSortBy
+import app.n_zik.android.enums.library.PlaylistSortBy
+import app.n_zik.android.enums.library.PlaylistsType
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Album

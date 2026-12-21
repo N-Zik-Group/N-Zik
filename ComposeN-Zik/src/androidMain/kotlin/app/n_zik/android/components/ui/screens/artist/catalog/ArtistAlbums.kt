@@ -36,7 +36,7 @@ import app.n_zik.android.components.pullrefresh.AppPullToRefreshBox
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.albumGridPlaceholders
 import app.n_zik.android.components.search.paging.rememberItemsPageScope

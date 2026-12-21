@@ -44,7 +44,7 @@ import app.n_zik.android.components.settings.other.RescueCenterSettingsCard
 import app.n_zik.android.components.settings.ui.BurgerMenuSettingsCard
 import app.n_zik.android.components.ui.screens.rescue.RescueActivity
 import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.shortcuts.ACTION_RESCUE
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

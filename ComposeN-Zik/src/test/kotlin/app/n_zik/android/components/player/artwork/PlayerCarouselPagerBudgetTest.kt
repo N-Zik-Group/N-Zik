@@ -44,7 +44,7 @@ import app.n_zik.android.ui.screens.player.artwork.LaunchedEffectScrollToPage
 import app.n_zik.android.components.player.slide.flingBehaviorFor
 import app.n_zik.android.components.player.slide.landscapeCarouselDrag
 import app.n_zik.android.components.player.slide.slideSettledPageEffect
-import app.n_zik.android.enums.PlayerSwipeSensitivity
+import app.n_zik.android.enums.player.PlayerSwipeSensitivity
 import app.n_zik.android.playback.services.PlayerServiceModern
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first

@@ -38,7 +38,7 @@ import app.n_zik.android.components.glass.feedback.headerGlassMotionVisualOutset
 import app.n_zik.android.core.navigation.navigationChromeTween
 import app.n_zik.android.core.navigation.rememberAppBackAction
 import app.n_zik.android.components.glass.backdrop.Backdrop
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.R
 import app.n_zik.android.LocalTopBarOffset

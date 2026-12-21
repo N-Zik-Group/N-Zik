@@ -22,7 +22,7 @@ import app.n_zik.android.components.dialog.common.frame.dialogResetAction
 import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.components.ui.sliders.SliderControl
-import app.n_zik.android.enums.ThumbnailCoverType
+import app.n_zik.android.enums.appearance.ThumbnailCoverType
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.surfaceColor

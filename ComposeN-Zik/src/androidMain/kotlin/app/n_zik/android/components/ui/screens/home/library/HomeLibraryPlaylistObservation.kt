@@ -23,8 +23,8 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.ThemeP
 import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
-import app.n_zik.android.enums.PlaylistSortBy
-import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.enums.library.PlaylistSortBy
+import app.n_zik.android.enums.library.PlaylistsType
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.utils.coroutines.NzikDispatchers

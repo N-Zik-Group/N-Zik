@@ -6,8 +6,8 @@ import app.n_zik.android.core.settings.MaxTopPlaylistItemsKey
 import app.n_zik.android.core.settings.Preference
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.MaxTopPlaylistItems
-import app.n_zik.android.enums.StatisticsType
+import app.n_zik.android.enums.library.MaxTopPlaylistItems
+import app.n_zik.android.enums.library.StatisticsType
 
 internal fun bridgeTopPlaylist(appContext: Context, period: TopPeriod?): Pair<Long, Int> {
     val prefs = appContext.preferences

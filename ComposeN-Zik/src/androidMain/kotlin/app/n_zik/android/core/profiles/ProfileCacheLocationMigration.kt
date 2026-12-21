@@ -9,7 +9,7 @@ import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
 import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.enums.ExoPlayerCacheLocation
+import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
 
 internal object ProfileCacheLocationMigration {
     private const val REQUEST_PREFIX = "profile_cache_location_request_"

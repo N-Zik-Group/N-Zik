@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.home.libraryPlaylistChipOrder
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
-import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.enums.library.PlaylistsType
 
 @Composable
 internal fun rememberHomeLibraryPlaylistChips(

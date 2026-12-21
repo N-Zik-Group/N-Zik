@@ -27,8 +27,8 @@ import app.n_zik.android.core.profiles.resolveProfileDataDirNames
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.enums.ExoPlayerCacheLocation
-import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
+import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
+import app.n_zik.android.enums.preferences.ExoPlayerDiskDownloadCacheMaxSize
 
 /** Publishes a coupled legacy Media3 store only where every completed download can be attributed. */
 @UnstableApi

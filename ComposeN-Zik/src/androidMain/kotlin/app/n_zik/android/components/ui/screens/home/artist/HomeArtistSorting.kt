@@ -4,7 +4,7 @@ package app.n_zik.android.components.ui.screens.home.artist
 import androidx.compose.runtime.Composable
 import app.n_zik.android.components.dialog.settings.home.HomeArtistsSortSettingsDialog
 import app.n_zik.android.components.menu.sort.Sort
-import app.n_zik.android.enums.ArtistsType
+import app.n_zik.android.enums.library.ArtistsType
 import app.n_zik.android.core.settings.Preference.HOME_ARTISTS_DISLIKED_SORT_BY
 import app.n_zik.android.core.settings.Preference.HOME_ARTISTS_DISLIKED_SORT_ORDER
 import app.n_zik.android.core.settings.Preference.HOME_ARTISTS_FAVORITES_SORT_BY

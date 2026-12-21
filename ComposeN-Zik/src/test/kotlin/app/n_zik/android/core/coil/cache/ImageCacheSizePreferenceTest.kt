@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.core.settings.coilCustomDiskCacheKey
 import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey
-import app.n_zik.android.enums.CoilDiskCacheMaxSize
+import app.n_zik.android.enums.preferences.CoilDiskCacheMaxSize
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

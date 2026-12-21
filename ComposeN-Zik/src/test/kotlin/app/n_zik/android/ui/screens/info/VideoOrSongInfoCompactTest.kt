@@ -32,7 +32,7 @@ import app.n_zik.android.components.ui.loading.LocalShimmerClock
 import app.n_zik.android.components.ui.loading.ShimmerClock
 import app.n_zik.android.core.database.ArtistTable
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

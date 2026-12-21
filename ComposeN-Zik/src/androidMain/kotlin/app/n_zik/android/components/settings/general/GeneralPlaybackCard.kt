@@ -22,9 +22,9 @@ import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibi
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.DurationInMinutes
-import app.n_zik.android.enums.PauseBetweenSongs
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.preferences.DurationInMinutes
+import app.n_zik.android.enums.player.PauseBetweenSongs
 import app.n_zik.android.playback.utils.parsePreviousTrackThreshold
 import app.n_zik.android.core.settings.crossfadeDurationKey
 import app.n_zik.android.core.settings.crossfadeEnabledKey

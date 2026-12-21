@@ -10,7 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.media3.exoplayer.ExoPlayer
 import app.n_zik.android.R
-import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.appearance.ColorPaletteName
 import app.n_zik.android.core.settings.colorPaletteNameKey
 import app.n_zik.android.core.settings.preferences
 import io.mockk.coEvery

@@ -37,7 +37,7 @@ import app.n_zik.android.core.settings.playEventsTypeKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.quickPicsRelatedPageKey
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.LocalRecommandationsNumber
+import app.n_zik.android.enums.preferences.LocalRecommandationsNumber
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern

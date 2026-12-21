@@ -12,10 +12,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.enums.CoilDiskCacheMaxSize
-import app.n_zik.android.enums.ExoPlayerCacheLocation
-import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
-import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
+import app.n_zik.android.enums.preferences.CoilDiskCacheMaxSize
+import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
+import app.n_zik.android.enums.preferences.ExoPlayerDiskCacheMaxSize
+import app.n_zik.android.enums.preferences.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.core.coil.cache.PROFILE_IMAGE_CACHE_CUSTOM_MB
 import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY

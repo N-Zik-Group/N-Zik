@@ -51,7 +51,7 @@ import app.n_zik.android.components.glass.backdrop.highlight.HighlightStyle
 import app.n_zik.android.components.glass.backdrop.shadow.InnerShadow
 import app.n_zik.android.components.glass.backdrop.shadow.Shadow
 import app.n_zik.android.components.glass.material.glassMaterial
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

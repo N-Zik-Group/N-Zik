@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavController
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.components.ui.buttons.Button
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.core.settings.disableNavigationBackStackKey

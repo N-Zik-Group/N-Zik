@@ -29,7 +29,7 @@ import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.room.Transaction
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist

@@ -5,7 +5,7 @@ import androidx.media3.session.CommandButton
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.entries.menuLikeActionLabel
 import app.n_zik.android.core.runtime.appTextResources
-import app.n_zik.android.enums.NotificationButtons
+import app.n_zik.android.enums.player.NotificationButtons
 
 internal data class PlaybackNotificationButtonState(
     val likedAt: Long?,

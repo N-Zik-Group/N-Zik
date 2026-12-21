@@ -4,7 +4,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
-import app.n_zik.android.enums.PlayerPosition
+import app.n_zik.android.enums.player.PlayerPosition
 import app.n_zik.android.ui.styling.Dimensions
 
 internal val NativeMiniPlayerNavigationGap = 4.dp

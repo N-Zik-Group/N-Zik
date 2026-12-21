@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 
-import app.n_zik.android.components.player.lyrics.provider.LyricsProvider
+import app.n_zik.android.enums.lyrics.LyricsProvider
 import app.n_zik.android.core.database.AlbumTable
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LyricsTable

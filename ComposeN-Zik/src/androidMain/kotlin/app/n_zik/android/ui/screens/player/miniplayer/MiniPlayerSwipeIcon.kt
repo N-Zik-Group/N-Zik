@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.enums.MiniPlayerType
+import app.n_zik.android.enums.player.MiniPlayerType
 
 @Composable
 internal fun MiniPlayerSwipeIcon(

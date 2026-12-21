@@ -37,10 +37,10 @@ import app.n_zik.android.components.player.background.rememberPlayerBackdropRegi
 import app.n_zik.android.components.player.controls.PlayerTransportCenter
 import app.n_zik.android.components.player.controls.playerTransportBackdrop
 import app.n_zik.android.components.player.controls.playerTransportLayout
-import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerControlsType
-import app.n_zik.android.enums.PlayerPlayButtonType
+import app.n_zik.android.enums.appearance.MenuStyle
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.player.PlayerControlsType
+import app.n_zik.android.enums.player.PlayerPlayButtonType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.ui.screens.player.components.controls.ControlsEssential

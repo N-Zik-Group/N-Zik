@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.MusicAnimationType
+import app.n_zik.android.enums.appearance.MusicAnimationType
 import app.n_zik.android.core.settings.nowPlayingIndicatorKey
 import app.n_zik.android.core.settings.playlistindicatorKey
 import app.n_zik.android.core.settings.preferences

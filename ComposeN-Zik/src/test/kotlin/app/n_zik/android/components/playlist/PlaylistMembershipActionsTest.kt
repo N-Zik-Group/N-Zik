@@ -1,6 +1,6 @@
 package app.n_zik.android.components.playlist
 
-import app.n_zik.android.enums.QueueSwipeAction
+import app.n_zik.android.enums.player.QueueSwipeAction
 import app.n_zik.android.models.Playlist
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

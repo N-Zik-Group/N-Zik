@@ -18,7 +18,7 @@ import app.n_zik.android.playback.services.streaming.PlaybackAudioSourceInfo
 import app.n_zik.android.playback.services.streaming.PlaybackSourceSession
 import app.n_zik.android.playback.services.streaming.PlaybackSourceType
 import app.n_zik.android.playback.services.streaming.SourcePeriodFixture
-import app.n_zik.android.enums.PresetsReverb
+import app.n_zik.android.enums.media.PresetsReverb
 import app.n_zik.android.models.Format
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster

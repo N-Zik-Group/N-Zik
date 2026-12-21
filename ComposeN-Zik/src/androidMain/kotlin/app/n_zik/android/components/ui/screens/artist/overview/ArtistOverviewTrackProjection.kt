@@ -9,7 +9,7 @@ import app.n_zik.android.components.ui.collection.CollectionTrackRow
 import app.n_zik.android.components.ui.collection.collectionTrackRows
 import app.n_zik.android.components.ui.collection.trackRows
 import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.enums.ContentType
+import app.n_zik.android.enums.media.ContentType
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.search.paging.projectItemsPage
 import app.n_zik.android.components.search.paging.rememberItemsPageScope

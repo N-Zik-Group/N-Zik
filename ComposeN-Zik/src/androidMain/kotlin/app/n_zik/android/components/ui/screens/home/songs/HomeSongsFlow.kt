@@ -14,10 +14,10 @@ import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.DurationInMinutes
-import app.n_zik.android.enums.FilterBy
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.library.BuiltInPlaylist
+import app.n_zik.android.enums.preferences.DurationInMinutes
+import app.n_zik.android.enums.library.FilterBy
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern

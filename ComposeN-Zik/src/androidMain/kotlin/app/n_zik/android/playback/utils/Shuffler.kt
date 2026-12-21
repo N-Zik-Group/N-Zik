@@ -21,8 +21,8 @@ import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.maxSongsInQueueKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.library.MaxSongs
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.models.Song

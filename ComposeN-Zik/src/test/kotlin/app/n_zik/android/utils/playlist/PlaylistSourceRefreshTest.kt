@@ -39,7 +39,7 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.PlaylistSongSortBy
+import app.n_zik.android.enums.library.PlaylistSongSortBy
 import app.n_zik.android.intents.RewindPlaylistNotificationTarget
 import app.n_zik.android.intents.resolveRewindPlaylistNotification
 import app.n_zik.android.models.Playlist

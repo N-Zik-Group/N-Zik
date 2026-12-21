@@ -19,11 +19,11 @@ import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
 import app.n_zik.android.components.settings.common.registry.SettingsCards
 import app.n_zik.android.components.settings.common.search.AllSettingsEntryTargets
 import app.n_zik.android.components.ui.screens.home.shortcuts.HOME_SHORTCUTS_KEY
-import app.n_zik.android.enums.LocalRecommandationsNumber
-import app.n_zik.android.enums.MaxStatisticsItems
-import app.n_zik.android.enums.MaxTopPlaylistItems
+import app.n_zik.android.enums.preferences.LocalRecommandationsNumber
+import app.n_zik.android.enums.library.MaxStatisticsItems
+import app.n_zik.android.enums.library.MaxTopPlaylistItems
 import app.n_zik.android.enums.PlayEventsType
-import app.n_zik.android.enums.RecommendationsNumber
+import app.n_zik.android.enums.preferences.RecommendationsNumber
 import app.n_zik.android.core.settings.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.core.settings.MaxTopPlaylistItemsKey
 import app.n_zik.android.core.settings.enableQuickPicksPageKey

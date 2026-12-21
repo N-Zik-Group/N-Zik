@@ -61,7 +61,7 @@ import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.enums.ExoPlayerCacheLocation
+import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.core.settings.coilDiskCacheMaxSizeKey

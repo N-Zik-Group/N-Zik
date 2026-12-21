@@ -22,7 +22,7 @@ import app.n_zik.android.components.ui.collection.CollectionTrackRow
 import app.n_zik.android.components.ui.loading.LazyShimmer
 import app.n_zik.android.components.ui.loading.ShimmerRows
 import app.n_zik.android.components.ui.swipe.SwipeableContent
-import app.n_zik.android.enums.AlbumSwipeAction
+import app.n_zik.android.enums.library.AlbumSwipeAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.SongItemPlaceholders

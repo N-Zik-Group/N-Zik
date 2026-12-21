@@ -24,7 +24,7 @@ import org.junit.Rule
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.playback.services.PlayerServiceModern

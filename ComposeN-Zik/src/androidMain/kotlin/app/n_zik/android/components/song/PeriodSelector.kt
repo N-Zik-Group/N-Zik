@@ -15,9 +15,9 @@ import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.enums.MaxTopPlaylistItems
-import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.enums.StatisticsType
+import app.n_zik.android.enums.library.MaxTopPlaylistItems
+import app.n_zik.android.enums.appearance.MenuStyle
+import app.n_zik.android.enums.library.StatisticsType
 import app.n_zik.android.core.settings.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.core.settings.MaxTopPlaylistItemsKey
 import app.n_zik.android.core.settings.Preference

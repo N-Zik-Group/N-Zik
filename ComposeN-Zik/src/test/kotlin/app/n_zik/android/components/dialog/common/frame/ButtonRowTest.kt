@@ -33,7 +33,7 @@ import app.n_zik.android.components.dialog.common.presence.LocalDialogInput
 import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassStore
 import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

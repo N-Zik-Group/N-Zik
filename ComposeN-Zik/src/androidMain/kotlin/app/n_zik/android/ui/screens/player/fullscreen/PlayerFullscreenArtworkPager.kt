@@ -11,7 +11,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.components.player.background.rememberCoverSpin
 import app.n_zik.android.components.player.slide.flingBehaviorFor
-import app.n_zik.android.enums.PlayerSwipeSensitivity
+import app.n_zik.android.enums.player.PlayerSwipeSensitivity
 import app.n_zik.android.ui.screens.player.artwork.AttachPlayerArtworkPager
 
 @Composable

@@ -59,7 +59,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.enums.media.DownloadedStateMedia
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.navigation.floating.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.items.SongItem

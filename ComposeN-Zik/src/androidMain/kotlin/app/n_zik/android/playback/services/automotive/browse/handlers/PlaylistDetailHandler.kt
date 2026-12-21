@@ -28,8 +28,8 @@ import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.parentalControlEnabledKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.OnDeviceSongSortBy
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.library.OnDeviceSongSortBy
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueCheckpointStore

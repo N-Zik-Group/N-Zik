@@ -33,8 +33,8 @@ import app.n_zik.android.components.ui.screens.profiles.ProfileScreen
 import app.n_zik.android.components.ui.screens.rewind.RewindHomeScreen
 import app.n_zik.android.components.ui.screens.rewind.RewindScreen
 import app.n_zik.android.components.ui.screens.settings.SettingsScreen
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.StatisticsType
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.library.StatisticsType
 import app.n_zik.android.models.Mood
 import app.n_zik.android.ui.screens.history.HistoryScreen
 import app.n_zik.android.ui.screens.localplaylist.LocalPlaylistScreen

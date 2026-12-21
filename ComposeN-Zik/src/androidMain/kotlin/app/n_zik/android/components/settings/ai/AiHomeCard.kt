@@ -22,7 +22,7 @@ import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutEditor
 import app.n_zik.android.components.ui.screens.home.shortcuts.rememberShortcutConfig
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.enums.LocalRecommandationsNumber
+import app.n_zik.android.enums.preferences.LocalRecommandationsNumber
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.core.settings.enableQuickPicksPageKey
 import app.n_zik.android.core.settings.playEventsTypeKey

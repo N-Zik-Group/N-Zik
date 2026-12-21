@@ -32,7 +32,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.player.queue.PlayerWhatsNextGlassSurface
 import app.n_zik.android.components.player.queue.playerWhatsNextGlassExtraHeight
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.BoundedCornerSize
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

@@ -34,7 +34,7 @@ import app.n_zik.android.components.ui.screens.home.loading.ProgressiveShelfItem
 import app.n_zik.android.components.ui.screens.home.loading.ShelfPlaceholder
 import app.n_zik.android.components.ui.screens.home.playback.shelfTracks
 import app.n_zik.android.core.database.BookmarkStateManager
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.models.Artist
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.ArtistItem

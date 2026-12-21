@@ -20,7 +20,7 @@ import app.n_zik.android.components.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.core.settings.homeAlbumsOrderKey
 import app.n_zik.android.core.settings.preferences

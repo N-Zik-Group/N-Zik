@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import app.n_zik.android.components.dialog.settings.home.HomeTabsSettingsDialog
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.enums.HomeScreenTabs
+import app.n_zik.android.enums.navigation.HomeScreenTabs
 import app.n_zik.android.core.settings.enableQuickPicksPageKey
 import app.n_zik.android.core.settings.homeTabsOrderKey
 import app.n_zik.android.core.settings.preferences

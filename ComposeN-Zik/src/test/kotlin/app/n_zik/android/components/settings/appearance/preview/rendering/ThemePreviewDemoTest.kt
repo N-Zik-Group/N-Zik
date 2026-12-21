@@ -43,12 +43,12 @@ class ThemePreviewDemoTest {
     fun onlySystemThemesReceiveBothBrightnessPreviews() {
         assertTrue(themePreviewFollowsSystem(defaultThemeAppearanceDocument()))
         val fixedMode = encodeThemeAppearance(
-            mapOf(colorPaletteModeKey to app.n_zik.android.enums.ColorPaletteMode.Dark.name),
+            mapOf(colorPaletteModeKey to app.n_zik.android.enums.appearance.ColorPaletteMode.Dark.name),
             emptyMap<String, Any>(),
         )
         assertFalse(themePreviewFollowsSystem(fixedMode))
         val blackPalette = encodeThemeAppearance(
-            mapOf(colorPaletteNameKey to app.n_zik.android.enums.ColorPaletteName.PureBlack.name),
+            mapOf(colorPaletteNameKey to app.n_zik.android.enums.appearance.ColorPaletteName.PureBlack.name),
             emptyMap<String, Any>(),
         )
         assertFalse(themePreviewFollowsSystem(blackPalette))

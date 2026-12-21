@@ -25,7 +25,7 @@ import app.n_zik.android.components.player.actions.PlayerActionSlot
 import app.n_zik.android.components.player.actions.PlayerBottomActionCellHeight
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.visibleActions
-import app.n_zik.android.enums.QueueLoopType
+import app.n_zik.android.enums.player.QueueLoopType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.components.player.actions.ActionBar
 import app.n_zik.android.components.player.actions.playerActionBarActions

@@ -59,7 +59,7 @@ import app.n_zik.android.components.ui.loading.shimmerMotionEnabled
 import app.n_zik.android.components.ui.swipe.NzikSwipeActionBox
 import app.n_zik.android.components.ui.swipe.swipeActionThreshold
 import app.n_zik.android.core.navigation.LocalRevealScaffold
-import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarPosition
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.components.ui.header.HeaderWithIcon
 import app.n_zik.android.components.ui.loading.MeasuredMetadataPlaceholder

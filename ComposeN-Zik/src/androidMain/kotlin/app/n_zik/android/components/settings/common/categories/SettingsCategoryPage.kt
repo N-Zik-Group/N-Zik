@@ -124,7 +124,7 @@ import app.n_zik.android.core.navigation.LocalPageNavigationEntry
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.StringResourceIdentity
 import app.n_zik.android.utils.coroutines.NzikDispatchers

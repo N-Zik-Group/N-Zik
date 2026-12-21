@@ -37,9 +37,9 @@ import app.n_zik.android.components.ui.screens.bridge.BridgePairedDevicesSetting
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.playerTypeKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.enums.PresetsReverb
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.player.PlayerType
+import app.n_zik.android.enums.media.PresetsReverb
 import app.n_zik.android.updater.models.UpdateEndpoints
 import app.n_zik.android.utils.formatting.secondsLabel
 

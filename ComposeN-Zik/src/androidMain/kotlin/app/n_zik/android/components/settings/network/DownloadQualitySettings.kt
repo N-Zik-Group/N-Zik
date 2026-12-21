@@ -24,8 +24,8 @@ import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.enums.media.DownloadQualityFormat
+import app.n_zik.android.enums.media.downloadQualityFormatKey
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers

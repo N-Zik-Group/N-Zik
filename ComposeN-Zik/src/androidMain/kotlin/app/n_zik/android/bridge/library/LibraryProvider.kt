@@ -12,9 +12,9 @@ import app.n_zik.android.bridge.RewindStateDto
 import app.n_zik.android.bridge.state.TrackDto
 import app.n_zik.android.bridge.state.TrackLike
 import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.enums.OnDeviceSongSortBy
-import app.n_zik.android.enums.SongSortBy
-import app.n_zik.android.enums.StatisticsType
+import app.n_zik.android.enums.library.OnDeviceSongSortBy
+import app.n_zik.android.enums.library.SongSortBy
+import app.n_zik.android.enums.library.StatisticsType
 import app.n_zik.android.core.settings.homeSongsAllSortMenuOrderKey
 import app.n_zik.android.core.settings.homeSongsCachedSortMenuOrderKey
 import app.n_zik.android.core.settings.homeSongsDislikedSortMenuOrderKey

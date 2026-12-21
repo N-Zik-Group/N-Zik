@@ -19,7 +19,7 @@ import app.n_zik.android.core.settings.playbackVolumeKey
 import app.n_zik.android.core.settings.playerBackdropKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.putEnum
-import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
+import app.n_zik.android.enums.preferences.ExoPlayerMinTimeForEvent
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherManager
 import app.n_zik.android.privacy.PermissionUsageJournal

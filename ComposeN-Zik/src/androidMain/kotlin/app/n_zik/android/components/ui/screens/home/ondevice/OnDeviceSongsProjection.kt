@@ -2,7 +2,7 @@ package app.n_zik.android.components.ui.screens.home.ondevice
 
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import app.n_zik.android.enums.OnDeviceSongSortBy
+import app.n_zik.android.enums.library.OnDeviceSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle

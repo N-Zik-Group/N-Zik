@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.constrainHeight
 import app.n_zik.android.components.player.controls.LocalPlayerTransportGeometry
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.player.PlayerType
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 

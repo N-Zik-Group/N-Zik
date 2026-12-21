@@ -63,10 +63,10 @@ import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.showFloatingIconKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.startPlaylistRowDownload
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.MaxSongs
-import app.n_zik.android.enums.PlaylistSongSortBy
-import app.n_zik.android.enums.QueueSwipeAction
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.library.MaxSongs
+import app.n_zik.android.enums.library.PlaylistSongSortBy
+import app.n_zik.android.enums.player.QueueSwipeAction
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.models.Playlist

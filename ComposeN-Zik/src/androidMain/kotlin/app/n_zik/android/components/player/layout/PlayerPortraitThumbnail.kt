@@ -19,8 +19,8 @@ import kotlinx.coroutines.launch
 import app.n_zik.android.components.player.artwork.PlayerCoverIdentity
 import app.n_zik.android.components.player.artwork.playerCoverArtworkVisible
 import app.n_zik.android.core.sync.YouTubeSync
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.enums.player.PlayerType
+import app.n_zik.android.enums.appearance.ThumbnailType
 import app.n_zik.android.ui.screens.player.stats.StatsCoverAvailability
 import app.n_zik.android.ui.screens.player.artwork.Thumbnail
 import app.n_zik.android.ui.screens.player.scene.playerTrackSwipe

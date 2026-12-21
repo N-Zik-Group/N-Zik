@@ -18,7 +18,7 @@ import app.n_zik.android.components.menu.entries.MenuSectionTitle
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.player.background.PLAYER_BLUR_STRENGTH_RANGE
 import app.n_zik.android.components.tab.toolbar.Menu
-import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern

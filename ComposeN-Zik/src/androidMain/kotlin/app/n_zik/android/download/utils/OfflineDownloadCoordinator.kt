@@ -31,8 +31,8 @@ import app.n_zik.android.download.utils.submission.isExplicitDownloadItem
 import app.n_zik.android.download.utils.submission.matchesFailedDownload
 import app.n_zik.android.download.utils.submission.ownedFailedDownloadKey
 import app.n_zik.android.download.utils.submission.withCacheKey
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.enums.media.DownloadQualityFormat
+import app.n_zik.android.enums.media.downloadQualityFormatKey
 import app.n_zik.android.playback.services.download.DownloadCachePromotion
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.streaming.isCurrentPlaybackCacheKey

@@ -36,8 +36,8 @@ import app.n_zik.android.R
 import app.n_zik.android.components.settings.ai.AIRecommendationSettings
 import app.n_zik.android.core.rewind.scheduleRewindWork
 import app.n_zik.android.core.settings.DataStoreUtils
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

@@ -26,8 +26,8 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.enums.DurationInMinutes
-import app.n_zik.android.enums.MaxTopPlaylistItems
+import app.n_zik.android.enums.preferences.DurationInMinutes
+import app.n_zik.android.enums.library.MaxTopPlaylistItems
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song

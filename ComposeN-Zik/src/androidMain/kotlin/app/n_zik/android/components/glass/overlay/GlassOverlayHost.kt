@@ -115,7 +115,7 @@ import app.n_zik.android.components.glass.menu.glassMenuShape
 import app.n_zik.android.components.glass.menu.glassMenuSourceAlpha
 import app.n_zik.android.components.glass.menu.placeGlassMenu
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarPosition
 import app.n_zik.android.ui.styling.Dimensions
 
 @Immutable

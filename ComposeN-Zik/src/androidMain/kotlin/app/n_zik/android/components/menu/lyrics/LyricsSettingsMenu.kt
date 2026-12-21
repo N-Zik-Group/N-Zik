@@ -23,8 +23,8 @@ import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.player.lyrics.karaoke.karaokeClipRectsDebugKey
 import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.preferences.Languages
+import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.enums.lyrics.LyricsAlignment
 import app.n_zik.android.enums.lyrics.LyricsBackground
 import app.n_zik.android.enums.lyrics.LyricsColor

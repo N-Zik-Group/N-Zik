@@ -2,7 +2,7 @@ package app.n_zik.android.components.ui.screens.home.ondevice
 
 import android.content.Context
 import android.content.ContextWrapper
-import app.n_zik.android.enums.OnDeviceSongSortBy
+import app.n_zik.android.enums.library.OnDeviceSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID

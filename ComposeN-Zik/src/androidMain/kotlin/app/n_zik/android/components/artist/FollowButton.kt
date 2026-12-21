@@ -44,8 +44,8 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.sync.showFavoriteChange
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.SyncDirection
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.preferences.SyncDirection
 import app.n_zik.android.models.Artist
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor

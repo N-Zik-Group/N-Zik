@@ -17,7 +17,7 @@ import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.utils.getLocalSongs
-import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.automotive.browse.AutoRewindDislikedBrowseTestFixtures.onDatabase

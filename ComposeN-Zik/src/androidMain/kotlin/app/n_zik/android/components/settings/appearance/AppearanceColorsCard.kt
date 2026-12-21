@@ -14,9 +14,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
-import app.n_zik.android.enums.AnimatedGradient
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.appearance.AnimatedGradient
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.core.settings.albumCoverRotationKey
 import app.n_zik.android.core.settings.animatedGradientKey
 import app.n_zik.android.core.settings.blackgradientKey
@@ -30,7 +30,7 @@ import app.n_zik.android.core.settings.showthumbnailKey
 import app.n_zik.android.core.settings.rotatingAlbumCoverKey
 import app.n_zik.android.core.settings.textoutlineKey
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.enums.ShakeSensitivityTheme
+import app.n_zik.android.enums.appearance.ShakeSensitivityTheme
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry

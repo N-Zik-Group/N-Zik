@@ -22,9 +22,9 @@ import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.components.player.artwork.rememberScopedArtworkColorRevision
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.settings.DefaultColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.BoundedCornerSize
 import app.n_zik.android.ui.styling.colorPaletteOf

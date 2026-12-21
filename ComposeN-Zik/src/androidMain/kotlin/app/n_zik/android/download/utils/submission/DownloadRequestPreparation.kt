@@ -29,8 +29,8 @@ import app.n_zik.android.download.utils.downloadAddToken
 import app.n_zik.android.download.utils.downloadNetworkBlocked
 import app.n_zik.android.download.utils.encodeDownloadDisplayName
 import app.n_zik.android.download.utils.qualityRefreshMediaItem
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.enums.media.DownloadQualityFormat
+import app.n_zik.android.enums.media.downloadQualityFormatKey
 import app.n_zik.android.playback.services.streaming.downloadQualityToInnerTubeX
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.coroutines.NzikDispatchers

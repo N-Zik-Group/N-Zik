@@ -58,9 +58,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.navigationSurfaceColor
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.NavigationBarType
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarType
 import app.n_zik.android.components.ui.buttons.Button
 import app.n_zik.android.components.ui.buttons.TextIconButton
 import app.n_zik.android.ui.styling.Dimensions

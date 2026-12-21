@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import org.robolectric.RuntimeEnvironment
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

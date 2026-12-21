@@ -18,7 +18,7 @@ import app.n_zik.android.core.settings.pauseListenHistoryKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.syncPushHistoryKey
 import app.n_zik.android.core.sync.canPushToYTM
-import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
+import app.n_zik.android.enums.preferences.ExoPlayerMinTimeForEvent
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.models.Song

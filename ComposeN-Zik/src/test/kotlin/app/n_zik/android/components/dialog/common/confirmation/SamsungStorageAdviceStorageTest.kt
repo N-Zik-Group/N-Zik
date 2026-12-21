@@ -20,7 +20,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.enums.ExoPlayerCacheLocation
+import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
 import app.n_zik.android.playback.services.cache.mediaCacheLocation
 import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.core.settings.DataStoreUtils

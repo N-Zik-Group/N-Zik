@@ -19,12 +19,12 @@ import app.n_zik.android.core.settings.effectRotationDefault
 import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.R
-import app.n_zik.android.enums.BackgroundProgress
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.player.BackgroundProgress
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.core.settings.backgroundProgressKey
 import app.n_zik.android.core.settings.disablePlayerHorizontalSwipeKey
 import app.n_zik.android.core.settings.playerSwipeSensitivityKey
-import app.n_zik.android.enums.PlayerSwipeSensitivity
+import app.n_zik.android.enums.player.PlayerSwipeSensitivity
 import app.n_zik.android.core.settings.disableScrollingTextKey
 import app.n_zik.android.core.settings.effectRotationKey
 import app.n_zik.android.utils.configuration.isLandscape

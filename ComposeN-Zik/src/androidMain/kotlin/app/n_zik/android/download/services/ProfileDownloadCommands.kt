@@ -15,7 +15,7 @@ import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.settingsProfileFor
-import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
 
 internal const val DOWNLOAD_REMOVE_TOKEN_EXTRA = "app.n_zik.android.download.REMOVE_TOKEN"
 internal const val DOWNLOAD_REPLACEMENT_QUALITY_EXTRA = "app.n_zik.android.download.REPLACEMENT_QUALITY"

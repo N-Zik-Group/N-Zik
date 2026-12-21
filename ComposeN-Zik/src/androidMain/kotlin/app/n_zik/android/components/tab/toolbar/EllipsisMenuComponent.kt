@@ -15,7 +15,7 @@ import app.n_zik.android.components.menu.state.LocalMenuEntry
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.header.TabToolBar
-import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.core.settings.menuStyleKey
 import app.n_zik.android.core.settings.rememberPreference
 

@@ -30,8 +30,8 @@ import app.n_zik.android.components.player.miniplayer.MINI_PLAYER_CONTENT_GAP
 import app.n_zik.android.components.player.miniplayer.MINI_PLAYER_TOP_GAP
 import app.n_zik.android.components.player.miniplayer.TOP_NAV_BAR_HEIGHT
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.PlayerPosition
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.player.PlayerPosition
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.currentMediaItemIdAsState
 import app.n_zik.android.core.settings.playerPositionKey

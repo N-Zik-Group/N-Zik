@@ -19,7 +19,7 @@ import app.n_zik.android.components.settings.common.registry.cardsForCategory
 import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.components.settings.network.applyDownloadDefaults
 import app.n_zik.android.components.settings.network.applyNetworkDefaults
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.core.settings.autoHideLyricsButtonsKey
 import app.n_zik.android.core.settings.autoHideVideoButtonsKey
 import app.n_zik.android.core.settings.preferences

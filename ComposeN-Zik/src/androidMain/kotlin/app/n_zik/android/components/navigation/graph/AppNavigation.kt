@@ -78,7 +78,7 @@ import app.n_zik.android.components.glass.dialog.GlassDialogOverlayHost
 import app.n_zik.android.components.glass.dialog.GlassModalContent
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.material.GlassNavigationContent
-import app.n_zik.android.enums.PlayerPosition
+import app.n_zik.android.enums.player.PlayerPosition
 import app.n_zik.android.core.settings.playerPositionKey
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.ui.styling.colorPalette
@@ -97,9 +97,9 @@ import app.n_zik.android.components.navigation.header.LocalSideHeaderSearchProgr
 import app.n_zik.android.components.navigation.header.headerSearchJoinProgress
 import app.n_zik.android.core.navigation.currentSearchShortcutRoute
 import app.n_zik.android.core.navigation.shouldShowSearchShortcut
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.navigation.NavigationBarPosition
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.extensions.discord.settings.DiscordUiState
 import app.n_zik.android.components.ui.screens.home.header.LocalDrawHomeGlassPane

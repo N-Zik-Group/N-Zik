@@ -50,11 +50,11 @@ import app.n_zik.android.core.settings.thumbnailRoundnessDpKey
 import app.n_zik.android.core.settings.uiRoundnessDpKey
 import app.n_zik.android.core.settings.volumeBoostLevelKey
 import app.n_zik.android.core.settings.volumeNormalizationKey
-import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.ImageQualityFormat
-import app.n_zik.android.enums.QueueLoopType
-import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.enums.media.AudioQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
+import app.n_zik.android.enums.media.ImageQualityFormat
+import app.n_zik.android.enums.player.QueueLoopType
+import app.n_zik.android.enums.media.downloadQualityFormatKey
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoEncryptedHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference

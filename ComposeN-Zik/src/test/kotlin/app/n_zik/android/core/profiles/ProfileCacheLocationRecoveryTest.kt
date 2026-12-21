@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
 import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.enums.ExoPlayerCacheLocation
+import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

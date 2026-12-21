@@ -9,8 +9,8 @@ import app.n_zik.android.core.settings.excludeDislikedArtistsKey
 import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 

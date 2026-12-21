@@ -3,7 +3,7 @@ package app.n_zik.android.components.player.background
 import android.app.Application
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
-import app.n_zik.android.enums.AnimatedGradient
+import app.n_zik.android.enums.appearance.AnimatedGradient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

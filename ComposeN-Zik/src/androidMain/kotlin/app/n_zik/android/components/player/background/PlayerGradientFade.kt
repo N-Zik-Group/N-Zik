@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import app.n_zik.android.enums.AnimatedGradient
+import app.n_zik.android.enums.appearance.AnimatedGradient
 import kotlinx.coroutines.flow.collect
 
 internal class PlayerGradientFade(initial: AnimatedGradient) {

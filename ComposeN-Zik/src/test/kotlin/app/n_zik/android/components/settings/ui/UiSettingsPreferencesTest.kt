@@ -16,7 +16,7 @@ import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.settings.appearance.applyAppearanceDefaults
 import app.n_zik.android.components.settings.common.index.SettingsEntryTargets
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
-import app.n_zik.android.enums.MusicAnimationType
+import app.n_zik.android.enums.appearance.MusicAnimationType
 import app.n_zik.android.core.settings.nowPlayingIndicatorKey
 import app.n_zik.android.core.settings.playlistindicatorKey
 import org.junit.After

@@ -44,7 +44,7 @@ import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.core.settings.enablePictureInPictureKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

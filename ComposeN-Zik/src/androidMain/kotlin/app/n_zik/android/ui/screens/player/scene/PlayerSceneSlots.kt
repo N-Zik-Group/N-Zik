@@ -22,7 +22,7 @@ import app.n_zik.android.components.dialog.player.ThumbnailLayoutControls
 import app.n_zik.android.components.player.artwork.PlayerCarouselGeometry
 import app.n_zik.android.components.player.artwork.playerCarouselCoverModifier
 import app.n_zik.android.components.player.layout.PlayerPortraitThumbnail
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkGestures
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkPaintState
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkRouting

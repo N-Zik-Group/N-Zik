@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.player.timeline.PlayerSeekGlassThumb
 import app.n_zik.android.components.player.timeline.PlayerSeekOpticalThumb
 import app.n_zik.android.components.player.timeline.playerSeekTrack
-import app.n_zik.android.enums.PlayerTimelineType
+import app.n_zik.android.enums.player.PlayerTimelineType
 
 @Composable
 fun SeekBarCustom(

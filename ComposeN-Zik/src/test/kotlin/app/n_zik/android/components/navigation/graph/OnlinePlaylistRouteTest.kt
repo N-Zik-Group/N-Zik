@@ -1,7 +1,7 @@
 package app.n_zik.android.components.navigation.graph
 
 import android.app.Application
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

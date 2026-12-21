@@ -35,7 +35,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
 import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.enums.PresetsReverb
+import app.n_zik.android.enums.media.PresetsReverb
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.core.settings.DEFAULT_LOUDNESS_BASE_GAIN

@@ -12,7 +12,7 @@ import app.n_zik.android.components.dialog.settings.home.playlistsDefaultOrder
 import app.n_zik.android.components.dialog.settings.home.playlistsThemeToggleKeys
 import app.n_zik.android.components.dialog.settings.home.songsDefaultOrder
 import app.n_zik.android.components.dialog.settings.home.songsThemeToggleKeys
-import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.core.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.core.settings.excludeDislikedArtistsKey

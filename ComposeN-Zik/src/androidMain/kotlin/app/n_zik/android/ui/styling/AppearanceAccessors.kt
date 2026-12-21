@@ -8,8 +8,8 @@ import androidx.compose.ui.graphics.Shape
 import app.n_zik.android.components.menu.sheet.straightBottomMenuShape
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
 import app.n_zik.android.components.theme.NativeSurfaceMix
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
 import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.core.settings.colorPaletteNameKey
 import app.n_zik.android.core.settings.rememberPreference

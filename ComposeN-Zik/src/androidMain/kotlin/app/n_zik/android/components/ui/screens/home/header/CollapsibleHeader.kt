@@ -23,7 +23,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import app.n_zik.android.LocalTopBarOffset
 import app.n_zik.android.components.navigation.header.hasHeaderScrollRoom
 import app.n_zik.android.components.player.miniplayer.APP_HEADER_HEIGHT
-import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarPosition
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset

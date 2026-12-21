@@ -11,7 +11,7 @@ import androidx.media3.common.MediaMetadata
 import kotlinx.coroutines.CoroutineScope
 
 import app.n_zik.android.R
-import app.n_zik.android.components.player.lyrics.provider.LyricsProvider
+import app.n_zik.android.enums.lyrics.LyricsProvider
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
 import app.n_zik.android.core.network.OfflineMode

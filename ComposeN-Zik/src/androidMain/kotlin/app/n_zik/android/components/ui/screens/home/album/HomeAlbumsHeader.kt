@@ -29,8 +29,8 @@ import app.n_zik.android.components.ui.collection.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.screens.home.grid.HomeCollectionOriginFilter
 import app.n_zik.android.components.ui.screens.home.header.CollapsibleTitleRow
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
-import app.n_zik.android.enums.AlbumsType
-import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.enums.library.AlbumsType
+import app.n_zik.android.enums.library.FilterBy
 import app.n_zik.android.models.Album
 import app.n_zik.android.components.ui.header.HeaderInfo
 

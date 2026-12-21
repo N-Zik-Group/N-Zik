@@ -30,7 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.components.player.artwork.PlayerCoverOverlayPolicy
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkRouting
 import app.n_zik.android.ui.screens.player.components.InlineMusicVideo

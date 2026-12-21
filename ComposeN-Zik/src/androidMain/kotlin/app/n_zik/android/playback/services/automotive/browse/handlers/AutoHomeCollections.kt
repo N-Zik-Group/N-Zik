@@ -29,10 +29,10 @@ import app.n_zik.android.core.settings.showFavoritesArtistKey
 import app.n_zik.android.core.settings.showHistoryAlbumsKey
 import app.n_zik.android.core.settings.showHistoryArtistsKey
 import app.n_zik.android.core.youtube.YouTubeArtistProvenance
-import app.n_zik.android.enums.AlbumSortBy
-import app.n_zik.android.enums.ArtistSortBy
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.enums.library.AlbumSortBy
+import app.n_zik.android.enums.library.ArtistSortBy
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.library.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist

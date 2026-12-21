@@ -32,7 +32,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-import app.n_zik.android.enums.PlayerOpeningMode
+import app.n_zik.android.enums.player.PlayerOpeningMode
 import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
 import app.n_zik.android.playback.services.video.canResolvePlayerVideo
 import app.n_zik.android.playback.services.engine.isExpiredUrlError

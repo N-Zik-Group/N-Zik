@@ -73,8 +73,8 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.utils.PathUtils
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.library.PlaylistSwipeAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.privacy.JournalPermission

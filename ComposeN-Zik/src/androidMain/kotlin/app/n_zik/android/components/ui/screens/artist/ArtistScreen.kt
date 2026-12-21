@@ -68,8 +68,8 @@ import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.utils.PropUtils
-import app.n_zik.android.enums.PlayerPosition
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.player.PlayerPosition
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song

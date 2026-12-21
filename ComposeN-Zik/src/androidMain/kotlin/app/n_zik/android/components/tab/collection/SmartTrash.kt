@@ -29,7 +29,7 @@ import app.n_zik.android.core.profiles.isLegacyStorageShared
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.ActiveDownloadCleanup
-import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.library.BuiltInPlaylist
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup

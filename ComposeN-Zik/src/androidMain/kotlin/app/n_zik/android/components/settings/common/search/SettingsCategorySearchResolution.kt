@@ -48,9 +48,9 @@ import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.showTipsKey
 import app.n_zik.android.core.settings.showlyricsthumbnailKey
 import app.n_zik.android.core.settings.showthumbnailKey
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.player.PlayerType
 
 private const val STORAGE_CLEANUP_SEARCH_TIMEOUT_MS = 5_000L
 

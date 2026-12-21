@@ -12,8 +12,8 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateList
 
 import app.n_zik.android.bridge.library.SongRecommendations
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.RecommendationsNumber
+import app.n_zik.android.enums.library.BuiltInPlaylist
+import app.n_zik.android.enums.preferences.RecommendationsNumber
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions

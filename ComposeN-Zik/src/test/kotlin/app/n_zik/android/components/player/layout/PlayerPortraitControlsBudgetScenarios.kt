@@ -52,10 +52,10 @@ import app.n_zik.android.components.player.controls.PlayerTransportGeometry
 import app.n_zik.android.components.player.controls.playerTransportGeometryHost
 import app.n_zik.android.components.player.information.PlayerInformationGlassBlock
 import app.n_zik.android.components.player.queue.PlayerWhatsNextGlassSurface
-import app.n_zik.android.enums.PlayerInfoType
-import app.n_zik.android.enums.PlayerPlayButtonType
-import app.n_zik.android.enums.PlayerTimelineSize
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.player.PlayerInfoType
+import app.n_zik.android.enums.player.PlayerPlayButtonType
+import app.n_zik.android.enums.player.PlayerTimelineSize
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.controls.Controls
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
@@ -164,10 +164,10 @@ internal class PlayerPortraitControlsBudgetScenarios(
                             .apply {
                                 if (swappedPreset) {
                                     putString(playerControlsTypeKey,
-                                        app.n_zik.android.enums.PlayerControlsType.Essential.name)
+                                        app.n_zik.android.enums.player.PlayerControlsType.Essential.name)
                                     putString(playerTimelineSizeKey, PlayerTimelineSize.Expanded.name)
                                     putString(playerTimelineTypeKey,
-                                        app.n_zik.android.enums.PlayerTimelineType.Default.name)
+                                        app.n_zik.android.enums.player.PlayerTimelineType.Default.name)
                                     putString(playerPlayButtonTypeKey, PlayerPlayButtonType.Disabled.name)
                                     putBoolean(playerInfoShowIconsKey, false)
                                 }

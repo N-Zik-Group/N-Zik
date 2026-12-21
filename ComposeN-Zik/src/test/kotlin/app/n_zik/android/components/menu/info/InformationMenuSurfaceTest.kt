@@ -66,7 +66,7 @@ import app.n_zik.android.components.glass.policy.GlassTintSource
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.menu.sheet.LocalMenuSheetSurface
-import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteMode
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.PlayerServiceModern

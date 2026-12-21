@@ -31,7 +31,7 @@ import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.actions.GlassActionCellHeight
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.player.actions.PlayerBottomActionCellHeight
-import app.n_zik.android.enums.PlayerOpeningMode
+import app.n_zik.android.enums.player.PlayerOpeningMode
 import app.n_zik.android.ui.screens.player.components.PlayerAudioVideoToggle
 import app.n_zik.android.ui.screens.player.components.PlayerMusicVideo
 import app.n_zik.android.ui.styling.Appearance

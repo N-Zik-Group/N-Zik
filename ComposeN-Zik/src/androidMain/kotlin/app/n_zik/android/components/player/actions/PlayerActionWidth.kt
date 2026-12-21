@@ -9,8 +9,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
-import app.n_zik.android.enums.PlayerActionBarWidth
-import app.n_zik.android.enums.PlayerTimelineSize
+import app.n_zik.android.enums.player.PlayerActionBarWidth
+import app.n_zik.android.enums.player.PlayerTimelineSize
 import app.n_zik.android.core.settings.playerActionBarFollowsTimelineKey
 import app.n_zik.android.core.settings.playerActionBarWidthKey
 import app.n_zik.android.core.settings.playerTimelineSizeKey

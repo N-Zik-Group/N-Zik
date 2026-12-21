@@ -33,7 +33,7 @@ import app.n_zik.android.core.navigation.screenEnter
 import app.n_zik.android.core.navigation.screenExit
 import app.n_zik.android.core.navigation.screenPopEnter
 import app.n_zik.android.core.navigation.screenPopExit
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.transitionEffectKey
 

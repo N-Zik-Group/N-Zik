@@ -15,7 +15,7 @@ import app.n_zik.android.core.profiles.getActiveProfile
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.maxSongsInQueueKey
 import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.enums.library.MaxSongs
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
 import app.n_zik.android.utils.coroutines.NzikDispatchers

@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
-import app.n_zik.android.enums.NotificationButtons
+import app.n_zik.android.enums.player.NotificationButtons
 import app.n_zik.android.core.settings.notificationPlayerFirstIconKey
 import app.n_zik.android.core.settings.notificationPlayerSecondIconKey
 import app.n_zik.android.core.settings.rememberPreference

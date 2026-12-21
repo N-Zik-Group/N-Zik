@@ -33,7 +33,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavController
-import app.n_zik.android.enums.PlayerControlsType
+import app.n_zik.android.enums.player.PlayerControlsType
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistEssential
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistModern
@@ -62,7 +62,7 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

@@ -45,7 +45,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.services.DOWNLOAD_REMOVE_TOKEN_EXTRA
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
 import app.n_zik.android.core.settings.allowMobileDownloadsKey
 import app.n_zik.android.utils.media.artistTextOrDb
 import app.n_zik.android.components.player.lyrics.downloadSyncedLyrics

@@ -17,7 +17,7 @@ import app.n_zik.android.download.utils.downloadRequestQuality
 import app.n_zik.android.download.utils.downloadRequestEffectiveQuality
 import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 import app.n_zik.android.download.utils.encodeDownloadDisplayName
-import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import io.mockk.every
 import io.mockk.justRun

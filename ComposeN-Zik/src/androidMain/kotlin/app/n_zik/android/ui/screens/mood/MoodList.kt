@@ -60,9 +60,9 @@ import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.library.PlaylistSwipeAction
 import app.n_zik.android.models.Mood
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.ui.header.HeaderWithIcon

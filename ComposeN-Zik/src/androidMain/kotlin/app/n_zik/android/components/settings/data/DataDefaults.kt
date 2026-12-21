@@ -21,10 +21,10 @@ import app.n_zik.android.core.settings.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.putEnum
-import app.n_zik.android.enums.CoilDiskCacheMaxSize
-import app.n_zik.android.enums.ExoPlayerCacheLocation
-import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
-import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
+import app.n_zik.android.enums.preferences.CoilDiskCacheMaxSize
+import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
+import app.n_zik.android.enums.preferences.ExoPlayerDiskCacheMaxSize
+import app.n_zik.android.enums.preferences.ExoPlayerDiskDownloadCacheMaxSize
 
 // Keep the selected destination and its persisted SAF grant when resetting the schedule.
 private val autoBackupSettingKeys = setOf(

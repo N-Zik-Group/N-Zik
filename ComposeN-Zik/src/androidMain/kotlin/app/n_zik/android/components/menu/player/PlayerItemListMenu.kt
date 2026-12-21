@@ -16,7 +16,7 @@ import app.n_zik.android.components.menu.song.trackRadioAction
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.enums.PlayerTimelineType
+import app.n_zik.android.enums.player.PlayerTimelineType
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.core.settings.playerTimelineTypeKey
 import app.n_zik.android.core.settings.rememberPreference

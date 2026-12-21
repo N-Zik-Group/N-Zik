@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.download.utils.download
 import app.n_zik.android.download.utils.encodeDownloadDisplayName
 import app.n_zik.android.download.utils.submission.stageReplacement
-import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @UnstableApi

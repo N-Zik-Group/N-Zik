@@ -25,9 +25,9 @@ import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
-import app.n_zik.android.enums.AlbumSortBy
-import app.n_zik.android.enums.AlbumsType
-import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.enums.library.AlbumSortBy
+import app.n_zik.android.enums.library.AlbumsType
+import app.n_zik.android.enums.library.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.utils.coroutines.NzikDispatchers

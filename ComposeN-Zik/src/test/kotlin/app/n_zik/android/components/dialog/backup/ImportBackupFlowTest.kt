@@ -70,7 +70,7 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.StoreThe
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
 import app.n_zik.android.components.settings.appearance.preview.format.encodeThemeAppearance
 import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

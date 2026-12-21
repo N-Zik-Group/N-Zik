@@ -8,7 +8,7 @@ import androidx.room.Query
 import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Update
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.enums.PlaylistSongSortBy
+import app.n_zik.android.enums.library.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song

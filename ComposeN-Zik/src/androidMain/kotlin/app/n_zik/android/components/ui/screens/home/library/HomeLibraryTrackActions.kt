@@ -22,7 +22,7 @@ import app.n_zik.android.components.ui.collection.rememberCollectionSmartShuffle
 import app.n_zik.android.components.ui.screens.home.screen.queueHomeCollection
 import app.n_zik.android.components.ui.screens.home.screen.rememberHomeSongAction
 import app.n_zik.android.core.database.podcastSourceBrowseId
-import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.enums.library.PlaylistsType
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isUnmatchedImport

@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import app.n_zik.android.core.metadata.renamedSongTitle
-import app.n_zik.android.enums.ContentType
+import app.n_zik.android.enums.media.ContentType
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.screens.player.components.mergeManualVideos
 import app.n_zik.innertube.Innertube

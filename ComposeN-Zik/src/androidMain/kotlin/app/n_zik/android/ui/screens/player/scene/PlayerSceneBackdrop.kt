@@ -80,8 +80,8 @@ import app.n_zik.android.components.player.background.rememberPlayerDecorationsA
 import app.n_zik.android.components.player.layout.rememberPlayerSheetGlassTransition
 import app.n_zik.android.components.theme.PlayerSystemBarAppearance
 import app.n_zik.android.components.theme.paletteDarkness
-import app.n_zik.android.enums.AnimatedGradient
-import app.n_zik.android.enums.PlayerBackgroundColors
+import app.n_zik.android.enums.appearance.AnimatedGradient
+import app.n_zik.android.enums.player.PlayerBackgroundColors
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkPaintState
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkRouting
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkTransition

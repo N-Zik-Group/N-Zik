@@ -45,7 +45,7 @@ import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
-import app.n_zik.android.enums.PlaylistSortBy
+import app.n_zik.android.enums.library.PlaylistSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview

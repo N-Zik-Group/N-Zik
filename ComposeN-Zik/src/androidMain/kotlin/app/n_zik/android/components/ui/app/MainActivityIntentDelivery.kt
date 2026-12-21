@@ -7,7 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 
 import app.n_zik.android.MainActivity
 import app.n_zik.android.components.dialog.common.confirmation.triggerSamsungStorageAdvice
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.intents.DeliverHomeTabShortcut
 import app.n_zik.android.intents.DeliverOpenPlayerFromNotification
 import app.n_zik.android.intents.DeliverRewindTargets

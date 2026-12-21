@@ -2,7 +2,7 @@ package app.n_zik.android.bridge.library
 
 import android.app.Application
 import android.content.Context
-import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.library.BuiltInPlaylist
 import app.n_zik.android.models.Song
 import app.n_zik.android.bridge.state.BridgeStateHub
 import app.n_zik.android.bridge.state.LibraryChangedMessage

@@ -25,7 +25,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.enums.SyncDirection
+import app.n_zik.android.enums.preferences.SyncDirection
 import app.n_zik.android.extensions.youtubelogin.resetYouTubeSyncChoices
 import app.n_zik.android.core.sync.SyncOperation
 import app.n_zik.android.core.sync.SyncStatus

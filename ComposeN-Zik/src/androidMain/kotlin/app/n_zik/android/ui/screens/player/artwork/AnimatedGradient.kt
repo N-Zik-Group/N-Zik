@@ -38,7 +38,7 @@ import app.n_zik.android.components.player.background.playerShaderBackground
 import app.n_zik.android.components.player.background.playerShaderWash
 import app.n_zik.android.components.player.background.rememberPlayerDecorationElapsedNanos
 import app.n_zik.android.components.theme.paletteDarkness
-import app.n_zik.android.enums.AnimatedGradient
+import app.n_zik.android.enums.appearance.AnimatedGradient
 import app.n_zik.android.ui.styling.ColorPalette
 import com.mikepenz.hypnoticcanvas.shaders.BlackCherryCosmos
 import com.mikepenz.hypnoticcanvas.shaders.GlossyGradients

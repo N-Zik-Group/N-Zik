@@ -24,7 +24,7 @@ import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.components.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.components.ui.screens.artist.ArtistPlaybackSource
 import app.n_zik.android.core.database.LikeStateManager
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.AlbumItemPlaceholder

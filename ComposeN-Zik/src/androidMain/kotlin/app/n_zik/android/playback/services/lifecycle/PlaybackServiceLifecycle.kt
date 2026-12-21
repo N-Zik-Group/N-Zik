@@ -27,7 +27,7 @@ import app.n_zik.android.core.settings.queueLoopTypeKey
 import app.n_zik.android.core.settings.skipSilenceKey
 import app.n_zik.android.download.services.MyDownloadService
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.QueueLoopType
+import app.n_zik.android.enums.player.QueueLoopType
 import app.n_zik.android.intents.broadcastPendingIntent
 import app.n_zik.android.intents.intent
 import app.n_zik.android.listentogether.listenTogetherGuestLock

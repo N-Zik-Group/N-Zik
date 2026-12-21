@@ -17,8 +17,8 @@ import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingE
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.enums.MaxStatisticsItems
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.library.MaxStatisticsItems
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.core.settings.maxStatisticsItemsCustomValueKey
 import app.n_zik.android.core.settings.maxStatisticsItemsKey
 import app.n_zik.android.core.settings.rememberPreference

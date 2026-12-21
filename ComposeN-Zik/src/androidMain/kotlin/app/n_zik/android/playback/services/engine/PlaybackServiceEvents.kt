@@ -21,11 +21,11 @@ import app.n_zik.android.core.settings.putEnum
 import app.n_zik.android.core.settings.queueLoopTypeKey
 import app.n_zik.android.core.settings.skipMediaOnErrorKey
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.ImageQualityFormat
-import app.n_zik.android.enums.QueueLoopType
-import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.enums.media.AudioQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
+import app.n_zik.android.enums.media.ImageQualityFormat
+import app.n_zik.android.enums.player.QueueLoopType
+import app.n_zik.android.enums.media.downloadQualityFormatKey
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern

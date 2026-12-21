@@ -29,10 +29,10 @@ import app.n_zik.android.components.menu.originLabelRes
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeFilterChip
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.CacheType
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.enums.library.BuiltInPlaylist
+import app.n_zik.android.enums.preferences.CacheType
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.library.FilterBy
 import app.n_zik.android.components.settings.data.CacheSpaceIndicator
 import app.n_zik.android.components.settings.data.rememberDownloadCacheLimit
 import app.n_zik.android.components.settings.data.rememberStreamingCacheLimit

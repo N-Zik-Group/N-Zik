@@ -21,7 +21,7 @@ import app.n_zik.android.components.glass.material.surfaceNeutralForeground
 import app.n_zik.android.components.glass.material.surfaceSourcePalette
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.theme.LocalPaletteDarkness
-import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.appearance.ColorPaletteName
 import app.n_zik.android.ui.styling.ColorPalette
 
 /** Outline against the effective tone of the displayed palette. */

@@ -30,7 +30,7 @@ import app.n_zik.android.components.player.information.PlayerInformationGlassBlo
 import app.n_zik.android.components.player.information.PlayerInformationGlassRegion
 import app.n_zik.android.components.player.information.playerInfoAwareContentSize
 import app.n_zik.android.components.player.layout.PlayerGlassBudgetLayout
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

@@ -41,9 +41,9 @@ import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.player.controls.PlayerTransportIconButton
 import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.AlbumSortBy
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.library.AlbumSortBy
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

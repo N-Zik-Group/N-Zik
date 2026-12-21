@@ -50,7 +50,7 @@ import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutBadges
 import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutConfig
 import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutCover
 import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.screens.history.activity.HistoryActivity
 import app.n_zik.android.ui.screens.history.activity.homeSectionLabel

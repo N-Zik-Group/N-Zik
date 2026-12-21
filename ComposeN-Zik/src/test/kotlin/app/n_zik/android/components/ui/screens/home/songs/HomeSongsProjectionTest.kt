@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.enums.library.BuiltInPlaylist
+import app.n_zik.android.enums.preferences.DurationInMinutes
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 

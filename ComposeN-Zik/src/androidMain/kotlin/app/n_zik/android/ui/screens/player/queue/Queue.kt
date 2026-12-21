@@ -67,10 +67,10 @@ import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.submission.completedDownloadRequestIds
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.QueueLoopType
-import app.n_zik.android.enums.QueueSwipeAction
-import app.n_zik.android.enums.QueueType
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.player.QueueLoopType
+import app.n_zik.android.enums.player.QueueSwipeAction
+import app.n_zik.android.enums.player.QueueType
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.guestLockedAlpha
 import app.n_zik.android.models.Song

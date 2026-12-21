@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.compose.persist.findActivityNullable
-import app.n_zik.android.enums.PipModule
+import app.n_zik.android.enums.player.PipModule
 import app.n_zik.android.extensions.pip.supportsPictureInPicture
 import app.n_zik.android.core.settings.enablePictureInPictureAutoKey
 import app.n_zik.android.core.settings.enablePictureInPictureKey

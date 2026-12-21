@@ -11,7 +11,7 @@ import org.junit.Test
 import app.n_zik.android.components.ui.screens.home.feed.sections.showHomeHistoryKey
 import app.n_zik.android.components.ui.screens.home.feed.sections.showQuickAccessKey
 import app.n_zik.android.core.settings.quickPicksSectionOrderKey
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.core.settings.fontTypeKey
 import app.n_zik.android.core.settings.actionExpandedKey
@@ -30,7 +30,7 @@ import app.n_zik.android.core.settings.lyricsFontSizeKey
 import app.n_zik.android.core.settings.lyricsSizeKey
 import app.n_zik.android.core.settings.lyricsTypeKey
 import app.n_zik.android.core.settings.miniPlayerButtonOrderKey
-import app.n_zik.android.enums.PlayerOpeningMode
+import app.n_zik.android.enums.player.PlayerOpeningMode
 import app.n_zik.android.core.settings.holdToSpeedUpKey
 import app.n_zik.android.core.settings.holdToSpeedUpRateKey
 import app.n_zik.android.core.settings.playerOpeningModeKey

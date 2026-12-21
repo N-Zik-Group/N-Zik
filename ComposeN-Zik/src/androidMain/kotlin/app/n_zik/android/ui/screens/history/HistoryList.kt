@@ -86,10 +86,10 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.HistorySortOrder
-import app.n_zik.android.enums.HistoryType
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.library.HistorySortOrder
+import app.n_zik.android.enums.library.HistoryType
+import app.n_zik.android.enums.library.PlaylistSwipeAction
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.ui.header.HeaderWithIcon

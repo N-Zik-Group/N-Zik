@@ -24,7 +24,7 @@ import app.n_zik.android.components.navigation.header.LocalAppHeaderContentInset
 import app.n_zik.android.components.navigation.header.LocalAppHeaderOverlayInset
 import app.n_zik.android.components.onboarding.OnboardingGlassScreen
 import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

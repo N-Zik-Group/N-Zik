@@ -26,7 +26,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
@@ -50,7 +50,7 @@ import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest
-import app.n_zik.android.enums.PendingMiniPlayerAction
+import app.n_zik.android.enums.player.PendingMiniPlayerAction
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.ui.appNavBarPresentForRoute
 import io.mockk.every

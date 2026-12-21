@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.MainActivity
 import app.n_zik.android.components.ui.screens.home.screen.initialShortcutAction
 import app.n_zik.android.components.ui.screens.listentogether.consumeInvitation

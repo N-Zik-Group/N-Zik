@@ -56,8 +56,8 @@ import app.n_zik.android.components.ui.screens.album.OnlineAlbumToolbar
 import app.n_zik.android.components.ui.screens.artist.artistLibraryToolbarAction
 import app.n_zik.android.components.ui.screens.home.ondevice.availableInDeviceGroup
 import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.components.menu.actions.Enqueue

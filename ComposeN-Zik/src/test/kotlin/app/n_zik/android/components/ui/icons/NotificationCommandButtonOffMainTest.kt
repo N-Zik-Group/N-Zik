@@ -8,7 +8,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.R
-import app.n_zik.android.enums.NotificationButtons
+import app.n_zik.android.enums.player.NotificationButtons
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.notifications.discoverCommandButtonIconRes
 import app.n_zik.android.playback.services.notifications.radioCommandButtonIconRes

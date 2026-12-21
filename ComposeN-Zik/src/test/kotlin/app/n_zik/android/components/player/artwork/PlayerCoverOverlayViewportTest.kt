@@ -34,7 +34,7 @@ import app.n_zik.android.components.player.controls.playerTransportGeometryHost
 import app.n_zik.android.components.player.information.PlayerInformationGlassBlock
 import app.n_zik.android.components.player.information.PlayerInformationGlassRegion
 import app.n_zik.android.components.player.layout.PlayerLandscapeColumns
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

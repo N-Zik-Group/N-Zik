@@ -70,10 +70,10 @@ import app.n_zik.android.core.settings.thumbnailRoundnessDpKey
 import app.n_zik.android.core.settings.transitionEffectKey
 import app.n_zik.android.core.settings.useSystemFontKey
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.BoundedCornerSize
 import app.n_zik.android.ui.styling.typographyOf

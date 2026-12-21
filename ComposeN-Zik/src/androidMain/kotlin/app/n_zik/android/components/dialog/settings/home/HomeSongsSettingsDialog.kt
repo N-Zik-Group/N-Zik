@@ -17,7 +17,7 @@ import app.n_zik.android.components.dialog.common.selection.ToggleItem
 import app.n_zik.android.components.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.enums.preferences.DislikeMode
 import app.n_zik.android.core.settings.excludeDislikedSongsKey
 import app.n_zik.android.core.settings.homeSongsOrderKey
 import app.n_zik.android.core.settings.preferences

@@ -3,7 +3,7 @@ package app.n_zik.android.components.settings.common.registry
 
 import android.content.Context
 import app.n_zik.android.BuildConfig
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.R
 import app.n_zik.android.utils.configuration.contentTranslationChoices
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncBuild

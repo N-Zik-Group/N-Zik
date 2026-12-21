@@ -38,7 +38,7 @@ import app.n_zik.android.download.utils.qualityRefreshMediaItem
 import app.n_zik.android.download.utils.removeDownload
 import app.n_zik.android.download.utils.removeNewlyUnlikedSong
 import app.n_zik.android.download.utils.submitQualityRefresh
-import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal

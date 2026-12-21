@@ -18,7 +18,7 @@ import app.n_zik.android.components.settings.common.controls.VideoSubtitlesTarge
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.settings.common.controls.subtitleCode
 import app.n_zik.android.components.settings.common.controls.videoSubtitleSizes
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.core.settings.DEFAULT_VIDEO_SUBTITLE_SIZE
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.videoSubtitleBackgroundKey

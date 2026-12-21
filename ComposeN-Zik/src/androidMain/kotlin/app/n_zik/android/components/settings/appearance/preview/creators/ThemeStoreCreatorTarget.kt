@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import app.n_zik.android.R
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 
 internal enum class ThemeStoreCreatorTarget(val routeKey: String, vararg val labels: Int) {
     PublishingAccess("access", R.string.theme_store_group_publishing_access),

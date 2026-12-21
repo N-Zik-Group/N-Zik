@@ -64,7 +64,7 @@ import app.n_zik.android.components.player.artwork.playerTransportGlyph
 import app.n_zik.android.components.player.information.PlayerFavoriteGlyph
 import app.n_zik.android.components.ui.icons.nativeControlIndication
 import app.n_zik.android.components.ui.toolbar.toolbarInformation
-import app.n_zik.android.enums.PlayerPlayButtonType
+import app.n_zik.android.enums.player.PlayerPlayButtonType
 import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Native and material branches share the ribbed silhouette without changing ordinary styles. */

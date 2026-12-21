@@ -62,7 +62,7 @@ import app.n_zik.android.playback.services.streaming.storeStreamingRendition
 import app.n_zik.android.playback.services.streaming.streamingRendition
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ScopedTemporaryFiles
-import app.n_zik.android.enums.AudioQualityFormat
+import app.n_zik.android.enums.media.AudioQualityFormat
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.automotive.models.autoCached
 

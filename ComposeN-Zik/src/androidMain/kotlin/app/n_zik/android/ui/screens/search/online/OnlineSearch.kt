@@ -72,8 +72,8 @@ import app.n_zik.android.core.settings.pauseSearchHistoryKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.searchDisplayOrderKey
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.SearchDisplayOrder
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.navigation.SearchDisplayOrder
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.PlaylistItem

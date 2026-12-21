@@ -20,7 +20,7 @@ import app.n_zik.android.components.settings.common.controls.settingsCardExit
 import app.n_zik.android.components.settings.common.search.normalizedSettingsText
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.core.settings.applyFontPaddingKey
 import app.n_zik.android.core.settings.fontTypeKey
 import app.n_zik.android.core.settings.rememberPreference

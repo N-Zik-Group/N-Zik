@@ -22,7 +22,7 @@ import app.n_zik.android.components.ui.screens.home.ondevice.OnDeviceArtistScree
 import app.n_zik.android.core.navigation.RegisterDisplayedPlaylistAlias
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.isDeviceArtistId
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.ui.screens.localplaylist.LocalPlaylistScreen
 import app.n_zik.android.ui.screens.playlist.PlaylistScreen
 import app.n_zik.android.ui.screens.podcast.PodcastScreen

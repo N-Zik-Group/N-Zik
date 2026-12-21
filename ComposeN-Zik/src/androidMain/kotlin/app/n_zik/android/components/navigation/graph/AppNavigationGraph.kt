@@ -21,8 +21,8 @@ import app.n_zik.android.components.ui.screens.home.header.LocalHomeToolbarRoute
 import app.n_zik.android.components.ui.screens.home.header.homeToolbarProgress
 import app.n_zik.android.components.ui.screens.home.screen.HomeScreen
 import app.n_zik.android.easter.EasterEgg
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.ui.screens.player.queue.Queue
 
 @RequiresApi(Build.VERSION_CODES.O)

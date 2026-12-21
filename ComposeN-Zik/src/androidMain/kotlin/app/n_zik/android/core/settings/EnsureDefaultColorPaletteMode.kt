@@ -3,7 +3,7 @@ package app.n_zik.android.core.settings
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import timber.log.Timber
-import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteMode
 
 internal val DefaultColorPaletteMode = ColorPaletteMode.System
 

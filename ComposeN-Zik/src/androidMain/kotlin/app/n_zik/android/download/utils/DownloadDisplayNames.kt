@@ -2,7 +2,7 @@ package app.n_zik.android.download.utils
 
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
 import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 
 private const val LABEL_SEPARATOR = " - "

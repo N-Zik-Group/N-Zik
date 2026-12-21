@@ -23,8 +23,8 @@ import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.library.MaxSongs
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.coroutines.NzikDispatchers

@@ -68,7 +68,7 @@ import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Info
 import app.n_zik.android.playback.services.streaming.isCanonicalRemotePlaybackKey

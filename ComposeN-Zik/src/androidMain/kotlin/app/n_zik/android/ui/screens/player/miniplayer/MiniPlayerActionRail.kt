@@ -29,10 +29,10 @@ import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerPlayPauseBu
 import app.n_zik.android.components.player.miniplayer.miniPlayerPlayPauseGlyphColor
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
 import app.n_zik.android.components.ui.toolbar.ToolbarGlyph
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.MiniPlayerButton
-import app.n_zik.android.enums.PendingMiniPlayerAction
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.player.MiniPlayerButton
+import app.n_zik.android.enums.player.PendingMiniPlayerAction
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.styling.colorPalette
 

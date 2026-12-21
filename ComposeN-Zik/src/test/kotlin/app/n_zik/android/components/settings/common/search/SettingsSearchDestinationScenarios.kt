@@ -13,8 +13,8 @@ import org.junit.Assert.assertTrue
 import org.robolectric.Shadows
 
 import app.n_zik.android.R
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.core.settings.enablePictureInPictureKey
 import app.n_zik.android.core.settings.enableQuickPicksPageKey
 import app.n_zik.android.core.settings.playerBackgroundColorsKey

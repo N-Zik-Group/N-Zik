@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.components.settings.common.search.settingsEntrySearchIndex
-import app.n_zik.android.enums.BackgroundProgress
+import app.n_zik.android.enums.player.BackgroundProgress
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], qualifiers = "en-mdpi")

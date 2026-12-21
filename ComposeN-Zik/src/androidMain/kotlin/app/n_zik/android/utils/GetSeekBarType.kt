@@ -48,7 +48,7 @@ import app.n_zik.android.components.ui.sliders.SeekBarWaved
 import app.n_zik.android.core.settings.playerTimelineTypeKey
 import app.n_zik.android.core.settings.rememberPreference
 import app.n_zik.android.core.settings.transparentbarKey
-import app.n_zik.android.enums.PlayerTimelineType
+import app.n_zik.android.enums.player.PlayerTimelineType
 import app.n_zik.android.extensions.audiobar.utils.waveformDurationHint
 import app.n_zik.android.extensions.audiobar.views.ProgressPercentage
 import app.n_zik.android.extensions.audiobar.views.SeekBarStaticAudioWaves

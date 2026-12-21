@@ -30,7 +30,7 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.LocalT
 import app.n_zik.android.compose.persist.LocalPersistMap
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.Countries
-import app.n_zik.android.enums.LocalRecommandationsNumber
+import app.n_zik.android.enums.preferences.LocalRecommandationsNumber
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.core.settings.parentalControlEnabledKey

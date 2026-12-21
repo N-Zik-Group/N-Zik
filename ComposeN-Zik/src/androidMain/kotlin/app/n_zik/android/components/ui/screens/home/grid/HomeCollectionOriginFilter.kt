@@ -21,7 +21,7 @@ import app.n_zik.android.components.menu.FilterMenu
 import app.n_zik.android.components.menu.originLabelRes
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeFilterChip
-import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.enums.library.FilterBy
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 

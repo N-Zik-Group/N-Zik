@@ -24,9 +24,9 @@ import sh.calvin.reorderable.ReorderableLazyListState
 import app.n_zik.android.R
 import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.PlaylistSwipeAction
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.library.BuiltInPlaylist
+import app.n_zik.android.enums.library.PlaylistSwipeAction
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.items.SongItem

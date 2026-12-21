@@ -3,7 +3,7 @@ package app.n_zik.android.components.dialog.common.confirmation
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import app.n_zik.android.enums.ExoPlayerCacheLocation
+import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
 
 /** Checks device eligibility and previous dismissal independently of storage. */
 class SamsungStorageAdviceDialogTest {

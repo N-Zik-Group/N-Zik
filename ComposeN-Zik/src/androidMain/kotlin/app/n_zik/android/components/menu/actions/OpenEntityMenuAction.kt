@@ -13,7 +13,7 @@ import app.n_zik.android.components.navigation.graph.COLLECTION_SOURCE_ONLY_ARGU
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 
 /** Opens the exact entity already represented by a menu, without duplicating its detail page. */
 internal class OpenEntityMenuAction(

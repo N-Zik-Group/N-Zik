@@ -40,7 +40,7 @@ import app.n_zik.android.components.glass.policy.glassSurfaceDarkness
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
-import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteMode
 import app.n_zik.android.ui.styling.isPitchBlackSurface
 import app.n_zik.android.core.settings.colorPaletteModeKey
 import app.n_zik.android.core.settings.rememberPreference

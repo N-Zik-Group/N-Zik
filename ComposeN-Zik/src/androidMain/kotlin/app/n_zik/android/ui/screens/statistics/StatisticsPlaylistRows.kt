@@ -24,7 +24,7 @@ import app.n_zik.android.components.ui.loading.ShimmerFade
 import app.n_zik.android.components.ui.loading.ShimmerRows
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.ui.items.ItemArtworkPlaceholder
 import app.n_zik.android.ui.items.PlaylistItem

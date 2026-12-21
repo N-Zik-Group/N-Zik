@@ -2,8 +2,8 @@ package app.n_zik.android.playback.services.download
 
 import app.n_zik.android.playback.services.streaming.audioQualityToInnerTubeX
 import app.n_zik.android.playback.services.streaming.downloadQualityToInnerTubeX
-import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.media.AudioQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
 import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

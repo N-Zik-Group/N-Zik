@@ -11,7 +11,7 @@ import app.n_zik.android.bridge.state.TrackDownloadState
 import app.n_zik.android.bridge.state.TrackLike
 import app.n_zik.android.bridge.state.TrackSource
 import app.n_zik.android.core.database.PlaylistSongRef
-import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.enums.preferences.DurationInMinutes
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist

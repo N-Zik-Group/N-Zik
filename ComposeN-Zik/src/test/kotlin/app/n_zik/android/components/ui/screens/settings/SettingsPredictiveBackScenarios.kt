@@ -35,8 +35,8 @@ import app.n_zik.android.core.navigation.LocalSettingsBackNavigation
 import app.n_zik.android.core.navigation.ScreenTransitions
 import app.n_zik.android.core.navigation.SettingsBackNavigation
 import app.n_zik.android.core.navigation.rememberAppBackAction
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.enums.navigation.NavRoutes
+import app.n_zik.android.enums.appearance.TransitionEffect
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 

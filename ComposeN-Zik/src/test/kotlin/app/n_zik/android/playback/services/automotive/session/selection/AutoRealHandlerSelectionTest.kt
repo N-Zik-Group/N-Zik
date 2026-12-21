@@ -43,7 +43,7 @@ import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.trackBrowseIdOriginKey
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Format

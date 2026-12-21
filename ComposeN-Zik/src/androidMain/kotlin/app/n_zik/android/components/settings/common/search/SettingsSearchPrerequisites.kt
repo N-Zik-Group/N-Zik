@@ -27,10 +27,10 @@ import app.n_zik.android.core.settings.useLoginForBrowseKey
 import app.n_zik.android.core.settings.useSystemFontKey
 import app.n_zik.android.core.settings.ytCookieExpiredKey
 import app.n_zik.android.core.settings.ytCookieKey
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerInfoType
-import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.player.PlayerInfoType
+import app.n_zik.android.enums.player.PlayerType
 import app.n_zik.android.extensions.discord.settings.discordAdvancedShowDetailsKey
 
 private val rewindNotificationPrerequisites = mapOf(

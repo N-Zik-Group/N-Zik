@@ -47,7 +47,7 @@ import app.n_zik.android.components.ui.swipe.toggleSwipeDownload
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.enums.media.DownloadedStateMedia
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.sabr.downloadAvailable

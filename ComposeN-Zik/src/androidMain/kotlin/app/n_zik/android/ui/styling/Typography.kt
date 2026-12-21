@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.sp
 import app.n_zik.android.R
 import app.n_zik.android.ui.saveable.reportSaveableMismatch
 import app.n_zik.android.ui.saveable.reportTruncatedSaveable
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 
 @Immutable
 class Typography private constructor(

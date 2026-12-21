@@ -44,8 +44,8 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import app.n_zik.android.components.player.layout.PlayerLandscapeColumns
 import app.n_zik.android.components.player.layout.playerLandscapeArtworkColumnVisible
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.enums.player.PlayerType
+import app.n_zik.android.enums.appearance.ThumbnailType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull

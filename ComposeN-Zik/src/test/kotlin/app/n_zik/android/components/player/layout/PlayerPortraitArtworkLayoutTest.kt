@@ -72,8 +72,8 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.FormatTable
 import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.enums.player.PlayerType
+import app.n_zik.android.enums.appearance.ThumbnailType
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.extensions.audiobar.utils.WaveformResult
 import app.n_zik.android.playback.services.PlayerServiceModern

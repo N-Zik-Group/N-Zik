@@ -36,9 +36,9 @@ import app.n_zik.android.components.ui.loading.LazyShimmer
 import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.media.DownloadedStateMedia
+import app.n_zik.android.enums.preferences.Languages
+import app.n_zik.android.enums.library.PlaylistSwipeAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.components.navigation.floating.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.items.SongItemPlaceholders

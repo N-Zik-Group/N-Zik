@@ -47,7 +47,7 @@ import app.n_zik.android.components.ui.screens.home.library.HomeLibrarySubfilter
 import app.n_zik.android.components.ui.screens.home.library.YouTubeLibraryFilter
 import app.n_zik.android.components.ui.screens.home.library.YouTubeLibraryFilterChip
 import app.n_zik.android.components.ui.screens.home.library.matchesYouTubeLibraryFilter
-import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.core.settings.homePlaylistsOrderKey

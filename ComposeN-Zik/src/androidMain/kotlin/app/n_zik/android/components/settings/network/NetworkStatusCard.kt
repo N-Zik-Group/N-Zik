@@ -10,10 +10,10 @@ import app.n_zik.android.components.settings.common.controls.OtherInfoSettingsEn
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.ImageQualityFormat
-import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.enums.media.AudioQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
+import app.n_zik.android.enums.media.ImageQualityFormat
+import app.n_zik.android.enums.media.downloadQualityFormatKey
 import app.n_zik.android.core.settings.audioQualityFormatKey
 import app.n_zik.android.core.settings.imageQualityFormatKey
 import app.n_zik.android.core.settings.rememberPreference

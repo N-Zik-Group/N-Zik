@@ -31,7 +31,7 @@ import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
 import app.n_zik.android.core.settings.getEnum
-import app.n_zik.android.enums.ExoPlayerCacheLocation
+import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers

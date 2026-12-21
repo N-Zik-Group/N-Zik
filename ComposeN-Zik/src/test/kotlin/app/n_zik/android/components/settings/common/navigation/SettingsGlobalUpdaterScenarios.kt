@@ -27,7 +27,7 @@ import app.n_zik.android.components.settings.common.registry.searchSettingsPageI
 import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage
 import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.components.settings.common.updates.hasAutoUpdate
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.updater.models.GithubRelease

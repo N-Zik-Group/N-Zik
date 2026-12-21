@@ -34,7 +34,7 @@ import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.core.settings.ytCookieKey
-import app.n_zik.android.enums.ExoPlayerCacheLocation
+import app.n_zik.android.enums.preferences.ExoPlayerCacheLocation
 import app.n_zik.android.core.profiles.DEFAULT_PROFILE_ID
 import app.n_zik.android.core.settings.exoPlayerCacheLocationKey
 import app.n_zik.android.core.settings.exoPlayerDiskDownloadCacheMaxSizeKey

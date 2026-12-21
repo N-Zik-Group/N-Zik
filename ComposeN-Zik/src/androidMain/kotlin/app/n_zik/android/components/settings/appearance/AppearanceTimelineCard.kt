@@ -22,11 +22,11 @@ import app.n_zik.android.components.settings.common.controls.settingsCardExit
 import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.enums.IconLikeType
-import app.n_zik.android.enums.PlayerControlsColors
-import app.n_zik.android.enums.PlayerPlayButtonType
-import app.n_zik.android.enums.PlayerTimelineSize
-import app.n_zik.android.enums.PlayerTimelineType
+import app.n_zik.android.enums.appearance.IconLikeType
+import app.n_zik.android.enums.player.PlayerControlsColors
+import app.n_zik.android.enums.player.PlayerPlayButtonType
+import app.n_zik.android.enums.player.PlayerTimelineSize
+import app.n_zik.android.enums.player.PlayerTimelineType
 import app.n_zik.android.core.settings.buttonzoomoutKey
 import app.n_zik.android.core.settings.iconLikeTypeKey
 import app.n_zik.android.core.settings.lastPlayerPlayButtonTypeKey

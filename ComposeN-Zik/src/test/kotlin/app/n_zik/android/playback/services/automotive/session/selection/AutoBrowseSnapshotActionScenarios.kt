@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.enums.preferences.DurationInMinutes
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree

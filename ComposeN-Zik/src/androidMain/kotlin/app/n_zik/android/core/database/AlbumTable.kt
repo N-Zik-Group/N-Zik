@@ -27,7 +27,7 @@ import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-import app.n_zik.android.enums.AlbumSortBy
+import app.n_zik.android.enums.library.AlbumSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song

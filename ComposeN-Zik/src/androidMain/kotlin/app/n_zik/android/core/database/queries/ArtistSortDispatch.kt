@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.take
 import app.n_zik.android.core.database.ArtistTable
-import app.n_zik.android.enums.ArtistSortBy
+import app.n_zik.android.enums.library.ArtistSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Artist
 

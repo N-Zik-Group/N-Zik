@@ -10,7 +10,7 @@ import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
 import app.n_zik.android.R
 import app.n_zik.android.components.search.SearchNoResults
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.ui.screens.playlist.header.OnlinePlaylistDescription
 
 internal fun LazyListScope.onlinePlaylistStatusItems(

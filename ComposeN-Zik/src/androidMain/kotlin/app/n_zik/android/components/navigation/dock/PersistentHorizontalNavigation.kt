@@ -29,7 +29,7 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
-import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.navigation.NavigationBarPosition
 import app.n_zik.android.utils.ui.LANDSCAPE_BARS_ANIMATION_MS
 import app.n_zik.android.components.navigation.chrome.CommittedNavigationPresentation
 import app.n_zik.android.components.navigation.chrome.navigationPresentationInput

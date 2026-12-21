@@ -20,7 +20,7 @@ import app.n_zik.android.core.utils.readDeviceLibrary
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.utils.DeviceScan
 import app.n_zik.android.core.utils.DeviceSongOrder
-import app.n_zik.android.enums.OnDeviceSongSortBy
+import app.n_zik.android.enums.library.OnDeviceSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.core.profiles.setActiveProfile

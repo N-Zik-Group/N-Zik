@@ -24,8 +24,8 @@ import app.n_zik.android.components.player.background.PlayerFluidColors
 import app.n_zik.android.components.player.background.PlayerGradientFade
 import app.n_zik.android.components.player.background.PlayerM3EOccurrences
 import app.n_zik.android.components.player.background.rememberPlayerGradientFade
-import app.n_zik.android.enums.AnimatedGradient
-import app.n_zik.android.enums.PlayerBackgroundColors
+import app.n_zik.android.enums.appearance.AnimatedGradient
+import app.n_zik.android.enums.player.PlayerBackgroundColors
 import app.n_zik.android.ui.screens.player.components.PlayerMusicVideo
 import app.n_zik.android.ui.screens.player.scene.PlayerArtworkPreferences
 import app.n_zik.android.ui.screens.player.scene.PlayerSceneEnvironment

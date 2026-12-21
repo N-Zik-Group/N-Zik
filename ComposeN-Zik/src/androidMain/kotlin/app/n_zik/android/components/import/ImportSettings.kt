@@ -25,7 +25,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.files.RescueFiles
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.preferences.Languages
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.configuration.deferImportedAppLanguage
 import app.n_zik.android.core.profiles.getActiveProfile

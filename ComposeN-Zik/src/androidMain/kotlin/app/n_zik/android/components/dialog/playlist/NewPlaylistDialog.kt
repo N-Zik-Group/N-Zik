@@ -33,7 +33,7 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.SyncDirection
+import app.n_zik.android.enums.preferences.SyncDirection
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers

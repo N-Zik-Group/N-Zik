@@ -43,7 +43,7 @@ import timber.log.Timber
 
 import app.n_zik.android.core.profiles.ProfileDataDirNames
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.sabr.SabrIntegrity

@@ -58,7 +58,7 @@ import app.n_zik.android.components.player.artwork.playerArtworkOverflowViewport
 import app.n_zik.android.components.player.artwork.playerArtworkShadowOverflow
 import app.n_zik.android.components.player.artwork.registerPlayerArtworkShadow
 import app.n_zik.android.components.player.artwork.rememberPlayerArtworkShadowOverflow
-import app.n_zik.android.enums.ThumbnailCoverType
+import app.n_zik.android.enums.appearance.ThumbnailCoverType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

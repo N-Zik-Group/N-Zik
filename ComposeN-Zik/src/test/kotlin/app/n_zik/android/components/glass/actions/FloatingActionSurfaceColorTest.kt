@@ -40,8 +40,8 @@ import app.n_zik.android.components.ui.buttons.FabItem
 import app.n_zik.android.components.ui.buttons.MultiFabState
 import app.n_zik.android.components.ui.buttons.MultiFloatingActionsButton
 import app.n_zik.android.components.ui.buttons.SmallFloatingActionButtonRow
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.components.ui.buttons.PrimaryButton
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

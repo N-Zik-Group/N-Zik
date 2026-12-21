@@ -19,7 +19,7 @@ import androidx.media3.exoplayer.offline.Downloader
 import androidx.media3.exoplayer.offline.DownloaderFactory
 
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.media.DownloadQualityFormat
 import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.download.DownloadCdnRetry
 import app.n_zik.android.playback.services.download.DownloadStreamFormat

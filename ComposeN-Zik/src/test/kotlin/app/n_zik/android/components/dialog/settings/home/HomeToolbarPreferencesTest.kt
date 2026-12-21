@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import app.n_zik.android.components.settings.appearance.preview.format.PortableControlList
-import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.library.BuiltInPlaylist
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

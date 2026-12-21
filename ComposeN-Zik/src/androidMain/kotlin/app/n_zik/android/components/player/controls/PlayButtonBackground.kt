@@ -2,9 +2,9 @@ package app.n_zik.android.components.player.controls
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.PlayerPlayButtonType
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.player.PlayerPlayButtonType
 import app.n_zik.android.ui.styling.ColorPalette
 
 /** Black palettes keep the central transport plate opaque over artwork. */

@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.library.PlaylistSwipeAction
 import app.n_zik.android.components.ui.buttons.HeaderIconButton
 import app.n_zik.android.components.menu.actions.PlayNext
 import app.n_zik.android.ui.screens.playlist.loading.hasCompleteTracks

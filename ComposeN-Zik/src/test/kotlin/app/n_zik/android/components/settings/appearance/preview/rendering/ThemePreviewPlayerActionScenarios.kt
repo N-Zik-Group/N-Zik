@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import app.n_zik.android.core.settings.miniPlayerButtonOrderKey
-import app.n_zik.android.enums.PlayerActionBarWidth
+import app.n_zik.android.enums.player.PlayerActionBarWidth
 import app.n_zik.android.core.settings.playerActionBarButtonOrderKey
 import app.n_zik.android.core.settings.playerActionBarFollowsTimelineKey
 import app.n_zik.android.core.settings.playerActionBarWidthKey

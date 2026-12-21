@@ -44,10 +44,10 @@ import app.n_zik.android.components.glass.material.contrastAgainst
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.glass.material.glassFilmColor
 import app.n_zik.android.components.player.artwork.playerTransportPlate
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.PlayerPlayButtonType
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.appearance.FontType
+import app.n_zik.android.enums.player.PlayerPlayButtonType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.components.controls.ControlsEssential
 import app.n_zik.android.ui.screens.player.components.controls.ControlsModern

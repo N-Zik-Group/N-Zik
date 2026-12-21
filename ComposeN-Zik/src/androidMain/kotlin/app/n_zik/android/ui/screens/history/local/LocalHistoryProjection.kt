@@ -14,7 +14,7 @@ import app.n_zik.android.components.history.historyTitleGroups
 import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.core.database.ext.EventWithSong
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
-import app.n_zik.android.enums.HistorySortOrder
+import app.n_zik.android.enums.library.HistorySortOrder
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
 

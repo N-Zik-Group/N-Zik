@@ -20,7 +20,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.media3.common.Player
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.PlayerControlsType
+import app.n_zik.android.enums.player.PlayerControlsType
 import app.n_zik.android.core.settings.playerControlsTypeKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.components.glass.policy.GlassContextArea
@@ -56,7 +56,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

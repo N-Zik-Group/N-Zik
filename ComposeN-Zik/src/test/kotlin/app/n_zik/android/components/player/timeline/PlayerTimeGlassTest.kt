@@ -69,7 +69,7 @@ import app.n_zik.android.components.glass.policy.glassRimKey
 import app.n_zik.android.components.glass.policy.glassTintStrengthKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.showRemainingSongTimeKey
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.styling.Appearance

@@ -74,9 +74,9 @@ import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.preferences.DislikeMode
+import app.n_zik.android.enums.appearance.MenuStyle
+import app.n_zik.android.enums.navigation.NavRoutes
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song

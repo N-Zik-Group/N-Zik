@@ -1,6 +1,6 @@
 package app.n_zik.android.utils.configuration
 
-import app.n_zik.android.enums.Languages
+import app.n_zik.android.enums.preferences.Languages
 import dev.rebelonion.translator.Language
 import java.util.Locale
 

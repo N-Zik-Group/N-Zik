@@ -54,7 +54,7 @@ import app.n_zik.android.core.settings.menuStyleKey
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.putEnum
 import app.n_zik.android.core.settings.showlyricsthumbnailKey
-import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.appearance.MenuStyle
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

@@ -58,7 +58,7 @@ import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.glass.policy.glassFilmKey
 import app.n_zik.android.components.glass.policy.glassRimKey
 import app.n_zik.android.components.glass.policy.glassTintStrengthKey
-import app.n_zik.android.enums.PlayerPlayButtonType
+import app.n_zik.android.enums.player.PlayerPlayButtonType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.components.controls.ControlsEssential
 import app.n_zik.android.ui.screens.player.components.controls.ControlsModern

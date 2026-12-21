@@ -5,16 +5,16 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 
 import app.n_zik.android.components.player.layout.rememberPlayerLandscapeArtworkSize
-import app.n_zik.android.enums.AnimatedGradient
-import app.n_zik.android.enums.BackgroundProgress
-import app.n_zik.android.enums.CarouselSize
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerSwipeSensitivity
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.enums.SwipeAnimationNoThumbnail
-import app.n_zik.android.enums.ThumbnailCoverType
-import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.enums.appearance.AnimatedGradient
+import app.n_zik.android.enums.player.BackgroundProgress
+import app.n_zik.android.enums.appearance.CarouselSize
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.player.PlayerSwipeSensitivity
+import app.n_zik.android.enums.player.PlayerType
+import app.n_zik.android.enums.appearance.SwipeAnimationNoThumbnail
+import app.n_zik.android.enums.appearance.ThumbnailCoverType
+import app.n_zik.android.enums.appearance.ThumbnailType
 import app.n_zik.android.ui.screens.player.artwork.animatedGradient
 import app.n_zik.android.core.settings.VinylSizeKey
 import app.n_zik.android.core.settings.albumCoverRotationKey

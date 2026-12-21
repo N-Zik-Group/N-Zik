@@ -51,7 +51,7 @@ import app.n_zik.android.components.glass.policy.glassFilmKey
 import app.n_zik.android.components.glass.queue.GlassSongRowSurface
 import app.n_zik.android.components.ui.swipe.SwipeableContent
 import app.n_zik.android.components.ui.swipe.exposedSwipeWidth
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

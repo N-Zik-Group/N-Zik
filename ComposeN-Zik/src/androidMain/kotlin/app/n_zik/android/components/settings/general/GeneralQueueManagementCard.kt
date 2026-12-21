@@ -19,7 +19,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibi
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.enums.library.MaxSongs
 import app.n_zik.android.playback.utils.showDiscoverFeedback
 import app.n_zik.android.core.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.core.settings.discoverKey

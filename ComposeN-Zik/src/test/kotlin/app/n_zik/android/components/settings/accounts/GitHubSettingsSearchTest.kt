@@ -23,7 +23,7 @@ import app.n_zik.android.components.settings.common.search.parentCard
 import app.n_zik.android.components.settings.common.search.searchResultTitle
 import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.appearance.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

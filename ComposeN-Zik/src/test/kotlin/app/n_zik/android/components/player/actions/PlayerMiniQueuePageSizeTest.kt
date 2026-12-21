@@ -3,7 +3,7 @@ package app.n_zik.android.components.player.actions
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.Density
-import app.n_zik.android.enums.SongsNumber
+import app.n_zik.android.enums.library.SongsNumber
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

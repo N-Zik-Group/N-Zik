@@ -2,7 +2,7 @@ package app.n_zik.android.playback.services.streaming
 
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.enums.AudioQualityFormat
+import app.n_zik.android.enums.media.AudioQualityFormat
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.playback.exceptions.StreamResolutionOfflineException

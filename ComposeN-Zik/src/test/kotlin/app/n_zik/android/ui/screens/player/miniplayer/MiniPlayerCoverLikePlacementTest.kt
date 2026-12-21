@@ -51,7 +51,7 @@ import app.n_zik.android.components.glass.artwork.rememberPlayerArtworkObservati
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.enums.PendingMiniPlayerAction
+import app.n_zik.android.enums.player.PendingMiniPlayerAction
 import app.n_zik.android.playback.services.PlayerServiceModern
 import coil3.ImageLoader
 import coil3.asImage

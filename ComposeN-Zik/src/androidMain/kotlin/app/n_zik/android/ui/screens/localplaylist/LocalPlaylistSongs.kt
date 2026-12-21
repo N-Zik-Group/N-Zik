@@ -65,8 +65,8 @@ import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.youtube.rememberYouTubeAction
-import app.n_zik.android.enums.PlaylistSongSortBy
-import app.n_zik.android.enums.RecommendationsNumber
+import app.n_zik.android.enums.library.PlaylistSongSortBy
+import app.n_zik.android.enums.preferences.RecommendationsNumber
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched

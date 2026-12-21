@@ -76,7 +76,7 @@ import app.n_zik.android.core.navigation.LocalPlaylistPickerNavigation
 import app.n_zik.android.core.navigation.LocalRevealScaffold
 import app.n_zik.android.core.navigation.ScaffoldScrollState
 import app.n_zik.android.core.navigation.navigateToPickedPlaylist
-import app.n_zik.android.enums.PendingMiniPlayerAction
+import app.n_zik.android.enums.player.PendingMiniPlayerAction
 import app.n_zik.android.ui.screens.player.components.ClipPanelHost
 import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.ManualVideoSearchSheet

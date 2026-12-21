@@ -35,11 +35,11 @@ import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
 import app.n_zik.android.components.player.actions.readPlayerActionBarTopSlots
 import app.n_zik.android.components.player.actions.resolvePlayerActionBarOrder
-import app.n_zik.android.enums.AnimatedGradient
-import app.n_zik.android.enums.CarouselSize
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.enums.PlayerActionBarWidth
+import app.n_zik.android.enums.appearance.AnimatedGradient
+import app.n_zik.android.enums.appearance.CarouselSize
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.player.PlayerType
+import app.n_zik.android.enums.player.PlayerActionBarWidth
 import app.n_zik.android.core.settings.carouselKey
 import app.n_zik.android.core.settings.carouselSizeKey
 import app.n_zik.android.core.settings.expandedplayerKey

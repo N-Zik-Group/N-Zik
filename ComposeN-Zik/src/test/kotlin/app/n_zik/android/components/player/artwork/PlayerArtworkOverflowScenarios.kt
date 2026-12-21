@@ -49,7 +49,7 @@ import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.player.slide.itemZIndexFor
 import app.n_zik.android.components.player.slide.playerThumbnailCover
 import app.n_zik.android.components.player.slide.thumbnailCoverTransform
-import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.enums.appearance.ThumbnailType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

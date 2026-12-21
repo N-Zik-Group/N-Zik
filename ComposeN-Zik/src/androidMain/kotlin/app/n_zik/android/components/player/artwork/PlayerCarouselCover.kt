@@ -27,7 +27,7 @@ import app.n_zik.android.components.player.lyrics.LyricsScreen
 import app.n_zik.android.components.player.slide.itemZIndexFor
 import app.n_zik.android.components.player.slide.playerThumbnailCover
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.enums.appearance.ThumbnailType
 import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
 import app.n_zik.android.ui.styling.Dimensions
 

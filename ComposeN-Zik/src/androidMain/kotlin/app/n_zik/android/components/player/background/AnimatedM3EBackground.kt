@@ -52,8 +52,8 @@ import app.n_zik.android.components.theme.LaunchedAppearanceAnimationEffect
 import app.n_zik.android.core.settings.getEnum
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.shakeSensitivityThemeKey
-import app.n_zik.android.enums.AnimatedGradient
-import app.n_zik.android.enums.ShakeSensitivityTheme
+import app.n_zik.android.enums.appearance.AnimatedGradient
+import app.n_zik.android.enums.appearance.ShakeSensitivityTheme
 
 private const val M3E_HIDDEN_VISIBILITY = 0.01f
 private const val M3E_RETRACTED_SCALE = 0.62f

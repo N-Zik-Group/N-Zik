@@ -15,7 +15,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.enums.library.MaxSongs
 import app.n_zik.android.core.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.Album

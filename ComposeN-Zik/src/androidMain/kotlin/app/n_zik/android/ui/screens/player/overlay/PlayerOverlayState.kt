@@ -9,7 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
-import app.n_zik.android.enums.PendingMiniPlayerAction
+import app.n_zik.android.enums.player.PendingMiniPlayerAction
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 
 internal class PlayerOverlayState(

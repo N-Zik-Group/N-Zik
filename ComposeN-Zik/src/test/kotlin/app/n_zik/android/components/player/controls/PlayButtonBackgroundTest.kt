@@ -4,10 +4,10 @@ import androidx.compose.ui.graphics.Color
 import app.n_zik.android.components.glass.material.IconContrast
 import app.n_zik.android.components.glass.material.contrastAgainst
 import app.n_zik.android.components.glass.material.readableGlyphForeground
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerPlayButtonType
+import app.n_zik.android.enums.appearance.ColorPaletteMode
+import app.n_zik.android.enums.appearance.ColorPaletteName
+import app.n_zik.android.enums.player.PlayerBackgroundColors
+import app.n_zik.android.enums.player.PlayerPlayButtonType
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.colorPaletteOf
 import org.junit.Assert.assertEquals

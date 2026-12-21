@@ -27,8 +27,8 @@ import app.n_zik.android.components.settings.network.networkPolicyEntries
 import app.n_zik.android.components.settings.ui.interfaceToolbarEntryTargets
 import app.n_zik.android.components.ui.screens.bridge.BridgeAutoStopTarget
 import app.n_zik.android.components.ui.screens.bridge.BridgePairedDevicesSettingsTarget
-import app.n_zik.android.enums.PlayerActionBarWidth
-import app.n_zik.android.enums.PlayerOpeningMode
+import app.n_zik.android.enums.player.PlayerActionBarWidth
+import app.n_zik.android.enums.player.PlayerOpeningMode
 
 internal const val PlayerOpeningModeSettingsTarget = "appearance.player_behavior_and_visuals.opening_mode"
 internal const val PlayerActionBarWidthSettingsTarget = "appearance.player_action_bar.width"

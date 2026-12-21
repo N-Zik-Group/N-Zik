@@ -22,7 +22,7 @@ import app.n_zik.android.components.settings.appearance.preview.format.themeAppe
 import app.n_zik.android.components.settings.appearance.preview.format.themeAppearancePublicationMinimumVersionCode
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
-import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.appearance.ColorPaletteName
 import app.n_zik.android.components.player.actions.playerActionBarBottomAudioVideoKey
 import app.n_zik.android.components.player.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.core.settings.colorPaletteNameKey

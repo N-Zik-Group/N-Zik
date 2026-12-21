@@ -27,7 +27,7 @@ import app.n_zik.android.core.profiles.setActiveProfile
 import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.core.settings.putEnum
 import app.n_zik.android.core.settings.queueTypeKey
-import app.n_zik.android.enums.QueueType
+import app.n_zik.android.enums.player.QueueType
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

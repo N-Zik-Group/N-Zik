@@ -14,8 +14,8 @@ import app.n_zik.android.components.tab.import.ImportSongsFromCSV
 import app.n_zik.android.components.tab.import.ImportSongsFromServices
 import app.n_zik.android.core.database.HOME_SONGS_CSV_SUFFIX
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.library.BuiltInPlaylist
+import app.n_zik.android.enums.library.SongSortBy
 import app.n_zik.android.core.settings.Preference
 import app.n_zik.android.core.settings.preferences
 
