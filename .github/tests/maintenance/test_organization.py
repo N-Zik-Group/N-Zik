@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 GIT_ENV = os.environ.copy()
-with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "scripts"), *sys.path]):
+with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2] / "scripts" / "maintenance"), *sys.path]):
     import check_maintenance as maintenance
     import check_organization as org
 
@@ -99,14 +99,16 @@ class OrganizationTest(unittest.TestCase):
                 org.exceptions(self.config)
 
     def test_review(self):
-        for folder, name in (("components/ui/screens/a", "AScreen"), ("ui/screens/artist", "BScreen"),
-                             ("ui/screens/new", "CScreen"), ("ui/screens/player", "AViewModel")):
+        for folder, name in (("feature/search/screen", "AScreen"), ("feature/library/artists/screen", "BScreen"),
+                             ("feature/new", "CScreen"), ("feature/player/screen/queue", "AViewModel")):
             self.write(MAIN + folder + "/" + name + ".kt", "package app.n_zik.android." + folder.replace("/", "."))
         self.write("extensions/kugou/src/main/kotlin/app/n_zik/kugou/F.kt",
                    "package app.n_zik.kugou\nimport app.n_zik.android.Base as App\n"
                    "import app.n_zik.android.musicbrainz.Text\n// import app.n_zik.android.Other")
         self.write(MAIN + "Copy.kt", "package app.n_zik.android")
-        review = self.scan()["summary"]["review"]
+        summary = self.scan()["summary"]
+        self.assertEqual(summary["uiRoots"], {"feature/search": 1, "feature/library": 1, "feature/player": 1})
+        review = summary["review"]
         for rule in ("AppImport", "IdenticalBytes", "SharedFilename", "CheckUiLocation", "ViewModelApartFromScreen"):
             self.assertEqual(review[rule], 1, rule)
 
@@ -169,11 +171,11 @@ class OrganizationTest(unittest.TestCase):
         self.assertEqual(report.read_text(), "{}")
 
     def test_missing_input(self):
-        source = self.root / "modules/nextvisualizer/src/main/kotlin/painters/Base.kt"
+        source = self.root / "modules/nextvisualizer/src/main/kotlin/app/n_zik/android/nextvisualizer/Base.kt"
         source.unlink()
         with self.assertRaisesRegex(ValueError, "Missing Kotlin"):
             self.scan()
-        self.git("-C", "modules/nextvisualizer", "rm", "--cached", "-q", "src/main/kotlin/painters/Base.kt")
+        self.git("-C", "modules/nextvisualizer", "rm", "--cached", "-q", "src/main/kotlin/app/n_zik/android/nextvisualizer/Base.kt")
         with self.assertRaisesRegex(ValueError, "nextvisualizer"):
             self.scan()
         self.git("update-index", "--add", "--cacheinfo", "160000", "1" * 40, "modules/missing")
@@ -343,6 +345,8 @@ class OrganizationTest(unittest.TestCase):
         for i in range(28):
             self.write(MAIN + f"enums/More{i}.kt", "package app.n_zik.android.enums")
         self.write(MAIN + "enums/lyrics/Scope.kt", "package app.n_zik.android.enums.lyrics\nenum class Scope { ALL }")
+        self.write(MAIN + "feature/player/options/Control.kt",
+                   "package app.n_zik.android.feature.player.options\nenum class Control { ON }")
         for name, code in (("Item", "internal enum class Item(val id: Int) { ON(1) }"),
                            ("Nested", "class Outer {\nenum class Nested { ON }\n}"),
                            ("Mixed", "enum class Mixed { ON }\nclass Other")):

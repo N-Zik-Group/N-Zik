@@ -299,9 +299,10 @@ def _source_review(rows, imports, symbols, enums):
         if "quickpicks" in parent.parts and "Home" in stem:
             yield dict(evidence, rule="LegacyHome", reason="Home filename under quickpicks")
         if module == ":ComposeN-Zik":
-            if path in enums and not (row["expected"] + ".").startswith("app.n_zik.android.enums."):
+            if (path in enums and parent.name != "options"
+                    and not (row["expected"] + ".").startswith("app.n_zik.android.enums.")):
                 yield dict(evidence, rule="EnumLocation", related=related,
-                           reason="Standalone enum outside app.n_zik.android.enums")
+                           reason="Standalone enum outside domain options or retained enums")
             if row["expected"] in CONVENTIONAL:
                 continue
         if parent.name in BUCKETS and stem.endswith(("Utils", "Helper", "Extensions")):

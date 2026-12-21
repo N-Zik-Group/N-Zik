@@ -13,7 +13,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 CONFIG = ROOT / ".github/maintenance"
 OUTPUT = ROOT / "build/maintenance"
 
@@ -52,7 +52,7 @@ def sources(directory, *, excluded=None):
 
 AUTO_TESTS = "ComposeN-Zik/src/test/kotlin/app/n_zik/android/playback/services/automotive/models/"
 CONTEXT_HELPERS = {AUTO_TESTS + name for name in (
-    "artwork/ArtworkBoundedPipelineTest.kt", "SessionMediaItemMapperLoadArtworkOffMainTest.kt"
+    "artwork/ArtworkBoundedPipelineTest.kt", "mapping/SessionMediaItemMapperLoadArtworkOffMainTest.kt"
 )}
 
 

@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 # Windows drops empty GIT_CONFIG_VALUE_* entries when earlier tests restore
 # os.environ. Pass the original environment explicitly to fixture subprocesses.
 GIT_ENV = os.environ.copy()
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "check_maintenance.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "maintenance" / "check_maintenance.py"
 SPEC = importlib.util.spec_from_file_location("check_maintenance", SCRIPT)
 checks = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checks)
@@ -110,16 +110,16 @@ class MaintenanceTest(unittest.TestCase):
 
     def test_six_regressions_remain_visible(self):
         app = "ComposeN-Zik/src/androidMain/kotlin/app/n_zik/android/"
-        discord = "modules/discordrpc/src/main/kotlin/com/metrolist/music/discordrpc/"
+        discord = "modules/discordrpc/src/main/kotlin/app/n_zik/android/discordrpc/"
         imports = [
-            (app + "ui/screens/player/scene/Player.kt", "androidx.compose.runtime.State"),
-            (app + "ui/screens/player/artwork/PlayerArtworkLayers.kt", "androidx.compose.foundation.background"),
-            (discord + "GatewayWebSocket.kt", "kotlin.time.Duration.Companion.seconds"),
+            (app + "feature/player/screen/scene/Player.kt", "androidx.compose.runtime.State"),
+            (app + "feature/player/screen/artwork/PlayerArtworkLayers.kt", "androidx.compose.foundation.background"),
+            (discord + "gateway/GatewayWebSocket.kt", "kotlin.time.Duration.Companion.seconds"),
         ]
         parameters = [
-            ("components/ui/screens/rewind/RewindDataFetcher.kt", "RewindDataFetcher",
+            ("feature/rewind/screen/data/RewindDataFetcher.kt", "RewindDataFetcher",
              "monthGrid(year: Int, rows: List<RewindYearMonthStat>)", "year"),
-            ("extensions/discord/presence/DiscordPresenceManager.kt", "DiscordPresenceManager",
+            ("integration/discord/presence/DiscordPresenceManager.kt", "DiscordPresenceManager",
              "sendPausedPresence(duration: Long, now: Long, pausedPosition: Long)", "duration"),
             ("updater/ui/UpdateScreen.kt", "",
              "UpdateScreenContent(navController: NavController, settingsTarget: String)", "navController"),

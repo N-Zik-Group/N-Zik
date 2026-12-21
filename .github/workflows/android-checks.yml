@@ -37,6 +37,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B -m unittest discover -s .github/tests -v
+      - run: python3 -B -m unittest discover -s .github/tests/maintenance -v
 
   android:
     name: Debug build and focused tests
@@ -68,4 +69,4 @@ jobs:
             --tests '*ProfileStorageCleanupTargetTest' \
             --tests '*AutoRealHandlerSelectionTest'
       - name: Check Kotlin hygiene and unused Android resources
-        run: python3 -B .github/scripts/check_maintenance.py
+        run: python3 -B .github/scripts/maintenance/check_maintenance.py
