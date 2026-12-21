@@ -1,43 +1,44 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
-import androidx.compose.foundation.layout.WindowInsets
-import app.n_zik.android.LocalPlayerAwareWindowInsets
 import android.content.Context
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.material3.Text
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.data.settings.preferences
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+
+import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.R
-import app.n_zik.android.design.glass.policy.GlassQuality
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.glass.feedback.GlassRippleProvider
+import app.n_zik.android.design.glass.policy.GlassQuality
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.GlassStore
 import app.n_zik.android.design.glass.policy.glassEnabledKey
 import app.n_zik.android.design.glass.policy.glassFilmKey
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Assert.assertSame
-import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import app.n_zik.android.design.styling.Appearance
+import app.n_zik.android.design.styling.LocalAppearance
 
 internal class GlassMasterSettingsScenarios(
     private val composeRule: ComposeContentTestRule,

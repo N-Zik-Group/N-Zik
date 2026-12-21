@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import android.app.Application
 import android.content.Context
@@ -39,14 +39,15 @@ import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.R
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.glass.overlay.GlassMenuHostState
+import app.n_zik.android.design.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassAreaMode
-import app.n_zik.android.design.glass.overlay.GlassMenuHostState
 import app.n_zik.android.design.glass.policy.GlassQuality
 import app.n_zik.android.design.glass.policy.GlassScope
 import app.n_zik.android.design.glass.policy.GlassStore
 import app.n_zik.android.design.glass.policy.GlassTintSource
-import app.n_zik.android.design.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.design.glass.policy.contextMode
 import app.n_zik.android.design.glass.policy.glassEnabledKey
 import app.n_zik.android.design.glass.policy.glassFilmKey
@@ -54,7 +55,6 @@ import app.n_zik.android.design.glass.policy.glassNavKey
 import app.n_zik.android.design.glass.policy.glassProfileDefaults
 import app.n_zik.android.design.glass.policy.mode
 import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.data.settings.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h800dp")

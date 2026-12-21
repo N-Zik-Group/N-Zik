@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import android.app.Application
 import android.content.Context
@@ -38,28 +38,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.design.theme.options.FontType
-import app.n_zik.android.app.navigation.options.NavigationBarType
-import app.n_zik.android.design.styling.Appearance
-import app.n_zik.android.design.styling.DefaultDarkColorPalette
-import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.design.styling.typographyOf
-import app.n_zik.android.data.settings.homeScreenTabIndexKey
-import app.n_zik.android.data.settings.homeTabsOrderKey
-import app.n_zik.android.data.settings.navigationBarTypeKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.profiles.preferences.setActiveProfile
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
-import app.n_zik.android.design.glass.policy.GlassQuality
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.design.glass.material.LocalGlassBackdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.design.glass.policy.glassEnabledKey
-import app.n_zik.android.design.glass.policy.glassProfileDefaults
-import app.n_zik.android.core.network.offline.fullOfflineModeKey
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -71,6 +49,29 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.app.navigation.options.NavigationBarType
+import app.n_zik.android.core.network.offline.fullOfflineModeKey
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.settings.homeScreenTabIndexKey
+import app.n_zik.android.data.settings.homeTabsOrderKey
+import app.n_zik.android.data.settings.navigationBarTypeKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.design.glass.material.LocalGlassBackdrop
+import app.n_zik.android.design.glass.policy.GlassQuality
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.glassEnabledKey
+import app.n_zik.android.design.glass.policy.glassProfileDefaults
+import app.n_zik.android.design.styling.Appearance
+import app.n_zik.android.design.styling.DefaultDarkColorPalette
+import app.n_zik.android.design.styling.LocalAppearance
+import app.n_zik.android.design.styling.typographyOf
+import app.n_zik.android.design.theme.options.FontType
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h800dp")

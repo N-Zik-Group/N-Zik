@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import android.content.Context
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,21 +16,22 @@ import io.mockk.mockk
 import app.n_zik.android.Dependencies
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.MainApplication
+import app.n_zik.android.app.navigation.header.LocalAppHeaderContentInset
+import app.n_zik.android.app.navigation.header.LocalAppHeaderOverlayInset
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.glass.policy.GlassQuality
 import app.n_zik.android.design.glass.policy.GlassStore
 import app.n_zik.android.design.glass.policy.LocalGlassArtworkColor
 import app.n_zik.android.design.glass.policy.glassEnabledKey
-import app.n_zik.android.app.navigation.header.LocalAppHeaderContentInset
-import app.n_zik.android.app.navigation.header.LocalAppHeaderOverlayInset
-import app.n_zik.android.feature.onboarding.components.OnboardingGlassScreen
-import app.n_zik.android.feature.settings.components.common.search.LocalSettingsSearchMessage
-import app.n_zik.android.design.theme.options.FontType
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.typographyOf
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.design.theme.options.FontType
+import app.n_zik.android.feature.onboarding.components.OnboardingGlassScreen
+import app.n_zik.android.feature.settings.components.common.search.LocalSettingsSearchMessage
+
 internal fun glassSettingsPageTestAppearance() = Appearance(
     colorPalette = DefaultDarkColorPalette,
     typography = typographyOf(Color.White, true, false, FontType.Rubik),

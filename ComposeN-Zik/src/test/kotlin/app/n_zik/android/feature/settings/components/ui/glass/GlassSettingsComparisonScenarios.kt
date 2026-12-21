@@ -1,7 +1,4 @@
-package app.n_zik.android.feature.settings.components.ui
-
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.launch
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import android.content.Context
 import androidx.compose.foundation.IndicationNodeFactory
@@ -35,6 +32,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,28 +41,28 @@ import org.junit.Assert.assertTrue
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.LocalTopBarOffset
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.header.LocalAppHeaderContentInset
+import app.n_zik.android.app.navigation.header.LocalAppHeaderOverlayInset
+import app.n_zik.android.app.navigation.header.appHeaderOverlayTopPx
+import app.n_zik.android.app.navigation.nav.GlassNavigationBarHeight
+import app.n_zik.android.app.navigation.policy.ScaffoldBarVisibilityState
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.showMiniPlayerAudioOutputKey
+import app.n_zik.android.data.settings.showMiniPlayerSkipBackKey
+import app.n_zik.android.data.settings.showMiniPlayerSkipForwardKey
+import app.n_zik.android.design.glass.feedback.GlassRippleProvider
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassAreaMode
 import app.n_zik.android.design.glass.policy.GlassQuality
-import app.n_zik.android.design.glass.feedback.GlassRippleProvider
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.GlassStore
 import app.n_zik.android.design.glass.policy.glassEnabledKey
 import app.n_zik.android.design.glass.policy.glassFilmKey
 import app.n_zik.android.design.glass.policy.mode
-import app.n_zik.android.app.navigation.header.LocalAppHeaderContentInset
-import app.n_zik.android.app.navigation.header.LocalAppHeaderOverlayInset
-import app.n_zik.android.app.navigation.header.appHeaderOverlayTopPx
-import app.n_zik.android.app.navigation.nav.GlassNavigationBarHeight
-import app.n_zik.android.feature.player.components.miniplayer.APP_HEADER_HEIGHT
-import app.n_zik.android.feature.home.screen.header.HomeHeaderMotionRegistry
-import app.n_zik.android.app.navigation.policy.ScaffoldBarVisibilityState
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.showMiniPlayerAudioOutputKey
-import app.n_zik.android.data.settings.showMiniPlayerSkipBackKey
-import app.n_zik.android.data.settings.showMiniPlayerSkipForwardKey
+import app.n_zik.android.feature.home.screen.header.HomeHeaderMotionRegistry
+import app.n_zik.android.feature.player.components.miniplayer.APP_HEADER_HEIGHT
 
 internal class GlassSettingsComparisonScenarios(
     private val composeRule: ComposeContentTestRule,

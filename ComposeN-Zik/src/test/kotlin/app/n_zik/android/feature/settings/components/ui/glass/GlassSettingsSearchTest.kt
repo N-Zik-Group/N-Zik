@@ -1,50 +1,33 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
+
+import java.time.Duration
 
 import android.app.Application
 import android.content.Context
 import android.os.Looper
-import java.time.Duration
-import org.robolectric.Shadows
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.design.glass.policy.glassJellyEnabledKey
-import app.n_zik.android.design.glass.policy.glassRippleEnabledKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.feature.settings.components.common.search.SettingsTargetId
-import app.n_zik.android.feature.settings.components.common.search.SettingsTargetHighlighted
-import app.n_zik.android.feature.settings.components.common.search.locationDescription
-import app.n_zik.android.feature.settings.components.common.search.searchSettingsEntries
-import app.n_zik.android.feature.search.components.history.SearchHistoryStore
-import app.n_zik.android.R
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassAreaMode
-import app.n_zik.android.design.glass.policy.GlassQuality
-import app.n_zik.android.design.glass.policy.GlassStore
-import app.n_zik.android.design.glass.policy.glassEnabledKey
-import app.n_zik.android.design.glass.policy.mode
-import app.n_zik.android.data.settings.pauseSearchHistoryKey
-import io.mockk.every
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -53,7 +36,25 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.R
+import app.n_zik.android.data.settings.pauseSearchHistoryKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassAreaMode
+import app.n_zik.android.design.glass.policy.GlassQuality
+import app.n_zik.android.design.glass.policy.GlassStore
+import app.n_zik.android.design.glass.policy.glassEnabledKey
+import app.n_zik.android.design.glass.policy.glassJellyEnabledKey
+import app.n_zik.android.design.glass.policy.glassRippleEnabledKey
+import app.n_zik.android.design.glass.policy.mode
+import app.n_zik.android.feature.search.components.history.SearchHistoryStore
+import app.n_zik.android.feature.settings.components.common.search.SettingsTargetHighlighted
+import app.n_zik.android.feature.settings.components.common.search.SettingsTargetId
+import app.n_zik.android.feature.settings.components.common.search.locationDescription
+import app.n_zik.android.feature.settings.components.common.search.searchSettingsEntries
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h800dp")

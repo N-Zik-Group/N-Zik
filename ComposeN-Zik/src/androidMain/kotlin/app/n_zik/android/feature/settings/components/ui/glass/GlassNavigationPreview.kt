@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.updateTransition
@@ -16,23 +16,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.feature.settings.dialog.home.HomeTabsSettingsDialog
-import app.n_zik.android.feature.settings.dialog.home.buildHomeTabDefs
+
+import app.n_zik.android.app.navigation.nav.GlassNavigationBarHeight
+import app.n_zik.android.app.navigation.nav.GlassNavigationTab
+import app.n_zik.android.app.navigation.nav.GlassNavigationTabs
+import app.n_zik.android.app.navigation.options.NavigationBarPosition
+import app.n_zik.android.app.navigation.options.NavigationBarType
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.settings.enableQuickPicksPageKey
+import app.n_zik.android.data.settings.homeTabsOrderKey
+import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.glass.material.LocalGlassBackdrop
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.forArea
-import app.n_zik.android.app.navigation.nav.GlassNavigationBarHeight
-import app.n_zik.android.app.navigation.nav.GlassNavigationTab
-import app.n_zik.android.app.navigation.nav.GlassNavigationTabs
-import app.n_zik.android.feature.home.screen.activeHomeTabIds
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.app.navigation.options.NavigationBarPosition
-import app.n_zik.android.app.navigation.options.NavigationBarType
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.data.settings.enableQuickPicksPageKey
-import app.n_zik.android.data.settings.homeTabsOrderKey
-import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.feature.home.screen.activeHomeTabIds
+import app.n_zik.android.feature.settings.dialog.home.HomeTabsSettingsDialog
+import app.n_zik.android.feature.settings.dialog.home.buildHomeTabDefs
 
 @Composable
 internal fun GlassNavigationPreview(config: GlassSettings, modifier: Modifier = Modifier) {

@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import kotlin.math.roundToInt
 
@@ -43,12 +43,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 import app.n_zik.android.R
-import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.core.formatting.percentLabel
+import app.n_zik.android.core.formatting.precisePercentLabel
+import app.n_zik.android.data.settings.pauseSearchHistoryKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.glass.actions.GlassFloatingActions
+import app.n_zik.android.design.glass.actions.glassFloatingActionContent
+import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
+import app.n_zik.android.design.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.design.glass.policy.GlassQuality
 import app.n_zik.android.design.glass.policy.GlassRenderer
 import app.n_zik.android.design.glass.policy.GlassScope
-import app.n_zik.android.design.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.design.glass.policy.glassAmountKey
 import app.n_zik.android.design.glass.policy.glassBlurKey
 import app.n_zik.android.design.glass.policy.glassDepthEffectKey
@@ -56,7 +62,6 @@ import app.n_zik.android.design.glass.policy.glassDepthKey
 import app.n_zik.android.design.glass.policy.glassDialogDimmingKey
 import app.n_zik.android.design.glass.policy.glassDispersionKey
 import app.n_zik.android.design.glass.policy.glassFilmKey
-import app.n_zik.android.design.glass.actions.glassFloatingActionContent
 import app.n_zik.android.design.glass.policy.glassIndicatorOpacityKey
 import app.n_zik.android.design.glass.policy.glassMenuDimmingKey
 import app.n_zik.android.design.glass.policy.glassOptimizationEnabledKey
@@ -66,36 +71,31 @@ import app.n_zik.android.design.glass.policy.glassRimKey
 import app.n_zik.android.design.glass.policy.glassTint
 import app.n_zik.android.design.glass.policy.glassTintStrengthKey
 import app.n_zik.android.design.glass.policy.glassVibrancyKey
-import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.rememberGlassStore
 import app.n_zik.android.design.pullrefresh.rememberPullRefreshOverlayInsetProvider
-import app.n_zik.android.feature.search.components.motion.SearchHeaderVisibility
+import app.n_zik.android.design.styling.Dimensions
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.feature.search.components.bar.UnifiedSearchBar
 import app.n_zik.android.feature.search.components.history.SearchHistorySection
 import app.n_zik.android.feature.search.components.history.SearchHistoryStore
-import app.n_zik.android.feature.search.components.bar.UnifiedSearchBar
 import app.n_zik.android.feature.search.components.history.rememberSearchHistory
-import app.n_zik.android.feature.settings.components.common.search.LocalSettingsSearchMessage
-import app.n_zik.android.feature.settings.components.common.search.LocalSettingsTargets
+import app.n_zik.android.feature.search.components.motion.SearchHeaderVisibility
 import app.n_zik.android.feature.settings.components.common.controls.OtherEnumValueSelectorSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.feature.settings.components.common.search.SettingsEntryResultRow
 import app.n_zik.android.feature.settings.components.common.controls.SettingsEntryVisibility
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsScrollToTop
+import app.n_zik.android.feature.settings.components.common.navigation.rememberSettingsContentPadding
+import app.n_zik.android.feature.settings.components.common.search.LocalSettingsSearchMessage
+import app.n_zik.android.feature.settings.components.common.search.LocalSettingsTargets
+import app.n_zik.android.feature.settings.components.common.search.SettingsEntryResultRow
 import app.n_zik.android.feature.settings.components.common.search.SettingsSearchEmptyFeedback
 import app.n_zik.android.feature.settings.components.common.search.SettingsTargetRegistry
 import app.n_zik.android.feature.settings.components.common.search.filterSettingsSearchHistory
-import app.n_zik.android.feature.settings.components.common.navigation.rememberSettingsContentPadding
 import app.n_zik.android.feature.settings.components.common.search.rememberSettingsSearchFocus
 import app.n_zik.android.feature.settings.components.common.search.searchSettingsEntries
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchContentVisibility
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
-import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.data.settings.pauseSearchHistoryKey
-import app.n_zik.android.core.formatting.percentLabel
-import app.n_zik.android.core.formatting.precisePercentLabel
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.rememberPreference
 
 // Effect controls adapted from Square GlassSettings (Convx Project, GPL-3.0); see NOTICE-square.txt.
 /** Dedicated native settings page with a live preview independent of the master switch. */

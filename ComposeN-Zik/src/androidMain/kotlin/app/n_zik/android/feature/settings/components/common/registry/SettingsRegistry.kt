@@ -1,21 +1,22 @@
 package app.n_zik.android.feature.settings.components.common.registry
 
 import android.content.Context
+
 import app.n_zik.android.BuildConfig
-import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.core.configuration.contentTranslationChoices
 import app.n_zik.android.data.sync.isYouTubeSyncBuild
-import app.n_zik.android.feature.settings.components.appearance.preview.store.THEME_STORE_CREATOR_TAB
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.ThemeStoreCreatorTarget
+import app.n_zik.android.feature.settings.components.appearance.preview.store.THEME_STORE_CREATOR_TAB
 import app.n_zik.android.feature.settings.components.common.index.SettingsEntryTarget
 import app.n_zik.android.feature.settings.components.common.search.matchesSearch
 import app.n_zik.android.feature.settings.components.common.search.matchesSettingsTerms
 import app.n_zik.android.feature.settings.components.common.search.normalizedSettingsText
 import app.n_zik.android.feature.settings.components.common.search.searchSettingsEntries
 import app.n_zik.android.feature.settings.components.common.updates.hasAutoUpdate
-import app.n_zik.android.feature.settings.components.ui.glassDestinationKeywordResources
-import app.n_zik.android.feature.settings.components.ui.isGlassSearchLabelSupported
+import app.n_zik.android.feature.settings.components.ui.glass.glassDestinationKeywordResources
+import app.n_zik.android.feature.settings.components.ui.glass.isGlassSearchLabelSupported
 import app.n_zik.android.updater.services.Updater
 
 /** Global row for a category, compatibility tab or dedicated route; descriptions feed search. */

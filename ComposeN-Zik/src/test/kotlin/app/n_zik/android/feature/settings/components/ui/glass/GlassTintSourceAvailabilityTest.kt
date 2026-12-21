@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import android.app.Application
 import android.content.Context
@@ -25,21 +25,22 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.design.theme.options.FontType
-import app.n_zik.android.design.styling.Appearance
-import app.n_zik.android.design.styling.DefaultDarkColorPalette
-import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.design.styling.typographyOf
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.profiles.preferences.setActiveProfile
+
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.GlassStore
 import app.n_zik.android.design.glass.policy.GlassTintSource
 import app.n_zik.android.design.glass.policy.glassFilmKey
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
+import app.n_zik.android.design.styling.Appearance
+import app.n_zik.android.design.styling.DefaultDarkColorPalette
+import app.n_zik.android.design.styling.LocalAppearance
+import app.n_zik.android.design.styling.typographyOf
+import app.n_zik.android.design.theme.options.FontType
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

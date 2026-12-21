@@ -6,11 +6,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.dock.DockToolbarPreferences
-import app.n_zik.android.feature.player.options.MiniPlayerButton
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.showButtonPlayerArrowKey
+import app.n_zik.android.feature.player.options.MiniPlayerButton
+import app.n_zik.android.feature.settings.components.ui.glass.labelRes
 
 internal enum class ToolbarAction(val id: String, val label: Int, val icon: Int) {
     BOOKMARK("bookmark", R.string.library_action_bookmark, R.drawable.bookmark_outline),

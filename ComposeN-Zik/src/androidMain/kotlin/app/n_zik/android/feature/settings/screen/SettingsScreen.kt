@@ -21,12 +21,20 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.withContext
+
+import app.n_zik.android.app.navigation.options.NavRoutes
+import app.n_zik.android.app.navigation.policy.LocalSettingsBackNavigation
+import app.n_zik.android.app.navigation.policy.RevealScaffoldOnNavigation
+import app.n_zik.android.app.navigation.policy.ScreenTransitions
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.data.settings.transitionEffectKey
 import app.n_zik.android.design.dialog.common.confirmation.RestartAppDialog
+import app.n_zik.android.design.theme.options.TransitionEffect
 import app.n_zik.android.feature.search.components.feedback.SearchResultsViewport
 import app.n_zik.android.feature.settings.components.about.About
 import app.n_zik.android.feature.settings.components.accounts.AccountsSettings
-import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
-import app.n_zik.android.integration.youtubelogin.isYouTubeLoginEnabled
 import app.n_zik.android.feature.settings.components.ai.AIRecommendationSettings
 import app.n_zik.android.feature.settings.components.appearance.AppearanceSettings
 import app.n_zik.android.feature.settings.components.common.categories.SettingsCategoryPage
@@ -41,17 +49,10 @@ import app.n_zik.android.feature.settings.components.data.DataSettings
 import app.n_zik.android.feature.settings.components.general.GeneralSettings
 import app.n_zik.android.feature.settings.components.network.NetworkSettings
 import app.n_zik.android.feature.settings.components.other.OtherSettings
-import app.n_zik.android.feature.settings.components.ui.GlassSettingsPage
 import app.n_zik.android.feature.settings.components.ui.UiSettings
-import app.n_zik.android.app.navigation.policy.LocalSettingsBackNavigation
-import app.n_zik.android.app.navigation.policy.RevealScaffoldOnNavigation
-import app.n_zik.android.app.navigation.policy.ScreenTransitions
-import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.design.theme.options.TransitionEffect
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.settings.transitionEffectKey
+import app.n_zik.android.feature.settings.components.ui.glass.GlassSettingsPage
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoginEnabled
 
 /** Global page, the inner start destination. */
 private const val SETTINGS_GLOBAL_ROUTE = "settingsGlobal"

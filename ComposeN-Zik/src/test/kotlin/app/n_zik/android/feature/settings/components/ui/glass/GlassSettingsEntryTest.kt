@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import android.app.Application
 import android.content.Context
@@ -19,13 +19,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.R
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.glass.policy.glassEnabledKey
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.Typography
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.R
-import app.n_zik.android.design.glass.policy.glassEnabledKey
 import app.n_zik.android.feature.settings.components.common.navigation.GlobalPageItemRow
 import app.n_zik.android.feature.settings.components.common.registry.SettingsGlassItem
 

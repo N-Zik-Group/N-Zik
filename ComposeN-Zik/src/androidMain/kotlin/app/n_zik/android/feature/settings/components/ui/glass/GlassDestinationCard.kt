@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
@@ -10,12 +10,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.semantics
-import app.n_zik.android.design.glass.policy.topBarOwnsStatus
-import app.n_zik.android.feature.settings.components.common.controls.OtherInfoSettingsEntry
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+
 import app.n_zik.android.R
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassAreaMode
@@ -24,7 +23,9 @@ import app.n_zik.android.design.glass.policy.GlassScope
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.GlassStore
 import app.n_zik.android.design.glass.policy.contextMode
+import app.n_zik.android.design.glass.policy.topBarOwnsStatus
 import app.n_zik.android.feature.settings.components.common.controls.OtherEnumValueSelectorSettingsEntry
+import app.n_zik.android.feature.settings.components.common.controls.OtherInfoSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 

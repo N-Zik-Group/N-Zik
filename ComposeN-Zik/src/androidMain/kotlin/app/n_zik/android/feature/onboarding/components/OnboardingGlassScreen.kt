@@ -12,8 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.ui.GlassSettingsContent
+import app.n_zik.android.feature.settings.components.ui.glass.GlassSettingsContent
 
 /** Full Glass customization after restore; continuing never completes onboarding. */
 @Composable

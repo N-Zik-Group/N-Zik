@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,20 +28,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.glass.policy.GlassRenderer
-import app.n_zik.android.design.glass.feedback.GlassRippleProvider
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.design.glass.material.LocalGlassBackdrop
-import app.n_zik.android.design.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.design.glass.policy.glassArtworkColor
-import app.n_zik.android.design.glass.policy.glassRenderer
 import app.n_zik.android.app.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.app.navigation.nav.GlassNavigationPlayerGap
-import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.design.glass.feedback.GlassRippleProvider
+import app.n_zik.android.design.glass.material.LocalGlassBackdrop
+import app.n_zik.android.design.glass.policy.GlassRenderer
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.design.glass.policy.glassArtworkColor
+import app.n_zik.android.design.glass.policy.glassRenderer
 import app.n_zik.android.design.styling.Dimensions
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 
 /** Simultaneous comparison, using native components with only the local master value changed. */

@@ -1,16 +1,11 @@
 package app.n_zik.android.feature.settings.components.common.search
 
 import java.util.Locale
+
 import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.feature.bridge.screen.BridgeAutoStopTarget
-import app.n_zik.android.feature.bridge.screen.BridgePairedDevicesSettingsTarget
-import app.n_zik.android.core.network.offline.fullOfflineModeKey
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.settings.preferences
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -22,7 +17,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.options.NavRoutes
+import app.n_zik.android.core.network.offline.fullOfflineModeKey
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.feature.bridge.screen.BridgeAutoStopTarget
+import app.n_zik.android.feature.bridge.screen.BridgePairedDevicesSettingsTarget
 import app.n_zik.android.feature.settings.components.common.categories.settingsCardTargetId
 import app.n_zik.android.feature.settings.components.common.index.AboutSettingsEntryTargets
 import app.n_zik.android.feature.settings.components.common.index.EmbeddedSettingsEntryTargets
@@ -265,7 +267,7 @@ class SettingsDetailedSearchTest {
         assertTrue(EmbeddedSettingsEntryTargets.isNotEmpty())
         val entries = AllSettingsEntryTargets
         val registered = SettingsEntryTargets + EmbeddedSettingsEntryTargets + AboutSettingsEntryTargets +
-            PrivacySettingsEntryTargets + app.n_zik.android.feature.settings.components.ui.GlassSearchOptions.map { it.target } +
+            PrivacySettingsEntryTargets + app.n_zik.android.feature.settings.components.ui.glass.GlassSearchOptions.map { it.target } +
             SettingsNestedEntryTargets
         assertEquals(registered.toSet(), entries.toSet())
         assertEquals(entries.size, entries.map { it.id }.toSet().size)

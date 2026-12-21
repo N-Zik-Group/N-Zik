@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.settings.components.common.search
 
 import java.lang.ref.WeakReference
+
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -17,12 +18,27 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.withContext
+
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.options.NavRoutes
+import app.n_zik.android.core.configuration.isAtLeastAndroid12
+import app.n_zik.android.core.configuration.isAtLeastAndroid13
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.ondevice.hasDeviceAudioPermission
+import app.n_zik.android.data.profiles.cleanup.CleanupAction
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.playerTypeKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.sync.isYouTubeSyncBuild
+import app.n_zik.android.feature.bridge.screen.BridgeSettingsSection
+import app.n_zik.android.feature.bridge.screen.BridgeSettingsTargetArgument
+import app.n_zik.android.feature.home.screen.defaultHomePageChoices
+import app.n_zik.android.feature.player.options.PlayerType
 import app.n_zik.android.feature.search.components.history.filterSearchHistory
 import app.n_zik.android.feature.search.components.history.normalizeSearchText
 import app.n_zik.android.feature.settings.components.accounts.discord.DiscordButtonField
 import app.n_zik.android.feature.settings.components.accounts.lastfm.isLastFmSettingsAvailable
-import app.n_zik.android.data.sync.isYouTubeSyncBuild
 import app.n_zik.android.feature.settings.components.appearance.cards.PlayerSongSwipeSetting
 import app.n_zik.android.feature.settings.components.common.categories.settingsCardTargetId
 import app.n_zik.android.feature.settings.components.common.index.AboutAuthorSettingsTarget
@@ -54,28 +70,15 @@ import app.n_zik.android.feature.settings.components.common.reset.SettingsResetL
 import app.n_zik.android.feature.settings.components.common.reset.SettingsResetPlaybackTarget
 import app.n_zik.android.feature.settings.components.common.reset.SettingsResetPrivacyTarget
 import app.n_zik.android.feature.settings.components.common.reset.SettingsResetRewindTarget
-import app.n_zik.android.data.profiles.cleanup.CleanupAction
+import app.n_zik.android.feature.settings.components.data.cleanup.searchTargetId
 import app.n_zik.android.feature.settings.components.data.cleanup.storageCleanupSearchLabels
-import app.n_zik.android.feature.settings.components.ui.GlassSearchOptions
-import app.n_zik.android.feature.settings.components.ui.GlassSearchParent
-import app.n_zik.android.feature.settings.components.ui.GlassSectionGroupTitles
-import app.n_zik.android.feature.settings.components.ui.glassSearchOption
-import app.n_zik.android.feature.settings.components.ui.isGlassSearchLabelSupported
-import app.n_zik.android.feature.bridge.screen.BridgeSettingsSection
-import app.n_zik.android.feature.bridge.screen.BridgeSettingsTargetArgument
-import app.n_zik.android.feature.home.screen.defaultHomePageChoices
-import app.n_zik.android.data.ondevice.hasDeviceAudioPermission
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.settings.getEnum
-import app.n_zik.android.data.settings.playerTypeKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.feature.player.options.PlayerType
+import app.n_zik.android.feature.settings.components.ui.glass.GlassSearchOptions
+import app.n_zik.android.feature.settings.components.ui.glass.GlassSearchParent
+import app.n_zik.android.feature.settings.components.ui.glass.GlassSectionGroupTitles
+import app.n_zik.android.feature.settings.components.ui.glass.glassSearchOption
+import app.n_zik.android.feature.settings.components.ui.glass.isGlassSearchLabelSupported
 import app.n_zik.android.integration.pip.supportsPictureInPicture
 import app.n_zik.android.updater.models.UpdateEndpoints
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.configuration.isAtLeastAndroid12
-import app.n_zik.android.core.configuration.isAtLeastAndroid13
 
 val AllSettingsEntryTargets: List<SettingsEntryTarget> by lazy {
     val entriesByCard = (SettingsEntryTargets + EmbeddedSettingsEntryTargets + AboutSettingsEntryTargets +

@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.settings.components.common.registry
 
 import java.util.Locale
+
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
@@ -12,7 +13,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.options.NavRoutes
+import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.data.settings.playerTypeKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.putEnum
+import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherServers
+import app.n_zik.android.feature.player.options.PlayerType
 import app.n_zik.android.feature.settings.components.accounts.lastfm.isLastFmSettingsAvailable
 import app.n_zik.android.feature.settings.components.appearance.cards.PlayerSongSwipeSetting
 import app.n_zik.android.feature.settings.components.common.index.RewindNotificationSectionTarget
@@ -26,15 +35,8 @@ import app.n_zik.android.feature.settings.components.common.search.parentCard
 import app.n_zik.android.feature.settings.components.common.search.searchSettingsCardResults
 import app.n_zik.android.feature.settings.components.common.search.searchSettingsEntries
 import app.n_zik.android.feature.settings.components.common.updates.hasAutoUpdate
-import app.n_zik.android.feature.settings.components.ui.GlassSearchOptions
-import app.n_zik.android.feature.settings.components.ui.glassDestinationKeywordResources
-import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.data.settings.playerTypeKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.putEnum
-import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.feature.player.options.PlayerType
-import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherServers
+import app.n_zik.android.feature.settings.components.ui.glass.GlassSearchOptions
+import app.n_zik.android.feature.settings.components.ui.glass.glassDestinationKeywordResources
 
 /** Registry contracts for thematic destinations and legacy tab compatibility. */
 @RunWith(RobolectricTestRunner::class)

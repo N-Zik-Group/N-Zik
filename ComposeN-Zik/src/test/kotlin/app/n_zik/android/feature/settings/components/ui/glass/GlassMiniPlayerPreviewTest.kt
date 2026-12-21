@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import android.app.Application
 import android.content.Context
@@ -30,35 +30,14 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.design.theme.options.FontType
-import app.n_zik.android.design.styling.Appearance
-import app.n_zik.android.design.styling.DefaultDarkColorPalette
-import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.design.styling.typographyOf
-import app.n_zik.android.data.settings.miniPlayerButtonOrderKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.profiles.preferences.setActiveProfile
-import app.n_zik.android.data.settings.showMiniPlayerAudioOutputKey
-import app.n_zik.android.data.settings.showMiniPlayerLikeKey
-import app.n_zik.android.data.settings.showMiniPlayerQueueKey
-import app.n_zik.android.data.settings.showMiniPlayerShuffleKey
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
-import app.n_zik.android.design.glass.policy.GlassQuality
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.design.glass.material.LocalGlassBackdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.design.glass.policy.glassProfileDefaults
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -71,6 +50,28 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.settings.miniPlayerButtonOrderKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.showMiniPlayerAudioOutputKey
+import app.n_zik.android.data.settings.showMiniPlayerLikeKey
+import app.n_zik.android.data.settings.showMiniPlayerQueueKey
+import app.n_zik.android.data.settings.showMiniPlayerShuffleKey
+import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.design.glass.material.LocalGlassBackdrop
+import app.n_zik.android.design.glass.policy.GlassQuality
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.glassProfileDefaults
+import app.n_zik.android.design.styling.Appearance
+import app.n_zik.android.design.styling.DefaultDarkColorPalette
+import app.n_zik.android.design.styling.LocalAppearance
+import app.n_zik.android.design.styling.typographyOf
+import app.n_zik.android.design.theme.options.FontType
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h800dp")

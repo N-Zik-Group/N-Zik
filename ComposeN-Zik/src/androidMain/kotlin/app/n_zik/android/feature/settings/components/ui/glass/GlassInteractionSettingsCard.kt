@@ -1,27 +1,29 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
-import app.n_zik.android.core.formatting.percentLabel
+import kotlin.math.roundToInt
+
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+
 import app.n_zik.android.R
+import app.n_zik.android.core.formatting.percentLabel
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.GlassStore
 import app.n_zik.android.design.glass.policy.glassJellyEnabledKey
 import app.n_zik.android.design.glass.policy.glassJellyIntensityKey
+import app.n_zik.android.design.glass.policy.glassProfileDefaults
 import app.n_zik.android.design.glass.policy.glassRippleEnabledKey
 import app.n_zik.android.design.glass.policy.glassRippleIntensityKey
 import app.n_zik.android.design.glass.policy.glassRippleSizeKey
-import app.n_zik.android.design.glass.policy.glassProfileDefaults
 import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsEntryVisibility
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.settings.components.common.controls.SliderSettingsEntry
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
-import kotlin.math.roundToInt
 
 /** Shared by onboarding and settings; optical presets leave these interaction choices intact. */
 @Composable

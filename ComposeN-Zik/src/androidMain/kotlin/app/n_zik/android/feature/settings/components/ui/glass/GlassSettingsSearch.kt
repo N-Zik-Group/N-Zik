@@ -1,15 +1,16 @@
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import android.content.Context
 import android.os.Build
+
 import app.n_zik.android.R
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassRenderer
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.GlassTintSource
 import app.n_zik.android.design.glass.policy.glassRenderer
-import app.n_zik.android.feature.settings.components.common.registry.SettingsCardRegistryEntry
 import app.n_zik.android.feature.settings.components.common.index.SettingsEntryTarget
+import app.n_zik.android.feature.settings.components.common.registry.SettingsCardRegistryEntry
 
 /** One inventory supplies global results, subgroup breadcrumbs and lazy-list destinations. */
 internal data class GlassSearchOption(

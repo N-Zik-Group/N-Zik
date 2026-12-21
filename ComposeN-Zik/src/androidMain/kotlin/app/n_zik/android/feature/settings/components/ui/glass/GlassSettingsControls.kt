@@ -1,6 +1,6 @@
 // Effect controls adapted from Square GlassSettings (Convx Project, GPL-3.0); see NOTICE-square.txt.
 
-package app.n_zik.android.feature.settings.components.ui
+package app.n_zik.android.feature.settings.components.ui.glass
 
 import kotlin.math.roundToInt
 
@@ -28,12 +28,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
+import app.n_zik.android.core.formatting.percentLabel
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.DialogColorPicker
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.GlassTintSource
 import app.n_zik.android.design.glass.policy.glassProfileDefaults
 import app.n_zik.android.design.glass.policy.glassTint
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.feature.settings.components.common.controls.OtherEnumValueSelectorSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
@@ -43,9 +46,6 @@ import app.n_zik.android.feature.settings.components.common.controls.SliderSetti
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageDescription
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageTitle
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.core.formatting.percentLabel
 
 @Composable
 internal fun GlassSettingsHeading(config: GlassSettings, pinPreview: Boolean) {
