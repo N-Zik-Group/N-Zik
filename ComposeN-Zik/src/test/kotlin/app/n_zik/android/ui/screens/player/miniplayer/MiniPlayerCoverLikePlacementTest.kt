@@ -1,4 +1,4 @@
-package app.n_zik.android.legacyoffmain.player
+package app.n_zik.android.ui.screens.player.miniplayer
 
 import android.app.Application
 import android.graphics.Bitmap
@@ -29,7 +29,6 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.components.ui.buttons.HeaderIconButton
-import app.n_zik.android.ui.screens.player.miniplayer.MiniPlayer
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

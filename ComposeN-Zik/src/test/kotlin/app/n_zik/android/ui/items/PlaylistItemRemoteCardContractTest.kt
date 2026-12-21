@@ -1,4 +1,4 @@
-package app.n_zik.android.legacyoffmain.items
+package app.n_zik.android.ui.items
 
 import android.app.Application
 import androidx.compose.foundation.shape.CircleShape
@@ -13,7 +13,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
@@ -35,20 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Compose contract tests for the remote (Innertube) [PlaylistItem] overload:
- * the default is `showSongsCount = false` — remote cards render the playlist
- * name but neither the song-count badge nor the paired full-cover scrim (both
- * share the same gate in the base composable; the badge is the observable
- * half). The absence test renders WITHOUT the parameter so the production
- * default itself is pinned. Tests of legacy code live under the
- * `legacyoffmain` namespace per the project convention.
- *
- * JUnit 4 + Robolectric with the plain [Application] (MainApplication.onCreate
- * needs AndroidKeyStore, which is unavailable on the Robolectric JVM).
- * `isBookmarked = false` is passed so the card skips the local-playlist DB
- * lookup entirely.
- */
+/** Exercises the remote card without overriding its song-count default or opening the local database. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class PlaylistItemRemoteCardContractTest {

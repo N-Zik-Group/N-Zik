@@ -1,4 +1,4 @@
-package app.n_zik.android.legacyoffmain.ui.screens.settings
+package app.n_zik.android.components.settings.data
 
 import android.app.Application
 import android.content.Context
@@ -29,20 +29,19 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.Dependencies
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.ai.AIRecommendationSettings
 import app.n_zik.android.core.rewind.scheduleRewindWork
+import app.n_zik.android.core.settings.DataStoreUtils
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.core.settings.DataStoreUtils
 
 /** Checks independent playlist choices and the Statistics destination on the legacy screen. */
 @RunWith(RobolectricTestRunner::class)

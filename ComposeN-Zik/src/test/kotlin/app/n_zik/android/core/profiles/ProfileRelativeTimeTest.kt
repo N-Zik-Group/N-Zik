@@ -1,8 +1,4 @@
-package app.n_zik.android.utils
-
-import app.n_zik.android.core.profiles.RelativeTime
-import app.n_zik.android.core.profiles.RelativeUnit
-import app.n_zik.android.core.profiles.relativeTime
+package app.n_zik.android.core.profiles
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

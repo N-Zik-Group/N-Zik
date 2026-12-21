@@ -1,4 +1,4 @@
-package app.n_zik.android.legacyoffmain.components.navigation.nav
+package app.n_zik.android.components.navigation.nav
 
 import android.app.Application
 import androidx.compose.foundation.layout.Box
@@ -17,23 +17,22 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.NavigationBarType
-import app.n_zik.android.components.navigation.nav.HorizontalNavigationBar
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.core.settings.navigationBarTypeKey
-import app.n_zik.android.core.settings.preferences
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.R
 import io.mockk.mockk
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.R
+import app.n_zik.android.core.settings.navigationBarTypeKey
+import app.n_zik.android.core.settings.preferences
+import app.n_zik.android.core.settings.putEnum
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.NavigationBarType
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
 
 /**
  * Regression (spec-full-offline-mode wave 2): [HorizontalNavigationBar] used to render

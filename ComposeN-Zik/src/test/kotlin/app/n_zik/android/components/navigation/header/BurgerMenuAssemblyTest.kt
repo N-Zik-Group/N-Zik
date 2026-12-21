@@ -1,7 +1,6 @@
-package app.n_zik.android.legacyoffmain.ui.components.navigation.header
+package app.n_zik.android.components.navigation.header
 
 import java.time.Duration
-
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
@@ -35,23 +34,21 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.navigation.BurgerMenuSettingsDialog
-import app.n_zik.android.components.navigation.header.ActionBar
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.core.settings.DataStoreUtils
+import app.n_zik.android.core.settings.enablePictureInPictureKey
+import app.n_zik.android.core.settings.preferences
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.core.settings.DataStoreUtils
-import app.n_zik.android.core.settings.enablePictureInPictureKey
-import app.n_zik.android.core.settings.preferences
 
 /** Declare picture-in-picture support before its first cached lookup. */
 @RunWith(RobolectricTestRunner::class)

@@ -1,12 +1,9 @@
-package app.n_zik.android.legacyoffmain.ui.screens.settings
-
-import androidx.compose.foundation.layout.WindowInsets
-
-import app.n_zik.android.LocalPlayerAwareWindowInsets
+package app.n_zik.android.components.settings.about
 
 import android.app.Application
 import android.content.Context
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
@@ -15,15 +12,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.components.settings.about.About
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertTrue
@@ -33,6 +21,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.Dependencies
+import app.n_zik.android.LocalPlayerAwareWindowInsets
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
 
 /**
  * Wiring test for the cleaned About tab (spec-settings-global-page, row

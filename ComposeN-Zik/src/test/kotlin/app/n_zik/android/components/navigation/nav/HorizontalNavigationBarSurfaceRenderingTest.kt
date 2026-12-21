@@ -1,4 +1,4 @@
-package app.n_zik.android.legacyoffmain.components.navigation.nav
+package app.n_zik.android.components.navigation.nav
 
 import android.app.Application
 import android.content.Context
@@ -24,7 +24,6 @@ import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.components.navigation.nav.HorizontalNavigationBar
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

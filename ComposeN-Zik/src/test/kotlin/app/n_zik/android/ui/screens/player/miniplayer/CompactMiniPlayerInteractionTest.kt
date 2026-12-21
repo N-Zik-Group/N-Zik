@@ -1,4 +1,4 @@
-package app.n_zik.android.legacyoffmain.player
+package app.n_zik.android.ui.screens.player.miniplayer
 
 import android.app.Application
 import android.content.Context
@@ -44,7 +44,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.BackgroundProgress
-import app.n_zik.android.ui.screens.player.miniplayer.MiniPlayer
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

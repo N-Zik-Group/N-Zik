@@ -1,6 +1,5 @@
-package app.n_zik.android.legacyoffmain
+package app.n_zik.android.utils.media
 
-import app.n_zik.android.utils.media.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.ArtistConjunctions
 import app.n_zik.innertube.models.NavigationEndpoint

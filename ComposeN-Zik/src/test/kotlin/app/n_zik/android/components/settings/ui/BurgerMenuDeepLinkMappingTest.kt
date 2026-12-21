@@ -1,4 +1,4 @@
-package app.n_zik.android.legacyoffmain.ui.screens.settings
+package app.n_zik.android.components.settings.ui
 
 import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
