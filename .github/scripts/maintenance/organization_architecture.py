@@ -77,9 +77,9 @@ def architecture(root, links, layout, files, discrepancies, review):
         node = nodes[path]
         if node["parent"]:
             nodes[node["parent"]]["totalDirectories"] += 1 + node["totalDirectories"]
-    for item in layout["known"]:
+    for number, item in enumerate(layout["known"]):
         for path in item["paths"]:
-            nodes[path]["known"].append(item["knownReason"])
+            nodes[path]["known"].append(number)
 
     findings = []
     for item in [*layout["review"], *discrepancies, *review]:
@@ -105,5 +105,5 @@ def architecture(root, links, layout, files, discrepancies, review):
         return sorted((p for p in layout["directories"] if nodes[p][flag]),
                       key=lambda p: (-nodes[p][metric], p))
 
-    return dict(nodes=nodes, modules=modules, repositories=repositories, findings=findings,
+    return dict(nodes=nodes, modules=modules, repositories=repositories, findings=findings, known=layout["known"],
                 mixed=rank("mixed", "directFiles"), wide=rank("childDirectories", "childDirectories"))

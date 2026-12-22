@@ -26,12 +26,15 @@ b{font-size:.84rem;margin-left:.7rem;color:#395868}.review{color:#963808}.preser
 </style>
 <header>
 <h1>N-Zik Mobile / Repository map</h1>
+<h2 id="queue"></h2>
+<div id="pending"></div>
+<details id="outdated"><summary>Outdated decisions</summary><div id="obsolete"></div></details>
 <p id="totals"></p>
 <p>Expand folders to compare direct files and folders with recursive totals.
 Mixed folders have both. Width counts immediate folders. Neither implies a defect.</p>
 <p><b class="review">Review</b> Check the evidence before changing anything.
 <b class="preserve">Preserve</b> Protected or accepted.
-<b>Known</b> Reviewed overlap. <b>Ordinary</b> No finding.
+<b>Known</b> Reviewed decision. Choose known to read the reasons. <b>Ordinary</b> No finding.
 Static references cannot prove dead code.</p>
 <details><summary>Module and Git repository totals</summary><div id="owners"></div></details>
 </header>
@@ -69,6 +72,16 @@ function add(parent, tag, text, style="") {
     parent.append(element);
     return element;
 }
+get("queue").textContent = findings.length + " to review · " +
+    (index.reviewedCount ?? 0) + " justified";
+for (const f of findings) {
+    const group = add(get("pending"), "details", "");
+    add(group, "summary", f.rule + " · " + f.paths[0], "review");
+    add(group, "small", f.reason || f.value || f.action);
+    for (const p of f.paths.slice(1)) add(group, "small", p);
+}
+get("outdated").hidden = !index.staleDecisions?.length;
+for (const item of index.staleDecisions || []) add(get("obsolete"), "small", item.rule + " · " + item.path);
 const totals = n => n.totalFiles + " files / " + n.totalDirectories + " folders";
 get("totals").textContent = totals(nodes["."]) + " below root · " + index.mixed.length + " mixed folders";
 for (const key of ["modules","repositories"]) {
@@ -100,26 +113,38 @@ while (pending.length) {
     }
     add(label,"small",meta.join(" · "));
     if (n.preserve) add(label,"small",n.preserve);
-    for (const reason of n.known) add(label,"small","Known: " + reason);
+    for (const id of n.known) {
+        const f = index.known[id];
+        add(label,"small","Known: " + f.rule + " · " + f.knownReason, "known");
+        showRelated(row, path, f);
+    }
     for (const id of n.evidence) {
         const f = findings[id];
-        const count = f.paths.length - 1 + (f.related || []).length + (f.protectedContext || []).length;
         const detail = [f.reason,f.line && "line " + f.line,f.value,f.imported,
             f.package && "package " + f.package,f.expected && "expected " + f.expected,
             f.actual && "actual " + f.actual].filter(Boolean);
         add(label,"small",["Review " + f.action, f.rule, ...detail].join(" · "),"review");
-        if (count) {
-            const peers = add(row, "details", "", "peers");
-            add(peers, "summary", count + " related paths");
-            peers.ontoggle = () => {
-                if (!peers.open) return;
-                peers.ontoggle = null;
-                for (const p of f.paths) if (p !== path) add(peers, "small", p);
-                for (const p of f.related || []) add(peers, "small", p);
-                for (const p of f.protectedContext || []) add(peers, "small", "Protected context only: " + p);
-            };
-        }
+        showRelated(row, path, f);
     }
+}
+function showRelated(row, path, f) {
+    const protectedPaths = new Set(f.protectedContext || []);
+    const paths = new Set([...f.paths, ...(f.related || []), ...protectedPaths]);
+    for (const entry of f.imports || []) for (const p of entry.paths) paths.add(p);
+    paths.delete(path);
+    if (!paths.size) return;
+    const peers = add(row, "details", "", "peers");
+    add(peers, "summary", f.rule + " · " + paths.size + " related paths");
+    peers.ontoggle = () => {
+        if (!peers.open) return;
+        peers.ontoggle = null;
+        for (const p of paths) {
+            add(peers, "small", protectedPaths.has(p) ? "Protected context only: " + p : p);
+            for (const entry of f.imports || []) {
+                if (entry.paths.includes(p)) add(peers, "small", "Line " + entry.line + " · import " + entry.imported);
+            }
+        }
+    };
 }
 let saved;
 function filter() {

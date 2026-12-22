@@ -10,6 +10,7 @@ import stat
 import subprocess
 import sys
 
+import organization_decisions
 import organization_layout
 import organization_report
 from organization_architecture import architecture
@@ -111,6 +112,7 @@ def inventory(root):
         if tree[0].get(required_file) != "file":
             raise ValueError(f"Missing or unsafe inventory input: {required_file}")
     accepted = exceptions(root / organization_layout.CONFIG)
+    source_hashes = {}
     enums = set()
     links = {item.split("\t", 1)[1] for item in git(root, "ls-files", "-s", "-z").split("\0")
              if item.startswith("160000 ")}
@@ -129,6 +131,7 @@ def inventory(root):
     paths = {source.relative_to(root).as_posix(): source for source in sources(root, excluded=excluded)}
     for path, source in sorted(paths.items()):
         data = source.read_bytes()
+        source_hashes[path] = hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
         row, imports[path], declarations = read_source(path, data, enums)
         files.append(row)
         counts[row["module"] or "<unknown>"][row["sourceSet"] or "<unknown>"] += 1
@@ -202,9 +205,20 @@ def inventory(root):
                    discrepancies=len(discrepancies), review=Counter(item["rule"] for item in review),
                    stale=len(accepted))
     layout = organization_layout.layout(root, tree, MODULES, files, imports, symbols, enums, mask_non_code)
+    decisions = organization_decisions.load_decisions(root, tree[0])
+    review, stale_decisions = organization_decisions.classify(layout, review, source_hashes, decisions)
+    summary["review"] = Counter(item["rule"] for item in review)
+    for key in ("review", "known"):
+        layout["summary"][key] = Counter(item["rule"] for item in layout[key])
     summary["layout"] = layout["summary"]
+    summary["reviewed"] = len(layout["known"])
+    summary["staleDecisions"] = len(stale_decisions)
     index = architecture(root, links, layout, files, discrepancies, review)
-    return dict(architecture=index, layout=layout, summary=summary, files=files,
+    index["reviewedCount"] = summary["reviewed"]
+    summary["pending"] = len(index["findings"])
+    index["pendingCount"] = summary["pending"]
+    index["staleDecisions"] = stale_decisions
+    return dict(architecture=index, staleDecisions=stale_decisions, layout=layout, summary=summary, files=files,
                 discrepancies=discrepancies, review=review,
                 stale=accepted, excluded=sorted(p.relative_to(root).as_posix() for p in excluded))
 

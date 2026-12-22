@@ -201,6 +201,11 @@ class MaintenanceTest(unittest.TestCase):
         data = (b'private fun context() = Unit\r\nval example = """\n  context()\n"""\n'
                 b'/*\n  context()\n*/\n  context()\r\n')
         self.assertEqual(checks.analyzer_copy("Other.kt", data), data)
+        root = "ComposeN-Zik/src/test/kotlin/app/n_zik/android/playback/services/automotive/"
+        self.assertEqual(checks.CONTEXT_HELPERS, {
+            root + "artwork/ArtworkBoundedPipelineTest.kt",
+            root + "mapping/SessionMediaItemMapperLoadArtworkOffMainTest.kt",
+        })
         for path in checks.CONTEXT_HELPERS:
             self.assertEqual(checks.analyzer_copy(path, data),
                              data.replace(b"  context()\r", b"  `context`()\r"))
@@ -238,6 +243,35 @@ class MaintenanceTest(unittest.TestCase):
                 file.write_text(f"class {owner} {{ private val unused = 1 }}")
                 return next(checks.kotlin_findings(self.root, {"View.kt": 1}, "detekt", xml))[:3]
             self.assertNotEqual(key("A"), key("B"))
+
+    def test_only_reviewed_mobile_resources_are_reported_separately(self):
+        self.command_setup()
+        (self.root / "reference.json").write_text("[]")
+        issues = ET.Element("issues")
+
+        def issue(path, resource):
+            message = f"The resource `R.{resource}` appears to be unused"
+            node = ET.SubElement(issues, "issue", id="UnusedResources", message=message)
+            ET.SubElement(node, "location", file=path)
+
+        base = "ComposeN-Zik/src/main/res/"
+        for density in ("mdpi", "xxxhdpi", "anydpi-v26"):
+            issue(base + f"mipmap-{density}/ic_launcher_round.xml", "mipmap.ic_launcher_round")
+        issue("ComposeN-Zik/src/androidMain/res/values/colors.xml", "color.ic_launcher_background")
+        issue(base + "drawable/ic_launcher_background.xml", "drawable.ic_launcher_background")
+        issue(base + "mipmap-mdpi/ic_channel_new.png", "mipmap.ic_channel_new")
+        issue(base + "mipmap-mdpi/ic_channel.png", "drawable.ic_channel")
+        issue("modules/other/src/main/res/drawable/query_stats.xml", "drawable.query_stats")
+        issue(base + "values/colors.xml", "color.ic_banner_background_dark")
+        with patch.object(checks, "scan", return_value=[]), patch.object(
+            checks.subprocess, "run", side_effect=lambda *a, **k: ET.ElementTree(issues).write(self.lint)
+        ):
+            self.assertEqual(checks.run(), 1)
+        report = json.loads(self.report.read_bytes())
+        self.assertEqual(report["summary"]["new"], 5)
+        self.assertEqual(report["summary"]["reviewedResources"], 4)
+        self.assertEqual(len(report["reviewedResources"]), 4)
+        self.assertEqual(len(checks.REVIEWED_RESOURCES), 10)
 
     def test_command_reports_and_status(self):
         self.command_setup()

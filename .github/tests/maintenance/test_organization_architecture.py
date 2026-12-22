@@ -62,6 +62,40 @@ class ArchitectureTest(TestCase):
         for key in ("files", "directories"):
             self.assertEqual(sum(m[key] for m in index["modules"].values()), report["layout"]["summary"][key])
 
+    def test_pending_matches_visible_findings_including_package_mismatches(self):
+        self.write(MAIN + "Wrong.kt", "package app.n_zik.android.other")
+        self.write("Updater/Extra.kt", "package bad")
+        report = self.scan()
+        index = report["architecture"]
+        self.assertTrue(any(f["rule"] == "PackagePathMismatch" for f in index["findings"]))
+        self.assertEqual(len(index["findings"]), report["summary"]["pending"])
+        self.assertEqual(len(index["findings"]), index["pendingCount"])
+        self.assertTrue(any(f.get("path") == "Updater/Extra.kt" for f in report["review"]))
+        self.assertFalse(any("Updater/Extra.kt" in f["paths"] for f in index["findings"]))
+
+    def test_known_test_imports_and_paths_survive_html_indexing(self):
+        path = fixture.TEST + "app/n_zik/android/shortcuts/HomeShortcutConfigTest.kt"
+        source = MAIN + "home/Pins.kt"
+        self.write(source, "package app.n_zik.android.home\nfun pins() = Unit")
+        self.write(path, "package app.n_zik.android.shortcuts\nimport app.n_zik.android.home.pins")
+        item = next(f for f in self.scan()["review"] if f["rule"] == "NoProductionPackage" and f["path"] == path)
+        reason = "Shared test </script><img src=x>"
+        self.write(org.organization_decisions.REGISTRY, json.dumps([
+            [item["rule"], path, item["fingerprint"], reason]
+        ]))
+        report = self.scan()
+        page = org.organization_report.render(report["architecture"])
+        self.assertNotIn(reason, page)
+        index = json.loads(page.split('type="application/json">')[1].split("</script>")[0])
+        entries = [index["known"][i] for i in index["nodes"][path]["known"]]
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["related"], [source])
+        self.assertEqual(entries[0]["imports"], [dict(imported="app.n_zik.android.home.pins", line=2, paths=[source])])
+        self.assertEqual(entries[0]["knownReason"], reason)
+        self.assertFalse(any(f["rule"] == item["rule"] and path in f["paths"] for f in index["findings"]))
+        self.assertIn("entry.imported", page)
+        self.assertNotIn("innerHTML", page)
+
     def test_nested_gitlink_and_merge(self):
         nested = "modules/discordrpc/vendor/lib"
         self.write(nested + "/assets/icon.bin", "asset")

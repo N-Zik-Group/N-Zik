@@ -177,3 +177,112 @@ protected roots. Neither ranking recommends changing a path.
   Delete review applies only to physically empty directories flagged by the
   layout check. Inspect covers other clues. Check runtime, generated and
   external references separately. Missing static references never prove disuse.
+## Reviewed Android inventory at cd1d9b7056
+
+The numbers below refer to the 76 UnusedParameter entries in baseline order.
+The other 18 entries comprise one import, seven iteration variables and ten
+Android resources. Keep reviewing new candidates independently.
+
+### Corrected behavior and import
+
+- ChipsViewport keeps one unit.offset import for constraints.offset. The second
+  identical import was redundant.
+- 4 HeaderWithIcon applies the caller modifier before root Row padding.
+  HeaderTest measures the outer width including that padding.
+- 21-23 GenericYtmSections calls onAlbumClick, onArtistClick or onPlaylistClick
+  with item.key. GenericYtmSectionsItemSizesTest checks each dispatch and
+  absence of direct navigation. Long press still opens the corresponding menu.
+- 40 and 42 KaraokeLyricsView sends lyricsSizeAnimate to KaraokeLyricRow.
+  KaraokeLineTiming keeps backing vocals at 0.85 and zooms active or finishing
+  main lines to 1.08 only when enabled. LyricsTextPainter uses 1.08/0.92 for
+  current/other synced lines when enabled and 1 otherwise. LyricsScreen retains
+  the false default. Word drawing and opacity have separate inputs.
+
+### Removed inputs and forwarding
+
+| IDs | Symbols and evidence |
+| --- | --- |
+| 1-3 | headerScrollOpacity uses offset and range. Status inset still clips the header. Skeleton rendered no miniPlayer slot. Rewind and library destinations with direct slots retain theirs. autoSyncToolbutton uses messageId and syncAction without reading preferenceKey. |
+| 5-9 | IconInfo ignored spacer. AlbumItem and ArtistItem size their containers in Dp. Only the Innertube AlbumItem overload ignored showAuthors. Local and text cards retain it. MusicAnimation ignored show. |
+| 10-14 | PlaylistItem preview and remote cards use Dp. isEditable never reached the badge decision, which calls canEditPlaylistMembership. Remote hearts use isBookmarkedResolved, while preview and icon variants still consume isYoutubePlaylist. SeekBarColored paints barColor and backgroundColor. Its color input only supplied the unused scrubberColor default. |
+| 15-19, 24-28 | HomeScreen had no onPlaylistUrl dispatch. YtmSectionItems and GenericYtmSections use the rail width and card Dp, with separate song sizing in ChartsSection. MyTopSection, RewindSection, NewAlbumsOfYourArtistsSection, RelatedAlbumsSection and SimilarArtistsSection own their title layouts without sectionTextModifier. |
+| 20, 29-31 | OnDeviceSong and HomeSongs omitted buttons and HomeSongs omitted matchButton. HomeSongsScreen owns the toolbar and matching action. ArtistScreen used its own modifiers. |
+| 33-36 | ImportSongsFromServices.init passes playlistIdForMatch and source to importPlaylistService. playlistName never reached it. LocalPlaylistSongs received an empty onDelete while LocalPlaylistDeletionAction owns deletion. PlaylistScreen keeps browseId, scope and params without maxDepth. LyricsScreen computes font size from orientation and preferences without the supplied size. |
+| 37-39, 41, 43-44 | KaraokeLyricsView used neither outline nor palette mode. Neither timed view consumed landscape or trailingContent. LyricsScreen keeps its own landscape and overlay logic. |
+| 45-49, 68 | GetSeekBar uses playback time and duration. Buffering still reaches transport controls. AudioDeviceMenu ignored onDismiss. PlayerMenu ignored onMatchingSong and disableScrollingText. Thumbnail ignored onMaximize. Static waves ignore audioSessionId. The dynamic wave path still reads the player session. |
+| 50-54 | ControlsEssential ignored position and mediaId. InfoAlbumAndArtistEssential reads individual metadata fields without media. ControlsModern ignored position and isGradientBackgroundEnabled. Timeline position, Essential gradient and actionBubbles are independent. |
+| 55-58 | Podcast loads by browseId without params or maxDepth. rewindCollageFrame uses shape and settings without color. ItemsList received an empty headerContent. |
+| 59-65, 67 | SearchResultScreen ignored onSearchAgain. SearchScreen ignored onDismiss and onViewPlaylist. LocalSongSearch ignored onAction1 through onAction4. The parent owns tab selection. SettingsScreen had no miniPlayer consumer. |
+| 69-70 | AutoMediaItemMapper.browsableMediaItem uses the supplied ID. Artist and album builders form it from parentId and id, independently of path and searchPath. Song paths and cancellable artwork stay separate. InnerTubeXPlayer.playerResponseForPlayback ignored connectivityManager. Network scope checks and session retries remain with callers. |
+
+### Retained contracts and exclusions
+
+- 32 addToYtPlaylist.position and 74-75 Innertube.registerPlayback.clientName
+  and cpn are public named arguments. Keep callers compatible.
+- 66 DiscordRpcPreviewCard.tick changes a Compose input to invalidate its
+  preview. 73 playbackField.owner binds the reified fixture type.
+- 71-72 UpdateScreen.navController and ChangelogCard.colorPaletteMode belong
+  to the excluded updater interface. 76 DiscordRpcConnection.clearActivity.status
+  belongs to the independently versioned DiscordRPC submodule.
+
+### Iteration false positives
+
+HomeWorkCoordinator.loadHomeFeedAttempts uses index to advance a bounded retry
+loop. CreatorGitHubPublisher uses attempt in ensureCreatorThemeStoreFork and
+submitCreatorProfile for the same purpose. BridgePlayerSource.start consumes
+request and check from two channels. ScreenEdgeFloatingActionTest and
+PlayerInfoRailGeometryScenarios advance one animation step per frame.
+The loop bodies do not need to inspect the element value.
+
+### Protected Android resources
+
+Raw lint.xml and the organization inventory retain full coverage. report.json
+lists matching UnusedResources diagnostics separately in reviewedResources
+with a count in summary. Matching requires the exact app resource type and
+name under ComposeN-Zik/src/androidMain/res or ComposeN-Zik/src/main/res,
+including density variants. Other modules and homonymous types remain visible.
+
+- Preserve drawable.query_stats, raw.ayp_youtube_player and
+  drawable.ic_banner_foreground. A static lookup misses URI-based consumers
+  such as PersistentQueueArtwork, which resolves names with getIdentifier.
+- Preserve color.ic_launcher_foreground, color.ic_banner_background and
+  color.ic_launcher_background separately from the active drawable layers and
+  dark window background. The manifest references mipmap.ic_launcher and
+  mipmap.ic_banner.
+- Preserve mipmap.ic_launcher_round, mipmap.ic_channel and both mipmap layers
+  ic_channel_background and ic_channel_foreground. The adaptive channel XML
+  references both layers. These protections express a retention decision,
+  without claiming runtime use of every variant.
+
+### Organization decisions
+
+VisualizerSettingsMenu belongs with player menus. Bar visibility and insets
+belong to design/layout, modifier extensions to layout/modifiers, composition
+and transitions to state/effects, typography and Monet to styling and scrolling
+to collection/scroll. Auto access, artwork, mapping and selection each own
+their production and test packages directly under automotive.
+
+Keep isolated test mirrors visible, including utils, painters, database and
+lyrics. Preserve Room, serialized enum and Bridge identities. HomeShortcutConfigTest,
+ThemeCollectionArchiveTest, ThemeStoreCatalogTest and From46To47MigrationTest
+cross owners. Public PageHelper and LastFmAuthUtils can have external callers.
+A single-file leaf or parallel tree alone does not establish a misplaced file.
+
+### Organization review decisions
+
+The explorer opens with pending findings. Filter by **known** for reviewed
+paths and reasons. A parent path can have both known and pending evidence.
+The summary separates pending, reviewed and staleDecisions. Package
+discrepancies remain independent. Old decisions never remove files from the tree.
+
+Each row of `organization-decisions.json` contains a rule, first path,
+evidence fingerprint and reason. Only reviewed advisory rules qualify.
+The fingerprint covers the complete finding, related paths, the members of
+affected folders and normalized Kotlin contents. It ignores CRLF differences.
+Renames, edits and membership changes invalidate the matching decision.
+An obsolete decision is listed separately even if the original signal
+disappeared. Inspect the new evidence before removing or replacing the old row.
+Use the fingerprint on the pending row in organization.json only after review.
+Never bulk-accept a new inventory. Toast sources and tests now share the
+`design/toast` package. When a package moves, verify that reversing the rename
+recovers the original evidence fingerprint before renewing a decision.

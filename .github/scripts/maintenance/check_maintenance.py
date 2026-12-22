@@ -290,6 +290,29 @@ def kotlin_findings(directory, counts, tool, root):
             yield rule, path, message, line
 
 
+REVIEWED_RESOURCES = {
+    "drawable.query_stats", "raw.ayp_youtube_player", "color.ic_launcher_foreground",
+    "color.ic_banner_background", "color.ic_launcher_background", "drawable.ic_banner_foreground",
+    "mipmap.ic_launcher_round", "mipmap.ic_channel", "mipmap.ic_channel_background",
+    "mipmap.ic_channel_foreground",
+}
+
+
+def reviewed_resource(path, message):
+    parts = path.split("/")
+    if (len(parts) != 6 or parts[:2] != ["ComposeN-Zik", "src"]
+            or parts[2] not in ("androidMain", "main") or parts[3] != "res"):
+        return False
+    match = re.fullmatch(r"The resource `R\.(\w+)\.(\w+)` appears to be unused", message)
+    if not match or ".".join(match.groups()) not in REVIEWED_RESOURCES:
+        return False
+    kind, name = match.groups()
+    folder = parts[4].split("-", 1)[0]
+    if kind == "color":
+        return folder == "values" and parts[5].endswith(".xml")
+    return folder == kind and Path(parts[5]).stem == name
+
+
 def lint_findings(report):
     root = ET.parse(report).getroot()
     if root.tag != "issues":
@@ -380,7 +403,12 @@ def run(*, organization=False):
         counts = stage(directory)
         subprocess.run([wrapper, "--no-daemon", "--max-workers=1", "--no-parallel", "-Pmaintenance",
                         "prepareMaintenanceTools", ":ComposeN-Zik:lintDebug"], cwd=ROOT, check=True)
-        findings = list(lint_findings(lint))
+        findings, reviewed = [], []
+        for rule, path, message, line in lint_findings(lint):
+            if reviewed_resource(path, message):
+                reviewed.append(dict(rule=rule, path=path, message=message, line=line))
+            else:
+                findings.append((rule, path, message, line))
         findings.extend(long_files(directory, counts))
         findings.extend(scan(directory, counts))
     accepted = reference(CONFIG / "reference.json")
@@ -389,8 +417,8 @@ def run(*, organization=False):
              for (r, p, m), n in sorted(accepted.items()) if n]
     by_rule = Counter(row["rule"] for row in rows)
     summary = dict(stale=sum(item["count"] for item in stale), files=len(counts), findings=len(rows), new=sum(row["new"] for row in rows),
-                   rules=dict(sorted(by_rule.items())))
-    report.write_text(json.dumps(dict(summary=summary, findings=rows, stale=stale), indent=2) + "\n", encoding="utf-8")
+                   reviewedResources=len(reviewed), rules=dict(sorted(by_rule.items())))
+    report.write_text(json.dumps(dict(summary=summary, findings=rows, stale=stale, reviewedResources=reviewed), indent=2) + "\n", encoding="utf-8")
     for item in stale:
         print("Review stale exception: {path} {rule} {message} x{count}".format(**item))
     for row in rows:
