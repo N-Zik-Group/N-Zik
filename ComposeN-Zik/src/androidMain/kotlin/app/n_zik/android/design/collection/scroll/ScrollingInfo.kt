@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.ui
+package app.n_zik.android.design.collection.scroll
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState

@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.player.visualizer.menu
+package app.n_zik.android.feature.player.menu
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background

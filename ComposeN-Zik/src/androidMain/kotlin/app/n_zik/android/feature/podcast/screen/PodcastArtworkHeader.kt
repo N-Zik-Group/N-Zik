@@ -36,12 +36,12 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.core.uri.ExternalUris
 import app.n_zik.android.data.settings.disableScrollingTextKey
-import app.n_zik.android.design.helpers.ui.fadingEdge
+import app.n_zik.android.design.layout.modifiers.fadingEdge
 import app.n_zik.android.core.formatting.formatAsTime
 import app.n_zik.android.core.configuration.isLandscape
-import app.n_zik.android.design.helpers.ui.medium
+import app.n_zik.android.design.styling.medium
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 @Composable
 internal fun PodcastArtworkHeader(

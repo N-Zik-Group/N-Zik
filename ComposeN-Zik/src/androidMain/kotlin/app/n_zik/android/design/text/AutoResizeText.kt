@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import app.n_zik.android.design.loading.rememberShimmerTransition
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 /** From Innertune; https://stackoverflow.com/a/69780826. */
 @Composable

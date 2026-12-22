@@ -22,7 +22,7 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.core.formatting.durationTextToMillis
 import app.n_zik.android.core.formatting.formatAsTime
-import app.n_zik.android.design.helpers.ui.medium
+import app.n_zik.android.design.styling.medium
 
 @Composable
 internal fun AlbumTrackSummary(

@@ -47,7 +47,7 @@ import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.glass.controls.GlassCustomChip
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.menu.entries.menuPageInteraction
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography

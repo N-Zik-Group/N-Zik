@@ -92,7 +92,7 @@ import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.design.helpers.ui.conditional
+import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.excludeDislikedArtistsKey
@@ -102,8 +102,8 @@ import app.n_zik.android.playback.controls.launchForcePlayAtIndex
 import app.n_zik.android.data.settings.menuStyleKey
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.secondary
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.secondary
+import app.n_zik.android.design.styling.semiBold
 
 @UnstableApi
 @OptIn(ExperimentalFoundationApi::class)

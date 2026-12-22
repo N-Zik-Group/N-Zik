@@ -46,8 +46,8 @@ import app.n_zik.android.data.profiles.storage.ProfileDataItem
 import app.n_zik.android.design.glass.controls.PageIconButton
 import app.n_zik.android.design.glass.controls.glassChipBackground
 import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.helpers.ui.semiBold
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.design.loading.ItemTextPlaceholder
 import app.n_zik.android.design.loading.ShimmerSlot

@@ -46,7 +46,7 @@ import app.n_zik.android.data.settings.discoverKey
 import app.n_zik.android.data.settings.queueLoopTypeKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.playback.controls.shuffleQueue
-import app.n_zik.android.design.helpers.ui.smoothScrollToTop
+import app.n_zik.android.design.collection.scroll.smoothScrollToTop
 
 @SuppressLint("ComposableNaming")
 @Composable

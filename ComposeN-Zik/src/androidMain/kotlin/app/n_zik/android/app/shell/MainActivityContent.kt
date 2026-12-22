@@ -1,9 +1,9 @@
 package app.n_zik.android.app.shell
 
 import app.n_zik.android.app.navigation.options.NavigationBarType
-import app.n_zik.android.design.helpers.ui.LandscapeBars
-import app.n_zik.android.design.helpers.ui.hideBarsInLandscapeMobile
-import app.n_zik.android.design.helpers.ui.isLandscapeBarlessScreen
+import app.n_zik.android.design.layout.LandscapeBars
+import app.n_zik.android.design.layout.hideBarsInLandscapeMobile
+import app.n_zik.android.design.layout.isLandscapeBarlessScreen
 import java.util.Locale
 import android.annotation.SuppressLint
 import android.content.res.Configuration

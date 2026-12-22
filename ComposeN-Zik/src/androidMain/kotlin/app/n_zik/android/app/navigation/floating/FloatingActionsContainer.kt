@@ -36,9 +36,9 @@ import app.n_zik.android.design.buttons.text.PrimaryButton
 import app.n_zik.android.data.settings.floatActionIconOffsetXkey
 import app.n_zik.android.data.settings.floatActionIconOffsetYkey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.ScrollingInfo
-import app.n_zik.android.design.helpers.ui.scrollingInfo
-import app.n_zik.android.design.helpers.ui.smoothScrollToTop
+import app.n_zik.android.design.collection.scroll.ScrollingInfo
+import app.n_zik.android.design.collection.scroll.scrollingInfo
+import app.n_zik.android.design.collection.scroll.smoothScrollToTop
 
 /** Clearance follows the destination's actual mini-player and navigation reserves. */
 @Composable

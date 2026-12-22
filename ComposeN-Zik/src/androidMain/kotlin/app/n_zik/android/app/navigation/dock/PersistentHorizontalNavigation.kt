@@ -30,7 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import app.n_zik.android.app.navigation.options.NavigationBarPosition
-import app.n_zik.android.design.helpers.ui.LANDSCAPE_BARS_ANIMATION_MS
+import app.n_zik.android.design.layout.LANDSCAPE_BARS_ANIMATION_MS
 import app.n_zik.android.app.navigation.chrome.CommittedNavigationPresentation
 import app.n_zik.android.app.navigation.chrome.navigationPresentationInput
 import app.n_zik.android.design.glass.policy.GlassArea

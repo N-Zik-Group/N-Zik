@@ -28,7 +28,7 @@ import app.n_zik.android.feature.lyrics.options.LyricsFontSize
 import app.n_zik.android.feature.lyrics.options.LyricsType
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 @Composable
 internal fun lyricsReadingFontSize(size: LyricsFontSize, customSize: Float): TextUnit = when (size) {

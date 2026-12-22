@@ -21,8 +21,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.design.helpers.ui.animatedDoubleShadowDrop
-import app.n_zik.android.design.helpers.ui.doubleShadowDrop
+import app.n_zik.android.design.layout.modifiers.animatedDoubleShadowDrop
+import app.n_zik.android.design.layout.modifiers.doubleShadowDrop
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Rule

@@ -1,5 +1,5 @@
 package app.n_zik.android.feature.search.results.screen
-import app.n_zik.android.design.helpers.ui.hideBarsInLandscapeMobile
+import app.n_zik.android.design.layout.hideBarsInLandscapeMobile
 import android.annotation.SuppressLint
 import android.net.Uri
 import androidx.compose.animation.ExperimentalAnimationApi

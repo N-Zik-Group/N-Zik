@@ -1,6 +1,6 @@
 package app.n_zik.android.feature.statistics.screen
 
-import app.n_zik.android.design.helpers.ui.hideBarsInLandscapeMobile
+import app.n_zik.android.design.layout.hideBarsInLandscapeMobile
 import app.n_zik.android.app.navigation.header.rememberTopContentInsetProvider
 
 import androidx.compose.animation.ExperimentalAnimationApi

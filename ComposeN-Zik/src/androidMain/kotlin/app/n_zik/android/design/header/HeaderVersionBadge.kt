@@ -22,8 +22,8 @@ import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.bold
-import app.n_zik.android.design.helpers.ui.conditional
+import app.n_zik.android.design.styling.bold
+import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.rememberPreference
 

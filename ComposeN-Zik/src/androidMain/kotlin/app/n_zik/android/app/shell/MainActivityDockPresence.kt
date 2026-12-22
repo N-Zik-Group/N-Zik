@@ -13,7 +13,7 @@ import app.n_zik.android.feature.settings.dialog.home.HomeTabsSettingsDialog
 import app.n_zik.android.app.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.feature.home.screen.activeHomeTabIds
 import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.design.helpers.ui.appNavBarPresentForRoute
+import app.n_zik.android.design.layout.appNavBarPresentForRoute
 import app.n_zik.android.data.settings.enableQuickPicksPageKey
 import app.n_zik.android.data.settings.homeTabsOrderKey
 import app.n_zik.android.data.settings.rememberPreference

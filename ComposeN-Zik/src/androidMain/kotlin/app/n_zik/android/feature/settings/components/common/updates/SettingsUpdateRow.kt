@@ -22,7 +22,7 @@ import app.n_zik.android.design.styling.typography
 import app.n_zik.android.updater.services.Updater
 import app.n_zik.android.data.settings.lastUpdateCheckKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.secondary
+import app.n_zik.android.design.styling.secondary
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.registry.SettingsPageItem
 

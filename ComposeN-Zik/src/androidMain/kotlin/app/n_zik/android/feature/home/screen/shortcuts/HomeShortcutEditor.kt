@@ -53,7 +53,7 @@ import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.pauseListenHistoryKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.innertube.Innertube
 import app.n_zik.android.components.ui.screens.home.shortcuts.HOME_SHORTCUTS_KEY
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut

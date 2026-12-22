@@ -24,7 +24,7 @@ import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.glass.controls.GlassCustomChip
 import app.n_zik.android.design.glass.controls.GlassOutlinedTextField as OutlinedTextField
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.feature.settings.components.common.controls.SettingsCardSectionDivider

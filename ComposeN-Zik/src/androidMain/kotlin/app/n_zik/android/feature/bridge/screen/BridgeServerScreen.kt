@@ -53,7 +53,7 @@ import app.n_zik.android.feature.settings.components.common.search.LocalSettings
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.settings.components.common.search.SettingsTargetRegistry
 import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R

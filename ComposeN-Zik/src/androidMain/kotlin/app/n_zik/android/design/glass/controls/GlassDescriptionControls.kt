@@ -45,7 +45,7 @@ import app.n_zik.android.design.glass.policy.usesGlassContour
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 /** Glass keeps the transparent mini-player glyph; Material retains its filled native badge. */
 @Composable

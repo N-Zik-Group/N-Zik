@@ -48,7 +48,7 @@ import app.n_zik.android.core.notifications.THEME_STORE_CREATOR_SUBMISSIONS_CHAN
 import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 @Composable
 internal fun CreatorSubmissionsCard(refreshVersion: Int) {

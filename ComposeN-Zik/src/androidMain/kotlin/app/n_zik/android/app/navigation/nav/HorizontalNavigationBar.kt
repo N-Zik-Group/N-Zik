@@ -69,7 +69,7 @@ import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.app.navigation.header.LocalUnifiedTopGlassSurface
 import app.n_zik.android.feature.home.screen.header.LocalSharedHomeHeaderGlass
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 /** Animate selection independently while reading colors from the currently displayed theme. */
 @Composable

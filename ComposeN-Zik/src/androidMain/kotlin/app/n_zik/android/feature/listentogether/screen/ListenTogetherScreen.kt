@@ -54,7 +54,7 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.data.settings.DataStoreUtils
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 private const val TAG = "ListenTogetherScreen"
 internal const val PREF_USERNAME = "listen_together_username"

@@ -75,8 +75,8 @@ import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.surfaceColor
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.secondary
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.secondary
+import app.n_zik.android.design.styling.semiBold
 
 /** One round action bubble rendered at the trailing edge of the shrunken bar. */
 data class SearchBarBubble(

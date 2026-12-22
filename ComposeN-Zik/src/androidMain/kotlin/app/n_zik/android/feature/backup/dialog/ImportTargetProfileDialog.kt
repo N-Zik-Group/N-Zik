@@ -34,7 +34,7 @@ import app.n_zik.android.feature.backup.importing.components.ProfileTargetOption
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 /** Lets the user select a local profile as the import target. */
 object ImportTargetProfileDialog : InteractiveDialog {

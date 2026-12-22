@@ -37,8 +37,8 @@ import app.n_zik.android.data.profiles.storage.ProfileDataItem
 import app.n_zik.android.data.profiles.storage.isProcessStorageProfile
 import app.n_zik.android.design.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.design.glass.controls.glassChipBackground
-import app.n_zik.android.design.helpers.ui.semiBold
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.thumbnailShape

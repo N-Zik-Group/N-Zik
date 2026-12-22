@@ -15,11 +15,11 @@ import app.n_zik.android.design.menu.entries.distinctMenuMetadataSubtitle
 import app.n_zik.android.design.menu.entries.menuMetadataValue
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.conditional
+import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.secondary
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.secondary
+import app.n_zik.android.design.styling.semiBold
 
 @Composable
 internal fun AlbumMenuMetadata(

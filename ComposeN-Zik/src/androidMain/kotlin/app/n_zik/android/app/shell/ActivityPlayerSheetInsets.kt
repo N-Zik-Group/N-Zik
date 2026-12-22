@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 import app.n_zik.android.feature.player.components.sheet.PlayerSheetState
-import app.n_zik.android.design.helpers.ui.PlayerAwareInsetsTracker
+import app.n_zik.android.design.layout.PlayerAwareInsetsTracker
 
 @Composable
 internal fun rememberActivityPlayerSheetInsets(

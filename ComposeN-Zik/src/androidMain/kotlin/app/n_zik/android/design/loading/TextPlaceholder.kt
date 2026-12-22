@@ -22,7 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 @Composable
 fun TextPlaceholder(modifier: Modifier = Modifier) {

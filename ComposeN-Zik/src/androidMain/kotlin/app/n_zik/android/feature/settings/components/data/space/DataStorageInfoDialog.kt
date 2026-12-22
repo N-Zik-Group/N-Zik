@@ -18,7 +18,7 @@ import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.frame.DialogFrame
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 

@@ -75,8 +75,8 @@ import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.data.youtube.actions.UpdateYoutubeAlbum
 import app.n_zik.android.data.youtube.actions.UpdateYoutubeArtist
 import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.design.helpers.ui.center
-import app.n_zik.android.design.helpers.ui.color
+import app.n_zik.android.design.styling.center
+import app.n_zik.android.design.styling.color
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.playback.controls.forcePlayAtIndex
 import app.n_zik.android.core.formatting.formatAsTime
@@ -87,7 +87,7 @@ import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.playback.controls.enqueueFromSwipe
 import app.n_zik.android.playback.controls.playNextFromSwipe
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.data.settings.showStatsListeningTimeKey
 import app.n_zik.android.data.settings.statisticsCategoryKey
 

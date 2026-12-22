@@ -45,8 +45,8 @@ import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.secondary
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.secondary
+import app.n_zik.android.design.styling.semiBold
 
 /** Generic value selector entry bound to an enum. */
 @Composable

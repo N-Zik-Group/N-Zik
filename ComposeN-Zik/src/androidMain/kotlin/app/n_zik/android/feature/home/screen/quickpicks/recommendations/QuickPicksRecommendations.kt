@@ -76,8 +76,8 @@ import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.fromSurface
-import app.n_zik.android.design.helpers.ui.secondary
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.secondary
+import app.n_zik.android.design.styling.semiBold
 
 @Composable
 fun QuickPicksHeader(

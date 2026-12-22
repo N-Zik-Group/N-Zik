@@ -43,7 +43,7 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.playback.controls.enqueueFromSwipe
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 

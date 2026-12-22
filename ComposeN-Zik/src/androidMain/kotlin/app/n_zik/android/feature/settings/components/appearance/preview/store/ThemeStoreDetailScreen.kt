@@ -67,7 +67,7 @@ import app.n_zik.android.design.glass.actions.glassFloatingActionContent
 import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.design.glass.policy.rememberGlassStore
 import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 import app.n_zik.android.design.loading.rememberShimmerTransition
 import app.n_zik.android.design.pullrefresh.AppPullToRefreshBox
 import app.n_zik.android.design.styling.Dimensions

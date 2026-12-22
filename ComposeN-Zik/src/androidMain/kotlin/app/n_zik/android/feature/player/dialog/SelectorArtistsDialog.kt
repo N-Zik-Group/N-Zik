@@ -57,7 +57,7 @@ import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.design.helpers.ui.medium
+import app.n_zik.android.design.styling.medium
 import app.n_zik.innertube.YtMusic
 
 /** Artist thumbnail pager using the shared title and dismissal bands. */

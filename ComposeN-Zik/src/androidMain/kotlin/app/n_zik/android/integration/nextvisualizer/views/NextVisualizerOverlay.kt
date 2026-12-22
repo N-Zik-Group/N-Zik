@@ -55,8 +55,8 @@ import app.n_zik.android.core.privacy.PermissionUsageJournal
 import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.core.permissions.hasPermission
-import app.n_zik.android.design.helpers.ui.isCompositionLaunched
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.state.effects.isCompositionLaunched
+import app.n_zik.android.design.styling.semiBold
 
 @UnstableApi
 @Composable

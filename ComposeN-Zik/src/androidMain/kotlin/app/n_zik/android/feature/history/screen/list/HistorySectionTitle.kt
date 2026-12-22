@@ -10,7 +10,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.thumbnailShape
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 import app.n_zik.android.design.header.Title
 
 @Composable

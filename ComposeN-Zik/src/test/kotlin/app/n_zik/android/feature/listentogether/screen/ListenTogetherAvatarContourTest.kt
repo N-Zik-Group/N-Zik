@@ -10,7 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import app.n_zik.android.R
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.feature.profiles.screen.ProfileAvatarFrame
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box

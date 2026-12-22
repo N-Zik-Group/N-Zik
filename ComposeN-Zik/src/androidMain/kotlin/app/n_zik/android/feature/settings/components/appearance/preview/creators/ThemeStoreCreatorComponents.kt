@@ -66,8 +66,8 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.data.profiles.preferences.FaceAvatar
-import app.n_zik.android.design.helpers.ui.secondary
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.styling.secondary
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 import app.n_zik.android.components.settings.appearance.preview.creators.CreatorMedia
 import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfile
 

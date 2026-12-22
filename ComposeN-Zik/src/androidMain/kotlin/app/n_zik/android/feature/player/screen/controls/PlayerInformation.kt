@@ -53,7 +53,7 @@ import app.n_zik.android.design.styling.typography
 import app.n_zik.android.core.media.PlayerTrackLinks
 import app.n_zik.android.core.formatting.formatAsTime
 import app.n_zik.android.core.media.playerTrackLinks
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalTextApi::class, ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)

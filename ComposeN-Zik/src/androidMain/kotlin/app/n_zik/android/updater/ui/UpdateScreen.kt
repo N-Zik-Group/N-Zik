@@ -73,7 +73,7 @@ import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.updater.services.UpdateDownloadManager
 import app.n_zik.android.updater.services.Updater
-import app.n_zik.android.design.helpers.ui.bold
+import app.n_zik.android.design.styling.bold
 import app.n_zik.android.data.settings.checkBetaUpdatesKey
 import app.n_zik.android.data.settings.checkUpdateStateKey
 import app.n_zik.android.data.settings.colorPaletteModeKey
@@ -82,7 +82,7 @@ import app.n_zik.android.core.configuration.contentTranslationLanguage
 import app.n_zik.android.data.settings.lastUpdateCheckKey
 import app.n_zik.android.data.settings.otherLanguageAppUpdateKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.secondary
+import app.n_zik.android.design.styling.secondary
 
 @Composable
 fun UpdateScreen(navController: NavController, settingsTarget: String = "") {

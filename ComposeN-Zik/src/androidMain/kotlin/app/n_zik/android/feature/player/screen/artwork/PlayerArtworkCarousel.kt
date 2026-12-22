@@ -39,7 +39,7 @@ import app.n_zik.android.feature.player.screen.overlay.PlayerOverlayState
 import app.n_zik.android.feature.player.screen.scene.PlayerArtworkPreferences
 import app.n_zik.android.feature.player.screen.scene.PlayerInformationPreferences
 import app.n_zik.android.feature.player.screen.scene.PlayerSceneBackdrop
-import app.n_zik.android.design.helpers.ui.VerticalfadingEdge2
+import app.n_zik.android.design.layout.modifiers.VerticalfadingEdge2
 
 internal class PlayerCarouselArtworkState(
     val state: PagerState,

@@ -52,7 +52,7 @@ import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.app.navigation.policy.LocalMiniPlayerQueueRequest
 import app.n_zik.android.feature.player.options.PendingMiniPlayerAction
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.design.helpers.ui.appNavBarPresentForRoute
+import app.n_zik.android.design.layout.appNavBarPresentForRoute
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject

@@ -27,7 +27,7 @@ import app.n_zik.android.feature.library.playlists.components.PlaylistLinkImport
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 /** Keeps a submitted link available until the import succeeds. */
 @Composable

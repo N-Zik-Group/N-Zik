@@ -14,7 +14,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.design.helpers.ui.bold
+import app.n_zik.android.design.styling.bold
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 

@@ -1,6 +1,6 @@
 package app.n_zik.android.feature.search.screen
 
-import app.n_zik.android.design.helpers.ui.hideBarsInLandscapeMobile
+import app.n_zik.android.design.layout.hideBarsInLandscapeMobile
 import app.n_zik.android.feature.search.screen.online.OnlineSearch
 
 import android.Manifest

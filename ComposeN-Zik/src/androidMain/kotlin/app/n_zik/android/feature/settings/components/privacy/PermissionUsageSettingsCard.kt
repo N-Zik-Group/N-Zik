@@ -47,7 +47,7 @@ import app.n_zik.android.design.loading.ItemTextPlaceholder
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.secondary
+import app.n_zik.android.design.styling.secondary
 
 @Composable
 fun PermissionUsageSettingsCard(modifier: Modifier = Modifier) {

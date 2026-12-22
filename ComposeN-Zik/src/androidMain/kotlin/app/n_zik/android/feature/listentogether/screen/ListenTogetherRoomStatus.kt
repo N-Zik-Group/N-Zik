@@ -37,7 +37,7 @@ import app.n_zik.android.feature.listentogether.session.transport.ConnectionStat
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.glass.controls.PageButton as Button
 
 @Composable

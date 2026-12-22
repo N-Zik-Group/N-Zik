@@ -66,14 +66,14 @@ import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.asSong
-import app.n_zik.android.design.helpers.ui.bold
-import app.n_zik.android.design.helpers.ui.center
-import app.n_zik.android.design.helpers.ui.color
+import app.n_zik.android.design.styling.bold
+import app.n_zik.android.design.styling.center
+import app.n_zik.android.design.styling.color
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.playback.controls.forcePlay
 import app.n_zik.android.core.media.fromSurface
 import app.n_zik.android.core.media.localHomeSection
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.innertube.Innertube
 
 @Composable

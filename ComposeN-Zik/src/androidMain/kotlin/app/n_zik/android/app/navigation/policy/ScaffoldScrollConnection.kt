@@ -42,7 +42,7 @@ import app.n_zik.android.feature.home.screen.header.HomeHeaderMotionRegistry
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.app.navigation.options.NavigationBarPosition
 import app.n_zik.android.feature.player.options.PlayerPosition
-import app.n_zik.android.design.helpers.ui.LandscapeBars
+import app.n_zik.android.design.layout.LandscapeBars
 import app.n_zik.android.data.settings.playerPositionKey
 import app.n_zik.android.data.settings.rememberPreference
 

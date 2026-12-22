@@ -37,7 +37,7 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.data.settings.preferredStreamClientKey
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.data.settings.streamClientRestartNeededKey
 
 object PreferredStreamClientDialog : ContentFramedDialog {

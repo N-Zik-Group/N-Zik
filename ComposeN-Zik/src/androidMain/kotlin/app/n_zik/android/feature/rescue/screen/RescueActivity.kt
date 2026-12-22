@@ -42,7 +42,7 @@ import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.Typography
 import app.n_zik.android.design.styling.colorPaletteOf
 import app.n_zik.android.design.styling.dynamicColorPaletteOf
-import app.n_zik.android.design.helpers.ui.setDefaultPalette
+import app.n_zik.android.design.styling.setDefaultPalette
 
 /**
  * Lightweight Activity that runs in the `:rescue` process.

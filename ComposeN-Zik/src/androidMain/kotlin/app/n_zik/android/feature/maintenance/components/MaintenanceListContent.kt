@@ -41,10 +41,10 @@ import app.n_zik.android.design.loading.ItemTextPlaceholder
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.conditional
+import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 /** List detail-line indent: the ListMenu.Entry 32dp icon chip + its 12dp spacing. */
 internal val detailListIndent = 44.dp

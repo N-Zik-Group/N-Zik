@@ -35,7 +35,7 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.asSong
-import app.n_zik.android.design.helpers.ui.secondary
+import app.n_zik.android.design.styling.secondary
 import app.n_zik.innertube.Innertube
 
 internal fun LazyListScope.onlineSuggestionPlaceholders(

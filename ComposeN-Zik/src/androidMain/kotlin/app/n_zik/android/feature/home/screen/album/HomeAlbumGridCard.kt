@@ -33,10 +33,10 @@ import app.n_zik.android.design.styling.Typography
 import app.n_zik.android.design.styling.onOverlay
 import app.n_zik.android.design.styling.overlay
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.center
-import app.n_zik.android.design.helpers.ui.color
+import app.n_zik.android.design.styling.center
+import app.n_zik.android.design.styling.color
 import app.n_zik.android.core.formatting.formatAsTime
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 @Composable
 internal fun BoxScope.HomeAlbumGridCard(

@@ -86,7 +86,7 @@ import app.n_zik.android.feature.player.components.queue.rememberQueueSmartShuff
 import app.n_zik.android.feature.player.components.sheet.PlayerSheetState
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.design.helpers.ui.LocalMonetCompat
+import app.n_zik.android.design.styling.LocalMonetCompat
 import app.n_zik.android.playback.controls.LocalPlaybackPositionClock
 import app.n_zik.android.playback.controls.currentMediaItemIdAsState
 

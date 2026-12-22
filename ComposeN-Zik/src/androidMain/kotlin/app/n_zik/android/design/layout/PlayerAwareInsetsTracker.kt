@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.ui
+package app.n_zik.android.design.layout
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add

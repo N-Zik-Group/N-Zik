@@ -38,7 +38,7 @@ import kotlinx.coroutines.delay
 
 import app.n_zik.android.feature.rewind.screen.rewindCaptureMode
 import app.n_zik.android.feature.rewind.screen.rewindShareCaptureActive
-import app.n_zik.android.design.helpers.ui.conditional
+import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.rememberPreference
 

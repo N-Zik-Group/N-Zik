@@ -34,10 +34,10 @@ import app.n_zik.android.design.buttons.text.SecondaryButton
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.conditional
-import app.n_zik.android.design.helpers.ui.bold
-import app.n_zik.android.design.helpers.ui.medium
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.layout.modifiers.conditional
+import app.n_zik.android.design.styling.bold
+import app.n_zik.android.design.styling.medium
+import app.n_zik.android.design.styling.semiBold
 
 @Composable
 fun Header(

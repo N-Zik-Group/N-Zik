@@ -36,8 +36,8 @@ import app.n_zik.android.design.loading.TextPlaceholder
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.semiBold
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 /**
  * Insights use the Settings card template, including its shared Glass surface.

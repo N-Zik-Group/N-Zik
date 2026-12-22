@@ -1,8 +1,8 @@
 package app.n_zik.android.app.navigation.graph
 
-import app.n_zik.android.design.helpers.ui.LANDSCAPE_BARS_ANIMATION_MS
-import app.n_zik.android.design.helpers.ui.hideBarsInLandscapeMobile
-import app.n_zik.android.design.helpers.ui.isLandscapeBarlessScreen
+import app.n_zik.android.design.layout.LANDSCAPE_BARS_ANIMATION_MS
+import app.n_zik.android.design.layout.hideBarsInLandscapeMobile
+import app.n_zik.android.design.layout.isLandscapeBarlessScreen
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.graphicsLayer

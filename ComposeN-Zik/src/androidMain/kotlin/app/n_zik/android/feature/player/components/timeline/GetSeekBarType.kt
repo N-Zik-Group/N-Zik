@@ -51,7 +51,7 @@ import app.n_zik.android.design.styling.collapsedPlayerProgressBar
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.design.helpers.ui.color
+import app.n_zik.android.design.styling.color
 
 const val DURATION_INDICATOR_HEIGHT = 20
 

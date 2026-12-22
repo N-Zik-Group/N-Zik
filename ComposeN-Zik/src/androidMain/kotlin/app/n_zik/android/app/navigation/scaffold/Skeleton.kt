@@ -86,7 +86,7 @@ import app.n_zik.android.data.settings.lastBuildTypeKey
 import app.n_zik.android.data.settings.lastVersionCodeKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.seenChangelogsVersionKey
-import app.n_zik.android.design.helpers.ui.transition
+import app.n_zik.android.design.state.effects.transition
 
 // THIS IS THE SCAFFOLD
 @androidx.annotation.OptIn(UnstableApi::class)

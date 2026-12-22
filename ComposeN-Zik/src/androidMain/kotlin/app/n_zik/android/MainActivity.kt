@@ -89,8 +89,8 @@ import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.core.configuration.shouldRecreateActivity
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.design.helpers.ui.invokeOnReady
-import app.n_zik.android.design.helpers.ui.setDefaultPalette
+import app.n_zik.android.design.styling.invokeOnReady
+import app.n_zik.android.design.styling.setDefaultPalette
 import app.n_zik.android.integration.widgets.appearance.saveWidgetPalette
 
 @UnstableApi

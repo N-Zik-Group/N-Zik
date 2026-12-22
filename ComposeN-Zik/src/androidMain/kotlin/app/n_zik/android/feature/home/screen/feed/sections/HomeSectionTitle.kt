@@ -52,7 +52,7 @@ import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.core.media.fromSurface
 import app.n_zik.android.core.media.isExplicit
 import app.n_zik.android.core.media.remoteHomeSection
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 internal val homeSectionSpacing = 12.dp
 internal val homeItemInset = 16.dp

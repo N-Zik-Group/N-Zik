@@ -70,18 +70,18 @@ import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.favoritesOverlay
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.conditional
+import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.playback.controls.currentMediaItemIdAsState
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.design.icons.getDislikedIcon
 import app.n_zik.android.design.icons.getLikedIcon
 import app.n_zik.android.core.media.localTrackTag
-import app.n_zik.android.design.helpers.ui.medium
+import app.n_zik.android.design.styling.medium
 import app.n_zik.android.data.settings.playlistindicatorKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.secondary
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.secondary
+import app.n_zik.android.design.styling.semiBold
 
 @Composable
 fun SongText(

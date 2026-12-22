@@ -55,7 +55,7 @@ import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.typographyOf
-import app.n_zik.android.design.helpers.ui.ScrollingInfo
+import app.n_zik.android.design.collection.scroll.ScrollingInfo
 import app.n_zik.android.data.settings.floatActionIconOffsetXkey
 import app.n_zik.android.data.settings.floatActionIconOffsetYkey
 import app.n_zik.android.data.settings.multiFloatActionIconOffsetXkey

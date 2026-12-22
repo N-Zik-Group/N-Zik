@@ -28,7 +28,7 @@ import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.feature.player.components.controls.playerTransportFeedback
 import app.n_zik.android.feature.player.components.controls.playerTransportIndication
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.animatedDoubleShadowDrop
+import app.n_zik.android.design.layout.modifiers.animatedDoubleShadowDrop
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

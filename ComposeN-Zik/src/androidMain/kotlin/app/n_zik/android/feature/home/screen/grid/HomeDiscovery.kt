@@ -25,11 +25,11 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.glass.material.backgrounds.glassMoodCardBackground
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.design.loading.TextPlaceholder
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 @Composable
 fun MoodGridItemColored(

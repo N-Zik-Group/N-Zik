@@ -21,9 +21,9 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.glass.overlay.GlassOverlayIconButton as IconButton
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.PureBlackColorPalette
-import app.n_zik.android.design.helpers.ui.center
-import app.n_zik.android.design.helpers.ui.color
-import app.n_zik.android.design.helpers.ui.medium
+import app.n_zik.android.design.styling.center
+import app.n_zik.android.design.styling.color
+import app.n_zik.android.design.styling.medium
 
 @Composable
 internal fun BoxScope.LyricsStatusContent(

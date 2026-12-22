@@ -60,8 +60,8 @@ import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.design.helpers.ui.center
-import app.n_zik.android.design.helpers.ui.medium
+import app.n_zik.android.design.styling.center
+import app.n_zik.android.design.styling.medium
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.feature.backup.exporting.dialog.ExportProfileStateDialog

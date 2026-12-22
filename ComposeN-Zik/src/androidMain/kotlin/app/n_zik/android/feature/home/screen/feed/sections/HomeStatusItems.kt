@@ -16,8 +16,8 @@ import app.n_zik.android.design.loading.OfflineContent
 import app.n_zik.android.feature.home.screen.feed.state.HomeFeedState
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.center
-import app.n_zik.android.design.helpers.ui.secondary
+import app.n_zik.android.design.styling.center
+import app.n_zik.android.design.styling.secondary
 
 internal fun LazyListScope.homeStatusItems(
     isOnline: Boolean,

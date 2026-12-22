@@ -15,7 +15,7 @@ import app.n_zik.android.design.dialog.common.input.InputDialog
 import app.n_zik.android.design.glass.controls.GlassTextField as TextField
 import app.n_zik.android.design.loading.rememberShimmerTransition
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 @Composable
 internal fun MetadataTextField(

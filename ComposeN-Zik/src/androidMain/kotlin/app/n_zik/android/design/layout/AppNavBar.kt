@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.ui
+package app.n_zik.android.design.layout
 
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.data.ondevice.isDeviceArtistId

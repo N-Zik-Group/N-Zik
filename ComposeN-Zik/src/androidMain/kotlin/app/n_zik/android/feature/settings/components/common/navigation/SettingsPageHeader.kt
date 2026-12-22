@@ -10,7 +10,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.header.HeaderWithIcon
-import app.n_zik.android.design.helpers.ui.secondary
+import app.n_zik.android.design.styling.secondary
 
 @Composable
 internal fun SettingsPageTitle(title: String, @DrawableRes icon: Int, showBetaBadge: Boolean = false) {

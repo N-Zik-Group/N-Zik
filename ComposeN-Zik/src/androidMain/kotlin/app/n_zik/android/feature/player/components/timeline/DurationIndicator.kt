@@ -43,7 +43,7 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.core.formatting.formatAsDuration
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 /** Uses the current playback bounds at tap time. */
 @UnstableApi

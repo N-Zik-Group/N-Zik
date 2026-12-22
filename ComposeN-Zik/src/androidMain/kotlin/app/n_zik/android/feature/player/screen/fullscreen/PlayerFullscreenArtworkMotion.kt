@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import app.n_zik.android.design.theme.options.SwipeAnimationNoThumbnail
-import app.n_zik.android.design.helpers.ui.conditional
+import app.n_zik.android.design.layout.modifiers.conditional
 import kotlin.math.absoluteValue
 import kotlin.math.sqrt
 

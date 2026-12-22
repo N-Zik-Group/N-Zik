@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.ui
+package app.n_zik.android.design.styling
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable

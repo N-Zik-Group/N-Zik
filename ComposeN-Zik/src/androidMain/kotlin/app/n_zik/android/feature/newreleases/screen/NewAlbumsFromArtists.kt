@@ -54,11 +54,11 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.px
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.center
+import app.n_zik.android.design.styling.center
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.secondary
+import app.n_zik.android.design.styling.secondary
 import app.n_zik.android.data.settings.showSearchTabKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.discovery.discoverPageNewAlbums

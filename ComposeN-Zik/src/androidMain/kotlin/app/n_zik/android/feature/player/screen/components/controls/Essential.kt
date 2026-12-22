@@ -101,7 +101,7 @@ import app.n_zik.android.data.settings.playerBackgroundColorsKey
 import app.n_zik.android.data.settings.playerControlsColorsKey
 import app.n_zik.android.data.settings.queueLoopTypeKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class)

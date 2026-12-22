@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.ui
+package app.n_zik.android.design.layout.modifiers
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent

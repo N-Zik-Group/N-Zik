@@ -65,7 +65,7 @@ import app.n_zik.android.core.debug.purgeDebugLogs
 import app.n_zik.android.data.settings.logDebugEnabledKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 /** Shows live health and opens the detailed maintenance sheet from Settings. */
 @OptIn(ExperimentalMaterial3Api::class)

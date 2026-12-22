@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.ui
+package app.n_zik.android.design.layout.modifiers
 
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue

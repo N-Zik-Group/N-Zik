@@ -28,8 +28,8 @@ import app.n_zik.android.app.navigation.header.sectionHeaderPadding
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.bold
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.bold
+import app.n_zik.android.design.styling.semiBold
 
 @Composable
 fun Title(

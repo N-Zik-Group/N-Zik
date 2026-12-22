@@ -13,7 +13,7 @@ import app.n_zik.android.design.buttons.icon.HeaderIconButton
 import app.n_zik.android.design.menu.actions.PlayNext
 import app.n_zik.android.data.youtube.playlist.hasCompleteTracks
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.helpers.ui.color
+import app.n_zik.android.design.styling.color
 import app.n_zik.innertube.requests.playlist.PlaylistPage
 
 @Composable

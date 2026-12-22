@@ -77,14 +77,14 @@ import app.n_zik.android.data.settings.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAU
 import app.n_zik.android.data.settings.actionspacedevenlyKey
 import app.n_zik.android.playback.controls.playNextFromSwipe
 import app.n_zik.android.data.settings.blackgradientKey
-import app.n_zik.android.design.helpers.ui.conditional
+import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.core.configuration.isLandscape
 import app.n_zik.android.data.settings.miniQueueExpandedKey
 import app.n_zik.android.playback.controls.playAtIndex
 import app.n_zik.android.data.settings.playerBackgroundColorsKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.data.settings.showNextSongsInPlayerKey
 import app.n_zik.android.data.settings.showalbumcoverKey
 import app.n_zik.android.data.settings.showlyricsthumbnailKey

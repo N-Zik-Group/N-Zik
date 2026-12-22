@@ -12,10 +12,10 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.design.items.SongItemPlaceholder
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.align
-import app.n_zik.android.design.helpers.ui.center
-import app.n_zik.android.design.helpers.ui.color
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.align
+import app.n_zik.android.design.styling.center
+import app.n_zik.android.design.styling.color
+import app.n_zik.android.design.styling.semiBold
 
 @Composable
 internal fun BoxScope.AlbumTrackNumber(trackNumber: Int, thumbnailSizeDp: Dp) {

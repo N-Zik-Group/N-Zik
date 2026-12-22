@@ -54,7 +54,7 @@ import app.n_zik.android.design.header.TitleMiniSection
 import app.n_zik.android.design.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.secondary
+import app.n_zik.android.design.styling.secondary
 
 /** Filtered saved searches with animated entry and exit, query recall, and deletion. */
 @OptIn(ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)

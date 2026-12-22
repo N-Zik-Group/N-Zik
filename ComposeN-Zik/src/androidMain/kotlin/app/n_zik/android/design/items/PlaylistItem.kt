@@ -56,11 +56,11 @@ import app.n_zik.android.design.styling.overlay
 import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.color
-import app.n_zik.android.design.helpers.ui.conditional
-import app.n_zik.android.design.helpers.ui.medium
-import app.n_zik.android.design.helpers.ui.secondary
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.color
+import app.n_zik.android.design.layout.modifiers.conditional
+import app.n_zik.android.design.styling.medium
+import app.n_zik.android.design.styling.secondary
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.innertube.Innertube
 
 @Composable

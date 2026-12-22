@@ -64,9 +64,9 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.HorizontalfadingEdge2
-import app.n_zik.android.design.helpers.ui.bold
-import app.n_zik.android.design.helpers.ui.conditional
+import app.n_zik.android.design.layout.modifiers.HorizontalfadingEdge2
+import app.n_zik.android.design.styling.bold
+import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.playerControlsTypeKey
 import app.n_zik.android.data.settings.rememberPreference

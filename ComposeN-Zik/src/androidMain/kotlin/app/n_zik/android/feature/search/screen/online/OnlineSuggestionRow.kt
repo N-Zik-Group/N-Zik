@@ -21,7 +21,7 @@ import app.n_zik.android.feature.search.components.suggestions.SearchSuggestionE
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.secondary
+import app.n_zik.android.design.styling.secondary
 
 @Composable
 internal fun OnlineSuggestionRow(

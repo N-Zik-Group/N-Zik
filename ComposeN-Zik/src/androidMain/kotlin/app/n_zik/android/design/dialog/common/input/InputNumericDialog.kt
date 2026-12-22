@@ -27,7 +27,7 @@ import app.n_zik.android.design.dialog.common.presence.dialogInputEnabled
 import app.n_zik.android.design.glass.controls.GlassTextField as TextField
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.medium
+import app.n_zik.android.design.styling.medium
 
 /** Numeric input dialog on the shared [DefaultDialog]: a [TextField] (red container while invalid), the error line and a confirm / cancel [ButtonRow]. */
 @Composable

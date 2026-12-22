@@ -35,7 +35,7 @@ import app.n_zik.android.design.dialog.common.frame.DialogFrame
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 /** Presents mutually exclusive choices in a shared [DialogFrame]. */
 @OptIn(ExperimentalFoundationApi::class)

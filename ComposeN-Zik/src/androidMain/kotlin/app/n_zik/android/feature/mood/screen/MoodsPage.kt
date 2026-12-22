@@ -40,9 +40,9 @@ import app.n_zik.android.design.header.HeaderWithIcon
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.center
+import app.n_zik.android.design.styling.center
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.design.helpers.ui.secondary
+import app.n_zik.android.design.styling.secondary
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.discovery.moodCatalogue
 

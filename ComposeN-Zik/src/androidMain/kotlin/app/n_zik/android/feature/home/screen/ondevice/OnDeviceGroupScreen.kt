@@ -93,7 +93,7 @@ import app.n_zik.android.playback.controls.forcePlayAtIndex
 import app.n_zik.android.core.formatting.formatAsTime
 import app.n_zik.android.core.media.fromSurface
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.design.helpers.ui.medium
+import app.n_zik.android.design.styling.medium
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.playback.controls.addNextOffMain
 import app.n_zik.android.playback.controls.enqueueOffMain

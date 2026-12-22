@@ -68,7 +68,7 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.ui.bold
+import app.n_zik.android.design.styling.bold
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.localTrackTag
 import app.n_zik.android.data.settings.playerControlsTypeKey

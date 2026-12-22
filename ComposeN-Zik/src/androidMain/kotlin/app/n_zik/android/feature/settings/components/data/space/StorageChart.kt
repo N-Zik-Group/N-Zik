@@ -66,7 +66,7 @@ import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.glassTint
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.design.helpers.ui.color
+import app.n_zik.android.design.styling.color
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 

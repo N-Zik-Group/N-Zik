@@ -17,8 +17,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.design.helpers.ui.center
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.center
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.styling.typography
 
 /**

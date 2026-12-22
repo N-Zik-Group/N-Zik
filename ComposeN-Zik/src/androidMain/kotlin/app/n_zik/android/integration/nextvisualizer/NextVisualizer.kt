@@ -75,7 +75,7 @@ import app.n_zik.android.design.glass.overlay.overlayViewportShape
 import app.n_zik.android.design.glass.policy.GlassScope
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.feature.player.visualizer.menu.VisualizerSettingsMenu
+import app.n_zik.android.feature.player.menu.VisualizerSettingsMenu
 import app.n_zik.android.feature.player.components.artwork.LocalPlayerArtworkPaint
 import app.n_zik.android.feature.player.components.artwork.LocalPlayerCoverOverlay
 import app.n_zik.android.feature.player.components.artwork.rememberArtworkDisplayColors
@@ -99,9 +99,9 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.currentVisualizerKey
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.core.permissions.hasPermission
-import app.n_zik.android.design.helpers.ui.isCompositionLaunched
+import app.n_zik.android.design.state.effects.isCompositionLaunched
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.data.settings.showVisualizerButtonsKey
 import app.n_zik.android.data.settings.showvisthumbnailKey
 import app.n_zik.android.data.settings.visualizerCustomColorKey

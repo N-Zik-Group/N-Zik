@@ -31,7 +31,7 @@ import androidx.compose.ui.util.lerp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.design.theme.options.ThumbnailType
 import app.n_zik.android.feature.player.options.PlayerSwipeSensitivity
-import app.n_zik.android.design.helpers.ui.doubleShadowDrop
+import app.n_zik.android.design.layout.modifiers.doubleShadowDrop
 import app.n_zik.android.design.glass.material.surfaces.glassImageRim
 import app.n_zik.android.feature.player.components.artwork.ModernPlayerArtworkInset
 import app.n_zik.android.feature.player.components.artwork.PlayerArtworkShadowOverflow

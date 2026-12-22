@@ -38,8 +38,8 @@ import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_DISCORD
 import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_LASTFM
 import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_PROFILE
 import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_YOUTUBE
-import app.n_zik.android.design.helpers.ui.conditional
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.layout.modifiers.conditional
+import app.n_zik.android.design.styling.semiBold
 
 /** The four face sources, in selector order - the name source and the avatar
  * source share the same options, labels and icons as the settings face card. */

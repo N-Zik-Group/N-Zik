@@ -56,8 +56,8 @@ import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.design.icons.getLikedIcon
 import app.n_zik.android.core.media.homeSectionId
 import app.n_zik.android.core.media.remoteSectionTitle
-import app.n_zik.android.design.helpers.ui.semiBold
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 @OptIn(ExperimentalFoundationApi::class)
 internal fun LazyListScope.historyActivityRows(

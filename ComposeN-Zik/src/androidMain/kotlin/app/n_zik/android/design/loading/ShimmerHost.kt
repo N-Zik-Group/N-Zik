@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.collectLatest
 import app.n_zik.android.MainActivity
 import app.n_zik.android.design.state.persist.findActivityNullable
 import app.n_zik.android.design.styling.ColorPalette
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 private const val SHIMMER_PERIOD_NANOS = 1_600_000_000L
 

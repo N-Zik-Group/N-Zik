@@ -57,7 +57,7 @@ import app.n_zik.android.feature.player.components.queue.showPlayerSmartShuffle
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.data.downloads.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
-import app.n_zik.android.design.helpers.ui.conditional
+import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.effectRotationDefault

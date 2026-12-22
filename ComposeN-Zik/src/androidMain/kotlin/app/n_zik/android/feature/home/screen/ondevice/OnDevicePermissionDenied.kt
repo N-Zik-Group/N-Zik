@@ -23,7 +23,7 @@ import app.n_zik.android.R
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.glass.controls.PageButton
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.bold
+import app.n_zik.android.design.styling.bold
 
 @Composable
 internal fun LazyItemScope.OnDevicePermissionDenied(onOpenSettings: () -> Unit) {

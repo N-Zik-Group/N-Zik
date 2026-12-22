@@ -86,8 +86,8 @@ import app.n_zik.android.playback.controls.forcePlay
 import app.n_zik.android.core.media.fromSurface
 import app.n_zik.android.core.media.localHomeSection
 import app.n_zik.android.core.media.remoteHomeSection
-import app.n_zik.android.design.helpers.ui.semiBold
-import app.n_zik.android.design.helpers.ui.shimmerEffect
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.discovery.HomePage
 

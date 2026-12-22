@@ -61,7 +61,7 @@ import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.playback.controls.launchMobileCollectionPlayback
 import app.n_zik.android.data.settings.recommendationsNumberKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.innertube.Innertube
 
 internal class CollectionSmartShuffle(

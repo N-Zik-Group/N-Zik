@@ -31,8 +31,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.design.helpers.ui.bold
-import app.n_zik.android.design.helpers.ui.secondary
+import app.n_zik.android.design.styling.bold
+import app.n_zik.android.design.styling.secondary
 import app.n_zik.android.design.icons.APP_ICON_IMAGE_BITMAP
 import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appContext

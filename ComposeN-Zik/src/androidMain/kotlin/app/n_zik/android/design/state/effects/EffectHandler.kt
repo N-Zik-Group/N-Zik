@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.ui
+package app.n_zik.android.design.state.effects
 
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.transitionEffectKey

@@ -96,7 +96,7 @@ import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.feature.player.components.actions.rememberOverlayButtons
 import app.n_zik.android.data.settings.autoHideVideoButtonsKey
-import app.n_zik.android.design.helpers.ui.conditional
+import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.design.state.persist.findActivityNullable
 import app.n_zik.android.data.database.Database

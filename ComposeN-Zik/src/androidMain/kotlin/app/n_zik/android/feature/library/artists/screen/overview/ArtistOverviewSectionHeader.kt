@@ -17,7 +17,7 @@ import app.n_zik.android.design.icons.shuffleButtonIcon
 import app.n_zik.android.design.loading.InlineCircularLoader
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.styling.semiBold
 
 @Composable
 internal fun ArtistOverviewSectionHeader(

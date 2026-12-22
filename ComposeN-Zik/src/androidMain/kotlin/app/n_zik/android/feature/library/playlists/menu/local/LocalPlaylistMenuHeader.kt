@@ -54,9 +54,9 @@ import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.design.helpers.ui.conditional
-import app.n_zik.android.design.helpers.ui.secondary
-import app.n_zik.android.design.helpers.ui.semiBold
+import app.n_zik.android.design.layout.modifiers.conditional
+import app.n_zik.android.design.styling.secondary
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.feature.library.playlists.menu.actions.playlistMenuThumbnails
 import app.n_zik.android.feature.library.playlists.menu.online.playlistMenuAuthorSubtitle
 

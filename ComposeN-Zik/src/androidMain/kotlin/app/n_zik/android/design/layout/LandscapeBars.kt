@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.ui
+package app.n_zik.android.design.layout
 
 import android.content.res.Configuration
 import androidx.annotation.DrawableRes
