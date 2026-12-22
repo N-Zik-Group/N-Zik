@@ -199,19 +199,19 @@ class KaraokeFillSupportTest {
 
     @Test
     fun `regular line pops up while active`() {
-        assertEquals(1.08f, karaokeLineScale(isBackground = false, isActive = true))
+        assertEquals(1.08f, karaokeLineScale(isBackground = false, isActive = true, animate = true))
     }
 
     @Test
     fun `regular line stays at base scale while idle`() {
-        assertEquals(1f, karaokeLineScale(isBackground = false, isActive = false))
+        assertEquals(1f, karaokeLineScale(isBackground = false, isActive = false, animate = true))
     }
 
     @Test
     fun `chorus line never scales so its pop cannot shift the text`() {
         // Loader behavior: height + opacity only, constant scale.
-        assertEquals(0.85f, karaokeLineScale(isBackground = true, isActive = true), delta)
-        assertEquals(0.85f, karaokeLineScale(isBackground = true, isActive = false), delta)
+        assertEquals(0.85f, karaokeLineScale(isBackground = true, isActive = true, animate = true), delta)
+        assertEquals(0.85f, karaokeLineScale(isBackground = true, isActive = false, animate = true), delta)
     }
 
     @Test
@@ -471,4 +471,12 @@ class KaraokeFillSupportTest {
         assertEquals(emptyList<Int>(), chorusShownIndices(lines, currentPositionMs = 500L))
     }
 
+
+    @Test
+    fun `zoom respects finishing lines and the disabled preference`() {
+        assertEquals(1.08f, karaokeLineScale(false, false, animate = true, finishing = true))
+        assertEquals(1f, karaokeLineScale(false, true, animate = false))
+        assertEquals(1f, karaokeLineScale(false, false, animate = false, finishing = true))
+        assertEquals(0.85f, karaokeLineScale(true, true, animate = false))
+    }
 }

@@ -54,6 +54,12 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.layout.modifiers.conditional
 
+internal fun lyricsLineScale(synced: Boolean, current: Boolean, animate: Boolean): Float = when {
+    !synced || !animate -> 1f
+    current -> 1.08f
+    else -> 0.92f
+}
+
 @Composable
 fun LyricsTextPainter(
     text: String,
@@ -96,7 +102,7 @@ fun LyricsTextPainter(
     val lightTheme = colorPaletteMode == ColorPaletteMode.Light
 
     val animateSizeText by animateFloatAsState(
-        targetValue = if (isCurrentIndex) 1.08f else 0.92f,
+        targetValue = lyricsLineScale(isSync, isCurrentIndex, lyricsSizeAnimate),
         animationSpec = tween(400, easing = FastOutSlowInEasing),
         label = ""
     )

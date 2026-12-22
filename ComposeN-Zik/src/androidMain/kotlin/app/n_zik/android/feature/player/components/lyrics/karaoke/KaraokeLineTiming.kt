@@ -77,9 +77,9 @@ fun isKaraokeLineInPastState(line: KaraokeLine, currentPositionMs: Long, nextLin
 }
 
 /** Scales only active main lines so chorus text stays anchored as its slot expands. */
-fun karaokeLineScale(isBackground: Boolean, isActive: Boolean): Float = when {
+fun karaokeLineScale(isBackground: Boolean, isActive: Boolean, animate: Boolean, finishing: Boolean = false): Float = when {
     isBackground -> 0.85f
-    isActive -> 1.08f
+    animate && (isActive || finishing) -> 1.08f
     else -> 1f
 }
 

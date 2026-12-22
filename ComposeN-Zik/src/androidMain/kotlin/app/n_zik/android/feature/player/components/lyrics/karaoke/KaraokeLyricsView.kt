@@ -328,6 +328,7 @@ fun KaraokeLyricsView(
                     accentColor = accentColor,
                     inactiveColor = inactiveColor,
                     lyricsAlignment = lyricsAlignment,
+                    lyricsSizeAnimate = lyricsSizeAnimate,
                     lyricsHighlight = lyricsHighlight,
                     karaokeRespectAgentPosition = karaokeRespectAgentPosition,
                     clickLyricsText = clickLyricsText,

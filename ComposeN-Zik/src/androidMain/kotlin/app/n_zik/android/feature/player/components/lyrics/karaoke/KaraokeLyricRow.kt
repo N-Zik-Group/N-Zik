@@ -63,6 +63,7 @@ internal fun KaraokeLyricRow(
     accentColor: Color,
     inactiveColor: Color,
     lyricsAlignment: LyricsAlignment,
+    lyricsSizeAnimate: Boolean,
     lyricsHighlight: LyricsHighlight,
     karaokeRespectAgentPosition: Boolean,
     clickLyricsText: Boolean,
@@ -111,7 +112,7 @@ internal fun KaraokeLyricRow(
     )
     // Keep the pop through the settling tail. Chorus slots animate only height and opacity.
     val animateScale by animateFloatAsState(
-        targetValue = karaokeLineScale(line.isBackground, isActiveLine || isStillAnimating),
+        targetValue = karaokeLineScale(line.isBackground, isActiveLine, lyricsSizeAnimate, isStillAnimating),
         animationSpec = tween(400, easing = FastOutSlowInEasing),
         label = ""
     )
