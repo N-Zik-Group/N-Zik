@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.R
 import kotlinx.coroutines.delay
 

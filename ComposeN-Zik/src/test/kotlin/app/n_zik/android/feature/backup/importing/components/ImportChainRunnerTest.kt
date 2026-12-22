@@ -40,7 +40,7 @@ import app.n_zik.android.data.backup.database.DatabaseBackup
 import app.n_zik.android.data.backup.archive.ProfileStateArchive
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
 
 // runBlocking preserves the real NzikDispatchers worker hops used by the import chain.

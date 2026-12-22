@@ -20,7 +20,7 @@ import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.appearance.preview.downloads.bindRestoredDownloads
 import app.n_zik.android.feature.settings.components.appearance.preview.downloads.downloadAutomaticUpdates
 import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary

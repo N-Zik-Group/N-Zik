@@ -28,7 +28,7 @@ import app.n_zik.android.data.matching.SongMatchRequest
 import app.n_zik.android.data.matching.SongMatchStatus
 import app.n_zik.android.data.matching.loadSongMatchFailures
 import app.n_zik.android.data.metadata.cleanPrefix
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.core.coroutines.NzikDispatchers

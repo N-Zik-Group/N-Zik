@@ -22,7 +22,7 @@ import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.maxSongsInQueueKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.controls.mediaItems

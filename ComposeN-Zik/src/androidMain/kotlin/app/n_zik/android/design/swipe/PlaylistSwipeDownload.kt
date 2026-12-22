@@ -6,7 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.startPlaylistRowDownload
 
 /** Supplies only the start action. SwipeablePlaylistItem handles local files and removal. */

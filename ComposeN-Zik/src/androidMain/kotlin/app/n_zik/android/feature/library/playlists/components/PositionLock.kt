@@ -13,7 +13,7 @@ import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.DualIcon
 import app.n_zik.android.app.navigation.tabs.toolbar.DynamicColor
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 
 class PositionLock(
     colorState: MutableState<Boolean>

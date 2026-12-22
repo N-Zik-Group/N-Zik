@@ -27,7 +27,7 @@ import app.n_zik.android.feature.settings.components.appearance.preview.creators
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.notifyCreatorSubmissionSent
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.submitCreatorProfile
 import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 @Composable

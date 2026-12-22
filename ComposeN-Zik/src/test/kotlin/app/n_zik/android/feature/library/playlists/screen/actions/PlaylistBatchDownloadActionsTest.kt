@@ -40,7 +40,7 @@ import app.n_zik.android.design.dialog.common.presence.DialogPresenceAnimationSc
 import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.innertube.Innertube

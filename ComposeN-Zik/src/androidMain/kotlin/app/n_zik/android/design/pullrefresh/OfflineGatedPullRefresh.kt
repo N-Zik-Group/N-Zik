@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 
 /** Duration in ms of the offline engagement that keeps the pull indicator spinning. */
 internal const val OFFLINE_PULL_ENGAGEMENT_MS = 600L

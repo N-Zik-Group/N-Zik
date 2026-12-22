@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.toast
+package app.n_zik.android.design.toast
 
 import java.util.concurrent.CopyOnWriteArrayList
 import android.content.res.Resources

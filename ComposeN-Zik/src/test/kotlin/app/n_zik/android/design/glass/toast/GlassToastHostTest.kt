@@ -61,10 +61,10 @@ import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.typographyOf
-import app.n_zik.android.design.helpers.toast.BottomNavigationToastPlacement
-import app.n_zik.android.design.helpers.toast.GlassToastDispatcher
-import app.n_zik.android.design.helpers.toast.trackBottomNavigationForToasts
-import app.n_zik.android.design.helpers.toast.trackToastObstruction
+import app.n_zik.android.design.toast.BottomNavigationToastPlacement
+import app.n_zik.android.design.toast.GlassToastDispatcher
+import app.n_zik.android.design.toast.trackBottomNavigationForToasts
+import app.n_zik.android.design.toast.trackToastObstruction
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")

@@ -38,7 +38,7 @@ import app.n_zik.android.R
 import app.n_zik.android.design.glass.policy.glassEnabledKey
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.design.menu.state.MenuState
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.design.styling.Appearance

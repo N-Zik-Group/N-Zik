@@ -30,7 +30,7 @@ import app.n_zik.android.data.database.state.CollectionFavoritesChange
 import app.n_zik.android.data.database.state.CollectionFavoritesSelection
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.collectionFavoriteSongId
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.core.coroutines.NzikDispatchers
 

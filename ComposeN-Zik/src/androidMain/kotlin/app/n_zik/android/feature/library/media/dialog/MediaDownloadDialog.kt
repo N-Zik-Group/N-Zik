@@ -5,7 +5,7 @@ import androidx.compose.runtime.MutableState
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.submission.unavailableBatchDownloadIds

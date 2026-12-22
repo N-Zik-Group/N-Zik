@@ -14,7 +14,7 @@ import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.feature.listentogether.screen.ListenTogetherMenu
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.listentogether.session.ListenTogetherManager
 import app.n_zik.android.feature.listentogether.session.transport.RoomRole
 import app.n_zik.android.feature.listentogether.session.transport.TrackInfo

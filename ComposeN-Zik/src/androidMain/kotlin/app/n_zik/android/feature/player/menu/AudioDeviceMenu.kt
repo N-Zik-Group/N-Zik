@@ -45,7 +45,7 @@ import app.n_zik.android.bridge.ActiveDevice
 import app.n_zik.android.bridge.AudioOutput
 import app.n_zik.android.integration.bridge.server.BridgeServerController
 import app.n_zik.android.design.glass.material.surfaces.glassAwareContentSize
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.core.privacy.JournalPermission

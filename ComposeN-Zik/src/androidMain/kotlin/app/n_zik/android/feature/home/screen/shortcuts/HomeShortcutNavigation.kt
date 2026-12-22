@@ -21,7 +21,7 @@ import app.n_zik.android.app.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.design.state.persist.findActivityNullable
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.options.BuiltInPlaylist
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.playback.services.PlayerServiceModern

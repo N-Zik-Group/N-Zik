@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.toast
+package app.n_zik.android.design.toast
 
 import android.app.Application
 import android.view.Gravity

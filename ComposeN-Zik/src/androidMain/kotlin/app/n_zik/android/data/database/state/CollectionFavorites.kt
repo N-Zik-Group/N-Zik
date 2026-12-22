@@ -11,7 +11,7 @@ import app.n_zik.android.R
 import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.sync.canPushToYTM
 import app.n_zik.android.core.coroutines.NzikDispatchers

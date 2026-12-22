@@ -27,7 +27,7 @@ import app.n_zik.android.feature.settings.components.common.navigation.SettingsN
 import app.n_zik.android.feature.settings.components.ui.ToolbarAction
 import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
 import app.n_zik.android.feature.settings.components.ui.queuePlaylistActions
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.preferences
 
 /** Toolbar settings rows also supply the search index and the dialogs' reset targets. */

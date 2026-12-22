@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.toast
+package app.n_zik.android.design.toast
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals

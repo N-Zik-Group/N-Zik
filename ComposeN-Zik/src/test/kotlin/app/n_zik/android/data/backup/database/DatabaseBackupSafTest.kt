@@ -55,7 +55,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.data.settings.showButtonPlayerDownloadKey
 import app.n_zik.android.data.profiles.preferences.writeProfileEntries

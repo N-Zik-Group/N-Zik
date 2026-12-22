@@ -28,7 +28,7 @@ import app.n_zik.android.data.database.mappings.isPlaylistBookmarked
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.findPlaylistThumbnail
 import app.n_zik.android.data.profiles.storage.playlistThumbnailProfile
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.design.menu.actions.Bookmark

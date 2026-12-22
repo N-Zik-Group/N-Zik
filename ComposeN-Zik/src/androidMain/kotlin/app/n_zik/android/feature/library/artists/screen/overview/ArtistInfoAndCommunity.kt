@@ -12,7 +12,7 @@ import app.n_zik.android.R
 import app.n_zik.android.feature.metadata.components.community.InfoAndCommunity
 import app.n_zik.android.feature.library.albums.screen.community.Translate
 import app.n_zik.android.app.runtime.appTextResources
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.integration.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Artist
 import app.n_zik.android.core.coroutines.NzikDispatchers

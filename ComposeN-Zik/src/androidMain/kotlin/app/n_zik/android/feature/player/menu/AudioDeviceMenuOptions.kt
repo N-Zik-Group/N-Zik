@@ -54,7 +54,7 @@ import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.design.loading.LazyShimmer
 import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.design.loading.rememberShimmerRows
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.core.media.options.AudioQualityFormat
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.design.loading.ItemTextPlaceholder

@@ -40,7 +40,7 @@ import app.n_zik.android.design.menu.sort.Sort
 import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.feature.player.components.controls.PlayerTransportIconButton
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.options.AlbumSortBy
 import app.n_zik.android.design.theme.options.FontType
 import app.n_zik.android.design.theme.options.MenuStyle

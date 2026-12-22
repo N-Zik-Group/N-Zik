@@ -26,7 +26,7 @@ import app.n_zik.android.feature.settings.dialog.shared.SettingsDialogTabRow
 import app.n_zik.android.feature.settings.dialog.shared.rememberSettingsDialogTabTransition
 import app.n_zik.android.feature.settings.components.appearance.preview.format.PortableControlList
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsNestedOption
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.homeLibraryHistorySortMenuOrderKey
 import app.n_zik.android.data.settings.homeLibraryHistoryToolbarOrderKey
 import app.n_zik.android.data.settings.homeLibraryMonthlyPlaylistSortMenuOrderKey

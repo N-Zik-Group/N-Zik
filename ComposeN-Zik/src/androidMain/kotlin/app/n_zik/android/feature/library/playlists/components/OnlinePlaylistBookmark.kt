@@ -28,7 +28,7 @@ import app.n_zik.android.data.database.mappings.isPodcastBrowseId
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.feature.rewind.data.RewindPlaylists.portablePlaylistName
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.media.asMediaItem

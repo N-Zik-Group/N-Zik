@@ -83,7 +83,7 @@ import app.n_zik.android.data.settings.playlistindicatorKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.sync.importYTMLikedSongs
 import app.n_zik.android.data.sync.isYouTubeSyncEnabled
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.items.LocalSongRowCachedIds
 import app.n_zik.android.design.items.LocalSongRowDownloads
 import app.n_zik.android.design.items.rememberSongRowArtistCredits

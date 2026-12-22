@@ -53,7 +53,7 @@ import app.n_zik.android.data.database.mappings.canBookmarkPlaylist
 import app.n_zik.android.data.database.mappings.isPlaylistBookmarked
 import app.n_zik.android.data.database.mappings.isPodcastBrowseId
 import app.n_zik.android.feature.rewind.data.RewindPlaylists.portablePlaylistName
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
@@ -63,7 +63,7 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.toast.ToastRelay
+import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.design.helpers.ui.conditional
 import app.n_zik.android.core.coroutines.NzikDispatchers

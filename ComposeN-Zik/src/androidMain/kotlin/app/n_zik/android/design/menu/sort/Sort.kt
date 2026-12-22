@@ -41,7 +41,7 @@ import app.n_zik.android.app.navigation.tabs.toolbar.Menu
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.core.resources.TextView
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.core.resources.Drawable
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.enums.SortOrder

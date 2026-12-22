@@ -3,7 +3,7 @@ package app.n_zik.android.data.downloads.startup
 import android.content.res.Resources
 import android.widget.Toast
 import app.n_zik.android.R
-import app.n_zik.android.design.helpers.toast.ToastRelay
+import app.n_zik.android.design.toast.ToastRelay
 
 internal fun showStaleDownloadStartupWarning(resources: Resources, count: Int) {
     ToastRelay.warningWithResourceIdentity(

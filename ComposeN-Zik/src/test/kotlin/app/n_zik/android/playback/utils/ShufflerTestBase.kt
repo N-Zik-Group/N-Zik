@@ -20,7 +20,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.preferences

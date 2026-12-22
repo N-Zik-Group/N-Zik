@@ -73,11 +73,11 @@ import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.material.surfaces.surfaceBackdropColor
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.toast.BottomNavigationToastPlacement
-import app.n_zik.android.design.helpers.toast.GlassToastDispatcher
-import app.n_zik.android.design.helpers.toast.GlassToastMessage
-import app.n_zik.android.design.helpers.toast.enqueueGlassToast
-import app.n_zik.android.design.helpers.toast.toastDurationMillis
+import app.n_zik.android.design.toast.BottomNavigationToastPlacement
+import app.n_zik.android.design.toast.GlassToastDispatcher
+import app.n_zik.android.design.toast.GlassToastMessage
+import app.n_zik.android.design.toast.enqueueGlassToast
+import app.n_zik.android.design.toast.toastDurationMillis
 
 /** Must be a sibling AFTER the captured scene: its own pixels never enter [backdrop].
  * [bottomInset] is the safe bottom fallback when there is no measured mini-player/navigation.

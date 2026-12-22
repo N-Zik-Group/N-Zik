@@ -65,7 +65,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.EventTable
 import app.n_zik.android.data.ondevice.DEVICE_LIBRARY_ENABLED_KEY
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.FontType
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.DefaultDarkColorPalette

@@ -25,7 +25,7 @@ import app.n_zik.android.data.downloads.metadata.downloadRequestQuality
 import app.n_zik.android.data.downloads.progress.withDownloadBatch
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.submission.preloadDownloadMetadata
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 
 private const val QUALITY_REFRESH_QUERY_BATCH_SIZE = 500
 

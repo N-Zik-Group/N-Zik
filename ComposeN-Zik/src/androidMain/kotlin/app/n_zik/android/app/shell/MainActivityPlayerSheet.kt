@@ -57,7 +57,7 @@ import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.data.settings.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.app.intents.entry.intent
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.toast.trackToastObstruction
+import app.n_zik.android.design.toast.trackToastObstruction
 
 @Composable
 @NonRestartableComposable

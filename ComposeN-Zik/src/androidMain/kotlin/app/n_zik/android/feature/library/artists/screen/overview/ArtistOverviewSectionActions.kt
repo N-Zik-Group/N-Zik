@@ -12,7 +12,7 @@ import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.maxSongsInQueueKey
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern

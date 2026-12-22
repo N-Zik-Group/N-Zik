@@ -6,7 +6,7 @@ import app.n_zik.android.R
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.PlaylistAddResult
 import app.n_zik.android.data.metadata.cleanPrefix
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 
 suspend fun addToYtPlaylist(localPlaylistId: Long, position: Int, ytplaylistId: String, mediaItems: List<MediaItem>) {
     val confirmed = Database.playlistTable.findById(localPlaylistId).first()

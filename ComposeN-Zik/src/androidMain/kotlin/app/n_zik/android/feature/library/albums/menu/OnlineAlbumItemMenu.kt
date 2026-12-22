@@ -71,7 +71,7 @@ import app.n_zik.android.data.metadata.hasExplicitPrefix
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
@@ -81,7 +81,7 @@ import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
 import app.n_zik.android.data.youtube.playlist.loadPlaylistTrackContinuations
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.helpers.toast.ToastRelay
+import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.asSong
 import app.n_zik.android.core.coroutines.NzikDispatchers

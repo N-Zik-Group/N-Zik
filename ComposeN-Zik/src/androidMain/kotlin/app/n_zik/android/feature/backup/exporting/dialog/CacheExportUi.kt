@@ -26,7 +26,7 @@ import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.integration.downloadable.catalog.ModuleState
 import app.n_zik.android.playback.services.PlayerServiceModern

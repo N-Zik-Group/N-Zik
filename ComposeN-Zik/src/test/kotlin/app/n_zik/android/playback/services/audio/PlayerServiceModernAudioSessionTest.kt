@@ -21,7 +21,7 @@ import app.n_zik.android.playback.services.streaming.SourcePeriodFixture
 import app.n_zik.android.core.media.options.PresetsReverb
 import app.n_zik.android.models.Format
 import app.n_zik.android.R
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.audioReverbPresetKey
 import app.n_zik.android.data.settings.bassboostEnabledKey
 import app.n_zik.android.data.settings.bassboostLevelKey

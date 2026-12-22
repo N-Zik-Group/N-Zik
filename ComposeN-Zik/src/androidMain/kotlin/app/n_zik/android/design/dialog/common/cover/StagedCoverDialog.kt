@@ -63,7 +63,7 @@ import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.data.profiles.storage.ProfileDataItem
 import app.n_zik.android.data.profiles.storage.coversDir
 import app.n_zik.android.data.profiles.preferences.isLegacyStorageShared
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.surfaceColor
 import app.n_zik.android.design.styling.uiRoundnessShape

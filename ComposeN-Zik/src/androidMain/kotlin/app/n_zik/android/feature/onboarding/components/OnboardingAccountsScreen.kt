@@ -51,7 +51,7 @@ import app.n_zik.android.feature.settings.components.accounts.lastfm.LastFmLogin
 import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.ytAccountName
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.integration.discord.DiscordLoginAndGetToken
 import app.n_zik.android.integration.lastfm.lastfmAvatarUrlKey
 import app.n_zik.android.integration.lastfm.lastfmSessionKey

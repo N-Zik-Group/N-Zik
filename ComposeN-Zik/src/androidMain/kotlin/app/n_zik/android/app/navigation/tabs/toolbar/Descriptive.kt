@@ -1,7 +1,7 @@
 package app.n_zik.android.app.navigation.tabs.toolbar
 
 import androidx.annotation.StringRes
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 
 interface Descriptive: Clickable {
 

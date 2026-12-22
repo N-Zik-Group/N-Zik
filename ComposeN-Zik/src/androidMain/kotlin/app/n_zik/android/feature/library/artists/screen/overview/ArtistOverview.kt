@@ -81,7 +81,7 @@ import app.n_zik.android.data.database.state.PlaylistStateManager
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.data.settings.options.Languages

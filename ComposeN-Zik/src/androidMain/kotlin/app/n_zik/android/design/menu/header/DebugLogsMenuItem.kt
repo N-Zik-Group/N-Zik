@@ -24,7 +24,7 @@ import app.n_zik.android.design.menu.dropdown.DropdownMenuRowFeedback
 import app.n_zik.android.design.menu.entries.menuToggleSemantics
 import app.n_zik.android.design.header.clampedLabelMaxWidth
 import app.n_zik.android.design.icons.LeadingIconBadge
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.helpers.ui.conditional
 import app.n_zik.android.core.debug.profileDiagnosticsDir

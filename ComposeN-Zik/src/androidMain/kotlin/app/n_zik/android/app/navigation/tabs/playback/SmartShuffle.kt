@@ -16,7 +16,7 @@ import app.n_zik.android.app.navigation.tabs.toolbar.DynamicColor
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.design.loading.InlineCircularLoader
 import app.n_zik.android.app.runtime.appTextResources
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 
 internal fun showSmartShuffleResult(addedCount: Int) {

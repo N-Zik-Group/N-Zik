@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.R
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.integration.discord.settings.DiscordAdvancedSettings
 import app.n_zik.android.integration.discord.presence.DiscordPresenceManager
 import app.n_zik.android.integration.discord.settings.discordAdvancedSettingKeys

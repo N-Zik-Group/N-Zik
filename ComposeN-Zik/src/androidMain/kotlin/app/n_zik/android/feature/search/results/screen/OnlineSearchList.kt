@@ -54,7 +54,7 @@ import app.n_zik.android.design.swipe.SwipeablePlaylistItem
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.database.state.BookmarkStateManager
 import app.n_zik.android.data.database.state.LikeStateManager
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.ContentType
 import app.n_zik.android.core.media.options.DownloadedStateMedia

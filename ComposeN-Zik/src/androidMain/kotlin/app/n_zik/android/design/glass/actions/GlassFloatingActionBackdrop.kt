@@ -23,7 +23,7 @@ import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdr
 import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.design.helpers.toast.BottomNavigationToastPlacement
+import app.n_zik.android.design.toast.BottomNavigationToastPlacement
 
 /** A live list capture owned by the page, with floating controls drawn as separate siblings. */
 @Composable

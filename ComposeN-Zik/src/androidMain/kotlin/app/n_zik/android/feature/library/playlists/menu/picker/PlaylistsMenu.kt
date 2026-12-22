@@ -52,7 +52,7 @@ import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.menuStyleKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.showOnDevicePlaylistsKey
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.data.models.library.PlaylistPreview
 import app.n_zik.android.models.Song

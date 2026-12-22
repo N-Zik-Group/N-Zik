@@ -23,7 +23,7 @@ import app.n_zik.android.data.ondevice.LocalSongDeletionException
 import app.n_zik.android.data.ondevice.deleteSongFiles
 import app.n_zik.android.data.ondevice.evictSongCache
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor

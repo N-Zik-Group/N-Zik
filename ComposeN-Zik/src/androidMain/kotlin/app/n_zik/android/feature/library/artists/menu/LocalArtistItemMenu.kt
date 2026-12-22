@@ -76,7 +76,7 @@ import app.n_zik.android.data.ondevice.DeviceLibraryResults
 import app.n_zik.android.data.ondevice.isDeviceArtistId
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.app.runtime.appTextResources
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.app.navigation.options.NavRoutes
@@ -90,7 +90,7 @@ import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.helpers.toast.ToastRelay
+import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.design.helpers.ui.conditional
 import app.n_zik.android.core.coroutines.NzikDispatchers

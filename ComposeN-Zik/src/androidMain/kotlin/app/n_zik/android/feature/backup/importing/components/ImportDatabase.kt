@@ -18,7 +18,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.feature.rewind.data.RewindPostImportRegenerationWorker
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 

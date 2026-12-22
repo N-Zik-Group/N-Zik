@@ -25,7 +25,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.data.settings.ensureDefaultColorPaletteMode
 import app.n_zik.android.data.settings.ensurePlayerBehaviorDefaults
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.core.configuration.applyDeferredImportedAppLanguage
 import app.n_zik.android.data.settings.closeWithBackButtonKey
 import app.n_zik.android.data.settings.isKeepScreenOnEnabledKey

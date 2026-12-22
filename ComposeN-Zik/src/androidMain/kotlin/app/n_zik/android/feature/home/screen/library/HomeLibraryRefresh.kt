@@ -7,7 +7,7 @@ import app.n_zik.android.R
 import app.n_zik.android.data.database.mappings.PlaylistLinkKind
 import app.n_zik.android.data.database.mappings.canRefreshPlaylist
 import app.n_zik.android.data.database.mappings.playlistLinkKind
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.data.models.library.PlaylistPreview
 import app.n_zik.android.feature.library.playlists.actions.refreshPlaylistSource

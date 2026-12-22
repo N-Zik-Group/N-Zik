@@ -17,7 +17,7 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.data.settings.rememberDataStoreBooleanPreference
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.feature.listentogether.screen.ListenTogetherBlockedUsersMenu
 import app.n_zik.android.feature.listentogether.screen.ListenTogetherLogsMenu

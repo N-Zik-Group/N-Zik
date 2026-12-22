@@ -8,11 +8,11 @@ import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.metadata.cleanPrefix
 import timber.log.Timber
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.core.media.cleaned
-import app.n_zik.android.design.helpers.toast.ToastRelay
+import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException

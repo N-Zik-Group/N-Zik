@@ -15,7 +15,7 @@ import app.n_zik.android.R
 import app.n_zik.android.app.navigation.tabs.toolbar.Button
 import app.n_zik.android.design.collection.CollectionButtonToolbar
 import app.n_zik.android.data.database.mappings.isPlaylistBookmarked
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.design.buttons.icon.HeaderIconButton
 import app.n_zik.android.feature.library.playlists.screen.tracks.DisabledPlaylistAction

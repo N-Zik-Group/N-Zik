@@ -15,7 +15,7 @@ import app.n_zik.android.feature.library.media.dialog.ListenOnDialog
 import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 
 @Composable
 internal fun rememberListenOnMenuAction(

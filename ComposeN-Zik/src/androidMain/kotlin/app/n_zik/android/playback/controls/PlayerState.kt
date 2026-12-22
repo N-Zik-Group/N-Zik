@@ -23,7 +23,7 @@ import app.n_zik.android.core.media.EqualizerIntentBundleAccessor
 import app.n_zik.android.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 
 @Composable
 fun Player.DisposableListener(

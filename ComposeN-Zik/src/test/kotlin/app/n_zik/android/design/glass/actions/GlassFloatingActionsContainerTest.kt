@@ -61,8 +61,8 @@ import app.n_zik.android.data.settings.floatActionIconOffsetYkey
 import app.n_zik.android.data.settings.multiFloatActionIconOffsetXkey
 import app.n_zik.android.data.settings.multiFloatActionIconOffsetYkey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.design.helpers.toast.trackBottomNavigationForToasts
-import app.n_zik.android.design.helpers.toast.trackToastObstruction
+import app.n_zik.android.design.toast.trackBottomNavigationForToasts
+import app.n_zik.android.design.toast.trackToastObstruction
 
 @OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class)
 @UnstableApi

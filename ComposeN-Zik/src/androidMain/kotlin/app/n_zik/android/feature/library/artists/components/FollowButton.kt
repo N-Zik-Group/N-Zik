@@ -43,7 +43,7 @@ import app.n_zik.android.design.toolbar.toolbarInformation
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.sync.showFavoriteChange
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.data.settings.options.SyncDirection
 import app.n_zik.android.models.Artist

@@ -1,7 +1,7 @@
 package app.n_zik.android.integration.discord.templates
 
 import androidx.compose.runtime.MutableState
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.R
 
 /** Draft-state behavior of the Discord template field dialog — the toolbar settings dialogs' button contract (see ToggleListDialog): Reset restores the built-in default (empties the draft so the default template applies again) WITHOUT saving — the dialog stays open; Cancel discards the draft; OK persists the draft and confirms with the "preference saved" toast. */

@@ -21,7 +21,7 @@ import app.n_zik.android.R
 import app.n_zik.android.design.menu.GridMenu
 import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.icons.iconBadgeBackground
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.uiRoundnessShape

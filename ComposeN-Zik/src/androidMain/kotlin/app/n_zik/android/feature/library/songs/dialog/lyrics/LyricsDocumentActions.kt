@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.lyrics.options.LyricsType
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.core.coroutines.NzikDispatchers

@@ -10,7 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.tabs.controls.Search
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.settings.components.common.reset.SettingsResetEntry
 import androidx.compose.ui.platform.testTag

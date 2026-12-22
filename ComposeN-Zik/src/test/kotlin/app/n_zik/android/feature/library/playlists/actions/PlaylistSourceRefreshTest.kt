@@ -42,7 +42,7 @@ import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.feature.rewind.data.RewindPlaylists
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.options.PlaylistSongSortBy
 import app.n_zik.android.app.intents.reminders.RewindPlaylistNotificationTarget
 import app.n_zik.android.app.intents.reminders.resolveRewindPlaylistNotification

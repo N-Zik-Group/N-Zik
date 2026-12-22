@@ -63,7 +63,7 @@ import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.feature.settings.components.common.registry.UPDATER_CHANGELOG_TARGET
 import app.n_zik.android.design.icons.iconBadgeBackground
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.data.settings.options.Languages
 import app.n_zik.android.design.styling.colorPalette

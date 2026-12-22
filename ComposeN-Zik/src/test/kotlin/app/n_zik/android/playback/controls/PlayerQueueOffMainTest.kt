@@ -2,8 +2,8 @@ package app.n_zik.android.playback.controls
 
 import android.content.Context
 import app.n_zik.android.R
-import app.n_zik.android.design.helpers.toast.Toaster
-import app.n_zik.android.design.helpers.toast.ToastRelay
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.design.toast.ToastRelay
 import io.mockk.mockkObject
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata

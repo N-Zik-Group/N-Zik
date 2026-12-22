@@ -65,7 +65,7 @@ import app.n_zik.android.data.settings.indexNavigationTabKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.transitionEffectKey
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.feature.library.options.BuiltInPlaylist
 import app.n_zik.android.app.navigation.options.HomeScreenTabs

@@ -16,7 +16,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.settings.accounts.githubContributionBlock
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.appearance.preview.ThemeStoreAlertWorker
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard

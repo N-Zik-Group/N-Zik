@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.common.reset.SettingsResetEntry
 import app.n_zik.android.feature.settings.components.common.controls.settingsCardEnter
 import app.n_zik.android.feature.settings.components.common.controls.settingsCardExit

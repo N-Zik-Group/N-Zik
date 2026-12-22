@@ -61,7 +61,7 @@ import app.n_zik.android.data.settings.queueSwipeLeftActionKey
 import app.n_zik.android.data.settings.queueSwipeRightActionKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.showFloatingIconKey
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.startPlaylistRowDownload
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.feature.library.options.MaxSongs

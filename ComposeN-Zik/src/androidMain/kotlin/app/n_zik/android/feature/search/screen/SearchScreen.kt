@@ -48,7 +48,7 @@ import app.n_zik.android.feature.settings.components.appearance.preview.renderin
 import app.n_zik.android.feature.find.screen.MusicAudioSearchOverlay
 import app.n_zik.android.design.state.persist.PersistMapCleanup
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.core.privacy.PermissionFeature
 import app.n_zik.android.core.privacy.PermissionUsageJournal
 import app.n_zik.android.feature.search.components.overlay.VoiceSearchState

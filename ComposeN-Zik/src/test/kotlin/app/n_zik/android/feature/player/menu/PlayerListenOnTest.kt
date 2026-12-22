@@ -50,7 +50,7 @@ import app.n_zik.android.data.database.tables.SongAlbumMapTable
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.core.network.offline.fullOfflineModeKey
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.design.items.LocalSongRowCachedIds

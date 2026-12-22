@@ -29,7 +29,7 @@ import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.data.settings.languageAppKey
 import app.n_zik.android.data.settings.options.Languages
 import app.n_zik.android.design.dialog.common.confirmation.RestartAppDialog
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
 
 class ImportSettings private constructor(

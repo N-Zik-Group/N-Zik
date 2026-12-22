@@ -9,7 +9,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import app.n_zik.android.R
 import app.n_zik.android.data.settings.discoverKey
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 
 @OptIn(ExperimentalCoroutinesApi::class)

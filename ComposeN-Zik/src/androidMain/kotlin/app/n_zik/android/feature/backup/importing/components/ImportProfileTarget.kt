@@ -22,7 +22,7 @@ import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.profileStorageGeneration
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
 import app.n_zik.android.data.profiles.preferences.archiveProfileEntries
 import app.n_zik.android.core.coroutines.NzikDispatchers

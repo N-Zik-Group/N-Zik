@@ -16,7 +16,7 @@ import app.n_zik.android.data.settings.syncImportLibrarySongsKey
 import app.n_zik.android.data.settings.syncImportUploadedAlbumsKey
 import app.n_zik.android.data.settings.syncImportUploadedSongsKey
 import app.n_zik.android.data.metadata.PropUtils
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.models.Album
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.asMediaItem

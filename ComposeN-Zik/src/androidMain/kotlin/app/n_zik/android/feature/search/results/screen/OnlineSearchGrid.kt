@@ -47,7 +47,7 @@ import app.n_zik.android.feature.library.songs.components.resolveSongDisplayMeta
 import app.n_zik.android.feature.library.songs.components.songArtistDisplayLabel
 import app.n_zik.android.design.swipe.SwipeablePlaylistItem
 import app.n_zik.android.data.database.state.LikeStateManager
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.core.media.options.ContentType
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.app.navigation.options.NavRoutes

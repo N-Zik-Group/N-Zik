@@ -69,7 +69,7 @@ import app.n_zik.android.data.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.observeDeviceLibrary
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.FontType
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.data.models.library.PlaylistPreview

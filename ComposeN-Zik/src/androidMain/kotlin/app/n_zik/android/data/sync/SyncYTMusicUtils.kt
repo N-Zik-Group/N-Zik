@@ -31,7 +31,7 @@ import app.n_zik.android.data.settings.syncBackgroundGuardKey
 import app.n_zik.android.data.settings.syncCooldownKey
 import app.n_zik.android.data.settings.syncDirectionKey
 import app.n_zik.android.data.metadata.PropUtils
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.youtube.provenance.YouTubeArtistProvenance
 import app.n_zik.android.data.youtube.provenance.completeYouTubeArtistLibrary
 import app.n_zik.android.data.settings.options.SyncDirection

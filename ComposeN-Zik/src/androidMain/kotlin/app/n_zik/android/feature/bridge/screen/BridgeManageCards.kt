@@ -46,7 +46,7 @@ import app.n_zik.android.design.glass.controls.PageButton as Button
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape

@@ -8,7 +8,7 @@ import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.isPodcastBrowseId
 import app.n_zik.android.data.database.mappings.podcastSourceBrowseId

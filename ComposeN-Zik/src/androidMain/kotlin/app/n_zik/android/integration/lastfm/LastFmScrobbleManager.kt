@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import androidx.media3.common.MediaItem
 import app.n_zik.android.data.settings.encryptedPreferences
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.core.media.albumTitleOrDb

@@ -16,7 +16,7 @@ import app.n_zik.android.design.dialog.common.selection.ToggleItem
 import app.n_zik.android.design.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.feature.settings.components.appearance.preview.format.PortableControlList
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsNestedOption
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.historySortMenuOrderKey
 import app.n_zik.android.data.settings.preferences
 

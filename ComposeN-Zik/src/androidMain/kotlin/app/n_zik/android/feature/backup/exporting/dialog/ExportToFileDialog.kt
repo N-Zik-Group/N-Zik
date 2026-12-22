@@ -11,7 +11,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.input.InputDialogConstraints
 import app.n_zik.android.design.dialog.common.input.TextInputDialog
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 
 abstract class ExportToFileDialog(
     valueState: MutableState<TextFieldValue>,

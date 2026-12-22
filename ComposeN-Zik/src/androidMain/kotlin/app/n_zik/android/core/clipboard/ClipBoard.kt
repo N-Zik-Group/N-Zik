@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Context.CLIPBOARD_SERVICE
 import android.os.Build
 import app.n_zik.android.R
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import timber.log.Timber
 
 import app.n_zik.android.core.media.string

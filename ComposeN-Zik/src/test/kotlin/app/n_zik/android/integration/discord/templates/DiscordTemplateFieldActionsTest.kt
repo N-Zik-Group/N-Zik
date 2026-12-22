@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import app.n_zik.android.R
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 
 /** Toolbar settings dialogs' button contract for the Discord template field dialog: Reset clears the draft to the built-in default WITHOUT saving (the dialog stays open), Cancel discards the draft without saving, OK persists the draft, toasts the "preference saved" confirmation and dismisses. */
 class DiscordTemplateFieldActionsTest {

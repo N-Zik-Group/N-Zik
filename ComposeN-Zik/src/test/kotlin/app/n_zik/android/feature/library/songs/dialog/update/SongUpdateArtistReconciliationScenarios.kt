@@ -11,7 +11,7 @@ import org.junit.Assert.assertEquals
 import app.n_zik.android.data.database.tables.ArtistTable
 import app.n_zik.android.data.database.tables.SongArtistMapTable
 import app.n_zik.android.data.database.tables.SongTable
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap

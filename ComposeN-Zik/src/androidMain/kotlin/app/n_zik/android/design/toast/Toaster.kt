@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.toast
+package app.n_zik.android.design.toast
 
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -82,10 +82,10 @@ object Toaster {
         foreground: Int
     ) {
         // Spec pc-ui-parity-audit-fixes, decision 7 (2026-10-10): explicit exception to the legacy rule — every phone toast reaches the PC bridge
-        app.n_zik.android.design.helpers.toast.ToastRelay.onLegacyToast( message, type.name )
+        app.n_zik.android.design.toast.ToastRelay.onLegacyToast( message, type.name )
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
             // Explicitly approved legacy hook: the modern host accepts only visible Glass toasts.
-            if (app.n_zik.android.design.helpers.toast.GlassToastDispatcher.tryShow(
+            if (app.n_zik.android.design.toast.GlassToastDispatcher.tryShow(
                     message, duration, icon.takeUnless { it === Type.NORMAL.icon }, background, foreground
                 )) return@launch
             val toast = Toasty.custom(
@@ -111,7 +111,7 @@ object Toaster {
         @MagicConstant(valuesFromClass = Toast::class) duration: Int = Toast.LENGTH_SHORT,
         icon: Drawable = type.icon,
         vararg formatArgs: Any?
-    ) = this.toast( app.n_zik.android.design.helpers.toast.ToastRelay.legacyResource( messageId, formatArgs ), type, duration, icon )
+    ) = this.toast( app.n_zik.android.design.toast.ToastRelay.legacyResource( messageId, formatArgs ), type, duration, icon )
 
     @MainThread
     fun toast(
@@ -120,7 +120,7 @@ object Toaster {
         type: Type = Type.NORMAL,
         @MagicConstant(valuesFromClass = Toast::class) duration: Int = Toast.LENGTH_SHORT
     ) = this.toast(
-        message = app.n_zik.android.design.helpers.toast.ToastRelay.legacyResource( messageId, emptyArray() ),
+        message = app.n_zik.android.design.toast.ToastRelay.legacyResource( messageId, emptyArray() ),
         type = type,
         duration = duration,
         icon = requireNotNull(AppCompatResources.getDrawable(appContext(), iconId)) { "Missing toast icon resource" }

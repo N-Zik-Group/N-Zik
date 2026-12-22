@@ -46,7 +46,7 @@ import app.n_zik.android.design.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.design.dialog.common.input.InputNumericDialog
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard

@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.playback.nextPage

@@ -61,7 +61,7 @@ import app.n_zik.android.design.dialog.common.frame.DialogButtonPlacement
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.glass.profile.GlassProfilePreferences
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.helpers.ui.shimmerEffect
 import app.n_zik.android.design.loading.forceLoadingShimmerPreview
 import app.n_zik.android.design.styling.artistThumbnailShape

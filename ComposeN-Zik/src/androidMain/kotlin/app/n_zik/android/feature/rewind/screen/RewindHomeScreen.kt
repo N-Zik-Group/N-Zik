@@ -37,7 +37,7 @@ import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.design.loading.forceLoadingShimmerPreview
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.design.styling.colorPalette

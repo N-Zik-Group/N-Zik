@@ -62,7 +62,7 @@ import app.n_zik.android.integration.downloadable.catalog.ModuleState
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.R
-import app.n_zik.android.design.helpers.toast.ToastRelay
+import app.n_zik.android.design.toast.ToastRelay
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @UnstableApi

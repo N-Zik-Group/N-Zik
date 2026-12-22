@@ -31,7 +31,7 @@ import app.n_zik.android.data.backup.startup.isLibraryReady
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.data.profiles.legacy.LegacyMediaAccess
 import app.n_zik.android.data.profiles.storage.ProfileDataItem
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID
 import app.n_zik.android.data.downloads.MyDownloadHelper.batchCompleted

@@ -71,7 +71,7 @@ import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.glass.controls.PageIconButton
 import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.helpers.ui.center
 import app.n_zik.android.design.helpers.ui.medium
 import app.n_zik.android.design.image.PickedImageEditor

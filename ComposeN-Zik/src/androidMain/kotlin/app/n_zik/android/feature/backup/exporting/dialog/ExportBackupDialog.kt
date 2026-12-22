@@ -39,7 +39,7 @@ import app.n_zik.android.feature.settings.components.common.controls.SettingsEnt
 import app.n_zik.android.data.backup.database.DatabaseBackup
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape

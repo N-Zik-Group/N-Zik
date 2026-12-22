@@ -74,7 +74,7 @@ import app.n_zik.android.data.ondevice.observeDeviceLibrary
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.feature.rewind.data.RewindPlaylists
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.models.Playlist
@@ -82,7 +82,7 @@ import app.n_zik.android.data.models.library.PlaylistPreview
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
-import app.n_zik.android.design.helpers.toast.ToastRelay
+import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.getActiveProfile

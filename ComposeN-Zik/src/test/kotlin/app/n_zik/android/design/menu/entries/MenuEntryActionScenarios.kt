@@ -51,7 +51,7 @@ import app.n_zik.android.app.navigation.tabs.playback.SmartShuffle
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.app.navigation.tabs.toolbar.StatefulMenuIcon
 import app.n_zik.android.design.collection.collectionToolbarAction
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.player.options.QueueLoopType
 import app.n_zik.android.models.Song
 import app.n_zik.android.feature.player.screen.queue.Repeat

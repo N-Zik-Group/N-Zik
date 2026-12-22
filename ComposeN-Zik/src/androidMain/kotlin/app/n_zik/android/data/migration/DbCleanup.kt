@@ -13,7 +13,7 @@ import app.n_zik.android.core.maintenance.DbCleanupLinkRecord
 import app.n_zik.android.feature.rewind.data.RewindPostImportRegenerationWorker
 import app.n_zik.android.core.media.usableTrackArtistName
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

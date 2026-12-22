@@ -37,7 +37,7 @@ import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.design.feedback.PressFeedbackHorizontalInset
 import app.n_zik.android.design.feedback.insetPressIndication
 import app.n_zik.android.design.toolbar.toolbarInformation
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 
 internal val LocalListMenuRowOutset = staticCompositionLocalOf { 0.dp }
 

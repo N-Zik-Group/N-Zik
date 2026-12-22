@@ -17,7 +17,7 @@ import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.submission.unavailableBatchDownloadIds
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.media.dialog.MediaDownloadDialog
 import app.n_zik.android.feature.settings.components.ui.ToolbarAction
 import app.n_zik.android.models.Song

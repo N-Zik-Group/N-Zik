@@ -1,4 +1,4 @@
-package app.n_zik.android.design.helpers.toast
+package app.n_zik.android.design.toast
 
 import java.text.SimpleDateFormat
 import java.util.Calendar

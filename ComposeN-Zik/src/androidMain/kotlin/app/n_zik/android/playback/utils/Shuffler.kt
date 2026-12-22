@@ -20,7 +20,7 @@ import app.n_zik.android.data.settings.excludeDislikedSongsKey
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.maxSongsInQueueKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
@@ -28,7 +28,7 @@ import app.n_zik.android.feature.listentogether.session.playback.listenTogetherG
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
-import app.n_zik.android.design.helpers.toast.ToastRelay
+import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.playback.controls.launchForcePlayAtIndex
 import app.n_zik.android.core.media.asMediaItem

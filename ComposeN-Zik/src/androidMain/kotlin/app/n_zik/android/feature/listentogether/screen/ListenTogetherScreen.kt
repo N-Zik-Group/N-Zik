@@ -42,7 +42,7 @@ import app.n_zik.android.app.navigation.scaffold.Skeleton
 import app.n_zik.android.feature.settings.components.accounts.listentogether.ListenTogetherSettingsCard
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageDescription
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageTitle
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.app.navigation.options.NavigationBarPosition
 import app.n_zik.android.feature.listentogether.session.transport.ConnectionState
 import app.n_zik.android.feature.listentogether.session.invite.INVITE_ROOM_CODE_KEY

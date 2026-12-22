@@ -3,7 +3,7 @@ package app.n_zik.android.integration.lastfm
 import android.content.Context
 import android.content.SharedPreferences
 import app.n_zik.android.data.settings.encryptedPreferences
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appContext
 import io.mockk.Runs

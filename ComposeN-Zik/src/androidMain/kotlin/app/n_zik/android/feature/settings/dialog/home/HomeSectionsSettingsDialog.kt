@@ -21,7 +21,7 @@ import app.n_zik.android.feature.home.screen.feed.sections.defaultHomeSectionOrd
 import app.n_zik.android.feature.home.screen.feed.sections.homeSectionOrder
 import app.n_zik.android.feature.home.screen.feed.sections.showHomeHistoryKey
 import app.n_zik.android.feature.home.screen.feed.sections.showQuickAccessKey
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.quickPicksSectionOrderKey
 import app.n_zik.android.data.settings.showAlbumsForYouKey

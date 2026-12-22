@@ -21,7 +21,7 @@ import app.n_zik.android.app.navigation.dock.searchDockTabs
 import app.n_zik.android.app.navigation.dock.searchResultDockTabs
 import app.n_zik.android.app.navigation.dock.statisticsDockTabs
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsNestedOption
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.preferences
 
 /** Reorders expanded dock tabs with the same drag interaction as other toolbar dialogs. */

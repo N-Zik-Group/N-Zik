@@ -45,7 +45,7 @@ import app.n_zik.android.design.icons.radioButtonIcon
 import app.n_zik.android.design.icons.shuffleButtonIcon
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.player.options.PlayerType
 import app.n_zik.android.feature.player.options.QueueLoopType
 import app.n_zik.android.feature.listentogether.session.guest.guestLockedAlpha

@@ -81,7 +81,7 @@ import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.glass.actions.GlassFloatingActions
 import app.n_zik.android.design.glass.actions.glassFloatingActionContent
 import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.menu.actions.Enqueue
 import app.n_zik.android.design.menu.actions.PlayNext
 import app.n_zik.android.design.menu.actions.isCurrentMenu

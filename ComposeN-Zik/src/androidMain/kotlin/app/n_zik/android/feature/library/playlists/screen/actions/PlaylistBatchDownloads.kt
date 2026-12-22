@@ -24,7 +24,7 @@ import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.feature.settings.components.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.design.collection.collectionToolbarAction
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.progress.BatchSubmissionStopped
 import app.n_zik.android.data.downloads.MyDownloadHelper

@@ -15,7 +15,7 @@ import app.n_zik.android.data.database.mappings.trackBrowseIdOrigin
 import app.n_zik.android.data.database.mappings.trackBrowseIdOriginKey
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.preferences
 

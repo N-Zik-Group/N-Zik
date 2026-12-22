@@ -28,7 +28,7 @@ import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
 import app.n_zik.android.app.runtime.appTextResources
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.core.coroutines.NzikDispatchers
 

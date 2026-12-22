@@ -12,7 +12,7 @@ import app.n_zik.android.design.image.PreparedImage
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongAlbumMap
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.DatabaseInitializer

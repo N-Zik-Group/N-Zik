@@ -23,7 +23,7 @@ import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.isDeviceArtistId
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song

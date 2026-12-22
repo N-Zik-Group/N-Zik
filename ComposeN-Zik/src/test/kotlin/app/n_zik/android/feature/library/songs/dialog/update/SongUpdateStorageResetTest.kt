@@ -30,7 +30,7 @@ import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.data.database.tables.FormatTable
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.models.Song

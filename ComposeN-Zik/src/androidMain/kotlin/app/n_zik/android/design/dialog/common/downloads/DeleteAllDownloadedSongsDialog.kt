@@ -22,7 +22,7 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.media.dialog.MediaDownloadDialog
 import app.n_zik.android.feature.settings.components.ui.ToolbarAction
 import app.n_zik.android.models.Song

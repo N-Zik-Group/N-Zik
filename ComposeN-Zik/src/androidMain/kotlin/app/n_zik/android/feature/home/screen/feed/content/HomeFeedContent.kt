@@ -92,7 +92,7 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.px
 import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.core.media.PlaybackSurface
-import app.n_zik.android.design.helpers.toast.WelcomeMessage
+import app.n_zik.android.design.toast.WelcomeMessage
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.asSong
 import app.n_zik.android.data.settings.disableScrollingTextKey

@@ -21,7 +21,7 @@ import app.n_zik.android.R
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.data.settings.maxSongsInQueueKey
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.stubEmptyFetch
 import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.stubFiniteSeed
 import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.stubInitialFailure

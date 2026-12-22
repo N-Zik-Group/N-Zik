@@ -64,7 +64,7 @@ import app.n_zik.android.app.navigation.options.NavigationBarType
 import app.n_zik.android.design.buttons.Button
 import app.n_zik.android.design.buttons.icon.TextIconButton
 import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.helpers.toast.trackBottomNavigationForToasts
+import app.n_zik.android.design.toast.trackBottomNavigationForToasts
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.app.navigation.header.LocalUnifiedTopGlassSurface
 import app.n_zik.android.feature.home.screen.header.LocalSharedHomeHeaderGlass

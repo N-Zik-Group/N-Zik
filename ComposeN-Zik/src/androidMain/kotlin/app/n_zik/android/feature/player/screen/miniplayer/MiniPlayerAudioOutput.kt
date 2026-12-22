@@ -7,7 +7,7 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.feature.player.menu.AudioDeviceMenu
 import app.n_zik.android.design.menu.state.MenuState
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 
 internal fun openMiniPlayerAudioOutput(context: Context, menuState: MenuState) {
     when {

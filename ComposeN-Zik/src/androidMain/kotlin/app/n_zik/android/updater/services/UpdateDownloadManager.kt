@@ -19,7 +19,7 @@ import app.n_zik.android.BuildConfig
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
 import app.n_zik.android.core.notifications.ensureAppNotificationChannel
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.feature.settings.components.common.updates.hasAutoUpdate
 import kotlinx.coroutines.CancellationException

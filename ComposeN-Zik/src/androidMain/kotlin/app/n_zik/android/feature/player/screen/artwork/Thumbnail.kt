@@ -97,7 +97,7 @@ import app.n_zik.android.data.settings.showvisthumbnailKey
 import app.n_zik.android.data.settings.thumbnailTypeKey
 import app.n_zik.android.data.settings.thumbnailpauseKey
 import app.n_zik.android.data.settings.cropVideoThumbnailsKey
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import timber.log.Timber
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.delay

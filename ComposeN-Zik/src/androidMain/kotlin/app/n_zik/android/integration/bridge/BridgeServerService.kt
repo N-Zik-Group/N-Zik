@@ -41,7 +41,7 @@ import app.n_zik.android.integration.bridge.library.DatabaseLibraryProvider
 import app.n_zik.android.integration.bridge.state.BridgePlayerSource
 import app.n_zik.android.integration.bridge.state.BridgeStateHub
 import app.n_zik.android.bridge.state.ToastMessage
-import app.n_zik.android.design.helpers.toast.ToastRelay
+import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.Job

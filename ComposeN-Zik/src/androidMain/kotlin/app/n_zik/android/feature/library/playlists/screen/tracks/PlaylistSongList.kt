@@ -70,7 +70,7 @@ import app.n_zik.android.data.database.state.PlaylistStateManager
 import app.n_zik.android.data.database.state.collectionFavoriteSongId
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.data.settings.options.Languages
 import app.n_zik.android.feature.library.options.MaxSongs

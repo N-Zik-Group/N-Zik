@@ -16,7 +16,7 @@ import app.n_zik.android.data.matching.loadSongMatchFailures
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.dialog.common.presence.AboveMenuDialogPresence
 import app.n_zik.android.design.dialog.common.progress.InProgressDialog
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.feature.search.dialog.MatchResultsDialog
 import app.n_zik.android.models.Song

@@ -30,7 +30,7 @@ import app.n_zik.android.R
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.submission.prepareDownloadMetadataResume
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.player.components.lyrics.download.downloadSyncedLyrics
 
 /** Scheduling failures must still surface the download error without a Room connection. */

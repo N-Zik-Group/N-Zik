@@ -21,7 +21,7 @@ import app.n_zik.android.data.settings.enablePictureInPictureKey
 import app.n_zik.android.core.configuration.isAtLeastAndroid12
 import app.n_zik.android.data.settings.pipModuleKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.feature.settings.components.common.reset.RestartActivity
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry

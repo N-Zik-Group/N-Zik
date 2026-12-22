@@ -46,7 +46,7 @@ import app.n_zik.android.feature.library.playlists.components.playlistRefreshOnO
 import app.n_zik.android.app.navigation.tabs.playback.Radio
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.design.swipe.SwipeableContent
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.FontType
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song

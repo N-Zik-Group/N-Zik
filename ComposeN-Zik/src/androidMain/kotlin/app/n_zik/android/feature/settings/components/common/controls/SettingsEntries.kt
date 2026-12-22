@@ -41,7 +41,7 @@ import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.feedback.horizontalLayoutOutset
 import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.design.toggles.Switch
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape

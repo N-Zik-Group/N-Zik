@@ -43,7 +43,7 @@ import app.n_zik.android.feature.settings.components.accounts.listentogether.Lis
 import app.n_zik.android.feature.settings.components.accounts.listentogether.ServerChooserSheet
 import app.n_zik.android.feature.settings.components.accounts.listentogether.UsernameSheet
 import app.n_zik.android.feature.settings.components.common.search.searchSettingsEntries
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.listentogether.session.transport.ConnectionState
 import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherEvent
 import app.n_zik.android.feature.listentogether.session.ListenTogetherManager

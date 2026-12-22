@@ -24,7 +24,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.data.metadata.renamedSongTitle
 import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.radio.NZikRadioResponseFixtures.stubRadioFetch
 import app.n_zik.android.playback.utils.Shuffler

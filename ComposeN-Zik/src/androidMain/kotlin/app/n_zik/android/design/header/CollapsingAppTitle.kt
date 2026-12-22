@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavController
 import app.n_zik.android.design.icons.APP_ICON_IMAGE_BITMAP
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.design.buttons.Button
 import app.n_zik.android.data.settings.parentalControlEnabledKey

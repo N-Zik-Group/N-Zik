@@ -71,7 +71,7 @@ import app.n_zik.android.design.state.persist.persist
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.state.PlaylistStateManager
 import app.n_zik.android.core.device.PathUtils
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.feature.library.options.PlaylistSwipeAction
 import app.n_zik.android.models.Song

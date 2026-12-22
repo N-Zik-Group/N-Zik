@@ -54,7 +54,7 @@ import app.n_zik.android.feature.settings.components.common.controls.SettingsSec
 import app.n_zik.android.feature.settings.components.common.search.SettingsTargetRegistry
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.helpers.ui.semiBold
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.integration.bridge.server.BridgeServerController

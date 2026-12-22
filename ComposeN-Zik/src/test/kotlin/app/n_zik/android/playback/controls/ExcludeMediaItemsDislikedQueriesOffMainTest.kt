@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import androidx.media3.common.MediaMetadata
 import app.n_zik.android.R
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.options.DurationInMinutes
 import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey
 import androidx.media3.common.MediaItem

@@ -21,7 +21,7 @@ import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmDialog
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.core.media.options.downloadQualityFormatKey

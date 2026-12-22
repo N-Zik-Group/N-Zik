@@ -34,7 +34,7 @@ import app.n_zik.android.app.navigation.policy.screenEnter
 import app.n_zik.android.app.navigation.policy.screenExit
 import app.n_zik.android.app.navigation.policy.screenPopEnter
 import app.n_zik.android.app.navigation.policy.screenPopExit
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.design.theme.options.TransitionEffect
 import app.n_zik.android.feature.listentogether.session.transport.LISTEN_TOGETHER_BLOCKED_REASON

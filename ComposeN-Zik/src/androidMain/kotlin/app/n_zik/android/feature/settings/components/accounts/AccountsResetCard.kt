@@ -19,7 +19,7 @@ import app.n_zik.android.feature.settings.components.common.controls.settingsCar
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.core.network.client.Store
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.integration.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.playback.services.streaming.clearStreamCaches
 import app.n_zik.android.data.sync.cancelAllSyncs

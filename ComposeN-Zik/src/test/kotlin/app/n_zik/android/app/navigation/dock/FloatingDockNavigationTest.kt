@@ -54,8 +54,8 @@ import app.n_zik.android.R
 import app.n_zik.android.design.glass.policy.glassEnabledKey
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.app.navigation.nav.GlassNavigationTabs
-import app.n_zik.android.design.helpers.toast.BottomNavigationToastPlacement
-import app.n_zik.android.design.helpers.toast.trackToastObstruction
+import app.n_zik.android.design.toast.BottomNavigationToastPlacement
+import app.n_zik.android.design.toast.trackToastObstruction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before

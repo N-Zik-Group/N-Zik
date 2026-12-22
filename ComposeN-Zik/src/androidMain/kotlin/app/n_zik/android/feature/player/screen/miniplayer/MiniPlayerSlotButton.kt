@@ -52,7 +52,7 @@ import app.n_zik.android.design.icons.radioButtonIcon
 import app.n_zik.android.design.icons.shuffleButtonIcon
 import app.n_zik.android.app.navigation.policy.LocalMiniPlayerQueueRequest
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.player.options.MiniPlayerButton
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.feature.player.options.PendingMiniPlayerAction

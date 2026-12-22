@@ -29,7 +29,7 @@ import app.n_zik.android.data.profiles.preferences.profileSecurePrefs
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.data.settings.accounts.GitHubAccountStorage
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.prepareCreatorThemeStoreFork
 
 private const val clientId = "Ov23lidRTeOCWplQz9iZ"

@@ -72,7 +72,7 @@ import app.n_zik.android.app.navigation.tabs.toolbar.Icon
 import app.n_zik.android.app.navigation.policy.LocalMiniPlayerQueueRequest
 import app.n_zik.android.design.styling.topUiRoundnessShape
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.toast.trackToastObstruction
+import app.n_zik.android.design.toast.trackToastObstruction
 
 /** Only row decorations consult this scope; menus continue using their normal Glass policy. */
 internal val LocalNativeQueueRows = staticCompositionLocalOf { false }

@@ -58,7 +58,7 @@ import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.glass.menu.CustomModalBottomSheet
 import app.n_zik.android.design.header.HeaderBadgeBox
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.menu.sheet.MenuSheetDragHandle
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.thumbnailShape

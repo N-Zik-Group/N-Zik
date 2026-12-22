@@ -23,7 +23,7 @@ import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
 import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
 import app.n_zik.android.feature.settings.components.common.updates.hasAutoUpdate
 import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.updater.models.GithubRelease
 import app.n_zik.android.updater.models.UpdateEndpoints

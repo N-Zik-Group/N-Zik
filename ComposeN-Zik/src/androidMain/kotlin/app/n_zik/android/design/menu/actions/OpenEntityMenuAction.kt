@@ -12,7 +12,7 @@ import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.app.navigation.graph.COLLECTION_SOURCE_ONLY_ARGUMENT
 import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.app.navigation.options.NavRoutes
 
 /** Opens the exact entity already represented by a menu, without duplicating its detail page. */

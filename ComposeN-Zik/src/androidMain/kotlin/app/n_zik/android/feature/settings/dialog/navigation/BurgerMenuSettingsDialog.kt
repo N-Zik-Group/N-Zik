@@ -23,7 +23,7 @@ import app.n_zik.android.feature.settings.components.common.search.settingsSearc
 import app.n_zik.android.feature.settings.components.ui.ToolbarAction
 import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
 import app.n_zik.android.feature.settings.components.ui.visibleActions
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.settings.DataStoreUtils
 
 /** Configures burger menu order, separators and visibility. */

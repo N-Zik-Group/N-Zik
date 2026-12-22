@@ -20,9 +20,9 @@ import app.n_zik.android.app.navigation.tabs.toolbar.ConfirmDialog
 import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.design.helpers.toast.ToastRelay
+import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.core.coroutines.NzikDispatchers
 
 internal class ShufflePlaylistPositions private constructor(

@@ -11,7 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.playback.services.video.canResolvePlayerVideo
 import app.n_zik.android.feature.player.screen.components.video.LocalPlayerMusicVideo
 import app.n_zik.android.feature.player.screen.components.video.PlayerMusicVideo

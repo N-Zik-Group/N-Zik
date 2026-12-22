@@ -40,7 +40,7 @@ import app.n_zik.android.design.dialog.common.input.InputDialog
 import app.n_zik.android.design.glass.controls.GlassTextField as TextField
 import app.n_zik.android.design.glass.controls.PageButton as Button
 import app.n_zik.android.design.glass.menu.SampledMenuSheet
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.helpers.ui.semiBold
 import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.design.menu.ListMenu

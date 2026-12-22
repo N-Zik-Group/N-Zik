@@ -5,7 +5,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 
 /** Logs an empty result and reports it visibly only for an explicit start. */
 internal suspend fun traceEmptyRadioFetch(

@@ -20,7 +20,7 @@ import app.n_zik.android.data.settings.encryptedPreferences
 import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncCooldownKey
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.integration.youtubelogin.readYouTubeSession
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.connectivity.isNetworkConnected

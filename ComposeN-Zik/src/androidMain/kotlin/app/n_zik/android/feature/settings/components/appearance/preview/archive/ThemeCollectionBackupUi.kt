@@ -45,7 +45,7 @@ import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.backup.exporting.dialog.BackupDetailOption
 import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription

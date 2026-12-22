@@ -15,7 +15,7 @@ import app.n_zik.android.design.dialog.common.frame.ContentFramedDialog
 import app.n_zik.android.design.dialog.common.selection.ToggleItem
 import app.n_zik.android.design.dialog.common.selection.ToggleListDialog
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsNestedOption
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.app.shortcuts.ALL_SHORTCUT_IDS
 import app.n_zik.android.app.shortcuts.DEFAULT_ACTIVE_SHORTCUT_IDS
 import app.n_zik.android.app.shortcuts.MAX_ACTIVE_SHORTCUTS

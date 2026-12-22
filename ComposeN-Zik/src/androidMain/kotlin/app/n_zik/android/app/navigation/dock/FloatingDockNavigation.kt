@@ -43,7 +43,7 @@ import app.n_zik.android.R
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.navigationSurfaceColor
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.helpers.toast.trackToastObstruction
+import app.n_zik.android.design.toast.trackToastObstruction
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.forArea
 import app.n_zik.android.design.glass.material.surfaces.glassAreaContour

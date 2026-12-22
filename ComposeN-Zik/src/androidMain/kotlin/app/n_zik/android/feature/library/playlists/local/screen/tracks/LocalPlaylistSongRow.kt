@@ -34,7 +34,7 @@ import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.design.loading.LazyShimmer
 import app.n_zik.android.design.loading.ShimmerRows
 import app.n_zik.android.design.swipe.SwipeableQueueItem
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.feature.library.options.PlaylistSongSortBy
 import app.n_zik.android.feature.player.options.QueueSwipeAction

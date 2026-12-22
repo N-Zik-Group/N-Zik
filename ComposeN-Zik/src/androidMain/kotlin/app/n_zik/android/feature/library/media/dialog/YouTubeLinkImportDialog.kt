@@ -24,7 +24,7 @@ import app.n_zik.android.design.dialog.common.presence.LocalDialogInput
 import app.n_zik.android.design.dialog.common.presence.dialogInputEnabled
 import app.n_zik.android.design.glass.controls.GlassTextField as TextField
 import app.n_zik.android.feature.library.playlists.components.PlaylistLinkImportResult
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.helpers.ui.semiBold

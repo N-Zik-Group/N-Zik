@@ -41,7 +41,7 @@ import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.feature.profiles.screen.ProfileAvatarFrame
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.feature.listentogether.session.transport.JoinRequestPayload
 import app.n_zik.android.feature.listentogether.session.transport.SuggestionReceivedPayload

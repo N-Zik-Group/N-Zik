@@ -17,7 +17,7 @@ import app.n_zik.android.data.database.mappings.PlaylistLinkKind
 import app.n_zik.android.data.database.mappings.playlistLinkKind
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.connectivity.isNetworkConnected

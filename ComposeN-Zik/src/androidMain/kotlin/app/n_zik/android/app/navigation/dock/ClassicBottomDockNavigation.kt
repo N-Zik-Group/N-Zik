@@ -49,7 +49,7 @@ import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.design.glass.backdrop.Backdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.design.helpers.toast.trackToastObstruction
+import app.n_zik.android.design.toast.trackToastObstruction
 
 /** Classic horizontal bars keep their surface while their tabs fold into the shared Home/mini row. */
 @Composable

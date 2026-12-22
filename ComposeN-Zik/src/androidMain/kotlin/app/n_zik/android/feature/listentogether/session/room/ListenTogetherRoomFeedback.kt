@@ -4,7 +4,7 @@ package app.n_zik.android.feature.listentogether.session.room
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appTextResources
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.listentogether.session.transport.LISTEN_TOGETHER_BLOCKED_REASON
 import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherEvent
 import app.n_zik.android.feature.listentogether.session.transport.RoomState

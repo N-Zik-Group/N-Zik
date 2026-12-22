@@ -65,7 +65,7 @@ import app.n_zik.android.design.buttons.UiTextButton
 import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.design.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography

@@ -37,13 +37,13 @@ import app.n_zik.android.data.database.tables.SongAlbumMapTable
 import app.n_zik.android.data.database.tables.SongArtistMapTable
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.design.helpers.toast.ToastRelay
+import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.common.ArtistConjunctions

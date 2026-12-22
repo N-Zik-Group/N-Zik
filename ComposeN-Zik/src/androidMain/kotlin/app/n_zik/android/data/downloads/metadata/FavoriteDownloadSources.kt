@@ -22,7 +22,7 @@ import app.n_zik.android.data.settings.autoDownloadSongWhenAlbumBookmarkedKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenLikedKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenPlaylistBookmarkedKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.design.helpers.toast.Toaster
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.playlists.actions.loadPlaylistSource
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.isLocal

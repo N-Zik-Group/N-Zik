@@ -251,7 +251,7 @@ class SettingsCardResourceIdentityTest {
         )
         publishedToasts.forEach { (resourceId, publishedKey) ->
             val currentKey = context.resources.getResourceEntryName(resourceId)
-            val relayed = app.n_zik.android.design.helpers.toast.ToastRelay.relayedOf("", "INFO", currentKey to emptyList())
+            val relayed = app.n_zik.android.design.toast.ToastRelay.relayedOf("", "INFO", currentKey to emptyList())
             assertEquals(publishedKey, relayed.key)
         }
     }
