@@ -101,7 +101,7 @@ fun HeaderWithIcon (
     Row (
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .padding(horizontal = 12.dp, vertical = 8.dp)
 
     ){

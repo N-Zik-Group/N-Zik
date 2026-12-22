@@ -250,7 +250,7 @@ fun GenericYtmSections(
                                         observeBookmarkState = false,
                                         disableScrollingText = disableScrollingText,
                                         modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
-                                            onClick = { navController.navigate("${NavRoutes.album.name}/${item.key}") },
+                                            onClick = { onAlbumClick(item.key) },
                                             onLongClick = { menuState.display { OnlineAlbumItemMenu(navController = navController, album = item).MenuComponent() } }
                                         )
                                     )
@@ -265,7 +265,7 @@ fun GenericYtmSections(
                                         observeBookmarkState = false,
                                         disableScrollingText = disableScrollingText,
                                         modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
-                                            onClick = { navController.navigate("${NavRoutes.artist.name}/${item.key}") },
+                                            onClick = { onArtistClick(item.key) },
                                             onLongClick = { menuState.display { OnlineArtistItemMenu(navController = navController, artist = item).MenuComponent() } }
                                         )
                                     )
@@ -279,7 +279,7 @@ fun GenericYtmSections(
                                         isBookmarked = sectionPlaylistBookmarkStatesMap[item.key],
                                         disableScrollingText = disableScrollingText,
                                         modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
-                                            onClick = { navController.navigate(onlinePlaylistRoute(item.key)) },
+                                            onClick = { onPlaylistClick(item.key) },
                                             onLongClick = { menuState.display { OnlinePlaylistItemMenu(navController = navController, playlist = item).MenuComponent() } }
                                         )
                                     )

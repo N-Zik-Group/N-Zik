@@ -11,6 +11,9 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onParent
+import androidx.compose.ui.test.performClick
+import io.mockk.verify
+import org.junit.Assert.assertEquals
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
@@ -44,18 +47,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.math.abs
 
-/**
- * Compose test for the mixed generic YTM home sections ([GenericYtmSections]) —
- * user request 2026-10-03: artist items in these sections get the album-size
- * circular thumbnail with the name centered below (album card geometry) instead
- * of the small song-size row. Video items keep the original wide 16:9 card
- * (only the "Retrospective" section uses the album format — covered by
- * [YtmRetrospectiveSectionAlbumFormatTest]).
- *
- * JUnit 4 + Robolectric with the plain [Application] (MainApplication.onCreate
- * needs AndroidKeyStore); the Room DB is the shared [DatabaseInitializer.Instance]
- * (like states are queried for the artist keys).
- */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
@@ -72,10 +63,7 @@ class GenericYtmSectionsItemSizesTest {
         artistThumbnailShape = CircleShape,
     )
 
-    // The album and song sizes are deliberately distinct so a card rendered at
-    // the wrong (song) size is detectable.
     private val albumSize = 100.dp
-    private val songSize = 54.dp
 
     @Before
     fun setUp() {
@@ -117,6 +105,9 @@ class GenericYtmSectionsItemSizesTest {
             chips = null,
         )
 
+    private val navigation = mockk<NavController>(relaxed = true)
+    private val clicks = mutableListOf<String>()
+
     private fun content(items: List<Innertube.Item>, title: String) {
         // No marquee animation frames to pump: the texts are asserted as-is.
         composeRule.mainClock.autoAdvance = false
@@ -126,34 +117,21 @@ class GenericYtmSectionsItemSizesTest {
                     homePageInit = homePage(items, title),
                     displayedSectionTitles = mutableSetOf(),
                     itemInHorizontalGridWidth = 100.dp,
-                    albumThumbnailSizePx = 0,
                     albumThumbnailSizeDp = albumSize,
-                    songThumbnailSizePx = 0,
-                    songThumbnailSizeDp = songSize,
-                    playlistThumbnailSizePx = 0,
                     playlistThumbnailSizeDp = 100.dp,
                     disableScrollingText = true,
                     endPaddingValues = PaddingValues(),
-                    navController = mockk<NavController>(relaxed = true),
-                    onAlbumClick = {},
-                    onArtistClick = {},
-                    onPlaylistClick = {},
+                    albumThumbnailSizePx = 0, songThumbnailSizePx = 0, songThumbnailSizeDp = 54.dp, playlistThumbnailSizePx = 0,
+                    navController = navigation,
+                    onAlbumClick = { clicks.add("Album/$it") },
+                    onArtistClick = { clicks.add("Artist/$it") },
+                    onPlaylistClick = { clicks.add("Playlist/$it") },
                 )
             }
         }
         composeRule.waitForIdle()
     }
 
-    /**
-     * The card node as seen from one of its texts: the widest ancestor up to (but
-     * excluding) any full-width viewport. Must be called with a node from the
-     * *unmerged* semantics tree — the merged tree collapses the card's layout
-     * nodes, so the card's fixed width is not reachable by walking up from the
-     * text. The album-format card is a fixed-width ItemContainer column
-     * (thumbnail width plus horizontal padding); a row-format card or a
-     * song-sized card would produce a different (smaller or unfixed) width. The
-     * walk stops at the widest non-viewport node and bails cleanly at the root.
-     */
     private fun cardNodeOf(text: SemanticsNodeInteraction): SemanticsNodeInteraction {
         var node: SemanticsNodeInteraction = text
         var card: SemanticsNodeInteraction = text
@@ -210,5 +188,27 @@ class GenericYtmSectionsItemSizesTest {
             "the artist name must be centered on the card, card=$cardCenter name=$nameCenter",
             abs((nameCenter - cardCenter).value).dp <= 2.dp,
         )
+    }
+
+    private fun checkClick(item: Innertube.Item, expected: String) {
+        content(listOf(item), "Discover")
+        composeRule.onNodeWithText(requireNotNull(item.title)).performClick()
+        composeRule.runOnIdle { assertEquals(listOf(expected), clicks) }
+        verify(exactly = 0) { navigation.navigate(any<String>()) }
+    }
+
+    @Test
+    fun `artist click delegates once`() = checkClick(artistItem(), "Artist/artist-1")
+
+    @Test
+    fun `album click delegates once`() {
+        val info = Innertube.Info("Test Album", NavigationEndpoint.Endpoint.Browse(browseId = "album-1"))
+        checkClick(Innertube.AlbumItem(info, null, null, thumbnail = artistItem().thumbnail), "Album/album-1")
+    }
+
+    @Test
+    fun `playlist click delegates once`() {
+        val info = Innertube.Info("Test Playlist", NavigationEndpoint.Endpoint.Browse(browseId = "playlist-1"))
+        checkClick(Innertube.PlaylistItem(info, null, null, false, thumbnail = artistItem().thumbnail), "Playlist/playlist-1")
     }
 }
