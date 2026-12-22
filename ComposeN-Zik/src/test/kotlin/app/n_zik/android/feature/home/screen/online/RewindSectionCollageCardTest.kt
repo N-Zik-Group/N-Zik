@@ -13,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
@@ -156,8 +155,6 @@ class RewindSectionCollageCardTest {
                     rewindPlaylists = listOf(preview),
                     navController = mockk<NavController>(relaxed = true),
                     endPaddingValues = PaddingValues(),
-                    sectionTextModifier = Modifier,
-                    playlistThumbnailSizePx = 0,
                     playlistThumbnailSizeDp = 100.dp,
                     disableScrollingText = true,
                 )

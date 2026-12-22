@@ -23,7 +23,6 @@ import app.n_zik.android.app.navigation.scaffold.Skeleton
 fun MoodScreen(
     navController: NavController,
     mood: Mood,
-    miniPlayer: @Composable () -> Unit = {},
 ) {
     val saveableStateHolder = rememberSaveableStateHolder()
 
@@ -34,9 +33,7 @@ fun MoodScreen(
                 topInsetHandledByContent = true,
                 navBarContent = { item ->
                     item(0, stringResource(R.string.search_mood_title), R.drawable.album)
-                },
-                miniPlayer = miniPlayer
-            ) { currentTabIndex ->
+                }) { currentTabIndex ->
                 saveableStateHolder.SaveableStateProvider(key = currentTabIndex) {
                     when (currentTabIndex) {
                         0 -> MoodList(

@@ -78,7 +78,7 @@ internal fun withBridgePcEntry(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AudioDeviceMenu(onDismiss: () -> Unit) {
+fun AudioDeviceMenu() {
     val context = LocalContext.current
     var audioDevices by remember { mutableStateOf<List<AudioDevice>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }

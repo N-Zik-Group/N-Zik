@@ -71,7 +71,6 @@ import app.n_zik.android.feature.history.screen.activity.displaySourceTitle
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesOverlay
-import app.n_zik.android.design.styling.px
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.media.PlaybackSurface
@@ -302,11 +301,11 @@ internal fun HomeHistorySection(
                     val modifier = Modifier.clip(uiRoundnessShape()).clickable { onPlay(song) }
                     if (artist) ArtistItem(
                         thumbnailUrl = image, name = title, subscribersCount = caption,
-                        thumbnailSizeDp = size, thumbnailSizePx = size.px,
+                        thumbnailSizeDp = size,
                         alternative = true, disableScrollingText = disableScrollingText, modifier = modifier,
                     ) else AlbumItem(
                         thumbnailUrl = image, title = title, authors = caption, year = null,
-                        thumbnailSizeDp = size, thumbnailSizePx = size.px, alternative = true,
+                        thumbnailSizeDp = size, alternative = true,
                         showAuthors = true, disableScrollingText = disableScrollingText, modifier = modifier,
                         thumbnailOverlay = {
                             if (activity.added) Box(Modifier.fillMaxSize()) {

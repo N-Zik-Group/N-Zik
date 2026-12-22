@@ -222,7 +222,7 @@ class PlayerSeekExternalControlsTest {
                     Column(Modifier.requiredWidth(360.dp).background(Color.Black)
                         .testTag("external.timeline.capture").padding(top = 30.dp, bottom = 30.dp)) {
                         GetSeekBar({ current.position }, { current.duration }, media.id, media,
-                            shouldBePlaying = true, isBuffering = false)
+                            shouldBePlaying = true)
                     }
                 }
             }

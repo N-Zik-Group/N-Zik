@@ -91,8 +91,7 @@ internal fun Modifier.rewindOutlinedActionBackground(
 
 /** Keeps collage photographs edge-to-edge beneath their material contour. */
 @Composable
-internal fun Modifier.rewindCollageFrame(
-    color: Color, shape: Shape, settings: GlassSettings = rememberGlassSettings(),
+internal fun Modifier.rewindCollageFrame( shape: Shape, settings: GlassSettings = rememberGlassSettings(),
 ): Modifier =
     if (rewindCaptureMode.value || rewindShareCaptureActive.value) this
     // A border draws after the photographs; a material behind their opaque pixels is invisible.

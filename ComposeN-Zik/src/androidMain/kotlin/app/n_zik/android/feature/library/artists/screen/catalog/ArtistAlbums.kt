@@ -42,7 +42,6 @@ import app.n_zik.android.design.items.albumGridPlaceholders
 import app.n_zik.android.feature.search.components.paging.rememberItemsPageScope
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.px
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
@@ -60,9 +59,7 @@ import app.n_zik.innertube.utils.completed
 fun ArtistAlbums(
     navController: NavController,
     browseId: String,
-    params: String?,
-    miniplayer: @Composable () -> Unit
-) {
+    params: String?) {
     val lazyGridState = rememberLazyGridState()
     val context = LocalContext.current
     val browseScope = rememberItemsPageScope(isSearch = false)
@@ -76,7 +73,6 @@ fun ArtistAlbums(
     var isRefreshing by remember(browseId, params, browseScope) { mutableStateOf(false) }
     var refreshRequest by remember(browseId, params, browseScope) { mutableStateOf(0) }
     val thumbnailSizeDp = Dimensions.thumbnails.album + 24.dp
-    val thumbnailSizePx = thumbnailSizeDp.px
 
     var page by remember(browseId, params, browseScope) { mutableStateOf<ArtistItemsPage?>(null) }
     LaunchedEffect(browseId, params, refreshRequest, browseScope) {
@@ -98,7 +94,6 @@ fun ArtistAlbums(
     val forceShimmer = forceLoadingShimmerPreview()
     Skeleton(
         navController = navController,
-        miniPlayer = miniplayer,
         topInsetHandledByContent = true,
         navBarContent = {}
     ) {
@@ -137,7 +132,6 @@ fun ArtistAlbums(
                     ) {
                         AlbumItem(
                             album = it,
-                            thumbnailSizePx = thumbnailSizePx,
                             thumbnailSizeDp = thumbnailSizeDp,
                             alternative = true,
                             modifier = rowFade.modifier(0).clip(uiRoundnessShape()).combinedClickable(

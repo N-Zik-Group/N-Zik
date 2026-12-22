@@ -309,7 +309,7 @@ internal class PlayerFavoritePresentationScenarios(
     @Composable fun ActualInformation(essential: Boolean, explicit: Boolean = false, scrolling: Boolean = false,
         likedAt: Long? = null, onCollapse: () -> Unit) {
         val media = UiMedia("information-favorite", "Title", "Artist", 120_000L, true)
-        if (essential) InfoAlbumAndArtistEssential(binder.player, nav, "album", media, media.id, media.title,
+        if (essential) InfoAlbumAndArtistEssential(binder.player, nav, "album", media.id, media.title,
             likedAt, null, "Artist", explicit, onCollapse, disableScrollingText = !scrolling)
         else InfoAlbumAndArtistModern(binder.player, nav, "album", media, media.id, media.title,
             likedAt, null, explicit, "Artist", onCollapse, disableScrollingText = !scrolling)

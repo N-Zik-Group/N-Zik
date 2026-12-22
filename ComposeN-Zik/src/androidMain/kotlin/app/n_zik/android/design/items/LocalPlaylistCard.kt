@@ -95,7 +95,5 @@ fun Playlist(
         showInfo = showName,
         disableScrollingText = disableScrollingText,
         browseId = playlist.browseId,
-        isYoutubePlaylist = isPlaylistBookmarked(playlist),
-        isEditable = playlist.isEditable
-    )
+        isYoutubePlaylist = isPlaylistBookmarked(playlist))
 }

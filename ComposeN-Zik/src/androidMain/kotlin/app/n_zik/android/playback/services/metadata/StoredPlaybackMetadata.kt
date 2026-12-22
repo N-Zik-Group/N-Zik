@@ -229,7 +229,6 @@ internal class StoredPlaybackMetadata(
                         InnerTubeXPlayer.playerResponseForPlayback(
                             videoId = key.songId,
                             audioQuality = quality,
-                            connectivityManager = connectivity,
                             allowBoundedRange = false,
                             allowHls = false,
                             allowSabr = false,

@@ -76,8 +76,8 @@ internal class PlayerTransportMaterialScenarios(
         compose.setContent {
             AppearanceProvider {
                 Row(Modifier.background(Color.Black)) {
-                    ControlsModern(binder.player, binder, { 0L }, 1f, false, false,
-                        PlayerPlayButtonType.CircularRibbed, false, {}, DefaultDarkColorPalette)
+                    ControlsModern(binder.player, binder, 1f, false, false,
+                        PlayerPlayButtonType.CircularRibbed, {}, DefaultDarkColorPalette)
                 }
             }
         }
@@ -216,9 +216,9 @@ internal class PlayerTransportMaterialScenarios(
                     LocalNeutralForegroundOverride provides Color.Black) {
                     SurfaceForegroundContent(Color.White) {
                         Row(Modifier.background(Color.White)) {
-                            if (modern.value) ControlsModern(binder.player, binder, { 0L }, 1f, false, false,
-                                style.value, false, {}, palette)
-                            else ControlsEssential(binder.player, binder, { 0L }, 1f, false, null, "plate-contrast-test",
+                            if (modern.value) ControlsModern(binder.player, binder, 1f, false, false,
+                                style.value, {}, palette)
+                            else ControlsEssential(binder.player, binder, 1f, false, null,
                                 style.value, false, true, {}, palette)
                         }
                     }
@@ -276,8 +276,8 @@ internal class PlayerTransportMaterialScenarios(
                     LocalNeutralForegroundOverride provides Color.Black) {
                     SurfaceForegroundContent(backdrop) {
                         Row(Modifier.background(backdrop)) {
-                            ControlsModern(binder.player, binder, { 0L }, 1f, false, false,
-                                style.value, false, {}, palette)
+                            ControlsModern(binder.player, binder, 1f, false, false,
+                                style.value, {}, palette)
                         }
                     }
                 }
@@ -334,8 +334,8 @@ internal class PlayerTransportMaterialScenarios(
                     LocalGlassContainerBackdrop provides scene) {
                     SurfaceForegroundContent(backdrop) {
                         Row(Modifier.testTag("modern.shadow.host").background(backdrop).padding(20.dp)) {
-                            ControlsModern(binder.player, binder, { 0L }, 1f, false, false,
-                                style.value, false, {}, palette)
+                            ControlsModern(binder.player, binder, 1f, false, false,
+                                style.value, {}, palette)
                         }
                     }
                 }
@@ -381,9 +381,9 @@ internal class PlayerTransportMaterialScenarios(
         compose.setContent {
             AppearanceProvider(palette) {
                 Row(Modifier.background(Color.Magenta)) {
-                    if (modern.value) ControlsModern(binder.player, binder, { 0L }, 1f, false, false,
-                        style.value, false, {}, palette)
-                    else ControlsEssential(binder.player, binder, { 0L }, 1f, false, null, "pure-black-test",
+                    if (modern.value) ControlsModern(binder.player, binder, 1f, false, false,
+                        style.value, {}, palette)
+                    else ControlsEssential(binder.player, binder, 1f, false, null,
                         style.value, false, true, {}, palette)
                 }
             }
@@ -410,8 +410,8 @@ internal class PlayerTransportMaterialScenarios(
                         GlassAreaMode.GlassOnly))
                 CompositionLocalProvider(LocalGlassPreviewSettings provides settings) {
                     Row(Modifier.background(Color.White)) {
-                        ControlsModern(binder.player, binder, { 0L }, 1f, false, false,
-                            PlayerPlayButtonType.CircularRibbed, false, {}, DefaultDarkColorPalette)
+                        ControlsModern(binder.player, binder, 1f, false, false,
+                            PlayerPlayButtonType.CircularRibbed, {}, DefaultDarkColorPalette)
                     }
                 }
             }

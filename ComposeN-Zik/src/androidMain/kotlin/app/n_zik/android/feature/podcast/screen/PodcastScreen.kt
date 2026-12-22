@@ -22,16 +22,12 @@ import app.n_zik.android.app.navigation.scaffold.Skeleton
 fun PodcastScreen(
     navController: NavController,
     browseId: String,
-    params: String?,
-    maxDepth: Int? = null,
-    miniPlayer: @Composable () -> Unit = {},
 ) {
     val saveableStateHolder = rememberSaveableStateHolder()
     PersistMapCleanup(tagPrefix = "podcast/$browseId")
 
             Skeleton(
                 navController,
-                miniPlayer = miniPlayer,
                 topInsetHandledByContent = true,
         navBarContent = { item ->
                     item(0, stringResource(R.string.podcast_episodes_title), R.drawable.podcast)
@@ -42,8 +38,6 @@ fun PodcastScreen(
                         0 -> Podcast(
                             navController = navController,
                             browseId = browseId,
-                            params = params,
-                            maxDepth = maxDepth
                         )
                     }
                 }

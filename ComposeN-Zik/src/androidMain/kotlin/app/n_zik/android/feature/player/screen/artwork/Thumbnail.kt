@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -124,7 +123,6 @@ internal fun Thumbnail(
     onShowStatsForNerds: (Boolean) -> Unit,
     isShowingVisualizer: Boolean,
     onShowEqualizer: (Boolean) -> Unit,
-    onMaximize: () -> Unit,
     onDoubleTap: () -> Unit,
     showthumbnail: Boolean,
     modifier: Modifier = Modifier,
@@ -374,7 +372,6 @@ internal fun Thumbnail(
                             onShowLyrics(false)
                         },
                         ensureSongInserted = { Database.insertIgnore( currentWindow.mediaItem ) },
-                        size = thumbnailSizeDp,
                         mediaMetadataProvider = currentWindow.mediaItem::mediaMetadata,
                         durationProvider = player::getDuration,
                         isLandscape = isLandscape,

@@ -84,7 +84,7 @@ class SearchBrowseHandler(
                     context.getString(R.string.common_action_next), window.pageNumber + 1),
                 null,
                 drawableUri(context, R.drawable.library),
-                MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, parent,
+                MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
             )
         })
     }
@@ -118,7 +118,7 @@ class SearchBrowseHandler(
             }
             val result = page?.getOrThrow() ?: error("Search batch unavailable")
             val items = result.items.orEmpty()
-            AutoSearchWindowStore.Batch(items.map { CancellableAutoMediaItemMapper.mapArtistToMediaItem(PlayerServiceModern.ARTIST, it.key ?: "", it.info?.name ?: "", it.thumbnail?.url, it.subscribersCountText, category) }, result.continuation)
+            AutoSearchWindowStore.Batch(items.map { CancellableAutoMediaItemMapper.mapArtistToMediaItem(PlayerServiceModern.ARTIST, it.key ?: "", it.info?.name ?: "", it.thumbnail?.url, it.subscribersCountText) }, result.continuation)
         }
         AutoSessionConstants.ID_SEARCH_ALBUMS -> {
             val page = if (continuation == null) {
@@ -128,7 +128,7 @@ class SearchBrowseHandler(
             }
             val result = page?.getOrThrow() ?: error("Search batch unavailable")
             val items = result.items.orEmpty()
-            AutoSearchWindowStore.Batch(items.map { CancellableAutoMediaItemMapper.mapAlbumToMediaItem(PlayerServiceModern.ALBUM, it.key ?: "", it.info?.name ?: "", it.authors.artistEntryNames().joinToString(", "), it.thumbnail?.url, category) }, result.continuation)
+            AutoSearchWindowStore.Batch(items.map { CancellableAutoMediaItemMapper.mapAlbumToMediaItem(PlayerServiceModern.ALBUM, it.key ?: "", it.info?.name ?: "", it.authors.artistEntryNames().joinToString(", "), it.thumbnail?.url) }, result.continuation)
         }
         AutoSessionConstants.ID_SEARCH_PLAYLISTS,
         AutoSessionConstants.ID_SEARCH_FEATURED,

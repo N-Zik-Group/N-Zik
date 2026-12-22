@@ -89,7 +89,6 @@ internal fun <T> autoOriginFolders(
             items.count { filter.matchesOrigin(isYouTube(it)) }.toString(),
             AutoMediaItemMapper.drawableUri(context, filter.originIconRes),
             MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
-            category,
         )
     }
 }

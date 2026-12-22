@@ -90,7 +90,7 @@ internal fun StatusBarNotification.inboxIdentity() = "$key:$postTime"
 )
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
-internal fun NotificationsScreen(navController: NavController, miniPlayer: @Composable () -> Unit) {
+internal fun NotificationsScreen(navController: NavController) {
     val context = LocalContext.current
     val manager = remember(context) { context.getSystemService(NotificationManager::class.java) }
     val preferences = remember(context) { context.getSharedPreferences(InboxPreferences, 0) }
@@ -144,7 +144,7 @@ internal fun NotificationsScreen(navController: NavController, miniPlayer: @Comp
         fadeInSpec = if (revealing) null else tween(240),
         fadeOutSpec = tween(200),
     )
-    Skeleton(navController = navController, topInsetHandledByContent = true, miniPlayer = miniPlayer,
+    Skeleton(navController = navController, topInsetHandledByContent = true,
         capturePageGlassBackdrop = false,
         navBarContent = { item -> item(0, title, R.drawable.notification2) }) { _ ->
         Box(Modifier.fillMaxSize()) {

@@ -63,7 +63,6 @@ fun GetSeekBar(
     mediaId: String,
     media: UiMedia,
     shouldBePlaying: Boolean,
-    isBuffering: Boolean,
 ) {
     val player = LocalThemePreview.current?.player ?: run {
         val binder = LocalPlayerServiceBinder.current ?: return
@@ -363,7 +362,6 @@ fun GetSeekBar(
                                 }
                                 scrubbingPosition = null
                             },
-                            audioSessionId = { try { player.audioSessionId } catch (e: Exception) { -1 } },
                             unplayedColor = if (transparentbar) Color.Transparent else colorPalette().textSecondary.copy(alpha = 0.3f),
                             modifier = Modifier.fillMaxWidth().height(40.dp)
                         )
@@ -402,7 +400,6 @@ fun GetSeekBar(
                                 }
                                 scrubbingPosition = null
                             },
-                            color = progressColor,
                             backgroundColor = progressTrack,
                             shape = uiRoundnessShape()
                         )

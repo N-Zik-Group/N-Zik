@@ -106,7 +106,7 @@ class SongsBrowseHandler : BrowseHandler {
             context.preferences.getBoolean(showFoldersOnDeviceKey, true)
         ) listOf(browsableMediaItem(AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS,
             context.getString(R.string.settings_local_music_folders_label), null, drawableUri(context, R.drawable.folder),
-            MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, parentId))
+            MediaMetadata.MEDIA_TYPE_FOLDER_MIXED))
         else emptyList()
         return listOf(AutoSessionConstants.shuffleItem(context, "${parentId}_SHUFFLE")) + folders +
             songs.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it, parentId, loadArtwork = it.isLocal) }
@@ -123,11 +123,11 @@ class SongsBrowseHandler : BrowseHandler {
         val folders = PathUtils.getAvailablePaths(visible.values, path).map { folder ->
             val id = "$root/${Uri.encode(PathUtils.childPath(path, folder))}"
             browsableMediaItem(id, folder, null, drawableUri(context, R.drawable.folder),
-                MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, parentId)
+                MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
         }
         val rootLink = if (parentId == root && path.isNotEmpty()) listOf(browsableMediaItem(
             "$root/", context.getString(R.string.common_option_all), null, drawableUri(context, R.drawable.folder),
-            MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, parentId,
+            MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
         )) else emptyList()
         val tracks = visible.filterValues { it == path }.keys.map {
             CancellableAutoMediaItemMapper.mapSongToMediaItem(it, parentId, loadArtwork = true)

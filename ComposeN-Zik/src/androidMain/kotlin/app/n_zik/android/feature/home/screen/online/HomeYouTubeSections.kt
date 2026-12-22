@@ -56,11 +56,7 @@ fun YtmSectionByTitle(
     titleOverride: String,
     sectionId: String? = null,
     itemInHorizontalGridWidth: Dp,
-    albumThumbnailSizePx: Int,
     albumThumbnailSizeDp: Dp,
-    songThumbnailSizePx: Int,
-    songThumbnailSizeDp: Dp,
-    playlistThumbnailSizePx: Int,
     playlistThumbnailSizeDp: Dp,
     disableScrollingText: Boolean,
     endPaddingValues: PaddingValues,
@@ -114,11 +110,7 @@ fun YtmSectionByTitle(
         titleOverride = titleOverride,
         sectionId = sectionId,
         itemInHorizontalGridWidth = itemInHorizontalGridWidth,
-        albumThumbnailSizePx = albumThumbnailSizePx,
         albumThumbnailSizeDp = albumThumbnailSizeDp,
-        songThumbnailSizePx = songThumbnailSizePx,
-        songThumbnailSizeDp = songThumbnailSizeDp,
-        playlistThumbnailSizePx = playlistThumbnailSizePx,
         playlistThumbnailSizeDp = playlistThumbnailSizeDp,
         disableScrollingText = disableScrollingText,
         endPaddingValues = endPaddingValues,
@@ -142,11 +134,9 @@ fun NewAlbumsOfYourArtistsSection(
     showNewAlbumsArtists: Boolean,
     onAlbumClick: (String) -> Unit,
     navController: NavController,
-    albumThumbnailSizePx: Int,
     albumThumbnailSizeDp: Dp,
     disableScrollingText: Boolean,
     endPaddingValues: PaddingValues,
-    sectionTextModifier: Modifier,
     showTitle: Boolean = true,
     forcePlaceholder: Boolean = false,
 ) {
@@ -185,7 +175,6 @@ fun NewAlbumsOfYourArtistsSection(
                         ) {
                             AlbumItem(
                                 album = it,
-                                thumbnailSizePx = albumThumbnailSizePx,
                                 thumbnailSizeDp = albumThumbnailSizeDp,
                                 alternative = true,
                                 bookmarkState = filteredBookmarkStatesMap[it.key],
@@ -212,7 +201,6 @@ fun NewAlbumsSection(
     showNewAlbums: Boolean,
     onAlbumClick: (String) -> Unit,
     navController: NavController,
-    albumThumbnailSizePx: Int,
     albumThumbnailSizeDp: Dp,
     disableScrollingText: Boolean,
     endPaddingValues: PaddingValues,
@@ -259,7 +247,6 @@ fun NewAlbumsSection(
                             ) {
                                 AlbumItem(
                                     album = it,
-                                    thumbnailSizePx = albumThumbnailSizePx,
                                     thumbnailSizeDp = albumThumbnailSizeDp,
                                     alternative = true,
                                     bookmarkState = newAlbumsBookmarkStatesMap[it.key],
@@ -287,11 +274,9 @@ fun RelatedAlbumsSection(
     showRelatedAlbums: Boolean,
     onAlbumClick: (String) -> Unit,
     navController: NavController,
-    albumThumbnailSizePx: Int,
     albumThumbnailSizeDp: Dp,
     disableScrollingText: Boolean,
     endPaddingValues: PaddingValues,
-    sectionTextModifier: Modifier,
     displayedSectionTitles: MutableSet<String>,
     forcePlaceholder: Boolean = false,
 ) {
@@ -331,7 +316,6 @@ fun RelatedAlbumsSection(
                         ) {
                             AlbumItem(
                                 album = album,
-                                thumbnailSizePx = albumThumbnailSizePx,
                                 thumbnailSizeDp = albumThumbnailSizeDp,
                                 alternative = true,
                                 bookmarkState = relatedAlbumBookmarkStatesMap[album.key],
@@ -359,11 +343,9 @@ fun SimilarArtistsSection(
     showSimilarArtists: Boolean,
     onArtistClick: (String) -> Unit,
     navController: NavController,
-    artistThumbnailSizePx: Int,
     artistThumbnailSizeDp: Dp,
     disableScrollingText: Boolean,
     endPaddingValues: PaddingValues,
-    sectionTextModifier: Modifier,
     displayedSectionTitles: MutableSet<String>,
     forcePlaceholder: Boolean = false,
 ) {
@@ -403,7 +385,6 @@ fun SimilarArtistsSection(
                         ) {
                             ArtistItem(
                                 artist = artist,
-                                thumbnailSizePx = artistThumbnailSizePx,
                                 thumbnailSizeDp = artistThumbnailSizeDp,
                                 alternative = true,
                                 bookmarkState = similarArtistBookmarkStatesMap[artist.key],

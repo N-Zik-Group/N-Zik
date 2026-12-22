@@ -43,7 +43,6 @@ internal fun AlbumAlternativeVersions(
     navController: NavController,
     menuState: MenuState,
     hapticFeedback: HapticFeedback,
-    thumbnailAlbumSizePx: Int,
     thumbnailAlbumSizeDp: Dp,
     disableScrollingText: Boolean,
     modifier: Modifier,
@@ -63,7 +62,6 @@ internal fun AlbumAlternativeVersions(
     ItemsList(
         tag = "album/$browseId/alternatives_list",
         modifier = modifier,
-        headerContent = {},
         initialPlaceholderCount = visibleAlternatives.size,
         continuationPlaceholderCount = 1,
         emptyItemsText = stringResource(R.string.album_no_alternative_version),
@@ -72,7 +70,6 @@ internal fun AlbumAlternativeVersions(
             AlbumItem(
                 alternative = true,
                 album = album,
-                thumbnailSizePx = thumbnailAlbumSizePx,
                 thumbnailSizeDp = thumbnailAlbumSizeDp,
                 bookmarkState = altBookmarkStatesMap[album.key],
                 observeBookmarkState = false,

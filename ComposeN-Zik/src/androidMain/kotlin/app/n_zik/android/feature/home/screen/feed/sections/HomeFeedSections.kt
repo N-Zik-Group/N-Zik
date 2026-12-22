@@ -75,7 +75,6 @@ fun MyTopSection(
     myTopSongs: List<Song>,
     navController: NavController,
     endPaddingValues: PaddingValues,
-    sectionTextModifier: Modifier,
     itemInHorizontalGridWidth: Dp,
     forcePlaceholder: Boolean = false,
 ) {
@@ -146,8 +145,6 @@ fun RewindSection(
     rewindPlaylists: List<PlaylistPreview>,
     navController: NavController,
     endPaddingValues: PaddingValues,
-    sectionTextModifier: Modifier,
-    playlistThumbnailSizePx: Int,
     playlistThumbnailSizeDp: Dp,
     disableScrollingText: Boolean,
     forcePlaceholder: Boolean = false,
@@ -187,7 +184,6 @@ fun RewindSection(
                             // Reuse the library card for the cover collage and origin badge.
                             PlaylistItem(
                                 playlist = preview,
-                                thumbnailSizePx = playlistThumbnailSizePx,
                                 thumbnailSizeDp = playlistThumbnailSizeDp,
                                 alternative = true,
                                 modifier = Modifier
@@ -206,7 +202,6 @@ fun RewindSection(
                                         }
                                     ),
                                 isYoutubePlaylist = preview.playlist.isYoutubePlaylist,
-                                isEditable = preview.playlist.isEditable,
                                 disableScrollingText = disableScrollingText
                             )
                         }

@@ -198,7 +198,6 @@ internal fun Controls(
                             InfoAlbumAndArtistEssential(
                                 player = player,
                                 navController = navController,
-                                media = media,
                                 title = title,
                                 albumId = albumId,
                                 mediaId = mediaId,
@@ -226,9 +225,7 @@ internal fun Controls(
                             duration = duration,
                             media = media,
                             mediaId = mediaId,
-                            shouldBePlaying = shouldBePlaying,
-                            isBuffering = isBuffering
-                        )
+                            shouldBePlaying = shouldBePlaying)
                     }
                 }
                 val transport: @Composable () -> Unit = {
@@ -237,11 +234,9 @@ internal fun Controls(
                         dynamicColorPalette = dynamicColorPalette,
                         binder = binder,
                         player = player,
-                        position = position,
                         shouldBePlaying = shouldBePlaying,
                         isBuffering = isBuffering,
                         likedAt = currentSong?.likedAt,
-                        mediaId = mediaId,
                         onBlurScaleChange = onBlurScaleChange
                     )
                 }
@@ -307,7 +302,6 @@ internal fun Controls(
                         InfoAlbumAndArtistEssential(
                             player = player,
                             navController = navController,
-                            media = media,
                             title = title,
                             albumId = albumId,
                             mediaId = mediaId,
@@ -333,9 +327,7 @@ internal fun Controls(
                         duration = duration,
                         media = media,
                         mediaId = mediaId,
-                        shouldBePlaying = shouldBePlaying,
-                        isBuffering = isBuffering
-                    )
+                        shouldBePlaying = shouldBePlaying)
                 }
                     Spacer(
                         modifier = Modifier
@@ -346,11 +338,9 @@ internal fun Controls(
                         dynamicColorPalette = dynamicColorPalette,
                         binder = binder,
                         player = player,
-                        position = position,
                         shouldBePlaying = shouldBePlaying,
                         isBuffering = isBuffering,
                         likedAt = currentSong?.likedAt,
-                        mediaId = mediaId,
                         onBlurScaleChange = onBlurScaleChange
                     )
                     Spacer(
@@ -363,11 +353,9 @@ internal fun Controls(
                         dynamicColorPalette = dynamicColorPalette,
                         binder = binder,
                         player = player,
-                        position = position,
                         shouldBePlaying = shouldBePlaying,
                         isBuffering = isBuffering,
                         likedAt = currentSong?.likedAt,
-                        mediaId = mediaId,
                         onBlurScaleChange = onBlurScaleChange
                     )
                     Spacer(
@@ -380,9 +368,7 @@ internal fun Controls(
                         duration = duration,
                         media = media,
                         mediaId = mediaId,
-                        shouldBePlaying = shouldBePlaying,
-                        isBuffering = isBuffering
-                    )
+                        shouldBePlaying = shouldBePlaying)
                 }
                     Spacer(
                         modifier = Modifier
@@ -429,7 +415,6 @@ internal fun Controls(
                     InfoAlbumAndArtistEssential(
                         player = player,
                         navController = navController,
-                        media = media,
                         title = title,
                         albumId = albumId,
                         mediaId = mediaId,
@@ -453,9 +438,7 @@ internal fun Controls(
                             duration = duration,
                             media = media,
                             mediaId = mediaId,
-                            shouldBePlaying = shouldBePlaying,
-                            isBuffering = isBuffering
-                        )
+                            shouldBePlaying = shouldBePlaying)
                     }
                 },
                 transport = {
@@ -464,10 +447,8 @@ internal fun Controls(
                         dynamicColorPalette = dynamicColorPalette,
                         binder = binder,
                         player = player,
-                        position = position,
                         shouldBePlaying = shouldBePlaying, isBuffering = isBuffering,
                         likedAt = currentSong?.likedAt,
-                        mediaId = mediaId,
                         onBlurScaleChange = onBlurScaleChange
                     )
                 },

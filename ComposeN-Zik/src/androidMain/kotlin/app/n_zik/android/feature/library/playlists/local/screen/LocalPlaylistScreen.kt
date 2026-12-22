@@ -25,15 +25,12 @@ import app.n_zik.android.feature.library.playlists.local.screen.tracks.LocalPlay
 fun LocalPlaylistScreen(
     navController: NavController,
     playlistId: Long,
-    forceOnDevice: Boolean = false,
-    miniPlayer: @Composable () -> Unit = {}
-) {
+    forceOnDevice: Boolean = false) {
     val saveableStateHolder = rememberSaveableStateHolder()
     PersistMapCleanup(tagPrefix = "localPlaylist/$playlistId/")
 
     Skeleton(
         navController,
-        miniPlayer = miniPlayer,
         topInsetHandledByContent = true,
         navBarContent = { item ->
             item(0, stringResource(R.string.library_songs_title), R.drawable.musical_notes)
@@ -44,7 +41,6 @@ fun LocalPlaylistScreen(
                 0 -> LocalPlaylistSongs(
                     navController = navController,
                     playlistId = playlistId,
-                    onDelete = {},
                     forceOnDevice = forceOnDevice
                 )
             }

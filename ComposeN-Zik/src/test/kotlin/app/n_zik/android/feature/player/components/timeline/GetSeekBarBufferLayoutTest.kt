@@ -95,7 +95,7 @@ class GetSeekBarBufferLayoutTest {
                 LocalGlassPreviewSettings provides GlassSettings(enabled = glass.value),
             ) {
                 Column(Modifier.requiredWidth(width.value)) {
-                    GetSeekBar({ 0L }, { duration.value }, media.id, media, playing.value, duration.value == C.TIME_UNSET)
+                    GetSeekBar({ 0L }, { duration.value }, media.id, media, playing.value)
                     Box(Modifier.height(40.dp).testTag("following.controls"))
                 }
             }

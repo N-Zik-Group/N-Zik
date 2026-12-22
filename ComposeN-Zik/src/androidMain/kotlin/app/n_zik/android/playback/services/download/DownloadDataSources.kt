@@ -290,7 +290,6 @@ private fun DataSpec.processForDownload(
             suspend fun resolve(allowSabr: Boolean, excluded: Set<String>) = InnerTubeXPlayer.playerResponseForPlayback(
                 videoId = videoId,
                 audioQuality = audioQuality,
-                connectivityManager = connectivityManager,
                 contentHints = ContentHints(sabrFirst = allowSabr),
                 allowBoundedRange = allowDurableAlternates,
                 allowSabr = allowSabr,

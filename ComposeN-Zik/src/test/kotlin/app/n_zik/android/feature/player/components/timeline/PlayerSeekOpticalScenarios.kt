@@ -234,7 +234,7 @@ internal class PlayerSeekOpticalScenarios(
                         val modifier = Modifier.testTag("native")
                         when (type) {
                             PlayerTimelineType.ColoredBar -> SeekBarColored(50, 0, 100, {}, {}, {},
-                                Color.Yellow, Color.Gray, modifier, glassThumb = thumb)
+                                Color.Gray, modifier, glassThumb = thumb)
                             PlayerTimelineType.PinBar -> SeekBarCustom(type, 50, 0, 100, {}, {}, {},
                                 Color.Yellow, Color.Gray, modifier, glassThumb = thumb)
                             else -> SeekBar(50, 0, 100, {}, {}, {}, Color.Yellow, Color.Gray,
@@ -487,7 +487,7 @@ internal class PlayerSeekOpticalScenarios(
             PlayerTimelineType.ThinBar -> SeekBarThin(50, 0, 100, { start() }, {}, finish,
                 Color.White, Color.Gray, modifier, glassThumb = thumb)
             PlayerTimelineType.ColoredBar -> SeekBarColored(50, 0, 100, { start() }, {}, finish,
-                Color.White, Color.Gray, modifier, glassThumb = thumb)
+                Color.Gray, modifier, glassThumb = thumb)
             PlayerTimelineType.PinBar, PlayerTimelineType.BodiedBar -> SeekBarCustom(type, 50, 0, 100, { start() }, {}, finish,
                 Color.White, Color.Gray, modifier, glassThumb = thumb)
             else -> SeekBar(50, 0, 100, { start() }, {}, finish, Color.White, Color.Gray, modifier,

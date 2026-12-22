@@ -4,7 +4,6 @@ import java.io.IOException
 import kotlin.time.Clock
 
 import android.content.Context
-import android.net.ConnectivityManager
 import com.metrolist.innertubex.InnerTubeLogEvent
 import com.metrolist.innertubex.InnerTubeLogLevel
 import com.metrolist.innertubex.InnerTubeLogger
@@ -105,7 +104,6 @@ object InnerTubeXPlayer {
         videoId: String,
         playlistId: String? = null,
         audioQuality: InnerTubeXAudioQuality = InnerTubeXAudioQuality.AUTO,
-        connectivityManager: ConnectivityManager,
         contentHints: ContentHints = ContentHints(),
         allowBoundedRange: Boolean = true,
         allowHls: Boolean = false,

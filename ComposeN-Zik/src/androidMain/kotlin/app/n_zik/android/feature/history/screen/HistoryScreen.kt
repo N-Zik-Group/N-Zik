@@ -24,7 +24,6 @@ import app.n_zik.android.feature.history.screen.list.HistoryList
 @Composable
 fun HistoryScreen(
     navController: NavController,
-    miniPlayer: @Composable () -> Unit = {},
 ) {
     val saveableStateHolder = rememberSaveableStateHolder()
     val topContentInset = rememberTopContentInsetProvider(hasNavBar = false, followHeader = true)
@@ -33,7 +32,6 @@ fun HistoryScreen(
 
             Skeleton(
                 navController,
-                miniPlayer = miniPlayer,
                 topInsetHandledByContent = true,
                 topContentInsetProvider = topContentInset,
                 navBarContent = { item ->

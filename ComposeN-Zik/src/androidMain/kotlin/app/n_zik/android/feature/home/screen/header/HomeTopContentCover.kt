@@ -57,8 +57,7 @@ internal fun HomeTopContentCover(
                )
            },
            opacity = {
-               val headerOpacity = headerScrollOpacity(
-                   statusBarTopPx, headerRowHeightPx, topBarOffsetState.value,
+               val headerOpacity = headerScrollOpacity( headerRowHeightPx, topBarOffsetState.value,
                )
                val homeOpacity = sharedHomeGlass.panelVisibility() * sharedHomeGlass.expansion.value
                if (sharedHomeGlass.topNavigation && sharedHomeGlass.navigationBottomPx > 0) 1f

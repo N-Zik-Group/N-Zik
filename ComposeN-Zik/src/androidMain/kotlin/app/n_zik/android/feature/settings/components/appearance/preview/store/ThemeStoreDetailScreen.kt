@@ -94,7 +94,6 @@ import app.n_zik.android.feature.settings.components.common.navigation.SettingsS
 @Composable
 internal fun ThemeStoreDetailScreen(
     navController: NavController,
-    miniPlayer: @Composable () -> Unit,
     themeId: String,
     revision: Int,
 ) {
@@ -185,7 +184,6 @@ internal fun ThemeStoreDetailScreen(
         navController = navController,
         topInsetHandledByContent = true,
         capturePageGlassBackdrop = false,
-        miniPlayer = miniPlayer,
         navBarContent = { item -> item(0, title, R.drawable.ui) },
     ) { _ ->
         val padding = rememberPageChromeContentPadding(

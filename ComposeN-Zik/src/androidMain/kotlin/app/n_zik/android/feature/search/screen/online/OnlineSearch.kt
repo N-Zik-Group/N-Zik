@@ -83,7 +83,6 @@ import app.n_zik.android.feature.search.screen.tabs.SearchTabHeader
 import app.n_zik.android.feature.search.screen.tabs.rememberSearchTabContentPadding
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.px
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.playback.controls.forcePlay
@@ -209,7 +208,6 @@ fun OnlineSearch(
     }
 
     val songThumbnailSizeDp = Dimensions.thumbnails.song
-    val songThumbnailSizePx = songThumbnailSizeDp.px
     val menuState = LocalMenuState.current
     val hapticFeedback = LocalHapticFeedback.current
     val binder = LocalPlayerServiceBinder.current
@@ -310,7 +308,6 @@ fun OnlineSearch(
                         AlbumItem(
                             yearCentered = false,
                             album = album,
-                            thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()).combinedClickable(
@@ -339,7 +336,6 @@ fun OnlineSearch(
                     item(key = "search_recommended_artist:${artist.key}", contentType = "artist") {
                         ArtistItem(
                             artist = artist,
-                            thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()).combinedClickable(
@@ -368,7 +364,6 @@ fun OnlineSearch(
                     item(key = "search_recommended_playlist:${playlist.key}", contentType = "playlist") {
                         PlaylistItem(
                             playlist = playlist,
-                            thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()).combinedClickable(

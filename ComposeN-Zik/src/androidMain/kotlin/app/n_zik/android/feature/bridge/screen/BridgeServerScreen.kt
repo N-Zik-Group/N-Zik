@@ -85,7 +85,6 @@ internal enum class BridgeSettingsSection(val itemKey: String) {
 @Composable
 fun BridgeServerScreen(
     navController: NavController,
-    miniPlayer: @Composable () -> Unit = {},
     settingsTarget: String = "",
 ) {
     val context = LocalContext.current
@@ -159,7 +158,6 @@ fun BridgeServerScreen(
     Skeleton(
         navController = navController,
         topInsetHandledByContent = true,
-        miniPlayer = miniPlayer,
         navBarContent = { item ->
             item(0, stringResource(R.string.bridge_server), R.drawable.devices)
         },

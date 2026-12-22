@@ -104,12 +104,10 @@ import app.n_zik.android.design.styling.semiBold
 fun ControlsModern(
     player: Player,
     binder: PlayerServiceModern.Binder?,
-    position: () -> Long,
     playbackSpeed: Float,
     shouldBePlaying: Boolean,
     isBuffering: Boolean,
     playerPlayButtonType: PlayerPlayButtonType,
-    isGradientBackgroundEnabled: Boolean,
     onShowSpeedPlayerDialog: () -> Unit,
     dynamicColorPalette: ColorPalette
 ) {

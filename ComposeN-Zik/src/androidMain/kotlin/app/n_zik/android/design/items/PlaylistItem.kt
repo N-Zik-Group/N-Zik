@@ -75,9 +75,7 @@ fun PlaylistItem(
     showName: Boolean = true,
     iconSize: Dp = 34.dp,
     disableScrollingText: Boolean,
-    isYoutubePlaylist : Boolean = false,
-    isEditable : Boolean = false
-) {
+    isYoutubePlaylist : Boolean = false) {
     PlaylistItem(
         thumbnailContent = {
             Image(
@@ -97,9 +95,7 @@ fun PlaylistItem(
         alternative = alternative,
         showName = showName,
         disableScrollingText = disableScrollingText,
-        isYoutubePlaylist = isYoutubePlaylist,
-        isEditable = isEditable
-    )
+        isYoutubePlaylist = isYoutubePlaylist)
 }
 
 @Composable
@@ -124,7 +120,6 @@ internal fun PlaylistReadOnlyBadge(playlist: Playlist) {
 @Composable
 fun PlaylistItem(
     playlist: PlaylistPreview,
-    thumbnailSizePx: Int,
     thumbnailSizeDp: Dp,
     modifier: Modifier = Modifier,
     alternative: Boolean = false,
@@ -132,7 +127,6 @@ fun PlaylistItem(
     disableScrollingText: Boolean,
     isYoutubePlaylist: Boolean,
     showInfo: Boolean = true,
-    isEditable: Boolean,
     thumbnailOverlay: @Composable () -> Unit = {}
 ) {
     val preview = LocalThemePreview.current
@@ -159,7 +153,6 @@ fun PlaylistItem(
         disableScrollingText = disableScrollingText,
         isYoutubePlaylist = isPlaylistBookmarked(playlist.playlist, isYoutubePlaylist),
         showInfo = showInfo,
-        isEditable = isEditable,
         thumbnailOverlay = {
             thumbnailOverlay()
             PlaylistReadOnlyBadge(playlist.playlist)
@@ -170,7 +163,6 @@ fun PlaylistItem(
 @Composable
 fun PlaylistItem(
     playlist: Innertube.PlaylistItem,
-    thumbnailSizePx: Int,
     thumbnailSizeDp: Dp,
     modifier: Modifier = Modifier,
     alternative: Boolean = false,
@@ -178,9 +170,7 @@ fun PlaylistItem(
     showSongsCount: Boolean = false,
     showName: Boolean = true,
     disableScrollingText: Boolean,
-    isYoutubePlaylist : Boolean = false,
     showInfo: Boolean = true,
-    isEditable : Boolean = false,
     isBookmarked: Boolean? = null
 ) {
     val isBookmarkedResolved = isBookmarked ?: isPlaylistBookmarked(
@@ -210,9 +200,7 @@ fun PlaylistItem(
         browseId = playlist.key,
         remoteSource = true,
         isYoutubePlaylist = isBookmarkedResolved,
-        showInfo = showInfo,
-        isEditable = isEditable
-    )
+        showInfo = showInfo)
 }
 
 @Composable
@@ -230,7 +218,6 @@ fun PlaylistItem(
     disableScrollingText: Boolean,
     isYoutubePlaylist : Boolean = false,
     showInfo: Boolean = true,
-    isEditable : Boolean = false,
     remoteSource: Boolean = false,
     thumbnailOverlay: @Composable () -> Unit = {}
 ) {

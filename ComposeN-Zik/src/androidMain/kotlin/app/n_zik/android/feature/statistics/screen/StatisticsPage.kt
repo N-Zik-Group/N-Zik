@@ -108,9 +108,7 @@ fun StatisticsPage(
     val menuState = LocalMenuState.current
 
     val albumThumbnailSizeDp = 108.dp
-    val albumThumbnailSizePx = albumThumbnailSizeDp.px
     val artistThumbnailSizeDp = 92.dp
-    val artistThumbnailSizePx = artistThumbnailSizeDp.px
     val playlistThumbnailSizeDp = 108.dp
     val playlistThumbnailSizePx = playlistThumbnailSizeDp.px
 
@@ -304,7 +302,6 @@ fun StatisticsPage(
 
                         ArtistItem(
                             artist = artists[it],
-                            thumbnailSizePx = artistThumbnailSizePx,
                             thumbnailSizeDp = artistThumbnailSizeDp,
                             alternative = true,
                             bookmarkState = data.artistBookmarkStatesMap[artists[it].id],
@@ -368,7 +365,6 @@ fun StatisticsPage(
 
                         AlbumItem(
                             album = albums[it],
-                            thumbnailSizePx = albumThumbnailSizePx,
                             thumbnailSizeDp = albumThumbnailSizeDp,
                             alternative = true,
                             showAuthors = true,

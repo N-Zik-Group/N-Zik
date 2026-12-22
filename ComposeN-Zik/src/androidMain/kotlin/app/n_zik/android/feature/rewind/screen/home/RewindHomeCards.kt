@@ -89,7 +89,7 @@ internal fun RewindHomeYearRow(
             modifier = Modifier.then(feedback)
                 .fillMaxWidth()
                 .height(rowHeight)
-                .rewindCollageFrame(palette.background1, uiRoundnessShape())
+                .rewindCollageFrame(uiRoundnessShape())
                 .clip(uiRoundnessShape())
                 // Use the theme background while the artwork is loading.
                 .background(palette.background1)
@@ -254,7 +254,7 @@ internal fun RewindHomeMonthCell(
         Box(
             modifier = modifier.then(feedback)
                 .aspectRatio(0.92f)
-                .rewindCollageFrame(palette.background1, uiRoundnessShape())
+                .rewindCollageFrame(uiRoundnessShape())
                 .clip(uiRoundnessShape())
                 // Use the theme background while the artwork is loading.
                 .background(palette.background1)

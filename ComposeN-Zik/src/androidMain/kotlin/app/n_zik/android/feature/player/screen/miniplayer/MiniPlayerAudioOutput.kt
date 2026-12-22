@@ -13,7 +13,7 @@ internal fun openMiniPlayerAudioOutput(context: Context, menuState: MenuState) {
     when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
             menuState.display {
-                AudioDeviceMenu(onDismiss = menuState::hide)
+                AudioDeviceMenu()
             }
         }
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {

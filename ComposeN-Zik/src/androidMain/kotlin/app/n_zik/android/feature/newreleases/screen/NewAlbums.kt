@@ -48,7 +48,6 @@ import app.n_zik.android.design.items.albumGridPlaceholders
 import app.n_zik.android.feature.mood.screen.retainLastDiscoveryResult
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.px
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
@@ -84,7 +83,6 @@ fun NewAlbums(
     val forceShimmer = forceLoadingShimmerPreview()
 
     val thumbnailSizeDp = Dimensions.thumbnails.album + 24.dp
-    val thumbnailSizePx = thumbnailSizeDp.px
 
     val showSearchTab by rememberPreference(showSearchTabKey, false)
 
@@ -152,7 +150,6 @@ fun NewAlbums(
                     key = { it.key }) {
                     AlbumItem(
                         album = it,
-                        thumbnailSizePx = thumbnailSizePx,
                         thumbnailSizeDp = thumbnailSizeDp,
                         alternative = true,
                         bookmarkState = bookmarkStatesMap[it.key],

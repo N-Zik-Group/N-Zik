@@ -21,7 +21,7 @@ internal fun Modifier.topNavigationStatusFill(
     drawContent()
     val offset = headerOffsetPx()
     val progress = if (headerColor == null) (-offset / headerHeightPx).coerceIn(0f, 1f)
-        else 1f - headerScrollOpacity(statusBarTopPx, headerHeightPx, offset)
+        else 1f - headerScrollOpacity(headerHeightPx, offset)
     // One surface follows the header, then hands over to actual Top tabs if present.
     // With only a top mini-player, it clears completely once the header is hidden.
     // Transparent black changes RGB as well as alpha during Color.lerp. Keep the

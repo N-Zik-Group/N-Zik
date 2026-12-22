@@ -56,7 +56,6 @@ internal fun LazyGridItemScope.HomeArtistGridCell(
             HomeArtistGridCard(
                 artist = artist,
                 thumbnailSizeDp = itemSize.size.dp,
-                thumbnailSizePx = itemSize.size.px,
                 gridReady = gridReady,
                 itemSelector = itemSelector,
                 disableScrollingText = disableScrollingText,

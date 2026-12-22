@@ -83,7 +83,6 @@ internal fun NavGraphBuilder.appScreenDestinations(
 
         SettingsScreen(
             navController = navController,
-            miniPlayer = miniPlayer,
             initialTab = tab,
             focus = focus,
         )
@@ -93,7 +92,6 @@ internal fun NavGraphBuilder.appScreenDestinations(
         StatisticsScreen(
             navController = navController,
             statisticsType = StatisticsType.Today,
-            miniPlayer = miniPlayer,
         )
     }
 
@@ -109,12 +107,11 @@ internal fun NavGraphBuilder.appScreenDestinations(
     chromeComposable(route = NavRoutes.listenTogether.name) {
         ListenTogetherScreen(
             navController = navController,
-            miniPlayer = miniPlayer,
         )
     }
 
     chromeComposable(route = NavRoutes.notifications.name) {
-        app.n_zik.android.feature.notifications.screen.NotificationsScreen(navController, miniPlayer)
+        app.n_zik.android.feature.notifications.screen.NotificationsScreen(navController)
     }
     chromeComposable(
         route = "${NavRoutes.themeStore.name}?tab={tab}&target={target}",
@@ -125,7 +122,6 @@ internal fun NavGraphBuilder.appScreenDestinations(
     ) { entry ->
         app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreScreen(
             navController,
-            miniPlayer,
             startInCreatorTab = entry.arguments?.getString("tab") == THEME_STORE_CREATOR_TAB,
             creatorTargetKey = entry.arguments?.getString("target"),
         )
@@ -137,7 +133,7 @@ internal fun NavGraphBuilder.appScreenDestinations(
     ) { entry ->
         val section = ThemeStoreSection.entries.firstOrNull { it.routeKey == entry.arguments?.getString("section") }
             ?: ThemeStoreSection.New
-        app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreScreen(navController, miniPlayer, section)
+        app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreScreen(navController, section)
     }
 
     chromeComposable(
@@ -149,7 +145,7 @@ internal fun NavGraphBuilder.appScreenDestinations(
     ) { entry ->
         val themeId = entry.arguments?.getString("themeId") ?: return@chromeComposable
         val revision = entry.arguments?.getInt("revision") ?: return@chromeComposable
-        app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreDetailScreen(navController, miniPlayer, themeId, revision)
+        app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreDetailScreen(navController, themeId, revision)
     }
 
     chromeComposable(
@@ -157,7 +153,7 @@ internal fun NavGraphBuilder.appScreenDestinations(
         arguments = listOf(navArgument("creatorId") { type = NavType.LongType }),
     ) { entry ->
         val creatorId = entry.arguments?.getLong("creatorId") ?: return@chromeComposable
-        app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreScreen(navController, miniPlayer, creatorId = creatorId)
+        app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreScreen(navController, creatorId = creatorId)
     }
 
     chromeComposable(
@@ -169,7 +165,7 @@ internal fun NavGraphBuilder.appScreenDestinations(
     ) { entry ->
         val targetKey = entry.arguments?.getString(CREATOR_PROFILE_TARGET_ARGUMENT)
         val target = ThemeStoreCreatorTarget.entries.firstOrNull { it.opensProfileEditor && it.routeKey == targetKey }
-        CreatorProfileSettings(navController, miniPlayer, target)
+        CreatorProfileSettings(navController, target)
     }
 
     chromeComposable(
@@ -177,7 +173,7 @@ internal fun NavGraphBuilder.appScreenDestinations(
         arguments = listOf(navArgument("themeId") { type = NavType.StringType }),
     ) { entry ->
         val themeId = entry.arguments?.getString("themeId") ?: return@chromeComposable
-        ThemeSubmissionPage(navController, miniPlayer, themeId)
+        ThemeSubmissionPage(navController, themeId)
     }
 
     chromeComposable(
@@ -189,7 +185,6 @@ internal fun NavGraphBuilder.appScreenDestinations(
     ) { entry ->
         BridgeServerScreen(
             navController = navController,
-            miniPlayer = miniPlayer,
             settingsTarget = entry.arguments?.getString(BridgeSettingsTargetArgument).orEmpty(),
         )
     }
@@ -217,14 +212,12 @@ internal fun NavGraphBuilder.appScreenDestinations(
     chromeComposable(route = NavRoutes.profiles.name) {
         ProfileScreen(
             navController = navController,
-            miniPlayer = miniPlayer,
         )
     }
 
     chromeComposable(route = NavRoutes.history.name) {
         HistoryScreen(
             navController = navController,
-            miniPlayer = miniPlayer,
 
             )
     }
@@ -249,10 +242,8 @@ internal fun NavGraphBuilder.appScreenDestinations(
 
         SearchScreen(
             navController = navController,
-            miniPlayer = miniPlayer,
             initialTextInput = text,
             startWithLocalSearch = navBackStackEntry.arguments?.getBoolean("local") == true,
-            onViewPlaylist = {},
             onSearch = { query ->
                 Timber.tag("AppNavigation").d("onSearch")
 
@@ -279,11 +270,8 @@ internal fun NavGraphBuilder.appScreenDestinations(
 
         SearchResultScreen(
             navController = navController,
-            miniPlayer = miniPlayer,
             query = query,
-            initialTab = navBackStackEntry.arguments?.getInt("tab")?.takeIf { it in 1..2 },
-            onSearchAgain = {}
-        )
+            initialTab = navBackStackEntry.arguments?.getInt("tab")?.takeIf { it in 1..2 })
     }
 
     chromeComposable(
@@ -301,9 +289,7 @@ internal fun NavGraphBuilder.appScreenDestinations(
         LocalPlaylistScreen(
             navController = navController,
             playlistId = id,
-            forceOnDevice = navBackStackEntry.arguments?.getBoolean("onDevice") == true,
-            miniPlayer = miniPlayer
-        )
+            forceOnDevice = navBackStackEntry.arguments?.getBoolean("onDevice") == true)
     }
 
     chromeComposable(
@@ -314,7 +300,6 @@ internal fun NavGraphBuilder.appScreenDestinations(
             MoodScreen(
                 navController = navController,
                 mood = mood,
-                miniPlayer = miniPlayer,
             )
         }
     }
@@ -323,9 +308,7 @@ internal fun NavGraphBuilder.appScreenDestinations(
         route = NavRoutes.moodsPage.name
     ) { navBackStackEntry ->
         MoodsPageScreen(
-            navController = navController,
-            miniPlayer = miniPlayer
-        )
+            navController = navController)
     }
 
     chromeComposable(
@@ -333,7 +316,6 @@ internal fun NavGraphBuilder.appScreenDestinations(
     ) { navBackStackEntry ->
         NewreleasesScreen(
             navController = navController,
-            miniPlayer = miniPlayer,
         )
     }
 
@@ -356,7 +338,7 @@ internal fun NavGraphBuilder.appScreenDestinations(
         val id = navBackStackEntry.arguments?.getString("id").orEmpty()
         val params = navBackStackEntry.arguments?.getString("params").orEmpty()
 
-        ArtistAlbums( navController, id, params, miniPlayer )
+        ArtistAlbums( navController, id, params)
     }
 
     chromeComposable(
@@ -378,7 +360,7 @@ internal fun NavGraphBuilder.appScreenDestinations(
         val id = navBackStackEntry.arguments?.getString("id").orEmpty()
         val params = navBackStackEntry.arguments?.getString("params").orEmpty()
 
-        ArtistVideos( navController, id, params, miniPlayer )
+        ArtistVideos( navController, id, params)
     }
 
     chromeComposable(
@@ -400,7 +382,7 @@ internal fun NavGraphBuilder.appScreenDestinations(
         val id = navBackStackEntry.arguments?.getString("id").orEmpty()
         val params = navBackStackEntry.arguments?.getString("params").orEmpty()
 
-        ArtistPlaylists( navController, id, params, miniPlayer )
+        ArtistPlaylists( navController, id, params)
     }
 
     chromeComposable(

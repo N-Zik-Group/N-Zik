@@ -5,8 +5,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
-import android.content.Context
-import android.net.ConnectivityManager
 import android.os.Handler
 import android.os.Looper
 import androidx.core.net.toUri
@@ -237,11 +235,9 @@ private fun createRemoteTransportChild(
                         initial.chunksWithRenewal(startMs, renew = renew@{
                             validateSession()
                             if (!occurrence.tryProactiveSabrRenewal()) return@renew null
-                            val connectivity = appContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
                             val response = InnerTubeXPlayer.playerResponseForPlayback(
                                 videoId = videoId,
                                 audioQuality = quality,
-                                connectivityManager = connectivity,
                                 contentHints = ContentHints(sabrFirst = true),
                                 allowSabr = true,
                             )

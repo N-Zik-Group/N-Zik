@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -207,7 +206,6 @@ internal fun PlayerPortraitScene(
                         isDisplayed = isShowingStandaloneLyrics,
                         onDismiss = { isShowingLyrics = false },
                         ensureSongInserted = { Database.insertIgnore(mediaItem) },
-                        size = 1000.dp,
                         mediaMetadataProvider = mediaItem::mediaMetadata,
                         durationProvider = player::getDuration,
                         isLandscape = isLandscape,

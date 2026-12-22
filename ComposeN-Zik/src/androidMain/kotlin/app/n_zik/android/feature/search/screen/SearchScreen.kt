@@ -63,11 +63,8 @@ import app.n_zik.android.feature.search.screen.local.LocalSongSearch
 @Composable
 fun SearchScreen(
     navController: NavController,
-    miniPlayer: @Composable () -> Unit = {},
     initialTextInput: String,
     onSearch: (String) -> Unit,
-    onViewPlaylist: (String) -> Unit,
-    onDismiss: (() -> Unit)? = null,
     startWithLocalSearch: Boolean = false,
 ) {
     val preview = LocalThemePreview.current
@@ -218,7 +215,6 @@ fun SearchScreen(
                 navController,
                 tabIndex,
                 onTabChanged,
-                miniPlayer,
                 topInsetHandledByContent = true,
                 topContentInsetProvider = topContentInset,
                 navBarContent = { item ->
@@ -246,13 +242,6 @@ fun SearchScreen(
                             textFieldValue = textFieldValue,
                             onTextFieldValueChanged = onTextFieldValueChanged,
                             actionBubbles = localActionBubbles,
-                            onAction1 = { onTabChanged(0) },
-                            onAction2 = { onTabChanged(1) },
-                            onAction3 = { onTabChanged(2) },
-                            onAction4 = {
-                                //onGoToHome()
-                                //pop()
-                            },
                         )
 
                         2 -> GoToLink(

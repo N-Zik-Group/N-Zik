@@ -49,7 +49,6 @@ import app.n_zik.android.data.database.Database
 @Composable
 fun AlbumItem(
     album: Album,
-    thumbnailSizePx: Int,
     thumbnailSizeDp: Dp,
     modifier: Modifier = Modifier,
     alternative: Boolean = false,
@@ -72,7 +71,6 @@ fun AlbumItem(
         authors = album.authorsText,
         year = album.year,
         yearCentered = yearCentered,
-        thumbnailSizePx = thumbnailSizePx,
         thumbnailSizeDp = thumbnailSizeDp,
         alternative = alternative,
         showAuthors = showAuthors,
@@ -89,12 +87,10 @@ fun AlbumItem(
 @Composable
 fun AlbumItem(
     album: Innertube.AlbumItem,
-    thumbnailSizePx: Int,
     thumbnailSizeDp: Dp,
     modifier: Modifier = Modifier,
     alternative: Boolean = false,
     yearCentered: Boolean? = true,
-    showAuthors: Boolean? = false,
     isYoutubeAlbum: Boolean = false,
     showInfo: Boolean = true,
     disableScrollingText: Boolean,
@@ -112,7 +108,6 @@ fun AlbumItem(
         authors = album.authors.artistEntryNames().joinToString(", "),
         year = album.year,
         yearCentered = yearCentered,
-        thumbnailSizePx = thumbnailSizePx,
         thumbnailSizeDp = thumbnailSizeDp,
         alternative = alternative,
         modifier = modifier,
@@ -131,7 +126,6 @@ fun AlbumItem(
     authors: String?,
     year: String?,
     yearCentered: Boolean? = true,
-    thumbnailSizePx: Int,
     thumbnailSizeDp: Dp,
     modifier: Modifier = Modifier,
     alternative: Boolean = false,

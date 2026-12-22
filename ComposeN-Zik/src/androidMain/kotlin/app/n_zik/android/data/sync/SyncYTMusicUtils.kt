@@ -23,7 +23,6 @@ import app.n_zik.android.feature.rewind.data.RewindPlaylists.portablePlaylistNam
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.autosyncAlbumsKey
 import app.n_zik.android.data.settings.autosyncArtistsKey
-import app.n_zik.android.data.settings.autosyncKey
 import app.n_zik.android.data.settings.autosyncPlaylistsKey
 import app.n_zik.android.data.settings.encryptedPreferences
 import app.n_zik.android.data.settings.preferences
@@ -310,7 +309,7 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
 
 
 @Composable
-fun autoSyncToolbutton(messageId: Int, preferenceKey: String = autosyncKey, syncAction: () -> Unit = {}): MenuIcon = object : MenuIcon, Descriptive {
+fun autoSyncToolbutton(messageId: Int, syncAction: () -> Unit = {}): MenuIcon = object : MenuIcon, Descriptive {
 
     override val iconId: Int = R.drawable.sync
     override val messageId: Int = messageId

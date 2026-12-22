@@ -25,7 +25,6 @@ import app.n_zik.android.app.navigation.scaffold.Skeleton
 @Composable
 fun NewreleasesScreen(
     navController: NavController,
-    miniPlayer: @Composable () -> Unit = {},
 ) {
     val saveableStateHolder = rememberSaveableStateHolder()
 
@@ -39,7 +38,6 @@ fun NewreleasesScreen(
                 navController,
                 tabIndex,
                 onTabChanged = { tabIndex = it },
-                miniPlayer,
                 topInsetHandledByContent = true,
                 navBarContent = { item ->
                     item(0, stringResource(R.string.recommendations_new_albums_title), R.drawable.album)

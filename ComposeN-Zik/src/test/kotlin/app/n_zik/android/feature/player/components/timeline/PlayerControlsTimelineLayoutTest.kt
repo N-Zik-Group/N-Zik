@@ -136,8 +136,7 @@ class PlayerControlsTimelineLayoutTest {
         compose.setContent { playerPortraitControlsScenarios.AppearanceProvider {
             Box(Modifier.requiredWidth(width.value).testTag("viewport")) {
                 Column(Modifier.padding(horizontal = inset.value)) {
-                    GetControls(binder, binder.player, { 0L }, false, false, null,
-                        "transport-layout", {}, DefaultDarkColorPalette, timelineHorizontalInset = inset.value)
+                    GetControls(binder, binder.player, false, false, null, {}, DefaultDarkColorPalette, timelineHorizontalInset = inset.value)
                 }
             }
         } }

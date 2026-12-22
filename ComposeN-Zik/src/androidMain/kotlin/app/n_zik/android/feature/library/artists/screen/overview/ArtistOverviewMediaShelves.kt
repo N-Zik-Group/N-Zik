@@ -50,7 +50,6 @@ internal fun LazyListScope.artistOverviewMediaShelves(
     sectionVideos: List<Innertube.VideoItem>,
     sectionArtists: List<Innertube.ArtistItem>,
     albumThumbnailSizeDp: Dp,
-    albumThumbnailSizePx: Int,
     forceShimmer: Boolean,
     disableScrollingText: Boolean,
     navController: NavController,
@@ -74,7 +73,6 @@ internal fun LazyListScope.artistOverviewMediaShelves(
                     } else AlbumItem(
                         album = album,
                         alternative = true,
-                        thumbnailSizePx = albumThumbnailSizePx,
                         thumbnailSizeDp = albumThumbnailSizeDp,
                         disableScrollingText = disableScrollingText,
                         modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
@@ -113,7 +111,6 @@ internal fun LazyListScope.artistOverviewMediaShelves(
                     } else PlaylistItem(
                         playlist = playlist,
                         alternative = true,
-                        thumbnailSizePx = albumThumbnailSizePx,
                         thumbnailSizeDp = albumThumbnailSizeDp,
                         disableScrollingText = disableScrollingText,
                         modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
@@ -191,7 +188,6 @@ internal fun LazyListScope.artistOverviewMediaShelves(
                     } else ArtistItem(
                         artist = artist,
                         alternative = true,
-                        thumbnailSizePx = albumThumbnailSizePx,
                         thumbnailSizeDp = albumThumbnailSizeDp,
                         disableScrollingText = disableScrollingText,
                         modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(

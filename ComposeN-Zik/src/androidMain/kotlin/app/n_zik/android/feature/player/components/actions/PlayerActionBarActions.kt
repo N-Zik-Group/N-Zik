@@ -59,7 +59,6 @@ import app.n_zik.android.data.downloads.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
 import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.effectRotationDefault
 import app.n_zik.android.data.settings.effectRotationKey
 import app.n_zik.android.data.settings.expandedplayertoggleKey
@@ -112,7 +111,6 @@ internal fun playerActionBarActions(
     val binder = LocalPlayerServiceBinder.current
     val player = preview?.player ?: binder?.player ?: return emptyList()
     val menuState = LocalMenuState.current
-    val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
     val ltGuestLocked = preview == null && rememberListenTogetherGuestLock()
     val guestLockAlpha = guestLockedAlpha(ltGuestLocked)
     val offlineMode by OfflineMode.rememberEnabled()
@@ -465,7 +463,6 @@ internal fun playerActionBarActions(
                                             binder = binder ?: return@display,
                                             onClosePlayer = onDismiss,
                                             onShowSleepTimer = { showSleepTimerState.value = true },
-                                            disableScrollingText = disableScrollingText,
                                             statsMenuControl = statsMenuControl,
                                         )
                                     }

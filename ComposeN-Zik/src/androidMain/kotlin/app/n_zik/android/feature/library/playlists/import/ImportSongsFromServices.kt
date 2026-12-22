@@ -31,7 +31,6 @@ class ImportSongsFromServices private constructor(
             beforeTransaction: (Int, Map<String, String>, String?) -> Unit = { _,_,_ ->},
             afterTransaction: ( Int, Song, Album, List<Artist> ) -> Unit = { _,_,_,_ -> },
             playlistIdForMatch: Long = 0L,
-            playlistName: String = "",
             source: String? = null,
             likeImported: Boolean = false,
             onImportComplete: ((Long) -> Unit)? = null

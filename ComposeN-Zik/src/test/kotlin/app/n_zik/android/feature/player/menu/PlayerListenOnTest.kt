@@ -124,7 +124,6 @@ class PlayerListenOnTest {
                         onDismiss = menuState::hide,
                         onClosePlayer = {},
                         onShowSleepTimer = {},
-                        disableScrollingText = true,
                     )
                 }
             }

@@ -36,7 +36,6 @@ import app.n_zik.android.feature.player.screen.controls.PlayerHeaderActions
 import app.n_zik.android.feature.player.screen.overlay.PlayerOverlayRendering
 import app.n_zik.android.feature.player.screen.overlay.PlayerOverlayState
 import app.n_zik.android.data.settings.actionExpandedKey
-import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.core.configuration.isLandscape
 import app.n_zik.android.playback.controls.mediaItems
 import app.n_zik.android.data.settings.rememberPreference
@@ -74,7 +73,6 @@ internal fun BoxScope.rememberPlayerSceneActions(
 ): PlayerSceneActions {
     val rotationAngle by rotationAngleState
 
-    val disableScrollingText by rememberPreference( disableScrollingTextKey, false )
 
     val showActionsInFullscreenLyrics by rememberPreference(actionExpandedKey, true)
 
@@ -149,7 +147,6 @@ internal fun BoxScope.rememberPlayerSceneActions(
                         onShowSleepTimer = {
                             isShowingSleepTimerDialog = true
                         },
-                        disableScrollingText = disableScrollingText,
                         statsMenuControl = statsMenuControl,
                     )
                 }

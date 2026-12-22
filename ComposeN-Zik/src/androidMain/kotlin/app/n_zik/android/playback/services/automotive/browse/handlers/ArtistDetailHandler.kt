@@ -147,8 +147,8 @@ class ArtistDetailHandler : BrowseHandler {
                                 sectionItems.add(videoRow(CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)))
                             }
                             is Innertube.AlbumItem -> sectionItems.add(CancellableAutoMediaItemMapper.mapAlbumToMediaItem(PlayerServiceModern.ALBUM, item.key, item.info?.name ?: "", item.authors.artistEntryNames().joinToString(", "), item.thumbnail?.url))
-                            is Innertube.PlaylistItem -> sectionItems.add(browsableMediaItem("${PlayerServiceModern.PLAYLIST}/${item.key}", item.info?.name ?: "", null, item.thumbnail?.url?.toUri(), MediaMetadata.MEDIA_TYPE_PLAYLIST, parentId))
-                            is Innertube.ArtistItem -> sectionItems.add(CancellableAutoMediaItemMapper.mapArtistToMediaItem(PlayerServiceModern.ARTIST, item.key, item.info?.name ?: "", item.thumbnail?.url, item.subscribersCountText, parentId))
+                            is Innertube.PlaylistItem -> sectionItems.add(browsableMediaItem("${PlayerServiceModern.PLAYLIST}/${item.key}", item.info?.name ?: "", null, item.thumbnail?.url?.toUri(), MediaMetadata.MEDIA_TYPE_PLAYLIST))
+                            is Innertube.ArtistItem -> sectionItems.add(CancellableAutoMediaItemMapper.mapArtistToMediaItem(PlayerServiceModern.ARTIST, item.key, item.info?.name ?: "", item.thumbnail?.url, item.subscribersCountText))
                         }
                     }
                     currentCoroutineContext().ensureActive()

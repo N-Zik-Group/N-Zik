@@ -459,11 +459,11 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
             Column( Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop) ) {
                 val headerPadding = with(androidx.compose.ui.platform.LocalDensity.current) { headerHeight.toDp() }
                 when( builtInPlaylist ) {
-                    BuiltInPlaylist.OnDevice -> OnDeviceSong( navController, lazyListState, itemSelector, search, buttons, itemsOnDisplayState, headerPadding, scrollContentInsetProvider )
+                    BuiltInPlaylist.OnDevice -> OnDeviceSong( navController, lazyListState, itemSelector, search, itemsOnDisplayState, headerPadding, scrollContentInsetProvider )
                     else -> {
                         val songsContent: @Composable () -> Unit = {
                             HomeSongs(
-                                navController, builtInPlaylist, lazyListState, itemSelector, search, buttons, itemsOnDisplayState,
+                                navController, builtInPlaylist, lazyListState, itemSelector, search, itemsOnDisplayState,
                                 recommendationsOnDisplay = recommendationsOnDisplay,
                                 onRecommendationsLoadingChange = { loading -> isRecommendationsLoading = loading },
                                 isRecommendationEnabled = showRecommendations,

@@ -79,7 +79,6 @@ import app.n_zik.android.design.items.VideoItem
 import app.n_zik.android.design.items.VideoItemPlaceholder
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.px
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.media.PlaybackSurface
@@ -128,7 +127,6 @@ fun MoodList(
     }
 
     val thumbnailSizeDp = Dimensions.thumbnails.album
-    val thumbnailSizePx = thumbnailSizeDp.px
     val forceShimmer = forceLoadingShimmerPreview()
 
     val lazyListState = rememberLazyListState()
@@ -263,7 +261,6 @@ fun MoodList(
                                     when (childItem) {
                                         is Innertube.AlbumItem -> AlbumItem(
                                             album = childItem,
-                                            thumbnailSizePx = thumbnailSizePx,
                                             thumbnailSizeDp = thumbnailSizeDp,
                                             alternative = true,
                                             bookmarkState = sectionAlbumBookmarkStatesMap[childItem.key],
@@ -289,7 +286,6 @@ fun MoodList(
 
                                         is Innertube.ArtistItem -> ArtistItem(
                                             artist = childItem,
-                                            thumbnailSizePx = thumbnailSizePx,
                                             thumbnailSizeDp = thumbnailSizeDp,
                                             alternative = true,
                                             bookmarkState = sectionArtistBookmarkStatesMap[childItem.key],
@@ -312,7 +308,6 @@ fun MoodList(
 
                                         is Innertube.PlaylistItem -> PlaylistItem(
                                             playlist = childItem,
-                                            thumbnailSizePx = thumbnailSizePx,
                                             thumbnailSizeDp = thumbnailSizeDp,
                                             alternative = true,
                                             isBookmarked = sectionPlaylistBookmarkStatesMap[childItem.key],

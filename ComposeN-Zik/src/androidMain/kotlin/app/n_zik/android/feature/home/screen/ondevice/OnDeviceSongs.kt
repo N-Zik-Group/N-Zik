@@ -60,7 +60,6 @@ import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
 import app.n_zik.android.feature.search.components.feedback.SearchNoResults
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.app.navigation.tabs.controls.Search
-import app.n_zik.android.app.navigation.tabs.toolbar.Button
 import app.n_zik.android.design.loading.LazyShimmer
 import app.n_zik.android.design.loading.forceLoadingShimmerPreview
 import app.n_zik.android.design.loading.rememberShimmerRows
@@ -115,7 +114,6 @@ fun OnDeviceSong(
     lazyListState: LazyListState,
     itemSelector: ItemSelector<Song>,
     search: Search,
-    buttons: MutableList<Button>,
     itemsOnDisplay: SnapshotStateList<Song>,
     headerPadding: androidx.compose.ui.unit.Dp = 0.dp,
     topContentInsetProvider: () -> androidx.compose.ui.unit.Dp = { 0.dp },

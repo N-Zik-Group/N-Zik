@@ -45,7 +45,6 @@ import app.n_zik.android.design.items.PlaylistItemPlaceholder
 import app.n_zik.android.feature.search.components.paging.rememberItemsPageScope
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.px
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
@@ -66,9 +65,7 @@ import app.n_zik.innertube.utils.completed
 fun ArtistPlaylists(
     navController: NavController,
     browseId: String,
-    params: String?,
-    miniPlayer: @Composable () -> Unit
-) {
+    params: String?) {
     val lazyGridState = rememberLazyGridState()
     val context = LocalContext.current
     val browseScope = rememberItemsPageScope(isSearch = false)
@@ -79,7 +76,6 @@ fun ArtistPlaylists(
     var loadFailed by remember(browseId, params, browseScope) { mutableStateOf(false) }
     var isRefreshing by remember(browseId, params, browseScope) { mutableStateOf(false) }
     val thumbnailSizeDp = Dimensions.thumbnails.album + 24.dp
-    val thumbnailSizePx = thumbnailSizeDp.px
 
     var page by remember(browseId, params, browseScope) { mutableStateOf<ArtistItemsPage?>(null) }
     var refreshRequest by remember(browseId, params, browseScope) { mutableStateOf(0) }
@@ -117,7 +113,6 @@ fun ArtistPlaylists(
     val forceShimmer = forceLoadingShimmerPreview()
     Skeleton(
         navController = navController,
-        miniPlayer = miniPlayer,
         topInsetHandledByContent = true,
         navBarContent = {}
     ) {
@@ -172,7 +167,6 @@ fun ArtistPlaylists(
                         } else {
                             PlaylistItem(
                                 playlist = playlist,
-                                thumbnailSizePx = thumbnailSizePx,
                                 thumbnailSizeDp = thumbnailSizeDp,
                                 alternative = true,
                                 disableScrollingText = disableScrollingText,

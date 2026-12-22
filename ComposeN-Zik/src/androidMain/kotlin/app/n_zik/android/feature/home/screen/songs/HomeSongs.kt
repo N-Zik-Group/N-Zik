@@ -44,7 +44,6 @@ import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.app.navigation.tabs.collection.HiddenSongs
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.app.navigation.tabs.controls.Search
-import app.n_zik.android.app.navigation.tabs.toolbar.Button
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.state.PlaylistStateManager
@@ -129,10 +128,8 @@ fun HomeSongs(
     lazyListState: LazyListState,
     itemSelector: ItemSelector<Song>,
     search: Search,
-    buttons: MutableList<Button>,
     itemsOnDisplay: SnapshotStateList<Song>,
     recommendationsOnDisplay: MutableState<Set<String>>,
-    matchButton: Button? = null,
     onRecommendationsLoadingChange: (Boolean) -> Unit = {},
     isRecommendationEnabled: Boolean = false,
     onRecommendationLoadFinished: (Int) -> Unit = {},

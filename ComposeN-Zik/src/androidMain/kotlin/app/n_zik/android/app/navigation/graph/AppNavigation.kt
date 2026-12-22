@@ -424,7 +424,6 @@ fun AppNavigation(
     ) {
         appNavigationGraph(
             navController = navController,
-            context = context,
             miniPlayer = miniPlayer,
             transitionEffect = { transitionEffect },
             pendingShortcutTab = { pendingShortcutTab },

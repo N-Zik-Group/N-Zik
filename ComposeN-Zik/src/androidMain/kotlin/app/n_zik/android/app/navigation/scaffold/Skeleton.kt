@@ -96,7 +96,6 @@ fun Skeleton(
     navController: NavController,
     tabIndex: Int = 0,
     onTabChanged: (Int) -> Unit = {},
-    miniPlayer: @Composable (() -> Unit)? = null,
     navBarContent: @Composable (@Composable (Int, String, Int) -> Unit) -> Unit,
     topInsetHandledByContent: Boolean = false,
     topContentInsetProvider: (() -> Dp)? = null,

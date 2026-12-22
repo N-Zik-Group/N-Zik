@@ -30,7 +30,6 @@ import app.n_zik.innertube.utils.plus
 @Composable
 inline fun <T : Innertube.Item> ItemsList(
     tag: String,
-    crossinline headerContent: @Composable (textButton: (@Composable () -> Unit)?) -> Unit,
     crossinline itemContent: @Composable LazyItemScope.(T) -> Unit,
     noinline itemPlaceholderContent: @Composable (Int) -> Unit,
     modifier: Modifier = Modifier,

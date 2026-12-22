@@ -59,7 +59,6 @@ import app.n_zik.android.data.sync.YouTubeSync
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.feature.player.options.PlayerControlsType
 import app.n_zik.android.data.models.library.Info
-import app.n_zik.android.data.models.ui.UiMedia
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.typography
@@ -81,7 +80,6 @@ fun InfoAlbumAndArtistEssential(
     player: Player,
     navController: NavController,
     albumId: String?,
-    media: UiMedia,
     mediaId: String,
     title: String?,
     likedAt: Long?,

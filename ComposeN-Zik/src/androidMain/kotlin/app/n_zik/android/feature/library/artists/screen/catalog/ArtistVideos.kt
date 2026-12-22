@@ -56,9 +56,7 @@ import app.n_zik.innertube.models.endpoints.BrowseEndpoint
 fun ArtistVideos(
     navController: NavController,
     browseId: String,
-    params: String?,
-    miniPlayer: @Composable () -> Unit
-) {
+    params: String?) {
     val source = remember(navController, browseId, params) {
         ArtistPlaybackSource.fromVideoOrigin(
             navController.previousBackStackEntry?.savedStateHandle?.get(ArtistPlaybackSource.VIDEO_ORIGIN),
@@ -82,7 +80,6 @@ fun ArtistVideos(
 
     Skeleton(
         navController = navController,
-        miniPlayer = miniPlayer,
         topInsetHandledByContent = true,
         navBarContent = {}
     ) {

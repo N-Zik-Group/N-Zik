@@ -190,10 +190,10 @@ class PlayerTransportGlassTest {
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically) {
                             if (layout.value == PlayerControlsType.Modern) {
-                                ControlsModern(player, binder, { 0L }, 1f, false, false,
-                                    style.value, gradient, {}, artworkPalette)
+                                ControlsModern(player, binder, 1f, false, false,
+                                    style.value, {}, artworkPalette)
                             } else {
-                                ControlsEssential(player, binder, { 0L }, 1f, false, null, "transport-matrix",
+                                ControlsEssential(player, binder, 1f, false, null,
                                     style.value, false, gradient, {}, artworkPalette)
                             }
                         }
@@ -291,7 +291,7 @@ class PlayerTransportGlassTest {
         compose.setContent {
             playerTransportMaterialScenarios.AppearanceProvider {
                 Row(Modifier.width(360.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    ControlsEssential(binder.player, binder, { 0L }, 1f, false, null, "transport-test",
+                    ControlsEssential(binder.player, binder, 1f, false, null,
                         PlayerPlayButtonType.Default, false, false, {}, DefaultDarkColorPalette)
                 }
             }
@@ -315,9 +315,9 @@ class PlayerTransportGlassTest {
         compose.setContent {
             playerTransportMaterialScenarios.AppearanceProvider {
                 Row {
-                    if (modern.value) ControlsModern(binder.player, binder, { 0L }, 1f, false, false,
-                        PlayerPlayButtonType.Default, false, {}, DefaultDarkColorPalette)
-                    else ControlsEssential(binder.player, binder, { 0L }, 1f, false, null, "transport-test",
+                    if (modern.value) ControlsModern(binder.player, binder, 1f, false, false,
+                        PlayerPlayButtonType.Default, {}, DefaultDarkColorPalette)
+                    else ControlsEssential(binder.player, binder, 1f, false, null,
                         PlayerPlayButtonType.Default, false, false, {}, DefaultDarkColorPalette)
                 }
             }
@@ -345,9 +345,9 @@ class PlayerTransportGlassTest {
         compose.setContent {
             playerTransportMaterialScenarios.AppearanceProvider {
                 Row {
-                    if (modern.value) ControlsModern(binder.player, binder, { position }, 1f, false, false,
-                        PlayerPlayButtonType.Default, false, {}, DefaultDarkColorPalette)
-                    else ControlsEssential(binder.player, binder, { position }, 1f, false, null, "transport-test",
+                    if (modern.value) ControlsModern(binder.player, binder, 1f, false, false,
+                        PlayerPlayButtonType.Default, {}, DefaultDarkColorPalette)
+                    else ControlsEssential(binder.player, binder, 1f, false, null,
                         PlayerPlayButtonType.Default, false, false, {}, DefaultDarkColorPalette)
                 }
             }

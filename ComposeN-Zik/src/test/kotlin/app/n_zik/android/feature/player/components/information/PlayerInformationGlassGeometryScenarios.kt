@@ -162,8 +162,8 @@ internal class PlayerInformationGlassGeometryScenarios(
                         Column(Modifier.testTag("flow")) {
                             if (grouped.value) PlayerInformationGlassRegion("timeline", vertical = true,
                                 horizontalContentInset = 10.dp) {
-                                GetSeekBar({ 30_000L }, { 120_000L }, media.id, media, false, false)
-                            } else GetSeekBar({ 30_000L }, { 120_000L }, media.id, media, false, false)
+                                GetSeekBar({ 30_000L }, { 120_000L }, media.id, media, false)
+                            } else GetSeekBar({ 30_000L }, { 120_000L }, media.id, media, false)
                         }
                     }
                     if (grouped.value) PlayerInformationGlassBlock(settings = GlassSettings(enabled = enabled.value)) {
@@ -272,7 +272,7 @@ internal class PlayerInformationGlassGeometryScenarios(
                     if (modern.value) InfoAlbumAndArtistModern(
                         binder.player, nav, "album", media, media.id, "Layout title", null, null, false, "Layout artist", {}, true)
                     else InfoAlbumAndArtistEssential(
-                        binder.player, nav, "album", media, media.id, "Layout title", null, null, "Layout artist", false, {}, true)
+                        binder.player, nav, "album", media.id, "Layout title", null, null, "Layout artist", false, {}, true)
                 }
                 @Composable fun NativeFlow() {
                     Column(Modifier.padding(horizontal = inset.value).testTag("metadata.flow"),
@@ -289,8 +289,8 @@ internal class PlayerInformationGlassGeometryScenarios(
                         Spacer(Modifier.height(25.dp))
                         if (grouped.value) PlayerInformationGlassRegion("timeline", vertical = true,
                             horizontalContentInset = 10.dp) {
-                            GetSeekBar({ 30_000L }, { 120_000L }, media.id, media, false, false)
-                        } else GetSeekBar({ 30_000L }, { 120_000L }, media.id, media, false, false)
+                            GetSeekBar({ 30_000L }, { 120_000L }, media.id, media, false)
+                        } else GetSeekBar({ 30_000L }, { 120_000L }, media.id, media, false)
                     }
                 }
                 if (grouped.value) PlayerInformationGlassBlock(settings = GlassSettings(enabled = glass.value)) {

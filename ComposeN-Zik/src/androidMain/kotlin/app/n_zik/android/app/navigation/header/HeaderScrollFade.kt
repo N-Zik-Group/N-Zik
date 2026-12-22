@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 /** Shared opacity clock for the header and its stationary Android status cover. */
-internal fun headerScrollOpacity(statusBarTopPx: Float, hideRangePx: Float, offsetPx: Float): Float {
+internal fun headerScrollOpacity(hideRangePx: Float, offsetPx: Float): Float {
     if (hideRangePx <= 0f) return 1f
     return (1f + offsetPx / hideRangePx).coerceIn(0f, 1f)
 }
@@ -31,7 +31,7 @@ internal fun Modifier.headerScrollFade(
 ): Modifier = graphicsLayer {
     val offset = offsetPx()
     translationY = offset
-    alpha = headerScrollOpacity(statusBarTopPx, hideRangePx, offset)
+    alpha = headerScrollOpacity(hideRangePx, offset)
     val visibility = if (hideRangePx > 0f) (1f + offset / hideRangePx).coerceIn(0f, 1f) else 1f
     // Keep moving glyphs below Android icons throughout the fade.
     // An empty outline also removes input at the hidden endpoint.

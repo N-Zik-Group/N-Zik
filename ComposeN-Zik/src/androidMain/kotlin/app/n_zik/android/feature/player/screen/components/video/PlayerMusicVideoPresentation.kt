@@ -461,7 +461,6 @@ private fun FullscreenVideoControls(
                 mediaId = media.mediaId,
                 media = media.toUiMedia(audio.duration),
                 shouldBePlaying = shouldBePlaying,
-                isBuffering = isBuffering,
             )
         }
     }
@@ -470,11 +469,9 @@ private fun FullscreenVideoControls(
             timelineHorizontalInset = timelineSize.size.dp,
             binder = LocalPlayerServiceBinder.current,
             player = audio,
-            position = position,
             shouldBePlaying = shouldBePlaying,
             isBuffering = isBuffering,
             likedAt = song?.likedAt,
-            mediaId = media.mediaId,
             onBlurScaleChange = {},
             dynamicColorPalette = colorPalette().let { palette ->
                 session.controlArtworkAccent?.value?.let { palette.copy(accent = it) } ?: palette

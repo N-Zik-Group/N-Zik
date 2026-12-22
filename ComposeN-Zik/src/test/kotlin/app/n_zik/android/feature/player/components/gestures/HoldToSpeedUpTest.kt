@@ -126,7 +126,6 @@ class HoldToSpeedUpTest {
                     onShowStatsForNerds = {},
                     isShowingVisualizer = false,
                     onShowEqualizer = {},
-                    onMaximize = {},
                     onDoubleTap = {},
                     showthumbnail = true,
                     modifier = Modifier.size(200.dp).testTag("player.thumbnail")
@@ -202,7 +201,6 @@ class HoldToSpeedUpTest {
                     onShowStatsForNerds = {},
                     isShowingVisualizer = false,
                     onShowEqualizer = {},
-                    onMaximize = {},
                     onDoubleTap = {},
                     showthumbnail = true,
                     modifier = Modifier.size(200.dp).testTag("player.thumbnail.paused")

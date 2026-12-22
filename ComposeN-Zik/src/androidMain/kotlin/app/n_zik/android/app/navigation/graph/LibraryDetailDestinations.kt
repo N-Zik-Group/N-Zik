@@ -54,7 +54,7 @@ internal fun NavGraphBuilder.libraryDetailDestinations(
             if (isDeviceArtistId(id)) {
                 OnDeviceArtistScreen(navController, id, miniPlayer)
             } else {
-                ArtistScreen(navController = navController, browseId = id, miniPlayer = miniPlayer)
+                ArtistScreen(navController = navController, browseId = id)
             }
         }
     }
@@ -153,13 +153,12 @@ internal fun NavGraphBuilder.libraryDetailDestinations(
         key(target) {
             if (target.localPlaylistId != null) {
                 RegisterDisplayedPlaylistAlias(navBackStackEntry, target.localPlaylistId)
-                LocalPlaylistScreen(navController, target.localPlaylistId, miniPlayer = miniPlayer)
+                LocalPlaylistScreen(navController, target.localPlaylistId)
             } else {
                 PlaylistScreen(
                     navController = navController,
                     browseId = target.browseId,
                     params = navBackStackEntry.arguments?.getString("params").takeIf { target.browseId == requestedId },
-                    miniPlayer = miniPlayer,
                 )
             }
         }
@@ -187,13 +186,11 @@ internal fun NavGraphBuilder.libraryDetailDestinations(
         key(target) {
             if (target.localPlaylistId != null) {
                 RegisterDisplayedPlaylistAlias(navBackStackEntry, target.localPlaylistId)
-                LocalPlaylistScreen(navController, target.localPlaylistId, miniPlayer = miniPlayer)
+                LocalPlaylistScreen(navController, target.localPlaylistId)
             } else {
                 PodcastScreen(
                     navController = navController,
                     browseId = target.browseId,
-                    params = null,
-                    miniPlayer = miniPlayer,
                 )
             }
         }

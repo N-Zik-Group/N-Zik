@@ -251,7 +251,7 @@ class PlayerSeekNativeDragTest {
             PlayerTimelineType.ThinBar -> SeekBarThin(value(), 0, 100, update, delta, {},
                 Color.White, Color.Gray, modifier, glassThumb = thumb)
             PlayerTimelineType.ColoredBar -> SeekBarColored(value(), 0, 100, update, delta, {},
-                Color.White, Color.Gray, modifier, glassThumb = thumb)
+                Color.Gray, modifier, glassThumb = thumb)
             PlayerTimelineType.PinBar, PlayerTimelineType.BodiedBar -> SeekBarCustom(type, value(), 0, 100,
                 update, delta, {}, Color.White, Color.Gray, modifier, glassThumb = thumb)
             PlayerTimelineType.Wavy -> SeekBarWaved({ value().toFloat() }, { delta(it.toLong()) }, modifier,

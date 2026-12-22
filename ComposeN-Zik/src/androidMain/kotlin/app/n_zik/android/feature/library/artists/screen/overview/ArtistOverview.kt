@@ -96,7 +96,6 @@ import app.n_zik.android.design.items.rememberSongRowMetadata
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.px
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.core.uri.ExternalUris
 import app.n_zik.android.core.media.asMediaItem
@@ -156,7 +155,6 @@ internal fun ArtistOverview(
         .padding(start = 12.dp, end = headerActionEndPadding(sectionActionsUseGlass))
         .padding(top = 24.dp, bottom = 8.dp)
     val albumThumbnailSizeDp = 108.dp
-    val albumThumbnailSizePx = albumThumbnailSizeDp.px
 
     var isGlobalLoading by remember { mutableStateOf(false) }
     var sectionLoadingId by remember { mutableStateOf<String?>(null) }
@@ -474,7 +472,6 @@ internal fun ArtistOverview(
                         sectionVideos = sectionVideos,
                         sectionArtists = sectionArtists,
                         albumThumbnailSizeDp = albumThumbnailSizeDp,
-                        albumThumbnailSizePx = albumThumbnailSizePx,
                         forceShimmer = forceShimmer,
                         disableScrollingText = disableScrollingText,
                         navController = navController,

@@ -2,7 +2,6 @@ package app.n_zik.android.feature.home.screen.feed.sections
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.navigation.NavController
 
@@ -17,7 +16,6 @@ internal fun LazyListScope.myTopQuickPicksItem(
     forceShimmer: Boolean,
     navController: NavController,
     endPaddingValues: PaddingValues,
-    sectionTextModifier: Modifier,
     itemInHorizontalGridWidth: Dp,
 ) {
     item(key = "my_top") {
@@ -25,7 +23,6 @@ internal fun LazyListScope.myTopQuickPicksItem(
             ShelfSlots(forceShimmer || myTopPending, empty = myTopSongs.isEmpty()) { slots ->
                 MyTopSection(
                     showMyTop(), myTopSongs, navController, endPaddingValues,
-                    sectionTextModifier,
                     itemInHorizontalGridWidth, forcePlaceholder = slots,
                 )
             }
@@ -40,8 +37,6 @@ internal fun LazyListScope.rewindQuickPicksItem(
     forceShimmer: Boolean,
     navController: NavController,
     endPaddingValues: PaddingValues,
-    sectionTextModifier: Modifier,
-    playlistThumbnailSizePx: Int,
     playlistThumbnailSizeDp: Dp,
     disableScrollingText: () -> Boolean,
 ) {
@@ -49,8 +44,7 @@ internal fun LazyListScope.rewindQuickPicksItem(
         if (showRewind) {
             ShelfSlots(forceShimmer || rewindPending, empty = rewindPlaylists.isEmpty()) { slots ->
                 RewindSection(
-                    showRewind, rewindPlaylists, navController, endPaddingValues, sectionTextModifier,
-                    playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText(),
+                    showRewind, rewindPlaylists, navController, endPaddingValues, playlistThumbnailSizeDp, disableScrollingText(),
                     forcePlaceholder = slots,
                 )
             }

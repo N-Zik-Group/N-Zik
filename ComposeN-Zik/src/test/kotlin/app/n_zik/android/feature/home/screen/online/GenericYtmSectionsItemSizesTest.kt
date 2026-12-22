@@ -121,7 +121,6 @@ class GenericYtmSectionsItemSizesTest {
                     playlistThumbnailSizeDp = 100.dp,
                     disableScrollingText = true,
                     endPaddingValues = PaddingValues(),
-                    albumThumbnailSizePx = 0, songThumbnailSizePx = 0, songThumbnailSizeDp = 54.dp, playlistThumbnailSizePx = 0,
                     navController = navigation,
                     onAlbumClick = { clicks.add("Album/$it") },
                     onArtistClick = { clicks.add("Artist/$it") },

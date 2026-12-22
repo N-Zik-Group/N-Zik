@@ -96,7 +96,6 @@ internal fun PlayerPortraitThumbnail(
             onShowEqualizer = onShowVisualizer,
             showthumbnail = showthumbnail,
             verticalPadding = if (isLandscape) 0.dp else 8.dp,
-            onMaximize = {},
             onDoubleTap = {
                 val currentMediaItem = player.currentMediaItem
                 currentMediaItem

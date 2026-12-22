@@ -171,7 +171,7 @@ fun HomeLibrary(
 
     val importMenu = LocalLibraryPlaylistImport.current ?: rememberLibraryPlaylistImportMenu(offlineMode)
     val coroutineScope = rememberCoroutineScope()
-    val sync = autoSyncToolbutton(R.string.sync_imported_playlists_automatic_title, autosyncPlaylistsKey) {
+    val sync = autoSyncToolbutton(R.string.sync_imported_playlists_automatic_title) {
         coroutineScope.launch {
             runHomeLibrarySync {
                 importYTMPlaylists(force = true)

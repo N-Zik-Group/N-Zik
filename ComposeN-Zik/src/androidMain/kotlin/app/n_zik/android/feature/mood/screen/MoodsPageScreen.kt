@@ -21,7 +21,6 @@ import app.n_zik.android.app.navigation.scaffold.Skeleton
 @Composable
 fun MoodsPageScreen(
     navController: NavController,
-    miniPlayer: @Composable () -> Unit = {},
 ) {
     val saveableStateHolder = rememberSaveableStateHolder()
 
@@ -29,7 +28,6 @@ fun MoodsPageScreen(
 
             Skeleton(
                 navController,
-                miniPlayer = miniPlayer,
                 topInsetHandledByContent = true,
                 navBarContent = { item ->
                     item(0, stringResource(R.string.recommendations_moods_and_genres_title), R.drawable.album)

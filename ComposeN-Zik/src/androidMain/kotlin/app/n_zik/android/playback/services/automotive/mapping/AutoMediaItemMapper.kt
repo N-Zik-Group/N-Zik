@@ -19,9 +19,7 @@ object AutoMediaItemMapper {
         title: String,
         subtitle: String?,
         iconUri: Uri?,
-        mediaType: Int = MediaMetadata.MEDIA_TYPE_MUSIC,
-        path: String = ""
-    ): MediaItem {
+        mediaType: Int = MediaMetadata.MEDIA_TYPE_MUSIC): MediaItem {
         val cleanTitle = cleanPrefix(title)
         val cleanSubtitle = subtitle?.let(::cleanPrefix)
         

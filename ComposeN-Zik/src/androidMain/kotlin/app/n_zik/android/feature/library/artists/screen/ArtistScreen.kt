@@ -99,10 +99,7 @@ internal fun artistScreenTabIndex(offlineMode: Boolean, tabIndex: Int): Int =
 @Composable
 fun ArtistScreen(
     navController: NavController,
-    browseId: String,
-    modifier: Modifier = Modifier,
-    miniPlayer: @Composable () -> Unit = {}
-) {
+    browseId: String) {
     val preview = LocalThemePreview.current
     PersistMapCleanup("artist/$browseId/")
 
@@ -277,7 +274,6 @@ fun ArtistScreen(
         navController = navController,
         tabIndex = selectedTabIndex,
         onTabChanged = { index -> selectedTabIndex = index },
-        miniPlayer = miniPlayer,
         topInsetHandledByContent = true,
         topContentInsetProvider = topContentInset,
         navBarContent = { item ->

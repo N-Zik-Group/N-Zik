@@ -90,7 +90,6 @@ internal fun CreatorProfileSettingsEntry(
 @Composable
 internal fun CreatorProfileSettings(
     navController: NavController,
-    miniPlayer: @Composable () -> Unit,
     target: ThemeStoreCreatorTarget? = null,
 ) {
     val context = LocalContext.current
@@ -103,7 +102,6 @@ internal fun CreatorProfileSettings(
     Skeleton(
         navController = navController,
         topInsetHandledByContent = true,
-        miniPlayer = miniPlayer,
         navBarContent = { item -> item(0, title, R.drawable.person) },
     ) {
         val padding = rememberPageChromeContentPadding(PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp))

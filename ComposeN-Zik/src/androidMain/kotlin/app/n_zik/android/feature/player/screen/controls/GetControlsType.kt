@@ -48,11 +48,9 @@ import app.n_zik.android.playback.controls.shouldBePlaying
 fun GetControls(
     binder: PlayerServiceModern.Binder?,
     player: Player,
-    position: () -> Long,
     shouldBePlaying: Boolean,
     isBuffering: Boolean,
     likedAt: Long?,
-    mediaId: String,
     onBlurScaleChange: (Float) -> Unit,
     dynamicColorPalette: ColorPalette,
     timelineHorizontalInset: Dp = 0.dp,
@@ -103,12 +101,10 @@ fun GetControls(
             ControlsEssential(
                 binder = binder,
                 player = player,
-                position = position,
                 playbackSpeed = playbackSpeed,
                 shouldBePlaying = shouldBePlaying,
                 isBuffering = isBuffering,
                 likedAt = likedAt,
-                mediaId = mediaId,
                 playerPlayButtonType = playerPlayButtonType,
                 isGradientBackgroundEnabled = isGradientBackgroundEnabled,
                 onShowSpeedPlayerDialog = { playbackSettingsMenu?.let { menuState.display { it.MenuComponent() } } },
@@ -119,12 +115,10 @@ fun GetControls(
             ControlsModern(
                 binder = binder,
                 player = player,
-                position = position,
                 playbackSpeed = playbackSpeed,
                 shouldBePlaying = shouldBePlaying,
                 isBuffering = isBuffering,
                 playerPlayButtonType = playerPlayButtonType,
-                isGradientBackgroundEnabled = isGradientBackgroundEnabled,
                 onShowSpeedPlayerDialog = { playbackSettingsMenu?.let { menuState.display { it.MenuComponent() } } },
                 dynamicColorPalette = dynamicColorPalette
             )

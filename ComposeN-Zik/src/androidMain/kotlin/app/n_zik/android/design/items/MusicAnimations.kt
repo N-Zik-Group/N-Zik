@@ -37,9 +37,7 @@ fun MusicAnimation(
     color: Color,
     modifier: Modifier = Modifier,
     barWidth: Dp = 6.dp,
-    cornerRadius: Dp = 8.dp,
-    show: Boolean = true
-) {
+    cornerRadius: Dp = 8.dp) {
     //if (!show) return
 
     val player = LocalThemePreview.current?.player ?: LocalPlayerServiceBinder.current?.player

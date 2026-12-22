@@ -212,11 +212,10 @@ object SessionMediaItemMapper {
         name: String,
         thumbnailUrl: String?,
         subtext: String? = null,
-        searchPath: String = "",
         loadArtwork: Boolean = false
     ): MediaItem {
         if (loadArtwork) return blockingArtworkBridge {
-            mapArtistWithArtwork(parentId, id, name, thumbnailUrl, subtext, searchPath)
+            mapArtistWithArtwork(parentId, id, name, thumbnailUrl, subtext)
         }
         val iconUri = bestArtworkSource(thumbnailUrl)?.toUri()
         val item = browsableMediaItem(
@@ -224,9 +223,7 @@ object SessionMediaItemMapper {
             title = name,
             subtitle = subtext,
             iconUri = iconUri,
-            mediaType = MediaMetadata.MEDIA_TYPE_ARTIST,
-            path = searchPath.ifEmpty { parentId }
-        )
+            mediaType = MediaMetadata.MEDIA_TYPE_ARTIST)
         return item
     }
 
@@ -236,11 +233,10 @@ object SessionMediaItemMapper {
         title: String,
         authorsText: String?,
         thumbnailUrl: String?,
-        searchPath: String = "",
         loadArtwork: Boolean = false
     ): MediaItem {
         if (loadArtwork) return blockingArtworkBridge {
-            mapAlbumWithArtwork(parentId, id, title, authorsText, thumbnailUrl, searchPath)
+            mapAlbumWithArtwork(parentId, id, title, authorsText, thumbnailUrl)
         }
         val iconUri = bestArtworkSource(thumbnailUrl)?.toUri()
         val item = browsableMediaItem(
@@ -248,9 +244,7 @@ object SessionMediaItemMapper {
             title = title,
             subtitle = authorsText,
             iconUri = iconUri,
-            mediaType = MediaMetadata.MEDIA_TYPE_ALBUM,
-            path = searchPath.ifEmpty { parentId }
-        )
+            mediaType = MediaMetadata.MEDIA_TYPE_ALBUM)
         return item
     }
 
@@ -297,16 +291,15 @@ object SessionMediaItemMapper {
 
     internal suspend fun mapArtistWithArtwork(
         parentId: String, id: String, name: String, thumbnailUrl: String?,
-        subtext: String? = null, searchPath: String = "",
+        subtext: String? = null,
     ): MediaItem = attachBrowsableArtwork(
-        mapArtistToMediaItem(parentId, id, name, thumbnailUrl, subtext, searchPath), thumbnailUrl,
+        mapArtistToMediaItem(parentId, id, name, thumbnailUrl, subtext), thumbnailUrl,
     )
 
     internal suspend fun mapAlbumWithArtwork(
         parentId: String, id: String, title: String, authorsText: String?, thumbnailUrl: String?,
-        searchPath: String = "",
     ): MediaItem = attachBrowsableArtwork(
-        mapAlbumToMediaItem(parentId, id, title, authorsText, thumbnailUrl, searchPath), thumbnailUrl,
+        mapAlbumToMediaItem(parentId, id, title, authorsText, thumbnailUrl), thumbnailUrl,
     )
 
     internal suspend fun attachBrowsableArtwork(item: MediaItem, thumbnailUrl: String?): MediaItem {

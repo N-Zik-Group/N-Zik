@@ -51,7 +51,6 @@ import app.n_zik.android.data.database.Database
 @Composable
 fun ArtistItem(
     artist: Artist,
-    thumbnailSizePx: Int,
     thumbnailSizeDp: Dp,
     modifier: Modifier = Modifier,
     alternative: Boolean = false,
@@ -70,7 +69,6 @@ fun ArtistItem(
         thumbnailUrl = artist.thumbnailUrl,
         name = artist.name ?: "",
         subscribersCount = null,
-        thumbnailSizePx = thumbnailSizePx,
         thumbnailSizeDp = thumbnailSizeDp,
         modifier = modifier,
         alternative = alternative,
@@ -86,7 +84,6 @@ fun ArtistItem(
 @Composable
 fun ArtistItem(
     artist: Innertube.ArtistItem,
-    thumbnailSizePx: Int,
     thumbnailSizeDp: Dp,
     modifier: Modifier = Modifier,
     alternative: Boolean = false,
@@ -106,7 +103,6 @@ fun ArtistItem(
         thumbnailUrl = artist.thumbnail?.url,
         name = artist.info?.name,
         subscribersCount = artist.subscribersCountText,
-        thumbnailSizePx = thumbnailSizePx,
         thumbnailSizeDp = thumbnailSizeDp,
         modifier = modifier,
         alternative = alternative,
@@ -124,7 +120,6 @@ fun ArtistItem(
     thumbnailUrl: String?,
     name: String?,
     subscribersCount: String?,
-    thumbnailSizePx: Int,
     thumbnailSizeDp: Dp,
     modifier: Modifier = Modifier,
     alternative: Boolean = false,

@@ -72,9 +72,7 @@ import app.n_zik.android.feature.settings.dialog.shared.SettingsInputDialog
 
 @Composable
 fun ProfileScreen(
-    navController: NavController,
-    miniPlayer: @Composable () -> Unit = {}
-) {
+    navController: NavController) {
     val context = LocalContext.current
     val app = context.applicationContext
     val scrollState = rememberLazyListState()
@@ -196,7 +194,6 @@ fun ProfileScreen(
     Skeleton(
         navController,
         topInsetHandledByContent = true,
-        miniPlayer = miniPlayer,
         navBarContent = { item ->
             item(0, stringResource(R.string.profile_title), R.drawable.person)
 

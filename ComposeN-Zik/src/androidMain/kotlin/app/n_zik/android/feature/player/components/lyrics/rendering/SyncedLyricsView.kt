@@ -130,8 +130,6 @@ fun SyncedLyricsView(
     currentPositionProvider: () -> Long,
     onSeekTo: (Long) -> Unit,
     showlyricsthumbnail: Boolean,
-    isLandscape: Boolean,
-    trailingContent: (@Composable () -> Unit)?,
     showBackgroundLyrics: Boolean,
     lyricsBackground: LyricsBackground,
     showSecondLine: Boolean,

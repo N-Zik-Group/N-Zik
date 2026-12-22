@@ -28,7 +28,6 @@ import app.n_zik.android.app.navigation.dock.statisticsDockTabs
 fun StatisticsScreen(
     navController: NavController,
     statisticsType: StatisticsType,
-    miniPlayer: @Composable () -> Unit = {},
 ) {
     val saveableStateHolder = rememberSaveableStateHolder()
 
@@ -52,7 +51,6 @@ fun StatisticsScreen(
                 navController,
                 tabIndex,
                 onTabIndexChanged,
-                miniPlayer,
                 topInsetHandledByContent = true,
                 topContentInsetProvider = topContentInset,
                 navBarContent = { item ->

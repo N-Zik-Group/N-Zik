@@ -105,7 +105,6 @@ internal fun consumeInvitation(handle: SavedStateHandle): String? {
 @Composable
 fun ListenTogetherScreen(
     navController: NavController,
-    miniPlayer: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
     val palette = colorPalette()
@@ -227,7 +226,6 @@ fun ListenTogetherScreen(
     Skeleton(
         navController = navController,
         topInsetHandledByContent = true,
-        miniPlayer = miniPlayer,
         navBarContent = { item ->
             item(0, stringResource(R.string.listen_together_title), R.drawable.people)
         },

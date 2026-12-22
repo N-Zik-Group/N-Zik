@@ -68,7 +68,6 @@ private fun settingsTabRoute(tab: Int, focus: String): String =
 @Composable
 fun SettingsScreen(
     navController: NavController,
-    miniPlayer: @Composable () -> Unit = {},
     initialTab: Int = 0,
     focus: String = "",
 ) {

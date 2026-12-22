@@ -92,7 +92,6 @@ internal abstract class GetSeekBarPendingSeekTargetTestBase {
                     mediaId = media.id,
                     media = media,
                     shouldBePlaying = true,
-                    isBuffering = false,
                 )
             }
         }

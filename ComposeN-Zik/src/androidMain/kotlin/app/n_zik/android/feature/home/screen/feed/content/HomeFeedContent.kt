@@ -89,7 +89,6 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.app.navigation.floating.MultiFloatingActionsContainer
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.px
 import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.design.toast.WelcomeMessage
@@ -190,7 +189,6 @@ fun HomeFeedContent(
         start = moodInset + endPaddingValues.calculateStartPadding(LocalLayoutDirection.current),
         end = moodInset + endPaddingValues.calculateEndPadding(LocalLayoutDirection.current),
     )
-    val sectionTextModifier = Modifier.padding(horizontal = 12.dp).padding(top = 16.dp, bottom = 8.dp).padding(endPaddingValues)
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
     ProgressiveShelfHost(
@@ -228,13 +226,9 @@ fun HomeFeedContent(
                 state.publishRecommendations(manualRevision, slots, isOnline)
             }
             val albumThumbnailSizeDp = homeShelfCoverSize
-            val albumThumbnailSizePx = albumThumbnailSizeDp.px
             val artistThumbnailSizeDp = 92.dp
-            val artistThumbnailSizePx = artistThumbnailSizeDp.px
             val playlistThumbnailSizeDp = 108.dp
-            val playlistThumbnailSizePx = playlistThumbnailSizeDp.px
             val songThumbnailSizeDp = Dimensions.thumbnails.song
-            val songThumbnailSizePx = songThumbnailSizeDp.px
 
             val showTips by rememberPreference(showTipsKey, true)
             val displayedSectionTitles = remember(manualRevision) { mutableSetOf<String>() }
@@ -332,11 +326,7 @@ fun HomeFeedContent(
                 homePending = homePending,
                 forceShimmer = forceShimmer,
                 railWidth = itemInHorizontalGridWidth,
-                albumThumbnailSizePx = albumThumbnailSizePx,
                 albumThumbnailSizeDp = albumThumbnailSizeDp,
-                songThumbnailSizePx = songThumbnailSizePx,
-                songThumbnailSizeDp = songThumbnailSizeDp,
-                playlistThumbnailSizePx = playlistThumbnailSizePx,
                 playlistThumbnailSizeDp = playlistThumbnailSizeDp,
                 disableScrollingText = { disableScrollingText },
                 endPaddingValues = endPaddingValues,
@@ -376,8 +366,7 @@ fun HomeFeedContent(
                             ) { sectionPage ->
                                 GenericYtmSections(
                                     sectionPage, displayedSectionTitles, itemInHorizontalGridWidth,
-                                    albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp,
-                                    playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues,
+                                    albumThumbnailSizeDp, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues,
                                     navController, onAlbumClick, onArtistClick, onPlaylistClick,
                                     pendingItems = homePending, forcePlaceholder = forceShimmer,
                                 )
@@ -421,7 +410,7 @@ fun HomeFeedContent(
                             item(key = "charts") {
                                 if (showCharts) {
                                     ShelfSlots(forceShimmer || chartsPending, empty = state.chartsPageInit.value == null) { slots ->
-                                        ChartsSection(showCharts, state.chartsPageInit.value, selectedCountryCode, onSelectedCountryCodeChange, navController, onPlaylistClick, onArtistClick, endPaddingValues, playlistThumbnailSizePx, playlistThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, disableScrollingText, parentalControlEnabled, displayedSectionTitles, itemInHorizontalGridWidth, forcePlaceholder = slots)
+                                        ChartsSection(showCharts, state.chartsPageInit.value, selectedCountryCode, onSelectedCountryCodeChange, navController, onPlaylistClick, onArtistClick, endPaddingValues, playlistThumbnailSizeDp, songThumbnailSizeDp, disableScrollingText, parentalControlEnabled, displayedSectionTitles, itemInHorizontalGridWidth, forcePlaceholder = slots)
                                     }
                                 }
                             }
@@ -431,7 +420,7 @@ fun HomeFeedContent(
                             item(key = "related_albums") {
                                 if (showRelatedAlbums) {
                                     ShelfSlots(forceShimmer || relatedPending, empty = !hasRelatedAlbums) { slots ->
-                                        RelatedAlbumsSection(state.relatedPageResult.value?.getOrNull(), showRelatedAlbums, onAlbumClick, navController, albumThumbnailSizePx, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, sectionTextModifier, displayedSectionTitles, forcePlaceholder = slots)
+                                        RelatedAlbumsSection(state.relatedPageResult.value?.getOrNull(), showRelatedAlbums, onAlbumClick, navController, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, displayedSectionTitles, forcePlaceholder = slots)
                                     }
                                 }
                             }
@@ -441,7 +430,7 @@ fun HomeFeedContent(
                             item(key = "similar_artists") {
                                 if (showSimilarArtists) {
                                     ShelfSlots(forceShimmer || relatedPending, empty = !hasSimilarArtists) { slots ->
-                                        SimilarArtistsSection(state.relatedPageResult.value?.getOrNull(), showSimilarArtists, onArtistClick, navController, artistThumbnailSizePx, artistThumbnailSizeDp, disableScrollingText, endPaddingValues, sectionTextModifier, displayedSectionTitles, forcePlaceholder = slots)
+                                        SimilarArtistsSection(state.relatedPageResult.value?.getOrNull(), showSimilarArtists, onArtistClick, navController, artistThumbnailSizeDp, disableScrollingText, endPaddingValues, displayedSectionTitles, forcePlaceholder = slots)
                                     }
                                 }
                             }
@@ -453,7 +442,7 @@ fun HomeFeedContent(
                             item(key = "new_albums_artists") {
                                 if (showNewAlbumsArtists) {
                                     ShelfSlots(forceShimmer || newAlbumsArtistsPending, empty = !hasNewAlbumsArtists) { slots ->
-                                        NewAlbumsOfYourArtistsSection(state.discoverPageInit.value, artists, newReleaseAlbumsFiltered, showNewAlbumsArtists, onAlbumClick, navController, albumThumbnailSizePx, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, sectionTextModifier, showTitle = true, forcePlaceholder = slots)
+                                        NewAlbumsOfYourArtistsSection(state.discoverPageInit.value, artists, newReleaseAlbumsFiltered, showNewAlbumsArtists, onAlbumClick, navController, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, showTitle = true, forcePlaceholder = slots)
                                     }
                                 }
                             }
@@ -463,7 +452,7 @@ fun HomeFeedContent(
                             item(key = "new_albums") {
                                 if (showNewAlbums) {
                                     ShelfSlots(forceShimmer || discoverPending, empty = !hasNewAlbums) { slots ->
-                                        NewAlbumsSection(state.discoverPageInit.value, showNewAlbums, onAlbumClick, navController, albumThumbnailSizePx, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, displayedSectionTitles, showTitle = true, forcePlaceholder = slots)
+                                        NewAlbumsSection(state.discoverPageInit.value, showNewAlbums, onAlbumClick, navController, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, displayedSectionTitles, showTitle = true, forcePlaceholder = slots)
                                     }
                                 }
                             }
@@ -482,7 +471,6 @@ fun HomeFeedContent(
                             forceShimmer = forceShimmer,
                             navController = navController,
                             endPaddingValues = endPaddingValues,
-                            sectionTextModifier = sectionTextModifier,
                             itemInHorizontalGridWidth = itemInHorizontalGridWidth,
                         )
                         "rewind" -> rewindQuickPicksItem(
@@ -492,8 +480,6 @@ fun HomeFeedContent(
                             forceShimmer = forceShimmer,
                             navController = navController,
                             endPaddingValues = endPaddingValues,
-                            sectionTextModifier = sectionTextModifier,
-                            playlistThumbnailSizePx = playlistThumbnailSizePx,
                             playlistThumbnailSizeDp = playlistThumbnailSizeDp,
                             disableScrollingText = { disableScrollingText },
                         )

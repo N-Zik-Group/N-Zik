@@ -100,11 +100,7 @@ fun YtmSectionItems(
     titleOverride: String? = null,
     sectionId: String? = null,
     itemInHorizontalGridWidth: Dp,
-    albumThumbnailSizePx: Int,
     albumThumbnailSizeDp: Dp,
-    songThumbnailSizePx: Int,
-    songThumbnailSizeDp: Dp,
-    playlistThumbnailSizePx: Int,
     playlistThumbnailSizeDp: Dp,
     disableScrollingText: Boolean,
     endPaddingValues: PaddingValues,
@@ -256,7 +252,6 @@ fun YtmSectionItems(
                                         title = song.cleanTitle(),
                                         authors = songArtistDisplayLabel(song, linkedCredits[item.key].orEmpty(), mediaItem),
                                         year = null,
-                                        thumbnailSizePx = albumThumbnailSizePx,
                                         thumbnailSizeDp = albumThumbnailSizeDp,
                                         alternative = true,
                                         showAuthors = true,
@@ -278,7 +273,6 @@ fun YtmSectionItems(
                                     val menuState = LocalMenuState.current
                                     AlbumItem(
                                         album = item,
-                                        thumbnailSizePx = albumThumbnailSizePx,
                                         thumbnailSizeDp = albumThumbnailSizeDp,
                                         alternative = true,
                                         bookmarkState = sectionAlbumBookmarkStatesMap[item.key],
@@ -298,7 +292,6 @@ fun YtmSectionItems(
                                     val menuState = LocalMenuState.current
                                     ArtistItem(
                                         artist = item,
-                                        thumbnailSizePx = albumThumbnailSizePx,
                                         thumbnailSizeDp = albumThumbnailSizeDp,
                                         alternative = true,
                                         bookmarkState = sectionArtistBookmarkStatesMap[item.key],
@@ -318,11 +311,9 @@ fun YtmSectionItems(
                                     val menuState = LocalMenuState.current
                                     PlaylistItem(
                                         playlist = item,
-                                        thumbnailSizePx = playlistThumbnailSizePx,
                                         thumbnailSizeDp = playlistThumbnailSizeDp,
                                         alternative = true,
                                         showSongsCount = false,
-                                        isYoutubePlaylist = true,
                                         isBookmarked = sectionPlaylistBookmarkStatesMap[item.key],
                                         modifier = Modifier
                                             .clip(uiRoundnessShape())

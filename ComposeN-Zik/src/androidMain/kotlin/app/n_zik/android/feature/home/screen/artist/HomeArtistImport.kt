@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun rememberHomeArtistImport(preview: ThemePreviewSession?): MenuIcon {
     val coroutineScope = rememberCoroutineScope()
-    val sync = autoSyncToolbutton(R.string.sync_channels, autosyncArtistsKey) { coroutineScope.launch { importYTMSubscribedChannels(force = true) } }
+    val sync = autoSyncToolbutton(R.string.sync_channels) { coroutineScope.launch { importYTMSubscribedChannels(force = true) } }
     val doAutoSync by rememberPreference(autosyncArtistsKey, false)
     val artistImportEnabled by YouTubeArtistProvenance.canImport.collectAsStateWithLifecycle()
     var justSynced by rememberSaveable { mutableStateOf(false) }

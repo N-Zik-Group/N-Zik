@@ -72,10 +72,7 @@ class YtmSectionByTitleArtistSizeTest {
         artistThumbnailShape = CircleShape,
     )
 
-    // The album and song sizes are deliberately distinct so a card rendered at
-    // the wrong (song) size is detectable.
     private val albumSize = 200.dp
-    private val songSize = 50.dp
 
     @Before
     fun setUp() {
@@ -122,11 +119,7 @@ class YtmSectionByTitleArtistSizeTest {
                     titlePredicate = { it == title },
                     titleOverride = title,
                     itemInHorizontalGridWidth = 100.dp,
-                    albumThumbnailSizePx = 0,
                     albumThumbnailSizeDp = albumSize,
-                    songThumbnailSizePx = 0,
-                    songThumbnailSizeDp = songSize,
-                    playlistThumbnailSizePx = 0,
                     playlistThumbnailSizeDp = 100.dp,
                     disableScrollingText = true,
                     endPaddingValues = PaddingValues(),

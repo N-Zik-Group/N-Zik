@@ -89,10 +89,6 @@ fun LocalSongSearch(
     textFieldValue: TextFieldValue,
     onTextFieldValueChanged: (TextFieldValue) -> Unit,
     actionBubbles: List<SearchBarBubble>,
-    onAction1: () -> Unit,
-    onAction2: () -> Unit,
-    onAction3: () -> Unit,
-    onAction4: () -> Unit,
 ) {
     val binder = LocalPlayerServiceBinder.current
     val menuState = LocalMenuState.current

@@ -36,13 +36,12 @@ object CancellableAutoMediaItemMapper {
         name: String,
         thumbnailUrl: String?,
         subtext: String? = null,
-        searchPath: String = "",
         loadArtwork: Boolean = false,
     ): MediaItem = withContext(NzikDispatchers.DATA) {
         val item = if (loadArtwork) SessionMediaItemMapper.mapArtistWithArtwork(
-            parentId, id, name, thumbnailUrl, subtext, searchPath,
+            parentId, id, name, thumbnailUrl, subtext,
         ) else SessionMediaItemMapper.mapArtistToMediaItem(
-            parentId, id, name, thumbnailUrl, subtext, searchPath,
+            parentId, id, name, thumbnailUrl, subtext,
         )
         item.withBrowsableArtworkFallback()
     }
@@ -53,13 +52,12 @@ object CancellableAutoMediaItemMapper {
         title: String,
         authorsText: String?,
         thumbnailUrl: String?,
-        searchPath: String = "",
         loadArtwork: Boolean = false,
     ): MediaItem = withContext(NzikDispatchers.DATA) {
         val item = if (loadArtwork) SessionMediaItemMapper.mapAlbumWithArtwork(
-            parentId, id, title, authorsText, thumbnailUrl, searchPath,
+            parentId, id, title, authorsText, thumbnailUrl,
         ) else SessionMediaItemMapper.mapAlbumToMediaItem(
-            parentId, id, title, authorsText, thumbnailUrl, searchPath,
+            parentId, id, title, authorsText, thumbnailUrl,
         )
         item.withBrowsableArtworkFallback()
     }

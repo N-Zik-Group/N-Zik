@@ -64,7 +64,6 @@ import app.n_zik.android.design.items.rememberSongRowArtistCredits
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.px
 import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.media.PlaybackSurface
@@ -99,7 +98,6 @@ fun OnlineSearchGrid(
         2 -> 64.dp
         else -> Dimensions.thumbnails.playlist + 8.dp
     }
-    val thumbnailSizePx = thumbnailSizeDp.px
 
     val preview = LocalThemePreview.current != null
     val context = LocalContext.current
@@ -216,7 +214,6 @@ fun OnlineSearchGrid(
                     AlbumItem(
                         yearCentered = false,
                         album = item,
-                        thumbnailSizePx = thumbnailSizePx,
                         thumbnailSizeDp = thumbnailSizeDp,
                         alternative = true,
                         showInfo = false,
@@ -228,13 +225,11 @@ fun OnlineSearchGrid(
 
                     PlaylistItem(
                         playlist = item,
-                        thumbnailSizePx = thumbnailSizePx,
                         thumbnailSizeDp = thumbnailSizeDp,
                         showSongsCount = false,
                         alternative = true,
                         showName = false,
                         showInfo = false,
-                        isYoutubePlaylist = true,
                         modifier = Modifier.clip(uiRoundnessShape()),
                         disableScrollingText = disableScrollingText
                     )
@@ -243,7 +238,6 @@ fun OnlineSearchGrid(
 
                     ArtistItem(
                         artist = item,
-                        thumbnailSizePx = thumbnailSizePx,
                         thumbnailSizeDp = thumbnailSizeDp,
                         alternative = true,
                         showName = false,

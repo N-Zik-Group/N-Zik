@@ -64,7 +64,7 @@ internal fun themeSubmissionRevision(
 }
 
 @Composable
-internal fun ThemeSubmissionPage(navController: NavController, miniPlayer: @Composable () -> Unit, themeId: String) {
+internal fun ThemeSubmissionPage(navController: NavController, themeId: String) {
     val context = LocalContext.current
     val profileId = getActiveProfile(context)
     val localKey = themeId.takeIf { it.startsWith("local:") }?.removePrefix("local:")
@@ -128,7 +128,7 @@ internal fun ThemeSubmissionPage(navController: NavController, miniPlayer: @Comp
         "new" -> R.string.theme_store_creator_publish_theme
         else -> if (localKey != null) R.string.theme_store_edit_local else R.string.theme_store_creator_edit_theme
     })
-    Skeleton(navController = navController, miniPlayer = miniPlayer, topInsetHandledByContent = true,
+    Skeleton(navController = navController, topInsetHandledByContent = true,
         capturePageGlassBackdrop = false,
         navBarContent = { item -> item(0, title, R.drawable.ui) }) {
         val padding = rememberPageChromeContentPadding(PaddingValues(top = 12.dp))

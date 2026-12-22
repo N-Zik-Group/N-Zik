@@ -1,6 +1,5 @@
 package app.n_zik.android.app.navigation.graph
 
-import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -36,7 +35,6 @@ import app.n_zik.android.feature.player.screen.queue.Queue
 @UnstableApi
 internal fun NavGraphBuilder.appNavigationGraph(
     navController: NavHostController,
-    context: Context,
     miniPlayer: @Composable () -> Unit,
     transitionEffect: () -> TransitionEffect,
     pendingShortcutTab: () -> Int,
@@ -44,9 +42,6 @@ internal fun NavGraphBuilder.appNavigationGraph(
     acknowledgeShortcut: () -> (Long) -> Unit,
     modalBottomSheetPage: @Composable (content: @Composable () -> Unit) -> Unit,
 ) {
-    val navigateToPlaylist =
-        { browseId: String -> navController.navigateClean(onlinePlaylistRoute(browseId), context) }
-
     chromeComposable(route = NavRoutes.home.name) {
         val toolbarProgress = if (LocalHomeGlassInAppHeader.current && transitionEffect() != TransitionEffect.None) {
             homeToolbarProgress()
@@ -54,8 +49,6 @@ internal fun NavGraphBuilder.appNavigationGraph(
         CompositionLocalProvider(LocalHomeToolbarRouteProgress provides toolbarProgress) {
             HomeScreen(
                 navController = navController,
-                onPlaylistUrl = navigateToPlaylist,
-                miniPlayer = miniPlayer,
                 openTabFromShortcut = pendingShortcutTab(),
                 shortcutDelivery = pendingShortcutDelivery(),
                 onShortcutConsumed = acknowledgeShortcut(),

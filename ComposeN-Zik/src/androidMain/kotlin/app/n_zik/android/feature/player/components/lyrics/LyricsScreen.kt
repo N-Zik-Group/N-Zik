@@ -29,7 +29,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
@@ -131,7 +130,6 @@ fun LyricsScreen(
     mediaId: String,
     isDisplayed: Boolean,
     onDismiss: () -> Unit,
-    size: Dp,
     mediaMetadataProvider: () -> MediaMetadata,
     durationProvider: () -> Long,
     ensureSongInserted: suspend () -> Unit,
@@ -404,8 +402,6 @@ fun LyricsScreen(
                         positionClock = positionClock,
                         lyricsOffsetState = lyricsOffsetState,
                         showlyricsthumbnail = showlyricsthumbnail,
-                        isLandscape = isLandscape,
-                        trailingContent = trailingContent,
                         showBackgroundLyrics = showBackgroundLyrics,
                         coverScrim = coverScrim,
                         lyricsBackground = lyricsBackground,

@@ -48,7 +48,7 @@ internal fun StandaloneHeaderGlass(
     val materialShape = if (shape == RectangleShape) RoundedCornerShape(0.dp) else shape
     Layout(content = {
         Box(Modifier.windowInsetsPadding(horizontalInsets).graphicsLayer {
-            alpha = headerScrollOpacity(statusBarTopPx, headerHeightPx, headerOffsetPx())
+            alpha = headerScrollOpacity(headerHeightPx, headerOffsetPx())
         }.extendGlassPastScreenEdge(GlassScreenEdge.Top)
             .layerBackdrop(surface)
             .background(baseColor, shape)

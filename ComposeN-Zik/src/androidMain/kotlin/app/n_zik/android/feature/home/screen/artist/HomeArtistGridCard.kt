@@ -42,7 +42,6 @@ import app.n_zik.android.design.styling.semiBold
 internal fun BoxScope.HomeArtistGridCard(
     artist: Artist,
     thumbnailSizeDp: Dp,
-    thumbnailSizePx: Int,
     gridReady: Boolean,
     itemSelector: ItemSelector<Artist>,
     disableScrollingText: () -> Boolean,
@@ -57,7 +56,6 @@ internal fun BoxScope.HomeArtistGridCard(
     ArtistItem(
         artist = artist,
         thumbnailSizeDp = thumbnailSizeDp,
-        thumbnailSizePx = thumbnailSizePx,
         alternative = true,
         bookmarkState = when {
             artist.dislikedAt != null -> false

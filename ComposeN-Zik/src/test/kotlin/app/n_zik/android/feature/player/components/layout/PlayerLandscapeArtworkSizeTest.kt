@@ -192,7 +192,6 @@ class PlayerLandscapeArtworkSizeTest {
                                     onShowStatsForNerds = {},
                                     isShowingVisualizer = false,
                                     onShowEqualizer = {},
-                                    onMaximize = {},
                                     onDoubleTap = {},
                                     showthumbnail = true,
                                     modifier = Modifier.padding(padding).testTag("landscape.cover"),

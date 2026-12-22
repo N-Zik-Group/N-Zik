@@ -79,7 +79,6 @@ class PlaylistItemRemoteCardContractTest {
         CompositionLocalProvider(LocalAppearance provides appearance) {
             PlaylistItem(
                 playlist = remotePlaylist,
-                thumbnailSizePx = 0,
                 thumbnailSizeDp = 100.dp,
                 showSongsCount = showSongsCount,
                 disableScrollingText = true,
@@ -94,7 +93,6 @@ class PlaylistItemRemoteCardContractTest {
         CompositionLocalProvider(LocalAppearance provides appearance) {
             PlaylistItem(
                 playlist = remotePlaylist,
-                thumbnailSizePx = 0,
                 thumbnailSizeDp = 100.dp,
                 disableScrollingText = true,
                 isBookmarked = false,

@@ -258,7 +258,6 @@ fun AlbumInsightsScreen(
                                     )
                                 } else AlbumItem(
                                     album = otherAlbum,
-                                    thumbnailSizePx = gridItemSize.size.px,
                                     thumbnailSizeDp = gridItemSize.size.dp,
                                     alternative = true,
                                     showAuthors = true,
@@ -329,7 +328,6 @@ fun AlbumInsightsScreen(
                                     )
                                 } else AlbumItem(
                                     album = single,
-                                    thumbnailSizePx = gridItemSize.size.px,
                                     thumbnailSizeDp = gridItemSize.size.dp,
                                     alternative = true,
                                     showAuthors = true,

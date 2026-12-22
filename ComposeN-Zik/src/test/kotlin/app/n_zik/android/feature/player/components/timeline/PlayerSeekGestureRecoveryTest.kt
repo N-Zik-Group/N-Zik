@@ -456,7 +456,7 @@ class PlayerSeekGestureRecoveryTest {
                     )) {
                         val media = UiMedia(fixture.mediaId.value, "Song", "Artist", fixture.duration.value, false)
                         GetSeekBar({ fixture.position.value }, { fixture.duration.value },
-                            media.id, media, shouldBePlaying = true, isBuffering = false)
+                            media.id, media, shouldBePlaying = true)
                     }
                 }
             }

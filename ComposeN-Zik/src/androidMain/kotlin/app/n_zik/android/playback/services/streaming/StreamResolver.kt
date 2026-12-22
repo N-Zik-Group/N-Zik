@@ -162,7 +162,6 @@ private suspend fun resolveStreamUriViaInnerTubeX(
     for (attempt in 0..1) {
         try {
             val session = Innertube.youtubeSessionSnapshot()
-            val connectivityManager = appContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
             val audioQuality = audioQualityToInnerTubeX(audioQualityFormat, connectionMetered)
 
             if (attempt > 0) {
@@ -173,7 +172,6 @@ private suspend fun resolveStreamUriViaInnerTubeX(
             val result = InnerTubeXPlayer.playerResponseForPlayback(
                 videoId = videoId,
                 audioQuality = audioQuality,
-                connectivityManager = connectivityManager,
                 contentHints = contentHints,
                 allowBoundedRange = allowBoundedRange,
                 allowHls = allowHls,

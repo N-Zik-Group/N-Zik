@@ -29,7 +29,6 @@ import app.n_zik.android.feature.player.components.slide.playerThumbnailCover
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.design.theme.options.ThumbnailType
 import app.n_zik.android.integration.nextvisualizer.views.NextVisualizerOverlay
-import app.n_zik.android.design.styling.Dimensions
 
 /** An embedded cover uses card-sized overlay controls even when saved standalone preferences differ. */
 val LocalPlayerCoverOverlay = staticCompositionLocalOf { false }
@@ -126,7 +125,6 @@ fun PlayerCarouselCover(
                 fadeHosted = true,
                 onDismiss = onDismissLyrics,
                 ensureSongInserted = { Database.insertIgnore(mediaItem) },
-                size = Dimensions.thumbnails.player.song,
                 mediaMetadataProvider = mediaItem::mediaMetadata,
                 durationProvider = durationProvider,
                 isLandscape = isLandscape,

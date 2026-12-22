@@ -84,7 +84,6 @@ internal fun LazyGridItemScope.HomeLibraryPlaylistCell(
             PlaylistItem(
                 playlist = preview,
                 thumbnailSizeDp = itemSize.size.dp,
-                thumbnailSizePx = itemSize.size.px,
                 alternative = true,
                 modifier = Modifier
                     .fillMaxSize()
@@ -103,7 +102,6 @@ internal fun LazyGridItemScope.HomeLibraryPlaylistCell(
                     ),
                 disableScrollingText = disableScrollingText(),
                 isYoutubePlaylist = preview.playlist.isYoutubePlaylist,
-                isEditable = preview.playlist.isEditable,
                 thumbnailOverlay = {
                     HomeLibraryPlaylistOverlay(
                         showDeviceBadge = showDeviceBadge(),

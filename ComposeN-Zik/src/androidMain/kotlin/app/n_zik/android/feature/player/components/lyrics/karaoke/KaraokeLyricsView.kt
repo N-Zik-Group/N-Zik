@@ -47,13 +47,11 @@ import app.n_zik.android.feature.player.components.lyrics.overlay.lyricsReadingF
 import app.n_zik.android.feature.player.components.lyrics.rendering.LyricsIntervalIndicator
 import app.n_zik.android.feature.player.components.lyrics.translation.rememberLyricsTranslations
 import app.n_zik.android.design.theme.LaunchedAppearanceAnimationEffect
-import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.feature.lyrics.options.LyricsAlignment
 import app.n_zik.android.feature.lyrics.options.LyricsBackground
 import app.n_zik.android.feature.lyrics.options.LyricsColor
 import app.n_zik.android.feature.lyrics.options.LyricsFontSize
 import app.n_zik.android.feature.lyrics.options.LyricsHighlight
-import app.n_zik.android.feature.lyrics.options.LyricsOutline
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.design.layout.modifiers.verticalFadingEdge
 
@@ -69,8 +67,6 @@ fun KaraokeLyricsView(
     currentPositionProvider: () -> Long,
     onSeekTo: (Long) -> Unit,
     showlyricsthumbnail: Boolean,
-    isLandscape: Boolean,
-    trailingContent: (@Composable () -> Unit)?,
     isAutoScrollEnabled: Boolean = true,
     onAutoScrollEnabledChange: (Boolean) -> Unit = {},
     showBackgroundLyrics: Boolean = true,
@@ -80,8 +76,6 @@ fun KaraokeLyricsView(
     romanizationEnabled: Boolean,
     languageDestination: Language,
     translator: Translator,
-    lyricsOutline: LyricsOutline,
-    colorPaletteMode: ColorPaletteMode,
     fontSize: LyricsFontSize,
     customSize: Float,
     lyricsSizeAnimate: Boolean,

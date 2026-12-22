@@ -64,11 +64,8 @@ fun BooleanArray.toPrefString(): String = joinToString(separator = "") { if (it)
 @Composable
 fun SearchResultScreen(
     navController: NavController,
-    miniPlayer: @Composable () -> Unit = {},
     query: String,
-    initialTab: Int? = null,
-    onSearchAgain: () -> Unit
-) {
+    initialTab: Int? = null) {
     val saveableStateHolder = rememberSaveableStateHolder()
     val (savedTab, saveTab) = rememberPreference(searchResultScreenTabIndexKey, 0)
     val routeTab = rememberSaveable(query, initialTab) { mutableStateOf(initialTab) }
@@ -188,7 +185,6 @@ fun SearchResultScreen(
         navController,
         tabIndex,
         onTabIndexChanges,
-        miniPlayer,
         topInsetHandledByContent = true,
         topContentInsetProvider = topContentInset,
         navBarContent = { item ->

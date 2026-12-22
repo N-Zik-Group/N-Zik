@@ -89,8 +89,6 @@ internal const val HomePlaceholderCount = 12
 @Composable
 fun HomeScreen(
     navController: NavController,
-    onPlaylistUrl: (String) -> Unit,
-    miniPlayer: @Composable () -> Unit = {},
     openTabFromShortcut: Int,
     shortcutDelivery: Long = 0L,
     onShortcutConsumed: (Long) -> Unit = {},
@@ -244,7 +242,6 @@ fun HomeScreen(
             navController,
             tabIndex,
             onTabChanged,
-            miniPlayer,
             topInsetHandledByContent = true,
             topContentInsetProvider = topContentInset,
             navBarContent = { Item ->

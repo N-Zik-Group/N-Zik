@@ -117,8 +117,6 @@ import app.n_zik.innertube.Innertube
 fun Podcast(
     navController: NavController,
     browseId: String,
-    params: String?,
-    maxDepth: Int?,
 ) {
     val binder = LocalPlayerServiceBinder.current
     val currentBinder by rememberUpdatedState(binder)

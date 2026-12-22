@@ -94,9 +94,9 @@ internal class PlayerTransportGeometryScenarios(
                         contentAlignment = Alignment.Center) {
                         Row(Modifier.width(560.dp), horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically) {
-                            if (modern.value) ControlsModern(binder.player, binder, { 0L }, 1f, false, false,
-                                style.value, false, {}, palette)
-                            else ControlsEssential(binder.player, binder, { 0L }, 1f, false, null, "transport-test",
+                            if (modern.value) ControlsModern(binder.player, binder, 1f, false, false,
+                                style.value, {}, palette)
+                            else ControlsEssential(binder.player, binder, 1f, false, null,
                                 style.value, false, false, {}, palette)
                         }
                     }
@@ -185,9 +185,9 @@ internal class PlayerTransportGeometryScenarios(
             playerTransportMaterialScenarios.AppearanceProvider {
                 Row(Modifier.width(360.dp), horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically) {
-                    if (modern.value) ControlsModern(binder.player, binder, { 0L }, 1.5f, true, buffering.value,
-                        style.value, false, { holds++ }, DefaultDarkColorPalette)
-                    else ControlsEssential(binder.player, binder, { 0L }, 1.5f, true, null, "transport-test",
+                    if (modern.value) ControlsModern(binder.player, binder, 1.5f, true, buffering.value,
+                        style.value, { holds++ }, DefaultDarkColorPalette)
+                    else ControlsEssential(binder.player, binder, 1.5f, true, null,
                         style.value, buffering.value, false, { holds++ }, DefaultDarkColorPalette)
                 }
             }

@@ -177,7 +177,7 @@ class PlayerSeekPlaybackRecoveryTest {
                 Column(Modifier.requiredWidth(360.dp).background(Color.Black)
                     .testTag("timeline.capture").padding(top = 30.dp, bottom = 30.dp)) {
                     if (visible.value) GetSeekBar({ 60_000L }, { 120_000L }, media.id, media,
-                        shouldBePlaying = true, isBuffering = true)
+                        shouldBePlaying = true)
                 }
             }
         }

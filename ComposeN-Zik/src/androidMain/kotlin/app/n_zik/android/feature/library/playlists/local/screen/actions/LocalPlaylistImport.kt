@@ -19,7 +19,6 @@ import app.n_zik.android.feature.library.playlists.import.ImportSongsFromService
 internal fun rememberLocalPlaylistImport(
     context: Context,
     playlistId: Long,
-    playlistName: String,
     offlineModeState: State<Boolean>,
     onImportComplete: () -> Unit,
 ): ImportPlaylistFormatDialog {
@@ -29,13 +28,11 @@ internal fun rememberLocalPlaylistImport(
     )
     val importSpotifyDialog = ImportSongsFromServices.init(
         playlistIdForMatch = playlistId,
-        playlistName = playlistName,
         source = "SPOTIFY_IMPORT",
         onImportComplete = { onImportComplete() },
     )
     val importRiplayDialog = ImportSongsFromServices.init(
         playlistIdForMatch = playlistId,
-        playlistName = playlistName,
         source = "RIPLAY_IMPORT",
         onImportComplete = { onImportComplete() },
     )

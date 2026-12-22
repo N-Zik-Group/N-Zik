@@ -113,9 +113,7 @@ fun ChartsSection(
     onPlaylistClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
     endPaddingValues: PaddingValues,
-    playlistThumbnailSizePx: Int,
     playlistThumbnailSizeDp: Dp,
-    songThumbnailSizePx: Int,
     songThumbnailSizeDp: Dp,
     disableScrollingText: Boolean,
     parentalControlEnabled: Boolean,
@@ -194,7 +192,6 @@ fun ChartsSection(
                             ) {
                                 PlaylistItem(
                                     playlist = playlist,
-                                    thumbnailSizePx = playlistThumbnailSizePx,
                                     thumbnailSizeDp = playlistThumbnailSizeDp,
                                     alternative = true,
                                     showSongsCount = false,
@@ -328,7 +325,6 @@ fun ChartsSection(
                                 } else ProgressiveShelfItem(artist.key, placeholder = placeholder) {
                                     ArtistItem(
                                         artist = artist,
-                                        thumbnailSizePx = songThumbnailSizePx,
                                         thumbnailSizeDp = songThumbnailSizeDp,
                                         alternative = false,
                                         bookmarkState = chartArtistBookmarkStatesMap[artist.key],

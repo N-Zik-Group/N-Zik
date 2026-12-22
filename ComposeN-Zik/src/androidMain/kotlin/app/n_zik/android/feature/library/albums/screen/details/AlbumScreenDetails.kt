@@ -101,7 +101,6 @@ import app.n_zik.android.design.menu.actions.PlayNext
 import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.px
 import app.n_zik.android.data.settings.albumSwipeLeftActionKey
 import app.n_zik.android.data.settings.albumSwipeRightActionKey
 import app.n_zik.android.core.media.asMediaItem
@@ -275,7 +274,6 @@ fun AlbumDetails(
     val thumbnailSizeDp = Dimensions.thumbnails.song
     val thumbnailAlbumSizeDp = Dimensions.thumbnails.album
 
-    val thumbnailAlbumSizePx = thumbnailAlbumSizeDp.px
 
     val sectionTextModifier = Modifier
         .padding(horizontal = 16.dp)
@@ -468,7 +466,6 @@ fun AlbumDetails(
                                     navController = navController,
                                     menuState = menuState,
                                     hapticFeedback = hapticFeedback,
-                                    thumbnailAlbumSizePx = thumbnailAlbumSizePx,
                                     thumbnailAlbumSizeDp = thumbnailAlbumSizeDp,
                                     disableScrollingText = disableScrollingText,
                                     modifier = Modifier.animateItem(),

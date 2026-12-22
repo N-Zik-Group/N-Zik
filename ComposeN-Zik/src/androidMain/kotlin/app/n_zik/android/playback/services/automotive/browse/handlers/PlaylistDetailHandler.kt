@@ -89,7 +89,7 @@ class PlaylistDetailHandler internal constructor(
             if (section == null && deviceSongs.isNotEmpty()) {
                 fun folder(sectionId: String, label: Int, icon: Int, count: Int) = browsableMediaItem(
                     "$parentId/$sectionId", context.getString(label), count.toString(),
-                    drawableUri(context, icon), MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, parentId,
+                    drawableUri(context, icon), MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS,
                 )
                 return listOf(
                     folder(AutoMediaIdContract.PLAYLIST_SECTION_ALL, R.string.common_option_all, R.drawable.library, songs.size),

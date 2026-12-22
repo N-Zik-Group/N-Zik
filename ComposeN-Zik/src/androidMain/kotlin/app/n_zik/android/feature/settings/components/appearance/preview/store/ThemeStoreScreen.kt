@@ -58,7 +58,6 @@ internal val ThemeStoreGutter = 12.dp
 @Composable
 internal fun ThemeStoreScreen(
     navController: NavController,
-    miniPlayer: @Composable () -> Unit,
     section: ThemeStoreSection? = null,
     creatorId: Long? = null,
     startInCreatorTab: Boolean = false,
@@ -70,7 +69,6 @@ internal fun ThemeStoreScreen(
     Skeleton(
         navController = navController,
         topInsetHandledByContent = true,
-        miniPlayer = miniPlayer,
         navBarContent = { item -> item(0, title, R.drawable.ui) },
     ) { _ ->
         ThemeStoreLanding(

@@ -31,9 +31,7 @@ fun PlayerMenu(
     mediaItem: MediaItem,
     onDismiss: () -> Unit,
     onClosePlayer: () -> Unit,
-    onMatchingSong: (() -> Unit)? = null,
     onShowSleepTimer: () -> Unit,
-    disableScrollingText: Boolean,
     statsMenuControl: State<PlayerStatsMenuControl?>? = null,
     ) {
     

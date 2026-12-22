@@ -40,8 +40,6 @@ fun PlaylistScreen(
     navController: NavController,
     browseId: String,
     params: String?,
-    maxDepth: Int? = null,
-    miniPlayer: @Composable () -> Unit = {},
 ) {
     val preview = LocalThemePreview.current
     val browseScope = if (preview == null) rememberPlaylistBrowseScope() else null
@@ -49,7 +47,6 @@ fun PlaylistScreen(
 
     Skeleton(
         navController,
-        miniPlayer = miniPlayer,
         topInsetHandledByContent = true,
         navBarContent = { item ->
             item(0, stringResource(R.string.library_songs_title), R.drawable.musical_notes)

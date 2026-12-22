@@ -31,7 +31,6 @@ import app.n_zik.android.feature.library.playlists.menu.online.OnlinePlaylistIte
 import app.n_zik.android.feature.library.songs.menu.SongItemMenu
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.feature.player.video.menu.VideoItemMenu
-import app.n_zik.android.app.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.feature.library.songs.components.resolveSongDisplayMetadata
 import app.n_zik.android.feature.library.songs.components.songArtistDisplayLabel
 import app.n_zik.android.design.loading.ShimmerHost
@@ -47,7 +46,6 @@ import app.n_zik.android.data.database.state.BookmarkStateManager
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.PlaylistStateManager
 import app.n_zik.android.data.database.mappings.artistEntryNames
-import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.models.Song
 import app.n_zik.android.design.loading.TextPlaceholder
 import app.n_zik.android.design.header.TitleMiniSection
@@ -79,11 +77,7 @@ fun GenericYtmSections(
     homePageInit: HomePage?,
     displayedSectionTitles: MutableSet<String>,
     itemInHorizontalGridWidth: Dp,
-    albumThumbnailSizePx: Int,
     albumThumbnailSizeDp: Dp,
-    songThumbnailSizePx: Int,
-    songThumbnailSizeDp: Dp,
-    playlistThumbnailSizePx: Int,
     playlistThumbnailSizeDp: Dp,
     disableScrollingText: Boolean,
     endPaddingValues: PaddingValues,
@@ -222,7 +216,6 @@ fun GenericYtmSections(
                                         title = song.cleanTitle(),
                                         authors = songArtistDisplayLabel(song, linkedCredits[item.key].orEmpty(), mediaItem),
                                         year = null,
-                                        thumbnailSizePx = albumThumbnailSizePx,
                                         thumbnailSizeDp = albumThumbnailSizeDp,
                                         alternative = true,
                                         showAuthors = true,
@@ -244,7 +237,6 @@ fun GenericYtmSections(
                                     AlbumItem(
                                         album = item,
                                         alternative = true,
-                                        thumbnailSizePx = albumThumbnailSizePx,
                                         thumbnailSizeDp = albumThumbnailSizeDp,
                                         bookmarkState = sectionAlbumBookmarkStatesMap[item.key],
                                         observeBookmarkState = false,
@@ -258,7 +250,6 @@ fun GenericYtmSections(
                                 is Innertube.ArtistItem -> {
                                     ArtistItem(
                                         artist = item,
-                                        thumbnailSizePx = albumThumbnailSizePx,
                                         thumbnailSizeDp = albumThumbnailSizeDp,
                                         alternative = true,
                                         bookmarkState = sectionArtistBookmarkStatesMap[item.key],
@@ -274,7 +265,6 @@ fun GenericYtmSections(
                                     PlaylistItem(
                                         playlist = item,
                                         alternative = true,
-                                        thumbnailSizePx = playlistThumbnailSizePx,
                                         thumbnailSizeDp = playlistThumbnailSizeDp,
                                         isBookmarked = sectionPlaylistBookmarkStatesMap[item.key],
                                         disableScrollingText = disableScrollingText,
@@ -292,7 +282,6 @@ fun GenericYtmSections(
                                             title = item.info?.name,
                                             authors = item.authors.artistEntryNames().joinToString(", "),
                                             year = null,
-                                            thumbnailSizePx = albumThumbnailSizePx,
                                             thumbnailSizeDp = albumThumbnailSizeDp,
                                             alternative = true,
                                             showAuthors = true,

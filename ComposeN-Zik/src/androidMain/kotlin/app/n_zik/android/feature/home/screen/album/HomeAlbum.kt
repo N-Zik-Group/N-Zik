@@ -271,7 +271,7 @@ fun HomeAlbums(
         loading = !gridReady
     )
 
-    val sync = autoSyncToolbutton(R.string.sync_albums, autosyncAlbumsKey) { scope.launch { importYTMLikedAlbums(force = true) } }
+    val sync = autoSyncToolbutton(R.string.sync_albums) { scope.launch { importYTMLikedAlbums(force = true) } }
 
     val offlineMode by OfflineMode.rememberEnabled()
 

@@ -53,7 +53,6 @@ fun SeekBarStaticAudioWaves(
     isPlaying: Boolean,
     onPositionChange: (Long) -> Unit,
     onPositionChangeFinished: (() -> Unit)? = null,
-    audioSessionId: () -> Int = { -1 },
     unplayedColor: Color = Color.Unspecified,
     glassThumb: PlayerSeekGlassThumb? = null,
     durationHintMs: Long = 0L,

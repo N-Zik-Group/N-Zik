@@ -109,11 +109,9 @@ import app.n_zik.android.design.styling.semiBold
 fun ControlsEssential(
     player: Player,
     binder: PlayerServiceModern.Binder?,
-    position: () -> Long,
     playbackSpeed: Float,
     shouldBePlaying: Boolean,
     likedAt: Long?,
-    mediaId: String,
     playerPlayButtonType: PlayerPlayButtonType,
     isBuffering: Boolean,
     isGradientBackgroundEnabled: Boolean,

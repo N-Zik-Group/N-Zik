@@ -287,7 +287,7 @@ class RewindCardMaterialTest {
             CompositionLocalProvider(LocalAppearance provides appearance) {
                 Box(
                     Modifier.size(120.dp, 96.dp).testTag("collage")
-                        .rewindCollageFrame(Color.Black, shape, GlassSettings(enabled = enabled.value))
+                        .rewindCollageFrame(shape, GlassSettings(enabled = enabled.value))
                 ) {
                     Box(Modifier.fillMaxSize().background(Color.Cyan, shape).testTag("artwork"))
                 }
@@ -332,7 +332,7 @@ class RewindCardMaterialTest {
                         else Modifier.rewindActionBackground(fill, shape, settings)))
                     Box(Modifier.size(80.dp, 40.dp).then(
                         if (mode.value == 0) Modifier
-                        else Modifier.rewindCollageFrame(fill, shape, settings))) {
+                        else Modifier.rewindCollageFrame(shape, settings))) {
                         Box(Modifier.fillMaxSize().background(Color.Cyan, shape))
                     }
                 }

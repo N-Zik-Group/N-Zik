@@ -119,7 +119,6 @@ import app.n_zik.innertube.suggestions.YouTubePlaylistSuggestions
 fun LocalPlaylistSongs(
     navController: NavController,
     playlistId: Long,
-    onDelete: () -> Unit,
     forceOnDevice: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -253,7 +252,6 @@ fun LocalPlaylistSongs(
     val importMenu = rememberLocalPlaylistImport(
         context = context,
         playlistId = playlistId,
-        playlistName = playlist?.name.orEmpty(),
         offlineModeState = offlineModeState,
         onImportComplete = ::useImportSortIfUnset,
     )

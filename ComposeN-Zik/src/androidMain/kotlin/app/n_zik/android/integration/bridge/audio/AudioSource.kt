@@ -8,7 +8,6 @@ import java.io.InputStream
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
-import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
@@ -342,8 +341,7 @@ internal class PhoneAudioLibrary(
     private suspend fun resolveFromInnerTube(videoId: String, quality: InnerTubeXAudioQuality): ResolvedStream {
         if (videoId.length != YOUTUBE_VIDEO_ID_LENGTH) throw UnmatchedSongException()
         if (isRestricted(videoId)) throw ExplicitContentException()
-        val connectivity = appContext.getSystemService(ConnectivityManager::class.java)
-        val data = playbackData(videoId, quality, connectivity)
+        val data = playbackData(videoId, quality)
         val length = data.format.contentLength?.takeIf { it > 0 }
             ?: throw IOException("Upstream size of $videoId unknown")
         val boundedRequests = (data.requireBoundedRange || data.useRangeChunks) && data.rangeChunkSizeBytes > 0
@@ -363,27 +361,25 @@ internal class PhoneAudioLibrary(
     private suspend fun playbackData(
         videoId: String,
         quality: InnerTubeXAudioQuality,
-        connectivity: ConnectivityManager,
     ): InnerTubeXPlayer.PlaybackData {
         try {
-            return requestPlaybackData(videoId, quality, connectivity)
+            return requestPlaybackData(videoId, quality)
         } catch (e: CancellationException) {
             if (!isInnerTubeSessionChangeCancellation(e)) throw e
         }
         delay(SESSION_CHANGE_RETRY_DELAY_MS)
         return try {
-            requestPlaybackData(videoId, quality, connectivity)
+            requestPlaybackData(videoId, quality)
         } catch (e: CancellationException) {
             if (isInnerTubeSessionChangeCancellation(e)) throw IOException("InnerTube session kept changing", e)
             throw e
         }
     }
 
-    private suspend fun requestPlaybackData(videoId: String, quality: InnerTubeXAudioQuality, connectivity: ConnectivityManager) =
+    private suspend fun requestPlaybackData(videoId: String, quality: InnerTubeXAudioQuality) =
         InnerTubeXPlayer.playerResponseForPlayback(
             videoId = videoId,
             audioQuality = quality,
-            connectivityManager = connectivity,
         ).getOrThrow()
 
     private companion object {

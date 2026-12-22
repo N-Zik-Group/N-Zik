@@ -23,7 +23,6 @@ import app.n_zik.android.design.styling.typography
 fun IconInfo (
     title: String?,
     icon: Painter,
-    spacer: Dp = 4.dp,
     iconSize: Dp = 20.dp,
     modifier: Modifier = Modifier
 ) {

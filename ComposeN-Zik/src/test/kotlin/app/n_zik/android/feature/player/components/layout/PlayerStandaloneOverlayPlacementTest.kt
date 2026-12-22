@@ -240,8 +240,7 @@ class PlayerStandaloneOverlayPlacementTest {
                     GlassOverlayHost(active = true, settings = settings) {
                         if (visualizer) NextVisualizerOverlay(true, onCover = onCover.value, fadeHosted = true)
                         else LyricsScreen(
-                            mediaId = "standalone-scene", isDisplayed = true, onDismiss = {},
-                            size = 360.dp, mediaMetadataProvider = { MediaMetadata.EMPTY },
+                            mediaId = "standalone-scene", isDisplayed = true, onDismiss = {}, mediaMetadataProvider = { MediaMetadata.EMPTY },
                             durationProvider = { 120_000L }, ensureSongInserted = {},
                             clickLyricsText = false, isLandscape = landscape.value,
                             onCover = onCover.value, fadeHosted = true,
