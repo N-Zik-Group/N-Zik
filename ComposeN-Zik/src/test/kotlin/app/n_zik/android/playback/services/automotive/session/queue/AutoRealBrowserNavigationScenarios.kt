@@ -35,8 +35,8 @@ import app.n_zik.android.playback.services.artwork.SessionArtworkPlayer
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.home.AutoSuggestedQueueLoader
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.selection.AutoSelectionStore
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 internal fun AutoRealSessionQueueOwnershipTest.subscriptionRefresh() {

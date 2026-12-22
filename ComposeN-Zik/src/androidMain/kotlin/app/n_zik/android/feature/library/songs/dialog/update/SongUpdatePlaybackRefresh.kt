@@ -13,7 +13,7 @@ import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.services.metadata.withCurrentTrackIdentity
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks
 import app.n_zik.android.playback.services.session.sessionArtistTrackId

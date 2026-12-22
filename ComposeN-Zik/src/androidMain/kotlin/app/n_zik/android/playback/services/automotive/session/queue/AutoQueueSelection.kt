@@ -14,9 +14,9 @@ import app.n_zik.android.playback.services.automotive.session.artwork.permittedQ
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionResolver
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.selection.AutoSelectionStore
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 @UnstableApi

@@ -10,8 +10,8 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.playback.services.metadata.observePlaybackIdentity
 import app.n_zik.android.playback.services.automotive.browse.pagination.PaginationHelper
-import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.services.session.sessionArtistTrackId
 import app.n_zik.android.playback.services.metadata.withCurrentTrackIdentity
 import app.n_zik.android.data.profiles.preferences.getActiveProfile

@@ -15,7 +15,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import io.mockk.mockk
 import io.mockk.mockkStatic

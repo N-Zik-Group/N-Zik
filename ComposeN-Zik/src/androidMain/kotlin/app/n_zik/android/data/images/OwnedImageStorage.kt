@@ -16,7 +16,7 @@ import timber.log.Timber
 
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 
 /** Serializes in-process cover edits, including rollback, with database backup imports. */
 internal val ownedCoverMutationMutex = Mutex()

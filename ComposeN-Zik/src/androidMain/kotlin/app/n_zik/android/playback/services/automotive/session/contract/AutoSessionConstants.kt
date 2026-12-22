@@ -10,7 +10,7 @@ import androidx.media3.session.CommandButton
 import androidx.media3.session.SessionCommand
 
 import app.n_zik.android.R
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper
 
 object AutoSessionConstants {
     const val ID_QUICK_PICKS = "QUICK_PICKS"

@@ -47,11 +47,11 @@ import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.search.AutoSearchResults
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.playback.services.diagnostics.SEEK_PLAYER_COMMANDS
 import app.n_zik.android.playback.services.diagnostics.seekCommandName
-import app.n_zik.android.playback.services.automotive.models.access.autoCached
+import app.n_zik.android.playback.services.automotive.access.autoCached
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 

@@ -47,7 +47,7 @@ import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.data.models.library.PlaylistPreview
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon

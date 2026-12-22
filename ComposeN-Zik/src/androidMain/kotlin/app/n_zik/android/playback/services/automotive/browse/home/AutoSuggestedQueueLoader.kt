@@ -23,10 +23,10 @@ import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.collections.DislikedExclusion
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri
-import app.n_zik.android.playback.services.automotive.models.artwork.AutoPlaylistArtwork
-import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.artwork.AutoPlaylistArtwork
+import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.selection.retainAvailableLocalTracks
 import app.n_zik.android.playback.services.isLocal

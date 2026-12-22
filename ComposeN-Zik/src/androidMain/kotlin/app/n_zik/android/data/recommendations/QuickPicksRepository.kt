@@ -37,7 +37,7 @@ import app.n_zik.android.data.settings.options.LocalRecommendationsNumber
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.session.selection.retainScannedAutoSongs
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatchedImport

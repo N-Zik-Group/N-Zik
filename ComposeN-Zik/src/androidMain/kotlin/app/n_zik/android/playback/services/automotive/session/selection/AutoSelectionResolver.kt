@@ -28,10 +28,10 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHo
 import app.n_zik.android.playback.services.automotive.browse.playlist.isUnmatchedPlaylistImport
 import app.n_zik.android.playback.services.automotive.browse.collections.loadAutoCollectionQueue
 import app.n_zik.android.playback.services.automotive.browse.home.resolveHomeRail
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
-import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.selection.AutoSearchState
+import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_QUICK_PICKS

@@ -7,7 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.selection.TestApplication
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.selection.AutoSelectionStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows

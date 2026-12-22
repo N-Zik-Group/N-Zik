@@ -39,7 +39,7 @@ import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistsBrowseHandler
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.download
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.seed

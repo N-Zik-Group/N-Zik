@@ -33,8 +33,8 @@ import app.n_zik.android.BuildConfig
 import timber.log.Timber
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.sessionTrackTitle
 import app.n_zik.android.playback.utils.withoutSmartShuffleSessionPrefix

@@ -18,7 +18,7 @@ import app.n_zik.android.R
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.downloads.services.MyDownloadService
 import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.app.intents.entry.intent
 import app.n_zik.android.data.settings.preferences

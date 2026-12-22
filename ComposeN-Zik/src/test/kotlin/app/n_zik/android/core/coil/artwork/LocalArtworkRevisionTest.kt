@@ -22,7 +22,7 @@ import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.design.image.PosixAtomicFileShadow
 import app.n_zik.android.data.images.saveOwnedImage
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import app.n_zik.android.data.profiles.preferences.writeProfileEntries

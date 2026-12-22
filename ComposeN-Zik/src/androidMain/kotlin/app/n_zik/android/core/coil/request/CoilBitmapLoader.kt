@@ -11,7 +11,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.guava.future
 import app.n_zik.android.R
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkBitmapDecoder
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.artwork.size

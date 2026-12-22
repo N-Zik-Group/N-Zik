@@ -63,7 +63,7 @@ import app.n_zik.android.feature.lyrics.options.LyricsType
 import app.n_zik.android.integration.nextvisualizer.views.NextVisualizerOverlay
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DataSource

@@ -32,9 +32,9 @@ import app.n_zik.android.playback.services.automotive.browse.playlist.autoPlayli
 import app.n_zik.android.playback.services.automotive.browse.playlist.loadAutoLibraryPlaylists
 import app.n_zik.android.playback.services.automotive.browse.playlist.showAutoDevicePlaylists
 import app.n_zik.android.playback.services.automotive.browse.playlist.visibleAutoLibraryPlaylists
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.browsableMediaItem
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri
-import app.n_zik.android.playback.services.automotive.models.artwork.AutoPlaylistArtwork
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.browsableMediaItem
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.artwork.AutoPlaylistArtwork
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 

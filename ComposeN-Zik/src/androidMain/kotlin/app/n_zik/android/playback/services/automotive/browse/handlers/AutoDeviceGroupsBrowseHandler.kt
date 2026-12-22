@@ -24,8 +24,8 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.collections.DislikedExclusion
-import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_ALBUMS_ONDEVICE

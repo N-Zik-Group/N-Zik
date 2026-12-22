@@ -67,7 +67,7 @@ import app.n_zik.android.data.settings.cropVideoThumbnailsKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.LocalAppearance

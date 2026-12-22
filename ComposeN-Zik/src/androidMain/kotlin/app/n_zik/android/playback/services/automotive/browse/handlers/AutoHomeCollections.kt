@@ -36,7 +36,7 @@ import app.n_zik.android.feature.library.options.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 
 private const val ORIGIN_SEPARATOR = "_ORIGIN_"

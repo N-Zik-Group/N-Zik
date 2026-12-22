@@ -24,7 +24,7 @@ import app.n_zik.android.data.database.tables.QueuedMediaItemTable
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.PlayerServiceModern
 import com.google.common.util.concurrent.ListenableFuture
 import io.mockk.coEvery

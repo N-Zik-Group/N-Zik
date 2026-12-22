@@ -22,7 +22,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.app.intents.widgets.homeWidgetIntent
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.automotive.models.artwork.AutoPlaylistArtwork
+import app.n_zik.android.playback.services.automotive.artwork.AutoPlaylistArtwork
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.integration.widgets.playlist.PlaylistWidgetManager.QuickPick
 

@@ -21,7 +21,7 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.selection.AutoBrowseSnapshotTestFixtures.mapped
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey

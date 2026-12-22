@@ -18,7 +18,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeAlbums
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeArtists
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.session.selection.AutoCollectionSource
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants

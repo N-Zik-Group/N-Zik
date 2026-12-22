@@ -8,7 +8,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.data.profiles.storage.findPlaylistThumbnail
 import app.n_zik.android.data.profiles.storage.ownedPlaylistThumbnail
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 import app.n_zik.android.data.profiles.preferences.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.data.profiles.preferences.setActiveProfile
 import kotlinx.coroutines.CancellationException

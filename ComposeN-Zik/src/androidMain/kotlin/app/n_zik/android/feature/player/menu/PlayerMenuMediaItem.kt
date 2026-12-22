@@ -7,7 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.services.streaming.committedExplicitMarker
 import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
 import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker

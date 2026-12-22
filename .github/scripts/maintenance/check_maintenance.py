@@ -87,7 +87,7 @@ def sources(directory, *, excluded=None):
             yield from sources(module, excluded=excluded)
 
 
-AUTO_TESTS = "ComposeN-Zik/src/test/kotlin/app/n_zik/android/playback/services/automotive/models/"
+AUTO_TESTS = "ComposeN-Zik/src/test/kotlin/app/n_zik/android/playback/services/automotive/"
 CONTEXT_HELPERS = {AUTO_TESTS + name for name in (
     "artwork/ArtworkBoundedPipelineTest.kt", "mapping/SessionMediaItemMapperLoadArtworkOffMainTest.kt"
 )}

@@ -9,7 +9,7 @@ import android.os.ParcelFileDescriptor
 import android.os.Process
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.data.profiles.storage.invalidateProfileStorageIdentity
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 import app.n_zik.android.data.profiles.preferences.activeProfileKey
 import app.n_zik.android.data.profiles.preferences.profilePreferences
 import app.n_zik.android.data.profiles.preferences.writeProfileEntries

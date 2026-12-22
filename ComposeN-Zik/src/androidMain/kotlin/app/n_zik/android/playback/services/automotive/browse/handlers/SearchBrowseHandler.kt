@@ -1,7 +1,7 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.session.selection.AutoPlaybackRequestResolver
 import app.n_zik.android.playback.services.automotive.browse.playlist.isUnmatchedPlaylistImport
 import androidx.core.net.toUri
@@ -17,9 +17,9 @@ import app.n_zik.android.data.database.mappings.artistEntryNames
 import app.n_zik.android.data.database.mappings.podcastSourceBrowseId
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.browsableMediaItem
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri
-import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.browsableMediaItem
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.data.profiles.preferences.getActiveProfile

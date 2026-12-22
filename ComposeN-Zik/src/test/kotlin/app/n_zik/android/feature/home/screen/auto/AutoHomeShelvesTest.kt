@@ -20,7 +20,7 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHome
 import app.n_zik.android.playback.services.automotive.browse.home.homeRailActions
 import app.n_zik.android.playback.services.automotive.browse.home.inHomeGroup
 import app.n_zik.android.playback.services.automotive.browse.home.visibleHomeSections
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.selection.AutoSelectionStore
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.data.settings.quickPicksSectionOrderKey

@@ -20,8 +20,8 @@ import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.scanDeviceLibrary
 import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.innertube.requests.search.searchPage

@@ -15,9 +15,9 @@ import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.R
 import app.n_zik.android.playback.services.ArtworkContentProvider.Companion.isSongArtworkUri
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkBitmapDecoder
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA
 import java.io.File
 import java.io.IOException
 import java.net.URI

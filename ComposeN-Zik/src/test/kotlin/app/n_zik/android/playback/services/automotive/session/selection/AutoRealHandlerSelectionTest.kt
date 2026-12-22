@@ -57,7 +57,7 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHand
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.QuickPicksBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrowseHandler
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
+import app.n_zik.android.playback.services.automotive.selection.AutoSearchState
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants

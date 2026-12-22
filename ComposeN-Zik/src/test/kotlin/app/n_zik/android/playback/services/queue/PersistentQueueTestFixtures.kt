@@ -10,7 +10,7 @@ import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA
 import kotlinx.coroutines.runBlocking
 import org.robolectric.Robolectric
 

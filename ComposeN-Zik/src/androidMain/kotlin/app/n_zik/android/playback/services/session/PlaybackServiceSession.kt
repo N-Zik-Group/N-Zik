@@ -21,7 +21,7 @@ import app.n_zik.android.playback.services.metadata.notifyStoredDurationPlayerCh
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoRewindPreference
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.core.coroutines.NzikDispatchers

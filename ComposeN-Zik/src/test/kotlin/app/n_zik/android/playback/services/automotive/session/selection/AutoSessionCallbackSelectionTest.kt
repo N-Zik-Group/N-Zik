@@ -19,7 +19,7 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
+import app.n_zik.android.playback.services.automotive.selection.AutoSearchState
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.seedRewindPlaylists
 import app.n_zik.android.playback.services.automotive.session.selection.AutoSelectionTestFixtures.upsertSong

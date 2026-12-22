@@ -30,10 +30,10 @@ import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.models.library.Mood
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper
-import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.artwork.AutoPlaylistArtwork
-import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.artwork.AutoPlaylistArtwork
+import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal

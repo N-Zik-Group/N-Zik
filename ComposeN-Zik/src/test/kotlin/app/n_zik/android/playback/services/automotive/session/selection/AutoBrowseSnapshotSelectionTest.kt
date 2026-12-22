@@ -31,8 +31,8 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.selection.AutoSearchState
+import app.n_zik.android.playback.services.automotive.selection.AutoSelectionStore
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import io.mockk.coEvery
 import io.mockk.every

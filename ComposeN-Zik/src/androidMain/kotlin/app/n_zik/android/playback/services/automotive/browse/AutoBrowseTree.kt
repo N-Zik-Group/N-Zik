@@ -23,11 +23,11 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.RootBrowse
 import app.n_zik.android.playback.services.automotive.browse.handlers.SearchBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.SongsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.artwork.AutoCardArtwork
-import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.artwork.AutoCardArtwork
+import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.selection.AutoSearchState
+import app.n_zik.android.playback.services.automotive.selection.AutoSelectionStore
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.data.settings.cropVideoThumbnailsKey

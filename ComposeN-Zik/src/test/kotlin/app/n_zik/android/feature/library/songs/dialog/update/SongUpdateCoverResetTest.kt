@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.cache.ProfileArtworkCache
 import app.n_zik.android.data.profiles.storage.coversDir
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 @RunWith(RobolectricTestRunner::class)

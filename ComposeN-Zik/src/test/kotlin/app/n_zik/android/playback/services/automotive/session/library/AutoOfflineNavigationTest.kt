@@ -61,7 +61,7 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHome
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeAlbums
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeArtists
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.session.library.AutoOfflineNavigationTestFixtures.assertSearch
 import app.n_zik.android.data.settings.Preference
 import app.n_zik.android.data.settings.enableQuickPicksPageKey

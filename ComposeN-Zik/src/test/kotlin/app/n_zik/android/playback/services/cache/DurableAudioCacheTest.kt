@@ -64,7 +64,7 @@ import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.ScopedTemporaryFiles
 import app.n_zik.android.core.media.options.AudioQualityFormat
 import app.n_zik.android.models.Format
-import app.n_zik.android.playback.services.automotive.models.access.autoCached
+import app.n_zik.android.playback.services.automotive.access.autoCached
 
 @UnstableApi
 @OptIn(ExperimentalSabrApi::class)

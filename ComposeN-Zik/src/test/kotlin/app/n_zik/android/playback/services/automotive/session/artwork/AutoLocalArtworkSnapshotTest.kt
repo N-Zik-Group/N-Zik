@@ -34,8 +34,8 @@ import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.LocalArtworkRules
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkBitmapDecoder
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.spyk

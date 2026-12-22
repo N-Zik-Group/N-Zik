@@ -7,7 +7,7 @@ import android.graphics.BitmapFactory
 import android.os.ParcelFileDescriptor
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import coil3.ImageLoader
 import coil3.asImage
@@ -34,14 +34,14 @@ import androidx.media3.common.Player
 import app.n_zik.android.data.settings.cropVideoThumbnailsKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkBitmapDecoder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import org.robolectric.RuntimeEnvironment
-import app.n_zik.android.playback.services.automotive.models.artwork.SessionArtworkLoader
+import app.n_zik.android.playback.services.automotive.artwork.SessionArtworkLoader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals

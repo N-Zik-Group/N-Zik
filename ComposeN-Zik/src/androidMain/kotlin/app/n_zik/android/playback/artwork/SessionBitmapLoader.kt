@@ -18,7 +18,7 @@ import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkBitmapDecoder
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkBitmapDecoder
 
 /**
  * Session BitmapLoader for the MediaLibrarySession: repairs the session metadata

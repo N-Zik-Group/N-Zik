@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.data.metadata.hasExplicitPrefix
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
 import app.n_zik.android.playback.services.streaming.playbackExplicitMarker
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint

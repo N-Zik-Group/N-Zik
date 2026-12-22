@@ -23,7 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.design.dialog.common.cover.isTemporaryImageUri
 import app.n_zik.android.design.image.PosixAtomicFileShadow
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, shadows = [PosixAtomicFileShadow::class])

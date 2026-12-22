@@ -19,10 +19,10 @@ import app.n_zik.android.playback.services.automotive.session.selection.usesScan
 import app.n_zik.android.playback.services.automotive.session.selection.withAutoOrigin
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.playback.services.automotive.browse.playlist.savedPlaylistDetailId
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.access.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSelectionStore
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
+import app.n_zik.android.playback.services.automotive.selection.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.services.streaming.withoutControllerTitleDecisions
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 

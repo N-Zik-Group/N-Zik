@@ -51,8 +51,8 @@ import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.LocalRecommendationsNumber
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.data.recommendations.QuickPicksRepository

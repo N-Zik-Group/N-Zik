@@ -27,7 +27,7 @@ import app.n_zik.android.data.database.tables.PlaybackTrackRow
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
 import app.n_zik.android.data.models.library.Info
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.core.media.ARTIST_LINKED_NAMES_EXTRA
 import app.n_zik.android.core.media.DERIVED_PLAYBACK_ALBUM_EXTRA
 import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG

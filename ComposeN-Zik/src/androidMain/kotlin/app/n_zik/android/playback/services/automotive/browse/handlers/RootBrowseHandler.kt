@@ -10,8 +10,8 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.browsableMediaItem
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.browsableMediaItem
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.data.settings.enableQuickPicksPageKey
 import app.n_zik.android.data.settings.homeTabsOrderKey

@@ -12,7 +12,7 @@ import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 
 internal class ArtworkCacheKeys {
     private val cacheKeyMap = LruCache<String, String>(4096)

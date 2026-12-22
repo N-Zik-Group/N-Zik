@@ -42,7 +42,7 @@ import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.drawableUri
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit

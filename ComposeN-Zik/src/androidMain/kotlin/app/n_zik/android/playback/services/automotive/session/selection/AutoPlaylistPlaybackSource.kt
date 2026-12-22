@@ -12,16 +12,16 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.podcastEpisodeFallback
 import app.n_zik.android.data.database.mappings.podcastSourceBrowseId
 import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.models.access.autoDownloads
+import app.n_zik.android.playback.services.automotive.access.autoDownloads
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.AutoDeviceGroupsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.playlist.loadAutoFavorites
 import app.n_zik.android.playback.services.automotive.browse.playlist.loadAutoPlaylistSongs
 import app.n_zik.android.playback.services.automotive.browse.playlist.loadAutoTopPlaylist
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.selection.AutoSearchState
-import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.selection.AutoSearchState
+import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.core.media.withPodcastSourceFallback
 

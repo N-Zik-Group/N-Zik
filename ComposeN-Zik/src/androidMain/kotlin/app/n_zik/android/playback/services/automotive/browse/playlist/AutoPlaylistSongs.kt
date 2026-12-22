@@ -28,8 +28,8 @@ import app.n_zik.android.feature.library.playlists.local.screen.tracks.defaultPl
 import app.n_zik.android.feature.rewind.data.RewindPlaylists
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.access.autoDownloads
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.access.autoDownloads
 import app.n_zik.android.playback.services.automotive.session.selection.retainScannedAutoSongs
 import app.n_zik.android.playback.services.isUnmatchedImport
 

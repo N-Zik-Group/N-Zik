@@ -19,7 +19,7 @@ import app.n_zik.android.data.profiles.preferences.isLegacyStorageShared
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.data.profiles.storage.profileStorageGeneration
 import app.n_zik.android.data.profiles.storage.settingsProfileFor
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.artwork.ORIGINAL_SOURCE_SIZE

@@ -20,8 +20,8 @@ import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.playback.services.automotive.browse.playlist.isUnmatchedPlaylistImport
-import app.n_zik.android.playback.services.automotive.models.access.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.mapping.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.search.searchPage

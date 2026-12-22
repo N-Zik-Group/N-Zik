@@ -24,7 +24,7 @@ import app.n_zik.android.data.ondevice.deviceTag
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.playback.services.automotive.models.mapping.AutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackArtistTag
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackTitleTag

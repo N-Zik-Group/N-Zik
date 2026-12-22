@@ -18,7 +18,7 @@ import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.database.tables.PlaybackTrackRow
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG

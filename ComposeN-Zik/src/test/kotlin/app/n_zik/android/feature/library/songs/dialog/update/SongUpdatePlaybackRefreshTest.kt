@@ -21,7 +21,7 @@ import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.data.metadata.hasExplicitPrefix
 import app.n_zik.android.data.metadata.renamedSongTitle
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.automotive.models.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
 import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.core.media.asSong

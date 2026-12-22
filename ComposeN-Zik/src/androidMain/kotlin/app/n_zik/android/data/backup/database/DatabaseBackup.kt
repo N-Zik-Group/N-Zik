@@ -31,7 +31,7 @@ import app.n_zik.android.data.profiles.storage.playlistThumbnailName
 import app.n_zik.android.data.profiles.storage.profileStorageGeneration
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 import app.n_zik.android.requireLibraryAccess
 import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.data.backup.restore.PlaylistRestoreIdentity

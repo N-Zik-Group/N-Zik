@@ -21,7 +21,7 @@ import app.n_zik.android.data.profiles.storage.mediaCacheDir
 import app.n_zik.android.data.profiles.storage.profileDataDir
 import app.n_zik.android.data.profiles.storage.totalDirectorySize
 import app.n_zik.android.design.glass.profile.GlassProfilePreferences
-import app.n_zik.android.playback.services.automotive.models.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
 
 /** The custom face photo file of a profile (`filesDir/profiles/<id>/avatar.jpg`). */
 fun profileAvatarFile(context: Context, profileId: String): File =
