@@ -3040,3 +3040,19 @@ Refactor:
 Other:
 - test(search): verify album lookups leave the main thread
   - GoToLinkResolveOffMainTest now starts the album case on Main and requires a recorded network thread before comparing thread names with JUnit Jupiter.
+
+Fixed:
+- fix(home): honor the supplied header modifier and media click handlers
+  - HeaderWithIcon applies the caller modifier to its root. GenericYtmSections forwards album, artist and playlist selections to the supplied callbacks.
+- fix(lyrics): follow the lyric size animation setting
+  - LyricsTextPainter and KaraokeLyricRow scale synchronized lines when enabled. Plain lyrics retain their size and backing lines keep their smaller scale.
+
+Refactor:
+- refactor(android): remove unused arguments and group shared components by role
+  - Remove 62 unused parameters and their forwarding chains. Keep the public API arguments and the preview refresh input.
+  - Move toast helpers and tests to design/toast. Group layout, effects, scrolling, styling, player menus and Android Auto code with their consumers.
+
+Other:
+- chore(maintenance): preserve evidence for reviewed organization findings
+  - Show open findings first in the repository map. Keep related paths and imports visible and reopen decisions when their evidence changes.
+  - Report ten protected Android resource identities separately while keeping the raw lint results.
