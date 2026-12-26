@@ -208,13 +208,14 @@ internal fun ThemeStoreLanding(
     val effectiveDownloadedTag = downloadedTag?.takeIf { it in downloadedTags }
     val selectedDownloadedTags = downloadedAdvancedTags.filter { it in downloadedTags }
     val byAuthor = themes.orEmpty().groupBy { it.author.githubId }
+    val creatorsById = remember(creators) { creators.asReversed().associateBy { it.githubId } }
     val creatorDisplayNames = remember(creators) { creators.associate { it.githubId to it.displayName } }
     val locale = LocalConfiguration.current.locales[0]
     val creatorNameCollator = remember(locale) { java.text.Collator.getInstance(locale) }
     val authorIds = (creators.map { it.githubId } + byAuthor.keys).distinct()
     val searchTerm = storeAuthorSearchTerm(query.text)
     val matchingCreators = if ((section == null || section == ThemeStoreSection.Authors) && searchTerm.isNotBlank()) authorIds.filter { id ->
-        val profile = creators.firstOrNull { it.githubId == id }
+        val profile = creatorsById[id]
         val login = profile?.login ?: byAuthor[id]?.firstOrNull()?.author?.login
         profile?.displayName?.matchesStoreSearchTerm(searchTerm) == true ||
             login?.matchesStoreSearchTerm(searchTerm) == true
@@ -290,7 +291,7 @@ internal fun ThemeStoreLanding(
                     authorFade, themeFade,
                     profileModifier = authorFade.modifier(0),
                     statusModifier = themeFade.modifier(0),
-                    profile = creators.firstOrNull { it.githubId == creatorId },
+                    profile = creatorsById[creatorId],
                     authored = byAuthor[creatorId].orEmpty(),
                     catalog = catalog,
                     ownCreatorId = ownCreatorId,
@@ -358,8 +359,12 @@ internal fun ThemeStoreLanding(
                 items(visibleAuthors, key = { "creator:$it" }, span = { GridItemSpan(maxLineSpan) }) { id ->
                     Box(authorFade.modifier(0).animateItem(fadeInSpec = null)) {
                         CreatorCard(
-                            creators.firstOrNull { it.githubId == id }, byAuthor[id].orEmpty(), catalog,
-                            followed = follows.any { it.githubId == id }, official = verifiedIds?.contains(id) == true, onFollow = toggleFollow,
+                            creatorsById[id],
+                            byAuthor[id].orEmpty(),
+                            catalog,
+                            followed = follows.any { it.githubId == id },
+                            official = verifiedIds?.contains(id) == true,
+                            onFollow = toggleFollow,
                             publicationAlerts = publicationAlertsFor(id),
                             canSetPublicationAlerts = themes != null,
                             onTogglePublicationAlerts = { togglePublicationAlerts(id) },
@@ -439,7 +444,9 @@ internal fun ThemeStoreLanding(
                         },
                         creatorCard = { id ->
                             CreatorCard(
-                                creators.firstOrNull { it.githubId == id }, byAuthor[id].orEmpty(), catalog,
+                                creatorsById[id],
+                                byAuthor[id].orEmpty(),
+                                catalog,
                                 followed = follows.any { it.githubId == id },
                                 official = verifiedIds?.contains(id) == true,
                                 onFollow = toggleFollow,

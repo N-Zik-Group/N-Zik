@@ -13,8 +13,25 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class DataStorageBreakdownTest {
+    @Test
+    fun `cleanup unions first matching generation per volume`() {
+        val owner = ProfileStorageIdentity("id", "current")
+        val profile = ProfileStorageUsage(owner, "Profile", emptyMap())
+        val lyrics = profile.copy(fileCategories = setOf(StorageCategory.LYRICS))
+        val covers = profile.copy(fileCategories = setOf(StorageCategory.COVERS))
+        val old = covers.copy(identity = owner.copy(generation = "old"))
+        val primary = StorageBreakdown(0L, emptyMap(), listOf(profile))
+        val breakdown =
+            primary.copy(
+                otherVolumes = listOf(primary.copy(profiles = listOf(old, lyrics, covers))),
+            )
+        assertEquals(listOf(lyrics), breakdown.cleanupProfiles())
+    }
+
     @Test
     fun lyricsPayloadCannotDoubleCountPhysicalStorage() {
         assertEquals(2048L, storagePayloadBytes(4096L, 2048L))

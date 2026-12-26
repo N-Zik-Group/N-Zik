@@ -51,56 +51,37 @@ import app.n_zik.android.integration.musicbrainz.MBMetadataHelper
 private val CRASH_TIMESTAMP_REGEX = Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}")
 private const val CRASH_STACKTRACE_MARKER = "Stacktrace:"
 
-/**
- * The LAST COMPLETE crash block of a `N-Zik_crash_log.txt` content (blocks are appended,
- * each headed by a `LocalDateTime` line, then device info, then `Stacktrace:`).
- *
- * A trailing block cut off by a brutal process death (the handler is killed mid-write:
- * the timestamp line is flushed but the `Stacktrace:` marker or the first stack line is
- * missing) is skipped in favor of the previous complete block, so a crash never reports
- * as "None" while an older readable block is still there.
- *
- * @return the (timestamp line, first stacktrace line) of the last complete block, or
- * null when the content carries no complete block (file absent/empty -> "None" in the
- * sheet).
- */
-internal fun parseLastCrashBlock(content: String): Pair<String, String>? {
-    val lines = content.lines()
-    var i = lines.size - 1
-    while (i >= 0) {
-        if (CRASH_TIMESTAMP_REGEX.containsMatchIn(lines[i])) {
-            val markerIndex = (i + 1 until lines.size)
-                .firstOrNull { lines[it].trim() == CRASH_STACKTRACE_MARKER }
-            if (markerIndex != null) {
-                val firstLine = (markerIndex + 1 until lines.size)
-                    .map { lines[it] }
-                    .firstOrNull { it.isNotBlank() && !it.all { c -> c == '=' } }
-                    ?.trim()
-                if (!firstLine.isNullOrBlank()) {
-                    return lines[i] to firstLine
-                }
-            }
-        }
-        i--
-    }
-    return null
-}
+private data class CrashSummary(
+    val last: Pair<String, String>?,
+    val count: Int,
+)
 
-/** The number of COMPLETE crash blocks in a `N-Zik_crash_log.txt` content — the same completeness rule as [parseLastCrashBlock] (a timestamp line followed by the `Stacktrace:` marker), so the count never includes a block cut off by a brutal process death. */
-internal fun countCrashBlocks(content: String): Int {
-    val lines = content.lines()
+private fun crashSummary(content: String): CrashSummary {
+    var nextContent: String? = null
+    var stackLine: String? = null
+    var hasMarker = false
+    var last: Pair<String, String>? = null
     var count = 0
-    for (i in lines.indices) {
-        if (CRASH_TIMESTAMP_REGEX.containsMatchIn(lines[i])) {
-            val markerIndex = (i + 1 until lines.size)
-                .firstOrNull { lines[it].trim() == CRASH_STACKTRACE_MARKER }
-            if (markerIndex != null) count++
+    for (line in content.lines().asReversed()) {
+        // Count timestamps with a later marker, even if its first stack line was truncated.
+        if (hasMarker && CRASH_TIMESTAMP_REGEX.containsMatchIn(line)) {
+            count++
+            if (last == null && stackLine != null) last = line to stackLine
         }
+        if (line.trim() == CRASH_STACKTRACE_MARKER) {
+            hasMarker = true
+            stackLine = nextContent
+        }
+        if (line.isNotBlank() && !line.all { it == '=' }) nextContent = line.trim()
     }
-    return count
+    return CrashSummary(last, count)
 }
 
-/** One Listen Together reading taken at refresh time (the client's StateFlows are NOT observed live in the sheet — the spec reads them on open/refresh only). */
+internal fun parseLastCrashBlock(content: String): Pair<String, String>? = crashSummary(content).last
+
+internal fun countCrashBlocks(content: String): Int = crashSummary(content).count
+
+/** Captured on refresh without observing live state. */
 internal data class ListenTogetherSnapshot(
     val stateResId: Int,
     val roleResId: Int?,
@@ -288,8 +269,7 @@ internal suspend fun loadMaintenanceSnapshot(context: Context): MaintenanceSnaps
                 .takeIf { it.exists() && it.length() > 0 }
                 ?.readText()
         }.getOrNull()
-        val lastCrash = crashLogContent?.let { parseLastCrashBlock(it) }
-        val crashCount = crashLogContent?.let { countCrashBlocks(it) } ?: 0
+        val crashes = crashLogContent?.let(::crashSummary)
 
         val debugLogsEnabled =
             runCatching { preferences.getBoolean(logDebugEnabledKey, false) }.getOrDefault(false)
@@ -326,8 +306,8 @@ internal suspend fun loadMaintenanceSnapshot(context: Context): MaintenanceSnaps
             listenTogether = listenTogether,
             discordTokenConfigured = discordTokenConfigured,
             batteryOptimizationsIgnored = batteryOptimizationsIgnored,
-            lastCrash = lastCrash,
-            crashCount = crashCount,
+            lastCrash = crashes?.last,
+            crashCount = crashes?.count ?: 0,
             debugLogsEnabled = debugLogsEnabled,
             debugLogFileAvailable = debugLogFileAvailable,
             lastfmSessionAvailable = lastfmSessionAvailable,

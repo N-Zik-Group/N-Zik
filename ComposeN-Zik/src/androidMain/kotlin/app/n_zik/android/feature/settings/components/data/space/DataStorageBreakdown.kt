@@ -241,12 +241,10 @@ internal fun DataStorageCard(
                     (selected != null || (selectedProfile == null && appliedSearchProfile == searchProfile))
                 SettingsEntryVisibility(visible = cleanupScopeReady) {
                     key(selected?.identity) {
-                        val scopeWithAllVolumes = profiles.map { profile ->
-                            val otherFileCategories = breakdown?.otherVolumes.orEmpty().flatMap { volume ->
-                                volume.profiles.firstOrNull { it.identity == profile.identity }?.fileCategories.orEmpty()
+                        val scopeWithAllVolumes =
+                            remember(breakdown) {
+                                breakdown?.cleanupProfiles().orEmpty()
                             }
-                            profile.copy(fileCategories = profile.fileCategories + otherFileCategories)
-                        }
                         DataStorageCleanup(
                             scopeWithAllVolumes,
                             selected?.let { current -> scopeWithAllVolumes.firstOrNull { it.identity == current.identity } },
@@ -268,5 +266,17 @@ internal fun DataStorageCard(
             sectionTitle = if (dialog == StorageDialog.INFO) storageSectionTitle(selected) else null,
             onDismiss = { storageDialog = null },
         )
+    }
+}
+
+internal fun StorageBreakdown.cleanupProfiles(): List<ProfileStorageUsage> {
+    val categories = mutableMapOf<ProfileStorageIdentity, MutableSet<StorageCategory>>()
+    for (volume in otherVolumes) {
+        for (profile in volume.profiles.distinctBy { it.identity }) {
+            categories.getOrPut(profile.identity) { linkedSetOf() }.addAll(profile.fileCategories)
+        }
+    }
+    return profiles.map { profile ->
+        profile.copy(fileCategories = profile.fileCategories + categories[profile.identity].orEmpty())
     }
 }

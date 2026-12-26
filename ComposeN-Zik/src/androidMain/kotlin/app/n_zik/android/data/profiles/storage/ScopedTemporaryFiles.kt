@@ -21,6 +21,8 @@ internal object ScopedTemporaryFiles {
 
     private const val SABR_AUDIO = "nzik-sabr-staging"
     private val sabrStageName = Regex("capture_[0-9]+\\.part")
+    private val sabrResumeName = Regex("resume_[0-9a-f]{64}[.]part([.]index)?")
+    private val sabrResumeId = Regex("[0-9a-f]{64}")
     private val activeSabrStages = mutableSetOf<File>()
 
     private val activeImageEdits = ConcurrentHashMap.newKeySet<String>()
@@ -61,7 +63,7 @@ internal object ScopedTemporaryFiles {
 
     @Synchronized
     fun openDownloadStage(directory: File, id: String): SabrStage {
-        require(id.matches(Regex("[0-9a-f]{64}")))
+        require(sabrResumeId.matches(id))
         val file = requireWritableDirectory(directory).resolve("resume_$id.part")
         if (file.absoluteFile != file.canonicalFile || !activeSabrStages.add(file)) {
             throw IOException("SABR download stage unavailable")
@@ -76,11 +78,12 @@ internal object ScopedTemporaryFiles {
     @Synchronized
     fun cleanAbandonedSabrStages(context: Context) {
         val root = context.cacheDir.canonicalFile.resolve(SABR_AUDIO)
+        val cutoff = System.currentTimeMillis() - maximumAge
         for (profile in root.sabrChildren()) {
             for (generation in profile.sabrChildren()) {
                 for (file in generation.sabrChildren()) {
-                    if (file.name.matches(Regex("resume_[0-9a-f]{64}[.]part([.]index)?")) &&
-                        file.isFile && file.lastModified() < System.currentTimeMillis() - maximumAge &&
+                    if (sabrResumeName.matches(file.name) &&
+                        file.isFile && file.lastModified() < cutoff &&
                         File(file.path.removeSuffix(".index")) !in activeSabrStages
                     ) deleteSabrStage(file)
                     if (sabrStageName.matches(file.name) && file.isFile && file !in activeSabrStages) {

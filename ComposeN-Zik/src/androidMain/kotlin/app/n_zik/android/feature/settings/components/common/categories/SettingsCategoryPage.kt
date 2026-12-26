@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -250,15 +251,31 @@ fun SettingsCategoryPage(
     }
     val (entryMatches, matches, exactInterfacePageMatches, otherInterfacePageMatches) = searchResults
     val groupTitles = remember(cards) { cards.associate { it.titleRes to it.groupTitleRes } }
-    val sourceTabs = remember(cards) { cards.map { it.tab }.distinct() }
+    val titlesByTab =
+        remember(cards) {
+            cards.groupBy({ it.tab }, { it.titleRes }).mapValues { (_, titles) ->
+                titles.filterNot { it == R.string.settings_reset }
+            }
+        }
+    val selections = remember(titlesByTab) { titlesByTab.mapValues { it.value.toSet() } }
+    val sourceTabs = titlesByTab.keys
     val slots = remember(categoryId) { sourceTabs.associateWith { SettingsCardSlots() } }
-    val rows = if (isSearching) emptyList() else sourceTabs.flatMap { tab ->
-        val selected = cards.filter { it.tab == tab && it.titleRes != R.string.settings_reset }.map { it.titleRes }.toSet()
-        val titles = slots.getValue(tab).titles
-        val ordered = if (titles.isEmpty()) {
-            cards.filter { it.tab == tab && it.titleRes != R.string.settings_reset }.map { it.titleRes }
-        } else titles.toList()
-        ordered.filter { it in selected }.map { tab to it }
+    val rows: List<Pair<Int, Int>> by remember(slots, titlesByTab, isSearching) {
+        derivedStateOf {
+            if (isSearching) {
+                emptyList()
+            } else {
+                buildList {
+                    for ((tab, defaults) in titlesByTab) {
+                        val titles = slots.getValue(tab).titles
+                        val selection = selections.getValue(tab)
+                        for (title in titles.ifEmpty { defaults }) {
+                            if (title in selection) add(tab to title)
+                        }
+                    }
+                }
+            }
+        }
     }
     val latestRows by rememberUpdatedState(rows)
     val resetScopes = settingsCategoryResetScopes(categoryId, isSearching, cards)
@@ -427,7 +444,7 @@ fun SettingsCategoryPage(
             Column(Modifier.glassFloatingActionContent(floatingBackdrop).testTag("settings.category.$categoryId").background(colorPalette().background0).fillMaxWidth().fillMaxHeight()) {
                 // One source composition owns shared restart state and singleton dialogs.
                 sourceTabs.forEach { tab ->
-                    val selection = cards.filter { it.tab == tab }.map { it.titleRes }.toSet() - R.string.settings_reset
+                    val selection = selections.getValue(tab)
                     if (selection.isEmpty()) return@forEach
                     CompositionLocalProvider(
                         LocalSettingsCardSlots provides slots.getValue(tab),
