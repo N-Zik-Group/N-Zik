@@ -79,7 +79,7 @@ class Typography private constructor(
     }
 
     fun copy(color: Color) = Typography(
-        xxxs = xxs.copy(color = color),
+        xxxs = xxxs.copy(color = color),
         xxs = xxs.copy(color = color),
         xs = xs.copy(color = color),
         s = s.copy(color = color),
@@ -92,17 +92,11 @@ class Typography private constructor(
     )
 
     companion object : Saver<Typography, Any> {
-        /** Process-wide fallback (dark default text color, Rubik) for corrupted payloads — mirrors the app's default preferences (issue #881, gh-881). */
+        /** Default dark Rubik styling for invalid saved state. */
         val fallback: Typography get() =
             typographyOf(DefaultDarkColorPalette.text, useSystemFont = false, applyFontPadding = false, FontType.Rubik)
 
-        /**
-         * Issue #881 (gh-881): tolerant restore (spec M5). The saved payload is the 4-element
-         * `List` `[colorValue, useSystemFont, applyFontPadding, fontType]` — but a positional
-         * saveable shift can deliver a foreign payload (any type) or a truncated list: safe
-         * casts + [fallback] instead of a `ClassCastException`. A valid payload restores
-         * exactly the same typography as before.
-         */
+        /** Restore valid fields even when a saved list is truncated. */
         override fun restore(value: Any): Typography {
             val list = value as? List<*>
             if (list == null) {
@@ -114,8 +108,6 @@ class Typography private constructor(
                 reportSaveableMismatch<Long>("typography.color", list.getOrNull(0))
                 return fallback
             }
-            // A valid typography payload always has 4 elements — color present but the
-            // booleans / font type missing.
             if (list.size < 4) reportTruncatedSaveable("typography.truncated", list.size, 4)
             return typographyOf(
                 Color(colorValue.toULong()),

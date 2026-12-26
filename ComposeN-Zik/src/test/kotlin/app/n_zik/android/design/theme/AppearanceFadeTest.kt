@@ -17,6 +17,15 @@ import org.junit.jupiter.api.Test
 
 class AppearanceFadeTest {
     @Test
+    fun `copy recolors all ten distinct roles without changing the source`() {
+        val source = typography(Color.Red)
+        val result = source.copy(Color.Blue)
+
+        assertEquals(typography(Color.Blue), result)
+        assertEquals(typography(Color.Red), source)
+    }
+
+    @Test
     fun `restored palette obeys pitch black without losing its dynamic accent`() {
         for (mode in listOf(ColorPaletteMode.PitchBlack, ColorPaletteMode.PureBlack)) {
             val normalized = fromAppearance.forPaletteMode(mode)
