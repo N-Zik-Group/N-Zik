@@ -3060,3 +3060,25 @@ Other:
   - Run check_optimization.py offline across Mobile, extensions and submodules. Separate production and test findings in the HTML and JSON reports.
   - Compare evidence with previous scans and report optional timing samples separately from static findings.
   - Validate module coverage and restore previous reports after interrupted writes. Cover these cases in the maintenance tests.
+
+Fixed:
+- fix(ui): preserve the smallest text style when copying colors
+  - Typography.copy now takes xxxs from its own style. AppearanceFadeTest checks all ten roles and the original palette.
+- fix(network): respect visitor cancellation and deduplicate KuGou requests
+  - Store stops when the caller cancels and retries a transport interruption only once in the same session.
+  - KuGou checks each hash once per lookup and preserves duration ranking and keyword fallback.
+
+Improved:
+- perf(library): batch database reads and protect local edits
+  - Read up to 500 IDs at a time for artist credits, album links and device formats. Preserve SQLite name matching and share album favorite state.
+  - SmartTrash rolls back song and membership changes together if a batch fails. PlaylistSourceRefresh tracks repeated song IDs and preserves manually edited titles.
+  - Merge YouTube album snapshots in one transaction after fetching. Keep sync disabled by default.
+  - Check whole folder ancestors and cache exclusions per device scan, including removable storage.
+- perf(home): reuse shelf and recommendation indexes
+  - HomeFeedMerge preserves the first matching shelf. ProviderPagination keeps duplicates within a page and stops on a repeated cursor.
+- perf(playback): avoid repeated queue and audio scans
+  - Player.addNext preserves removal order for repeated tracks. QueueToolbarControls indexes selected slots. Android Auto checks edited album links in batches.
+  - Bound HTML entity scans, index karaoke gaps and reuse ShazamSignature offsets across audio frames.
+- perf(settings): reuse settings and maintenance lookups
+  - Derive settings rows from live card titles, index creator and storage data, and scan crash markers once.
+  - Reuse SABR filename patterns and a single expiration cutoff per cleanup.
