@@ -3,23 +3,19 @@
 
 package app.n_zik.android.feature.onboarding.components
 
+import app.n_zik.android.feature.profiles.screen.lockedProfileSources
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,10 +47,7 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_DISCORD
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_LASTFM
 import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_PROFILE
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_YOUTUBE
 import app.n_zik.android.data.profiles.preferences.ProfileFace
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.preferences.isProfileNameValid
@@ -120,14 +113,7 @@ fun OnboardingProfileScreen(
     LaunchedEffect(Unit) {
         account = withContext(NzikDispatchers.DATA) { loadAccountLoginState(app, DEFAULT_PROFILE_ID) }
     }
-    val lockedSources = remember(account) {
-        val acc = account
-        buildSet {
-            if (acc == null || !acc.youtube) add(FACE_SOURCE_YOUTUBE)
-            if (acc == null || !acc.discord) add(FACE_SOURCE_DISCORD)
-            if (acc == null || !acc.lastfm) add(FACE_SOURCE_LASTFM)
-        }
-    }
+    val lockedSources = remember(account) { lockedProfileSources(account) }
 
     // The base clone's photo file - re-read only when a pick/delete happened
     // (the same guarded remember as the settings face card)
@@ -239,27 +225,7 @@ fun OnboardingProfileScreen(
         onComplete()
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colorPalette().background0)
-            // Match AppNavigation insets while onboarding owns the window.
-            .statusBarsPadding()
-            // Allow scrolling on small displays and with large fonts.
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            // drawable (PNG) instead of mipmap: the adaptive-icon XML wins on device and
-            // Compose painterResource only supports vectors/rasters
-            painter = painterResource(R.drawable.ic_launcher),
-            contentDescription = null,
-            tint = null,
-            modifier = Modifier.size(64.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
+    OnboardingStepColumn(modifier) {
 
         Text(
             text = stringResource(R.string.onboarding_profile_title),

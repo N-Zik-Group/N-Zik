@@ -1,24 +1,13 @@
 package app.n_zik.android.feature.onboarding.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -28,11 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,10 +29,8 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.design.glass.menu.CustomModalBottomSheet
-import app.n_zik.android.design.glass.menu.SampledMenuSheet
-import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.sheet.MenuSheetDragHandle
-import app.n_zik.android.feature.settings.components.accounts.lastfm.LastFmLoginContent
+import app.n_zik.android.feature.settings.components.accounts.lastfm.LastFmLoginSheet
 import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.ytAccountName
@@ -142,28 +125,7 @@ fun OnboardingAccountsScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colorPalette().background0)
-            // Match AppNavigation insets while onboarding owns the window.
-            .statusBarsPadding()
-            // Small screens / enlarged fonts: header + cards + the skip button can exceed
-            // the viewport - the whole step scrolls instead of clipping
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            // drawable (PNG) instead of mipmap: the adaptive-icon XML wins on device and
-            // Compose painterResource only supports vectors/rasters
-            painter = painterResource(R.drawable.ic_launcher),
-            contentDescription = null,
-            tint = null,
-            modifier = Modifier.size(64.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
+    OnboardingStepColumn(modifier) {
 
         Text(
             text = stringResource(R.string.onboarding_accounts_title),
@@ -315,48 +277,16 @@ fun OnboardingAccountsScreen(
 
     // Last.fm login sheet - the same wrapper as the Accounts tab card
     if (lastfmConfigured) {
-        SampledMenuSheet(
-            showSheet = loginLastfm,
-            onDismissRequest = {
-                loginLastfm = false
-            },
-            containerColor = Color.Transparent,
-            modifier = Modifier.statusBarsPadding(),
-            // The keyboard can cover fields at the fixed half-height anchor.
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            shape = (uiRoundnessShape() as? RoundedCornerShape)?.let {
-                RoundedCornerShape(
-                    topStart = it.topStart,
-                    topEnd = it.topEnd,
-                    bottomStart = CornerSize(0.dp),
-                    bottomEnd = CornerSize(0.dp)
-                )
-            } ?: uiRoundnessShape(),
-        ) {
-            // Cap the content at ~50% of the screen so the sheet keeps its
-            // half-screen look and its anchor stays content-driven
-            val screenHeightDp = LocalConfiguration.current.screenHeightDp
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = (screenHeightDp * 0.5f).dp)
-            ) {
-                ListMenu.Menu(title = stringResource(R.string.settings_lastfm_title)) {
-                    LastFmLoginContent(
-                        onConnected = { sessionKey, username ->
-                            loginLastfm = false
-                            lastfmSession = sessionKey
-                            lastfmUsername = username
-                            lastfmAvatarUrl = ""
-                            Timber.tag("Onboarding").i("Last.fm account connected")
-                            // Connecting updates the card without advancing the step.
-                            lastfmCardScope.launch {
-                                val avatarUrl = LastFm.getUserPicture(username).getOrNull().orEmpty()
-                                if (avatarUrl.isNotEmpty()) lastfmAvatarUrl = avatarUrl
-                            }
-                        }
-                    )
-                }
+        LastFmLoginSheet(loginLastfm, onDismiss = { loginLastfm = false }) { sessionKey, username ->
+            loginLastfm = false
+            lastfmSession = sessionKey
+            lastfmUsername = username
+            lastfmAvatarUrl = ""
+            Timber.tag("Onboarding").i("Last.fm account connected")
+            // Connecting updates the card without advancing the step.
+            lastfmCardScope.launch {
+                val avatarUrl = LastFm.getUserPicture(username).getOrNull().orEmpty()
+                if (avatarUrl.isNotEmpty()) lastfmAvatarUrl = avatarUrl
             }
         }
     }

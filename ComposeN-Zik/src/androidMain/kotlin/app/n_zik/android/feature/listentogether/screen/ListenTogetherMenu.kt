@@ -101,22 +101,8 @@ fun ListenTogetherMenu() {
     val waiting = isCreatingRoom || isJoiningRoom
 
     // Refresh the connection labels after their form sheets save.
-    val settingsVersion = remember { mutableStateOf(0) }
-    val serverUrl =
-        remember(settingsVersion.value) {
-            DataStoreUtils.getString(
-                context,
-                ListenTogetherClient.PREF_SERVER_URL,
-                ListenTogetherServers.defaultServerUrl,
-            )
-        }
-    val username =
-        remember(settingsVersion.value) { DataStoreUtils.getString(context, PREF_USERNAME) }
-    val autoApprovalJoins by rememberDataStoreBooleanPreference(ListenTogetherClient.PREF_AUTO_APPROVAL, false)
-    val autoApproveSuggestions by rememberDataStoreBooleanPreference(
-        ListenTogetherClient.PREF_AUTO_APPROVE_SUGGESTIONS, false,
-    )
-    val historyEnabled by rememberDataStoreBooleanPreference(ListenTogetherClient.PREF_HISTORY, false)
+    val (settingsVersion, serverUrl, username, autoApprovalJoins, autoApproveSuggestions, historyEnabled) =
+        rememberRoomPreferences()
 
     val selectedServer = remember(serverUrl) { ListenTogetherServers.findByUrl(serverUrl) }
     val menuStyle by rememberPreference(menuStyleKey, MenuStyle.List)
@@ -328,4 +314,35 @@ fun ListenTogetherMenu() {
             hasParentMenu = true,
         )
     }
+}
+
+internal data class RoomPreferences(
+    val version: androidx.compose.runtime.MutableState<Int>,
+    val serverUrl: String,
+    val username: String,
+    val autoApprovalJoins: Boolean,
+    val autoApproveSuggestions: Boolean,
+    val historyEnabled: Boolean,
+)
+
+@Composable
+internal fun rememberRoomPreferences(): RoomPreferences {
+    val context = LocalContext.current
+    val settingsVersion = remember { mutableStateOf(0) }
+    val serverUrl =
+        remember(settingsVersion.value) {
+            DataStoreUtils.getString(
+                context,
+                ListenTogetherClient.PREF_SERVER_URL,
+                ListenTogetherServers.defaultServerUrl,
+            )
+        }
+    val username =
+        remember(settingsVersion.value) { DataStoreUtils.getString(context, PREF_USERNAME) }
+    val autoApprovalJoins by rememberDataStoreBooleanPreference(ListenTogetherClient.PREF_AUTO_APPROVAL, false)
+    val autoApproveSuggestions by rememberDataStoreBooleanPreference(
+        ListenTogetherClient.PREF_AUTO_APPROVE_SUGGESTIONS, false,
+    )
+    val historyEnabled by rememberDataStoreBooleanPreference(ListenTogetherClient.PREF_HISTORY, false)
+    return RoomPreferences(settingsVersion, serverUrl, username, autoApprovalJoins, autoApproveSuggestions, historyEnabled)
 }

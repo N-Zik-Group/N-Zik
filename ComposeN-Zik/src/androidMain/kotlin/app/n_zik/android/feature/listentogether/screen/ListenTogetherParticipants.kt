@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.listentogether.screen
 
+import app.n_zik.android.design.buttons.icon.IconButton as ThemeIconButton
+import app.n_zik.android.design.icons.MenuSettingBadge
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,18 +41,15 @@ import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.entries.menuHeaderBackLeading
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
-import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.feature.profiles.screen.ProfileAvatarFrame
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.feature.listentogether.session.transport.JoinRequestPayload
 import app.n_zik.android.feature.listentogether.session.transport.SuggestionReceivedPayload
 import app.n_zik.android.feature.listentogether.session.transport.UserInfo
-import app.n_zik.android.design.buttons.icon.IconButton as ThemeIconButton
 import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.data.settings.menuStyleKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.styling.semiBold
@@ -273,22 +272,7 @@ internal fun PendingSuggestionsSection(
 }
 
 @Composable
-internal fun SettingIcon(@DrawableRes icon: Int, color: Color) {
-    Box(
-        modifier =
-            Modifier
-                .size(32.dp)
-                .iconBadgeBackground(color.copy(alpha = 0.1f), uiRoundnessShape()),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(18.dp),
-        )
-    }
-}
+internal fun SettingIcon(@DrawableRes icon: Int, color: Color) = MenuSettingBadge(icon, color)
 
 internal fun reportRoomCommandSend(sent: Boolean, failureMessage: Int = R.string.listen_together_command_send_failed): Boolean {
     if (!sent) Toaster.e(failureMessage)

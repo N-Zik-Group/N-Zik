@@ -32,7 +32,6 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.glass.controls.PageButton as Button
@@ -43,7 +42,6 @@ import app.n_zik.android.feature.settings.components.accounts.listentogether.Lis
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageDescription
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageTitle
 import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.app.navigation.options.NavigationBarPosition
 import app.n_zik.android.feature.listentogether.session.transport.ConnectionState
 import app.n_zik.android.feature.listentogether.session.invite.INVITE_ROOM_CODE_KEY
 import app.n_zik.android.feature.listentogether.session.transport.LISTEN_TOGETHER_BLOCKED_REASON
@@ -131,6 +129,17 @@ fun ListenTogetherScreen(
 
     var roomCodeInput by rememberSaveable { mutableStateOf("") }
     var usernameInput by rememberSaveable { mutableStateOf(usernamePref.value) }
+    fun withUsername(action: (String) -> Unit) {
+        val username = usernameInput.trim().ifEmpty { usernamePref.value }
+        if (username.isBlank()) {
+            Toaster.e(R.string.listen_together_error_username_empty)
+            return
+        }
+        usernamePref.value = username
+        DataStoreUtils.saveString(context, PREF_USERNAME, username)
+        action(username)
+    }
+
 
     var isCreatingRoom by rememberSaveable { mutableStateOf(false) }
     var isJoiningRoom by rememberSaveable { mutableStateOf(false) }
@@ -212,16 +221,7 @@ fun ListenTogetherScreen(
     val bringIntoViewScope = rememberCoroutineScope()
 
     // A single navigation item hides the bar. Reserve space only for the mini-player.
-    val isFloatingNav = NavigationBarPosition.BottomFloating.isCurrent()
-    val miniPlayerRoom =
-        Dimensions.navBarBottomPadding(isFloatingNav) +
-            if (isFloatingNav) 10.dp else 15.dp
-    val bottomContentSpacer =
-        if (LocalPlayerServiceBinder.current?.player?.currentMediaItem != null) {
-            Dimensions.miniPlayerHeight + miniPlayerRoom
-        } else {
-            miniPlayerRoom
-        }
+    val bottomContentSpacer = Dimensions.miniPlayerContentPadding
 
     Skeleton(
         navController = navController,
@@ -357,33 +357,23 @@ fun ListenTogetherScreen(
                             waitingForApprovalText = waitingForApprovalText,
                             bringIntoViewRequester = bringIntoViewRequester,
                             onCreateRoom = {
-                                val finalUsername = usernameInput.trim().ifEmpty { usernamePref.value }
-                                if (finalUsername.isNotBlank()) {
-                                    usernamePref.value = finalUsername
-                                    DataStoreUtils.saveString(context, PREF_USERNAME, finalUsername)
+                                withUsername { finalUsername ->
                                     Toaster.i(R.string.listen_together_creating_room)
                                     isCreatingRoom = true
                                     isJoiningRoom = false
                                     joinErrorMessage = null
                                     listenTogetherManager.connect()
                                     listenTogetherManager.createRoom(finalUsername)
-                                } else {
-                                    Toaster.e(R.string.listen_together_error_username_empty)
                                 }
                             },
                             onJoinRoom = {
-                                val finalUsername = usernameInput.trim().ifEmpty { usernamePref.value }
-                                if (finalUsername.isNotBlank()) {
-                                    usernamePref.value = finalUsername
-                                    DataStoreUtils.saveString(context, PREF_USERNAME, finalUsername)
+                                withUsername { finalUsername ->
                                     Toaster.i(R.string.listen_together_joining_room, roomCodeInput)
                                     isJoiningRoom = true
                                     isCreatingRoom = false
                                     joinErrorMessage = null
                                     listenTogetherManager.connect()
                                     listenTogetherManager.joinRoom(roomCodeInput, finalUsername)
-                                } else {
-                                    Toaster.e(R.string.listen_together_error_username_empty)
                                 }
                             },
                             onCancel = {

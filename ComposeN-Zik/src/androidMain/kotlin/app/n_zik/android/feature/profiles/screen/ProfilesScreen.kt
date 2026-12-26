@@ -1,5 +1,8 @@
 package app.n_zik.android.feature.profiles.screen
 
+import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_LASTFM
+import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_DISCORD
+import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_YOUTUBE
 import kotlin.system.exitProcess
 
 import android.app.Activity
@@ -386,33 +389,7 @@ fun ProfileScreen(
         )
     }
 
-    DialogPresence(visible = showErrorPopup) {
-        DefaultDialog(
-            title = stringResource(R.string.profile_error_dialog_title),
-            onDismiss = { showErrorPopup = false },
-            modifier = Modifier,
-            footer = {
-                ButtonRow(
-                    buttons = listOf(
-                        DialogButton(
-                            text = stringResource(R.string.common_action_close),
-                            danger = true,
-                            onClick = {
-                                showErrorPopup = false
-                            }
-                        )
-                    )
-                )
-            }
-        ) {
-            BasicText(
-                text = stringResource(R.string.profile_name_invalid_or_taken),
-                style = typography().xs.medium.center,
-            )
-
-
-        }
-    }
+    ProfileNameError(showErrorPopup) { showErrorPopup = false }
     DialogPresence(visible = showChangePopup) {
         ConfirmationDialog(
             title = stringResource(R.string.profile_switch_dialog_title),
@@ -482,4 +459,37 @@ fun ProfileScreen(
             }
         )
     }
+}
+
+@Composable
+internal fun ProfileNameError(visible: Boolean, onClose: () -> Unit) {
+    DialogPresence(visible = visible) {
+        DefaultDialog(
+            title = stringResource(R.string.profile_error_dialog_title),
+            onDismiss = onClose,
+            modifier = Modifier,
+            footer = {
+                ButtonRow(
+                    buttons = listOf(
+                        DialogButton(
+                            text = stringResource(R.string.common_action_close),
+                            danger = true,
+                            onClick = onClose
+                        )
+                    )
+                )
+            }
+        ) {
+            BasicText(
+                text = stringResource(R.string.profile_name_invalid_or_taken),
+                style = typography().xs.medium.center,
+            )
+        }
+    }
+}
+
+internal fun lockedProfileSources(account: AccountLoginState?) = buildSet {
+    if (account?.youtube != true) add(FACE_SOURCE_YOUTUBE)
+    if (account?.discord != true) add(FACE_SOURCE_DISCORD)
+    if (account?.lastfm != true) add(FACE_SOURCE_LASTFM)
 }

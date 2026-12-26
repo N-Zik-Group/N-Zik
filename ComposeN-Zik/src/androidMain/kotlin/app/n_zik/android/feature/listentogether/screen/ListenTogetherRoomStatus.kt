@@ -88,14 +88,7 @@ internal fun ConnectionStatusCard(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text =
-                            when (connectionState) {
-                                ConnectionState.CONNECTED -> stringResource(R.string.listen_together_connected)
-                                ConnectionState.CONNECTING -> stringResource(R.string.listen_together_connecting)
-                                ConnectionState.RECONNECTING -> stringResource(R.string.listen_together_reconnecting)
-                                ConnectionState.ERROR -> stringResource(R.string.listen_together_error)
-                                ConnectionState.DISCONNECTED -> stringResource(R.string.listen_together_disconnected)
-                            },
+                        text = connectionStateLabel(connectionState),
                         style = typography().s.semiBold,
                         color = stateColor,
                     )

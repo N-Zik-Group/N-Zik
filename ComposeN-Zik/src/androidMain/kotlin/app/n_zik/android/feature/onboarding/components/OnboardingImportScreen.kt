@@ -1,22 +1,11 @@
 package app.n_zik.android.feature.onboarding.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,28 +34,7 @@ fun OnboardingImportScreen(
             onComplete()
         },
     ) { flow ->
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .background(colorPalette().background0)
-                // Match AppNavigation insets while onboarding owns the window.
-                .statusBarsPadding()
-                // Small screens / enlarged fonts: header + both cards + the note can exceed
-                // the viewport, so the whole step scrolls instead of clipping
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                // drawable (PNG) instead of mipmap: the adaptive-icon XML wins on device and
-                // Compose painterResource only supports vectors/rasters
-                painter = painterResource(R.drawable.ic_launcher),
-                contentDescription = null,
-                tint = null,
-                modifier = Modifier.size(64.dp)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
+        OnboardingStepColumn(modifier) {
 
             Text(
                 text = stringResource(R.string.onboarding_restore_title),

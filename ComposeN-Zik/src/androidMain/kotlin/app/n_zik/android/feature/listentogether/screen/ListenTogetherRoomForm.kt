@@ -7,11 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.input.InputDialog
@@ -167,36 +162,7 @@ internal fun JoinCreateRoomSection(
                     enter = fadeIn() + slideInVertically() + expandVertically(),
                     exit = fadeOut() + slideOutVertically() + shrinkVertically(),
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = 16.dp)
-                                .background(palette.red.copy(alpha = 0.12f), uiRoundnessShape()),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.alert),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                tint = palette.red,
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = joinErrorMessage ?: "",
-                                style = typography().xs,
-                                color = palette.red,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
+                    JoinErrorBox(joinErrorMessage.orEmpty(), topPadding = 16.dp, spacer = Modifier.width(12.dp))
                 }
 
                 val hasUsername = usernameInput.trim().isNotBlank() || savedUsername.isNotBlank()

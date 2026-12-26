@@ -289,31 +289,7 @@ fun OnboardingScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colorPalette().background0)
-            // The flow replaces AppNavigation here: keep the app's edge-to-edge behavior
-            // - background full-bleed, content extends under the nav bar, the top bar is
-            // still cleared; the nav inset is re-applied to the last child (the CTA), so
-            // the final text never lands on the system nav buttons
-            .statusBarsPadding()
-            // Small screens / enlarged fonts: the card list and the fixed header can
-            // exceed the viewport â€” the whole step scrolls instead of clipping
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            // drawable (PNG) instead of mipmap: the adaptive-icon XML wins on device and
-            // Compose painterResource only supports vectors/rasters
-            painter = painterResource(R.drawable.ic_launcher),
-            contentDescription = null,
-            tint = null,
-            modifier = Modifier.size(64.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
+    OnboardingStepColumn(modifier) {
 
         Text(
             text = stringResource(R.string.onboarding_greeting),
@@ -388,5 +364,27 @@ private fun OnboardingActionButton(status: PermissionStatus, onClick: () -> Unit
         PermissionStatus.PERMANENTLY_DENIED -> OnboardingSecondaryButton(onClick = onClick) {
             OnboardingActionLabel(stringResource(R.string.onboarding_permission_settings))
         }
+    }
+}
+
+@Composable
+internal fun OnboardingStepColumn(
+    modifier: Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    // Each step scrolls independently. The final action owns the navigation bar inset.
+    Column(
+        modifier = modifier.fillMaxSize().background(colorPalette().background0)
+            .statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_launcher),
+            contentDescription = null,
+            tint = null,
+            modifier = Modifier.size(64.dp),
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        content()
     }
 }

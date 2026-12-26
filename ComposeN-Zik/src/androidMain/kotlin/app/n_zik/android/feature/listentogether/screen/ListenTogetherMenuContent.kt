@@ -311,14 +311,7 @@ internal fun ConnectionStatusRow(connectionState: ConnectionState) {
             ConnectionState.ERROR -> palette.red
             ConnectionState.DISCONNECTED -> palette.textDisabled
         }
-    val statusText =
-        when (connectionState) {
-            ConnectionState.CONNECTED -> stringResource(R.string.listen_together_connected)
-            ConnectionState.CONNECTING -> stringResource(R.string.listen_together_connecting)
-            ConnectionState.RECONNECTING -> stringResource(R.string.listen_together_reconnecting)
-            ConnectionState.ERROR -> stringResource(R.string.listen_together_error)
-            ConnectionState.DISCONNECTED -> stringResource(R.string.listen_together_disconnected)
-        }
+    val statusText = connectionStateLabel(connectionState)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -377,13 +370,13 @@ internal fun WaitingApprovalRow(waitingText: String) {
 }
 
 @Composable
-internal fun JoinErrorBox(message: String) {
+internal fun JoinErrorBox(message: String, topPadding: androidx.compose.ui.unit.Dp = 8.dp, spacer: Modifier = Modifier.size(12.dp)) {
     val palette = colorPalette()
     Box(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp)
+                .padding(top = topPadding)
                 .background(palette.red.copy(alpha = 0.12f), uiRoundnessShape()),
     ) {
         Row(
@@ -400,7 +393,7 @@ internal fun JoinErrorBox(message: String) {
                 modifier = Modifier.size(20.dp),
                 tint = palette.red,
             )
-            Spacer(modifier = Modifier.size(12.dp))
+            Spacer(modifier = spacer)
             Text(
                 text = message,
                 style = typography().xs,
@@ -423,3 +416,13 @@ internal fun ToggleSwitch(checked: Boolean) {
         uncheckedTrackColor = palette.textSecondary.copy(alpha = 0.3f),
     )
 }
+
+@Composable
+internal fun connectionStateLabel(connectionState: ConnectionState): String =
+    when (connectionState) {
+        ConnectionState.CONNECTED -> stringResource(R.string.listen_together_connected)
+        ConnectionState.CONNECTING -> stringResource(R.string.listen_together_connecting)
+        ConnectionState.RECONNECTING -> stringResource(R.string.listen_together_reconnecting)
+        ConnectionState.ERROR -> stringResource(R.string.listen_together_error)
+        ConnectionState.DISCONNECTED -> stringResource(R.string.listen_together_disconnected)
+    }

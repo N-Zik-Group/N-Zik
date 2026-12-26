@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.listentogether.screen
 
+import app.n_zik.android.design.menu.sheet.roundedMenuSheetShape
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,8 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -47,7 +47,6 @@ internal fun CreateRoomSheet(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val palette = colorPalette()
     var tempUsername by remember { mutableStateOf(savedUsername) }
 
     // The sheet remains composed while closed, so reload the saved draft on open.
@@ -55,83 +54,16 @@ internal fun CreateRoomSheet(
         if (showSheet) tempUsername = savedUsername
     }
 
-    SampledMenuSheet(
-        showSheet = showSheet,
-        onDismissRequest = onDismiss,
-        containerColor = Color.Transparent,
-        modifier = Modifier.statusBarsPadding(),
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = (uiRoundnessShape() as? RoundedCornerShape)?.let {
-            RoundedCornerShape(
-                topStart = it.topStart,
-                topEnd = it.topEnd,
-                bottomStart = CornerSize(0.dp),
-                bottomEnd = CornerSize(0.dp),
-            )
-        } ?: uiRoundnessShape(),
-    ) {
-        // The menu otherwise expands to fill the whole window.
-        val screenHeightDp = LocalConfiguration.current.screenHeightDp
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = (screenHeightDp * 0.5f).dp),
-        ) {
-            ListMenu.Menu(
-                title = stringResource(R.string.listen_together_create_room),
-                headerLeading = menuHeaderBackLeading(onDismiss),
-            ) {
-                Column(modifier = Modifier.padding(vertical = 16.dp)) {
-                    TextField(
-                        value = tempUsername,
-                        onValueChange = { tempUsername = it },
-                        singleLine = true,
-                        placeholder = { Text(stringResource(R.string.listen_together_enter_username)) },
-                        trailingIcon = {
-                            if (tempUsername.isNotBlank()) {
-                                IconButton(onClick = { tempUsername = "" }) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.close),
-                                        contentDescription = stringResource(R.string.common_action_clear),
-                                        tint = palette.textSecondary,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            }
-                        },
-                        colors = InputDialog.defaultTextFieldColors(),
-                        shape = uiRoundnessShape(),
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                    )
-                    Button(
-                        enabled = tempUsername.isNotBlank(),
-                        onClick = {
-                            val name = tempUsername.trim()
-                            if (name.isNotBlank()) onConfirm(name)
-                        },
-                        colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor = palette.accent,
-                                contentColor = palette.textSecondary,
-                            ),
-                        shape = uiRoundnessShape(),
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.listen_together_create_room),
-                            style = typography().s.semiBold,
-                        )
-                    }
-                }
-            }
-        }
+    ListenTogetherFormSheet(showSheet, onDismiss, R.string.listen_together_create_room) {
+        RoomInput(tempUsername, R.string.listen_together_enter_username) { tempUsername = it }
+        RoomConfirmButton(
+            label = R.string.listen_together_create_room,
+            enabled = tempUsername.isNotBlank(),
+            onClick = {
+                val name = tempUsername.trim()
+                if (name.isNotBlank()) onConfirm(name)
+            },
+        )
     }
 }
 
@@ -143,7 +75,6 @@ internal fun JoinRoomSheet(
     onConfirm: (String, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val palette = colorPalette()
     var tempCode by remember { mutableStateOf("") }
     var tempUsername by remember { mutableStateOf(savedUsername) }
 
@@ -158,21 +89,73 @@ internal fun JoinRoomSheet(
     val hasValidCode = tempCode.length == 8
     val hasValidUsername = tempUsername.trim().isNotBlank()
 
+    ListenTogetherFormSheet(showSheet, onDismiss, R.string.listen_together_join_room) {
+        RoomInput(tempCode, R.string.listen_together_enter_room_code) {
+            if (it.length <= 8) tempCode = it.uppercase()
+        }
+        RoomInput(tempUsername, R.string.listen_together_enter_username) { tempUsername = it }
+        RoomConfirmButton(
+            label = R.string.listen_together_join_room,
+            enabled = hasValidCode && hasValidUsername,
+            onClick = {
+                if (hasValidCode && hasValidUsername) {
+                    onConfirm(tempCode, tempUsername.trim())
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun RoomInput(
+    value: String,
+    @androidx.annotation.StringRes placeholder: Int,
+    onValueChange: (String) -> Unit,
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        placeholder = { Text(stringResource(placeholder)) },
+        trailingIcon = {
+            if (value.isNotBlank()) {
+                IconButton(onClick = { onValueChange("") }) {
+                    Icon(
+                        painter = painterResource(R.drawable.close),
+                        contentDescription = stringResource(R.string.common_action_clear),
+                        tint = colorPalette().textSecondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        },
+        colors = InputDialog.defaultTextFieldColors(),
+        shape = uiRoundnessShape(),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ListenTogetherFormSheet(
+    showSheet: Boolean,
+    onDismiss: () -> Unit,
+    @androidx.annotation.StringRes title: Int,
+    hasParentMenu: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     SampledMenuSheet(
         showSheet = showSheet,
         onDismissRequest = onDismiss,
         containerColor = Color.Transparent,
         modifier = Modifier.statusBarsPadding(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = (uiRoundnessShape() as? RoundedCornerShape)?.let {
-            RoundedCornerShape(
-                topStart = it.topStart,
-                topEnd = it.topEnd,
-                bottomStart = CornerSize(0.dp),
-                bottomEnd = CornerSize(0.dp),
-            )
-        } ?: uiRoundnessShape(),
+        shape = roundedMenuSheetShape(),
     ) {
+        // The menu otherwise expands to fill the whole window.
         val screenHeightDp = LocalConfiguration.current.screenHeightDp
         Box(
             modifier =
@@ -181,83 +164,41 @@ internal fun JoinRoomSheet(
                     .heightIn(max = (screenHeightDp * 0.5f).dp),
         ) {
             ListMenu.Menu(
-                title = stringResource(R.string.listen_together_join_room),
-                headerLeading = menuHeaderBackLeading(onDismiss),
+                title = stringResource(title),
+                headerLeading = menuHeaderBackLeading(onDismiss.takeIf { hasParentMenu }),
             ) {
                 Column(modifier = Modifier.padding(vertical = 16.dp)) {
-                    TextField(
-                        value = tempCode,
-                        onValueChange = { if (it.length <= 8) tempCode = it.uppercase() },
-                        singleLine = true,
-                        placeholder = { Text(stringResource(R.string.listen_together_enter_room_code)) },
-                        trailingIcon = {
-                            if (tempCode.isNotBlank()) {
-                                IconButton(onClick = { tempCode = "" }) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.close),
-                                        contentDescription = stringResource(R.string.common_action_clear),
-                                        tint = palette.textSecondary,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            }
-                        },
-                        colors = InputDialog.defaultTextFieldColors(),
-                        shape = uiRoundnessShape(),
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                    )
-                    TextField(
-                        value = tempUsername,
-                        onValueChange = { tempUsername = it },
-                        singleLine = true,
-                        placeholder = { Text(stringResource(R.string.listen_together_enter_username)) },
-                        trailingIcon = {
-                            if (tempUsername.isNotBlank()) {
-                                IconButton(onClick = { tempUsername = "" }) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.close),
-                                        contentDescription = stringResource(R.string.common_action_clear),
-                                        tint = palette.textSecondary,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                            }
-                        },
-                        colors = InputDialog.defaultTextFieldColors(),
-                        shape = uiRoundnessShape(),
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                    )
-                    Button(
-                        enabled = hasValidCode && hasValidUsername,
-                        onClick = {
-                            if (hasValidCode && hasValidUsername) {
-                                onConfirm(tempCode, tempUsername.trim())
-                            }
-                        },
-                        colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor = palette.accent,
-                                contentColor = palette.textSecondary,
-                            ),
-                        shape = uiRoundnessShape(),
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.listen_together_join_room),
-                            style = typography().s.semiBold,
-                        )
-                    }
+                    content()
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RoomConfirmButton(
+    @androidx.annotation.StringRes label: Int,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = colorPalette()
+    Button(
+        enabled = enabled,
+        onClick = onClick,
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = palette.accent,
+                contentColor = palette.textSecondary,
+            ),
+        shape = uiRoundnessShape(),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+    ) {
+        Text(
+            stringResource(label),
+            style = typography().s.semiBold,
+        )
     }
 }
