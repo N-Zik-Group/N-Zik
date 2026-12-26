@@ -3056,3 +3056,7 @@ Other:
 - chore(maintenance): preserve evidence for reviewed organization findings
   - Show open findings first in the repository map. Keep related paths and imports visible and reopen decisions when their evidence changes.
   - Report ten protected Android resource identities separately while keeping the raw lint results.
+- chore(maintenance): add a read-only Kotlin optimization inventory
+  - Run check_optimization.py offline across Mobile, extensions and submodules. Separate production and test findings in the HTML and JSON reports.
+  - Compare evidence with previous scans and report optional timing samples separately from static findings.
+  - Validate module coverage and restore previous reports after interrupted writes. Cover these cases in the maintenance tests.

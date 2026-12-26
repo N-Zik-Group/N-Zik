@@ -286,3 +286,103 @@ Use the fingerprint on the pending row in organization.json only after review.
 Never bulk-accept a new inventory. Toast sources and tests now share the
 `design/toast` package. When a package moves, verify that reversing the rename
 recovers the original evidence fingerprint before renewing a decision.
+
+## Phase 3 / Offline optimization inventory
+
+Run from Mobile with Git, initialized submodules and Python 3.10+.
+No Gradle, device, server or dependency downloads are involved. Run sequentially.
+The optional offline UI test uses Node.js when installed and checks the emitted
+JavaScript with a minimal DOM. The inventory itself requires only Python and Git.
+JSON inputs allow up to 64 nested objects or arrays.
+Each module needs production Kotlin sources. Prior reports need complete module
+and source counts, unique file paths and valid file hashes. An interrupted write
+attempts to restore both outputs and preserves backups if recovery fails.
+
+~~~sh
+python -B -m unittest discover -s .github/tests/maintenance
+python -B .github/scripts/maintenance/check_optimization.py
+python -B .github/scripts/maintenance/check_optimization.py --previous build/maintenance/optimization.json
+~~~
+
+Open the ignored build/maintenance/optimization.html locally with JavaScript.
+It contains the entire optimization.json snapshot. Search by rule, owner, path
+or fingerprint. Combine category, module, source, priority, decision and change filters.
+Show more advances by 80 groups. All findings are advisory (exit 0).
+Exit 2 means incomplete input or output. Earlier reports may still be present.
+Use only the last successful pair. The scanner stages both outputs and restores
+the old pair on replacement errors. If restoration fails, the error identifies
+the directory containing recovery copies. Keep a separate copy for long-term comparisons.
+
+Coverage follows the Kotlin Git walker above, including local nonignored files,
+all nine mapped modules and separate test scopes. Unmapped paths fail the scan.
+Excluded counts cover Git-visible Kotlin outputs before src. Git ignores other
+untracked outputs entirely. Revisions and dirty flags identify each checkout.
+No CI, maintenance reference or organization decisions change. Preserve Crowdin,
+resources, Fastlane, Updater, Room identities, disabled YTM sync, native More,
+the fixed Auto accent, the pinned InnertubeX revision and accepted 500-line files.
+A separate runtime cost can still warrant measurement in the same component.
+
+### Evidence and decisions
+
+- Function bodies need 32 tokens and ten distinct tokens. Local val/var renaming
+  can expose near copies. Strings, characters and numbers retain their values.
+  For fragments the scanner selects 48-token windows with twelve distinct
+  tokens by a sliding minimum over 16 positions. Overlapping windows for the same
+  participants use one representative. Exact function copies take precedence.
+  Compose and business fragments are indexed separately. Production and test
+  matches never share a group.
+- Constant literals need five characters including quotes. Other probes cover
+  equal braced if/else arms, single forwarding calls and 12 or more decisions
+  (if, loops, catch, boolean short circuit and Elvis). Check API ownership first.
+- Function-local rules look for two matching collectors, database, network or
+  resolver calls, traversal inside loops, allocation chains, cache declarations,
+  independent scopes, listeners, blocking operations, full reads, refreshes,
+  pagination, retries, preloads, widget updates and Auto refreshes. Compose
+  probes inspect transforms, effect keys, lazy keys, animations and artwork.
+  High priority means production nested scans, loop queries, repeated requests,
+  resolution or queue preparation before start. Queue checks use the same
+  lexical parent. Repeat probes separate named event callbacks and direct
+  opposite branches. Lazy sequence chains suppress intermediate allocation
+  hints while keeping potential nested traversal evidence. Test rows come last.
+- Review queue caps and Unlimited separately. In CollectionPlaybackSelection,
+  forcePlay precedes MEDIA preparation. Unlimited becomes a null limit. Check
+  selected item, remainder and publication separately. Crossfade diagnostics
+  lack a tap timestamp. Queue search, UI publication and first audio are
+  different events. Behavioral tests alone cannot time them.
+- These lexical checks skip comments and treat literals as opaque. Nested
+  interpolation, complex generics, anonymous functions, expression continuations,
+  aliases, inferred receivers and callback execution order can escape or confuse
+  matching. Name matches cannot prove threading, recomposition, key stability,
+  bounds, leaks, duplicate parameters, hot paths or regressions. Confirm actual
+  behavior separately. No finding is automatically marked confirmed.
+
+After individual review, append an object to optimization-decisions.json using
+the exact rule, fingerprint and a nonempty reason. The ID covers the rule,
+evidence and participant paths, owners and token positions. The fingerprint
+also covers every participant file normalized for CRLF. Changed membership,
+moves or edits reopen evidence. Review stale records manually. The previous
+report matches fingerprints for new, continuing and resolved groups separately
+from pending or justified status. Resolved means absent, with no speed claim.
+
+### Optional measurements
+
+Collect samples separately and pass --metrics build/maintenance/samples.json.
+Use one revision per side and nonnegative finite samples. For example, synthetic
+data for first audio could look like this.
+
+~~~json
+{
+  "before": [{"revision":"abc1234","scenario":"first-audio","device":"Pixel 8 API 35",
+    "build":"release64","conditions":"cold cache, 5000 tracks, Unlimited",
+    "metric":"tap-to-audio","unit":"ms","samples":[130,150]}],
+  "after": [{"revision":"def5678","scenario":"first-audio","device":"Pixel 8 API 35",
+    "build":"release64","conditions":"cold cache, 5000 tracks, Unlimited",
+    "metric":"tap-to-audio","unit":"ms","samples":[120,140]}]
+}
+~~~
+
+Scenario names are cold-start, scrolling, memory, first-audio, large-queue,
+capped and unlimited. Hold device, build, data conditions, metric and unit
+constant. Record cache state, collection size and queue limit. Matching rows
+pool samples. Compare counts, medians and after minus before. Unmatched rows
+remain incomparable. Missing scenarios remain gaps. No samples means unmeasured.
