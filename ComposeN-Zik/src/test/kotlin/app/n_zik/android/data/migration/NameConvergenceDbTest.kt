@@ -1,5 +1,9 @@
 package app.n_zik.android.data.migration
 
+import app.n_zik.android.data.database.tables.ArtistTable
+import app.n_zik.android.data.database.tables.SongArtistMapTable
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.SongArtistMap
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -12,6 +16,35 @@ import app.n_zik.android.data.database.Database
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 internal class NameConvergenceDbTest : NameConvergenceDbTestBase() {
+    @Test
+    fun sweepBatchesDistinctRemoteIdsAndReplaysLinkOrderIncludingMisses() = runTest {
+        insertSong("s", "Zulu")
+        val pairs = listOf(
+            SongArtistMap("s", "z"),
+            SongArtistMap("s", "missing"),
+            SongArtistMap("s", "a"),
+            SongArtistMap("s", "LOCAL_ARTIST_DEVICE_skip"),
+            SongArtistMap("other", "missing"),
+        ) + List(498) { SongArtistMap("other", "other$it") }
+        val links = object : SongArtistMapTable by db.songArtistMapTable {
+            override suspend fun allPairsDirect() = pairs
+        }
+        val batches = mutableListOf<List<String>>()
+        val artists = object : ArtistTable by db.artistTable {
+            override suspend fun findByIdsDirect(ids: List<String>): List<Artist> {
+                batches += ids
+                return listOf(Artist(id = "a", name = "Alpha "), Artist(id = "z", name = "Zulu"))
+                    .filter { it.id in ids }
+            }
+        }
+
+        NameConvergence.runSweep(db.songTable, artists, db.albumTable, links, db.songAlbumMapTable)
+
+        assertEquals(listOf(500, 1), batches.map { it.size })
+        assertEquals(listOf("z", "missing", "a"), batches.first().take(3))
+        assertEquals("Zulu, Alpha", songArtists("s"))
+    }
+
     @Test
     fun propagateRenameRewritesOnlyLinkedAgreeingCopies() = runBlocking<Unit> {
         insertArtist("UC1", "Aran")

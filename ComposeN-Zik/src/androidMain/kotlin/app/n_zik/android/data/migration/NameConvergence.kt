@@ -118,21 +118,20 @@ object NameConvergence {
         songAlbumMapTable: SongAlbumMapTable,
         unknownArtist: String = "Unknown Artist",
     ): ConvergenceSummary {
-        // songId -> cleaned+trimmed names of its linked rows (one cached lookup
-        // per row id; trimmed because the live database has row names with
-//
-        // trailing spaces)
+        // Batch distinct remote IDs, then replay links in their original order. Missing
+        // rows and blank names contribute no credit, even when linked repeatedly.
         val pairs = songArtistMapTable.allPairsDirect()
-        val nameCache = HashMap<String, String?>()
-        suspend fun rowNames(artistIds: List<String>): List<String> =
-            artistIds.mapNotNull { id ->
-                nameCache.getOrPut(id) { artistTable.findByIdDirect(id)?.name }
-                    ?.let { cleanPrefix(it).trim() }
-                    ?.takeIf { it.isNotBlank() }
+            .filterNot { it.songId.startsWith(LOCAL_KEY_PREFIX) || isDeviceArtistId(it.artistId) }
+        val namesByArtist = pairs.map { it.artistId }
+            .readInBatches(artistTable::findByIdsDirect)
+            .associate { artist ->
+                artist.id to artist.name?.let { cleanPrefix(it).trim() }?.takeIf { it.isNotBlank() }
             }
-        val namesBySong: Map<String, List<String>> =
-            pairs.filterNot { it.songId.startsWith(LOCAL_KEY_PREFIX) || isDeviceArtistId(it.artistId) }
-                .groupBy { it.songId }.mapValues { (_, links) -> rowNames(links.map { it.artistId }) }
+        val namesBySong = HashMap<String, MutableList<String>>()
+        for (pair in pairs) {
+            val name = namesByArtist[pair.artistId] ?: continue
+            namesBySong.getOrPut(pair.songId) { mutableListOf() }.add(name)
+        }
 
         var changed = 0
         var unbackedSongs = 0
@@ -240,7 +239,7 @@ object NameConvergence {
                     countMismatchAlbums++
                     Timber.tag(TAG).d(
                         "album %s: skipped (name count %d != linked %d) - \"%s\"",
-                        album.id, nameCount(text), shared.filter { it.isNotBlank() }.size, text
+                        album.id, nameCount(text), shared.count { it.isNotBlank() }, text
                     )
                 }
                 // else: already converged, no write, nothing to log
@@ -366,7 +365,7 @@ object NameConvergence {
 
     /** True when an album copy carries a different NUMBER of names than the shared row-name set: the refresh-only album rule then skips it (a name is never added or removed by the sweep), so the mismatch is the reason the copy was not converged. */
     internal fun albumCountMismatch(text: String, sharedNames: List<String>): Boolean =
-        nameCount(text) != sharedNames.filter { it.isNotBlank() }.size
+        nameCount(text) != sharedNames.count { it.isNotBlank() }
 
     /** The number of name tokens of a copy text ([tokensOf] convention). */
     internal fun nameCount(text: String): Int = tokensOf(text).size
@@ -411,12 +410,11 @@ object NameConvergence {
      * linked row) or two or more (ambiguity — in doubt, nothing moves)
      */
     internal fun uniqueCandidate(linkedArtists: List<Artist>, oldToken: String): Artist? {
-        val matches = linkedArtists.filter {
+        return linkedArtists.singleOrNull {
             // trimmed like the sweep's row names: the live database has row
             // names with trailing spaces, an untrimmed name never matches
             cleanPrefix(it.name ?: "").trim().equals(oldToken, ignoreCase = true)
         }
-        return if (matches.size == 1) matches.first() else null
     }
 
     /**
@@ -463,7 +461,7 @@ object NameConvergence {
         tokensOf(text).joinToString(CONVERGENCE_SEPARATOR)
 
     /** Case-insensitive frequency map (multiset), for the album sweep's set equality. */
-    private fun countsOf(values: List<String>): Map<String, Int> = values.groupBy { it }.mapValues { it.value.size }
+    private fun countsOf(values: List<String>): Map<String, Int> = values.groupingBy { it }.eachCount()
 }
 
 /**

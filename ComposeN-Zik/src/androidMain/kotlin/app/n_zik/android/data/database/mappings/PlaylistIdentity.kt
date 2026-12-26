@@ -1,7 +1,6 @@
 package app.n_zik.android.data.database.mappings
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 import app.n_zik.android.feature.rewind.data.RewindPlaylists
@@ -123,7 +122,7 @@ internal fun canAddTracksToPlaylist(playlist: Playlist, localDestinationsOnly: B
 
 /** Rechecks an existing target inside the caller's database transaction. */
 suspend fun canEditStoredPlaylistMembership(playlistId: Long): Boolean =
-    Database.playlistTable.getAll().firstOrNull { it.id == playlistId }
+    Database.playlistTable.findByIdDirect(playlistId)
         ?.let(::canEditPlaylistMembership) == true
 
 internal enum class PlaylistAddResult { Added, AlreadyPresent, Empty, Unavailable }
@@ -138,7 +137,7 @@ internal suspend fun Database.addTracksToStoredPlaylist(
     if (songs.isEmpty()) return PlaylistAddResult.Empty
     var result = PlaylistAddResult.Unavailable
     transaction {
-        val playlist = playlistTable.findById(playlistId).first() ?: return@transaction
+        val playlist = playlistTable.findByIdDirect(playlistId) ?: return@transaction
         if (!canAddTracksToPlaylist(playlist, localDestinationsOnly || songs.any(Song::isLocal))) return@transaction
 
         result = if (mapMissingPlaylistSongs(playlist, songs, recordAddition) > 0) {

@@ -1,5 +1,7 @@
 package app.n_zik.android.musicbrainz
 
+import app.n_zik.android.musicbrainz.models.MBTag
+import app.n_zik.android.musicbrainz.models.MBRelation
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -219,25 +221,12 @@ class MusicBrainz {
 
         val beginYear = detailResult.lifeSpan?.begin?.take(4)?.toIntOrNull()
 
-        val topTags = detailResult.tags
-            ?.sortedByDescending { it.count }
-            ?.take(5)
-            ?.map { it.name.lowercase() }
-            ?: emptyList()
+        val topTags = detailResult.tags.topTagNames()
 
         val ratingValue = detailResult.rating?.value
         val ratingVotes = detailResult.rating?.votesCount
 
-        val links = detailResult.relations
-            ?.filter { it.url != null && (it.type == "social network" || it.type == "official homepage") }
-            ?.map { relation ->
-                val url = relation.url!!.resource
-                ExternalLink(
-                    type = relation.type ?: "unknown",
-                    url = url,
-                    platform = extractPlatformFromUrl(url, relation.type)
-                )
-            } ?: emptyList()
+        val links = detailResult.relations.externalLinks()
 
         val wikiUrl = detailResult.relations
             ?.firstOrNull { it.url?.resource?.contains("wikipedia.org") == true }
@@ -292,11 +281,7 @@ class MusicBrainz {
         // Extract the year from the YYYY date
         val originalYear = detailResult.firstReleaseDate?.take(4)?.toIntOrNull()
 
-        val topTags = detailResult.tags
-            ?.sortedByDescending { it.count }
-            ?.take(5)
-            ?.map { it.name.lowercase() }
-            ?: emptyList()
+        val topTags = detailResult.tags.topTagNames()
 
         val ratingValue = detailResult.rating?.value
         val ratingVotes = detailResult.rating?.votesCount
@@ -305,16 +290,7 @@ class MusicBrainz {
             ?.firstOrNull { it.url?.resource?.contains("wikipedia.org") == true }
             ?.url?.resource
 
-        val links = detailResult.relations
-            ?.filter { it.url != null && (it.type == "social network" || it.type == "official homepage") }
-            ?.map { relation ->
-                val url = relation.url!!.resource
-                ExternalLink(
-                    type = relation.type ?: "unknown",
-                    url = url,
-                    platform = extractPlatformFromUrl(url, relation.type)
-                )
-            } ?: emptyList()
+        val links = detailResult.relations.externalLinks()
 
         return MBAlbumMetadata(
             genres = genres,
@@ -356,6 +332,16 @@ class MusicBrainz {
     /**
      * Guesses the platform of an external link from its URL.
      */
+    private fun List<MBTag>?.topTagNames() =
+        orEmpty().sortedByDescending { it.count }.take(5).map { it.name.lowercase() }
+
+    private fun List<MBRelation>?.externalLinks() = orEmpty().mapNotNull { relation ->
+        val type = relation.type
+        if (type != "social network" && type != "official homepage") return@mapNotNull null
+        val url = relation.url?.resource ?: return@mapNotNull null
+        ExternalLink(type = type, url = url, platform = extractPlatformFromUrl(url, type))
+    }
+
     private fun extractPlatformFromUrl(url: String, type: String?): String {
         return when {
             type == "official homepage" -> "home"

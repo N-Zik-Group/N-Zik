@@ -125,6 +125,10 @@ interface PlaylistTable {
     @Query("SELECT * FROM Playlist WHERE id = :playlistId")
     fun findById( playlistId: Long ): Flow<Playlist?>
 
+    /** Single snapshot for membership checks inside a write transaction. */
+    @Query("SELECT * FROM Playlist WHERE id = :playlistId")
+    suspend fun findByIdDirect(playlistId: Long): Playlist?
+
     /**
      * Inserts [playlist]; a conflict throws [SQLException] (inside a
      * transaction, the entire transaction rolls back). Use when the insert

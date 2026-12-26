@@ -18,7 +18,8 @@ import app.n_zik.android.models.SongAlbumMap
 import app.n_zik.android.models.SongArtistMap
 
 internal abstract class NameConvergenceDbTestBase {
-    private lateinit var db: DatabaseInitializer
+    protected lateinit var db: DatabaseInitializer
+        private set
 
     @Before
     fun createDb() {
