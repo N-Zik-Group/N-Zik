@@ -78,49 +78,7 @@ fun VoiceSearchOverlay(
                 Spacer(modifier = Modifier.height(40.dp))
 
                 if (errorMessage != null) {
-                    BasicText(
-                        text = errorMessage,
-                        style = TextStyle(
-                            color = Color.White,
-                            textAlign = TextAlign.Center,
-                            fontSize = 20.sp
-                        ),
-                        maxLines = 2,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .searchOverlayAction(RoundedCornerShape(12.dp), Color.White.copy(alpha = 0.2f), onClick = onCancel)
-                                .padding(horizontal = 32.dp, vertical = 12.dp)
-                        ) {
-                            BasicText(
-                                text = stringResource(R.string.common_action_cancel),
-                                style = TextStyle(
-                                    color = searchOverlayForegroundColor(Color.White, Color.White.copy(alpha = .2f)),
-                                    fontSize = 16.sp
-                                )
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .searchOverlayAction(RoundedCornerShape(12.dp), colorPalette().accent, onClick = onRetry)
-                                .padding(horizontal = 32.dp, vertical = 12.dp)
-                        ) {
-                            BasicText(
-                                text = stringResource(R.string.voice_search_retry),
-                                style = TextStyle(
-                                    color = searchOverlayForegroundColor(Color.White, colorPalette().accent),
-                                    fontSize = 16.sp
-                                )
-                            )
-                        }
-                    }
+                    SearchOverlayError(errorMessage, onCancel, onRetry)
                 } else {
                     BasicText(
                         text = if (recognizedText.isEmpty()) stringResource(R.string.voice_search_listening) else recognizedText,
@@ -133,32 +91,7 @@ fun VoiceSearchOverlay(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    BasicText(
-                        text = stringResource(R.string.voice_search_speak_now),
-                        style = TextStyle(
-                            color = Color.White.copy(alpha = 0.5f),
-                            textAlign = TextAlign.Center,
-                            fontSize = 14.sp
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(32.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .searchOverlayAction(RoundedCornerShape(12.dp), Color.White.copy(alpha = 0.2f), onClick = onCancel)
-                            .padding(horizontal = 32.dp, vertical = 12.dp)
-                    ) {
-                        BasicText(
-                            text = stringResource(R.string.common_action_cancel),
-                            style = TextStyle(
-                                color = searchOverlayForegroundColor(Color.White, Color.White.copy(alpha = .2f)),
-                                fontSize = 16.sp
-                            )
-                        )
-                    }
+                    SearchOverlayHint(stringResource(R.string.voice_search_speak_now), onCancel)
                 }
             }
         }
@@ -232,6 +165,76 @@ fun FmWaveformVisualizer(
                 width = 12f,
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round
+            )
+        )
+    }
+}
+
+@Composable
+internal fun SearchOverlayError(errorMessage: String, onCancel: () -> Unit, onRetry: () -> Unit) {
+    BasicText(
+        text = errorMessage,
+        style = TextStyle(
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            fontSize = 20.sp
+        ),
+        maxLines = 2,
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    Spacer(modifier = Modifier.height(24.dp))
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        SearchCancelButton(onCancel)
+
+        Box(
+            modifier = Modifier
+                .searchOverlayAction(RoundedCornerShape(12.dp), colorPalette().accent, onClick = onRetry)
+                .padding(horizontal = 32.dp, vertical = 12.dp)
+        ) {
+            BasicText(
+                text = stringResource(R.string.voice_search_retry),
+                style = TextStyle(
+                    color = searchOverlayForegroundColor(Color.White, colorPalette().accent),
+                    fontSize = 16.sp
+                )
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SearchOverlayHint(hint: String, onCancel: () -> Unit) {
+    Spacer(modifier = Modifier.height(16.dp))
+
+    BasicText(
+        text = hint,
+        style = TextStyle(
+            color = Color.White.copy(alpha = 0.5f),
+            textAlign = TextAlign.Center,
+            fontSize = 14.sp
+        )
+    )
+
+    Spacer(modifier = Modifier.height(32.dp))
+
+    SearchCancelButton(onCancel)
+}
+
+@Composable
+private fun SearchCancelButton(onCancel: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .searchOverlayAction(RoundedCornerShape(12.dp), Color.White.copy(alpha = 0.2f), onClick = onCancel)
+            .padding(horizontal = 32.dp, vertical = 12.dp)
+    ) {
+        BasicText(
+            text = stringResource(R.string.common_action_cancel),
+            style = TextStyle(
+                color = searchOverlayForegroundColor(Color.White, Color.White.copy(alpha = .2f)),
+                fontSize = 16.sp
             )
         )
     }

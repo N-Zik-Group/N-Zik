@@ -5,7 +5,6 @@ import app.n_zik.android.feature.search.components.paging.onlineSearchTrackIds
 import app.n_zik.android.feature.search.components.paging.rememberOnlineSearchTrackRows
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,13 +42,9 @@ import app.n_zik.android.feature.library.albums.menu.OnlineAlbumItemMenu
 import app.n_zik.android.feature.library.artists.menu.OnlineArtistItemMenu
 import app.n_zik.android.feature.library.playlists.menu.online.OnlinePlaylistItemMenu
 import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.feature.player.video.menu.VideoItemMenu
 import app.n_zik.android.app.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.themePreviewSearchPage
-import app.n_zik.android.feature.library.songs.components.resolveSongDisplayMetadata
-import app.n_zik.android.feature.library.songs.components.songArtistDisplayLabel
 import app.n_zik.android.design.swipe.SwipeablePlaylistItem
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.database.state.BookmarkStateManager
@@ -62,9 +57,7 @@ import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.feature.library.options.PlaylistSwipeAction
 import app.n_zik.android.design.buttons.icon.HeaderIconButton
 import app.n_zik.android.design.items.ItemArtworkPlaceholder
-import app.n_zik.android.design.items.SongItem
 import app.n_zik.android.design.items.SongItemPlaceholder
-import app.n_zik.android.design.items.VideoItem
 import app.n_zik.android.design.items.VideoItemPlaceholder
 import app.n_zik.android.design.items.rememberSongRowArtistCredits
 import app.n_zik.android.design.styling.Dimensions
@@ -77,7 +70,6 @@ import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.asSong
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.playback.controls.forcePlay
 import app.n_zik.android.core.media.fromSurface
 import app.n_zik.android.playback.controls.enqueueFromSwipe
 import app.n_zik.android.playback.controls.playNextFromSwipe
@@ -86,10 +78,6 @@ import app.n_zik.android.data.settings.playlistSwipeRightActionKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.downloads.startPlaylistRowDownload
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.renderers.MusicShelfRenderer
-import app.n_zik.innertube.requests.search.searchPage
-import app.n_zik.innertube.requests.search.searchPageContinuation
-import app.n_zik.innertube.utils.from
 import androidx.media3.exoplayer.offline.Download as OfflineDownload
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
@@ -103,12 +91,7 @@ fun OnlineSearchList(
     disableScrollingText: Boolean,
     headerContent: @Composable (textButton: (@Composable () -> Unit)?) -> Unit,
 ) {
-    val thumbnailSizeDp = when (tabIndex) {
-        1 -> Dimensions.thumbnails.album + 8.dp
-        2 -> 64.dp
-        else -> Dimensions.thumbnails.playlist + 8.dp
-    }
-
+    val thumbnailSizeDp = searchThumbnailSize(tabIndex)
     val preview = LocalThemePreview.current != null
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current
@@ -174,71 +157,29 @@ fun OnlineSearchList(
 
     val itemContent: @Composable LazyItemScope.(Innertube.Item) -> Unit = { item ->
         when (item) {
-            is Innertube.SongItem -> {
-                SwipeablePlaylistItem(
-                    mediaItem = item.asMediaItem,
-                    onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) },
-                    onDownload = { if (!preview) startPlaylistRowDownload(context, item.asMediaItem) },
-                    onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) },
-                    downloadStateParam = downloadsMapState[item.asMediaItem.mediaId]?.state ?: Download.STATE_STOPPED,
-                    downloadedStateMediaParam = downloadStatesMap[item.asMediaItem.mediaId] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
-                    swipeLeftActionParam = playlistSwipeLeftAction,
-                    swipeRightActionParam = playlistSwipeRightAction
-                ) {
-                    SongItem(
-                        song = resolveSongDisplayMetadata(item.asSong, storedRows[item.key]),
-                        observeStoredMetadata = false,
-                        artistCredits = linkedCredits[item.key].orEmpty(),
-                        sourceMediaItem = { item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch) },
-                        navController = navController,
-                        modifier = Modifier,
-                        onClick = {
-                            binder?.startRadio(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch), false, item.info?.endpoint)
-                        }
-                    )
+            is Innertube.SongItem, is Innertube.VideoItem -> {
+                val media = when (item) {
+                    is Innertube.SongItem -> item.asMediaItem
+                    else -> (item as Innertube.VideoItem).asMediaItem
                 }
-            }
-            is Innertube.VideoItem -> {
-                val videoLikeState = videoLikeStatesMap[item.key]
                 SwipeablePlaylistItem(
-                    mediaItem = item.asMediaItem,
-                    onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) },
-                    onDownload = { Toaster.w(R.string.search_video_download_unsupported_message) },
-                    onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) },
-                    downloadStateParam = downloadsMapState[item.asMediaItem.mediaId]?.state ?: Download.STATE_STOPPED,
-                    downloadedStateMediaParam = downloadStatesMap[item.asMediaItem.mediaId] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
+                    mediaItem = media,
+                    onPlayNext = { binder?.player.playNextFromSwipe(media.fromSurface(PlaybackSurface.OnlineSearch)) },
+                    onDownload = {
+                        if (item is Innertube.VideoItem) Toaster.w(R.string.search_video_download_unsupported_message)
+                        else if (!preview) startPlaylistRowDownload(context, media)
+                    },
+                    onEnqueue = { binder?.player?.enqueueFromSwipe(media.fromSurface(PlaybackSurface.OnlineSearch)) },
+                    downloadStateParam = downloadsMapState[media.mediaId]?.state ?: Download.STATE_STOPPED,
+                    downloadedStateMediaParam = downloadStatesMap[media.mediaId] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
                     swipeLeftActionParam = playlistSwipeLeftAction,
-                    swipeRightActionParam = playlistSwipeRightAction
+                    swipeRightActionParam = playlistSwipeRightAction,
                 ) {
-                    val source = remember(item) { item.asMediaItem }
-                    val videoSong = resolveSongDisplayMetadata(source.asSong, storedRows[item.key])
-                    VideoItem(
-                        video = item,
-                        titleOverride = videoSong.cleanTitle(),
-                        uploaderOverride = songArtistDisplayLabel(videoSong, linkedCredits[videoSong.id].orEmpty(), source),
-                        thumbnailWidthDp = 128.dp,
-                        thumbnailHeightDp = 72.dp,
-                        likeState = videoLikeState,
-                        modifier = Modifier
-                            .background(colorPalette().background0)
-                            .clip(uiRoundnessShape()).combinedClickable(
-                                onLongClickLabel = menuLabel,
-                                onLongClick = {
-                                    menuState.display {
-                                        VideoItemMenu(
-                                            navController = navController,
-                                            mediaItem = item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)
-                                        ).MenuComponent()
-                                    }
-                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                },
-                                onClick = {
-                                    binder?.stopRadio()
-                                    binder?.player?.forcePlay(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch))
-                                }
-                            ),
-                        disableScrollingText = disableScrollingText
-                    )
+                    if (item is Innertube.SongItem) {
+                        SearchSongResult(item, storedRows[item.key], linkedCredits[item.key].orEmpty(), navController)
+                    } else if (item is Innertube.VideoItem) {
+                        SearchVideoResult(item, storedRows[item.key], linkedCredits, videoLikeStatesMap[item.key], navController, disableScrollingText)
+                    }
                 }
             }
             else -> {
@@ -354,22 +295,9 @@ fun OnlineSearchList(
         ),
         searchQuery = query,
         filterContentType = filterContentType,
-        tag = "searchResults/$query/${getTabName(tabIndex)}",
+        tag = "searchResults/$query/${searchTabName(tabIndex)}",
         itemsPageProvider = { continuation ->
-            if (preview) {
-                Result.success(themePreviewSearchPage(tabIndex, continuation))
-            } else if (continuation == null) {
-                Innertube.searchPage(
-                    query = query,
-                    params = getSearchParams(tabIndex),
-                    fromMusicShelfRendererContent = getItemFrom(tabIndex)
-                )
-            } else {
-                Innertube.searchPageContinuation(
-                    continuation = continuation,
-                    fromMusicShelfRendererContent = getItemFrom(tabIndex)
-                )
-            }
+            onlineSearchPage(query, tabIndex, continuation, preview)
         },
         headerContent = headerContent,
         itemContent = { itemContent(it) },
@@ -409,34 +337,4 @@ fun OnlineSearchList(
         }
     )
     }
-}
-
-private fun getTabName(tabIndex: Int): String = when (tabIndex) {
-    0 -> "songs"
-    1 -> "albums"
-    2 -> "artists"
-    3 -> "videos"
-    4 -> "playlists"
-    5 -> "featured"
-    6 -> "podcasts"
-    else -> ""
-}
-
-private fun getSearchParams(tabIndex: Int): String = when (tabIndex) {
-    0 -> Innertube.SearchFilter.Song.value
-    1 -> Innertube.SearchFilter.Album.value
-    2 -> Innertube.SearchFilter.Artist.value
-    3 -> Innertube.SearchFilter.Video.value
-    4 -> Innertube.SearchFilter.CommunityPlaylist.value
-    5 -> Innertube.SearchFilter.FeaturedPlaylist.value
-    6 -> Innertube.SearchFilter.Podcast.value
-    else -> ""
-}
-
-private fun getItemFrom(tabIndex: Int): (MusicShelfRenderer.Content) -> Innertube.Item? = when (tabIndex) {
-    0 -> Innertube.SongItem.Companion::from
-    1 -> Innertube.AlbumItem.Companion::from
-    2 -> Innertube.ArtistItem.Companion::from
-    3 -> Innertube.VideoItem.Companion::from
-    else -> Innertube.PlaylistItem.Companion::from
 }

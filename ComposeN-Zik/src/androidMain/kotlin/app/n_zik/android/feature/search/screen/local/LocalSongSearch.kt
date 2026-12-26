@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.search.screen.local
 
+import app.n_zik.android.design.items.rememberVisibleDownloadStates
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -28,7 +29,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -58,7 +58,6 @@ import app.n_zik.android.design.loading.rememberShimmerRows
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.PlaylistStateManager
-import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.models.Song
 import app.n_zik.android.app.navigation.floating.FloatingActionsContainerWithScrollToTop
@@ -161,14 +160,8 @@ fun LocalSongSearch(
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
     // Download state cache
-    val downloadsMapState by MyDownloadHelper.visibleDownloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.visibleDownloads.value, context = NzikDispatchers.DATA)
-    val downloadedIds by remember {
-        derivedStateOf {
-            downloadsMapState.values
-                .filter { it.state == Download.STATE_COMPLETED }
-                .mapTo(HashSet()) { it.request.id }
-        }
-    }
+    val visibleDownloadStates = rememberVisibleDownloadStates()
+    val downloadedIds by visibleDownloadStates.completedIds
     val downloadStatesMap by remember {
         derivedStateOf {
             items.associate { song ->

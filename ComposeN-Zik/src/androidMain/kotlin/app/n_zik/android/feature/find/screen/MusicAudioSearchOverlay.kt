@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.find.screen
 
+import app.n_zik.android.feature.search.components.overlay.SearchOverlayError
+import app.n_zik.android.feature.search.components.overlay.SearchOverlayHint
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -13,13 +15,11 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -261,49 +261,7 @@ internal fun MusicAudioSearchContent(
         Spacer(modifier = Modifier.height(40.dp))
 
         if (isError) {
-            BasicText(
-                text = (state as FindUiState.Error).message,
-                style = TextStyle(
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                    fontSize = 20.sp
-                ),
-                maxLines = 2,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .searchOverlayAction(RoundedCornerShape(12.dp), Color.White.copy(alpha = 0.2f), onClick = onDismiss)
-                        .padding(horizontal = 32.dp, vertical = 12.dp)
-                ) {
-                    BasicText(
-                        text = stringResource(R.string.common_action_cancel),
-                        style = TextStyle(
-                            color = searchOverlayForegroundColor(Color.White, Color.White.copy(alpha = .2f)),
-                            fontSize = 16.sp
-                        )
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .searchOverlayAction(RoundedCornerShape(12.dp), colorPalette().accent, onClick = onRetry)
-                        .padding(horizontal = 32.dp, vertical = 12.dp)
-                ) {
-                    BasicText(
-                        text = stringResource(R.string.voice_search_retry),
-                        style = TextStyle(
-                            color = searchOverlayForegroundColor(Color.White, colorPalette().accent),
-                            fontSize = 16.sp
-                        )
-                    )
-                }
-            }
+            SearchOverlayError((state as FindUiState.Error).message, onDismiss, onRetry)
         } else if (!isSuccess) {
             BasicText(
                 text = if (isListening) stringResource(R.string.recognition_listening_duration, duration) else stringResource(R.string.recognition_ready_message),
@@ -326,32 +284,7 @@ internal fun MusicAudioSearchContent(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            BasicText(
-                text = stringResource(R.string.recognition_audio_hint),
-                style = TextStyle(
-                    color = Color.White.copy(alpha = 0.5f),
-                    textAlign = TextAlign.Center,
-                    fontSize = 14.sp
-                )
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Box(
-                modifier = Modifier
-                    .searchOverlayAction(RoundedCornerShape(12.dp), Color.White.copy(alpha = 0.2f), onClick = onDismiss)
-                    .padding(horizontal = 32.dp, vertical = 12.dp)
-            ) {
-                BasicText(
-                    text = stringResource(R.string.common_action_cancel),
-                    style = TextStyle(
-                        color = searchOverlayForegroundColor(Color.White, Color.White.copy(alpha = .2f)),
-                        fontSize = 16.sp
-                    )
-                )
-            }
+            SearchOverlayHint(stringResource(R.string.recognition_audio_hint), onDismiss)
         }
 
         AnimatedVisibility(

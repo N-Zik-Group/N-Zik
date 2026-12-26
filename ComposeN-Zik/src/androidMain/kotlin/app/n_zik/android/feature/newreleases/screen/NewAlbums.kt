@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +54,7 @@ import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.styling.center
 import app.n_zik.android.design.styling.secondary
 import app.n_zik.android.data.settings.showSearchTabKey
 import app.n_zik.innertube.Innertube
@@ -67,15 +69,37 @@ import app.n_zik.innertube.requests.discovery.newReleaseCatalogue
 fun NewAlbums(
     navController: NavController
 ) {
+    NewReleaseAlbumGrid(
+        navController = navController,
+        tag = "newreleases/albums/pageResult",
+        title = R.string.recommendations_new_albums_title,
+        followedOnly = false,
+        fetch = { Innertube.newReleaseCatalogue() },
+    ) { page -> remember(page) { page?.newReleaseAlbums?.distinctBy { it.key } } }
+}
+
+@ExperimentalTextApi
+@UnstableApi
+@ExperimentalFoundationApi
+@ExperimentalAnimationApi
+@Composable
+internal fun <T> NewReleaseAlbumGrid(
+    navController: NavController,
+    tag: String,
+    title: Int,
+    followedOnly: Boolean,
+    fetch: suspend () -> Result<T>,
+    albumsFor: @Composable (T?) -> List<Innertube.AlbumItem>?,
+) {
     val generation = Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA).value
     var discoverPage by key(generation) {
-        persist<Result<Innertube.DiscoverPage>>("newreleases/albums/pageResult/$generation")
+        persist<Result<T>>("$tag/$generation")
     }
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(LocalContext.current)
     LaunchedEffect(generation, isOnline) {
         if (isOnline) {
             if (discoverPage?.isFailure == true) discoverPage = null
-            val result = withContext(NzikDispatchers.DATA) { Innertube.newReleaseCatalogue() }
+            val result = withContext(NzikDispatchers.DATA) { fetch() }
             if (generation != Innertube.browseSessionGeneration.value) return@LaunchedEffect
             discoverPage = retainLastDiscoveryResult(discoverPage, result)
         }
@@ -108,13 +132,14 @@ fun NewAlbums(
                 }
             }
         } else {
-            val albums = page?.newReleaseAlbums.orEmpty().distinctBy { it.key }
+            val resolvedAlbums = albumsFor(page)
+            val albums = resolvedAlbums.orEmpty()
             val albumKeys = remember(albums) { albums.map { it.key } }
             val bookmarkStatesMap by remember(albumKeys) {
                 BookmarkStateManager.getAlbumBookmarkStates(albumKeys)
             }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-            val loadingGrid = forceShimmer || page == null
+            val loadingGrid = forceShimmer || resolvedAlbums == null
             val rowFade = rememberShimmerRows(loadingGrid, count = 0)
             LazyVerticalGrid(
                 contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
@@ -129,7 +154,7 @@ fun NewAlbums(
                     span = { GridItemSpan(maxLineSpan) }
                 ) {
                     HeaderWithIcon(
-                        title = stringResource(R.string.recommendations_new_albums_title),
+                        title = stringResource(title),
                         iconId = R.drawable.search,
                         enabled = true,
                         showIcon = !showSearchTab,
@@ -140,7 +165,19 @@ fun NewAlbums(
                 }
 
                 if (loadingGrid) {
-                    albumGridPlaceholders(rowFade, albums.takeIf { page != null }, thumbnailSizeDp)
+                    albumGridPlaceholders(rowFade, resolvedAlbums, thumbnailSizeDp)
+                } else if (albums.isEmpty() && followedOnly) {
+                    item(
+                        key = "noAlbums",
+                        contentType = 0,
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        BasicText(
+                            text = stringResource(R.string.recommendations_followed_artists_no_new_releases),
+                            style = typography().s.secondary.center,
+                            modifier = rowFade.modifier(0).padding(all = 16.dp)
+                        )
+                    }
                 } else if (albums.isEmpty()) {
                     item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                         BasicText(stringResource(R.string.common_empty_items), style = typography().s.secondary, modifier = rowFade.modifier(0))

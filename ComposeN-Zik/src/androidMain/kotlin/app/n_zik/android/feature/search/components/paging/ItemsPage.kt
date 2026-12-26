@@ -244,15 +244,7 @@ internal fun <T : Innertube.Item> ItemsPage(
                 }
             } else if (itemsPage != null && visibleItems.isEmpty() && itemsPage?.continuation == null) {
                 item(key = "empty", contentType = "empty") {
-                    if (searchQuery == null) {
-                        SearchNoResults(
-                            modifier = rowFade.modifier(0),
-                            text = emptyItemsText.ifEmpty { stringResource(R.string.search_items_empty_message) },
-                            fillRemainingViewport = true,
-                        )
-                    } else {
-                        SearchEmptySpace(fillRemainingViewport = true)
-                    }
+                    EmptyPageResults(searchQuery, emptyItemsText, rowFade.modifier(0))
                 }
             }
 
@@ -417,15 +409,7 @@ internal fun <T : Innertube.Item> ItemsGridPage(
                     contentType = "empty",
                     span = { GridItemSpan(maxLineSpan) }
                 ) {
-                    if (searchQuery == null) {
-                        SearchNoResults(
-                            modifier = rowFade.modifier(0),
-                            text = emptyItemsText.ifEmpty { stringResource(R.string.search_items_empty_message) },
-                            fillRemainingViewport = true,
-                        )
-                    } else {
-                        SearchEmptySpace(fillRemainingViewport = true)
-                    }
+                    EmptyPageResults(searchQuery, emptyItemsText, rowFade.modifier(0))
                 }
             }
 
@@ -445,5 +429,18 @@ internal fun <T : Innertube.Item> ItemsGridPage(
         }
 
         FloatingActionsContainerWithScrollToTop(lazyGridState = lazyGridState)
+    }
+}
+
+@Composable
+private fun EmptyPageResults(searchQuery: String?, emptyItemsText: String, modifier: Modifier) {
+    if (searchQuery == null) {
+        SearchNoResults(
+            modifier = modifier,
+            text = emptyItemsText.ifEmpty { stringResource(R.string.search_items_empty_message) },
+            fillRemainingViewport = true,
+        )
+    } else {
+        SearchEmptySpace(fillRemainingViewport = true)
     }
 }
