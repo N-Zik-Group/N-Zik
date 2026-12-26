@@ -1,14 +1,15 @@
 package app.n_zik.android.feature.player.components.lyrics.fetching
 
-import app.n_zik.android.feature.player.components.lyrics.rendering.SyncedSentence
-import app.n_zik.android.feature.player.components.lyrics.rendering.computeSyncedGapWindows
-import app.n_zik.android.feature.player.components.lyrics.rendering.parseSyncedSentences
-import app.n_zik.android.feature.player.components.lyrics.utils.HtmlDecoder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+
+import app.n_zik.android.feature.player.components.lyrics.rendering.HtmlDecoder
+import app.n_zik.android.feature.player.components.lyrics.rendering.SyncedSentence
+import app.n_zik.android.feature.player.components.lyrics.rendering.computeSyncedGapWindows
+import app.n_zik.android.feature.player.components.lyrics.rendering.parseSyncedSentences
 
 class SyncedLrcParserTest {
     @Test

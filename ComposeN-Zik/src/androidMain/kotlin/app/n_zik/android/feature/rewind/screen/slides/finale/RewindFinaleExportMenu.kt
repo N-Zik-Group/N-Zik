@@ -1,6 +1,5 @@
-package app.n_zik.android.feature.rewind.screen.slides
+package app.n_zik.android.feature.rewind.screen.slides.finale
 
-import app.n_zik.android.design.menu.sheet.roundedMenuSheetShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -17,17 +16,19 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
 import app.n_zik.android.R
-import app.n_zik.android.design.glass.menu.SampledMenuSheet
-import app.n_zik.android.design.menu.GridMenu
-import app.n_zik.android.design.menu.ListMenu
-import app.n_zik.android.design.icons.iconBadgeBackground
-import app.n_zik.android.feature.rewind.screen.rewindShareCaptureActive
-import app.n_zik.android.design.theme.options.MenuStyle
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.data.settings.menuStyleKey
 import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.glass.menu.SampledMenuSheet
+import app.n_zik.android.design.icons.iconBadgeBackground
+import app.n_zik.android.design.menu.GridMenu
+import app.n_zik.android.design.menu.ListMenu
+import app.n_zik.android.design.menu.sheet.roundedMenuSheetShape
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.theme.options.MenuStyle
+import app.n_zik.android.feature.rewind.screen.rewindShareCaptureActive
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -3103,3 +3103,8 @@ Improved:
   - HomeCollectionSortDialog and HomeCollectionToolbarDialog keep separate tab preferences. Home shelves observe like and bookmark state for each collection.
   - SeekGestures preserves fractional drag movement and propagates cancellation. Library dialogs share browse ID search while keeping their own save actions.
   - Reuse the common controls in the player, lyrics, Listen Together and Rewind. Innertube shares renderer conversions and keeps source-specific mapping options.
+- refactor(mobile): group Rewind finale, lyrics and contributor UI by responsibility
+  - Group the four Rewind finale files under slides/finale and place HtmlDecoder and SynchronizedLyrics alongside the lyrics renderers.
+  - Move contributor cards and their tests out of models. Keep the Gson fields and package names of Developer and Translator unchanged.
+  - Test shared swipe icons under core/media/options for both playlists and the queue.
+  - Recheck organization decisions against current files and remove obsolete entries. The inventory reports 314 reviewed findings and no pending findings.

@@ -36,12 +36,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.design.layout.modifiers.verticalFadingEdge
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.feature.player.components.lyrics.fetching.parseLyricsFileLineText
-import app.n_zik.android.feature.player.components.lyrics.translation.rememberLyricsTranslations
-import app.n_zik.android.feature.player.components.lyrics.utils.HtmlDecoder
-import app.n_zik.android.feature.player.components.lyrics.utils.SynchronizedLyrics
-import app.n_zik.android.feature.player.components.artwork.lyricsThemeColor
 import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.feature.lyrics.options.LyricsAlignment
 import app.n_zik.android.feature.lyrics.options.LyricsBackground
@@ -49,8 +46,9 @@ import app.n_zik.android.feature.lyrics.options.LyricsColor
 import app.n_zik.android.feature.lyrics.options.LyricsFontSize
 import app.n_zik.android.feature.lyrics.options.LyricsHighlight
 import app.n_zik.android.feature.lyrics.options.LyricsOutline
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.design.layout.modifiers.verticalFadingEdge
+import app.n_zik.android.feature.player.components.artwork.lyricsThemeColor
+import app.n_zik.android.feature.player.components.lyrics.fetching.parseLyricsFileLineText
+import app.n_zik.android.feature.player.components.lyrics.translation.rememberLyricsTranslations
 
 internal data class SyncedSentence(
     val timeMs: Long,
@@ -282,7 +280,6 @@ fun SyncedLyricsView(
         }
     }
 
-    // (vpH-based re-scroll removed - caused double animations)
 
     var modifierBG = Modifier.verticalFadingEdge()
 if (showBackgroundLyrics && showlyricsthumbnail) modifierBG =

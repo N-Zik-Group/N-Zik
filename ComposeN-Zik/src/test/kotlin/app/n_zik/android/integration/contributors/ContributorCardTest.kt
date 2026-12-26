@@ -1,4 +1,4 @@
-package app.n_zik.android.integration.contributors.models
+package app.n_zik.android.integration.contributors
 
 import android.app.Application
 import androidx.compose.foundation.layout.Column
@@ -27,6 +27,8 @@ import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.typographyOf
 import app.n_zik.android.design.theme.options.FontType
+import app.n_zik.android.integration.contributors.models.Developer
+import app.n_zik.android.integration.contributors.models.Translator
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

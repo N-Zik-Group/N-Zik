@@ -1,19 +1,14 @@
-package app.n_zik.android.feature.player.components.lyrics.utils
+package app.n_zik.android.feature.player.components.lyrics.rendering
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
-/**
- * Tracks the active lyric line for a list of (timestamp, text) pairs.
- *
- * The playback position is passed by value to [update] (read by the caller on the UI thread),
- * never as a provider lambda — the scan and the [index] publication run on [dispatcher]
- * (MEDIA) so no ExoPlayer access happens off the UI thread.
- */
+import app.n_zik.android.core.coroutines.NzikDispatchers
+
+/** Scans a position sampled on the UI thread so [dispatcher] never accesses the player. */
 class SynchronizedLyrics(
     val sentences: List<Pair<Long, String>>,
     private val dispatcher: CoroutineDispatcher = NzikDispatchers.MEDIA

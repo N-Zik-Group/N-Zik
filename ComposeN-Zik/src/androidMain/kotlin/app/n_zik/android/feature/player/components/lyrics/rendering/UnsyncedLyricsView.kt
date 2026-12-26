@@ -19,7 +19,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.feature.player.components.lyrics.translation.PrepareUnsyncedLyrics
+import dev.rebelonion.translator.Language
+import dev.rebelonion.translator.Translator
+
+import app.n_zik.android.design.glass.material.surfaces.LocalSurfaceBackdropColor
+import app.n_zik.android.design.glass.material.surfaces.measuredPlayerTextForeground
+import app.n_zik.android.design.layout.modifiers.verticalFadingEdge
 import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.feature.lyrics.options.LyricsAlignment
 import app.n_zik.android.feature.lyrics.options.LyricsBackground
@@ -27,14 +32,8 @@ import app.n_zik.android.feature.lyrics.options.LyricsColor
 import app.n_zik.android.feature.lyrics.options.LyricsFontSize
 import app.n_zik.android.feature.lyrics.options.LyricsHighlight
 import app.n_zik.android.feature.lyrics.options.LyricsOutline
-
-import app.n_zik.android.design.layout.modifiers.verticalFadingEdge
-import dev.rebelonion.translator.Language
-import dev.rebelonion.translator.Translator
-import app.n_zik.android.feature.player.components.lyrics.utils.HtmlDecoder
-import app.n_zik.android.design.glass.material.surfaces.LocalSurfaceBackdropColor
-import app.n_zik.android.design.glass.material.surfaces.measuredPlayerTextForeground
 import app.n_zik.android.feature.player.components.background.LocalPlayerBackdropSampling
+import app.n_zik.android.feature.player.components.lyrics.translation.PrepareUnsyncedLyrics
 
 /** Vertical spacing (dp) for header/footer in lyrics views. */
 private val LYRICS_SPACING = 24.dp

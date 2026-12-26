@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.rewind.screen.slides
+package app.n_zik.android.feature.rewind.screen.slides.finale
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,6 +25,14 @@ import androidx.compose.ui.unit.sp
 
 import app.n_zik.android.feature.rewind.screen.rewindCaptureMode
 import app.n_zik.android.feature.rewind.screen.rewindShareCaptureActive
+import app.n_zik.android.feature.rewind.screen.slides.LocalRewindTextScale
+import app.n_zik.android.feature.rewind.screen.slides.RewindArtistArtwork
+import app.n_zik.android.feature.rewind.screen.slides.RewindArtworkWithFallback
+import app.n_zik.android.feature.rewind.screen.slides.RewindPlaylistArtwork
+import app.n_zik.android.feature.rewind.screen.slides.RewindReveal
+import app.n_zik.android.feature.rewind.screen.slides.rewindCardBackground
+import app.n_zik.android.feature.rewind.screen.slides.rewindColors
+import app.n_zik.android.feature.rewind.screen.slides.rewindMarqueeOnly
 
 @Composable
 internal fun FinaleStatTile(
@@ -40,21 +48,12 @@ internal fun FinaleStatTile(
     val textScale = LocalRewindTextScale.current
     val density = LocalDensity.current
     BoxWithConstraints(modifier = modifier) {
-        // Natural height at the reference sizes: value line + label line + v-padding.
-        // 1sp ≈ 1dp for layout purposes: the TextUnit/Dp unit converters are not
-//
-        // available in this Compose version, so the comparison runs on raw values.
+        // Approximate sp as dp for the natural tile height.
         val naturalDp = valueSize.value.dp + textScale.size(8.sp).value.dp + 18.dp
         val tileHeightDp = with(density) { constraints.maxHeight.toDp() }
-        // Compressed = the grid yielded vertical space on a tight screen. The tile height
-        // is constraint-driven (fillMaxHeight below), so this decision can never feed back
-//
-        // into its own size — no oscillation is possible.
+        // Constraint-driven height prevents text resizing from feeding back into layout.
         val compressed = tileHeightDp < naturalDp
-        // Compressed tile: drop the label and fit the value line into the inner height
-        // (tile minus the vertical padding), so the number stays readable instead of
-//
-        // clipping top/bottom.
+        // Drop the label before clipping the value.
         val fittedValueSize = if (compressed) {
             (tileHeightDp - 18.dp).coerceAtLeast(6.dp).value.sp
         } else {
@@ -64,8 +63,7 @@ internal fun FinaleStatTile(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    // fillMaxHeight + clip: when the row above is capped by the tight-screen
-                    // weight, the tile is capped with it instead of spilling over the next row.
+                    // Clip to the row when the grid shrinks.
                     .fillMaxHeight()
                     .rewindCardBackground(background, RoundedCornerShape(10.dp))
                     .clip(RoundedCornerShape(10.dp))
@@ -129,11 +127,7 @@ internal fun FinaleFeature(
                 modifier = Modifier.size(36.dp)
             )
         } else if (playlistId != null) {
-            // No cover field on the DB playlist: use the exact same mosaic as the top
-            // playlists slide, the statistics screen and the home library (the four
-//
-            // most-played track covers, or a single cover when they all match) so the
-            // artwork can never disagree with what the user sees elsewhere.
+            // Match the top playlists mosaic because playlists have no cover field.
             RewindPlaylistArtwork(
                 playlistId = playlistId,
                 title = title,

@@ -1,12 +1,13 @@
-package app.n_zik.android.feature.player.options
+package app.n_zik.android.core.media.options
 
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
-import app.n_zik.android.R
-import app.n_zik.android.core.media.options.DownloadedStateMedia
-import app.n_zik.android.feature.library.options.PlaylistSwipeAction
 import org.junit.Assert.assertEquals
 import org.junit.Test
+
+import app.n_zik.android.R
+import app.n_zik.android.feature.library.options.PlaylistSwipeAction
+import app.n_zik.android.feature.player.options.QueueSwipeAction
 
 @UnstableApi
 class SwipeIconsTest {

@@ -1,6 +1,7 @@
 package app.n_zik.android.design.glass.controls
 
 import java.util.concurrent.TimeUnit
+
 import android.app.Application
 import android.os.Looper
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,16 +23,17 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
 import app.n_zik.android.R
-import app.n_zik.android.feature.rewind.screen.data.RewindPeriod
-import app.n_zik.android.feature.rewind.screen.data.emptyRewindData
-import app.n_zik.android.feature.rewind.screen.slides.LocalRewindTextScale
-import app.n_zik.android.feature.rewind.screen.slides.RewindFinaleCard
-import app.n_zik.android.feature.rewind.screen.slides.rememberRewindScale
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.Typography
+import app.n_zik.android.feature.rewind.screen.data.RewindPeriod
+import app.n_zik.android.feature.rewind.screen.data.emptyRewindData
+import app.n_zik.android.feature.rewind.screen.slides.LocalRewindTextScale
+import app.n_zik.android.feature.rewind.screen.slides.finale.RewindFinaleCard
+import app.n_zik.android.feature.rewind.screen.slides.rememberRewindScale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")

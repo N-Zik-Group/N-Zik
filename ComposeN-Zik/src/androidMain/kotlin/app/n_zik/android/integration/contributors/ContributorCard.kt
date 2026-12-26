@@ -1,4 +1,4 @@
-package app.n_zik.android.integration.contributors.models
+package app.n_zik.android.integration.contributors
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
+import app.n_zik.android.R
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.painter.imageLoadingViewport
 import app.n_zik.android.core.coil.painter.rememberImageLoadingViewportPainter
@@ -39,9 +40,36 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.integration.contributors.models.Developer
+import app.n_zik.android.integration.contributors.models.Translator
 
 @Composable
-internal fun ContributorCard(
+internal fun Developer.Draw() {
+    ContributorCard(
+        name = displayName ?: username,
+        username = username,
+        profileUrl = url,
+        avatarUrl = avatar,
+        detail = contributions?.toString(),
+        detailIcon = R.drawable.git_pull_request_outline,
+        highlighted = id == 1484476,
+    )
+}
+
+@Composable
+internal fun Translator.Draw() {
+    ContributorCard(
+        name = displayName ?: username,
+        username = username,
+        profileUrl = profileUrl,
+        avatarUrl = avatarUrl,
+        detail = languages,
+        detailIcon = R.drawable.translate,
+    )
+}
+
+@Composable
+private fun ContributorCard(
     name: String,
     username: String,
     profileUrl: String?,

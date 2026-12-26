@@ -12,6 +12,11 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+import app.n_zik.android.data.profiles.preferences.FaceAvatar
+import app.n_zik.android.feature.rewind.screen.RewindDeckPageCount
+import app.n_zik.android.feature.rewind.screen.data.RewindData
+import app.n_zik.android.feature.rewind.screen.data.RewindPeriod
+import app.n_zik.android.feature.rewind.screen.rewindImageDecorationPolicy
 import app.n_zik.android.feature.rewind.screen.slides.LocalRewindActive
 import app.n_zik.android.feature.rewind.screen.slides.LocalRewindShaderWarm
 import app.n_zik.android.feature.rewind.screen.slides.LocalRewindTextScale
@@ -19,7 +24,6 @@ import app.n_zik.android.feature.rewind.screen.slides.RewindAlbumsCard
 import app.n_zik.android.feature.rewind.screen.slides.RewindDaysCard
 import app.n_zik.android.feature.rewind.screen.slides.RewindDeepCutsCard
 import app.n_zik.android.feature.rewind.screen.slides.RewindDiscoveryCard
-import app.n_zik.android.feature.rewind.screen.slides.RewindFinaleCard
 import app.n_zik.android.feature.rewind.screen.slides.RewindIntroCard
 import app.n_zik.android.feature.rewind.screen.slides.RewindListenerBadgeCard
 import app.n_zik.android.feature.rewind.screen.slides.RewindListeningDaysCard
@@ -33,12 +37,8 @@ import app.n_zik.android.feature.rewind.screen.slides.RewindTopSongCard
 import app.n_zik.android.feature.rewind.screen.slides.RewindTopSongsCard
 import app.n_zik.android.feature.rewind.screen.slides.RewindTotalTimeCard
 import app.n_zik.android.feature.rewind.screen.slides.RewindYearsCard
+import app.n_zik.android.feature.rewind.screen.slides.finale.RewindFinaleCard
 import app.n_zik.android.feature.rewind.screen.slides.rememberRewindScale
-import app.n_zik.android.data.profiles.preferences.FaceAvatar
-import app.n_zik.android.feature.rewind.screen.RewindDeckPageCount
-import app.n_zik.android.feature.rewind.screen.data.RewindData
-import app.n_zik.android.feature.rewind.screen.data.RewindPeriod
-import app.n_zik.android.feature.rewind.screen.rewindImageDecorationPolicy
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

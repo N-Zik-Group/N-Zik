@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.player.components.lyrics.utils
+package app.n_zik.android.feature.player.components.lyrics.rendering
 
 /** Decodes the supported named and numeric entities in lyrics. */
 object HtmlDecoder {

@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.rewind.screen.slides
+package app.n_zik.android.feature.rewind.screen.slides.finale
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,28 +30,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
 import app.n_zik.android.R
 import app.n_zik.android.design.glass.feedback.glassGlobalIndication
 import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.feature.rewind.screen.data.RewindData
 import app.n_zik.android.feature.rewind.screen.rewindShareCaptureActive
+import app.n_zik.android.feature.rewind.screen.slides.LocalRewindTextScale
+import app.n_zik.android.feature.rewind.screen.slides.RewindActionFeedback
+import app.n_zik.android.feature.rewind.screen.slides.RewindCardSurface
+import app.n_zik.android.feature.rewind.screen.slides.RewindKicker
+import app.n_zik.android.feature.rewind.screen.slides.RewindReveal
+import app.n_zik.android.feature.rewind.screen.slides.RewindRevealDirection
+import app.n_zik.android.feature.rewind.screen.slides.RewindStoryShell
+import app.n_zik.android.feature.rewind.screen.slides.calculateListenerBadge
+import app.n_zik.android.feature.rewind.screen.slides.formatRewindMinutes
+import app.n_zik.android.feature.rewind.screen.slides.formatRewindNumber
+import app.n_zik.android.feature.rewind.screen.slides.rewindActionShape
+import app.n_zik.android.feature.rewind.screen.slides.rewindCardBackground
+import app.n_zik.android.feature.rewind.screen.slides.rewindColors
+import app.n_zik.android.feature.rewind.screen.slides.rewindCount
 
-/**
- * Finale slide of the Rewind deck.
- *
- * Export actions live at the bottom as two explicitly labelled pills — "export this page"
- * (single-PNG system share of the displayed slide, [onShareSlide]) and "export all pages"
- * (16-image folder export, [onShare]) — instead of the top-right per-slide share icon the
- * other slides carry.
- *
- * Regeneration actions (spec 2) also live in the interactive branch only, so captured
- * frames never carry them: Month/Year decks offer [onRegeneratePlaylist] (delete-then-
- * recreate of the deck's own playlist, which also covers the current month) and the
- * Global deck offers [onRegenerateAlltime] (the unique `rewind-alltime` snapshot). Each
- * callback returns the number of songs written; the pill label flips to "PLAYLIST
- * UPDATED" for 2 s only on a successful write (count > 0) — an empty window is a silent
- * no-op.
- */
+/** Shows the export menu live and the brand footer in captured frames. */
 @Composable
 fun RewindFinaleCard(
     data: RewindData,
@@ -72,16 +72,11 @@ fun RewindFinaleCard(
     val topAlbum = data.topAlbums.firstOrNull()
     val topPlaylist = data.topPlaylists.firstOrNull()
     val badge = calculateListenerBadge(data)
-    // Regeneration pill state (spec 2): the label flips to "PLAYLIST UPDATED" for 2 s
-    // after a successful write (count > 0); an empty window (count 0) changes nothing.
     var regenConfirmed by remember { mutableStateOf(false) }
     val regenScope = rememberCoroutineScope()
     val onRegenerate = onRegeneratePlaylist ?: onRegenerateAlltime
-    // Export options menu (app-standard sheet, like the song item menu): the single
-    // bottom pill is the only live-deck chrome; the individual actions live inside.
     var showExportMenu by remember { mutableStateOf(false) }
-    // Solid tile/card surfaces are not scrimmed, so contrast must be judged on the surface
-    // itself (flatTextOn) instead of the scrim-darkened slide background (textOn).
+    // Solid tiles need contrast against their own surface without the slide scrim.
     val onLime = rewindColors.value.flatTextOn(rewindColors.value.lime)
     val onPink = rewindColors.value.flatTextOn(rewindColors.value.pink)
     val onBlue = rewindColors.value.flatTextOn(rewindColors.value.blue)
@@ -94,8 +89,7 @@ fun RewindFinaleCard(
         background = rewindColors.value.ink,
         progressColor = rewindColors.value.cream,
         onNext = null,
-        // The finale shows no top-right share icon: its export actions live at the bottom as
-        // two explicitly labelled pills (export this page / export all pages).
+        // The export menu already provides single-slide sharing.
         onShareSlide = null,
         showProgress = !shareMode,
         showBrand = true,
@@ -105,11 +99,7 @@ fun RewindFinaleCard(
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val compact = maxHeight < 700.dp
-            // Scaled at the definition: the tiles read it as-is (fontSize = valueSize).
-            // Kept deliberately small (device: at 23/19sp the numbers were still
-//
-            // compressed on a tight screen — the adaptive tile then shrank them further):
-            // the smaller base means the fit clamp kicks in later and reads larger.
+            // A smaller base delays the fit clamp on narrow screens.
             val statSize = textScale.size(if (compact) 14.sp else 17.sp)
             Column(modifier = Modifier.fillMaxSize()) {
                 RewindReveal(active, 40, direction = RewindRevealDirection.Left) {
@@ -117,8 +107,6 @@ fun RewindFinaleCard(
                 }
                 Spacer(Modifier.height(10.dp))
                 RewindReveal(active, 110, direction = RewindRevealDirection.Left) {
-                    // Fixed 2-line closing headline ("YOUR %1$s\nREWIND.") — not variable user
-                    // content, so no hero marquee despite the size.
                     Text(
                         text = stringResource(R.string.rewind_finale_heading, data.periodLabel),
                         color = rewindColors.value.cream,
@@ -130,10 +118,6 @@ fun RewindFinaleCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                // The badge title is already showcased by the LISTENER LEVEL row below (and by
-                // the share footer in shareMode), so the username line stays plain to avoid
-//
-                // repeating it twice on the slide.
                 RewindReveal(active, 190) {
                     Text(
                         text = username,
@@ -146,13 +130,7 @@ fun RewindFinaleCard(
                     )
                 }
                 Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
-                // The stats grid is the slide's shrinkable block: natural height at the
-                // reference, row-by-row yield on a tight screen so the export action
-//
-                // below always stays visible (the deck has no scrolling). Outweights
-                // the bottom spacer 2:1 so the slack goes to the grid first; the
-//
-                // tiles adapt their text to whatever height they get (FinaleStatTile).
+                // The grid yields before the export button because the deck cannot scroll.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -242,10 +220,7 @@ fun RewindFinaleCard(
                     }
                 }
                 Spacer(Modifier.height(if (compact) 8.dp else 10.dp))
-                // In shareMode — and while any capture is in flight — the footer signature
-                // already carries the badge + index, so the big row is hidden there to
-//
-                // avoid showing it twice in the shared image.
+                // Captured frames already show the badge in the footer.
                 if (!shareMode && !rewindShareCaptureActive.value) {
                     RewindReveal(active, 740, scaleFrom = 0.94f) {
                         RewindCardSurface(rewindColors.value.cream, RoundedCornerShape(10.dp)) { cardSurface ->
@@ -339,7 +314,6 @@ fun RewindFinaleCard(
                         direction = RewindRevealDirection.Left,
                         modifier = Modifier.weight(1f)
                     ) {
-                        // Same yellow as the Album of the Year slide.
                         FinaleFeature(
                             label = stringResource(R.string.rewind_finale_top_album),
                             title = topAlbum?.album?.cleanTitle() ?: "—",
@@ -357,8 +331,7 @@ fun RewindFinaleCard(
                         direction = RewindRevealDirection.Right,
                         modifier = Modifier.weight(1f)
                     ) {
-                        // Same lime as the top playlists slide; no cover field in the DB, so the
-                        // most-played track cover is used as the artwork.
+                        // Playlists have no cover field, so use the most-played track.
                         FinaleFeature(
                             label = stringResource(R.string.rewind_finale_top_playlist),
                             title = topPlaylist?.playlist?.playlist?.cleanName() ?: "—",
@@ -376,10 +349,7 @@ fun RewindFinaleCard(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                // The brand footer is the "exported" look of the finale: the 16-image deck
-                // export shows it on this page, and a single-page capture of the finale must
-//
-                // produce the same frame — identical content, no interactive pills.
+                // Single-page captures must match the full deck export.
                 if (shareMode || rewindShareCaptureActive.value) {
                     RewindReveal(active, 1_060) {
                         Column(
@@ -396,10 +366,7 @@ fun RewindFinaleCard(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            // Same pill as the live listener-level row: a solid surface keeps
-                            // the badge readable on the slide background in the exported image,
-//
-                            // where a bare text line would vanish.
+                            // A solid surface keeps the badge readable over the artwork.
                             RewindCardSurface(rewindColors.value.cream, RoundedCornerShape(100.dp)) { cardSurface ->
                                 Row(
                                     modifier = Modifier
@@ -431,13 +398,6 @@ fun RewindFinaleCard(
                         }
                     }
                 } else {
-                    // Interactive UI: the "EXPORT OPTIONS" toggle exists only in the live
-                    // deck — captured frames render the brand footer above instead, so
-//
-                    // shared images never carry clickable chrome. The tap opens the
-                    // app-standard menu (CustomModalBottomSheet + ListMenu, same pattern
-//
-                    // as the song item menu) holding the individual actions.
                     RewindReveal(active, 1_080) {
                         val actionShape = rewindActionShape(RoundedCornerShape(100.dp))
                         RewindActionFeedback(actionShape, nativeIndicationEnabled = false) { feedback, source ->

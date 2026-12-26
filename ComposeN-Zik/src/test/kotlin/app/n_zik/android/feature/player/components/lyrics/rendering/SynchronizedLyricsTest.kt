@@ -1,4 +1,4 @@
-package app.n_zik.android.feature.player.components.lyrics.utils
+package app.n_zik.android.feature.player.components.lyrics.rendering
 
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
