@@ -53,6 +53,17 @@ object Dimensions {
         get() = if (NavigationBarPosition.BottomFloating.isCurrent()) 72.dp else 65.dp
     val navigationBarHeight = 64.dp
     
+    /** Insets for pages whose navigation bar is already reserved by the host. */
+    val miniPlayerContentPadding: Dp
+        @Composable
+        get() {
+            val floating = NavigationBarPosition.BottomFloating.isCurrent()
+            val room = navBarBottomPadding(floating) + if (floating) 10.dp else 15.dp
+            return if (LocalPlayerServiceBinder.current?.player?.currentMediaItem != null) {
+                miniPlayerHeight + room
+            } else room
+        }
+
     val bottomSpacer: Dp
         @Composable
         get() {

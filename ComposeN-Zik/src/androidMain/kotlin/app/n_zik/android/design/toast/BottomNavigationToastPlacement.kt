@@ -86,10 +86,7 @@ object BottomNavigationToastPlacement {
 
     /** Compose observes the same measured chrome top that positions native Toast windows. */
     internal fun topInWindow(): Float? = measurements.mapNotNull { measurement ->
-        val view = measurement.view.get() ?: return@mapNotNull null
-        if (!view.isAttachedToWindow || !view.isShown || view.windowVisibility != View.VISIBLE ||
-            measurement.lifecycle.get()?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true
-        ) return@mapNotNull null
+        measurement.activeView() ?: return@mapNotNull null
         measurement.top
     }.minOrNull()
 
@@ -97,10 +94,7 @@ object BottomNavigationToastPlacement {
     fun applyTo(toast: Toast) {
         val defaultOffset = toast.yOffset
         val offsets = measurements.mapNotNull { measurement ->
-            val view = measurement.view.get() ?: return@mapNotNull null
-            if (!view.isAttachedToWindow || !view.isShown || view.windowVisibility != View.VISIBLE ||
-                measurement.lifecycle.get()?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true
-            ) return@mapNotNull null
+            val view = measurement.activeView() ?: return@mapNotNull null
             val top = measurement.top ?: return@mapNotNull null
             // ToastPresenter fits system bars even when immersive mode hides them.
             val insets = ViewCompat.getRootWindowInsets(view)?.getInsetsIgnoringVisibility(
@@ -126,10 +120,7 @@ object BottomNavigationToastPlacement {
     }
 
     private fun desiredBottomOnScreen(defaultOffset: Int): Int? = measurements.mapNotNull { measurement ->
-        val view = measurement.view.get() ?: return@mapNotNull null
-        if (!view.isAttachedToWindow || !view.isShown || view.windowVisibility != View.VISIBLE ||
-            measurement.lifecycle.get()?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true
-        ) return@mapNotNull null
+        val view = measurement.activeView() ?: return@mapNotNull null
         val top = measurement.top ?: return@mapNotNull null
         val screenPosition = IntArray(2)
         val windowPosition = IntArray(2)
@@ -208,3 +199,9 @@ fun Modifier.trackBottomNavigationForToasts(isBottom: Boolean, standardContentHe
 @Composable
 fun Modifier.trackToastObstruction(enabled: Boolean = true): Modifier =
     then(BottomNavigationToastPlacement.obstructionModifier(enabled))
+
+private fun NavigationMeasurement.activeView(): View? {
+    val current = view.get() ?: return null
+    if (!current.isAttachedToWindow || !current.isShown || current.windowVisibility != View.VISIBLE) return null
+    return current.takeIf { lifecycle.get()?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true }
+}

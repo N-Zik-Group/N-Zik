@@ -129,6 +129,28 @@ private fun InputGlassContent(
 }
 
 @Composable
+private fun GlassFieldContent(
+    modifier: Modifier,
+    shape: Shape,
+    colors: TextFieldColors,
+    textStyle: TextStyle,
+    enabled: Boolean,
+    isError: Boolean,
+    content: @Composable (Modifier, TextFieldColors, TextStyle, MutableInteractionSource) -> Unit,
+) {
+    val glass = rememberGlassSettings()
+    val material = glass.usesGlassMaterial(GlassArea.SearchBars)
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val role = (if (!enabled) colors.disabledContainerColor else if (isError) colors.errorContainerColor
+        else if (focused) colors.focusedContainerColor else colors.unfocusedContainerColor)
+        .takeIf { it.isSpecified && it.alpha > 0f } ?: colorPalette().background1
+    InputGlassContent(glass, material, role, colors, textStyle, enabled) { fieldColors, fieldStyle ->
+        content(modifier.inputGlass(glass, shape, role), fieldColors, fieldStyle, interactions)
+    }
+}
+
+@Composable
 fun GlassTextField(
     value: String,
     onValueChange: (String) -> Unit,
@@ -150,17 +172,10 @@ fun GlassTextField(
     shape: Shape = uiRoundnessShape(),
     colors: TextFieldColors = TextFieldDefaults.colors().withInputPalette(colorPalette()),
 ) {
-    val glass = rememberGlassSettings()
-    val material = glass.usesGlassMaterial(GlassArea.SearchBars)
-    val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
-    val role = (if (!enabled) colors.disabledContainerColor else if (isError) colors.errorContainerColor
-        else if (focused) colors.focusedContainerColor else colors.unfocusedContainerColor)
-        .takeIf { it.isSpecified && it.alpha > 0f } ?: colorPalette().background1
-    InputGlassContent(glass, material, role, colors, textStyle, enabled) { fieldColors, fieldStyle ->
+    GlassFieldContent(modifier, shape, colors, textStyle, enabled, isError) { fieldModifier, fieldColors, fieldStyle, interactions ->
         TextField(
             value = value, onValueChange = onValueChange,
-            modifier = modifier.inputGlass(glass, shape, role),
+            modifier = fieldModifier,
             enabled = enabled, readOnly = readOnly, textStyle = fieldStyle, label = label, placeholder = placeholder,
             leadingIcon = leadingIcon, trailingIcon = trailingIcon, isError = isError,
             visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
@@ -192,17 +207,10 @@ fun GlassTextField(
     shape: Shape = uiRoundnessShape(),
     colors: TextFieldColors = TextFieldDefaults.colors().withInputPalette(colorPalette()),
 ) {
-    val glass = rememberGlassSettings()
-    val material = glass.usesGlassMaterial(GlassArea.SearchBars)
-    val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
-    val role = (if (!enabled) colors.disabledContainerColor else if (isError) colors.errorContainerColor
-        else if (focused) colors.focusedContainerColor else colors.unfocusedContainerColor)
-        .takeIf { it.isSpecified && it.alpha > 0f } ?: colorPalette().background1
-    InputGlassContent(glass, material, role, colors, textStyle, enabled) { fieldColors, fieldStyle ->
+    GlassFieldContent(modifier, shape, colors, textStyle, enabled, isError) { fieldModifier, fieldColors, fieldStyle, interactions ->
         TextField(
             value = value, onValueChange = onValueChange,
-            modifier = modifier.inputGlass(glass, shape, role),
+            modifier = fieldModifier,
             enabled = enabled, readOnly = readOnly, textStyle = fieldStyle, label = label, placeholder = placeholder,
             leadingIcon = leadingIcon, trailingIcon = trailingIcon, isError = isError,
             visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
@@ -234,17 +242,10 @@ fun GlassOutlinedTextField(
     shape: Shape = uiRoundnessShape(),
     colors: TextFieldColors = OutlinedTextFieldDefaults.colors().withInputPalette(colorPalette()),
 ) {
-    val glass = rememberGlassSettings()
-    val material = glass.usesGlassMaterial(GlassArea.SearchBars)
-    val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
-    val role = (if (!enabled) colors.disabledContainerColor else if (isError) colors.errorContainerColor
-        else if (focused) colors.focusedContainerColor else colors.unfocusedContainerColor)
-        .takeIf { it.isSpecified && it.alpha > 0f } ?: colorPalette().background1
-    InputGlassContent(glass, material, role, colors, textStyle, enabled) { fieldColors, fieldStyle ->
+    GlassFieldContent(modifier, shape, colors, textStyle, enabled, isError) { fieldModifier, fieldColors, fieldStyle, interactions ->
         OutlinedTextField(
             value = value, onValueChange = onValueChange,
-            modifier = modifier.inputGlass(glass, shape, role),
+            modifier = fieldModifier,
             enabled = enabled, readOnly = readOnly, textStyle = fieldStyle, label = label, placeholder = placeholder,
             leadingIcon = leadingIcon, trailingIcon = trailingIcon, isError = isError,
             visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,

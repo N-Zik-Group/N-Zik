@@ -1,5 +1,7 @@
 package app.n_zik.android.core.coil.artwork
 
+import androidx.compose.runtime.MutableState
+import app.n_zik.android.core.coil.ImageCacheFactory.DownloadDecision
 import app.n_zik.android.core.coil.cache.artworkRequestData
 import app.n_zik.android.core.coil.cache.isContentArtwork
 import app.n_zik.android.core.coil.painter.ArtworkPresentedPainter
@@ -125,15 +127,22 @@ internal object ArtworkPresentation {
         }
     }
 
+    private data class ArtworkRequest(
+        val requestProfile: String?,
+        val validUrl: String?,
+        val decision: DownloadDecision,
+        val resolvedScale: ContentScale,
+        val imageModifier: Modifier,
+        val urlState: MutableState<String?>,
+    )
+
     @Composable
-    fun Thumbnail(
+    private fun rememberArtworkRequest(
         thumbnailUrl: String?,
-        contentDescription: String? = null,
-        contentScale: ContentScale = ContentScale.Crop,
-        modifier: Modifier = Modifier.clip(thumbnailShape()).fillMaxSize(),
-        shape: Shape? = thumbnailShape(),
-        onArtworkDrawn: (() -> Unit)? = null,
-    ) {
+        contentScale: ContentScale,
+        modifier: Modifier,
+        shape: Shape?,
+    ): ArtworkRequest {
         val requestProfile = if (isContentArtwork(thumbnailUrl)) rememberArtworkProfile() else null
         val sourceUrl = rememberDisplayArtworkSource(thumbnailUrl, requestProfile)
         val resolvedScale = rememberVideoArtworkContentScale(sourceUrl, contentScale)
@@ -143,9 +152,24 @@ internal object ArtworkPresentation {
         val decision = getDownloadDecision(validUrl)
         val version by artworkStoreVersion.collectAsStateWithLifecycle()
         val localRevision = rememberLocalArtworkRevision(validUrl, requestProfile)
-        var currentUrl by remember(validUrl, requestProfile, version, localRevision, decision.sourceSize) {
+        val currentUrl = remember(validUrl, requestProfile, version, localRevision, decision.sourceSize) {
             mutableStateOf(validUrl?.thumbnail(decision.sourceSize))
         }
+        return ArtworkRequest(requestProfile, validUrl, decision, resolvedScale, imageModifier, currentUrl)
+    }
+
+    @Composable
+    fun Thumbnail(
+        thumbnailUrl: String?,
+        contentDescription: String? = null,
+        contentScale: ContentScale = ContentScale.Crop,
+        modifier: Modifier = Modifier.clip(thumbnailShape()).fillMaxSize(),
+        shape: Shape? = thumbnailShape(),
+        onArtworkDrawn: (() -> Unit)? = null,
+    ) {
+        val (requestProfile, validUrl, decision, resolvedScale, imageModifier, urlState) =
+            rememberArtworkRequest(thumbnailUrl, contentScale, modifier, shape)
+        var currentUrl by urlState
 
         val loadingPainter = rememberFramedImageLoadingPainter(
             thumbnailUrl,
@@ -203,18 +227,9 @@ internal object ArtworkPresentation {
         @DrawableRes error: Int = R.drawable.ic_launcher_box,
         shape: Shape = RectangleShape,
     ) {
-        val requestProfile = if (isContentArtwork(thumbnailUrl)) rememberArtworkProfile() else null
-        val sourceUrl = rememberDisplayArtworkSource(thumbnailUrl, requestProfile)
-        val resolvedScale = rememberVideoArtworkContentScale(sourceUrl, contentScale)
-        val imageModifier = modifier.glassImageRim(shape)
-        val cleanedUrl = sourceUrl?.let { cleanPrefix(it) }
-        val validUrl = if (cleanedUrl.isNullOrBlank() || cleanedUrl == "null") null else cleanedUrl
-        val decision = getDownloadDecision(validUrl)
-        val version by artworkStoreVersion.collectAsStateWithLifecycle()
-        val localRevision = rememberLocalArtworkRevision(validUrl, requestProfile)
-        var currentUrl by remember(validUrl, requestProfile, version, localRevision, decision.sourceSize) {
-            mutableStateOf(validUrl?.thumbnail(decision.sourceSize))
-        }
+        val (requestProfile, validUrl, decision, resolvedScale, imageModifier, urlState) =
+            rememberArtworkRequest(thumbnailUrl, contentScale, modifier, shape)
+        var currentUrl by urlState
 
         val loadingPainter = rememberFramedImageLoadingPainter(
             thumbnailUrl,
@@ -270,18 +285,9 @@ internal object ArtworkPresentation {
         onError: ((State.Error) -> Unit)? = null,
         shape: Shape? = RectangleShape,
     ) {
-        val requestProfile = if (isContentArtwork(thumbnailUrl)) rememberArtworkProfile() else null
-        val sourceUrl = rememberDisplayArtworkSource(thumbnailUrl, requestProfile)
-        val resolvedScale = rememberVideoArtworkContentScale(sourceUrl, contentScale)
-        val imageModifier = if (shape == null) modifier else modifier.glassImageRim(shape)
-        val cleanedUrl = sourceUrl?.let { cleanPrefix(it) }
-        val validUrl = if (cleanedUrl.isNullOrBlank() || cleanedUrl == "null") null else cleanedUrl
-        val decision = getDownloadDecision(validUrl)
-        val version by artworkStoreVersion.collectAsStateWithLifecycle()
-        val localRevision = rememberLocalArtworkRevision(validUrl, requestProfile)
-        var currentUrl by remember(validUrl, requestProfile, version, localRevision, decision.sourceSize) {
-            mutableStateOf(validUrl?.thumbnail(decision.sourceSize))
-        }
+        val (requestProfile, validUrl, decision, resolvedScale, imageModifier, urlState) =
+            rememberArtworkRequest(thumbnailUrl, contentScale, modifier, shape)
+        var currentUrl by urlState
 
         val loadingPainter = rememberFramedImageLoadingPainter(
             thumbnailUrl,

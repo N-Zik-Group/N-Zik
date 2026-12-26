@@ -1,20 +1,14 @@
 package app.n_zik.android.design.menu.sort
 
-import androidx.compose.animation.AnimatedVisibility
+import app.n_zik.android.design.menu.MenuSelectionIndicator
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Icon
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
@@ -141,19 +135,7 @@ open class Sort<T> (
         val constantsById = getEnumConstants().associateBy(optionId)
         val availableIds = optionIds ?: constantsById.keys.toList()
 
-        val savedIds = remember(savedOrderJson) {
-            if (savedOrderJson.isBlank()) null
-            else try {
-                val a = JSONArray(savedOrderJson)
-                val ids = mutableListOf<String>()
-                val seen = mutableSetOf<String>()
-                for (i in 0 until a.length()) {
-                    val id = a.getString(i)
-                    if (seen.add(id)) ids.add(id)
-                }
-                ids
-            } catch (_: Exception) { null }
-        }
+        val savedIds = remember(savedOrderJson) { readSortOrderIds(savedOrderJson) }
 
         val visibleIds = availableIds.filter { id ->
             rememberPreference("${sortMenuPrefix}_sort_${id}_visible", true).value
@@ -170,45 +152,13 @@ open class Sort<T> (
                 ListMenu.Entry(
                     text = it.text,
                     icon = {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .iconBadgeBackground(
-                                    color = if (isSelected) colorPalette().accent.copy(alpha = 0.2f) else colorPalette().accent.copy(alpha = 0.1f),
-                                    shape = uiRoundnessShape()
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter =
-                                    if( it is Drawable )
-                                        it.icon
-                                    else
-                                        painterResource( R.drawable.close ),
-                                contentDescription = null,
-                                tint = colorPalette().accent,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        SortOptionIcon(it, isSelected)
                     },
                     modifier = menuSelectionSemantics(isSelected).then(
                         if (isSelected) Modifier.background(colorPalette().accent.copy(alpha = 0.1f), uiRoundnessShape()) else Modifier,
                     ),
                     trailingContent = {
-                        AnimatedVisibility(
-                            visible = isSelected,
-                            enter = fadeIn() + scaleIn(),
-                            exit = fadeOut() + scaleOut()
-                        ) {
-                            RadioButton(
-                                selected = true,
-                                onClick = null,
-                                colors = RadioButtonDefaults.colors(
-                                    selectedColor = colorPalette().accent,
-                                    unselectedColor = colorPalette().textSecondary
-                                )
-                            )
-                        }
+                        MenuSelectionIndicator(isSelected)
                     },
                     onClick = menuChoiceClick(menuIconTitle, it.text, isSelected) {
                         menuState.hide()
@@ -235,42 +185,10 @@ open class Sort<T> (
                     ),
                     iconHasOwnBackground = true,
                     icon = {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .iconBadgeBackground(
-                                    color = if (isSelected) colorPalette().accent.copy(alpha = 0.2f) else colorPalette().accent.copy(alpha = 0.1f),
-                                    shape = uiRoundnessShape()
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter =
-                                    if( it is Drawable )
-                                        it.icon
-                                    else
-                                        painterResource( R.drawable.close ),
-                                contentDescription = null,
-                                tint = colorPalette().accent,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        SortOptionIcon(it, isSelected)
                     },
                     trailingContent = {
-                        AnimatedVisibility(
-                            visible = isSelected,
-                            enter = fadeIn() + scaleIn(),
-                            exit = fadeOut() + scaleOut()
-                        ) {
-                            RadioButton(
-                                selected = true,
-                                onClick = null,
-                                colors = RadioButtonDefaults.colors(
-                                    selectedColor = colorPalette().accent,
-                                    unselectedColor = colorPalette().textSecondary
-                                )
-                            )
-                        }
+                        MenuSelectionIndicator(isSelected)
                     },
                     onClick = menuChoiceClick(menuIconTitle, it.text, isSelected) {
                         menuState.hide()
@@ -305,6 +223,42 @@ open class Sort<T> (
             this::onLongClick,
             contentDescription = label,
             onLongClickLabel = longClickLabel,
+        )
+    }
+}
+
+internal fun readSortOrderIds(serialized: String): List<String>? {
+    if (serialized.isBlank()) return null
+    return try {
+        val values = JSONArray(serialized)
+        val ids = linkedSetOf<String>()
+        for (index in 0 until values.length()) ids.add(values.getString(index))
+        ids.toList()
+    } catch (_: Exception) {
+        null
+    }
+}
+
+@Composable
+private fun SortOptionIcon(option: Any, isSelected: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .iconBadgeBackground(
+                color = if (isSelected) colorPalette().accent.copy(alpha = 0.2f) else colorPalette().accent.copy(alpha = 0.1f),
+                shape = uiRoundnessShape()
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter =
+                if (option is Drawable)
+                    option.icon
+                else
+                    painterResource( R.drawable.close ),
+            contentDescription = null,
+            tint = colorPalette().accent,
+            modifier = Modifier.size(18.dp)
         )
     }
 }

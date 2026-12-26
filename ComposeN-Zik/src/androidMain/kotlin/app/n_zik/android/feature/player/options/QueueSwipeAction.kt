@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.player.options
 
+import app.n_zik.android.core.media.options.swipeDownloadIcon
+import app.n_zik.android.core.media.options.swipeFavouriteIcon
 import androidx.annotation.DrawableRes
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
@@ -30,27 +32,8 @@ enum class QueueSwipeAction(
     fun getStateIcon( likeState: Boolean?, downloadState: Int, downloadedStateMedia: DownloadedStateMedia, showDisliked: Boolean = true ): Int? =
         when( this ) {
             NoAction -> null
-            Download -> when( downloadedStateMedia ) {
-                DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED -> when (downloadState) {
-                    androidx.media3.exoplayer.offline.Download.STATE_DOWNLOADING -> R.drawable.download_progress
-                    androidx.media3.exoplayer.offline.Download.STATE_QUEUED -> R.drawable.download_progress
-                    androidx.media3.exoplayer.offline.Download.STATE_RESTARTING -> R.drawable.download_progress
-                    else -> downloadedStateMedia.iconId
-                }
-                else -> downloadedStateMedia.iconId
-            }
-            Favourite -> if (showDisliked) {
-                when( likeState ) {
-                    false -> R.drawable.heart_dislike
-                    null  -> R.drawable.heart_outline
-                    else  -> R.drawable.heart
-                }
-            } else {
-                when( likeState ) {
-                    true -> R.drawable.heart
-                    else -> R.drawable.heart_outline
-                }
-            }
+            Download -> downloadedStateMedia.swipeDownloadIcon(downloadState)
+            Favourite -> swipeFavouriteIcon(likeState, showDisliked)
             else -> iconId
         }
 }

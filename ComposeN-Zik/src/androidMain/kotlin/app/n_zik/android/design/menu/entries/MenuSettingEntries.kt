@@ -4,6 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import app.n_zik.android.design.dialog.common.presence.DialogPresence
+import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.design.toast.Toaster
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -47,47 +54,94 @@ internal fun Menu.ToggleSettingEntry(
     icon: Int,
     isChecked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    subtitle: String? = null
+    subtitle: String? = null,
+    leadingIcon: @Composable (Int) -> Unit = { SettingIcon(it) }
 ) {
     val toggle = menuToggleClick(title, isChecked, onCheckedChange)
+    val trailingContent: @Composable () -> Unit = {
+        Switch(
+            checked = isChecked,
+            onCheckedChange = null,
+            modifier = Modifier.scale(0.8f),
+            checkedThumbColor = colorPalette().textSecondary,
+            checkedTrackColor = colorPalette().accent.copy(alpha = 0.3f),
+            uncheckedThumbColor = colorPalette().textSecondary,
+            uncheckedTrackColor = colorPalette().textSecondary.copy(alpha = 0.3f)
+        )
+    }
     if (menuStyle == MenuStyle.List) {
         ListMenu.Entry(
             text = title,
-            icon = { SettingIcon(icon) },
+            icon = { leadingIcon(icon) },
             subtitle = subtitle,
             modifier = Modifier.menuToggleSemantics(isChecked),
             onClick = toggle,
-            trailingContent = {
-                Switch(
-                    checked = isChecked,
-                    onCheckedChange = null,
-                    modifier = Modifier.scale(0.8f),
-                    checkedThumbColor = colorPalette().textSecondary,
-                    checkedTrackColor = colorPalette().accent.copy(alpha = 0.3f),
-                    uncheckedThumbColor = colorPalette().textSecondary,
-                    uncheckedTrackColor = colorPalette().textSecondary.copy(alpha = 0.3f)
-                )
-            }
+            trailingContent = trailingContent
         )
     } else {
         GridMenu.Entry(
             text = title,
-            icon = { SettingIcon(icon) },
+            icon = { leadingIcon(icon) },
             iconHasOwnBackground = true,
             subtitle = subtitle,
             modifier = Modifier.menuToggleSemantics(isChecked),
             onClick = toggle,
-            trailingContent = {
-                Switch(
-                    checked = isChecked,
-                    onCheckedChange = null,
-                    modifier = Modifier.scale(0.8f),
-                    checkedThumbColor = colorPalette().textSecondary,
-                    checkedTrackColor = colorPalette().accent.copy(alpha = 0.3f),
-                    uncheckedThumbColor = colorPalette().textSecondary,
-                    uncheckedTrackColor = colorPalette().textSecondary.copy(alpha = 0.3f)
-                )
-            }
+            trailingContent = trailingContent
+        )
+    }
+}
+
+@Composable
+internal fun <T : Enum<T>> Menu.EnumSettingEntry(
+    title: String,
+    icon: Int,
+    selectedValue: T,
+    values: List<T>,
+    valueText: @Composable (T) -> String,
+    onValueSelected: (T) -> Unit,
+    leadingIcon: @Composable (Int) -> Unit = { SettingIcon(it) },
+    trailingContent: @Composable () -> Unit = {
+        Icon(
+            painter = painterResource(R.drawable.chevron_forward),
+            tint = colorPalette().textSecondary,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp)
+        )
+    }
+) {
+    var isShowingDialog by remember { mutableStateOf(false) }
+
+    DialogPresence(visible = isShowingDialog) {
+        ValueSelectorDialog(
+            onDismiss = { isShowingDialog = false },
+            title = title,
+            selectedValue = selectedValue,
+            values = values,
+            onValueSelected = {
+                onValueSelected(it)
+                if (it != selectedValue) Toaster.done()
+                isShowingDialog = false
+            },
+            valueText = valueText
+        )
+    }
+
+    if (menuStyle == MenuStyle.List) {
+        ListMenu.Entry(
+            text = title,
+            icon = { leadingIcon(icon) },
+            subtitle = valueText(selectedValue),
+            onClick = { isShowingDialog = true },
+            trailingContent = trailingContent
+        )
+    } else {
+        GridMenu.Entry(
+            text = title,
+            icon = { leadingIcon(icon) },
+            iconHasOwnBackground = true,
+            subtitle = valueText(selectedValue),
+            onClick = { isShowingDialog = true },
+            trailingContent = trailingContent
         )
     }
 }

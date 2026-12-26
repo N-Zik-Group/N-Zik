@@ -56,6 +56,7 @@ fun GlassVerticalActionGroup(
     triggerOffsetPx: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val usesMaterial = settings.usesGlassMaterial(area)
     val cellSize = LocalGlassActionCellSize.current
     val shape = uiRoundnessShape()
     val transferred = trailingTrigger?.isTransferred == true
@@ -78,7 +79,7 @@ fun GlassVerticalActionGroup(
     }
     GlassActionGroupMotionHost(
         settings = settings,
-        enabled = settings.usesGlassMaterial(area) && motion && !transferred,
+        enabled = usesMaterial && motion && !transferred,
         modifier = modifier,
     ) {
         val surface = Modifier.matchParentSize().layout { measurable, constraints ->
@@ -104,14 +105,14 @@ fun GlassVerticalActionGroup(
         }.graphicsLayer { alpha = if (actionCount == 1 && transferred) 0f else 1f }
             .clip(if (transferred || actionCount < 2) shape else fusion)
         val joining = !transferred && actionCount > 1 && progress < 1f
-        Box(if (settings.usesGlassMaterial(area)) surface.glassMaterial(
+        Box(if (usesMaterial) surface.glassMaterial(
             settings.forArea(area), shape, filmColor = film,
             highlightAlpha = if (joining) 0f else .3f,
         ).then(if (joining && settings.usesGlassContour(area))
             Modifier.glassEdgeRim(settings, fusion, glassTint(settings)) else Modifier)
         else surface.glassAreaContour(settings, area, if (joining) fusion else shape))
         Column(
-            modifier = (if (settings.usesGlassMaterial(area) && !transferred) Modifier.clip(fusion) else Modifier).drawWithContent {
+            modifier = (if (usesMaterial && !transferred) Modifier.clip(fusion) else Modifier).drawWithContent {
                 drawContent()
                 if (!transferred && actionCount > 1 && settings.usesGlassSeparator(area)) {
                     val cell = cellSize.height.toPx()
@@ -128,7 +129,7 @@ fun GlassVerticalActionGroup(
             horizontalAlignment = Alignment.CenterHorizontally,
             content = {
                 val column = this
-                if (settings.usesGlassMaterial(area)) {
+                if (usesMaterial) {
                     val areaSettings = settings.forArea(area)
                     val plate = glassFilmColor(areaSettings, film, menu = false)
                     val foregroundSurface = effectiveSurfaceColor(surfaceBackdropColor(), plate)

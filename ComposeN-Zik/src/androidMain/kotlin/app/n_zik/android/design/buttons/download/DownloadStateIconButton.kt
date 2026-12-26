@@ -65,24 +65,7 @@ fun DownloadStateIconButton(
                 ).then(labelModifier),
             contentAlignment = Alignment.Center
         ) {
-            if (progress > 0.01f && downloadState == Download.STATE_DOWNLOADING) {
-                CircularWavyProgressIndicator(
-                    progress = { progress },
-                    color = colorPalette().accent,
-                    trackColor = colorPalette().textDisabled,
-                    modifier = Modifier.size(DOWNLOAD_INDICATOR_SIZE_NORMAL.dp),
-                    stroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() }),
-                    trackStroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() })
-                )
-            } else {
-                CircularWavyProgressIndicator(
-                    color = colorPalette().accent,
-                    trackColor = colorPalette().textDisabled,
-                    modifier = Modifier.size(DOWNLOAD_INDICATOR_SIZE_NORMAL.dp),
-                    stroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() }),
-                    trackStroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() })
-                )
-            }
+            DownloadProgressIndicator(if (downloadState == Download.STATE_DOWNLOADING) progress else 0f)
         }
     } else {
         DownloadIconButton(
@@ -95,6 +78,28 @@ fun DownloadStateIconButton(
             contentDescription = contentDescription,
             onLongClick = onLongClick,
             onLongClickLabel = onLongClickLabel,
+        )
+    }
+}
+
+@Composable
+internal fun DownloadProgressIndicator(progress: Float) {
+    if (progress > 0.01f) {
+        CircularWavyProgressIndicator(
+            progress = { progress },
+            color = colorPalette().accent,
+            trackColor = colorPalette().textDisabled,
+            modifier = Modifier.size(DOWNLOAD_INDICATOR_SIZE_NORMAL.dp),
+            stroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() }),
+            trackStroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() })
+        )
+    } else {
+        CircularWavyProgressIndicator(
+            color = colorPalette().accent,
+            trackColor = colorPalette().textDisabled,
+            modifier = Modifier.size(DOWNLOAD_INDICATOR_SIZE_NORMAL.dp),
+            stroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() }),
+            trackStroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() })
         )
     }
 }

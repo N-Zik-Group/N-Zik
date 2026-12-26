@@ -88,47 +88,15 @@ fun Title2Actions(
     onClick1: (() -> Unit)? = null,
     onClick2: (() -> Unit)? = null,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(uiRoundnessShape()).clickable(enabled = onClick1 != null) {
-                if (enableClick)
-                    onClick1?.invoke()
-            }
-            .padding(horizontal = 12.dp, vertical = 12.dp)
-    ) {
-        Text(
-            text = title,
-            style = TextStyle(
-                fontSize = typography().l.semiBold.fontSize,
-                fontWeight = typography().l.semiBold.fontWeight,
-                color = colorPalette().text,
-                textAlign = TextAlign.Start
-            ),
-            modifier = Modifier.weight(1f)
-
-        )
-        if (onClick2 != null && enableClick) {
-            NativeSectionIconAction(
-                icon = icon2 ?: R.drawable.arrow_forward,
-                contentDescription = null,
-                endSpacing = 12.dp,
-                color = colorPalette().text,
-                onClick = onClick2,
-            )
-        }
-
-        if (onClick1 != null && enableClick) {
-            NativeSectionIconAction(
-                icon = icon1 ?: R.drawable.arrow_forward,
-                contentDescription = null,
-                color = colorPalette().text,
-                onClick = onClick1,
-            )
-        }
-
-    }
+    Title3Actions(
+        title = title,
+        modifier = modifier,
+        icon1 = icon1,
+        icon2 = icon2,
+        enableClick = enableClick,
+        onClick1 = onClick1,
+        onClick2 = onClick2,
+    )
 }
 
 @Composable

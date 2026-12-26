@@ -124,6 +124,7 @@ fun GlassActionGroup(
     detachRemainingActionsOnMenu: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val usesMaterial = settings.usesGlassMaterial(area)
     val cellSize = LocalGlassActionCellSize.current
     val shape = uiRoundnessShape()
     val transferred = trailingTrigger?.isTransferred == true
@@ -201,7 +202,7 @@ fun GlassActionGroup(
     }
     GlassActionGroupMotionHost(
         settings = settings,
-        enabled = settings.usesGlassMaterial(area) && motion && !transferred,
+        enabled = usesMaterial && motion && !transferred,
         modifier = modifier.onGloballyPositioned { rootWidth = it.findRootCoordinates().size.width },
     ) {
         val returning = !transferred && rejoin.value < 1f
@@ -213,7 +214,7 @@ fun GlassActionGroup(
                     val cellSurface = Modifier.absoluteOffset {
                         IntOffset(glassGroupPhysicalOffset(index * cellWidthPx, mirrored) + (menuMotion?.offset(index) ?: 0), 0)
                     }.size(cellSize.width, cellSize.height).clip(shape)
-                    Box(if (settings.usesGlassMaterial(area)) cellSurface.glassMaterial(
+                    Box(if (usesMaterial) cellSurface.glassMaterial(
                         settings.forArea(area), shape, ownBackdrop = backdrop, filmColor = actionFilm)
                         else cellSurface.glassAreaContour(settings, area, shape))
                 }
@@ -236,7 +237,7 @@ fun GlassActionGroup(
         // Keep the CornerBasedShape in the optical renderer (its lens needs it),
         // then mask only that pane. Glyphs and source anchors live in the untouched row.
         val pane = surface.clip(joinShape)
-        val background = if (settings.usesGlassMaterial(area)) {
+        val background = if (usesMaterial) {
             pane.glassMaterial(settings.forArea(area), shape, ownBackdrop = backdrop, filmColor = actionFilm,
                 highlightAlpha = if (joining) 0f else .3f)
                 .then(if (joining && settings.usesGlassContour(area))
@@ -252,10 +253,10 @@ fun GlassActionGroup(
             // Cell feedback stays inside the connected pane. This mask is INSIDE the
             // whole-group motion host, so the complete capsule can still overdraw its slot.
             // Detached menu cells retain their individual masks and moving seats.
-            Row(modifier = if (settings.usesGlassMaterial(area) && !separated && !transferred) Modifier.clip(joinShape) else Modifier,
+            Row(modifier = if (usesMaterial && !separated && !transferred) Modifier.clip(joinShape) else Modifier,
                 verticalAlignment = Alignment.CenterVertically, content = {
                     val row = this
-                    if (drawSurface && settings.usesGlassMaterial(area)) {
+                    if (drawSurface && usesMaterial) {
                         val areaSettings = settings.forArea(area)
                         val film = glassFilmColor(areaSettings, actionFilm, menu = false)
                         val surface = effectiveSurfaceColor(surfaceBackdropColor(), film)
@@ -264,7 +265,7 @@ fun GlassActionGroup(
                                 content(row)
                             }
                         }
-                    } else GlassArtworkContent(settings, settings.usesGlassMaterial(area)) { content(row) }
+                    } else GlassArtworkContent(settings, usesMaterial) { content(row) }
                 })
         }
     }

@@ -3,14 +3,11 @@ package app.n_zik.android.design.items
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import app.n_zik.android.design.buttons.download.DownloadProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -24,13 +21,10 @@ import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.design.buttons.icon.IconButton
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.downloads.DOWNLOAD_INDICATOR_SIZE_NORMAL
-import app.n_zik.android.data.downloads.DOWNLOAD_INDICATOR_STROKE_WIDTH
 import app.n_zik.android.data.downloads.downloadedStateMedia
 import app.n_zik.android.data.downloads.getDownloadProgress
 import app.n_zik.android.data.downloads.getDownloadState
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @UnstableApi
 @Composable
 internal fun SongRowDownloadIndicator(songId: String, onClick: () -> Unit) {
@@ -76,24 +70,7 @@ internal fun SongRowDownloadIndicator(songId: String, onClick: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             val progress = sharedDownloads?.progress(songId) ?: getDownloadProgress(songId)
-            if (progress > 0.01f) {
-                CircularWavyProgressIndicator(
-                    progress = { progress },
-                    color = colorPalette().accent,
-                    trackColor = colorPalette().textDisabled,
-                    modifier = Modifier.size(DOWNLOAD_INDICATOR_SIZE_NORMAL.dp),
-                    stroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() }),
-                    trackStroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() })
-                )
-            } else {
-                CircularWavyProgressIndicator(
-                    color = colorPalette().accent,
-                    trackColor = colorPalette().textDisabled,
-                    modifier = Modifier.size(DOWNLOAD_INDICATOR_SIZE_NORMAL.dp),
-                    stroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() }),
-                    trackStroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() })
-                )
-            }
+            DownloadProgressIndicator(progress)
         }
     } else {
         val icon = when (downloadState) {
