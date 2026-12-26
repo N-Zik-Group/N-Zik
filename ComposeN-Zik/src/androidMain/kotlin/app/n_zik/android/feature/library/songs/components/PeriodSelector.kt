@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import org.json.JSONArray
+import app.n_zik.android.design.menu.sort.readSortOrderIds
 import app.n_zik.android.R
 import app.n_zik.android.design.menu.entries.SelectionMenu
 import app.n_zik.android.design.menu.sort.visibleSortMenuOptions
@@ -79,19 +79,7 @@ class PeriodSelector private constructor(
         val savedOrderJson = rememberPreference(sortMenuOrderKey, "").value
         val allEntries = StatisticsType.entries
 
-        val savedIds = remember(savedOrderJson) {
-            if (savedOrderJson.isBlank()) null
-            else try {
-                val a = JSONArray(savedOrderJson)
-                val ids = mutableListOf<String>()
-                val seen = mutableSetOf<String>()
-                for (i in 0 until a.length()) {
-                    val id = a.getString(i)
-                    if (seen.add(id)) ids.add(id)
-                }
-                ids
-            } catch (_: Exception) { null }
-        }
+        val savedIds = remember(savedOrderJson) { readSortOrderIds(savedOrderJson) }
 
         val enumMap = remember(allEntries) { allEntries.associateBy { it.name } }
         val availableIds = enumMap.keys.toList()

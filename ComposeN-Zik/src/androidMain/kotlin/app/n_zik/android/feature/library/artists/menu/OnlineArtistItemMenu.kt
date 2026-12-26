@@ -2,7 +2,6 @@ package app.n_zik.android.feature.library.artists.menu
 
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -26,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -38,13 +35,9 @@ import app.n_zik.android.feature.library.artists.dialog.ChangeArtistBrowseIdDial
 import app.n_zik.android.feature.library.artists.dialog.ChangeArtistCoverDialog
 import app.n_zik.android.feature.library.artists.dialog.ChangeArtistTitleDialog
 import app.n_zik.android.design.glass.material.indicators.GlassHorizontalSeparator
-import app.n_zik.android.design.menu.GridMenu
-import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.actions.OpenEntityMenuAction
 import app.n_zik.android.design.menu.actions.openExternalMenuLink
 import app.n_zik.android.design.menu.entries.MenuBookmarkBadge
-import app.n_zik.android.design.menu.entries.MenuMetadataText
-import app.n_zik.android.design.menu.entries.MenuSectionTitle
 import app.n_zik.android.design.menu.entries.menuLikeActionDescription
 import app.n_zik.android.design.menu.entries.menuMetadataValue
 import app.n_zik.android.design.menu.sheet.MenuMediaHeader
@@ -86,11 +79,9 @@ import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
-import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.toast.ToastRelay
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.asSong
-import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.excludeDislikedArtistsKey
@@ -98,8 +89,6 @@ import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.settings.menuStyleKey
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.styling.secondary
-import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.core.media.withHistorySource
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
@@ -131,52 +120,10 @@ class OnlineArtistItemMenu private constructor(
     override var menuStyle: MenuStyle by styleState
 
     @Composable
-    override fun ListMenu() = ListMenu(buttons)
+    override fun ListMenu() = ArtistActionList(buttons, buttons.getOrNull(5))
 
     @Composable
-    private fun ListMenu(buttons: List<Button?>) = ListMenu.Menu(title = null, showDragHandle = false) {
-        // Section: Playback
-        MenuSectionTitle(stringResource(R.string.common_playback_section_title))
-        buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(1)?.let { if (it is MenuIcon) it.ListMenuItem() }
-
-        // Section: Management
-        MenuSectionTitle(stringResource(R.string.library_management_section_title))
-        buttons.getOrNull(2)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(3)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(4)?.let { if (it is MenuIcon) it.ListMenuItem() }
-
-        MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
-        buttons.getOrNull(5)?.let { if (it is MenuIcon) it.ListMenuItem() }
-    }
-
-    @Composable
-    override fun GridMenu() = GridMenu(buttons)
-
-    @Composable
-    private fun GridMenu(buttons: List<Button?>) {
-        GridMenu.Menu(title = null, showDragHandle = false) {
-            // Section: Playback
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.common_playback_section_title))
-            }
-            buttons.getOrNull(0)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(1)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-
-            // Section: Management
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.library_management_section_title))
-            }
-            buttons.getOrNull(2)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(3)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(4)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
-            }
-            buttons.getOrNull(5)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        }
-    }
+    override fun GridMenu() = ArtistActionGrid(buttons, buttons.getOrNull(5))
 
     @Composable
     private fun ArtistItemDisplay(
@@ -226,38 +173,13 @@ class OnlineArtistItemMenu private constructor(
                     likeState?.let { MenuBookmarkBadge(bookmarked = it) }
                 }
 
-                // Artist's information
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    MenuMetadataText(
-                        text = menuMetadataValue(entity.name)
-                            ?: if (loading) "" else stringResource(R.string.metadata_unknown_artist),
-                        style = typography().xs.semiBold.copy(
-                            color = colorPalette().text,
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .conditional(!disableScrollingText) { basicMarquee(iterations = Int.MAX_VALUE) }
-                    )
-
-                    subscribersCount?.let {
-                        if (it.isNotBlank()) {
-                            MenuMetadataText(
-                                text = it,
-                                style = typography().xxs.semiBold.secondary.copy(
-                                    color = colorPalette().textSecondary,
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .conditional(!disableScrollingText) { basicMarquee(iterations = Int.MAX_VALUE) }
-                            )
-                        }
-                    }
-                }
+                ArtistMenuLabels(
+                    title = menuMetadataValue(entity.name)
+                        ?: if (loading) "" else stringResource(R.string.metadata_unknown_artist),
+                    subscribersCount = subscribersCount,
+                    disableScrollingText = disableScrollingText,
+                    modifier = Modifier.weight(1f),
+                )
 
                 // Trailing content (Bookmark & Share)
                 Column(
@@ -443,9 +365,9 @@ class OnlineArtistItemMenu private constructor(
             )
 
             if (menuStyle == MenuStyle.List)
-                ListMenu(updatedButtons)
+                ArtistActionList(updatedButtons, updatedButtons.getOrNull(5))
             else
-                GridMenu(updatedButtons)
+                ArtistActionGrid(updatedButtons, updatedButtons.getOrNull(5))
         }
     }
 

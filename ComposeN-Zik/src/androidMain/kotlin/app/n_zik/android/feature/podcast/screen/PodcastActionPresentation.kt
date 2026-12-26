@@ -16,20 +16,7 @@ import app.n_zik.android.R
 import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.app.navigation.tabs.toolbar.Button
 import app.n_zik.android.design.collection.CollectionButtonToolbar
-import app.n_zik.android.design.buttons.icon.HeaderIconButton
-import app.n_zik.android.design.styling.colorPalette
-
-@Composable
-internal fun DisabledPodcastAction(icon: Int) {
-    HeaderIconButton(
-        icon = icon,
-        color = colorPalette().textDisabled,
-        enabled = false,
-        iconSize = if (icon == R.drawable.search_circle) 24.dp else 20.dp,
-        modifier = Modifier.padding(horizontal = 5.dp),
-        onClick = {},
-    )
-}
+import app.n_zik.android.design.collection.DisabledCollectionAction
 
 @UnstableApi
 internal fun LazyListScope.podcastActionItem(
@@ -55,7 +42,7 @@ internal fun LazyListScope.podcastActionItem(
                 )
             } else {
                 CollectionButtonToolbar(
-                    bookmark = { DisabledPodcastAction(R.drawable.bookmark_outline) },
+                    bookmark = { DisabledCollectionAction(R.drawable.bookmark_outline) },
                     buttons = toolbarButtons,
                     enabled = false,
                     availableWhileDisabled = enabledWhileLoading,

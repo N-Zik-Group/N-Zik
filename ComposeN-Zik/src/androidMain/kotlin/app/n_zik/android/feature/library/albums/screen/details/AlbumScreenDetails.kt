@@ -1,6 +1,8 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
 package app.n_zik.android.feature.library.albums.screen.details
 
+import app.n_zik.android.design.dialog.common.selection.ContentTranslationDialog
+import app.n_zik.android.design.items.rememberVisibleDownloadStates
 import java.util.Locale
 import android.net.Uri
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -28,12 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
@@ -45,9 +45,7 @@ import app.n_zik.android.R
 import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumAuthorsDialog
 import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumCoverDialog
 import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumTitleDialog
-import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.presence.RenderAboveMenu
-import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.glass.actions.GlassFloatingActions
@@ -89,7 +87,6 @@ import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.PlaylistStateManager
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.feature.library.options.AlbumSwipeAction
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.data.settings.options.Languages
@@ -104,7 +101,6 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.data.settings.albumSwipeLeftActionKey
 import app.n_zik.android.data.settings.albumSwipeRightActionKey
 import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.configuration.contentTranslationChoices
 import app.n_zik.android.core.configuration.contentTranslationLanguage
 import app.n_zik.android.core.configuration.contentTranslationTarget
 import app.n_zik.android.core.coroutines.NzikDispatchers
@@ -285,20 +281,15 @@ fun AlbumDetails(
     changeAuthors.RenderAboveMenu(menuState)
     changeCover.RenderAboveMenu(menuState)
 
-    DialogPresence(visible = showTranslateLanguageDialog) {
-        ValueSelectorDialog(
-            title = stringResource(R.string.common_translation_title),
-            selectedValue = otherLanguageApp,
-            onValueSelected = {
-                otherLanguageApp = it
-                translate.isActive = it.translatorLanguage != Language.ENGLISH
-                showTranslateLanguageDialog = false
-            },
-            valueText = { it.text },
-            values = contentTranslationChoices,
-            onDismiss = { showTranslateLanguageDialog = false }
-        )
-    }
+    ContentTranslationDialog(
+        visible = showTranslateLanguageDialog,
+        selected = otherLanguageApp,
+        onSelected = {
+            otherLanguageApp = it
+            translate.isActive = it.translatorLanguage != Language.ENGLISH
+        },
+        onDismiss = { showTranslateLanguageDialog = false },
+    )
 
     val floatingBackdrop = rememberGlassFloatingActionBackdrop()
 
@@ -320,14 +311,8 @@ fun AlbumDetails(
                     if (preview != null) kotlinx.coroutines.flow.flowOf(emptyMap()) else PlaylistStateManager.getPlaylistStates(albumSongIds)
                 }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-                val downloadsMapState by MyDownloadHelper.visibleDownloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.visibleDownloads.value, context = NzikDispatchers.DATA)
-                val downloadedIds by remember {
-                    derivedStateOf {
-                        downloadsMapState.values
-                            .filter { it.state == Download.STATE_COMPLETED }
-                            .mapTo(HashSet()) { it.request.id }
-                    }
-                }
+                val visibleDownloadStates = rememberVisibleDownloadStates()
+                val downloadedIds by visibleDownloadStates.completedIds
                 val downloadStatesMap by remember {
                     derivedStateOf {
                         items.associate { song ->

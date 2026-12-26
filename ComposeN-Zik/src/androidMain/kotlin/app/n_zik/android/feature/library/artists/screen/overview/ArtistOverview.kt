@@ -1,6 +1,8 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
 package app.n_zik.android.feature.library.artists.screen.overview
 
+import app.n_zik.android.design.dialog.common.selection.ContentTranslationDialog
+import app.n_zik.android.design.items.rememberVisibleDownloadStates
 import java.util.Locale
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -34,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
@@ -45,9 +45,7 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.feature.library.artists.components.FollowButton
 import app.n_zik.android.feature.library.artists.components.artistStatisticsText
-import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.presence.RenderAboveMenu
-import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.glass.policy.GlassArea
@@ -82,7 +80,6 @@ import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.data.settings.options.Languages
 import app.n_zik.android.models.Artist
@@ -99,7 +96,6 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.core.uri.ExternalUris
 import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.configuration.contentTranslationChoices
 import app.n_zik.android.core.configuration.contentTranslationLanguage
 import app.n_zik.android.core.configuration.contentTranslationTarget
 import app.n_zik.android.core.coroutines.NzikDispatchers
@@ -275,20 +271,15 @@ internal fun ArtistOverview(
     downloadAllDialog.RenderAboveMenu(menuState)
     deleteAllDownloadsDialog.RenderAboveMenu(menuState)
 
-    DialogPresence(visible = showTranslateLanguageDialog) {
-        ValueSelectorDialog(
-            title = stringResource(R.string.common_translation_title),
-            selectedValue = otherLanguageApp,
-            onValueSelected = {
-                otherLanguageApp = it
-                translate.isActive = it.translatorLanguage != Language.ENGLISH
-                showTranslateLanguageDialog = false
-            },
-            valueText = { it.text },
-            values = contentTranslationChoices,
-            onDismiss = { showTranslateLanguageDialog = false }
-        )
-    }
+    ContentTranslationDialog(
+        visible = showTranslateLanguageDialog,
+        selected = otherLanguageApp,
+        onSelected = {
+            otherLanguageApp = it
+            translate.isActive = it.translatorLanguage != Language.ENGLISH
+        },
+        onDismiss = { showTranslateLanguageDialog = false },
+    )
 
     val likeStatesMap by remember(songIds) {
         LikeStateManager.getLikeStates(songIds)
@@ -305,14 +296,8 @@ internal fun ArtistOverview(
         PlaylistStateManager.getPlaylistStates(songIds)
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-    val downloadsMapState by MyDownloadHelper.visibleDownloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.visibleDownloads.value, context = NzikDispatchers.DATA)
-    val downloadedIds by remember {
-        derivedStateOf {
-            downloadsMapState.values
-                .filter { it.state == Download.STATE_COMPLETED }
-                .mapTo(HashSet()) { it.request.id }
-        }
-    }
+    val visibleDownloadStates = rememberVisibleDownloadStates()
+    val downloadedIds by visibleDownloadStates.completedIds
     val downloadStatesMap by remember(songIds) {
         derivedStateOf {
             songIds.associateWith { songId ->

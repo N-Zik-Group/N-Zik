@@ -1,9 +1,10 @@
 package app.n_zik.android.feature.library.playlists.menu.local
 
+import app.n_zik.android.design.menu.entries.ListMenuItems
+import app.n_zik.android.design.menu.entries.gridMenuItems
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -156,17 +157,12 @@ class LocalPlaylistItemMenu private constructor(
     private fun LocalPlaylistListMenu(buttons: List<Button>, ownerAction: MenuIcon?) = ListMenu.Menu(title = null, showDragHandle = false) {
         // Section: Playback
         MenuSectionTitle(stringResource(R.string.common_playback_section_title))
-        buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(1)?.let { if (it is MenuIcon) it.ListMenuItem() }
-
-        buttons.getOrNull(2)?.let { if (it is MenuIcon) it.ListMenuItem() }
+        buttons.ListMenuItems(0..2)
 
         // Section: Management
         MenuSectionTitle(stringResource(R.string.library_management_section_title))
         val mgmtEnd = if (hasExternalPlaylistUrl) buttons.size - 1 else buttons.size
-        for (i in 3 until mgmtEnd) {
-            buttons.getOrNull(i)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        }
+        buttons.ListMenuItems(3 until mgmtEnd)
 
         val openAction = openPlaylistAction()
         if (openAction != null || ownerAction != null || hasExternalPlaylistUrl) {
@@ -188,19 +184,14 @@ class LocalPlaylistItemMenu private constructor(
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         }
-        buttons.getOrNull(0)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(1)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-
-        buttons.getOrNull(2)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+        gridMenuItems(buttons, 0..2)
 
         // Section: Management
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.library_management_section_title))
         }
         val mgmtEnd = if (hasExternalPlaylistUrl) buttons.size - 1 else buttons.size
-        for (i in 3 until mgmtEnd) {
-            buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        }
+        gridMenuItems(buttons, 3 until mgmtEnd)
 
         val openAction = openPlaylistAction()
         if (openAction != null || ownerAction != null || hasExternalPlaylistUrl) {

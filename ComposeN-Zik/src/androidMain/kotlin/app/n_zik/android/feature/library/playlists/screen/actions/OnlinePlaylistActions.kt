@@ -18,7 +18,7 @@ import app.n_zik.android.data.database.mappings.isPlaylistBookmarked
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.design.buttons.icon.HeaderIconButton
-import app.n_zik.android.feature.library.playlists.screen.tracks.DisabledPlaylistAction
+import app.n_zik.android.design.collection.DisabledCollectionAction
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.typography
@@ -75,7 +75,7 @@ internal fun OnlinePlaylistActions(
         } else if (isInitialLoading) {
             CollectionButtonToolbar(
                 bookmark = {
-                    DisabledPlaylistAction(
+                    DisabledCollectionAction(
                         if (localPlaylist?.isYoutubePlaylist == true) R.drawable.bookmark
                         else R.drawable.bookmark_outline,
                     )

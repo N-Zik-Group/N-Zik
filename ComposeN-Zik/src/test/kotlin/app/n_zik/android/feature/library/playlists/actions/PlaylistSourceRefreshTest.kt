@@ -457,6 +457,8 @@ class PlaylistSourceRefreshTest {
 
     @Test fun `stored membership guard rejects stale editable target while direct order remains mutable`() = runBlocking<Unit> {
         val editable = saved(editable = true)
+        assertTrue(canEditStoredPlaylistMembership(editable.id))
+        assertFalse(canEditStoredPlaylistMembership(Long.MAX_VALUE))
         db.playlistTable.update(editable.copy(isEditable = false))
         assertFalse(canEditStoredPlaylistMembership(editable.id))
         var rejected = false

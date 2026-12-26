@@ -1,12 +1,11 @@
 package app.n_zik.android.feature.library.playlists.local.screen.actions
 
+import app.n_zik.android.feature.search.dialog.SongMatchResultContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -20,13 +19,11 @@ import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.progress.InProgressDialog
-import app.n_zik.android.feature.search.dialog.MatchResultsDialog
 import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.data.matching.SongMatch
 import app.n_zik.android.data.matching.SongMatchRequest
 import app.n_zik.android.data.matching.SongMatchStatus
-import app.n_zik.android.data.matching.loadSongMatchFailures
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.models.Song
@@ -109,29 +106,7 @@ internal fun localPlaylistSongMatching(
             )
     }
     DialogPresence(target = matchResult) { result ->
-        key(result.requestId) {
-            val failedSongs by produceState(emptyList<Song>(), result.requestId) {
-                value = loadSongMatchFailures(result)
-            }
-            MatchResultsDialog(
-                matched = result.matched,
-                failed = result.failed,
-                merged = result.merged,
-                failedSongs = failedSongs,
-                cancelled = result.status == SongMatchStatus.Cancelled,
-                unprocessed = result.unprocessed,
-                onRetry = if (!offlineMode && membershipEditable && failedSongs.isNotEmpty()) {
-                    {
-                        if (!offlineMode && membershipEditable &&
-                            SongMatch.results.value[matchScopeKey]?.requestId == result.requestId
-                        ) {
-                            startMatch(failedSongs)
-                        }
-                    }
-                } else null,
-                onDismiss = { SongMatch.dismiss(result.requestId) },
-            )
-        }
+        SongMatchResultContent(result, matchScopeKey, { !offlineMode && membershipEditable }, ::startMatch)
     }
 
     val unshownMatch = songMatch?.takeIf {

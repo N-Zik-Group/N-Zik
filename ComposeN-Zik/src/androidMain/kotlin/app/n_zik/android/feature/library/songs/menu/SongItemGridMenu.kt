@@ -13,6 +13,7 @@ import app.n_zik.android.feature.library.songs.dialog.update.UpdateSongDialog
 import app.n_zik.android.design.dialog.common.actions.DeleteSongDialog
 import app.n_zik.android.design.menu.GridMenu
 import app.n_zik.android.design.menu.entries.MenuSectionTitle
+import app.n_zik.android.design.menu.entries.gridMenuItems
 import app.n_zik.android.app.navigation.tabs.collection.LikeComponent
 import app.n_zik.android.app.navigation.tabs.toolbar.Button
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
@@ -30,12 +31,13 @@ internal fun SongItemGridMenu(
     comments: MenuIcon? = null,
     rating: MenuIcon? = null,
 ) = GridMenu.Menu(title = null, showDragHandle = false, drawSurface = false) {
-    val lastFmSectionSize = if (showLastFmSection()) 2 else 0
+    val sections = TrackMenuSections.Song
+    val navigation = sections.navigation(buttons.size, showLastFmSection())
     // Section: Info
     item(span = { GridItemSpan(maxLineSpan) }) {
         MenuSectionTitle(stringResource(R.string.common_information_title))
     }
-    buttons.getOrNull(0)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+    buttons.getOrNull(0)?.let { button -> item { (button as? MenuIcon)?.GridMenuItem() } }
     comments?.let { action -> item(key = "clip_comments", contentType = "menu_icon") { action.GridMenuItem() } }
 
     if (isLocal()) {
@@ -46,24 +48,16 @@ internal fun SongItemGridMenu(
             MenuSectionTitle(stringResource(R.string.library_management_section_title))
         }
         refreshBtn()?.let { if (it is MenuIcon) item { it.GridMenuItem() } }
-        for (i in 1 until playbackStart) {
-            buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        }
-        buttons.filterIsInstance<ExportCacheDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-        for (i in (playbackStart + LOCAL_PLAYBACK_COUNT - 2) until playbackStart + LOCAL_PLAYBACK_COUNT) {
-            val action = buttons.getOrNull(i) as? MenuIcon ?: continue
-            if (action is LikeComponent && !action.isMenuVisible) continue
-            item { action.GridMenuItem() }
-        }
+        gridMenuItems(buttons, 1 until playbackStart)
+        buttons.firstNotNullOfOrNull { it as? ExportCacheDialog }?.let { item { it.GridMenuItem() } }
+        gridMenuItems(buttons, (playbackStart + LOCAL_PLAYBACK_COUNT - 2) until playbackStart + LOCAL_PLAYBACK_COUNT, ::visibleLocalGridAction)
 
         // Section: Playback
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         }
         buttons.activeRadioAction()?.let { action -> item { action.GridMenuItem() } }
-        for (i in (playbackStart + 1) until playbackStart + LOCAL_PLAYBACK_COUNT - 2) {
-            buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        }
+        gridMenuItems(buttons, (playbackStart + 1) until playbackStart + LOCAL_PLAYBACK_COUNT - 2)
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
         }
@@ -75,51 +69,38 @@ internal fun SongItemGridMenu(
             MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         }
         buttons.trackRadioAction(offlineMode())?.let { action -> item { action.GridMenuItem() } }
-        buttons.getOrNull(5)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(6)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+        gridMenuItems(buttons, sections.queue)
 
         // In a room, the room action precedes the guest suggestion.
-        if (listenTogetherActions.isNotEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.listen_together_title))
-            }
-            listenTogetherActions.forEach { action -> item { action.GridMenuItem() } }
-        }
+        listenTogetherGridSection(listenTogetherActions)
 
         // Section: Management
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.library_management_section_title))
         }
-        buttons.getOrNull(1)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(2)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(3)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.filterIsInstance<ChangeAlbumBrowseIdDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-        buttons.filterIsInstance<ChangeArtistBrowseIdDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
+        gridMenuItems(buttons, sections.metadata)
+        buttons.firstNotNullOfOrNull { it as? ChangeAlbumBrowseIdDialog }?.let { item { it.GridMenuItem() } }
+        buttons.firstNotNullOfOrNull { it as? ChangeArtistBrowseIdDialog }?.let { item { it.GridMenuItem() } }
         rating?.let { action -> item(key = "youtube_rating", contentType = "menu_icon") { action.GridMenuItem() } }
         (buttons.getOrNull(7) as? LikeComponent)?.takeIf { it.isMenuVisible }?.let { item { it.GridMenuItem() } }
-        buttons.getOrNull(8)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.filterIsInstance<UpdateSongDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-        buttons.filterIsInstance<DeleteSongDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-        buttons.filterIsInstance<ExportCacheDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
+        buttons.getOrNull(8)?.let { button -> item { (button as? MenuIcon)?.GridMenuItem() } }
+        buttons.firstNotNullOfOrNull { it as? UpdateSongDialog }?.let { item { it.GridMenuItem() } }
+        buttons.firstNotNullOfOrNull { it as? DeleteSongDialog }?.let { item { it.GridMenuItem() } }
+        buttons.firstNotNullOfOrNull { it as? ExportCacheDialog }?.let { item { it.GridMenuItem() } }
         refreshBtn()?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
 
         // Section: Navigation
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
         }
-        for (i in 9 until buttons.size - lastFmSectionSize) {
-            val btn = buttons.getOrNull(i)
-            if (btn is ChangeAlbumBrowseIdDialog || btn is ChangeArtistBrowseIdDialog || btn is UpdateSongDialog || btn is DeleteSongDialog || btn is ExportCacheDialog) continue
-            btn?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        }
+        gridMenuItems(buttons, navigation, sections::isNavigation)
 
         if (showLastFmSection() && !offlineMode()) {
             // Section: Last.fm
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MenuSectionTitle(stringResource(R.string.settings_lastfm_title))
             }
-            buttons.getOrNull(buttons.size - 2)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(buttons.size - 1)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+            gridMenuItems(buttons, buttons.size - 2 until buttons.size)
         }
     }
 }

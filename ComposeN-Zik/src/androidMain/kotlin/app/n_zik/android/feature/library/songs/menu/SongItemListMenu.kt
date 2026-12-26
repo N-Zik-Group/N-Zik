@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.library.songs.menu
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
@@ -12,10 +11,9 @@ import app.n_zik.android.feature.library.songs.dialog.update.UpdateSongDialog
 import app.n_zik.android.design.dialog.common.actions.DeleteSongDialog
 import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.entries.MenuSectionTitle
+import app.n_zik.android.design.menu.entries.ListMenuItems
 import app.n_zik.android.app.navigation.tabs.toolbar.Button
-import app.n_zik.android.app.navigation.tabs.toolbar.Menu
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.playback.services.isLocal
 
 @ExperimentalFoundationApi
 @Composable
@@ -29,10 +27,11 @@ internal fun SongItemListMenu(
     comments: MenuIcon? = null,
     rating: MenuIcon? = null,
 ) = ListMenu.Menu(title = null, showDragHandle = false, drawSurface = false) {
-    val lastFmSectionSize = if (showLastFmSection()) 2 else 0
+    val sections = TrackMenuSections.Song
+    val navigation = sections.navigation(buttons.size, showLastFmSection())
     // Section: Info
     MenuSectionTitle(stringResource(R.string.common_information_title))
-    buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
+    (buttons.getOrNull(0) as? MenuIcon)?.ListMenuItem()
     comments?.ListMenuItem()
 
     if (isLocal()) {
@@ -41,21 +40,15 @@ internal fun SongItemListMenu(
         val playbackStart = LOCAL_SONG_PLAYBACK_START
         // Section: Management
         MenuSectionTitle(stringResource(R.string.library_management_section_title))
-        refreshBtn()?.let { if (it is MenuIcon) it.ListMenuItem() }
-        for (i in 1 until playbackStart) {
-            buttons.getOrNull(i)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        }
-        buttons.filterIsInstance<ExportCacheDialog>().firstOrNull()?.ListMenuItem()
-        for (i in (playbackStart + LOCAL_PLAYBACK_COUNT - 2) until playbackStart + LOCAL_PLAYBACK_COUNT) {
-            buttons.getOrNull(i)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        }
+        (refreshBtn() as? MenuIcon)?.ListMenuItem()
+        buttons.ListMenuItems(1 until playbackStart)
+        buttons.firstNotNullOfOrNull { it as? ExportCacheDialog }?.ListMenuItem()
+        buttons.ListMenuItems((playbackStart + LOCAL_PLAYBACK_COUNT - 2) until playbackStart + LOCAL_PLAYBACK_COUNT)
 
         // Section: Playback
         MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         buttons.activeRadioAction()?.ListMenuItem()
-        for (i in (playbackStart + 1) until playbackStart + LOCAL_PLAYBACK_COUNT - 2) {
-            buttons.getOrNull(i)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        }
+        buttons.ListMenuItems((playbackStart + 1) until playbackStart + LOCAL_PLAYBACK_COUNT - 2)
         MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
         buttons.localTrackNavigationActions().forEach { it.ListMenuItem() }
     } else {
@@ -63,44 +56,33 @@ internal fun SongItemListMenu(
         // Section: Playback
         MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         buttons.trackRadioAction(offlineMode())?.ListMenuItem()
-        buttons.getOrNull(5)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(6)?.let { if (it is MenuIcon) it.ListMenuItem() }
+        buttons.ListMenuItems(sections.queue)
 
         // Section: Listen Together (room menu, then suggest-to-host for guests in a room) -
         // pruned in full offline mode (network feature)
-        if (listenTogetherActions.isNotEmpty()) {
-            MenuSectionTitle(stringResource(R.string.listen_together_title))
-            listenTogetherActions.forEach { it.ListMenuItem() }
-        }
+        ListenTogetherListSection(listenTogetherActions)
 
         // Section: Management
         MenuSectionTitle(stringResource(R.string.library_management_section_title))
-        buttons.getOrNull(1)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(2)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(3)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.filterIsInstance<ChangeAlbumBrowseIdDialog>().firstOrNull()?.let { it.ListMenuItem() }
-        buttons.filterIsInstance<ChangeArtistBrowseIdDialog>().firstOrNull()?.let { it.ListMenuItem() }
+        buttons.ListMenuItems(sections.metadata)
+        buttons.firstNotNullOfOrNull { it as? ChangeAlbumBrowseIdDialog }?.let { it.ListMenuItem() }
+        buttons.firstNotNullOfOrNull { it as? ChangeArtistBrowseIdDialog }?.let { it.ListMenuItem() }
         rating?.ListMenuItem()
-        buttons.getOrNull(7)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(8)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.filterIsInstance<UpdateSongDialog>().firstOrNull()?.let { it.ListMenuItem() }
-        buttons.filterIsInstance<DeleteSongDialog>().firstOrNull()?.let { it.ListMenuItem() }
-        buttons.filterIsInstance<ExportCacheDialog>().firstOrNull()?.let { it.ListMenuItem() }
-        refreshBtn()?.let { if (it is MenuIcon) it.ListMenuItem() }
+        (buttons.getOrNull(7) as? MenuIcon)?.ListMenuItem()
+        (buttons.getOrNull(8) as? MenuIcon)?.ListMenuItem()
+        buttons.firstNotNullOfOrNull { it as? UpdateSongDialog }?.let { it.ListMenuItem() }
+        buttons.firstNotNullOfOrNull { it as? DeleteSongDialog }?.let { it.ListMenuItem() }
+        buttons.firstNotNullOfOrNull { it as? ExportCacheDialog }?.let { it.ListMenuItem() }
+        (refreshBtn() as? MenuIcon)?.ListMenuItem()
 
         // Section: Navigation
         MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
-        for (i in 9 until buttons.size - lastFmSectionSize) {
-            val btn = buttons.getOrNull(i)
-            if (btn is ChangeAlbumBrowseIdDialog || btn is ChangeArtistBrowseIdDialog || btn is UpdateSongDialog || btn is DeleteSongDialog || btn is ExportCacheDialog) continue
-            btn?.let { if (it is MenuIcon) it.ListMenuItem() }
-        }
+        buttons.ListMenuItems(navigation, sections::isNavigation)
 
         if (showLastFmSection() && !offlineMode()) {
             // Section: Last.fm
             MenuSectionTitle(stringResource(R.string.settings_lastfm_title))
-            buttons.getOrNull(buttons.size - 2)?.let { if (it is MenuIcon) it.ListMenuItem() }
-            buttons.getOrNull(buttons.size - 1)?.let { if (it is MenuIcon) it.ListMenuItem() }
+            buttons.ListMenuItems(buttons.size - 2 until buttons.size)
         }
     }
 }

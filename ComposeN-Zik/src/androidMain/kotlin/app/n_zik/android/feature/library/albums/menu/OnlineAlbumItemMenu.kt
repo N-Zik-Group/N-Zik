@@ -3,11 +3,11 @@
 
 package app.n_zik.android.feature.library.albums.menu
 
+import app.n_zik.android.design.menu.entries.ListMenuItems
+import app.n_zik.android.design.menu.entries.gridMenuItems
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -128,26 +128,18 @@ class OnlineAlbumItemMenu private constructor(
     private fun ListMenu(buttons: List<Button>) = ListMenu.Menu(title = null, showDragHandle = false) {
         // Section: Playback
         MenuSectionTitle(stringResource(R.string.common_playback_section_title))
-        buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(1)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(2)?.let { if (it is MenuIcon) it.ListMenuItem() }
+        buttons.ListMenuItems(0..2)
 
         // Section: Management
         MenuSectionTitle(stringResource(R.string.library_management_section_title))
-        buttons.getOrNull(3)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(4)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(5)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        for (i in (buttons.size - 4) until buttons.size) {
-            buttons.getOrNull(i)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        }
+        buttons.ListMenuItems(3..5)
+        buttons.ListMenuItems((buttons.size - 4) until buttons.size)
 
         // Section: Navigation
         val navRange = 6 until (buttons.size - 4)
         if (!navRange.isEmpty()) {
             MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
-            for (i in navRange) {
-                buttons.getOrNull(i)?.let { if (it is MenuIcon) it.ListMenuItem() }
-            }
+            buttons.ListMenuItems(navRange)
         }
     }
 
@@ -160,20 +152,14 @@ class OnlineAlbumItemMenu private constructor(
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         }
-        buttons.getOrNull(0)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(1)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(2)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+        gridMenuItems(buttons, 0..2)
 
         // Section: Management
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.library_management_section_title))
         }
-        buttons.getOrNull(3)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(4)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(5)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        for (i in (buttons.size - 4) until buttons.size) {
-            buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        }
+        gridMenuItems(buttons, 3..5)
+        gridMenuItems(buttons, (buttons.size - 4) until buttons.size)
 
         // Section: Navigation
         val navRange = 6 until (buttons.size - 4)
@@ -181,9 +167,7 @@ class OnlineAlbumItemMenu private constructor(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
             }
-            for (i in navRange) {
-                buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            }
+            gridMenuItems(buttons, navRange)
         }
     }
 

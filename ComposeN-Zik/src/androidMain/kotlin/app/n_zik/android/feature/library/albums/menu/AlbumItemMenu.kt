@@ -2,7 +2,6 @@ package app.n_zik.android.feature.library.albums.menu
 
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -34,6 +33,8 @@ import app.n_zik.android.design.menu.actions.artistSearchMenuAction
 import app.n_zik.android.design.menu.actions.collectionQueueActions
 import app.n_zik.android.design.menu.actions.navigateToMenuEntity
 import app.n_zik.android.design.menu.entries.MenuSectionTitle
+import app.n_zik.android.design.menu.entries.ListMenuItems
+import app.n_zik.android.design.menu.entries.gridMenuItems
 import app.n_zik.android.design.menu.sheet.MenuSheetSurface
 import app.n_zik.android.design.menu.state.EntityMenuSnapshot
 import app.n_zik.android.design.menu.state.LocalMenuState
@@ -115,41 +116,15 @@ class AlbumItemMenu private constructor(
 
     @Composable
     private fun ListMenu(buttons: List<Button>, trailingManagementActions: Int) = ListMenu.Menu(title = null, showDragHandle = false) {
-        if (isDeviceAlbumId(album.id)) {
-            MenuSectionTitle(stringResource(R.string.common_playback_section_title))
-            buttons.take(3).filterIsInstance<MenuIcon>().forEach { it.ListMenuItem() }
-            MenuSectionTitle(stringResource(R.string.library_management_section_title))
-            buttons.drop(3).take(3).filterIsInstance<MenuIcon>().forEach { it.ListMenuItem() }
-            val links = buttons.drop(6).filterIsInstance<MenuIcon>()
-            if (links.isNotEmpty()) {
-                MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
-                links.forEach { it.ListMenuItem() }
-            }
-            return@Menu
-        }
-
-        // Section: Playback
+        val sections = AlbumMenuSections(buttons, isDeviceAlbumId(album.id), trailingManagementActions)
         MenuSectionTitle(stringResource(R.string.common_playback_section_title))
-        buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(1)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(2)?.let { if (it is MenuIcon) it.ListMenuItem() }
-
-        // Section: Management
+        buttons.ListMenuItems(sections.playback, sections::include)
         MenuSectionTitle(stringResource(R.string.library_management_section_title))
-        buttons.getOrNull(3)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(4)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        buttons.getOrNull(5)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        for (i in (buttons.size - trailingManagementActions) until buttons.size) {
-            buttons.getOrNull(i)?.let { if (it is MenuIcon) it.ListMenuItem() }
-        }
-
-        // Section: Navigation
-        val navRange = 6 until (buttons.size - trailingManagementActions)
-        if (!navRange.isEmpty()) {
+        buttons.ListMenuItems(sections.management, sections::include)
+        buttons.ListMenuItems(sections.additionalManagement, sections::include)
+        if (sections.hasNavigation) {
             MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
-            for (i in navRange) {
-                buttons.getOrNull(i)?.let { if (it is MenuIcon) it.ListMenuItem() }
-            }
+            buttons.ListMenuItems(sections.navigation, sections::include)
         }
     }
 
@@ -158,47 +133,21 @@ class AlbumItemMenu private constructor(
 
     @Composable
     private fun GridMenu(buttons: List<Button>, trailingManagementActions: Int) = GridMenu.Menu(title = null, showDragHandle = false) {
-        if (isDeviceAlbumId(album.id)) {
-            item(span = { GridItemSpan(maxLineSpan) }) { MenuSectionTitle(stringResource(R.string.common_playback_section_title)) }
-            buttons.take(3).filterIsInstance<MenuIcon>().forEach { button -> item { button.GridMenuItem() } }
-            item(span = { GridItemSpan(maxLineSpan) }) { MenuSectionTitle(stringResource(R.string.library_management_section_title)) }
-            buttons.drop(3).take(3).filterIsInstance<MenuIcon>().forEach { button -> item { button.GridMenuItem() } }
-            val links = buttons.drop(6).filterIsInstance<MenuIcon>()
-            if (links.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { MenuSectionTitle(stringResource(R.string.common_navigation_section_title)) }
-                links.forEach { button -> item { button.GridMenuItem() } }
-            }
-            return@Menu
-        }
-
-        // Section: Playback
+        val sections = AlbumMenuSections(buttons, isDeviceAlbumId(album.id), trailingManagementActions)
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         }
-        buttons.getOrNull(0)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(1)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(2)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-
-        // Section: Management
+        gridMenuItems(buttons, sections.playback, sections::include)
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.library_management_section_title))
         }
-        buttons.getOrNull(3)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(4)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        buttons.getOrNull(5)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        for (i in (buttons.size - trailingManagementActions) until buttons.size) {
-            buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-        }
-
-        // Section: Navigation
-        val navRange = 6 until (buttons.size - trailingManagementActions)
-        if (!navRange.isEmpty()) {
+        gridMenuItems(buttons, sections.management, sections::include)
+        gridMenuItems(buttons, sections.additionalManagement, sections::include)
+        if (sections.hasNavigation) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
             }
-            for (i in navRange) {
-                buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            }
+            gridMenuItems(buttons, sections.navigation, sections::include)
         }
     }
 
