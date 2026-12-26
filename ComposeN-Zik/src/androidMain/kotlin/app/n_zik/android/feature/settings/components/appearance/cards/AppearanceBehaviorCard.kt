@@ -243,16 +243,14 @@ internal fun AppearanceBehaviorCard(search: Search) {
                     true
                 )
             ) {
-                if (showDimmingToggle || showDimmingSlider || search.inputValue.isBlank() || stringResource(R.string.visualizer_title).contains(search.inputValue, true)) {
-                    OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.player_behavior_and_visuals.visualizer"),
-                        icon = R.drawable.sound_effect,
-                        title = stringResource(R.string.visualizer_title),
-                        text = stringResource(R.string.visualizer_enabled_description),
-                        isChecked = visualizerEnabled,
-                        onCheckedChange = { visualizerEnabled = it }
-                    )
-                }
+                OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.player_behavior_and_visuals.visualizer"),
+                    icon = R.drawable.sound_effect,
+                    title = stringResource(R.string.visualizer_title),
+                    text = stringResource(R.string.visualizer_enabled_description),
+                    isChecked = visualizerEnabled,
+                    onCheckedChange = { visualizerEnabled = it }
+                )
 
 
                 SettingsEntryVisibility(visible = visualizerEnabled) {

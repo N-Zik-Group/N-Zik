@@ -225,6 +225,20 @@ internal fun ThemeStoreLanding(
     val labels = availableTabs.map { stringResource(it.label) }
 
     val themesPending = loading && themes == null
+    val renderCreatorCard: @Composable (Long) -> Unit = { id ->
+        CreatorCard(
+            creatorsById[id],
+            byAuthor[id].orEmpty(),
+            catalog,
+            followed = follows.any { it.githubId == id },
+            official = verifiedIds?.contains(id) == true,
+            onFollow = toggleFollow,
+            publicationAlerts = publicationAlertsFor(id),
+            canSetPublicationAlerts = themes != null,
+            onTogglePublicationAlerts = { togglePublicationAlerts(id) },
+            onEditProfile = onEditCreator.takeIf { id == ownCreatorId },
+        ) { onOpenCreator(id) }
+    }
     val visibleAuthors = if (searchTerm.isBlank()) authorIds else matchingCreators
     val authorPending = if (creatorId != null) creatorId !in authorIds else visibleAuthors.isEmpty()
     val authorFade = rememberShimmerRows(authorPending && (themesPending || creatorsPending), 0)
@@ -358,18 +372,7 @@ internal fun ThemeStoreLanding(
                 }
                 items(visibleAuthors, key = { "creator:$it" }, span = { GridItemSpan(maxLineSpan) }) { id ->
                     Box(authorFade.modifier(0).animateItem(fadeInSpec = null)) {
-                        CreatorCard(
-                            creatorsById[id],
-                            byAuthor[id].orEmpty(),
-                            catalog,
-                            followed = follows.any { it.githubId == id },
-                            official = verifiedIds?.contains(id) == true,
-                            onFollow = toggleFollow,
-                            publicationAlerts = publicationAlertsFor(id),
-                            canSetPublicationAlerts = themes != null,
-                            onTogglePublicationAlerts = { togglePublicationAlerts(id) },
-                            onEditProfile = onEditCreator.takeIf { id == ownCreatorId },
-                        ) { onOpenCreator(id) }
+                        renderCreatorCard(id)
                     }
                 }
                 return@LazyVerticalGrid
@@ -442,20 +445,7 @@ internal fun ThemeStoreLanding(
                                 onOpen = { onOpenTheme(theme) },
                             )
                         },
-                        creatorCard = { id ->
-                            CreatorCard(
-                                creatorsById[id],
-                                byAuthor[id].orEmpty(),
-                                catalog,
-                                followed = follows.any { it.githubId == id },
-                                official = verifiedIds?.contains(id) == true,
-                                onFollow = toggleFollow,
-                                publicationAlerts = publicationAlertsFor(id),
-                                canSetPublicationAlerts = themes != null,
-                                onTogglePublicationAlerts = { togglePublicationAlerts(id) },
-                                onEditProfile = onEditCreator.takeIf { id == ownCreatorId },
-                            ) { onOpenCreator(id) }
-                        },
+                        creatorCard = renderCreatorCard,
                     )
                 }
                 StoreTab.Downloaded -> downloadedThemeItems(

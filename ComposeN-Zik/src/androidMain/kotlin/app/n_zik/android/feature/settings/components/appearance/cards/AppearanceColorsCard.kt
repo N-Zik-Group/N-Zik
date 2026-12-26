@@ -73,47 +73,37 @@ internal fun AppearanceColorsCard(search: Search) {
             title = stringResource(R.string.settings_player_background_section_title),
             icon = R.drawable.color_palette,
             content = {
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_background_colors_label).contains(
-                    search.inputValue,
-                    true
+            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_background_colors_label).contains(search.inputValue, true)) {
+                OtherEnumValueSelectorSettingsEntry(
+                    text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_background_style_description), playerBackgroundColorLabel(playerBackgroundColors, context::getString)),
+                    modifier = Modifier.settingsSearchTarget("appearance.colors_and_background.background_colors"),
+                    icon = R.drawable.droplet,
+                    title = stringResource(R.string.settings_player_background_colors_label),
+                    selectedValue = playerBackgroundColors,
+                    onValueSelected = {
+                        if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor &&
+                            it != PlayerBackgroundColors.BlurredCoverColor
+                        ) showthumbnail = true
+                        playerBackgroundColors = it
+                    },
+                    valueText = { playerBackgroundColorLabel(it, context::getString) }
                 )
-            )
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_background_colors_label).contains(search.inputValue, true)) {
-                    OtherEnumValueSelectorSettingsEntry(
-                        text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_background_style_description), playerBackgroundColorLabel(playerBackgroundColors, context::getString)),
-                        modifier = Modifier.settingsSearchTarget("appearance.colors_and_background.background_colors"),
-                        icon = R.drawable.droplet,
-                        title = stringResource(R.string.settings_player_background_colors_label),
-                        selectedValue = playerBackgroundColors,
-                        onValueSelected = {
-                            if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor &&
-                                it != PlayerBackgroundColors.BlurredCoverColor
-                            ) showthumbnail = true
-                            playerBackgroundColors = it
-                        },
-                        valueText = { playerBackgroundColorLabel(it, context::getString) }
-                    )
-                }
+            }
 
             SettingsEntryVisibility(visible = playerBackgroundColors == PlayerBackgroundColors.AnimatedGradient) {
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_gradient_style_label).contains(
-                        search.inputValue,
-                        true
+                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_gradient_style_label).contains(search.inputValue, true)) {
+                    OtherEnumValueSelectorSettingsEntry(
+                    text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_background_animation_description), animatedGradientLabel(animatedGradient, context::getString)),
+                    icon = R.drawable.color_palette,
+                        title = stringResource(R.string.settings_player_gradient_style_label),
+                        selectedValue = animatedGradient,
+                        onValueSelected = {
+                            animatedGradient = it
+                        },
+                        valueText = { animatedGradientLabel(it, context::getString) },
+                        modifier = (Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.AnimatedGradient) 25.dp else 0.dp)).settingsSearchTarget("appearance.colors_and_background.gradienttype")
                     )
-                )
-                    if (search.inputValue.isBlank() || stringResource(R.string.settings_player_gradient_style_label).contains(search.inputValue, true)) {
-                        OtherEnumValueSelectorSettingsEntry(
-                        text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_background_animation_description), animatedGradientLabel(animatedGradient, context::getString)),
-                        icon = R.drawable.color_palette,
-                            title = stringResource(R.string.settings_player_gradient_style_label),
-                            selectedValue = animatedGradient,
-                            onValueSelected = {
-                                animatedGradient = it
-                            },
-                            valueText = { animatedGradientLabel(it, context::getString) },
-                            modifier = (Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.AnimatedGradient) 25.dp else 0.dp)).settingsSearchTarget("appearance.colors_and_background.gradienttype")
-                        )
-                    }
+                }
             }
 
             val isM3E = animatedGradient == AnimatedGradient.M3EMorphingTheme || animatedGradient == AnimatedGradient.M3EMorphingCover
@@ -144,17 +134,16 @@ internal fun AppearanceColorsCard(search: Search) {
             }
             var isRotatingCoverEnabled by rememberPreference( rotatingAlbumCoverKey, false )
             SettingsEntryVisibility(visible = playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) {
-                if ( search.inputValue.isBlank() || stringResource( R.string.settings_player_rotating_artwork_title ).contains(search.inputValue, true) )
-                    if (search.inputValue.isBlank() || stringResource( R.string.settings_player_rotating_artwork_title ).contains(search.inputValue, true)) {
-                        OtherSwitchSettingEntry(
-                        icon = R.drawable.sync,
-                            title = stringResource( R.string.settings_player_rotating_artwork_title ),
-                            text = stringResource(R.string.player_background_rotating_cover_description),
-                            isChecked = isRotatingCoverEnabled,
-                            onCheckedChange = { isRotatingCoverEnabled = it },
-                            modifier = (Modifier.padding( start = 25.dp )).settingsSearchTarget("appearance.colors_and_background.rotating_cover_title")
-                        )
-                    }
+                if (search.inputValue.isBlank() || stringResource( R.string.settings_player_rotating_artwork_title ).contains(search.inputValue, true)) {
+                    OtherSwitchSettingEntry(
+                    icon = R.drawable.sync,
+                        title = stringResource( R.string.settings_player_rotating_artwork_title ),
+                        text = stringResource(R.string.player_background_rotating_cover_description),
+                        isChecked = isRotatingCoverEnabled,
+                        onCheckedChange = { isRotatingCoverEnabled = it },
+                        modifier = (Modifier.padding( start = 25.dp )).settingsSearchTarget("appearance.colors_and_background.rotating_cover_title")
+                    )
+                }
             }
 
 
@@ -162,77 +151,57 @@ internal fun AppearanceColorsCard(search: Search) {
                 visible = playerBackgroundColors == PlayerBackgroundColors.CoverColorGradient ||
                     playerBackgroundColors == PlayerBackgroundColors.ThemeColorGradient,
             ) {
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_bottom_black_gradient_label).contains(
-                        search.inputValue,
-                        true
+                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_bottom_black_gradient_label).contains(search.inputValue, true)) {
+                    OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.colors_and_background.blackgradient"),
+                    icon = R.drawable.drop_half_fill,
+                        title = stringResource(R.string.settings_player_bottom_black_gradient_label),
+                        text = stringResource(R.string.player_background_dark_gradient_description),
+                        isChecked = blackgradient,
+                        onCheckedChange = { blackgradient = it }
                     )
-                )
-                    if (search.inputValue.isBlank() || stringResource(R.string.settings_player_bottom_black_gradient_label).contains(search.inputValue, true)) {
-                        OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.colors_and_background.blackgradient"),
-                        icon = R.drawable.drop_half_fill,
-                            title = stringResource(R.string.settings_player_bottom_black_gradient_label),
-                            text = stringResource(R.string.player_background_dark_gradient_description),
-                            isChecked = blackgradient,
-                            onCheckedChange = { blackgradient = it }
-                        )
-                    }
+                }
             }
 
             SettingsEntryVisibility(
                 visible = playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor && playerType == PlayerType.Modern,
             ) {
-                if (search.inputValue.isBlank() || stringResource(R.string.player_artwork_rotation).contains(
-                        search.inputValue,
-                        true
+                if (search.inputValue.isBlank() || stringResource(R.string.player_artwork_rotation).contains(search.inputValue, true)) {
+                    OtherSwitchSettingEntry(
+                    icon = R.drawable.sync,
+                        title = stringResource(R.string.player_artwork_rotation),
+                        text = stringResource(R.string.player_background_artwork_rotation_description),
+                        isChecked = albumCoverRotation,
+                        onCheckedChange = { albumCoverRotation = it },
+                        modifier = (Modifier
+                            .padding(start = 25.dp)).settingsSearchTarget("appearance.colors_and_background.albumCoverRotation")
                     )
-                )
-                    if (search.inputValue.isBlank() || stringResource(R.string.player_artwork_rotation).contains(search.inputValue, true)) {
-                        OtherSwitchSettingEntry(
-                        icon = R.drawable.sync,
-                            title = stringResource(R.string.player_artwork_rotation),
-                            text = stringResource(R.string.player_background_artwork_rotation_description),
-                            isChecked = albumCoverRotation,
-                            onCheckedChange = { albumCoverRotation = it },
-                            modifier = (Modifier
-                                .padding(start = 25.dp)).settingsSearchTarget("appearance.colors_and_background.albumCoverRotation")
-                        )
-                    }
+                }
             }
 
             SettingsEntryVisibility(visible = playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) {
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_action_bar_gradient_label).contains(
-                        search.inputValue,
-                        true
+                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_action_bar_gradient_label).contains(search.inputValue, true)) {
+                    OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.colors_and_background.bottomgradient"),
+                    icon = R.drawable.droplet,
+                        title = stringResource(R.string.settings_player_action_bar_gradient_label),
+                        text = stringResource(R.string.player_background_action_bar_gradient_description),
+                        isChecked = bottomgradient,
+                        onCheckedChange = { bottomgradient = it }
                     )
-                )
-                    if (search.inputValue.isBlank() || stringResource(R.string.settings_player_action_bar_gradient_label).contains(search.inputValue, true)) {
-                        OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.colors_and_background.bottomgradient"),
-                        icon = R.drawable.droplet,
-                            title = stringResource(R.string.settings_player_action_bar_gradient_label),
-                            text = stringResource(R.string.player_background_action_bar_gradient_description),
-                            isChecked = bottomgradient,
-                            onCheckedChange = { bottomgradient = it }
-                        )
-                    }
+                }
             }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_text_outline_label).contains(
-                  search.inputValue,
-                  true
-                  )
-             )
-                 if (search.inputValue.isBlank() || stringResource(R.string.settings_player_text_outline_label).contains(search.inputValue, true)) {
-                     OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.colors_and_background.textoutline"),
-                        icon = R.drawable.text,
-                         title = stringResource(R.string.settings_player_text_outline_label),
-                         text = stringResource(R.string.player_background_text_outline_description),
-                         isChecked = textoutline,
-                         onCheckedChange = { textoutline = it }
-                     )
-                 }
+             if (search.inputValue.isBlank() || stringResource(R.string.settings_player_text_outline_label).contains(search.inputValue, true)) {
+                 OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.colors_and_background.textoutline"),
+                    icon = R.drawable.text,
+                     title = stringResource(R.string.settings_player_text_outline_label),
+                     text = stringResource(R.string.player_background_text_outline_description),
+                     isChecked = textoutline,
+                     onCheckedChange = { textoutline = it }
+                 )
+             }
 
 
             }

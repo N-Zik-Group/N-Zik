@@ -99,21 +99,16 @@ internal fun AppearanceLyricsCard(search: Search) {
                     )
                 }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_seek_on_line_press_label).contains(
-                    search.inputValue,
-                    true
+            if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_seek_on_line_press_label).contains(search.inputValue, true)) {
+                OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.txt_lyrics.click_lyrics_text"),
+                    icon = R.drawable.arrow_down,
+                    title = stringResource(R.string.settings_lyrics_seek_on_line_press_label),
+                    text = stringResource(R.string.lyrics_tap_to_seek_description),
+                    isChecked = clickLyricsText,
+                    onCheckedChange = { clickLyricsText = it }
                 )
-            )
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_seek_on_line_press_label).contains(search.inputValue, true)) {
-                    OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.txt_lyrics.click_lyrics_text"),
-                        icon = R.drawable.arrow_down,
-                        title = stringResource(R.string.settings_lyrics_seek_on_line_press_label),
-                        text = stringResource(R.string.lyrics_tap_to_seek_description),
-                        isChecked = clickLyricsText,
-                        onCheckedChange = { clickLyricsText = it }
-                    )
-                }
+            }
 
             if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_remember_state_label).contains(
                     search.inputValue,
@@ -131,21 +126,16 @@ internal fun AppearanceLyricsCard(search: Search) {
                     )
                 }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.player_enable_lyrics_popup_message).contains(
-                    search.inputValue,
-                    true
+            if (search.inputValue.isBlank() || stringResource(R.string.player_enable_lyrics_popup_message).contains(search.inputValue, true)) {
+                OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.txt_lyrics.player_enable_lyrics_popup_message"),
+                    icon = R.drawable.alert,
+                    title = stringResource(R.string.player_enable_lyrics_popup_message),
+                    text = stringResource(R.string.lyrics_popup_messages_description),
+                    isChecked = playerEnableLyricsPopupMessage,
+                    onCheckedChange = { playerEnableLyricsPopupMessage = it }
                 )
-            )
-                if (search.inputValue.isBlank() || stringResource(R.string.player_enable_lyrics_popup_message).contains(search.inputValue, true)) {
-                    OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.txt_lyrics.player_enable_lyrics_popup_message"),
-                        icon = R.drawable.alert,
-                        title = stringResource(R.string.player_enable_lyrics_popup_message),
-                        text = stringResource(R.string.lyrics_popup_messages_description),
-                        isChecked = playerEnableLyricsPopupMessage,
-                        onCheckedChange = { playerEnableLyricsPopupMessage = it }
-                    )
-                }
+            }
 
             if (search.inputValue.isBlank()) SearchableSettingsSectionHeading(R.string.settings_group_lyrics_appearance, "appearance.txt_lyrics.section.appearance")
 

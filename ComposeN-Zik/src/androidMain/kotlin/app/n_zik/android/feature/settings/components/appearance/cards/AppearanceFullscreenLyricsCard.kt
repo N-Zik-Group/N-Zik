@@ -74,70 +74,50 @@ internal fun AppearanceFullscreenLyricsCard(search: Search) {
                         content = {
 
                 if (showTotalTimeQueue) {
-                    if (search.inputValue.isBlank() || stringResource(R.string.settings_player_queue_duration_visible_label).contains(
-                            search.inputValue,
-                            true
+                    if (search.inputValue.isBlank() || stringResource(R.string.settings_player_queue_duration_visible_label).contains(search.inputValue, true)) {
+                        OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.show_total_time_of_queue"),
+                    icon = R.drawable.time,
+                            title = stringResource(R.string.settings_player_queue_duration_visible_label),
+                            text = stringResource(R.string.lyrics_fullscreen_show_total_time_of_queue_description),
+                            isChecked = queueDurationExpanded,
+                            onCheckedChange = { queueDurationExpanded = it }
                         )
-                    )
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_player_queue_duration_visible_label).contains(search.inputValue, true)) {
-                            OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.show_total_time_of_queue"),
-                        icon = R.drawable.time,
-                                title = stringResource(R.string.settings_player_queue_duration_visible_label),
-                                text = stringResource(R.string.lyrics_fullscreen_show_total_time_of_queue_description),
-                                isChecked = queueDurationExpanded,
-                                onCheckedChange = { queueDurationExpanded = it }
-                            )
-                        }
+                    }
                 }
 
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_title_artist_visible_label).contains(
-                        search.inputValue,
-                        true
+                if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_title_artist_visible_label).contains(search.inputValue, true)) {
+                    OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.titleartist"),
+                    icon = R.drawable.title_edit,
+                        title = stringResource(R.string.settings_lyrics_title_artist_visible_label),
+                        text = stringResource(R.string.lyrics_fullscreen_title_and_artist_description),
+                        isChecked = titleExpanded,
+                        onCheckedChange = { titleExpanded = it }
                     )
-                )
-                    if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_title_artist_visible_label).contains(search.inputValue, true)) {
-                        OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.titleartist"),
-                        icon = R.drawable.title_edit,
-                            title = stringResource(R.string.settings_lyrics_title_artist_visible_label),
-                            text = stringResource(R.string.lyrics_fullscreen_title_and_artist_description),
-                            isChecked = titleExpanded,
-                            onCheckedChange = { titleExpanded = it }
-                        )
-                    }
+                }
 
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_timeline_label).contains(
-                        search.inputValue,
-                        true
+                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_timeline_label).contains(search.inputValue, true)) {
+                    OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.timeline"),
+                    icon = R.drawable.ellipsis_horizontal,
+                        title = stringResource(R.string.settings_player_timeline_label),
+                        text = stringResource(R.string.lyrics_fullscreen_timeline_description),
+                        isChecked = timelineExpanded,
+                        onCheckedChange = { timelineExpanded = it }
                     )
-                )
-                    if (search.inputValue.isBlank() || stringResource(R.string.settings_player_timeline_label).contains(search.inputValue, true)) {
-                        OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.timeline"),
-                        icon = R.drawable.ellipsis_horizontal,
-                            title = stringResource(R.string.settings_player_timeline_label),
-                            text = stringResource(R.string.lyrics_fullscreen_timeline_description),
-                            isChecked = timelineExpanded,
-                            onCheckedChange = { timelineExpanded = it }
-                        )
-                    }
+                }
 
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_controls_visible_label).contains(
-                        search.inputValue,
-                        true
+                if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_controls_visible_label).contains(search.inputValue, true)) {
+                    OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.controls"),
+                    icon = R.drawable.ellipsis_horizontal,
+                        title = stringResource(R.string.settings_lyrics_controls_visible_label),
+                        text = stringResource(R.string.lyrics_fullscreen_controls_description),
+                        isChecked = controlsExpanded,
+                        onCheckedChange = { controlsExpanded = it }
                     )
-                )
-                    if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_controls_visible_label).contains(search.inputValue, true)) {
-                        OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.controls"),
-                        icon = R.drawable.ellipsis_horizontal,
-                            title = stringResource(R.string.settings_lyrics_controls_visible_label),
-                            text = stringResource(R.string.lyrics_fullscreen_controls_description),
-                            isChecked = controlsExpanded,
-                            onCheckedChange = { controlsExpanded = it }
-                        )
-                    }
+                }
 
 
                 if (
@@ -154,23 +134,18 @@ internal fun AppearanceFullscreenLyricsCard(search: Search) {
                     expandedplayertoggle ||
                     showButtonPlayerDiscover
                 ){
-                    if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_action_bar_visible_label).contains(
-                            search.inputValue,
-                            true
+                    if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_action_bar_visible_label).contains(search.inputValue, true)) {
+                        OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.actionbar"),
+                    icon = R.drawable.menu,
+                            title = stringResource(R.string.settings_lyrics_action_bar_visible_label),
+                            text = stringResource(R.string.lyrics_fullscreen_action_bar_description),
+                            isChecked = actionExpanded,
+                            onCheckedChange = {
+                                actionExpanded = it
+                            }
                         )
-                    )
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_action_bar_visible_label).contains(search.inputValue, true)) {
-                            OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.actionbar"),
-                        icon = R.drawable.menu,
-                                title = stringResource(R.string.settings_lyrics_action_bar_visible_label),
-                                text = stringResource(R.string.lyrics_fullscreen_action_bar_description),
-                                isChecked = actionExpanded,
-                                onCheckedChange = {
-                                    actionExpanded = it
-                                }
-                            )
-                        }
+                    }
                 }
                 val miniQueueTitle = stringResource(R.string.settings_lyrics_next_queue_visible_label)
                 SettingsEntryVisibility(

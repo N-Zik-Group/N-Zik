@@ -75,8 +75,8 @@ internal fun CreatorSubmissionsCard(refreshVersion: Int) {
             }
         }
     }
-    val latestOpen = submissions?.filter { it.state == "open" }?.maxWithOrNull(compareBy(CreatorSubmission::stateDate, CreatorSubmission::number))
-    val latestDecision = submissions?.filter { it.state != "open" }?.maxWithOrNull(compareBy(CreatorSubmission::stateDate, CreatorSubmission::number))
+    val latestOpen = submissions?.asSequence()?.filter { it.state == "open" }?.maxWithOrNull(compareBy(CreatorSubmission::stateDate, CreatorSubmission::number))
+    val latestDecision = submissions?.asSequence()?.filter { it.state != "open" }?.maxWithOrNull(compareBy(CreatorSubmission::stateDate, CreatorSubmission::number))
     @Composable
     fun latestStatus(submission: CreatorSubmission?, fallback: Int): String =
         submission?.let { "${it.title} · ${stringResource(submissionStatus(it))}" } ?: stringResource(fallback)

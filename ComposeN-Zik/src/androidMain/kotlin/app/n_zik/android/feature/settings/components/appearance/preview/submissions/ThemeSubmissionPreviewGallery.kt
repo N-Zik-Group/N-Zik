@@ -53,10 +53,7 @@ internal fun ThemeSubmissionPreviewViewer(
         itemKey = { it },
         caption = { captionFor(it).ifBlank { submissionPreviewLabel(it) } },
     ) { slot ->
-        val previous = publishedPreviews[slot]
-        val remote = if (existing != null && previous != null && slot !in previews) {
-            rememberStorePreview(existing, previous, catalog, 0)
-        } else null
+        val remote = publishedSlotPreview(slot, existing, catalog, previews, publishedPreviews)
         val model = previews[slot]?.let(Uri::parse) ?: remote?.file
         ImageCacheFactory.LocalAsyncImage(
             model = model,
@@ -91,10 +88,7 @@ internal fun ThemeSubmissionPreviewThumbnails(
         key(previewTab) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(slots, key = { it }) { slot ->
-                    val previous = publishedPreviews[slot]
-                    val remote = if (existing != null && previous != null && slot !in previews) {
-                        rememberStorePreview(existing, previous, catalog, 0)
-                    } else null
+                    val remote = publishedSlotPreview(slot, existing, catalog, previews, publishedPreviews)
                     val model = previews[slot]?.let(Uri::parse) ?: remote?.file
                     val label = submissionPreviewLabel(slot)
                     Column(Modifier.width(width), horizontalAlignment = Alignment.CenterHorizontally,
@@ -126,4 +120,17 @@ internal fun ThemeSubmissionPreviewThumbnails(
             }
         }
     }
+}
+
+@Composable
+private fun publishedSlotPreview(
+    slot: String,
+    existing: StoreTheme?,
+    catalog: ThemeStoreCatalog,
+    previews: Map<String, String>,
+    publishedPreviews: Map<String, StorePreview>,
+): app.n_zik.android.feature.settings.components.appearance.preview.store.StoreCardPreview? {
+    val previous = publishedPreviews[slot] ?: return null
+    if (existing == null || slot in previews) return null
+    return rememberStorePreview(existing, previous, catalog, 0)
 }

@@ -429,7 +429,7 @@ internal fun ThemeStoreDetailContent(
         }
         item {
             val hasGroups = appearance?.groups?.isNotEmpty() == true
-            val latestTheme = publicationCatalog.orEmpty().filter { it.themeId == theme.themeId }
+            val latestTheme = publicationCatalog.orEmpty().asSequence().filter { it.themeId == theme.themeId }
                 .maxByOrNull { it.revision }
             val updateTarget = latestTheme?.takeIf {
                 !offline && !localPackage && downloaded != null && it.revision > theme.revision &&

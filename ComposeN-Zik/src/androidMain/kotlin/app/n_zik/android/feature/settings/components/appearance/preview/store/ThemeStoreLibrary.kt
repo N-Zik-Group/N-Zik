@@ -224,7 +224,9 @@ internal class ThemeStoreLibrary(private val preferences: SharedPreferences) {
 
     fun setPublicationsEnabled(id: Long, enabled: Boolean, themes: List<StoreTheme>) {
         preferences.edit {
-            if (enabled) putStringSet("$publicationPrefix$id", themes.filter { it.author.githubId == id }.map { it.themeId }.toSet())
+            if (enabled) putStringSet("$publicationPrefix$id", themes.mapNotNullTo(mutableSetOf()) {
+                if (it.author.githubId == id) it.themeId else null
+            })
             else remove("$publicationPrefix$id")
         }
     }

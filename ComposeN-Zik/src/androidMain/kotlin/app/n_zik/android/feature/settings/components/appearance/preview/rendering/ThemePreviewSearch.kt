@@ -57,15 +57,7 @@ internal fun themePreviewSearchPage(tab: Int, continuation: String?): Innertube.
     if (continuation != null) return Innertube.ItemsPage(emptyList(), null)
     val albums = ThemePreviewDemo.albums
     val items: List<Innertube.Item> = when (tab) {
-        0 -> ThemePreviewDemo.songs.filter { it.title.contains("tide", ignoreCase = true) }.map { song ->
-            Innertube.SongItem(
-                info = Innertube.Info(song.title, Watch(videoId = song.id)),
-                authors = listOf(Innertube.Info(song.artistsText, null)),
-                album = null,
-                durationText = song.durationText,
-                thumbnail = song.thumbnailUrl?.let { Thumbnail(it, 600, 600) },
-            )
-        }
+        0 -> ThemePreviewDemo.songs.filter { it.title.contains("tide", ignoreCase = true) }.map(::demoOnlineSong)
         1 -> albums.map { album ->
             Innertube.AlbumItem(
                 info = Innertube.Info(album.title, Browse(browseId = album.id)),

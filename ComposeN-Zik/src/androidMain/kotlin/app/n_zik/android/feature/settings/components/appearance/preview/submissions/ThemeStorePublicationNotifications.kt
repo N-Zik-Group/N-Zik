@@ -30,12 +30,7 @@ internal fun notifyThemeStoreAlerts(context: Context, library: ThemeStoreLibrary
 }
 
 private fun notifyDownloadedThemeUpdates(context: Context, library: ThemeStoreLibrary, themes: List<StoreTheme>, profileId: String) {
-    if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
-    val manager = context.getSystemService(NotificationManager::class.java) ?: return
-    val channel = ensureStartupNotificationChannel(context, THEME_STORE_PUBLICATIONS_CHANNEL_ID, profileId)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return
-    }
+    val (manager, channel) = publicationChannel(context, profileId) ?: return
     for (theme in library.downloadedThemeUpdates(themes, ThemeUpdateMode.Notify)) {
         val open = PendingIntent.getActivity(
             context, 0,
@@ -59,12 +54,7 @@ private fun notifyDownloadedThemeUpdates(context: Context, library: ThemeStoreLi
 }
 
 private fun notifyOwnThemePublications(context: Context, id: Long, themes: List<StoreTheme>, profileId: String) {
-    if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
-    val manager = context.getSystemService(NotificationManager::class.java) ?: return
-    val channel = ensureStartupNotificationChannel(context, THEME_STORE_PUBLICATIONS_CHANNEL_ID, profileId)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return
-    }
+    val (manager, channel) = publicationChannel(context, profileId) ?: return
     val prefs = context.getSharedPreferences("theme_creator_publications", Context.MODE_PRIVATE)
     val initialized = prefs.getBoolean("initialized:$id", false)
     val saved = prefs.edit()
@@ -92,12 +82,7 @@ private fun notifyOwnThemePublications(context: Context, id: Long, themes: List<
 }
 
 private fun notifyThemePublications(context: Context, library: ThemeStoreLibrary, themes: List<StoreTheme>, profileId: String) {
-    if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
-    val manager = context.getSystemService(NotificationManager::class.java) ?: return
-    val channel = ensureStartupNotificationChannel(context, THEME_STORE_PUBLICATIONS_CHANNEL_ID, profileId)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return
-    }
+    val (manager, channel) = publicationChannel(context, profileId) ?: return
     for (theme in library.newPublications(themes)) {
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.notification2)
@@ -112,4 +97,14 @@ private fun notifyThemePublications(context: Context, library: ThemeStoreLibrary
             Timber.tag("ThemeStore").w(error, "Publication notification permission changed")
         }
     }
+}
+
+private fun publicationChannel(context: Context, profileId: String): Pair<NotificationManager, String>? {
+    if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return null
+    val manager = context.getSystemService(NotificationManager::class.java) ?: return null
+    val channel = ensureStartupNotificationChannel(context, THEME_STORE_PUBLICATIONS_CHANNEL_ID, profileId)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return null
+    }
+    return manager to channel
 }
