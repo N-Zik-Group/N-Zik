@@ -78,11 +78,29 @@ object PathUtils {
     internal fun isAtOrUnder(path: String, folder: String): Boolean =
         folder.isEmpty() || path == folder || path.startsWith("$folder/")
 
-    // Existing volume-relative exclusions applied to MediaStore paths on every volume.
-    internal fun isExcluded(path: String, blockedFolder: String): Boolean =
-        isAtOrUnder(path, blockedFolder) ||
-            (removableVolumeName.matches(path.substringBefore('/')) &&
-                isAtOrUnder(path.substringAfter('/', ""), blockedFolder))
+    internal fun isExcluded(
+        path: String,
+        blockedFolders: Set<String>,
+    ): Boolean {
+        if (blockedFolders.isEmpty()) return false
+        if ("" in blockedFolders || hasBlockedAncestor(path, blockedFolders)) return true
+        // Legacy relative exclusions also apply on removable volumes.
+        return removableVolumeName.matches(path.substringBefore('/')) &&
+            hasBlockedAncestor(path.substringAfter('/', ""), blockedFolders)
+    }
+
+    private fun hasBlockedAncestor(
+        path: String,
+        blockedFolders: Set<String>,
+    ): Boolean {
+        if (path in blockedFolders) return true
+        var slash = path.lastIndexOf('/')
+        while (slash > 0) {
+            if (path.substring(0, slash) in blockedFolders) return true
+            slash = path.lastIndexOf('/', slash - 1)
+        }
+        return false
+    }
 
     internal fun resolveFolder(paths: Collection<String>, currentFolder: String?, startFolder: String): String {
         var folder = currentFolder ?: normalizeFolder(startFolder.trim())

@@ -204,14 +204,21 @@ private suspend fun Context.readDeviceLibraryLocked(
         val dateAddedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
         val dateModifiedColumn = cursor.getColumnIndex( MediaStore.Audio.Media.DATE_MODIFIED )
 
+        val excludedByFolder = mutableMapOf<String, Boolean>()
         while( cursor.moveToNext() ) {
             currentCoroutineContext().ensureActive()
-            val relPath = PathUtils.mediaFolder(
-                path = if (pathColumn >= 0) cursor.getString(pathColumn) else null,
-                isFilePath = !isAtLeastAndroid10,
-                volumeName = if (volumeColumn >= 0) cursor.getString(volumeColumn) else null,
-            )
-            if (blockedFolders.any { PathUtils.isExcluded(relPath, it) }) continue
+            val relPath =
+                PathUtils.mediaFolder(
+                    path = if (pathColumn >= 0) cursor.getString(pathColumn) else null,
+                    isFilePath = !isAtLeastAndroid10,
+                    volumeName = if (volumeColumn >= 0) cursor.getString(volumeColumn) else null,
+                )
+            val excluded =
+                blockedFolders.isNotEmpty() &&
+                    excludedByFolder.getOrPut(relPath) {
+                        PathUtils.isExcluded(relPath, blockedFolders)
+                    }
+            if (excluded) continue
 
             // Nullable so SongItem can display "--:--"
             val durationText =

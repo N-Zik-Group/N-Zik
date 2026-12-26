@@ -105,8 +105,20 @@ class OnDeviceScanAndFoldersTest {
         assertEquals(removable, PathUtils.mediaFolder("/storage/ABCD-1234/Music/Live/song.mp3", true))
         assertEquals(removable, PathUtils.mediaFolder("Music/Live/", false, "ABCD-1234"))
         assertEquals(listOf("Music", "abcd-1234"), PathUtils.getAvailablePaths(listOf(removable, "Music/Live"), ""))
-        assertTrue(PathUtils.isExcluded(removable, "Music/Live"))
-        assertFalse(PathUtils.isExcluded("Music/Live", removable))
+        assertTrue(PathUtils.isExcluded(removable, setOf("Music/Live")))
+        assertFalse(PathUtils.isExcluded("Music/Live", setOf(removable)))
+    }
+
+    @Test
+    fun exclusionsMatchOnlyWholeAncestorsAndRespectVolumeScope() {
+        val folders = setOf("Music/Live", "abcd-1234/Private", "Other")
+        assertTrue(PathUtils.isExcluded("abcd-1234/Music/Live/Deep", folders))
+        assertTrue(PathUtils.isExcluded("abcd-1234/Private/Live", folders))
+        assertFalse(PathUtils.isExcluded("dcba-4321/Private/Live", folders))
+        assertFalse(PathUtils.isExcluded("Music/Lives", folders))
+        assertFalse(PathUtils.isExcluded("Music/Live", emptySet()))
+        assertTrue(PathUtils.isExcluded("Music/Live", setOf("")))
+        assertTrue(PathUtils.isExcluded("", setOf("")))
     }
 
     @Test

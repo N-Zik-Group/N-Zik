@@ -5,6 +5,7 @@ import java.util.UUID
 
 import android.provider.MediaStore
 
+import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.app.runtime.appContext
@@ -122,13 +123,17 @@ internal suspend fun Database.indexDeviceTracks(
             }
         }
 
+        val formats =
+            songs
+                .readInBatches(formatTable::findBySongIdsDirect)
+                .associateByTo(mutableMapOf(), Format::songId)
         for (track in tracks) {
             val song = track.song.copy(
                 title = track.song.title.takeIf { deviceTag(it) != null }.orEmpty(),
                 artistsText = deviceTag(track.song.artistsText),
             )
             val stored = storedSongs[song.id]
-            val existing = formatTable.findBySongIdDirect(song.id)
+            val existing = formats[song.id]
             val sourceChanged = existing == null || !existing.hasSameSourceAs(track.format)
             if (stored == null) {
                 songTable.insertIgnore(song)
@@ -138,6 +143,7 @@ internal suspend fun Database.indexDeviceTracks(
             }
             if (sourceChanged) {
                 formatTable.upsert(track.format)
+                formats[track.format.songId] = track.format
                 toProbe.add(track.format)
             } else if (existing.codecs == null) {
                 toProbe.add(track.format)
