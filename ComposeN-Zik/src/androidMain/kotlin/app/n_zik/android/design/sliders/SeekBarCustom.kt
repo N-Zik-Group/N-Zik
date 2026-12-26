@@ -1,12 +1,9 @@
 package app.n_zik.android.design.sliders
 
-import kotlin.math.roundToLong
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,11 +14,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.feature.player.components.timeline.PlayerSeekGlassThumb
@@ -85,114 +80,18 @@ fun SeekBarCustom(
 
     Box(
         modifier = modifier
-            .pointerInput(minimumValue, maximumValue) {
-                if (maximumValue < minimumValue) return@pointerInput
-
-                var acc = 0f
-
-                try {
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            isDragging.targetState = true
-                        },
-                        onHorizontalDrag = { _, delta ->
-                            try {
-                                acc += delta / size.width * (maximumValue - minimumValue)
-
-                                if (acc !in -1f..1f) {
-                                    onDrag(acc.toLong())
-                                    acc -= acc.toLong()
-                                }
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached during drag
-                                isDragging.targetState = false
-                                acc = 0f
-                            }
-                        },
-                        onDragEnd = {
-                            isDragging.targetState = false
-                            acc = 0f
-                            try {
-                                onDragEnd()
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached
-                            }
-                        },
-                        onDragCancel = {
-                            isDragging.targetState = false
-                            acc = 0f
-                            try {
-                                onDragEnd()
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached
-                            }
-                        }
-                    )
-                } catch (e: IllegalStateException) {
-                    // View may have been detached before gesture detection
-                }
-            }
-            .pointerInput(minimumValue, maximumValue) {
-                if (maximumValue < minimumValue) return@pointerInput
-
-                try {
-                    detectTapGestures(
-                        onPress = { offset ->
-                            try {
-                                onDragStart((offset.x / size.width * (maximumValue - minimumValue) + minimumValue).roundToLong())
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached
-                            }
-                        },
-                        onTap = {
-                            try {
-                                onDragEnd()
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached
-                            }
-                        }
-                    )
-                } catch (e: IllegalStateException) {
-                    // View may have been detached before gesture detection
-                }
-            }
+            .seekGestures(minimumValue, maximumValue, isDragging, onDragStart, onDrag, onDragEnd)
             .padding(horizontal = scrubberRadius)
-
-            //.height(scrubberRadius)
     ) {
 
         Box(Modifier.align(Alignment.Center).playerSeekTrack(glassThumb)
-            .drawWithContent {
-                drawContent()
-
-                val scrubberPosition = if (maximumValue < minimumValue) {
-                    0f
-                } else {
-                    visualFraction * size.width
-                }
-
-                drawCircle(
-                    color = scrubberColor,
-                    radius = currentScrubberRadius.toPx(),
-                    center = center.copy(x = scrubberPosition)
-                )
-
-                if (drawSteps) {
-                    for (i in value + 1..maximumValue) {
-                        val stepPosition =
-                            (i.toFloat() - minimumValue) / (maximumValue - minimumValue) * size.width
-                        drawCircle(
-                            color = scrubberColor,
-                            radius = scrubberRadius.toPx() / 2,
-                            center = center.copy(x = stepPosition),
-                        )
-                    }
-                }
-            }
+            .seekMarkers(
+                value, minimumValue, maximumValue, visualFraction,
+                scrubberColor, currentScrubberRadius, if (drawSteps) scrubberRadius else null
+            )
         ) {
         Spacer(
             modifier = Modifier
-                //.height(currentBarHeight)
                 .height(_backbarHeight)
                 .fillMaxWidth()
                 .background(color = backgroundColor, shape = shape)

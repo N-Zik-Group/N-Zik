@@ -1,12 +1,10 @@
 package app.n_zik.android.design.sliders
 
-import kotlin.math.roundToLong
+import androidx.compose.runtime.State
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +19,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,117 +50,22 @@ fun SeekBar(
         MutableTransitionState(false)
     }
 
-    val transition = rememberTransition(transitionState = isDragging, label = null)
-
-    val currentBarHeight by transition.animateDp(label = "") { if (it) scrubberRadius else barHeight }
-    val currentScrubberRadius by transition.animateDp(label = "") { if (it) 0.dp else scrubberRadius }
+    val seekSize = rememberSeekSize(isDragging, scrubberRadius, barHeight)
+    val currentBarHeight by seekSize.height
+    val currentScrubberRadius by seekSize.radius
 
     Box(
         modifier = modifier
-            .pointerInput(minimumValue, maximumValue) {
-                if (maximumValue < minimumValue) return@pointerInput
-
-                var acc = 0f
-
-                try {
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            isDragging.targetState = true
-                        },
-                        onHorizontalDrag = { _, delta ->
-                            try {
-                                acc += delta / size.width * (maximumValue - minimumValue)
-
-                                if (acc !in -1f..1f) {
-                                    onDrag(acc.toLong())
-                                    acc -= acc.toLong()
-                                }
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached during drag
-                                isDragging.targetState = false
-                                acc = 0f
-                            }
-                        },
-                        onDragEnd = {
-                            isDragging.targetState = false
-                            acc = 0f
-                            try {
-                                onDragEnd()
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached
-                            }
-                        },
-                        onDragCancel = {
-                            isDragging.targetState = false
-                            acc = 0f
-                            try {
-                                onDragEnd()
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached
-                            }
-                        }
-                    )
-                } catch (e: IllegalStateException) {
-                    // View may have been detached before gesture detection
-                }
-            }
-            .pointerInput(minimumValue, maximumValue) {
-                if (maximumValue < minimumValue) return@pointerInput
-
-                try {
-                    detectTapGestures(
-                        onPress = { offset ->
-                            try {
-                                onDragStart((offset.x / size.width * (maximumValue - minimumValue) + minimumValue).roundToLong())
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached
-                            }
-                        },
-                        onTap = {
-                            try {
-                                onDragEnd()
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached
-                            }
-                        }
-                    )
-                } catch (e: IllegalStateException) {
-                    // View may have been detached before gesture detection
-                }
-            }
+            .seekGestures(minimumValue, maximumValue, isDragging, onDragStart, onDrag, onDragEnd)
             .padding(horizontal = scrubberRadius)
-
             .height(scrubberRadius)
     ) {
 
         Box(Modifier.align(Alignment.Center).playerSeekTrack(glassThumb)
-            .drawWithContent {
-                drawContent()
-
-                val scrubberPosition = if (maximumValue < minimumValue) {
-                    0f
-                } else {
-                    visualFraction * size.width
-                }
-
-                drawCircle(
-                    color = scrubberColor,
-                    radius = currentScrubberRadius.toPx(),
-                    center = center.copy(x = scrubberPosition)
-                )
-
-                if (drawSteps) {
-                    for (i in value + 1..maximumValue) {
-                        val stepPosition =
-                            (i.toFloat() - minimumValue) / (maximumValue - minimumValue) * size.width
-                        drawCircle(
-                            color = scrubberColor,
-                            radius = scrubberRadius.toPx() / 2,
-                            center = center.copy(x = stepPosition),
-                        )
-                    }
-                }
-            }
+            .seekMarkers(
+                value, minimumValue, maximumValue, visualFraction,
+                scrubberColor, currentScrubberRadius, if (drawSteps) scrubberRadius else null
+            )
         ) {
         Spacer(
             modifier = Modifier
@@ -214,93 +116,12 @@ fun SeekBarThin(
 
     Box(
         modifier = modifier
-            .pointerInput(minimumValue, maximumValue) {
-                if (maximumValue < minimumValue) return@pointerInput
-
-                var acc = 0f
-
-                try {
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            isDragging.targetState = true
-                        },
-                        onHorizontalDrag = { _, delta ->
-                            try {
-                                acc += delta / size.width * (maximumValue - minimumValue)
-
-                                if (acc !in -1f..1f) {
-                                    onDrag(acc.toLong())
-                                    acc -= acc.toLong()
-                                }
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached during drag
-                                isDragging.targetState = false
-                                acc = 0f
-                            }
-                        },
-                        onDragEnd = {
-                            isDragging.targetState = false
-                            acc = 0f
-                            try {
-                                onDragEnd()
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached
-                            }
-                        },
-                        onDragCancel = {
-                            isDragging.targetState = false
-                            acc = 0f
-                            try {
-                                onDragEnd()
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached
-                            }
-                        }
-                    )
-                } catch (e: IllegalStateException) {
-                    // View may have been detached before gesture detection
-                }
-            }
-            .pointerInput(minimumValue, maximumValue) {
-                if (maximumValue < minimumValue) return@pointerInput
-
-                try {
-                    detectTapGestures(
-                        onPress = { offset ->
-                            try {
-                                onDragStart((offset.x / size.width * (maximumValue - minimumValue) + minimumValue).roundToLong())
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached
-                            }
-                        },
-                        onTap = {
-                            try {
-                                onDragEnd()
-                            } catch (e: IllegalStateException) {
-                                // View may have been detached
-                            }
-                        }
-                    )
-                } catch (e: IllegalStateException) {
-                    // View may have been detached before gesture detection
-                }
-            }
+            .seekGestures(minimumValue, maximumValue, isDragging, onDragStart, onDrag, onDragEnd)
             .padding(horizontal = scrubberRadius)
-            .drawWithContent {
-                drawContent()
-
-                if (drawSteps) {
-                    for (i in value + 1..maximumValue) {
-                        val stepPosition =
-                            (i.toFloat() - minimumValue) / (maximumValue - minimumValue) * size.width
-                        drawCircle(
-                            color = scrubberColor,
-                            radius = scrubberRadius.toPx() / 2,
-                            center = center.copy(x = stepPosition),
-                        )
-                    }
-                }
-            }
+            .seekMarkers(
+                value, minimumValue, maximumValue, visualFraction,
+                scrubberColor, null, if (drawSteps) scrubberRadius else null
+            )
             .height(scrubberRadius)
     ) {
 
@@ -323,5 +144,46 @@ fun SeekBarThin(
         }
         PlayerSeekOpticalThumb(glassThumb,
             (value.toFloat() - minimumValue) / (maximumValue - minimumValue))
+    }
+}
+
+/** The thin timeline draws only steps, while the colored timeline draws only the thumb. */
+internal fun Modifier.seekMarkers(
+    value: Long,
+    minimum: Long,
+    maximum: Long,
+    fraction: Float,
+    color: Color,
+    thumbRadius: Dp?,
+    stepDiameter: Dp?,
+): Modifier = drawWithContent {
+    drawContent()
+    if (thumbRadius != null) {
+        val x = if (maximum < minimum) 0f else fraction * size.width
+        drawCircle(color, thumbRadius.toPx(), center.copy(x = x))
+    }
+    if (stepDiameter != null) {
+        val radius = stepDiameter.toPx() / 2
+        for (i in value + 1..maximum) {
+            val x = (i.toFloat() - minimum) / (maximum - minimum) * size.width
+            drawCircle(color, radius, center.copy(x = x))
+        }
+    }
+}
+
+internal class SeekSize(val height: State<Dp>, val radius: State<Dp>)
+
+@Composable
+internal fun rememberSeekSize(
+    isDragging: MutableTransitionState<Boolean>,
+    scrubberRadius: Dp,
+    barHeight: Dp,
+): SeekSize {
+    val transition = rememberTransition(transitionState = isDragging, label = null)
+
+    val currentBarHeight = transition.animateDp(label = "") { if (it) scrubberRadius else barHeight }
+    val currentScrubberRadius = transition.animateDp(label = "") { if (it) 0.dp else scrubberRadius }
+    return remember(currentBarHeight, currentScrubberRadius) {
+        SeekSize(currentBarHeight, currentScrubberRadius)
     }
 }
