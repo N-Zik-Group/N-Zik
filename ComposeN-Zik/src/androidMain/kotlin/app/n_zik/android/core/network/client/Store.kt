@@ -13,12 +13,38 @@ import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import app.n_zik.innertube.Innertube
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import java.io.IOException
+
+internal suspend fun fetchVisitorForSession(
+    requested: YouTubeSession,
+    snapshot: () -> YouTubeSession,
+    fetch: suspend () -> String?,
+): String? {
+    val context = currentCoroutineContext()
+    repeat(2) {
+        context.ensureActive()
+        val active = snapshot()
+        if (active != requested) return active.visitorData
+        try {
+            val result = fetch()
+            context.ensureActive()
+            val latest = snapshot()
+            return if (latest == requested) result else latest.visitorData
+        } catch (_: CancellationException) {
+            context.ensureActive()
+            // The transport can cancel a request independently of its caller.
+            Timber.tag("Store").w("Visitor request interrupted by transport")
+        }
+    }
+    return null
+}
 
 /**
  * Centralized store for session tokens and cookies.
@@ -32,10 +58,7 @@ object Store {
     private val fetchMutex = Mutex()
     private val visitorMutex = Mutex()
 
-    // Shared scope for prefetchCookie's fire-and-forget warmup (issue #606): SupervisorJob
-    // (via NzikDispatchers.fireAndForget) so a failed prefetch never prevents a later call
-//
-    // to prefetchCookie from running.
+    // A failed warmup must not cancel subsequent prefetches.
     internal val scope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
 
     private var ghostResponseHeaders: Headers? = null
@@ -163,6 +186,7 @@ object Store {
      * Retrieves visitor data via InnerTubeX's fetchFreshVisitorData().
      */
     suspend fun getIosVisitorData(): String? {
+        currentCoroutineContext().ensureActive()
         Innertube.visitorData?.takeIf(String::isNotBlank)?.let { return it }
         cachedVisitorData()?.let {
             Timber.tag("Store").d("getIosVisitorData: returning cached visitor data")
@@ -179,16 +203,10 @@ object Store {
 
                 Timber.tag("Store").d("getIosVisitorData: fetching fresh visitor data from InnerTubeX...")
                 val requestedSession = Innertube.youtubeSessionSnapshot()
-                val data = try {
-                    val result = Innertube.extractionTransport().innerTube.fetchFreshVisitorData()
-                    Timber.tag("Store").d("getIosVisitorData: success, data length=${result?.length ?: 0}")
-                    result
-                } catch (e: CancellationException) {
-                    Timber.tag("Store").w("getIosVisitorData: fetch cancelled (session changed), retrying...")
-                    val result = Innertube.extractionTransport().innerTube.fetchFreshVisitorData()
-                    Timber.tag("Store").d("getIosVisitorData: retry success, data length=${result?.length ?: 0}")
-                    result
-                }
+                val data =
+                    fetchVisitorForSession(requestedSession, Innertube::youtubeSessionSnapshot) {
+                        Innertube.extractionTransport().innerTube.fetchFreshVisitorData()
+                    }
                 if (Innertube.youtubeSessionSnapshot() == requestedSession) {
                     iosVisitorData = data?.let { requestedSession to it }
                     data
@@ -197,12 +215,13 @@ object Store {
                 }
             }
         } catch (e: CancellationException) {
-            Timber.tag("Store").w("getIosVisitorData: fetch cancelled after retry, returning null")
-            null
+            throw e
         } catch (e: IOException) {
+            currentCoroutineContext().ensureActive()
             Timber.tag("Store").w(e, "getIosVisitorData: FAILED - network error, returning null")
             null
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             Timber.tag("Store").e(e, "getIosVisitorData: FAILED - unexpected error, returning null")
             null
         }

@@ -16,6 +16,8 @@ import io.ktor.util.decodeBase64String
 import app.n_zik.kugou.models.DownloadLyricsResponse
 import app.n_zik.kugou.models.SearchLyricsResponse
 import app.n_zik.kugou.models.SearchSongResponse
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import okhttp3.Protocol
@@ -25,12 +27,7 @@ import app.n_zik.kugou.models.recoverIfCancelled
 
 object KuGou {
 
-    /**
-     * Root-level offline gate, wired by the app at startup (MainApplication).
-     * When non-null and it returns false, every outbound request short-circuits
-     * with a synthetic 503. Read live per request. Null until wired keeps the
-     * module self-contained for standalone/tests use.
-     */
+    /** The app supplies a live network check. Offline requests return a synthetic 503. */
     @Volatile
     var offlineGate: (() -> Boolean)? = null
 
@@ -83,33 +80,48 @@ object KuGou {
         }
     }
 
+    /** Searches by duration and hash before falling back to the original keyword. */
     suspend fun lyrics(artist: String, title: String, duration: Long): Result<Lyrics?>? {
-        return runCatching {
-            val keyword = keyword(artist, title)
-            val infoByKeyword = searchSong(keyword)
-
-            if (infoByKeyword.isNotEmpty()) {
-                var tolerance = 0
-
-                while (tolerance <= 5) {
-                    for (info in infoByKeyword) {
-                        if (info.duration >= duration - tolerance && info.duration <= duration + tolerance) {
-                            searchLyricsByHash(info.hash).firstOrNull()?.let { candidate ->
-                                return@runCatching downloadLyrics(candidate.id, candidate.accessKey).normalize()
-                            }
-                        }
-                    }
-
-                    tolerance++
-                }
+        val context = currentCoroutineContext()
+        context.ensureActive()
+        val result =
+            runCatching {
+                val keyword = keyword(artist, title)
+                val candidate =
+                    findCandidate(
+                        duration = duration,
+                        songs = searchSong(keyword).map { it.duration to it.hash },
+                        byHash = { searchLyricsByHash(it).firstOrNull() },
+                        byKeyword = { searchLyricsByKeyword(keyword).firstOrNull() },
+                    ) ?: return@runCatching null
+                context.ensureActive()
+                downloadLyrics(candidate.id, candidate.accessKey).normalize()
             }
+        context.ensureActive()
+        return result.recoverIfCancelled()
+    }
 
-            searchLyricsByKeyword(keyword).firstOrNull()?.let { candidate ->
-                return@runCatching downloadLyrics(candidate.id, candidate.accessKey).normalize()
-            }
-
-            null
-        }.recoverIfCancelled()
+    /** Resolves duration/hash pairs in stable tolerance order, probing each hash once per lookup. */
+    suspend fun <T : Any> findCandidate(
+        duration: Long,
+        songs: List<Pair<Long, String>>,
+        byHash: suspend (String) -> T?,
+        byKeyword: suspend () -> T?,
+    ): T? {
+        val ranked =
+            songs
+                .mapNotNull { (seconds, hash) ->
+                    val gap = maxOf(seconds, duration) - minOf(seconds, duration)
+                    if (gap in 0L..5L) gap to hash else null
+                }.sortedBy { it.first }
+                .distinctBy { it.second }
+        val context = currentCoroutineContext()
+        for ((_, hash) in ranked) {
+            context.ensureActive()
+            byHash(hash)?.let { return it }
+        }
+        context.ensureActive()
+        return byKeyword()
     }
 
     private suspend fun downloadLyrics(id: Long, accessKey: String): Lyrics {
