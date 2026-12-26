@@ -248,7 +248,7 @@ internal fun NotificationsScreen(navController: NavController) {
                                 }
                             }
                             val buttons = buildList {
-                                if (destination != null && destination !in actions.map { it.actionIntent }) {
+                                if (destination != null && actions.none { it.actionIntent == destination }) {
                                     add(DialogButton(stringResource(R.string.notification_inbox_open), {
                                         sendAction(entry, destination, opensNotification = true)
                                     }, enabled = !showShimmer))

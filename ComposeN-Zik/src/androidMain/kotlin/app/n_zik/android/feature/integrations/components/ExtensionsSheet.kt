@@ -1,13 +1,12 @@
 package app.n_zik.android.feature.integrations.components
 
+import app.n_zik.android.design.menu.sheet.roundedMenuSheetShape
 import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
@@ -45,7 +44,6 @@ import app.n_zik.android.integration.downloadable.catalog.ModuleDefinition
 import app.n_zik.android.integration.downloadable.source.ModuleRemoteProbe
 import app.n_zik.android.integration.downloadable.catalog.ModuleState
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
 
 private const val TAG = "ExtensionsSheet"
@@ -93,14 +91,7 @@ fun ExtensionsSheet(
         containerColor = Color.Transparent,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
         partiallyExpanded = true,
-        shape = (uiRoundnessShape() as? RoundedCornerShape)?.let {
-            RoundedCornerShape(
-                topStart = it.topStart,
-                topEnd = it.topEnd,
-                bottomStart = CornerSize(0.dp),
-                bottomEnd = CornerSize(0.dp),
-            )
-        } ?: uiRoundnessShape(),
+        shape = roundedMenuSheetShape(),
     ) {
         DialogPresence(target = infoTarget) { request ->
             key(request) {

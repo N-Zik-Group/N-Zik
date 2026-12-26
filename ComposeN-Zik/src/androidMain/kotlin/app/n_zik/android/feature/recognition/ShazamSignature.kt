@@ -14,7 +14,7 @@ import kotlin.math.max
 class ShazamSignature {
 
     companion object {
-        private const val SAMPLE_RATE = 16_000
+        private const val SAMPLE_RATE = AudioRecorder.SAMPLE_RATE
         private const val FFT_SIZE = 2048
         private const val FFT_OUTPUT_SIZE = FFT_SIZE / 2 + 1  // 1025
         private const val MAX_PEAKS = 255

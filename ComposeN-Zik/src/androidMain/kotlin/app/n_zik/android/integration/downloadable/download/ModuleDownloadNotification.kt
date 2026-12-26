@@ -64,18 +64,28 @@ object AndroidModuleDownloadListener : ModuleDownloadListener {
     }
 
     override fun onDownloadCompleted(def: ModuleDefinition) {
-        val context = appContext()
+        finishDownload(def, successful = true)
+    }
+
+    private fun clearProgress(def: ModuleDefinition) {
         synchronized(this) {
             shownPercent.remove(def.id)
             isUpdate.remove(def.id)
         }
+    }
+
+    private fun finishDownload(def: ModuleDefinition, successful: Boolean) {
+        val context = appContext()
+        clearProgress(def)
+        val title = if (successful) R.string.modules_download_completed else R.string.modules_download_failed
+        val name = ContextCompat.getString(context, def.displayNameRes)
         notifyOrWarn(
             context,
             def,
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.extension)
-                .setContentTitle(ContextCompat.getString(context, R.string.modules_download_completed))
-                .setContentText(ContextCompat.getString(context, def.displayNameRes) + " " + def.version)
+                .setContentTitle(ContextCompat.getString(context, title))
+                .setContentText(if (successful) "$name ${def.version}" else name)
                 .setOngoing(false)
                 .setAutoCancel(true)
                 .build(),
@@ -83,23 +93,8 @@ object AndroidModuleDownloadListener : ModuleDownloadListener {
     }
 
     override fun onDownloadFailed(def: ModuleDefinition, cause: Throwable) {
-        // [cause] is already logged by ModuleManager - not surfaced in the notification
-        val context = appContext()
-        synchronized(this) {
-            shownPercent.remove(def.id)
-            isUpdate.remove(def.id)
-        }
-        notifyOrWarn(
-            context,
-            def,
-            NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.extension)
-                .setContentTitle(ContextCompat.getString(context, R.string.modules_download_failed))
-                .setContentText(ContextCompat.getString(context, def.displayNameRes))
-                .setOngoing(false)
-                .setAutoCancel(true)
-                .build(),
-        )
+        // ModuleManager already logs the cause.
+        finishDownload(def, successful = false)
     }
 
     override fun onUninstalled(def: ModuleDefinition) {
@@ -120,10 +115,7 @@ object AndroidModuleDownloadListener : ModuleDownloadListener {
 
     override fun onDownloadCancelled(def: ModuleDefinition) {
         val context = appContext()
-        synchronized(this) {
-            shownPercent.remove(def.id)
-            isUpdate.remove(def.id)
-        }
+        clearProgress(def)
         runCatching { NotificationManagerCompat.from(context).cancel(notificationId(def.id)) }
             .onFailure { Timber.tag(TAG).w(it, "Could not dismiss the module download notification") }
     }

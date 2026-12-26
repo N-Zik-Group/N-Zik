@@ -12,11 +12,7 @@ import timber.log.Timber
 
 class TurntableWidgetReceiver : AppWidgetProvider() {
 
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray
-    ) {
+    private fun updateTurntable(context: Context) {
         val pendingResult = goAsync()
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
             try {
@@ -39,6 +35,14 @@ class TurntableWidgetReceiver : AppWidgetProvider() {
         }
     }
 
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        updateTurntable(context)
+    }
+
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -46,26 +50,7 @@ class TurntableWidgetReceiver : AppWidgetProvider() {
         newOptions: Bundle,
     ) {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
-        val pendingResult = goAsync()
-        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            try {
-                NZikWidgetManager.updateIdleWidgets(context)
-                if (PlayerServiceModern.isRunning) {
-                    val intent = Intent(context, PlayerServiceModern::class.java).apply {
-                        action = ACTION_UPDATE_TURNTABLE_WIDGET
-                    }
-                    try {
-                        context.startService(intent)
-                    } catch (error: Exception) {
-                        Timber.tag("TurntableWidgetReceiver").w("Unable to start turntable playback service (%s)", error.javaClass.simpleName)
-                    }
-                }
-            } catch (error: Exception) {
-                Timber.tag("TurntableWidgetReceiver").w("Unable to handle turntable playback action (%s)", error.javaClass.simpleName)
-            } finally {
-                pendingResult.finish()
-            }
-        }
+        updateTurntable(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {

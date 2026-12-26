@@ -1,12 +1,11 @@
 package app.n_zik.android.feature.maintenance.components
 
+import app.n_zik.android.design.menu.sheet.roundedMenuSheetShape
 import java.util.Locale
 import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -24,7 +23,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
@@ -47,7 +45,6 @@ import app.n_zik.android.data.settings.options.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.integration.discord.settings.DiscordRpcError
 import app.n_zik.android.integration.discord.settings.DiscordRpcErrorState
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.updater.services.UpdateDownloadManager
 import app.n_zik.android.updater.services.Updater
 import app.n_zik.android.data.settings.exoPlayerCustomCacheKey
@@ -186,12 +183,16 @@ fun MaintenanceSheet(
         else -> cacheUsedStatusText(context, songCacheSize, songCacheMax)
     }
     // Downloads (session map - empty at process start; the pause flag comes from the persisted state)
-    val downloadStates = downloads.values.map { it.state }
-    val downloadsInProgress = downloadStates.count {
-        it == Download.STATE_QUEUED || it == Download.STATE_DOWNLOADING || it == Download.STATE_RESTARTING
+    var downloadsInProgress = 0
+    var downloadsCompleted = 0
+    var downloadsFailed = 0
+    for (download in downloads.values) {
+        when (download.state) {
+            Download.STATE_QUEUED, Download.STATE_DOWNLOADING, Download.STATE_RESTARTING -> downloadsInProgress++
+            Download.STATE_COMPLETED -> downloadsCompleted++
+            Download.STATE_FAILED -> downloadsFailed++
+        }
     }
-    val downloadsCompleted = downloadStates.count { it == Download.STATE_COMPLETED }
-    val downloadsFailed = downloadStates.count { it == Download.STATE_FAILED }
     val downloadsPaused = snap?.downloadsPaused == true
     val downloadsLiveStatus = when {
         downloads.isEmpty() -> stringResource(emptyDownloadSessionStatusRes(downloadsPaused))
@@ -213,15 +214,17 @@ fun MaintenanceSheet(
     }
     // Expanded downloads detail: one line per download (title + state), alphabetical -
     // failed in RED, waiting/in-progress in accent, paused in blue, completed neutral
-    val downloadDetails = downloads.values.map { download ->
-        val title = downloadDisplayName(download.request.data.decodeToString())
-        val line = downloadDetailLine(title, download.state)
-        DownloadDetail(
-            name = line.titleResId?.let { stringResource(it) } ?: (title.orEmpty()),
-            stateLabel = stringResource(line.stateResId),
-            color = palette.rowColor(line.color),
-        )
-    }.sortedBy { it.name.lowercase(Locale.ROOT) }
+    val downloadDetails: @Composable () -> List<DownloadDetail> = {
+        downloads.values.map { download ->
+            val title = downloadDisplayName(download.request.data.decodeToString())
+            val line = downloadDetailLine(title, download.state)
+            DownloadDetail(
+                name = line.titleResId?.let { stringResource(it) } ?: (title.orEmpty()),
+                stateLabel = stringResource(line.stateResId),
+                color = palette.rowColor(line.color),
+            )
+        }.sortedBy { it.name.lowercase(Locale.ROOT) }
+    }
     val jobs = snap?.jobs
     val abnormal = jobs?.let { abnormalJobs(it) }.orEmpty()
     val anyJobRunning = jobs?.any { it.state == WorkInfo.State.RUNNING } == true
@@ -236,13 +239,15 @@ fun MaintenanceSheet(
         else -> palette.textSecondary
     }
     // Expanded jobs detail: ALL the jobs alphabetically; the abnormal ones in RED, the rest neutral
-    val jobDetails = jobDetailLines(jobs).map { line ->
-        val stateLabel = line.stateResId?.let { stringResource(it) }
-        JobDetail(
-            name = line.name,
-            stateLabel = stateLabel,
-            color = if (line.abnormal) palette.red else palette.textSecondary,
-        )
+    val jobDetails: @Composable () -> List<JobDetail> = {
+        jobDetailLines(jobs).map { line ->
+            val stateLabel = line.stateResId?.let { stringResource(it) }
+            JobDetail(
+                name = line.name,
+                stateLabel = stateLabel,
+                color = if (line.abnormal) palette.red else palette.textSecondary,
+            )
+        }
     }
     val backupJob = snap?.backupJob
     val backupInterval = snap?.backupInterval ?: BackupManager.INTERVAL_NONE
@@ -415,14 +420,7 @@ fun MaintenanceSheet(
         containerColor = Color.Transparent,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
         partiallyExpanded = true,
-        shape = (uiRoundnessShape() as? RoundedCornerShape)?.let {
-            RoundedCornerShape(
-                topStart = it.topStart,
-                topEnd = it.topEnd,
-                bottomStart = CornerSize(0.dp),
-                bottomEnd = CornerSize(0.dp),
-            )
-        } ?: uiRoundnessShape(),
+        shape = roundedMenuSheetShape(),
     ) {
         // Refresh rereads the snapshot without rerunning the boot passes.
         val refreshTrailing: (@Composable RowScope.() -> Unit)? = {

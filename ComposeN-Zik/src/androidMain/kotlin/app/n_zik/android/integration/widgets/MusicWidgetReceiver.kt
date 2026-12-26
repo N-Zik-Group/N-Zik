@@ -12,11 +12,7 @@ import timber.log.Timber
 
 class MusicWidgetReceiver : AppWidgetProvider() {
 
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray
-    ) {
+    private fun updateMusicWidget(context: Context) {
         val pendingResult = goAsync()
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
             try {
@@ -39,6 +35,14 @@ class MusicWidgetReceiver : AppWidgetProvider() {
         }
     }
 
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        updateMusicWidget(context)
+    }
+
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -46,26 +50,7 @@ class MusicWidgetReceiver : AppWidgetProvider() {
         newOptions: Bundle
     ) {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
-        val pendingResult = goAsync()
-        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            try {
-                NZikWidgetManager.updateIdleWidgets(context)
-                if (PlayerServiceModern.isRunning) {
-                    val intent = Intent(context, PlayerServiceModern::class.java).apply {
-                        action = ACTION_UPDATE_WIDGET
-                    }
-                    try {
-                        context.startService(intent)
-                    } catch (error: Exception) {
-                        Timber.tag("MusicWidgetReceiver").w("Unable to start widget playback service (%s)", error.javaClass.simpleName)
-                    }
-                }
-            } catch (error: Exception) {
-                Timber.tag("MusicWidgetReceiver").w("Unable to handle widget playback action (%s)", error.javaClass.simpleName)
-            } finally {
-                pendingResult.finish()
-            }
-        }
+        updateMusicWidget(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {

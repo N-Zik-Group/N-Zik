@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.maintenance.components
 
+import app.n_zik.android.design.buttons.UiTextButton as TextButton
+import app.n_zik.android.design.icons.MenuSettingBadge
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -33,14 +35,11 @@ import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.entries.MenuSectionTitle
 import app.n_zik.android.feature.settings.components.common.controls.settingsEntryEnter
 import app.n_zik.android.feature.settings.components.common.controls.settingsEntryExit
-import app.n_zik.android.design.buttons.UiTextButton as TextButton
 import app.n_zik.android.design.header.clampedLabelMaxWidth
-import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.design.loading.ItemTextPlaceholder
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.rememberPreference
@@ -65,10 +64,10 @@ internal class MaintenanceMenuContent(
     val downloadsCacheStatus: String,
     val downloadsLiveStatus: String,
     val downloadsLiveColor: Color,
-    val downloadDetails: List<DownloadDetail>,
+    val downloadDetails: @Composable () -> List<DownloadDetail>,
     val jobsStatus: String,
     val jobsColor: Color,
-    val jobDetails: List<JobDetail>,
+    val jobDetails: @Composable () -> List<JobDetail>,
     val backupStatus: String,
     val backupColor: Color,
     val mbStatus: String,
@@ -199,7 +198,8 @@ internal fun ColumnScope.MaintenanceListContent(
         enter = settingsEntryEnter,
         exit = settingsEntryExit,
     ) {
-        if (content.downloadDetails.isEmpty()) {
+        val details = content.downloadDetails()
+        if (details.isEmpty()) {
             Text(
                 text = stringResource(R.string.maintenance_downloads_none),
                 style = typography().xs,
@@ -210,27 +210,8 @@ internal fun ColumnScope.MaintenanceListContent(
             )
         } else {
             Column {
-                for (line in content.downloadDetails) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .padding(start = detailListIndent)
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = line.name,
-                            style = typography().xs,
-                            color = line.color,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = line.stateLabel,
-                            style = typography().xs,
-                            color = line.color,
-                            maxLines = 1,
-                        )
-                    }
+                for (line in details) {
+                    MaintenanceDetailRow(line.name, line.stateLabel, line.color)
                 }
             }
         }
@@ -263,7 +244,8 @@ internal fun ColumnScope.MaintenanceListContent(
         enter = settingsEntryEnter,
         exit = settingsEntryExit,
     ) {
-        if (content.jobDetails.isEmpty()) {
+        val details = content.jobDetails()
+        if (details.isEmpty()) {
             Text(
                 text = stringResource(R.string.maintenance_jobs_none),
                 style = typography().xs,
@@ -274,29 +256,8 @@ internal fun ColumnScope.MaintenanceListContent(
             )
         } else {
             Column {
-                for (line in content.jobDetails) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .padding(start = detailListIndent)
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = line.name,
-                            style = typography().xs,
-                            color = line.color,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f),
-                        )
-                        line.stateLabel?.let {
-                            Text(
-                                text = it,
-                                style = typography().xs,
-                                color = line.color,
-                                maxLines = 1,
-                            )
-                        }
-                    }
+                for (line in details) {
+                    MaintenanceDetailRow(line.name, line.stateLabel, line.color)
                 }
             }
         }
@@ -455,19 +416,30 @@ internal fun StatusTrailing(
 }
 
     @Composable
-    internal fun SettingIcon(@DrawableRes icon: Int, color: Color) {
-        Box(
-            modifier =
-                Modifier
-                    .size(32.dp)
-                    .iconBadgeBackground(color.copy(alpha = 0.1f), uiRoundnessShape()),
-            contentAlignment = Alignment.Center,
-        ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(18.dp),
+    internal fun SettingIcon(@DrawableRes icon: Int, color: Color) = MenuSettingBadge(icon, color)
+
+@Composable
+private fun MaintenanceDetailRow(name: String, stateLabel: String?, color: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .padding(start = detailListIndent)
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = name,
+            style = typography().xs,
+            color = color,
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
         )
+        stateLabel?.let {
+            Text(
+                text = it,
+                style = typography().xs,
+                color = color,
+                maxLines = 1,
+            )
+        }
     }
 }

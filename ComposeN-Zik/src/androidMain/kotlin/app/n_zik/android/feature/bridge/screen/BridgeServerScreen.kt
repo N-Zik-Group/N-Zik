@@ -44,7 +44,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import app.n_zik.android.app.navigation.options.NavigationBarPosition
 import app.n_zik.android.app.navigation.scaffold.Skeleton
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageTitle
@@ -55,7 +54,6 @@ import app.n_zik.android.feature.settings.components.common.search.SettingsTarge
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.integration.bridge.server.BridgeServerController
 import app.n_zik.android.integration.bridge.state.BridgeState
@@ -146,14 +144,7 @@ fun BridgeServerScreen(
 
     // Single nav item: no navigation bar is drawn, reserve only the mini-player room
     // (same computation as the Listen Together screen)
-    val isFloatingNav = NavigationBarPosition.BottomFloating.isCurrent()
-    val miniPlayerRoom = Dimensions.navBarBottomPadding(isFloatingNav) + if (isFloatingNav) 10.dp else 15.dp
-    val bottomContentSpacer =
-        if (LocalPlayerServiceBinder.current?.player?.currentMediaItem != null) {
-            Dimensions.miniPlayerHeight + miniPlayerRoom
-        } else {
-            miniPlayerRoom
-        }
+    val bottomContentSpacer = Dimensions.miniPlayerContentPadding
 
     Skeleton(
         navController = navController,
