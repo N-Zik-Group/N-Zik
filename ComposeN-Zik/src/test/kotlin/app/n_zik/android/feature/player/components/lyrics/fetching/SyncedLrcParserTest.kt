@@ -11,6 +11,15 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class SyncedLrcParserTest {
+    @Test
+    fun `html scan respects twelve character entities and recovers after malformed prefixes`() {
+        val prefix = "&".repeat(4096)
+        assertEquals(
+            prefix + "A &#0000000065; &",
+            HtmlDecoder.decodeHtmlEntities(prefix + "&#000000065; &#0000000065; &amp;"),
+        )
+    }
+
 
     @Test
     fun `decodeHtmlEntities decodes named and numeric entities`() {

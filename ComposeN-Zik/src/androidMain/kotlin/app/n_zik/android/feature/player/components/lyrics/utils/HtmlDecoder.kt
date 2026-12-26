@@ -1,6 +1,10 @@
 package app.n_zik.android.feature.player.components.lyrics.utils
 
+/** Decodes the supported named and numeric entities in lyrics. */
 object HtmlDecoder {
+    private const val MAX_ENTITY_LENGTH = 12
+
+    /** Leaves unknown or malformed entities intact. */
     fun decodeHtmlEntities(text: String): String {
         if (!text.contains('&')) return text
         val sb = StringBuilder(text.length)
@@ -8,8 +12,10 @@ object HtmlDecoder {
         while (i < text.length) {
             val c = text[i]
             if (c == '&') {
-                val end = text.indexOf(';', i + 1)
-                if (end != -1 && end - i < 12) {
+                val limit = i + minOf(MAX_ENTITY_LENGTH, text.length - i)
+                var end = i + 1
+                while (end < limit && text[end] != ';') end++
+                if (end < limit) {
                     val entity = text.substring(i, end + 1)
                     val decoded = when {
                         entity == "&apos;" -> "'"

@@ -7,6 +7,29 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class KaraokeLrcParserTest {
+    @Test
+    fun `unsorted duet windows compare against all later gaps including discarded ones`() {
+        fun line(
+            time: Long,
+            end: Long,
+        ) = KaraokeLine(time, "", listOf(KaraokeWord("", time, end)))
+        val lines =
+            listOf(
+                line(0, 0),
+                line(5650, 4000),
+                line(10650, 9000),
+                line(15650, 30000),
+                line(2000, 15000).copy(isBackground = true),
+                line(4000, 15000),
+                line(20650, 30000),
+            )
+        // [0,5000] overlaps [4000,10000], which overlaps [9000,15000]. Touching at 15000 survives.
+        val windows = computeKaraokeGapWindows(lines).second
+        assertEquals(listOf(2, 5), windows.keys.toList())
+        assertEquals(9000L to 15000L, windows[2])
+        assertEquals(15000L to 20000L, windows[5])
+    }
+
 
     @Test
     fun `parseKaraokeLrc parses lines, word timings, agent and background tags`() {

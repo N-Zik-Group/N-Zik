@@ -10,14 +10,7 @@ import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.max
 
-/**
- * Pure Kotlin implementation of the Shazam audio fingerprinting algorithm.
- *
- * Ported from the vibra C++ library (https://github.com/marin-m/SongRec) which implements
- * the Shazam signature algorithm using FFT-based audio fingerprinting.
- *
- * This replaces the native C++ + FFTW3 implementation with a pure JVM solution.
- */
+/** Shazam audio fingerprinting ported from vibra (https://github.com/marin-m/SongRec). */
 class ShazamSignature {
 
     companion object {
@@ -29,6 +22,9 @@ class ShazamSignature {
 
         // Spread ring buffer size
         private const val RING_BUF_SIZE = 256
+        private val SPREAD_OFFSETS = intArrayOf(-1, -3, -6)
+        private val BIN_OFFSETS = intArrayOf(-10, -7, -4, -3, 1, 2, 5, 8)
+        private val TIME_OFFSETS = intArrayOf(-53, -45, 165, 172, 179, 186, 193, 200, 214, 221, 228, 235, 242, 249)
 
         // Band IDs matching FrequencyBand enum in C++ (0=250-520Hz, 1=520-1450Hz, 2=1450-3500Hz, 3=3500-5500Hz)
         private const val BAND_250_520 = 0
@@ -37,21 +33,12 @@ class ShazamSignature {
         private const val BAND_3500_5500 = 3
     }
 
-    /**
-     * Hanning window: w[i] = 0.5 * (1 - cos(2π*(i+1)/2049)) for i=0..2047.
-     *
-     * This matches the precomputed HANNIG_MATRIX values in the C++ hanning.h header.
-     */
+    /** Matches the precomputed Hanning window in vibra. */
     private val HANNING = DoubleArray(FFT_SIZE) { i ->
         0.5 * (1.0 - cos(2.0 * PI * (i + 1).toDouble() / 2049.0))
     }
 
-    /**
-     * Generates a Shazam-compatible audio fingerprint from raw 16-bit PCM samples.
-     *
-     * @param samples ByteArray of mono PCM audio (16-bit signed little-endian, 16kHz)
-     * @return Signature URI string (data:audio/vnd.shazam.sig;base64,...)
-     */
+    /** Returns the signature URI for mono 16 kHz PCM. */
     fun safeCreate(pcm: ShortArray): String {
         return SignatureGeneratorState().process(pcm)
     }
@@ -129,20 +116,14 @@ class ShazamSignature {
                 spread[pos] = maxOf(spread[pos], spread[pos + 1], spread[pos + 2])
             }
 
-            // Time spreading: propagate max to/from older spread entries at offsets -1, -3, -6
-            // Only older entries are updated; the new entry keeps only frequency spreading (matches C++).
+            // Only older entries receive time spreading, in order of increasing age.
+            val older = spreadFrames(SPREAD_OFFSETS)
             for (pos in 0 until FFT_OUTPUT_SIZE) {
                 var maxVal = spread[pos]
-                for (offset in intArrayOf(-1, -3, -6)) {
-                    val idx = ((spreadPos + offset) % RING_BUF_SIZE + RING_BUF_SIZE) % RING_BUF_SIZE
-                    val oldVal = spreadFfts[idx][pos]
-                    if (oldVal > maxVal) maxVal = oldVal
-                    spreadFfts[idx][pos] = maxVal
+                for (frame in older) {
+                    if (frame[pos] > maxVal) maxVal = frame[pos]
+                    frame[pos] = maxVal
                 }
-                // Note: spread[pos] is intentionally NOT updated here.
-                // The new entry stored in spreadFfts should only have frequency spreading applied,
-//
-                // not time spreading. This matches the original C++ vibra implementation.
             }
 
             spread.copyInto(spreadFfts[spreadPos])
@@ -150,11 +131,16 @@ class ShazamSignature {
             spreadNumWritten++
         }
 
+        private fun spreadFrames(offsets: IntArray) =
+            Array(offsets.size) { index ->
+                spreadFfts[(spreadPos + offsets[index] + RING_BUF_SIZE) % RING_BUF_SIZE]
+            }
+
         private fun doPeakRecognition() {
             val fftMinus46 = fftOutputs[(fftPos - 46 + RING_BUF_SIZE * 2) % RING_BUF_SIZE]
             val spreadMinus49 = spreadFfts[(spreadPos - 49 + RING_BUF_SIZE * 2) % RING_BUF_SIZE]
 
-            val otherOffsets = intArrayOf(-53, -45, 165, 172, 179, 186, 193, 200, 214, 221, 228, 235, 242, 249)
+            val neighbors = spreadFrames(TIME_OFFSETS)
 
             for (binPos in 10 until FFT_OUTPUT_SIZE - 8) {
                 val fftVal = fftMinus46[binPos]
@@ -162,7 +148,7 @@ class ShazamSignature {
 
                 // Check 8 neighbors in spreadMinus49
                 var maxNeighborSpread49 = 0.0
-                for (neighborOffset in intArrayOf(-10, -7, -4, -3, 1, 2, 5, 8)) {
+                for (neighborOffset in BIN_OFFSETS) {
                     val v = spreadMinus49[binPos + neighborOffset]
                     if (v > maxNeighborSpread49) maxNeighborSpread49 = v
                 }
@@ -170,9 +156,8 @@ class ShazamSignature {
 
                 // Check 14 other spread FFT offsets
                 var maxNeighborOther = maxNeighborSpread49
-                for (otherOffset in otherOffsets) {
-                    val spreadIdx = ((spreadPos + otherOffset) % RING_BUF_SIZE + RING_BUF_SIZE) % RING_BUF_SIZE
-                    val v = spreadFfts[spreadIdx][binPos - 1]
+                for (neighbor in neighbors) {
+                    val v = neighbor[binPos - 1]
                     if (v > maxNeighborOther) maxNeighborOther = v
                 }
                 if (fftVal <= maxNeighborOther) continue

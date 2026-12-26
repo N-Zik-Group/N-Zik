@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.player.components.lyrics.karaoke
 
+import java.util.TreeMap
 import kotlin.math.roundToLong
 
 import androidx.compose.runtime.Immutable
@@ -152,31 +153,33 @@ fun computeKaraokeGapWindows(lines: List<KaraokeLine>): Pair<Pair<Long, Long>?, 
     val firstStart = lines.firstOrNull { !it.isBackground }?.timeMs ?: 0L
     val initialGapWindow = if (firstStart > 3000L) Pair(0L, firstStart - 650L) else null
 
-    val gapWindows = buildMap {
-        lines.forEachIndexed { index, line ->
-            if (line.isBackground) return@forEachIndexed
-            val startMs = line.timeMs
-            val nextStartMs = if (index < lines.size - 1) lines.drop(index + 1).firstOrNull { !it.isBackground }?.timeMs ?: (startMs + 10000L) else startMs + 10000L
-            val lineEndMs = if (line.words.isNotEmpty()) line.words.maxOf { it.endMs } else line.timeMs + 2000L
+    val gaps = mutableMapOf<Int, Pair<Long, Long>>()
+    val laterEnds = TreeMap<Long, Long>()
+    var nextStart: Long? = null
+    for (index in lines.indices.reversed()) {
+        val line = lines[index]
+        if (line.isBackground) continue
+        val next = nextStart ?: (line.timeMs + 10000L)
+        nextStart = line.timeMs
+        val start = line.words.maxOfOrNull { it.endMs } ?: (line.timeMs + 2000L)
+        if (next - start <= 2500L) continue
+        val end = next - 650L
+        // Prefix maxima of later windows allow unsorted input. Touching edges do not overlap.
+        if ((laterEnds.lowerEntry(end)?.value ?: Long.MIN_VALUE) <= start) gaps[index] = start to end
 
-            val gap = nextStartMs - lineEndMs
-            if (gap > 2500L) {
-                put(index, Pair(lineEndMs, nextStartMs - 650L))
-            }
+        // Even a discarded window can hide an earlier one.
+        if ((laterEnds.floorEntry(start)?.value ?: Long.MIN_VALUE) >= end) continue
+        laterEnds[start] = end
+        while (true) {
+            val dominated = laterEnds.higherEntry(start) ?: break
+            if (dominated.value > end) break
+            laterEnds.remove(dominated.key)
         }
-    }.toMutableMap().apply {
-        val keysToRemove = mutableSetOf<Int>()
-        for ((idx1, window1) in this) {
-            for ((idx2, window2) in this) {
-                if (idx1 < idx2) {
-                    if (window1.first < window2.second && window1.second > window2.first) {
-                        keysToRemove.add(idx1)
-                    }
-                }
-            }
-        }
-        keysToRemove.forEach { remove(it) }
     }
 
-    return initialGapWindow to gapWindows
+    return initialGapWindow to
+        gaps.entries
+            .toList()
+            .asReversed()
+            .associate { it.toPair() }
 }
