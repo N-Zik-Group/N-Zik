@@ -194,7 +194,7 @@ internal fun playlistMove(ids: List<String?>, from: Int, to: Int): Pair<String, 
 internal fun playlistMoves(ids: List<String?>, indices: Set<Int>, to: Int): List<Pair<String, String?>> {
     require(validOrder(ids, null) && indices.isNotEmpty() && indices.all { it in ids.indices })
     require(to in 0..(ids.size - indices.size))
-    val order = ids.map { requireNotNull(it) }.toMutableList()
+    val order = ids.mapTo(ArrayList(ids.size)) { requireNotNull(it) }
     val selected = indices.sorted().map { order[it] }
     var successor = order.filterIndexed { index, _ -> index !in indices }.getOrNull(to)
     return buildList {

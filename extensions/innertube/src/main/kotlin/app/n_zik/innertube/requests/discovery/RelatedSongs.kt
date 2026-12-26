@@ -17,15 +17,7 @@ suspend fun Innertube.relatedSongs(videoId: String) = runCatchingNonCancellable 
     val scope = browseExecution.homeBrowseScope(setLogin = true)
     scope.read { source ->
         source.locale = scope.session.locale
-        val nextResponse = source.next(YouTubeClient.WEB_REMIX, videoId = videoId)
-            .requireSuccess("Next").innertubeBody<NextResponse>()
-
-        val tabs = nextResponse
-            .contents
-            ?.singleColumnMusicWatchNextResultsRenderer
-            ?.tabbedRenderer
-            ?.watchNextTabbedResultsRenderer
-            ?.tabs
+        val tabs = source.relatedTabs(videoId)
 
         val browseId = tabs?.let(::findSimilarTabBrowseId)
             ?: return@read null

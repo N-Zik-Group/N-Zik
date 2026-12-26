@@ -1,5 +1,7 @@
 package app.n_zik.innertube.requests.artist
 
+import app.n_zik.innertube.utils.conversions.browseVideoItem
+import app.n_zik.innertube.utils.conversions.browseAlbumItem
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.browse.PlaylistBrowseParsing
 import app.n_zik.innertube.models.renderers.MusicResponsiveListItemRenderer
@@ -54,40 +56,8 @@ data class ArtistItemsPage(
             }
             return when {
                 renderer.isAlbum || renderer.navigationEndpoint?.browseEndpoint?.browseId?.startsWith("MPRE") == true ->
-                    Innertube.AlbumItem(
-                        info = Innertube.Info(
-                            renderer.title?.runs?.firstOrNull()?.text,
-                            renderer.navigationEndpoint?.browseEndpoint
-                        ),
-                        authors = null,
-                        year = renderer.subtitle?.runs?.lastOrNull()?.text,
-                        thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
-                    )
-                renderer.isSong -> {
-                    val subtitleParts = renderer.subtitle?.splitBySeparator() ?: emptyList()
-                    Innertube.VideoItem(
-                        explicit = explicit,
-                        info = Innertube.Info(
-                            renderer.title?.runs?.firstOrNull()?.text,
-                            renderer.navigationEndpoint?.watchEndpoint
-                        ),
-                        authors = subtitleParts.getOrNull(0)?.map {
-                            Innertube.Info(
-                                name = it.text,
-                                endpoint = it.navigationEndpoint?.browseEndpoint
-                            )
-                        },
-                        durationText = subtitleParts.getOrNull(
-                            if (subtitleParts.size >= 3) subtitleParts.lastIndex else -1
-                        )?.firstOrNull()?.text,
-                        thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
-                        viewsText = subtitleParts.getOrNull(
-                            if (subtitleParts.size >= 3) subtitleParts.lastIndex - 1
-                            else if (subtitleParts.size == 2) 1
-                            else -1
-                        )?.firstOrNull()?.text,
-                    )
-                }
+                    renderer.browseAlbumItem()
+                renderer.isSong -> renderer.browseVideoItem(explicit)
                 renderer.isVideo -> {
                     val subtitleParts = renderer.subtitle?.splitBySeparator() ?: emptyList()
                     Innertube.VideoItem(

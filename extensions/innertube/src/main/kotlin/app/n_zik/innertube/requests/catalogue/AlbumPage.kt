@@ -1,5 +1,8 @@
 package app.n_zik.innertube.requests.catalogue
 
+import app.n_zik.innertube.utils.conversions.songAlbum
+import app.n_zik.innertube.utils.conversions.songDuration
+import app.n_zik.innertube.utils.conversions.isExplicitSong
 import io.ktor.http.Url
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.browse.PlaylistBrowseRequest
@@ -98,22 +101,11 @@ data class AlbumPage(
                             endpoint = it.navigationEndpoint?.browseEndpoint
                         )
                     },
-                album = album?.info
-                    ?: renderer.flexColumns.getOrNull(2)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs
-                        ?.firstOrNull()?.let {
-                            Info(
-                                name = it.text,
-                                endpoint = it.navigationEndpoint?.browseEndpoint
-                            )
-                        },
-                durationText = renderer.fixedColumns?.firstOrNull()
-                    ?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
-                    ?.text,
+                album = album?.info ?: renderer.songAlbum(2),
+                durationText = renderer.songDuration(),
                 thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality()
                     ?: album?.thumbnail,
-                explicit = renderer.badges?.find {
-                    it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
-                } != null
+                explicit = renderer.isExplicitSong()
             )
 
         }

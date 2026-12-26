@@ -1,5 +1,8 @@
 package app.n_zik.innertube.requests.library
 
+import app.n_zik.innertube.utils.conversions.songAlbum
+import app.n_zik.innertube.utils.conversions.songDuration
+import app.n_zik.innertube.utils.conversions.isExplicitSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.Innertube.getBestQuality
 import app.n_zik.innertube.models.renderers.MusicResponsiveListItemRenderer
@@ -81,19 +84,11 @@ data class LibraryPage(
                                 endpoint = it.navigationEndpoint?.browseEndpoint
                             )
                         },
-                    album = renderer.flexColumns.getOrNull(2)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
-                        ?.let {
-                            Innertube.Info(
-                                name = it.text,
-                                endpoint = it.navigationEndpoint?.browseEndpoint
-                            )
-                        },
-                    durationText = renderer.fixedColumns?.firstOrNull()?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()?.text,
+                    album = renderer.songAlbum(2),
+                    durationText = renderer.songDuration(),
                     thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality()
                         ?: return null,
-                    explicit = renderer.badges?.find {
-                        it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
-                    } != null,
+                    explicit = renderer.isExplicitSong(),
                 )
 
                 renderer.isArtist -> Innertube.ArtistItem(

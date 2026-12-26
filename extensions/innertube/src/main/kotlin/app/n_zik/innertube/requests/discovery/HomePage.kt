@@ -1,5 +1,8 @@
 package app.n_zik.innertube.requests.discovery
 
+import app.n_zik.innertube.utils.conversions.browseVideoItem
+import app.n_zik.innertube.utils.conversions.browsePlaylistItem
+import app.n_zik.innertube.utils.conversions.browseArtistItem
 import app.n_zik.innertube.requests.library.LibraryPage
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.BrowseEndpoint
@@ -98,57 +101,10 @@ data class HomePage(
                         )
                     }
 
-                    renderer?.isPlaylist == true -> {
-                        Innertube.PlaylistItem(
-                            info = Innertube.Info(
-                                renderer.title?.runs?.firstOrNull()?.text,
-                                renderer.navigationEndpoint?.browseEndpoint
-                            ),
-                            songCount = null,
-                            thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
-                            channel = null,
-                            isEditable = false
-                        )
-                    }
+                    renderer?.isPlaylist == true -> renderer.browsePlaylistItem()
+                    renderer?.isArtist == true -> renderer.browseArtistItem()
 
-                    renderer?.isArtist == true -> {
-                        Innertube.ArtistItem(
-                            info = Innertube.Info(
-                                renderer.title?.runs?.firstOrNull()?.text,
-                                renderer.navigationEndpoint?.browseEndpoint
-                            ),
-                            thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
-                            subscribersCountText = null
-                        )
-                    }
-
-                    renderer?.isVideo == true -> {
-                        val subtitleParts = renderer.subtitle?.splitBySeparator() ?: emptyList()
-                        Innertube.VideoItem(
-                            info = Innertube.Info(
-                                renderer.title?.runs?.firstOrNull()?.text,
-                                renderer.navigationEndpoint?.watchEndpoint
-                            ),
-                            authors = subtitleParts.getOrNull(0)
-                                ?.filter { it.navigationEndpoint?.browseEndpoint != null }
-                                ?.map {
-                                Innertube.Info(
-                                    name = it.text,
-                                    endpoint = it.navigationEndpoint?.browseEndpoint
-                                )
-                            },
-                            durationText = subtitleParts.getOrNull(
-                                if (subtitleParts.size >= 3) subtitleParts.lastIndex else -1
-                            )?.firstOrNull()?.text,
-                            thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
-                            viewsText = subtitleParts.getOrNull(
-                                if (subtitleParts.size >= 3) subtitleParts.lastIndex - 1
-                                else if (subtitleParts.size == 2) 1
-                                else -1
-                            )?.firstOrNull()?.text
-                        )
-
-                    }
+                    renderer?.isVideo == true -> renderer.browseVideoItem(explicit = false, linkedAuthorsOnly = true)
 
                     else -> {
                         null

@@ -1,5 +1,9 @@
 package app.n_zik.innertube.requests.artist
 
+import app.n_zik.innertube.utils.conversions.browseVideoItem
+import app.n_zik.innertube.utils.conversions.browseAlbumItem
+import app.n_zik.innertube.utils.conversions.browsePlaylistItem
+import app.n_zik.innertube.utils.conversions.browseArtistItem
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.browse.PlaylistBrowseParsing
 import app.n_zik.innertube.models.renderers.MusicCarouselShelfRenderer
@@ -130,71 +134,10 @@ data class ArtistPage(
                     )
                 }
 
-                renderer.isAlbum -> {
-                    Innertube.AlbumItem(
-                        info = Innertube.Info(
-                            renderer.title?.runs?.firstOrNull()?.text,
-                            renderer.navigationEndpoint?.browseEndpoint
-                        ),
-                        authors = null,
-                        year = renderer.subtitle?.runs?.lastOrNull()?.text,
-                        thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
-//                        explicit = renderer.subtitleBadges?.find {
-//                            it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
-//                        } != null
-                    )
-                }
-
-                renderer.isPlaylist -> {
-                    // Playlist from YouTube Music
-                    Innertube.PlaylistItem(
-                        info = Innertube.Info(
-                            renderer.title?.runs?.firstOrNull()?.text,
-                            renderer.navigationEndpoint?.browseEndpoint
-                        ),
-                        songCount = null,
-                        thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
-                        channel = null,
-                        isEditable = false
-                    )
-                }
-
-                renderer.isVideo -> {
-                    val subtitleParts = renderer.subtitle?.splitBySeparator() ?: emptyList()
-                    Innertube.VideoItem(
-                        explicit = hasExplicitBadge(),
-                        info = Innertube.Info(
-                            renderer.title?.runs?.firstOrNull()?.text,
-                            renderer.navigationEndpoint?.watchEndpoint
-                        ),
-                        authors = subtitleParts.getOrNull(0)?.map {
-                            Innertube.Info(
-                                name = it.text,
-                                endpoint = it.navigationEndpoint?.browseEndpoint
-                            )
-                        },
-                        durationText = subtitleParts.getOrNull(
-                            if (subtitleParts.size >= 3) subtitleParts.lastIndex else -1
-                        )?.firstOrNull()?.text,
-                        thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
-                        viewsText = subtitleParts.getOrNull(
-                            if (subtitleParts.size >= 3) subtitleParts.lastIndex - 1
-                            else if (subtitleParts.size == 2) 1
-                            else -1
-                        )?.firstOrNull()?.text
-                    )
-                }
-
-                renderer.isArtist -> {
-                    Innertube.ArtistItem(
-                        info = Innertube.Info(
-                            renderer.title?.runs?.firstOrNull()?.text,
-                            renderer.navigationEndpoint?.browseEndpoint
-                        ),
-                        thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
-                        subscribersCountText = null,
-                    )
-                }
+                renderer.isAlbum -> renderer.browseAlbumItem()
+                renderer.isPlaylist -> renderer.browsePlaylistItem()
+                renderer.isVideo -> renderer.browseVideoItem(hasExplicitBadge())
+                renderer.isArtist -> renderer.browseArtistItem()
 
                 else -> null
             }

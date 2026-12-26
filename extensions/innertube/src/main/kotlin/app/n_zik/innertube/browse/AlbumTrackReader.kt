@@ -75,9 +75,9 @@ internal suspend fun readAlbumTrackPages(
     val sourceMatches = playlistShelf?.playlistId?.removePrefix("VL")?.let { it == sourceId } ?: true
     if (!sourceMatches) return YtMusic.AlbumTracks(emptyList(), false)
     val contents = playlistShelf?.contents ?: shelf?.musicShelfRenderer?.contents
-    val songs = contents.orEmpty().mapNotNull { item ->
-        item.musicResponsiveListItemRenderer?.let { AlbumPage.getSong(it) }
-    }.filter { it.key.isNotBlank() }.toMutableList()
+    val songs = contents.orEmpty().mapNotNullTo(mutableListOf()) { item ->
+        item.musicResponsiveListItemRenderer?.let { AlbumPage.getSong(it) }?.takeIf { it.key.isNotBlank() }
+    }
     val sourceRecognized = (shelves.size == 1 || playlistShelf?.playlistId?.removePrefix("VL") == sourceId) &&
         contents != null && contents.all {
             val renderer = it.musicResponsiveListItemRenderer

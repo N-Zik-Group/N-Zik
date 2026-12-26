@@ -1,5 +1,9 @@
 package app.n_zik.innertube.requests.playlist
 
+import app.n_zik.innertube.utils.conversions.songAuthors
+import app.n_zik.innertube.utils.conversions.songAlbum
+import app.n_zik.innertube.utils.conversions.songDuration
+import app.n_zik.innertube.utils.conversions.isExplicitSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.Innertube.getBestQuality
 import app.n_zik.innertube.browse.PlaylistBrowseParsing
@@ -13,7 +17,6 @@ import app.n_zik.innertube.models.renderers.MusicResponsiveListItemRenderer
 import app.n_zik.innertube.models.renderers.MusicShelfRenderer
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.innertube.models.renderers.SectionListRenderer
-import app.n_zik.innertube.models.common.oddElements
 import app.n_zik.innertube.utils.from
 import app.n_zik.innertube.utils.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
@@ -46,25 +49,11 @@ data class PlaylistPage(
                         videoId = renderer.playlistItemData?.videoId
                     )
                 ),
-                authors = renderer.flexColumns.getOrNull(1)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.oddElements()
-                    ?.map {
-                    Innertube.Info(
-                        name = it.text,
-                        endpoint = it.navigationEndpoint?.browseEndpoint
-                    )
-                },
-                album = renderer.flexColumns.getOrNull(2)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
-                    ?.let {
-                        Innertube.Info(
-                            name = it.text,
-                            endpoint = it.navigationEndpoint?.browseEndpoint
-                        )
-                    },
-                durationText = renderer.fixedColumns?.firstOrNull()?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()?.text,
+                authors = renderer.songAuthors(),
+                album = renderer.songAlbum(2),
+                durationText = renderer.songDuration(),
                 thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality(),
-                explicit = renderer.badges?.find {
-                    it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
-                } != null,
+                explicit = renderer.isExplicitSong(),
                 setVideoId = renderer.playlistItemData?.playlistSetVideoId,
 
             )
@@ -228,27 +217,15 @@ suspend fun Innertube.playlistPageContinuation(
         ?.toSongsPage()
 }.onFailure { if (it is CancellationException) throw it }
 
-private fun MusicShelfRenderer?.toSongsPage() = Innertube.ItemsPage(
-    items = this
-        ?.contents
-        ?.mapNotNull(MusicShelfRenderer.Content::musicResponsiveListItemRenderer)
-        ?.mapNotNull(Innertube.SongItem::from),
-    continuation = this
-        ?.continuations
-        ?.firstOrNull()
-        ?.nextContinuationData
-        ?.continuation
-)
-private fun BrowseResponse.ContinuationContents.MusicPlaylistShelfContinuation?.toSongsPage() = Innertube.ItemsPage(
-    items = this
-        ?.contents
-        ?.mapNotNull(MusicShelfRenderer.Content::musicResponsiveListItemRenderer)
-        ?.mapNotNull(Innertube.SongItem::from),
-    continuation = this
-        ?.continuations
-        ?.firstOrNull()
-        ?.nextContinuationData
-        ?.continuation
+private fun MusicShelfRenderer?.toSongsPage() =
+    songsPage(this?.contents, this?.continuations?.firstOrNull()?.nextContinuationData?.continuation)
+
+private fun BrowseResponse.ContinuationContents.MusicPlaylistShelfContinuation?.toSongsPage() =
+    songsPage(this?.contents, this?.continuations?.firstOrNull()?.nextContinuationData?.continuation)
+
+private fun songsPage(contents: List<MusicShelfRenderer.Content>?, continuation: String?) = Innertube.ItemsPage(
+    items = contents?.mapNotNull { it.musicResponsiveListItemRenderer?.let(Innertube.SongItem::from) },
+    continuation = continuation
 )
 
 data class PlaylistContinuationPage(

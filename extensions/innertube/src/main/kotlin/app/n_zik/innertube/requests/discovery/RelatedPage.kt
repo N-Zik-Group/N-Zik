@@ -1,5 +1,6 @@
 package app.n_zik.innertube.requests.discovery
 
+import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 
 import app.n_zik.innertube.Innertube
@@ -18,15 +19,7 @@ import app.n_zik.innertube.requests.playback.findLyricsTabBrowseId
 suspend fun Innertube.relatedPage(videoId: String, setLogin: Boolean = false) = runCatchingNonCancellable {
     val scope = browseExecution.homeBrowseScope(setLogin)
     scope.read { source ->
-        val nextResponse = source.next(YouTubeClient.WEB_REMIX, videoId = videoId)
-            .requireSuccess("Next").innertubeBody<NextResponse>()
-
-        val tabs = nextResponse
-            .contents
-            ?.singleColumnMusicWatchNextResultsRenderer
-            ?.tabbedRenderer
-            ?.watchNextTabbedResultsRenderer
-            ?.tabs
+        val tabs = source.relatedTabs(videoId)
 
         val browseId = tabs?.let(::findRelatedPageBrowseId)
             ?: return@read null
@@ -81,3 +74,12 @@ internal fun findRelatedPageBrowseId(
     } ?: renderers.getOrNull(2)?.endpoint?.browseEndpoint?.browseId
         ?.takeIf { it.isNotBlank() && it != findLyricsTabBrowseId(tabs) }
 }
+
+internal suspend fun InnerTube.relatedTabs(videoId: String) =
+    next(YouTubeClient.WEB_REMIX, videoId = videoId)
+        .requireSuccess("Next").innertubeBody<NextResponse>()
+        .contents
+        ?.singleColumnMusicWatchNextResultsRenderer
+        ?.tabbedRenderer
+        ?.watchNextTabbedResultsRenderer
+        ?.tabs

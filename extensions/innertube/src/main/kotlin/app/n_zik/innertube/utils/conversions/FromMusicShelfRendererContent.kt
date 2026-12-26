@@ -1,5 +1,6 @@
 package app.n_zik.innertube.utils.conversions
 
+import app.n_zik.innertube.models.common.Runs
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.innertube.models.renderers.MusicShelfRenderer
@@ -43,9 +44,7 @@ internal fun Innertube.SongItem.Companion.convert(content: MusicShelfRenderer.Co
 internal fun Innertube.VideoItem.Companion.convert(content: MusicShelfRenderer.Content): Innertube.VideoItem? {
     val (mainRuns, otherRuns) = content.runs
 
-    val linkedAuthors = otherRuns.filter { runs ->
-        runs.any { it.navigationEndpoint?.browseEndpoint != null }
-    }.flatten().map { Innertube.Info<NavigationEndpoint.Endpoint.Browse>(it.text, it.navigationEndpoint?.browseEndpoint) }
+    val linkedAuthors = otherRuns.linkedAuthors()
 
     val duration = otherRuns.flatten()
         .find { it.text?.matches(Regex("\\d+:\\d+")) == true }
@@ -81,9 +80,7 @@ internal fun Innertube.VideoItem.Companion.convert(content: MusicShelfRenderer.C
 internal fun Innertube.AlbumItem.Companion.convert(content: MusicShelfRenderer.Content): Innertube.AlbumItem? {
     val (mainRuns, otherRuns) = content.runs
 
-    val linkedAuthors = otherRuns.filter { runs ->
-        runs.any { it.navigationEndpoint?.browseEndpoint != null }
-    }.flatten().map { Innertube.Info<NavigationEndpoint.Endpoint.Browse>(it.text, it.navigationEndpoint?.browseEndpoint) }
+    val linkedAuthors = otherRuns.linkedAuthors()
 
     val year = otherRuns.flatten()
         .find { it.text?.matches(Regex("\\d{4}")) == true }
@@ -193,3 +190,8 @@ internal fun Innertube.PlaylistItem.Companion.convert(content: MusicShelfRendere
         isEditable = false
     ).takeIf { it.info?.endpoint?.browseId != null }
 }
+
+private fun List<List<Runs.Run>>.linkedAuthors() =
+    filter { runs ->
+        runs.any { it.navigationEndpoint?.browseEndpoint != null }
+    }.flatten().map { Innertube.Info<NavigationEndpoint.Endpoint.Browse>(it.text, it.navigationEndpoint?.browseEndpoint) }
