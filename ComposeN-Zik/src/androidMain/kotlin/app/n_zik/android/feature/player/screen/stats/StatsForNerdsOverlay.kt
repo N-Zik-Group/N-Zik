@@ -101,149 +101,41 @@ internal fun StatsForNerdsOverlay(
                     horizontalAlignment = Alignment.Start,
                     modifier = Modifier.weight(1f)
                 ) {
-                    BasicText(
-                        text = stringResource(R.string.player_statistics_media_id_label),
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
+                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_media_id_label))
                     if (snapshot.formatIsLocal == false) {
-                        BasicText(
-                            text = stringResource(R.string.player_statistics_itag_label),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
-                        BasicText(
-                            text = stringResource(R.string.settings_network_quality_title),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_itag_label))
+                        MarqueeFormatValue(false, stringResource(R.string.settings_network_quality_title))
                         if (snapshot.isDownloaded) {
-                            BasicText(
-                                text = stringResource(R.string.downloads_quality),
-                                maxLines = 1,
-                                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                                overflow = TextOverflow.Visible,
-                                style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                            )
+                            MarqueeFormatValue(false, stringResource(R.string.downloads_quality))
                         }
                     }
-                    BasicText(
-                        text = stringResource(R.string.player_statistics_bitrate_label),
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
-                    BasicText(
-                        text = stringResource(R.string.common_size_label),
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
+                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_bitrate_label))
+                    MarqueeFormatValue(false, stringResource(R.string.common_size_label))
 
                     if (snapshot.formatIsLocal == true)
-                    BasicText(
-                        text = stringResource(R.string.player_statistics_source_label),
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
+                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_source_label))
 
                     if (snapshot.formatIsLocal == false) {
-                        BasicText(
-                            text = stringResource(R.string.player_statistics_source_label),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_source_label))
 
-                        BasicText(
-                            text = stringResource(R.string.player_statistics_loudness_label),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
-                        BasicText(
-                            text = stringResource(R.string.player_statistics_perceptual_loudness_label),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_loudness_label))
+                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_perceptual_loudness_label))
                     }
-                    BasicText(
-                        text = stringResource(R.string.player_statistics_container_label),
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
-                    BasicText(
-                        text = stringResource(R.string.player_statistics_codec_label),
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
-                    BasicText(
-                        text = stringResource(R.string.player_statistics_sample_rate_label),
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
-                    BasicText(
-                        text = stringResource(R.string.player_statistics_audio_channels_label),
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
+                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_container_label))
+                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_codec_label))
+                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_sample_rate_label))
+                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_audio_channels_label))
                     if (snapshot.bitDepth != null) {
-                        BasicText(
-                            text = stringResource(R.string.player_statistics_bit_depth_label),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_bit_depth_label))
                     }
                     if (snapshot.cachedSize != null) {
-                        BasicText(
-                            text = stringResource(R.string.player_statistics_streaming_cache_label),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_streaming_cache_label))
                     }
                     if (snapshot.streamClient != null) {
-                        BasicText(
-                            text = stringResource(R.string.network_stream_client),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                        MarqueeFormatValue(false, stringResource(R.string.network_stream_client))
                     }
                     if (snapshot.formatIsLocal == false) {
-                        BasicText(
-                            text = stringResource(R.string.player_statistics_volume_label),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_volume_label))
                     }
                 }
 
@@ -260,53 +152,18 @@ internal fun StatsForNerdsOverlay(
                     )
 
                     if (snapshot.formatIsLocal == false) {
-                        MediaFormatStatText(
-                            loading = snapshot.showFormatShimmer,
-                            text = snapshot.format?.itag?.toString()
-                                ?: stringResource(R.string.audio_quality_format_unknown),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
-                        MediaFormatStatText(
-                            loading = snapshot.showFormatShimmer,
-                            text = snapshot.format?.let { getQuality(it) } ?: stringResource(R.string.audio_quality_format_unknown),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                        MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.itag?.toString()
+                                ?: stringResource(R.string.audio_quality_format_unknown))
+                        MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.let { getQuality(it) } ?: stringResource(R.string.audio_quality_format_unknown))
                         if (snapshot.isDownloaded) {
-                            MediaFormatStatText(
-                                loading = snapshot.showFormatShimmer,
-                                text = snapshot.format?.let { getDownloadQuality(it) } ?: stringResource(R.string.audio_quality_format_unknown),
-                                maxLines = 1,
-                                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                                overflow = TextOverflow.Visible,
-                                style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                            )
+                            MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.let { getDownloadQuality(it) } ?: stringResource(R.string.audio_quality_format_unknown))
                         }
                     }
-                    MediaFormatStatText(
-                        loading = snapshot.showFormatShimmer,
-                        text = snapshot.format?.bitrate?.let { stringResource(R.string.player_statistics_kilobits_per_second, it / 1000) } ?: stringResource(R.string.audio_quality_format_unknown),
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
-                    MediaFormatStatText(
-                        loading = snapshot.showFormatShimmer,
-                        text = snapshot.format?.contentLength?.let {
+                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.bitrate?.let { stringResource(R.string.player_statistics_kilobits_per_second, it / 1000) } ?: stringResource(R.string.audio_quality_format_unknown))
+                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.contentLength?.let {
                             if (it > 0) Formatter.formatShortFileSize(context, it)
                             else stringResource(R.string.audio_quality_format_unknown)
-                        } ?: stringResource(R.string.audio_quality_format_unknown),
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
+                        } ?: stringResource(R.string.audio_quality_format_unknown))
 
                     if (snapshot.formatIsLocal == true) {
                         BasicText(
@@ -319,58 +176,16 @@ internal fun StatsForNerdsOverlay(
                     }
 
                     if (snapshot.formatIsLocal == false) {
-                        MediaFormatStatText(
-                            loading = snapshot.showFormatShimmer,
-                            text = if (snapshot.sourceType == PlaybackSourceType.Cached || snapshot.isDownloaded) {
+                        MarqueeFormatValue(snapshot.showFormatShimmer, if (snapshot.sourceType == PlaybackSourceType.Cached || snapshot.isDownloaded) {
                                 stringResource(R.string.player_statistics_cache_status, snapshot.sourceLabel, snapshot.sourceSize)
-                            } else snapshot.sourceDetail,
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                            } else snapshot.sourceDetail)
 
-                        MediaFormatStatText(
-                            loading = snapshot.showFormatShimmer,
-                            text = snapshot.format?.loudnessDb?.let { stringResource(R.string.player_decibels_value, it) } ?: stringResource(R.string.audio_quality_format_unknown),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
-                        MediaFormatStatText(
-                            loading = snapshot.showFormatShimmer,
-                            text = snapshot.format?.perceptualLoudnessDb?.let { stringResource(R.string.player_decibels_value, it) } ?: stringResource(R.string.audio_quality_format_unknown),
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                        MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.loudnessDb?.let { stringResource(R.string.player_decibels_value, it) } ?: stringResource(R.string.audio_quality_format_unknown))
+                        MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.perceptualLoudnessDb?.let { stringResource(R.string.player_decibels_value, it) } ?: stringResource(R.string.audio_quality_format_unknown))
                     }
-                    MediaFormatStatText(
-                        loading = snapshot.showFormatShimmer,
-                        text = snapshot.format?.let { getContainer(it) } ?: stringResource(R.string.audio_quality_format_unknown),
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
-                    MediaFormatStatText(
-                        loading = snapshot.showFormatShimmer,
-                        text = snapshot.format?.let { getCodec(it) } ?: stringResource(R.string.audio_quality_format_unknown),
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
-                    MediaFormatStatText(
-                        loading = snapshot.showFormatShimmer,
-                        text = snapshot.sampleRate,
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
+                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.let { getContainer(it) } ?: stringResource(R.string.audio_quality_format_unknown))
+                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.let { getCodec(it) } ?: stringResource(R.string.audio_quality_format_unknown))
+                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.sampleRate)
                     BasicText(
                         text = snapshot.channels,
                         maxLines = 1,
@@ -418,4 +233,16 @@ internal fun StatsForNerdsOverlay(
             }
         }
     }
+}
+
+@Composable
+private fun MarqueeFormatValue(loading: Boolean, text: String) {
+    MediaFormatStatText(
+        text = text,
+        loading = loading,
+        maxLines = 1,
+        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+        overflow = TextOverflow.Visible,
+        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
+    )
 }

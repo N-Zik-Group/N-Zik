@@ -11,22 +11,16 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumBrowseIdDialog
-import app.n_zik.android.feature.library.artists.dialog.ChangeArtistBrowseIdDialog
 import app.n_zik.android.feature.backup.exporting.dialog.ExportCacheDialog
 import app.n_zik.android.feature.library.songs.dialog.library.ChangeAuthorDialog
 import app.n_zik.android.feature.library.songs.dialog.library.ChangeCoverDialog
@@ -43,9 +37,10 @@ import app.n_zik.android.design.menu.sheet.MenuSheetSurface
 import app.n_zik.android.feature.library.songs.menu.ObserveSongMenuSnapshot
 import app.n_zik.android.feature.library.songs.menu.SongMenuSnapshot
 import app.n_zik.android.feature.library.songs.menu.rememberTrackMenuArtists
+import app.n_zik.android.feature.library.songs.menu.rememberTrackMenuBrowseIdDialogs
+import app.n_zik.android.feature.library.songs.menu.rememberTrackMenuLastFmVisible
 import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.feature.library.songs.components.GoToArtist
-import app.n_zik.android.feature.library.songs.components.chooseTrackArtist
 import app.n_zik.android.feature.library.songs.components.rememberGoToAlbum
 import app.n_zik.android.feature.library.songs.components.rememberTrackAlbumLink
 import app.n_zik.android.app.navigation.tabs.collection.LikeComponent
@@ -62,14 +57,11 @@ import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.sync.FavoriteAction
 import app.n_zik.android.data.sync.YouTubeSync
 import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.feature.player.options.PlayerTimelineType
 import app.n_zik.android.integration.lastfm.LastFmActions
-import app.n_zik.android.integration.lastfm.isLastfmScrobblingEnabledKey
-import app.n_zik.android.integration.lastfm.lastfmSessionKey
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.models.Artist
@@ -83,9 +75,7 @@ import app.n_zik.android.core.media.asSong
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.excludeDislikedSongsKey
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.downloads.getDownloadStateMedia
 import app.n_zik.android.data.settings.playerTimelineTypeKey
-import app.n_zik.android.data.settings.rememberEncryptedPreference
 import app.n_zik.android.data.settings.rememberPreference
 
 @UnstableApi
@@ -245,21 +235,8 @@ class PlayerItemMenu private constructor(
             }
         }
 
-        val audioMediaId = snapshot.songId
-        val downloadStateMedia = getDownloadStateMedia(binder, audioMediaId)
-        val downloadStateMediaState = rememberUpdatedState(downloadStateMedia)
-        val isDownloadInProgress by remember(audioMediaId) {
-            MyDownloadHelper.getDownload(audioMediaId)
-                .map {
-                    it?.state == Download.STATE_QUEUED ||
-                        it?.state == Download.STATE_DOWNLOADING ||
-                        it?.state == Download.STATE_RESTARTING
-                }
-        }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
-        val isDownloadInProgressState = rememberUpdatedState(isDownloadInProgress)
-
-        val refreshAudioWavesButton = rememberPlayerWaveformRefreshAction(
-            binder, audioMediaId, downloadStateMediaState, isDownloadInProgressState, menuState,
+        val refreshAudioWavesButton = rememberTrackWaveformRefreshAction(
+            binder, snapshot.songId, menuState, warnIfUnavailable = false,
         )
 
         // Sleep Timer
@@ -337,27 +314,18 @@ class PlayerItemMenu private constructor(
         val deleteSongDialog = DeleteSongDialog { song }
         val exportCacheDialog = ExportCacheDialog(binder) { song }
         
-        val metadataTrack = song.takeUnless { it.isLocal }
-        val changeAlbumId = ChangeAlbumBrowseIdDialog(
+        val (changeAlbumId, changeArtistId) = rememberTrackMenuBrowseIdDialogs(
+            song = song,
             menuState = menuState,
-            targetTrack = metadataTrack,
-            initialQuery = playbackAlbumTitle,
-        ) { albumLink?.album }
-        val changeArtistId = ChangeArtistBrowseIdDialog(
-            menuState = menuState,
-            targetTrack = metadataTrack,
-        ) {
-            val knownArtists = menuArtists.filter { it.id.isNotBlank() }.map { Artist(it.id, it.name) }
-            chooseTrackArtist(knownArtists, null)
-        }
-
-        val isLastfmScrobblingEnabled by rememberEncryptedPreference(isLastfmScrobblingEnabledKey, false)
-        val lastfmSession by rememberEncryptedPreference(lastfmSessionKey, "")
-        showLastFmSection = !offlineMode && !song.isLocal &&
-            isLastfmScrobblingEnabled &&
-            lastfmSession.isNotEmpty() &&
-            BuildConfig.LASTFM_API_KEY.isNotEmpty() &&
-            BuildConfig.LASTFM_API_SECRET.isNotEmpty()
+            initialAlbumQuery = playbackAlbumTitle,
+            album = { albumLink?.album },
+            artists = {
+                menuArtists.mapNotNull { info ->
+                    if (info.id.isBlank()) null else Artist(info.id, info.name)
+                }
+            },
+        )
+        showLastFmSection = rememberTrackMenuLastFmVisible(offlineMode, song.isLocal)
 
         lastFmLoveButton = remember {
             object : MenuIcon, Descriptive, Clickable {
@@ -468,11 +436,6 @@ class PlayerItemMenu private constructor(
     }
 
 }
-
-
-
-
-
 
 /** First playback button of a local song's player menu, behind editMetadata at `start - 1`. */
 internal const val LOCAL_PLAYER_PLAYBACK_START = 3

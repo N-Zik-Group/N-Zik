@@ -119,6 +119,22 @@ fun CustomBottomSheet(
     val layoutDirection = LocalLayoutDirection.current
     val leftInset = if (layoutDirection == LayoutDirection.Rtl) endInset else startInset
     val rightInset = if (layoutDirection == LayoutDirection.Rtl) startInset else endInset
+
+    fun Density.cardGeometry(p: Float, size: Size): CardGeometry {
+        val baseCornerPx = collapsedCardCornerPx(baseShape, size, collapsedHeight().toPx(),
+            horizontalPadding().toPx(), leftInset().toPx(), rightInset().toPx(), this)
+        return computeCardGeometry(
+            p = p,
+            size = size,
+            collapsedHeightPx = collapsedHeight().toPx(),
+            horizontalPaddingPx = horizontalPadding().toPx(),
+            baseCornerPx = baseCornerPx,
+            corner28Px = 28.dp.toPx(),
+            startInsetPx = leftInset().toPx(),
+            endInsetPx = rightInset().toPx(),
+        )
+    }
+
     val glass = rememberGlassSettings()
     val miniPlayerGlass = glass.usesGlassMaterial(GlassArea.MiniPlayer)
     val transition = rememberPlayerSheetGlassTransition(state)
@@ -185,18 +201,7 @@ fun CustomBottomSheet(
             // full screen when expanded).
             .graphicsLayer {
                 val p = state.progress.coerceIn(0f, 1f)
-                val baseCornerPx = collapsedCardCornerPx(baseShape, size, collapsedHeight().toPx(),
-                    horizontalPadding().toPx(), leftInset().toPx(), rightInset().toPx(), this)
-                val geometry = computeCardGeometry(
-                    p = p,
-                    size = size,
-                    collapsedHeightPx = collapsedHeight().toPx(),
-                    horizontalPaddingPx = horizontalPadding().toPx(),
-                    baseCornerPx = baseCornerPx,
-                    corner28Px = 28.dp.toPx(),
-                    startInsetPx = leftInset().toPx(),
-                    endInsetPx = rightInset().toPx(),
-                )
+                val geometry = cardGeometry(p, size)
                 val feedbackClip = feedbackOverflow.clipFrame(CardClipShape(geometry), sheetCoordinates,
                     size, layoutDirection, this)
                 shape = feedbackClip.shape
@@ -238,18 +243,7 @@ fun CustomBottomSheet(
                 if (miniPlayerGlass) return@drawBehind
                 val p = state.progress.coerceIn(0f, 1f)
                 if (shouldDrawCardBackground(p)) {
-                    val baseCornerPx = collapsedCardCornerPx(baseShape, size, collapsedHeight().toPx(),
-                    horizontalPadding().toPx(), leftInset().toPx(), rightInset().toPx(), this)
-                    val geometry = computeCardGeometry(
-                        p = p,
-                        size = size,
-                        collapsedHeightPx = collapsedHeight().toPx(),
-                        horizontalPaddingPx = horizontalPadding().toPx(),
-                        baseCornerPx = baseCornerPx,
-                        corner28Px = 28.dp.toPx(),
-                        startInsetPx = leftInset().toPx(),
-                        endInsetPx = rightInset().toPx(),
-                    )
+                    val geometry = cardGeometry(p, size)
                     // The card keeps the mini-player background color throughout
                     // the deploy animation instead of lerping toward the player color.
                     val currentColor = miniPlayerColor

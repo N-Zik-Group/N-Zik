@@ -280,10 +280,7 @@ internal fun GlassNavigationTabs(
             val height = constraints.maxHeight
             val inner = ((if (vertical) height else width) - 2 * inset).coerceAtLeast(count)
             val step = inner.toFloat() / count
-            val child = measurable.measure(Constraints.fixed(
-                if (vertical) (width - 2 * inset).coerceAtLeast(1) else step.roundToInt().coerceAtLeast(1),
-                if (vertical) step.roundToInt().coerceAtLeast(1) else (height - 2 * inset).coerceAtLeast(1),
-            ))
+            val child = measurable.measure(glassTabConstraints(vertical, width, height, inset, step))
             layout(width, height) {
                 val physical = if (reverse) count - 1 - animation.value else animation.value
                 val position = inset + (physical * step + panelOffset).roundToInt()
@@ -364,10 +361,7 @@ private fun GlassTabLayout(
         val inner = ((if (vertical) height else width) - 2 * inset).coerceAtLeast(count)
         val step = inner.toFloat() / count
         val children = measurables.map { measurable ->
-            measurable.measure(Constraints.fixed(
-                if (vertical) (width - 2 * inset).coerceAtLeast(1) else step.roundToInt().coerceAtLeast(1),
-                if (vertical) step.roundToInt().coerceAtLeast(1) else (height - 2 * inset).coerceAtLeast(1),
-            ))
+            measurable.measure(glassTabConstraints(vertical, width, height, inset, step))
         }
         layout(width, height) {
             children.forEachIndexed { index, child ->
@@ -377,3 +371,9 @@ private fun GlassTabLayout(
         }
     }
 }
+
+private fun glassTabConstraints(vertical: Boolean, width: Int, height: Int, inset: Int, step: Float) =
+    Constraints.fixed(
+        if (vertical) (width - 2 * inset).coerceAtLeast(1) else step.roundToInt().coerceAtLeast(1),
+        if (vertical) step.roundToInt().coerceAtLeast(1) else (height - 2 * inset).coerceAtLeast(1),
+    )

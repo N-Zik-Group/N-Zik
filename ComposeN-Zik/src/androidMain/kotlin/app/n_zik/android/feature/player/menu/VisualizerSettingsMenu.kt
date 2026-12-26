@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -20,10 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
@@ -31,20 +28,18 @@ import app.n_zik.android.nextvisualizer.options.VisualizerWhiteColorOption
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.DialogColorPicker
-import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.menu.GridMenu
+import app.n_zik.android.design.menu.entries.EnumSettingEntry
+import app.n_zik.android.design.menu.entries.ToggleSettingEntry
 import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.entries.AnimatedMenuContent
 import app.n_zik.android.design.menu.entries.animatedMenuItem
-import app.n_zik.android.design.menu.entries.menuToggleClick
-import app.n_zik.android.design.menu.entries.menuToggleSemantics
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.feature.settings.components.common.controls.CoverDimmingSlider
 import app.n_zik.android.feature.settings.components.common.controls.SliderSettingsEntry
 import app.n_zik.android.app.navigation.tabs.toolbar.Menu
 import app.n_zik.android.design.icons.LeadingIconBadge
-import app.n_zik.android.design.toggles.Switch
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.design.styling.colorPalette
@@ -127,10 +122,11 @@ class VisualizerSettingsMenu private constructor(
         fun settingsContent() {
             // Colors Option
             EnumSettingEntry(
+                leadingIcon = { SettingIcon(it) },
                 title = stringResource(R.string.visualizer_color_source),
                 icon = R.drawable.color_palette,
                 selectedValue = visualizerWhiteColorOption,
-                values = VisualizerWhiteColorOption.entries.toList(),
+                values = VisualizerWhiteColorOption.entries,
                 valueText = { value ->
                     stringResource(when(value) { 
                         VisualizerWhiteColorOption.White -> R.string.common_color_white
@@ -161,6 +157,7 @@ class VisualizerSettingsMenu private constructor(
 
             // Save Visualizer State
             ToggleSettingEntry(
+                leadingIcon = { SettingIcon(it) },
                 title = stringResource(R.string.settings_visualizer_remember_state_label),
                 icon = R.drawable.bookmark,
                 isChecked = showVisualizerStateKeyPref,
@@ -169,6 +166,7 @@ class VisualizerSettingsMenu private constructor(
             
             // Show Thumbnail
             ToggleSettingEntry(
+                leadingIcon = { SettingIcon(it) },
                 title = stringResource(R.string.settings_visualizer_artwork_visible_label),
                 icon = R.drawable.equalizer,
                 isChecked = showvisthumbnail,
@@ -176,6 +174,7 @@ class VisualizerSettingsMenu private constructor(
             )
 
             ToggleSettingEntry(
+                leadingIcon = { SettingIcon(it) },
                 title = stringResource(R.string.visualizer_dark_background_title),
                 icon = R.drawable.images_sharp,
                 isChecked = blackBackgroundForVisThumbnail,
@@ -185,6 +184,7 @@ class VisualizerSettingsMenu private constructor(
 
             // Auto-hide buttons
             ToggleSettingEntry(
+                leadingIcon = { SettingIcon(it) },
                 title = stringResource(R.string.visualizer_auto_hide_buttons_title),
                 icon = R.drawable.menu,
                 isChecked = showVisualizerButtons,
@@ -215,10 +215,11 @@ class VisualizerSettingsMenu private constructor(
         fun LazyGridScope.settingsGridContent() {
             animatedMenuItem(R.string.visualizer_color_source) {
                 EnumSettingEntry(
+                    leadingIcon = { SettingIcon(it) },
                     title = stringResource(R.string.visualizer_color_source),
                     icon = R.drawable.color_palette,
                     selectedValue = visualizerWhiteColorOption,
-                    values = VisualizerWhiteColorOption.entries.toList(),
+                    values = VisualizerWhiteColorOption.entries,
                     valueText = { value ->
                         stringResource(when(value) { 
                             VisualizerWhiteColorOption.White -> R.string.common_color_white
@@ -253,6 +254,7 @@ class VisualizerSettingsMenu private constructor(
 
             animatedMenuItem(R.string.settings_visualizer_remember_state_label) {
                 ToggleSettingEntry(
+                    leadingIcon = { SettingIcon(it) },
                     title = stringResource(R.string.settings_visualizer_remember_state_label),
                     icon = R.drawable.bookmark,
                     isChecked = showVisualizerStateKeyPref,
@@ -262,6 +264,7 @@ class VisualizerSettingsMenu private constructor(
             
             animatedMenuItem(R.string.settings_visualizer_artwork_visible_label) {
                 ToggleSettingEntry(
+                    leadingIcon = { SettingIcon(it) },
                     title = stringResource(R.string.settings_visualizer_artwork_visible_label),
                     icon = R.drawable.equalizer,
                     isChecked = showvisthumbnail,
@@ -271,6 +274,7 @@ class VisualizerSettingsMenu private constructor(
 
             animatedMenuItem(R.string.visualizer_dark_background_title) {
                 ToggleSettingEntry(
+                    leadingIcon = { SettingIcon(it) },
                     title = stringResource(R.string.visualizer_dark_background_title),
                     icon = R.drawable.images_sharp,
                     isChecked = blackBackgroundForVisThumbnail,
@@ -283,6 +287,7 @@ class VisualizerSettingsMenu private constructor(
 
             animatedMenuItem(R.string.visualizer_auto_hide_buttons_title) {
                 ToggleSettingEntry(
+                    leadingIcon = { SettingIcon(it) },
                     title = stringResource(R.string.visualizer_auto_hide_buttons_title),
                     icon = R.drawable.menu,
                     isChecked = showVisualizerButtons,
@@ -334,109 +339,4 @@ class VisualizerSettingsMenu private constructor(
 
     @Composable
     private fun SettingIcon(icon: Int) = LeadingIconBadge(icon, contentDescription = null)
-
-    @Composable
-    private fun ToggleSettingEntry(
-        title: String,
-        icon: Int,
-        isChecked: Boolean,
-        onCheckedChange: (Boolean) -> Unit,
-        subtitle: String? = null
-    ) {
-        val toggle = menuToggleClick(title, isChecked, onCheckedChange)
-        if (menuStyle == MenuStyle.List) {
-            ListMenu.Entry(
-                text = title,
-                icon = { SettingIcon(icon) },
-                subtitle = subtitle,
-                modifier = Modifier.menuToggleSemantics(isChecked),
-                onClick = toggle,
-                trailingContent = {
-                    Switch(
-                        checked = isChecked,
-                        onCheckedChange = null,
-                        modifier = Modifier.scale(0.8f),
-                        checkedThumbColor = colorPalette().textSecondary,
-                        checkedTrackColor = colorPalette().accent.copy(alpha = 0.3f),
-                        uncheckedThumbColor = colorPalette().textSecondary,
-                        uncheckedTrackColor = colorPalette().textSecondary.copy(alpha = 0.3f)
-                    )
-                }
-            )
-        } else {
-            GridMenu.Entry(
-                text = title,
-                icon = { SettingIcon(icon) },
-                iconHasOwnBackground = true,
-                subtitle = subtitle,
-                modifier = Modifier.menuToggleSemantics(isChecked),
-                onClick = toggle,
-                trailingContent = {
-                    Switch(
-                        checked = isChecked,
-                        onCheckedChange = null,
-                        modifier = Modifier.scale(0.8f),
-                        checkedThumbColor = colorPalette().textSecondary,
-                        checkedTrackColor = colorPalette().accent.copy(alpha = 0.3f),
-                        uncheckedThumbColor = colorPalette().textSecondary,
-                        uncheckedTrackColor = colorPalette().textSecondary.copy(alpha = 0.3f)
-                    )
-                }
-            )
-        }
-    }
-
-    @Composable
-    private inline fun <reified T : Enum<T>> EnumSettingEntry(
-        title: String,
-        icon: Int,
-        selectedValue: T,
-        values: List<T>,
-        noinline valueText: @Composable (T) -> String,
-        noinline onValueSelected: (T) -> Unit,
-        noinline trailingContent: @Composable () -> Unit = {
-            Icon(
-                painter = painterResource(R.drawable.chevron_forward),
-                tint = colorPalette().textSecondary,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-    ) {
-        var isShowingDialog by remember { mutableStateOf(false) }
-
-        DialogPresence(visible = isShowingDialog) {
-            ValueSelectorDialog(
-                onDismiss = { isShowingDialog = false },
-                title = title,
-                selectedValue = selectedValue,
-                values = values,
-                onValueSelected = {
-                    onValueSelected(it)
-                    if (it != selectedValue) Toaster.done()
-                    isShowingDialog = false
-                },
-                valueText = valueText
-            )
-        }
-
-        if (menuStyle == MenuStyle.List) {
-            ListMenu.Entry(
-                text = title,
-                icon = { SettingIcon(icon) },
-                subtitle = valueText(selectedValue),
-                onClick = { isShowingDialog = true },
-                trailingContent = trailingContent
-            )
-        } else {
-            GridMenu.Entry(
-                text = title,
-                icon = { SettingIcon(icon) },
-                iconHasOwnBackground = true,
-                subtitle = valueText(selectedValue),
-                onClick = { isShowingDialog = true },
-                trailingContent = trailingContent
-            )
-        }
-    }
 }

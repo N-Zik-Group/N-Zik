@@ -78,15 +78,7 @@ internal fun isBluetoothAudioType(type: Int): Boolean = when (type) {
 fun getAudioDeviceIcon(type: Int, name: String?, isCarForced: Boolean = false): Any {
     if (isCarForced) return app.n_zik.android.R.drawable.car
     
-    if (isBluetoothAudioType(type)) {
-        val deviceName = name.orEmpty()
-        return when {
-            isBuds(deviceName) -> app.n_zik.android.R.drawable.buds
-            isSpeaker(deviceName) -> Icons.Filled.SpeakerGroup
-            isCar(deviceName) -> app.n_zik.android.R.drawable.car
-            else -> Icons.Filled.Headphones
-        }
-    }
+    if (isBluetoothAudioType(type)) return bluetoothDeviceIcon(name.orEmpty(), Icons.Filled.Headphones)
 
     return when (type) {
         AudioDeviceInfo.TYPE_WIRED_HEADSET,
@@ -118,15 +110,7 @@ fun getBottomSheetDeviceIcon(
     if (isCarForced) return app.n_zik.android.R.drawable.car
     
     return when (type) {
-        AudioDeviceType.BLUETOOTH -> {
-            val deviceName = name ?: ""
-            when {
-                isBuds(deviceName) -> app.n_zik.android.R.drawable.buds
-                isSpeaker(deviceName) -> Icons.Filled.SpeakerGroup
-                isCar(deviceName) -> app.n_zik.android.R.drawable.car
-                else -> Icons.Filled.Bluetooth
-            }
-        }
+        AudioDeviceType.BLUETOOTH -> bluetoothDeviceIcon(name.orEmpty(), Icons.Filled.Bluetooth)
         AudioDeviceType.WIRED_HEADPHONES -> Icons.Filled.Headphones
         AudioDeviceType.USB_HEADSET -> Icons.Filled.Usb
         AudioDeviceType.HDMI -> Icons.Filled.Tv
@@ -135,3 +119,11 @@ fun getBottomSheetDeviceIcon(
         AudioDeviceType.PC -> Icons.Filled.Computer
     }
 }
+
+private fun bluetoothDeviceIcon(deviceName: String, fallback: androidx.compose.ui.graphics.vector.ImageVector): Any =
+    when {
+        isBuds(deviceName) -> app.n_zik.android.R.drawable.buds
+        isSpeaker(deviceName) -> Icons.Filled.SpeakerGroup
+        isCar(deviceName) -> app.n_zik.android.R.drawable.car
+        else -> fallback
+    }

@@ -2,6 +2,7 @@
 
 package app.n_zik.android.feature.player.screen.components.controls
 
+import androidx.compose.ui.unit.Dp
 import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxScope
@@ -82,6 +83,26 @@ internal fun BoxScope.ModernRibbedPlayContent(
         contentScale = ContentScale.Fit
     )
 
+    TransportPlayGlyph(
+        isBuffering, shouldBePlaying, transportPlate, playBackdrop, measurePlayGlyph,
+        size = 30.dp,
+        rotationAngle = rotationAngle,
+    ) {
+        playerControlGlyphColor(controlsColorText, transportPlate, measuredBackdrop = playBackdrop)
+    }
+}
+
+@Composable
+internal fun BoxScope.TransportPlayGlyph(
+    isBuffering: Boolean,
+    shouldBePlaying: Boolean,
+    transportPlate: Color,
+    playBackdrop: Color?,
+    measurePlayGlyph: Modifier,
+    size: Dp,
+    rotationAngle: () -> Float,
+    glyphColor: @Composable () -> Color,
+) {
     if (isBuffering && shouldBePlaying) {
         val arc = if (playBackdrop == null) surfaceGlyphColor(colorPalette().accent, transportPlate)
             else playerControlGlyphColor(colorPalette().accent, transportPlate, measuredBackdrop = playBackdrop)
@@ -92,7 +113,7 @@ internal fun BoxScope.ModernRibbedPlayContent(
             trackColor = surfaceProgressTrackColor(arc, track, transportPlate),
             modifier = Modifier
                 .align(Alignment.Center)
-                .size(30.dp)
+                .size(size)
                 .then(measurePlayGlyph),
             stroke = Stroke(width = with(LocalDensity.current) { 4.dp.toPx() }),
             trackStroke = Stroke(width = with(LocalDensity.current) { 4.dp.toPx() })
@@ -101,11 +122,11 @@ internal fun BoxScope.ModernRibbedPlayContent(
         Image(
             painter = painterResource(if (shouldBePlaying) R.drawable.pause else R.drawable.play),
             contentDescription = null,
-            colorFilter = ColorFilter.tint(playerControlGlyphColor(controlsColorText, transportPlate, measuredBackdrop = playBackdrop)),
+            colorFilter = ColorFilter.tint(glyphColor()),
             modifier = Modifier
                 .rotate(rotationAngle())
                 .align(Alignment.Center)
-                .size(30.dp)
+                .size(size)
                 .then(measurePlayGlyph)
         )
     }

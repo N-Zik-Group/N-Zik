@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.player.screen.queue
 
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.Animatable
@@ -85,8 +86,41 @@ internal fun BoxScope.PlayerQueuePanel(
     var isQueuePanelVisible by visibleState
     var isQueueFullyCovering by fullyCoveringState
     // Inline resizable queue panel
+    val queuePanelHeightFraction = rememberQueueHeight(showQueue, visibleState, preview)
+
+    if (isQueuePanelVisible) {
+        val queueUnderlay = rememberPlayerQueueBackdrop(backdrop) {
+            queuePanelHeightFraction.value
+        }
+        // The queue is the foreground surface; a global modal still covers it.
+        CompositionLocalProvider(
+            LocalGlassOpticsEnabled provides inheritedOpticsEnabled,
+            LocalGlassUnderlayCovered provides inheritedUnderlayCovered,
+            LocalGlassOpticsTransitionProgress provides FullGlassOpticsProgress,
+            LocalQueuePlayerBackdrop provides queueUnderlay,
+        ) {
+            QueueSurface(
+                navController, queueLoopState, queueType, queuePanelHeightFraction,
+                onDismiss = { showQueue = false },
+                onCoverageChange = { isQueueFullyCovering = it },
+                onDiscoverClick = onDiscoverClick,
+                onDestinationOpened = onClosePlayer,
+                onShowPlayer = { showQueue = false },
+            ) {
+                MenuDragHandleBar(color = colorPalette().textSecondary)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun rememberQueueHeight(
+    showQueue: Boolean,
+    visibleState: MutableState<Boolean>,
+    preview: Boolean = false,
+): Animatable<Float, AnimationVector1D> {
     val queuePanelHeightFraction = remember { Animatable(0f) }
-    val queuePanelCoroutineScope = rememberCoroutineScope()
+    var isQueuePanelVisible by visibleState
 
     LaunchedEffect(showQueue) {
         if (showQueue) {
@@ -104,133 +138,140 @@ internal fun BoxScope.PlayerQueuePanel(
             isQueuePanelVisible = false
         }
     }
+    return queuePanelHeightFraction
+}
 
-    if (isQueuePanelVisible) {
-        val queueUnderlay = rememberPlayerQueueBackdrop(backdrop) {
-            queuePanelHeightFraction.value
-        }
-        // The queue is the foreground surface; a global modal still covers it.
-        CompositionLocalProvider(
-            LocalGlassOpticsEnabled provides inheritedOpticsEnabled,
-            LocalGlassUnderlayCovered provides inheritedUnderlayCovered,
-            LocalGlassOpticsTransitionProgress provides FullGlassOpticsProgress,
-            LocalQueuePlayerBackdrop provides queueUnderlay,
-        ) {
-            BackHandler { showQueue = false }
+@androidx.annotation.OptIn(UnstableApi::class)
+@OptIn(ExperimentalTextApi::class, ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
+@Composable
+internal fun BoxScope.QueueSurface(
+    navController: NavController,
+    queueLoopState: MutableState<QueueLoopType>,
+    queueType: QueueType,
+    queuePanelHeightFraction: Animatable<Float, AnimationVector1D>,
+    onDismiss: () -> Unit,
+    onCoverageChange: (Boolean) -> Unit,
+    onDiscoverClick: () -> Unit,
+    onDestinationOpened: () -> Unit,
+    onShowPlayer: () -> Unit,
+    handle: @Composable () -> Unit,
+) {
+    val queuePanelCoroutineScope = rememberCoroutineScope()
+    BackHandler { onDismiss() }
 
-            val density = LocalDensity.current
-            val screenHeightPx = with(density) { LocalConfiguration.current.screenHeightDp.dp.roundToPx() }
-            val statusBarTopPx = with(density) {
-                WindowInsets.systemBars
-                    .only(WindowInsetsSides.Top)
-                    .asPaddingValues()
-                    .calculateTopPadding()
-                    .roundToPx()
+    val density = LocalDensity.current
+    val screenHeightPx = with(density) { LocalConfiguration.current.screenHeightDp.dp.roundToPx() }
+    val statusBarTopPx = with(density) {
+        WindowInsets.systemBars
+            .only(WindowInsetsSides.Top)
+            .asPaddingValues()
+            .calculateTopPadding()
+            .roundToPx()
+    }
+    val maxFraction = ((screenHeightPx - statusBarTopPx).toFloat() / screenHeightPx).coerceAtMost(1f)
+
+    // Scrim — read fraction inside graphicsLayer to avoid recomposition
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                alpha = (queuePanelHeightFraction.value / 0.65f).coerceIn(0f, 1f) * 0.5f
             }
-            val maxFraction = ((screenHeightPx - statusBarTopPx).toFloat() / screenHeightPx).coerceAtMost(1f)
+            .background(Color.Black)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onDismiss() }
+    )
 
-            // Scrim — read fraction inside graphicsLayer to avoid recomposition
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        alpha = (queuePanelHeightFraction.value / 0.65f).coerceIn(0f, 1f) * 0.5f
-                    }
-                    .background(Color.Black)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { showQueue = false }
-            )
-
-            // Queue panel — height controlled via Modifier.layout to avoid recomposition
-            val queuePanelBackground = if (queueType == QueueType.Modern) Color.Transparent else colorPalette().background2
-            GlassQueuePanel(
-                panelBackgroundColor = queuePanelBackground,
-                panelShape = topUiRoundnessShape(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .layout { measurable, constraints ->
-                        // Read fraction in LAYOUT phase (not composition) → no recomposition
-                        val f = queuePanelHeightFraction.value.coerceIn(0.01f, 1f)
-                        val panelHeight = (constraints.maxHeight * f).toInt().coerceAtLeast(1)
-                        isQueueFullyCovering = queuePanelAtExpandedEndpoint(panelHeight, constraints.maxHeight, maxFraction, queuePanelBackground.alpha)
-                        val placeable = measurable.measure(
-                            constraints.copy(minHeight = panelHeight, maxHeight = panelHeight)
-                        )
-                        layout(placeable.width, panelHeight) {
-                            placeable.placeRelative(0, 0)
-                        }
-                    }
-                    .clip(topUiRoundnessShape())
-                    .glassQueuePanelBackground(queuePanelBackground, topUiRoundnessShape())
-                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal).union(
-                            WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
-                        ))
-            ) {
-                // Queue content - padding top for drag handle
-                Box(
-                    modifier = Modifier
-                        .padding(top = 48.dp)
-                ) {
-                    NativeQueueRows {
-                        val dismissQueue: (QueueLoopType) -> Unit = {
-                            queueLoopState.value = it
-                            showQueue = false
-                        }
-                        Queue(
-                            navController = navController,
-                            onSearchOpened = {
-                                queuePanelCoroutineScope.launch {
-                                    queuePanelHeightFraction.animateTo(
-                                        maxFraction,
-                                        spring(dampingRatio = 0.8f, stiffness = 300f),
-                                    )
-                                }
-                            },
-                            onDismiss = dismissQueue,
-                            onDiscoverClick = onDiscoverClick,
-                            onDestinationOpened = {
-                                dismissQueue(it)
-                                onClosePlayer()
-                            },
-                        )
-                    }
+    // Queue panel — height controlled via Modifier.layout to avoid recomposition
+    val queuePanelBackground = if (queueType == QueueType.Modern) Color.Transparent else colorPalette().background2
+    GlassQueuePanel(
+        panelBackgroundColor = queuePanelBackground,
+        panelShape = topUiRoundnessShape(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .align(Alignment.BottomCenter)
+            .layout { measurable, constraints ->
+                // Read fraction in LAYOUT phase (not composition) → no recomposition
+                val f = queuePanelHeightFraction.value.coerceIn(0.01f, 1f)
+                val panelHeight = (constraints.maxHeight * f).toInt().coerceAtLeast(1)
+                onCoverageChange(
+                        queuePanelAtExpandedEndpoint(panelHeight, constraints.maxHeight, maxFraction, queuePanelBackground.alpha)
+                    )
+                val placeable = measurable.measure(
+                    constraints.copy(minHeight = panelHeight, maxHeight = panelHeight)
+                )
+                layout(placeable.width, panelHeight) {
+                    placeable.placeRelative(0, 0)
                 }
-
-                // Drag handle - overlays at top
-                val handleAlpha = if (queueType == QueueType.Modern) 0.5f else 1f
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .align(Alignment.TopCenter)
-                        .clip(topUiRoundnessShape())
-                        .background(colorPalette().background0.copy(alpha = handleAlpha))
-                        .queuePanelDragHandle(
-                            queuePanelHeightFraction, maxFraction, screenHeightPx, queuePanelCoroutineScope,
-                        ) {
-                            showQueue = false
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    MenuDragHandleBar(color = colorPalette().textSecondary)
+            }
+            .clip(topUiRoundnessShape())
+            .glassQueuePanelBackground(queuePanelBackground, topUiRoundnessShape())
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal).union(
+                    WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                ))
+    ) {
+        // Queue content - padding top for drag handle
+        Box(
+            modifier = Modifier
+                .padding(top = 48.dp)
+        ) {
+            NativeQueueRows {
+                val dismissQueue: (QueueLoopType) -> Unit = {
+                    queueLoopState.value = it
+                    onDismiss()
                 }
-
-                // QueueToolBar at bottom of panel — slides down and fades out when closing
-                QueueToolBar(
-                    onShowPlayer = { showQueue = false },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomCenter)
-                        .graphicsLayer {
-                            val toolbarProgress = ((queuePanelHeightFraction.value - 0.55f) / 0.1f).coerceIn(0f, 1f)
-                            translationY = with(density) { (1f - toolbarProgress) * 100.dp.toPx() }
-                            alpha = toolbarProgress
+                Queue(
+                    navController = navController,
+                    onSearchOpened = {
+                        queuePanelCoroutineScope.launch {
+                            queuePanelHeightFraction.animateTo(
+                                maxFraction,
+                                spring(dampingRatio = 0.8f, stiffness = 300f),
+                            )
                         }
+                    },
+                    onDismiss = dismissQueue,
+                    onDiscoverClick = onDiscoverClick,
+                    onDestinationOpened = {
+                        dismissQueue(it)
+                        onDestinationOpened()
+                    },
                 )
             }
         }
+
+        // Drag handle - overlays at top
+        val handleAlpha = if (queueType == QueueType.Modern) 0.5f else 1f
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .align(Alignment.TopCenter)
+                .clip(topUiRoundnessShape())
+                .background(colorPalette().background0.copy(alpha = handleAlpha))
+                .queuePanelDragHandle(
+                    queuePanelHeightFraction, maxFraction, screenHeightPx, queuePanelCoroutineScope,
+                ) {
+                    onDismiss()
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            handle()
+        }
+
+        // QueueToolBar at bottom of panel — slides down and fades out when closing
+        QueueToolBar(
+            onShowPlayer = onShowPlayer,
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .graphicsLayer {
+                    val toolbarProgress = ((queuePanelHeightFraction.value - 0.55f) / 0.1f).coerceIn(0f, 1f)
+                    translationY = with(density) { (1f - toolbarProgress) * 100.dp.toPx() }
+                    alpha = toolbarProgress
+                }
+        )
     }
 }

@@ -56,22 +56,7 @@ internal fun VolumeRow(
             .padding(vertical = 10.dp)
             .graphicsLayer(alpha = alpha)
     ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .iconBadgeBackground(
-                    color = colorPalette().accent.copy(alpha = 0.1f),
-                    shape = uiRoundnessShape()
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Filled.MusicNote,
-                contentDescription = null,
-                tint = colorPalette().accent,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        MusicVolumeBadge()
 
         BasicText(
             text = volumeLabel,
@@ -129,22 +114,7 @@ internal fun VolumeGridEntry(
         enabled = enabled,
         iconHasOwnBackground = true,
         icon = {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .iconBadgeBackground(
-                        color = colorPalette().accent.copy(alpha = 0.1f),
-                        shape = uiRoundnessShape()
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.MusicNote,
-                    contentDescription = null,
-                    tint = colorPalette().accent,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            MusicVolumeBadge()
         },
         subtitle = percentLabel(if (maxVolume > 0) kotlin.math.round(((currentVolume / maxVolume) * 100)).toInt() else 0),
         onClick = { isShowingDialog = true },
@@ -189,22 +159,7 @@ private fun VolumeDialog(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .iconBadgeBackground(
-                        color = colorPalette().accent.copy(alpha = 0.1f),
-                        shape = uiRoundnessShape()
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.MusicNote,
-                    contentDescription = null,
-                    tint = colorPalette().accent,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            MusicVolumeBadge()
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -228,6 +183,26 @@ private fun VolumeDialog(
             stepSize = 0f,
             drawValuePoints = false,
             showValue = false
+        )
+    }
+}
+
+@Composable
+private fun MusicVolumeBadge() {
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .iconBadgeBackground(
+                color = colorPalette().accent.copy(alpha = 0.1f),
+                shape = uiRoundnessShape()
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Filled.MusicNote,
+            contentDescription = null,
+            tint = colorPalette().accent,
+            modifier = Modifier.size(18.dp)
         )
     }
 }

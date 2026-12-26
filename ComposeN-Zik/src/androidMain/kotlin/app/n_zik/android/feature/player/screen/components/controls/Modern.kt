@@ -2,6 +2,7 @@
 
 package app.n_zik.android.feature.player.screen.components.controls
 
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -35,9 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -49,7 +47,6 @@ import app.n_zik.android.R
 import app.n_zik.android.design.glass.material.surfaces.TextContrast
 import app.n_zik.android.design.glass.material.surfaces.playerControlGlyphColor
 import app.n_zik.android.design.glass.material.surfaces.surfaceGlyphColor
-import app.n_zik.android.design.glass.material.surfaces.surfaceProgressTrackColor
 import app.n_zik.android.design.glass.material.surfaces.surfaceSourcePalette
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassScope
@@ -165,6 +162,20 @@ fun ControlsModern(
     )
     val nextLabel = stringResource(R.string.player_action_next)
 
+    val togglePlayback: () -> Unit = {
+        if (shouldBePlaying) {
+            if (binder == null) player.pause() else binder.gracefulPause()
+        } else {
+            if (binder == null) player.play() else binder.gracefulPlay()
+        }
+        if (effectRotationEnabled) isRotated = !isRotated
+    }
+    // A guest may play or pause but cannot change playback speed.
+    val showSpeedDialog: () -> Unit = {
+        if (listenTogetherGuestLock) ListenTogetherGuestGuardPlayer.reportUiBlockedOp(context)
+        else onShowSpeedPlayerDialog()
+    }
+
   if (playerPlayButtonType != PlayerPlayButtonType.Disabled) {
       CustomElevatedButton(
           glassTransport = true,
@@ -206,20 +217,8 @@ fun ControlsModern(
                  .combinedClickable(
                      indication = playerTransportIndication(nativeControlIndication()),
                      interactionSource = playInteraction,
-                     onClick = {
-                         if (shouldBePlaying) {
-                             if (binder == null) player.pause() else binder.gracefulPause()
-                         } else {
-                             if (binder == null) player.play() else binder.gracefulPlay()
-                         }
-                         if (effectRotationEnabled) isRotated = !isRotated
-                     },
-                     // Speed dialog is a playback control: a locked guest gets the shared
-                     // blocked toast instead of a silent no-op (the play button stays)
-                     onLongClick = {
-                         if (listenTogetherGuestLock) ListenTogetherGuestGuardPlayer.reportUiBlockedOp(context)
-                         else onShowSpeedPlayerDialog()
-                     }
+                     onClick = togglePlayback,
+                     onLongClick = showSpeedDialog
                  )
 
 
@@ -243,20 +242,8 @@ fun ControlsModern(
           CustomElevatedButton(
           glassTransport = true,
               backgroundColor = playerTransportNativeFill(playFilm, transportSettings),
-              onClick = {
-                  if (shouldBePlaying) {
-                      if (binder == null) player.pause() else binder.gracefulPause()
-                  } else {
-                      if (binder == null) player.play() else binder.gracefulPlay()
-                  }
-                  if (effectRotationEnabled) isRotated = !isRotated
-              },
-              // Speed dialog is a playback control: a locked guest gets the shared blocked
-              // toast instead of a silent no-op (play/pause stays)
-              onLongClick = {
-                  if (listenTogetherGuestLock) ListenTogetherGuestGuardPlayer.reportUiBlockedOp(context)
-                  else onShowSpeedPlayerDialog()
-              },
+              onClick = togglePlayback,
+              onLongClick = showSpeedDialog,
               modifier = Modifier
                   .then(if (transportGlass) Modifier.playerTransportOuterShadow() else Modifier.doubleShadowDrop(uiRoundnessShape(), 4.dp, 8.dp))
                   .clip(uiRoundnessShape())
@@ -267,53 +254,15 @@ fun ControlsModern(
                   .playerTransportSurface(playFilm, settings = transportSettings, drawShadow = false)
 
           ) {
-if (isBuffering && shouldBePlaying) {
-                  val arc = if (playBackdrop == null) surfaceGlyphColor(colorPalette().accent, transportPlate)
-                      else playerControlGlyphColor(colorPalette().accent, transportPlate, measuredBackdrop = playBackdrop)
-                  val track = if (playBackdrop == null) surfaceGlyphColor(colorPalette().text, transportPlate)
-                      else playerControlGlyphColor(colorPalette().text, transportPlate, measuredBackdrop = playBackdrop)
-                  CircularWavyProgressIndicator(
-                      color = arc,
-                      trackColor = surfaceProgressTrackColor(arc, track, transportPlate),
-                      modifier = Modifier
-                          .align(Alignment.Center)
-                          .size(30.dp)
-                          .then(measurePlayGlyph),
-                      stroke = Stroke(width = with(LocalDensity.current) { 4.dp.toPx() }),
-                      trackStroke = Stroke(width = with(LocalDensity.current) { 4.dp.toPx() })
-                  )
-              } else {
-                  Image(
-                      painter = painterResource(if (shouldBePlaying) R.drawable.pause else R.drawable.play),
-                      contentDescription = null,
-                      colorFilter = ColorFilter.tint(playerControlGlyphColor(controlsColorText, transportPlate, measuredBackdrop = playBackdrop)),
-                      modifier = Modifier
-                          .rotate(rotationAngle)
-                          .align(Alignment.Center)
-                          .size(30.dp)
-                          .then(measurePlayGlyph)
-
-                  )
+              TransportPlayGlyph(
+                  isBuffering, shouldBePlaying, transportPlate, playBackdrop, measurePlayGlyph,
+                  size = 30.dp,
+                  rotationAngle = { rotationAngle },
+              ) {
+                  playerControlGlyphColor(controlsColorText, transportPlate, measuredBackdrop = playBackdrop)
               }
 
-              if (playbackSpeed != 1f)
-                  Box(
-                      modifier = Modifier
-                          .align(Alignment.BottomCenter)
-
-                  ) {
-                      BasicText(
-                          text = stringResource(R.string.player_playback_speed_value, playbackSpeed),
-                          style = TextStyle(
-                              color = surfaceGlyphColor(colorPalette().text, transportPlate, TextContrast),
-                              fontStyle = typography().xxxs.semiBold.fontStyle,
-                              fontSize = typography().xxxs.semiBold.fontSize
-                          ),
-                          maxLines = 1,
-                          modifier = Modifier
-                              .padding(bottom = if (playerPlayButtonType != PlayerPlayButtonType.CircularRibbed) 5.dp else 15.dp)
-                      )
-                  }
+              TransportSpeedLabel(playbackSpeed, transportPlate, playerPlayButtonType)
           }
       }
 
@@ -419,20 +368,8 @@ if (isBuffering && shouldBePlaying) {
                       .clip(uiRoundnessShape()).combinedClickable(
                           interactionSource = playInteraction,
                           indication = null,
-                          onClick = {
-                              if (shouldBePlaying) {
-                                  if (binder == null) player.pause() else binder.gracefulPause()
-                              } else {
-                                  if (binder == null) player.play() else binder.gracefulPlay()
-                              }
-                              if (effectRotationEnabled) isRotated = !isRotated
-                          },
-                          // Speed dialog is a playback control: a locked guest gets the shared
-                          // blocked toast instead of a silent no-op (the play button stays)
-                          onLongClick = {
-                              if (listenTogetherGuestLock) ListenTogetherGuestGuardPlayer.reportUiBlockedOp(context)
-                              else onShowSpeedPlayerDialog()
-                          }
+                          onClick = togglePlayback,
+                          onLongClick = showSpeedDialog
                       )
               )
 
@@ -478,4 +415,25 @@ if (isBuffering && shouldBePlaying) {
 
 
 
+}
+
+@Composable
+internal fun BoxScope.TransportSpeedLabel(
+    playbackSpeed: Float,
+    transportPlate: Color,
+    playerPlayButtonType: PlayerPlayButtonType,
+) {
+    if (playbackSpeed != 1f) Box(Modifier.align(Alignment.BottomCenter)) {
+        BasicText(
+            text = stringResource(R.string.player_playback_speed_value, playbackSpeed),
+            style = TextStyle(
+                color = surfaceGlyphColor(colorPalette().text, transportPlate, TextContrast),
+                fontStyle = typography().xxxs.semiBold.fontStyle,
+                fontSize = typography().xxxs.semiBold.fontSize
+            ),
+            maxLines = 1,
+            modifier = Modifier
+                .padding(bottom = if (playerPlayButtonType != PlayerPlayButtonType.CircularRibbed) 5.dp else 15.dp)
+        )
+    }
 }

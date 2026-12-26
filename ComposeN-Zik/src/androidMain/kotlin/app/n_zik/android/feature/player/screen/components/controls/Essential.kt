@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -24,29 +22,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.launch
 import app.n_zik.android.R
-import app.n_zik.android.design.glass.material.surfaces.TextContrast
 import app.n_zik.android.design.glass.material.surfaces.playerControlGlyphColor
-import app.n_zik.android.design.glass.material.surfaces.surfaceGlyphColor
-import app.n_zik.android.design.glass.material.surfaces.surfaceProgressTrackColor
 import app.n_zik.android.design.glass.material.surfaces.surfaceSourcePalette
 import app.n_zik.android.design.glass.policy.GlassScope
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
@@ -89,7 +80,6 @@ import app.n_zik.android.design.state.saveable.TolerantBoolStateSaver
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
-import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.data.settings.colorPaletteModeKey
 import app.n_zik.android.data.settings.colorPaletteNameKey
@@ -101,7 +91,6 @@ import app.n_zik.android.data.settings.playerBackgroundColorsKey
 import app.n_zik.android.data.settings.playerControlsColorsKey
 import app.n_zik.android.data.settings.queueLoopTypeKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.styling.semiBold
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class)
@@ -299,53 +288,15 @@ fun ControlsEssential(
                 contentScale = ContentScale.Fit
             )
 
-        if (isBuffering && shouldBePlaying) {
-            val arc = if (playBackdrop == null) surfaceGlyphColor(colorPalette().accent, playPlate)
-                else playerControlGlyphColor(colorPalette().accent, playPlate, measuredBackdrop = playBackdrop)
-            val track = if (playBackdrop == null) surfaceGlyphColor(colorPalette().text, playPlate)
-                else playerControlGlyphColor(colorPalette().text, playPlate, measuredBackdrop = playBackdrop)
-            CircularWavyProgressIndicator(
-                color = arc,
-                trackColor = surfaceProgressTrackColor(arc, track, playPlate),
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(if (playerPlayButtonType == PlayerPlayButtonType.Disabled) 40.dp else 30.dp)
-                    .then(measurePlayGlyph),
-                stroke = Stroke(width = with(LocalDensity.current) { 4.dp.toPx() }),
-                trackStroke = Stroke(width = with(LocalDensity.current) { 4.dp.toPx() })
-            )
-        } else {
-            Image(
-                painter = painterResource(if (shouldBePlaying) R.drawable.pause else R.drawable.play),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(playGlyph),
-                modifier = Modifier
-                    .rotate(rotationAngle)
-                    .align(Alignment.Center)
-                    .size(if (playerPlayButtonType == PlayerPlayButtonType.Disabled) 40.dp else 30.dp)
-                    .then(measurePlayGlyph)
-
-            )
+        TransportPlayGlyph(
+            isBuffering, shouldBePlaying, playPlate, playBackdrop, measurePlayGlyph,
+            size = if (playerPlayButtonType == PlayerPlayButtonType.Disabled) 40.dp else 30.dp,
+            rotationAngle = { rotationAngle },
+        ) {
+            playGlyph
         }
 
-        if (playbackSpeed != 1f)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-
-            ) {
-                BasicText(
-                    text = stringResource(R.string.player_playback_speed_value, playbackSpeed),
-                    style = TextStyle(
-                        color = surfaceGlyphColor(colorPalette().text, playPlate, TextContrast),
-                        fontStyle = typography().xxxs.semiBold.fontStyle,
-                        fontSize = typography().xxxs.semiBold.fontSize
-                    ),
-                    maxLines = 1,
-                    modifier = Modifier
-                        .padding(bottom = if (playerPlayButtonType != PlayerPlayButtonType.CircularRibbed) 5.dp else 15.dp)
-                )
-            }
+        TransportSpeedLabel(playbackSpeed, playPlate, playerPlayButtonType)
     }
 
 

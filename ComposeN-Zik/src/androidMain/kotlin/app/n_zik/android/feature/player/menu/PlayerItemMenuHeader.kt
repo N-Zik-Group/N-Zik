@@ -66,52 +66,71 @@ internal fun PlayerItemMenuHeader(
                 bottom = 10.dp
             ),
             trailingContent = {
-                val likeState by remember(song.id) {
-                    Database.songTable
-                        .likeState(song.id)
-                        .distinctUntilChanged()
-                }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-
-                Column {
-                    IconButton(
-                        contentDescription = menuLikeActionDescription(
-                            likeState, isDislikeEnabled(),
-                            R.string.library_favorites_action_add, R.string.library_favorites_action_remove,
-                        ),
-                        icon = when(likeState) {
-                            false -> R.drawable.heart_dislike
-                            null -> R.drawable.heart_outline
-                            else -> R.drawable.heart
-                        },
-                        color = when(likeState) {
-                            false -> colorPalette().red
-                            null -> colorPalette().text
-                            else -> colorPalette().favoritesIcon
-                        },
-                        onClick = onFavoriteClick,
-                        modifier = Modifier.padding(all = 4.dp).size(20.dp)
-                    )
-
-                    if (!song.isLocal) {
-                        IconButton(
-                            icon = R.drawable.share_social,
-                            contentDescription = stringResource(R.string.player_mini_button_share),
-                            color = colorPalette().text,
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.id}")
-                                }
-
-                                openExternalMenuLink { context.startActivity(Intent.createChooser(intent, null)) }
-                            },
-                            modifier = Modifier.padding(all = 4.dp).size(20.dp)
-                        )
-                    }
-                }
+                TrackMenuHeaderActions(
+                    context = context,
+                    song = song,
+                    isDislikeEnabled = isDislikeEnabled,
+                    onFavoriteClick = onFavoriteClick,
+                    canShare = !song.isLocal,
+                )
             }
         )
 
         GlassHorizontalSeparator(Modifier.height(1.dp))
+    }
+}
+
+@UnstableApi
+@Composable
+internal fun TrackMenuHeaderActions(
+    context: Context,
+    song: Song,
+    isDislikeEnabled: () -> Boolean,
+    onFavoriteClick: () -> Unit,
+    canShare: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val likeState by remember(song.id) {
+        Database.songTable
+            .likeState(song.id)
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
+
+    Column(modifier) {
+        IconButton(
+            contentDescription = menuLikeActionDescription(
+                likeState, isDislikeEnabled(),
+                R.string.library_favorites_action_add, R.string.library_favorites_action_remove,
+            ),
+            icon = when (likeState) {
+                false -> R.drawable.heart_dislike
+                null -> R.drawable.heart_outline
+                else -> R.drawable.heart
+            },
+            color = when (likeState) {
+                false -> colorPalette().red
+                null -> colorPalette().text
+                else -> colorPalette().favoritesIcon
+            },
+            onClick = onFavoriteClick,
+            modifier = Modifier.padding(all = 4.dp).size(20.dp)
+        )
+
+        if (canShare) {
+            IconButton(
+                icon = R.drawable.share_social,
+                contentDescription = stringResource(R.string.player_mini_button_share),
+                color = colorPalette().text,
+                onClick = {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.id}")
+                    }
+
+                    openExternalMenuLink { context.startActivity(Intent.createChooser(intent, null)) }
+                },
+                modifier = Modifier.padding(all = 4.dp).size(20.dp)
+            )
+        }
     }
 }

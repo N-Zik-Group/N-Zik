@@ -18,8 +18,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -101,12 +99,7 @@ internal fun ClassicBottomDockNavigation(
                         }
                     }
                 }
-                .then(if (folded) Modifier.clearAndSetSemantics {} else Modifier)
-                .pointerInput(folded) {
-                    if (folded) awaitPointerEventScope {
-                        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                    }
-                }) {
+                .blockFoldedTabs(folded)) {
                 tabs(Modifier.fillMaxSize(), backdrop)
             }
             Box(Modifier.graphicsLayer { alpha = dock.navigationProgress }

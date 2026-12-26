@@ -121,56 +121,7 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
 
     if (visualizerEnabled) {
 
-        val permission = Manifest.permission.RECORD_AUDIO
-
-        var relaunchPermission by remember {
-            mutableStateOf(false)
-        }
-
-        var hasPermission by remember(isCompositionLaunched()) {
-            mutableStateOf(context.applicationContext.hasPermission(permission))
-        }
-
-        val launcher = rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.RequestPermission(),
-            onResult = {
-                hasPermission = it
-                PermissionUsageJournal.record(context, PermissionFeature.VISUALIZER, JournalPermission.MICROPHONE,
-                    if (it) PermissionEventKind.GRANTED else PermissionEventKind.DENIED)
-            }
-        )
-
-        if (!hasPermission) {
-
-            LaunchedEffect(Unit, relaunchPermission) { PermissionUsageJournal.record(context, PermissionFeature.VISUALIZER, JournalPermission.MICROPHONE, PermissionEventKind.REQUESTED); launcher.launch(permission) }
-
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(
-                    2.dp,
-                    Alignment.CenterVertically
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                BasicText(
-                    text = stringResource(R.string.visualizer_microphone_permission_message),
-                    modifier = Modifier.fillMaxWidth(0.75f),
-                    style = typography().xs.semiBold
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                SecondaryTextButton(
-                    text = stringResource(R.string.visualizer_action_open_permission_settings),
-                    onClick = {
-                        context.startActivity(
-                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                setData(Uri.fromParts("package", context.packageName, null))
-                            }
-                        )
-                    }
-                )
-            }
-
-        } else {
+        if (visualizerMicrophoneGranted { Modifier.fillMaxSize() }) {
 
             val binder = LocalPlayerServiceBinder.current
             val visualizerView = remember { VisualizerView(context) }
@@ -445,3 +396,59 @@ private fun createArtworkVisualizer(circleBitmap: Bitmap, color: Int, lineThickn
             animY.duration = 2000
         },
     )
+
+@Composable
+internal fun visualizerMicrophoneGranted(deniedModifier: @Composable () -> Modifier): Boolean {
+    val context = LocalContext.current
+    val permission = Manifest.permission.RECORD_AUDIO
+
+    var hasPermission by remember(isCompositionLaunched()) {
+        mutableStateOf(context.applicationContext.hasPermission(permission))
+    }
+
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = {
+            hasPermission = it
+            PermissionUsageJournal.record(context, PermissionFeature.VISUALIZER, JournalPermission.MICROPHONE,
+                if (it) PermissionEventKind.GRANTED else PermissionEventKind.DENIED)
+        }
+    )
+
+    if (!hasPermission) {
+
+        LaunchedEffect(Unit) {
+            PermissionUsageJournal.record(
+                context, PermissionFeature.VISUALIZER, JournalPermission.MICROPHONE, PermissionEventKind.REQUESTED
+            )
+            launcher.launch(permission)
+        }
+
+        Column(
+            modifier = deniedModifier(),
+            verticalArrangement = Arrangement.spacedBy(
+                2.dp,
+                Alignment.CenterVertically
+            ),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            BasicText(
+                text = stringResource(R.string.visualizer_microphone_permission_message),
+                modifier = Modifier.fillMaxWidth(0.75f),
+                style = typography().xs.semiBold
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+            SecondaryTextButton(
+                text = stringResource(R.string.visualizer_action_open_permission_settings),
+                onClick = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            setData(Uri.fromParts("package", context.packageName, null))
+                        }
+                    )
+                }
+            )
+        }
+    }
+    return hasPermission
+}

@@ -148,6 +148,34 @@ fun GetSeekBar(
                     },
                 ) { glassThumb ->
                     val isActuallyPlaying = rememberPlayerSeekIsPlaying(player)
+                    val onDragStart = rememberCurrentSeekValueCallback<Long>(isCurrentGesture) {
+                        if (ltGuestLocked) {
+                            ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
+                        } else {
+                            pendingSeekTarget = null
+                            scrubbingPosition = it.coerceIn(0L, seekDuration)
+                        }
+                    }
+                    val onDrag = rememberCurrentSeekValueCallback<Long>(isCurrentGesture) { delta ->
+                        scrubbingPosition = if (duration() != C.TIME_UNSET) {
+                            scrubbingPosition?.plus(delta)?.coerceIn(0, duration())
+                        } else {
+                            null
+                        }
+                    }
+                    val onDragEnd = rememberCurrentSeekEndCallback(isCurrentGesture) {
+                        if (ltGuestLocked) {
+                            ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
+                        } else {
+                            scrubbingPosition?.let {
+                                val target = it.coerceIn(0L, seekDuration)
+                                holdSeekTarget(target)
+                                player.seekTo(target)
+                            }
+                        }
+                        scrubbingPosition = null
+                    }
+
                     if (playerTimelineType != PlayerTimelineType.Default
                         && playerTimelineType != PlayerTimelineType.Wavy
                         && playerTimelineType != PlayerTimelineType.AudioWaves
@@ -161,33 +189,9 @@ fun GetSeekBar(
                             value = scrubbingPosition ?: pendingSeekTarget ?: position(),
                             minimumValue = 0,
                             maximumValue = duration(),
-                            onDragStart = rememberCurrentSeekValueCallback(isCurrentGesture) {
-                                if (ltGuestLocked) {
-                                    ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
-                                } else {
-                                    pendingSeekTarget = null
-                                    scrubbingPosition = it.coerceIn(0L, seekDuration)
-                                }
-                            },
-                            onDrag = rememberCurrentSeekValueCallback(isCurrentGesture) { delta ->
-                                scrubbingPosition = if (duration() != C.TIME_UNSET) {
-                                    scrubbingPosition?.plus(delta)?.coerceIn(0, duration())
-                                } else {
-                                    null
-                                }
-                            },
-                            onDragEnd = rememberCurrentSeekEndCallback(isCurrentGesture) {
-                                if (ltGuestLocked) {
-                                    ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
-                                } else {
-                                    scrubbingPosition?.let {
-                                        val target = it.coerceIn(0L, seekDuration)
-                                        holdSeekTarget(target)
-                                        player.seekTo(target)
-                                    }
-                                }
-                                scrubbingPosition = null
-                            },
+                            onDragStart = onDragStart,
+                            onDrag = onDrag,
+                            onDragEnd = onDragEnd,
                             color = progressColor,
                             backgroundColor = if (transparentbar) Color.Transparent else progressTrack,
                             shape = uiRoundnessShape(),
@@ -199,33 +203,9 @@ fun GetSeekBar(
                             value = scrubbingPosition ?: pendingSeekTarget ?: position(),
                             minimumValue = 0,
                             maximumValue = duration(),
-                            onDragStart = rememberCurrentSeekValueCallback(isCurrentGesture) {
-                                if (ltGuestLocked) {
-                                    ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
-                                } else {
-                                    pendingSeekTarget = null
-                                    scrubbingPosition = it.coerceIn(0L, seekDuration)
-                                }
-                            },
-                            onDrag = rememberCurrentSeekValueCallback(isCurrentGesture) { delta ->
-                                scrubbingPosition = if (duration() != C.TIME_UNSET) {
-                                    scrubbingPosition?.plus(delta)?.coerceIn(0, duration())
-                                } else {
-                                    null
-                                }
-                            },
-                            onDragEnd = rememberCurrentSeekEndCallback(isCurrentGesture) {
-                                if (ltGuestLocked) {
-                                    ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
-                                } else {
-                                    scrubbingPosition?.let {
-                                        val target = it.coerceIn(0L, seekDuration)
-                                        holdSeekTarget(target)
-                                        player.seekTo(target)
-                                    }
-                                }
-                                scrubbingPosition = null
-                            },
+                            onDragStart = onDragStart,
+                            onDrag = onDrag,
+                            onDragEnd = onDragEnd,
                             color = progressColor,
                             backgroundColor = if (transparentbar) Color.Transparent else progressTrack,
                             shape = uiRoundnessShape(),
@@ -237,33 +217,9 @@ fun GetSeekBar(
                             value = scrubbingPosition ?: pendingSeekTarget ?: position(),
                             minimumValue = 0,
                             maximumValue = duration(),
-                            onDragStart = rememberCurrentSeekValueCallback(isCurrentGesture) {
-                                if (ltGuestLocked) {
-                                    ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
-                                } else {
-                                    pendingSeekTarget = null
-                                    scrubbingPosition = it.coerceIn(0L, seekDuration)
-                                }
-                            },
-                            onDrag = rememberCurrentSeekValueCallback(isCurrentGesture) { delta ->
-                                scrubbingPosition = if (duration() != C.TIME_UNSET) {
-                                    scrubbingPosition?.plus(delta)?.coerceIn(0, duration())
-                                } else {
-                                    null
-                                }
-                            },
-                            onDragEnd = rememberCurrentSeekEndCallback(isCurrentGesture) {
-                                if (ltGuestLocked) {
-                                    ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
-                                } else {
-                                    scrubbingPosition?.let {
-                                        val target = it.coerceIn(0L, seekDuration)
-                                        holdSeekTarget(target)
-                                        player.seekTo(target)
-                                    }
-                                }
-                                scrubbingPosition = null
-                            },
+                            onDragStart = onDragStart,
+                            onDrag = onDrag,
+                            onDragEnd = onDragEnd,
                             color = progressColor,
                             backgroundColor = if (transparentbar) Color.Transparent else progressTrack,
                             shape = uiRoundnessShape(),
@@ -373,33 +329,9 @@ fun GetSeekBar(
                             value = scrubbingPosition ?: pendingSeekTarget ?: position(),
                             minimumValue = 0,
                             maximumValue = duration(),
-                            onDragStart = rememberCurrentSeekValueCallback(isCurrentGesture) {
-                                if (ltGuestLocked) {
-                                    ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
-                                } else {
-                                    pendingSeekTarget = null
-                                    scrubbingPosition = it.coerceIn(0L, seekDuration)
-                                }
-                            },
-                            onDrag = rememberCurrentSeekValueCallback(isCurrentGesture) { delta ->
-                                scrubbingPosition = if (duration() != C.TIME_UNSET) {
-                                    scrubbingPosition?.plus(delta)?.coerceIn(0, duration())
-                                } else {
-                                    null
-                                }
-                            },
-                            onDragEnd = rememberCurrentSeekEndCallback(isCurrentGesture) {
-                                if (ltGuestLocked) {
-                                    ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
-                                } else {
-                                    scrubbingPosition?.let {
-                                        val target = it.coerceIn(0L, seekDuration)
-                                        holdSeekTarget(target)
-                                        player.seekTo(target)
-                                    }
-                                }
-                                scrubbingPosition = null
-                            },
+                            onDragStart = onDragStart,
+                            onDrag = onDrag,
+                            onDragEnd = onDragEnd,
                             backgroundColor = progressTrack,
                             shape = uiRoundnessShape()
                         )

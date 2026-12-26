@@ -105,12 +105,7 @@ internal fun FloatingDockNavigation(
                     val path = floatingDockClipPath(shape, Size(width, size.height), left, layoutDirection, this)
                     clipPath(path) { this@drawWithContent.drawContent() }
                 }
-            }.then(if (folded) Modifier.clearAndSetSemantics {} else Modifier)
-                .pointerInput(folded) {
-                    if (folded) awaitPointerEventScope {
-                        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                    }
-                }) {
+            }.blockFoldedTabs(folded)) {
                 tabs(Modifier.fillMaxSize(), surfaceBackdrop)
             }
             Box(Modifier.graphicsLayer { alpha = dock.navigationProgress }
@@ -177,3 +172,11 @@ private fun DockAction(icon: Int, description: String, enabled: Boolean, onClick
         Icon(painterResource(icon), description, Modifier.size(26.dp), tint = colorPalette().text)
     }
 }
+
+internal fun Modifier.blockFoldedTabs(folded: Boolean): Modifier =
+    then(if (folded) Modifier.clearAndSetSemantics {} else Modifier)
+        .pointerInput(folded) {
+            if (folded) awaitPointerEventScope {
+                while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            }
+        }

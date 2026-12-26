@@ -120,6 +120,10 @@ internal fun MiniPlayerSlotButton(
     val skipAvailability by rememberPlayerSkipAvailability(player)
 
 
+    fun rotateIfEnabled() {
+        if (effectRotationEnabled) onRotatedChange(!isRotated)
+    }
+
     when (button) {
         MiniPlayerButton.SkipBack -> {
             GlassMiniPlayerIconButton(
@@ -129,7 +133,7 @@ internal fun MiniPlayerSlotButton(
                 enabled = !listenTogetherGuestLock && skipAvailability.previous,
                 onClick = {
                     if (!listenTogetherGuestLock && player.seekPreviousIfAvailable()) {
-                        if (effectRotationEnabled) onRotatedChange(!isRotated)
+                        rotateIfEnabled()
                     }
                 },
                 rotationAngle = rotationAngle,
@@ -144,7 +148,7 @@ internal fun MiniPlayerSlotButton(
                 enabled = !listenTogetherGuestLock && skipAvailability.next,
                 onClick = {
                     if (!listenTogetherGuestLock && player.playNextIfAvailable()) {
-                        if (effectRotationEnabled) onRotatedChange(!isRotated)
+                        rotateIfEnabled()
                     }
                 },
                 rotationAngle = rotationAngle,
@@ -163,7 +167,7 @@ internal fun MiniPlayerSlotButton(
                 onClick = {
                     if (enabled && player.shuffleQueue()) {
                         binder?.triggerShuffleOkFlash()
-                        if (effectRotationEnabled) onRotatedChange(!isRotated)
+                        rotateIfEnabled()
                     }
                 },
                 rotationAngle = rotationAngle,
@@ -209,7 +213,7 @@ internal fun MiniPlayerSlotButton(
                         player.repeatMode = next.type
                         currentRepeatMode = player.repeatMode
                         if (currentRepeatMode == next.type) {
-                            if (effectRotationEnabled) onRotatedChange(!isRotated)
+                            rotateIfEnabled()
                         } else Toaster.e(R.string.common_error_title)
                     }
                 },
@@ -243,7 +247,7 @@ internal fun MiniPlayerSlotButton(
                 color = controlsColorText,
                 onClick = {
                     picker?.openMenu()
-                    if (effectRotationEnabled) onRotatedChange(!isRotated)
+                    rotateIfEnabled()
                 },
                 rotationAngle = rotationAngle
             )
@@ -277,7 +281,7 @@ internal fun MiniPlayerSlotButton(
                     keepGlyphContrast = true,
                     onClick = {
                         downloadable?.let { manageDownload(context, it, isDownloaded) }
-                        if (effectRotationEnabled) onRotatedChange(!isRotated)
+                        rotateIfEnabled()
                     },
                     rotationAngle = rotationAngle,
                 )
@@ -299,7 +303,7 @@ internal fun MiniPlayerSlotButton(
                         }
                         context.startActivity(Intent.createChooser(intent, null))
                     }
-                    if (effectRotationEnabled) onRotatedChange(!isRotated)
+                    rotateIfEnabled()
                 },
                 rotationAngle = rotationAngle,
                 alpha = if (shareItem != null) 1f else 0.38f,
@@ -381,7 +385,7 @@ internal fun MiniPlayerSlotButton(
                     if (listenTogetherGuestLock) return@GlassMiniPlayerIconButton
                     pendingAction?.value = PendingMiniPlayerAction.SleepTimer
                     onShowPlayer()
-                    if (effectRotationEnabled) onRotatedChange(!isRotated)
+                    rotateIfEnabled()
                 },
                 rotationAngle = rotationAngle,
                 alpha = guestLockAlpha
@@ -405,7 +409,7 @@ internal fun MiniPlayerSlotButton(
                         pendingAction?.value = PendingMiniPlayerAction.Lyrics
                         onShowPlayer()
                     }
-                    if (effectRotationEnabled) onRotatedChange(!isRotated)
+                    rotateIfEnabled()
                 },
                 rotationAngle = rotationAngle
             )
@@ -430,7 +434,7 @@ internal fun MiniPlayerSlotButton(
                         pendingAction?.value = PendingMiniPlayerAction.Visualizer
                         onShowPlayer()
                     }
-                    if (effectRotationEnabled) onRotatedChange(!isRotated)
+                    rotateIfEnabled()
                 },
                 rotationAngle = rotationAngle
             )
@@ -445,7 +449,7 @@ internal fun MiniPlayerSlotButton(
                 color = controlsColorText,
                 onClick = {
                     requestQueue?.invoke() ?: navController?.navigate(NavRoutes.queue.name)
-                    if (effectRotationEnabled) onRotatedChange(!isRotated)
+                    rotateIfEnabled()
                 },
                 rotationAngle = rotationAngle
             )
@@ -469,7 +473,7 @@ internal fun MiniPlayerSlotButton(
                 enabled = !listenTogetherGuestLock && isDiscoverClickable,
                 onClick = {
                     binder?.service?.toggleDiscover()
-                    if (effectRotationEnabled) onRotatedChange(!isRotated)
+                    rotateIfEnabled()
                 },
                 onLongClick = { Toaster.i(R.string.queue_discover_description) },
                 rotationAngle = rotationAngle,

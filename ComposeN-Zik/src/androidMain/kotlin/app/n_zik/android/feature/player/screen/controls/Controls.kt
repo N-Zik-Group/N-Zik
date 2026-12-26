@@ -159,6 +159,57 @@ internal fun Controls(
     // Weight belongs to the panel child so the lower toolbar retains its own
     // measured space with both the native and Glass presentation.
     PlayerInformationGlassBlock(modifier = if (isLandscape) modifier else Modifier) {
+        val timeline: @Composable () -> Unit = {
+            PlayerInformationGlassRegion("timeline", vertical = true, horizontalContentInset = 10.dp) {
+                GetSeekBar(
+                    position = position,
+                    duration = duration,
+                    media = media,
+                    mediaId = mediaId,
+                    shouldBePlaying = shouldBePlaying)
+            }
+        }
+        val information: @Composable () -> Unit = {
+            if (playerInfoType == PlayerInfoType.Modern)
+                PlayerInformationGlassRegion("info", horizontalContentInset = 10.dp) {
+                    InfoAlbumAndArtistModern(
+                        player = player,
+                        navController = navController,
+                        media = media,
+                        title = knownTitle,
+                        albumId = albumId,
+                        mediaId = mediaId,
+                        likedAt = currentSong?.likedAt,
+                        onCollapse = onCollapse,
+                        disableScrollingText = disableScrollingText,
+                        artist = knownArtist,
+                        artistIds = artistIds,
+                        isExplicit = isExplicit,
+                        isRecommended = recommended,
+                        albumTitle = albumTitle,
+                        albumPending = links.albumPending,
+                        artistsPending = links.artistsPending,
+                    )
+                }
+
+            if (playerInfoType == PlayerInfoType.Essential)
+                PlayerInformationGlassRegion("info", vertical = true, horizontalContentInset = 10.dp) {
+                    InfoAlbumAndArtistEssential(
+                        player = player,
+                        navController = navController,
+                        title = title,
+                        albumId = albumId,
+                        mediaId = mediaId,
+                        likedAt = currentSong?.likedAt,
+                        onCollapse = onCollapse,
+                        disableScrollingText = disableScrollingText,
+                        artist = artist,
+                        artistIds = artistIds,
+                        isExplicit = isExplicit,
+                        isRecommended = recommended,
+                    )
+                }
+        }
     Box(
         modifier = Modifier
             .playerInfoAwareContentSize(modernInfo = playerInfoType == PlayerInfoType.Modern)
@@ -171,45 +222,7 @@ internal fun Controls(
                     .padding(horizontal = playerTimelineSize.size.dp)
             ) {
                 if (!isShowingLyrics || titleExpanded) {
-                    if (playerInfoType == PlayerInfoType.Modern)
-                        PlayerInformationGlassRegion("info", horizontalContentInset = 10.dp) {
-                            InfoAlbumAndArtistModern(
-                                player = player,
-                                navController = navController,
-                                media = media,
-                                title = knownTitle,
-                                albumId = albumId,
-                                mediaId = mediaId,
-                                likedAt = currentSong?.likedAt,
-                                onCollapse = onCollapse,
-                                disableScrollingText = disableScrollingText,
-                                artist = knownArtist,
-                                artistIds = artistIds,
-                                isExplicit = isExplicit,
-                                isRecommended = recommended,
-                                albumTitle = albumTitle,
-                                albumPending = links.albumPending,
-                                artistsPending = links.artistsPending,
-                            )
-                        }
-
-                    if (playerInfoType == PlayerInfoType.Essential)
-                        PlayerInformationGlassRegion("info", vertical = true, horizontalContentInset = 10.dp) {
-                            InfoAlbumAndArtistEssential(
-                                player = player,
-                                navController = navController,
-                                title = title,
-                                albumId = albumId,
-                                mediaId = mediaId,
-                                likedAt = currentSong?.likedAt,
-                                onCollapse = onCollapse,
-                                disableScrollingText = disableScrollingText,
-                                artist = artist,
-                                artistIds = artistIds,
-                                isExplicit = isExplicit,
-                                isRecommended = recommended,
-                            )
-                        }
+                    information()
                     Spacer(
                         modifier = Modifier
                             .height(10.dp)
@@ -218,16 +231,6 @@ internal fun Controls(
                 val showTimeline = !isShowingLyrics || timelineExpanded
                 val showControls = !isShowingLyrics || controlsExpanded
                 val timelineGap = if (playerPlayButtonType != PlayerPlayButtonType.Disabled) 10.dp else 5.dp
-                val timeline: @Composable () -> Unit = {
-                    PlayerInformationGlassRegion("timeline", vertical = true, horizontalContentInset = 10.dp) {
-                        GetSeekBar(
-                            position = position,
-                            duration = duration,
-                            media = media,
-                            mediaId = mediaId,
-                            shouldBePlaying = shouldBePlaying)
-                    }
-                }
                 val transport: @Composable () -> Unit = {
                     GetControls(
                         timelineHorizontalInset = playerTimelineSize.size.dp,
@@ -275,45 +278,7 @@ internal fun Controls(
                     //.fillMaxHeight(0.40f)
             ) {
 
-                if (playerInfoType == PlayerInfoType.Modern)
-                    PlayerInformationGlassRegion("info", horizontalContentInset = 10.dp) {
-                        InfoAlbumAndArtistModern(
-                            player = player,
-                            navController = navController,
-                            media = media,
-                            title = knownTitle,
-                            albumId = albumId,
-                            mediaId = mediaId,
-                            likedAt = currentSong?.likedAt,
-                            onCollapse = onCollapse,
-                            disableScrollingText = disableScrollingText,
-                            artist = knownArtist,
-                            artistIds = artistIds,
-                            isExplicit = isExplicit,
-                            isRecommended = recommended,
-                            albumTitle = albumTitle,
-                            albumPending = links.albumPending,
-                            artistsPending = links.artistsPending,
-                        )
-                    }
-
-                if (playerInfoType == PlayerInfoType.Essential)
-                    PlayerInformationGlassRegion("info", vertical = true, horizontalContentInset = 10.dp) {
-                        InfoAlbumAndArtistEssential(
-                            player = player,
-                            navController = navController,
-                            title = title,
-                            albumId = albumId,
-                            mediaId = mediaId,
-                            likedAt = currentSong?.likedAt,
-                            onCollapse = onCollapse,
-                            disableScrollingText = disableScrollingText,
-                            artist = artist,
-                            artistIds = artistIds,
-                            isExplicit = isExplicit,
-                            isRecommended = recommended,
-                        )
-                    }
+                information()
 
                 Spacer(
                     modifier = Modifier
@@ -321,14 +286,7 @@ internal fun Controls(
                 )
 
                 if (!playerSwapControlsWithTimeline) {
-                PlayerInformationGlassRegion("timeline", vertical = true, horizontalContentInset = 10.dp) {
-                    GetSeekBar(
-                        position = position,
-                        duration = duration,
-                        media = media,
-                        mediaId = mediaId,
-                        shouldBePlaying = shouldBePlaying)
-                }
+                timeline()
                     Spacer(
                         modifier = Modifier
                             .weight(0.4f)
@@ -362,14 +320,7 @@ internal fun Controls(
                         modifier = Modifier
                             .weight(0.5f)
                     )
-                PlayerInformationGlassRegion("timeline", vertical = true, horizontalContentInset = 10.dp) {
-                    GetSeekBar(
-                        position = position,
-                        duration = duration,
-                        media = media,
-                        mediaId = mediaId,
-                        shouldBePlaying = shouldBePlaying)
-                }
+                timeline()
                     Spacer(
                         modifier = Modifier
                             .weight(0.4f)

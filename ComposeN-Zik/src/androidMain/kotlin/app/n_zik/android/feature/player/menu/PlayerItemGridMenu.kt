@@ -11,6 +11,10 @@ import app.n_zik.android.feature.backup.exporting.dialog.ExportCacheDialog
 import app.n_zik.android.design.dialog.common.actions.DeleteSongDialog
 import app.n_zik.android.design.menu.GridMenu
 import app.n_zik.android.design.menu.entries.MenuSectionTitle
+import app.n_zik.android.design.menu.entries.gridMenuItems
+import app.n_zik.android.feature.library.songs.menu.TrackMenuSections
+import app.n_zik.android.feature.library.songs.menu.listenTogetherGridSection
+import app.n_zik.android.feature.library.songs.menu.visibleLocalGridAction
 import app.n_zik.android.feature.library.songs.menu.activeRadioAction
 import app.n_zik.android.feature.library.songs.menu.localTrackNavigationActions
 import app.n_zik.android.feature.library.songs.menu.trackRadioAction
@@ -38,42 +42,36 @@ internal fun PlayerItemGridMenu(
     val playerTimelineType by rememberPreference(playerTimelineTypeKey, PlayerTimelineType.Wavy)
     val availableStatsButton = statsButton?.takeIf { it.isAvailable }
     GridMenu.Menu(title = null, showDragHandle = false) {
-        val lastFmSectionSize = if (showLastFmSection()) 2 else 0
+        val sections = TrackMenuSections.Player
+        val navigation = sections.navigation(buttons.size, showLastFmSection())
         // Section: Information
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.common_information_title))
         }
-        buttons.getOrNull(0)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+        buttons.getOrNull(0)?.let { button -> item { (button as? MenuIcon)?.GridMenuItem() } }
         comments?.let { action -> item(key = "clip_comments", contentType = "menu_icon") { action.GridMenuItem() } }
         availableStatsButton?.let { button ->
             item(key = "player_stats", contentType = "menu_icon") { button.GridMenuItem() }
         }
 
         if (isLocal()) {
-            // editMetadata (index 2) is always present — the FFmpeg module is downloaded on
-            // first use (spec-ffmpeg-extension-module)
+            // Metadata editing keeps its slot because FFmpeg downloads on first use.
             val playbackStart = LOCAL_PLAYER_PLAYBACK_START
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MenuSectionTitle(stringResource(R.string.library_management_section_title))
             }
             if (playerTimelineType == PlayerTimelineType.AudioWaves) {
-                buttons.getOrNull(1)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+                buttons.getOrNull(1)?.let { button -> item { (button as? MenuIcon)?.GridMenuItem() } }
             }
-            buttons.getOrNull(2)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.filterIsInstance<ExportCacheDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-            for (i in (playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT - 2) until playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT) {
-                val action = buttons.getOrNull(i) as? MenuIcon ?: continue
-                if (action is LikeComponent && !action.isMenuVisible) continue
-                item { action.GridMenuItem() }
-            }
+            buttons.getOrNull(2)?.let { button -> item { (button as? MenuIcon)?.GridMenuItem() } }
+            buttons.firstNotNullOfOrNull { it as? ExportCacheDialog }?.let { item { it.GridMenuItem() } }
+            gridMenuItems(buttons, (playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT - 2) until playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT, ::visibleLocalGridAction)
 
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MenuSectionTitle(stringResource(R.string.common_playback_section_title))
             }
             buttons.activeRadioAction()?.let { action -> item { action.GridMenuItem() } }
-            for (i in playbackStart until playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT - 2) {
-                buttons.getOrNull(i)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            }
+            gridMenuItems(buttons, playbackStart until playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT - 2)
 
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
@@ -84,42 +82,28 @@ internal fun PlayerItemGridMenu(
                 MenuSectionTitle(stringResource(R.string.common_playback_section_title))
             }
             buttons.trackRadioAction(offlineMode())?.let { action -> item { action.GridMenuItem() } }
-            buttons.getOrNull(6)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(7)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+            gridMenuItems(buttons, sections.queue)
 
             // Section: Listen Together (room menu, then suggest-to-host for guests in a room)
-            if (listenTogetherActions.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    MenuSectionTitle(stringResource(R.string.listen_together_title))
-                }
-                listenTogetherActions.forEach { action -> item { action.GridMenuItem() } }
-            }
+            listenTogetherGridSection(listenTogetherActions)
 
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MenuSectionTitle(stringResource(R.string.library_management_section_title))
             }
             if (playerTimelineType == PlayerTimelineType.AudioWaves) {
-                buttons.getOrNull(1)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+                buttons.getOrNull(1)?.let { button -> item { (button as? MenuIcon)?.GridMenuItem() } }
             }
-            buttons.getOrNull(2)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(3)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(4)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+            gridMenuItems(buttons, sections.metadata)
             (buttons.getOrNull(8) as? LikeComponent)?.takeIf { it.isMenuVisible }?.let { item { it.GridMenuItem() } }
-            buttons.getOrNull(9)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(10)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.filterIsInstance<ExportCacheDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
-            buttons.getOrNull(11)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.getOrNull(12)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            buttons.filterIsInstance<DeleteSongDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
+            gridMenuItems(buttons, 9..10)
+            buttons.firstNotNullOfOrNull { it as? ExportCacheDialog }?.let { item { it.GridMenuItem() } }
+            gridMenuItems(buttons, 11..12)
+            buttons.firstNotNullOfOrNull { it as? DeleteSongDialog }?.let { item { it.GridMenuItem() } }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
             }
-            for (i in 13 until buttons.size - lastFmSectionSize) {
-                val btn = buttons.getOrNull(i)
-                if (btn is DeleteSongDialog || btn is ExportCacheDialog) continue
-                btn?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
-            }
+            gridMenuItems(buttons, navigation, sections::isNavigation)
 
             if (showLastFmSection() && !offlineMode()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {

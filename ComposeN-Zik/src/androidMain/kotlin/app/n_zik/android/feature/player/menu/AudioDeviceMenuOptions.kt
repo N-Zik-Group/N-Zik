@@ -2,12 +2,8 @@
 
 package app.n_zik.android.feature.player.menu
 
+import app.n_zik.android.design.menu.MenuSelectionIndicator
 import android.content.Context
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -122,55 +118,11 @@ internal fun AudioDeviceMenuOptions(
                             ListMenu.Entry(
                                 text = dev.name,
                                 enabled = !isCarProjectionActive || dev.isActive || dev.isCar,
-                                icon = {
-                                    val iconColor = if (dev.isActive) colorPalette().accent else colorPalette().text
-                                    val isActuallyCar = dev.isCar || (dev.type != AudioDeviceType.PC && dev.isActive && isCarProjectionActive)
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .iconBadgeBackground(
-                                                color = if (dev.isActive) colorPalette().accent.copy(alpha = 0.2f) else colorPalette().accent.copy(alpha = 0.1f),
-                                                shape = uiRoundnessShape()
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        val iconRes = getBottomSheetDeviceIcon(dev.type, dev.name, isActuallyCar)
-                                        if (iconRes is ImageVector) {
-                                            Icon(
-                                                imageVector = iconRes,
-                                                contentDescription = null,
-                                                tint = iconColor,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        } else if (iconRes is Int) {
-                                            Icon(
-                                                painter = painterResource(id = iconRes),
-                                                contentDescription = null,
-                                                tint = iconColor,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                    }
-                                },
+                                icon = { DeviceOptionIcon(dev, isCarProjectionActive) },
                                 modifier = Modifier.audioOptionSelection(dev.isActive)
                                     .then(if (dev.isActive) selectedRowBackground else Modifier),
                                 subtitle = if (dev.type == AudioDeviceType.PC) bridgePcSubtitle else dev.batteryLevel?.let { formatAudioDeviceBattery(context, it) },
-                                trailingContent = {
-                                    AnimatedVisibility(
-                                        visible = dev.isActive,
-                                        enter = fadeIn() + scaleIn(),
-                                        exit = fadeOut() + scaleOut()
-                                    ) {
-                                        RadioButton(
-                                            selected = true,
-                                            onClick = null,
-                                            colors = RadioButtonDefaults.colors(
-                                                selectedColor = colorPalette().accent,
-                                                unselectedColor = colorPalette().textSecondary
-                                            )
-                                        )
-                                    }
-                                },
+                                trailingContent = { MenuSelectionIndicator(dev.isActive) },
                                 onClick = { selectDevice(dev) }
                             )
                         }
@@ -190,25 +142,7 @@ internal fun AudioDeviceMenuOptions(
                 val isSelected = audioQualityFormat == format
                 ListMenu.Entry(
                     text = label,
-                    icon = {
-                        val iconColor = if (isSelected) colorPalette().accent else colorPalette().text
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .iconBadgeBackground(
-                                    color = if (isSelected) colorPalette().accent.copy(alpha = 0.2f) else colorPalette().accent.copy(alpha = 0.1f),
-                                    shape = uiRoundnessShape()
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.audio_quality),
-                                contentDescription = null,
-                                tint = iconColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    },
+                    icon = { QualityOptionIcon(isSelected) },
                     modifier = Modifier.audioOptionSelection(isSelected)
                         .then(if (isSelected) selectedRowBackground else Modifier),
                     trailingContent = {
@@ -251,59 +185,15 @@ internal fun AudioDeviceMenuOptions(
                 key = { index -> "${shownDevices[index].deviceId}_${shownDevices[index].isCar}_${index}" }
             ) { index ->
                 val dev = shownDevices[index]
-                val isActuallyCar = dev.isCar || (dev.type != AudioDeviceType.PC && dev.isActive && isCarProjectionActive)
                 GridMenu.Entry(
                     text = dev.name,
                     enabled = !isCarProjectionActive || dev.isActive || dev.isCar,
                     modifier = rowFade.modifier(index).audioOptionSelection(dev.isActive),
                     iconHasOwnBackground = true,
                     selected = dev.isActive,
-                    icon = {
-                        val iconColor = if (dev.isActive) colorPalette().accent else colorPalette().text
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .iconBadgeBackground(
-                                    color = if (dev.isActive) colorPalette().accent.copy(alpha = 0.2f) else colorPalette().accent.copy(alpha = 0.1f),
-                                    shape = uiRoundnessShape()
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val iconRes = getBottomSheetDeviceIcon(dev.type, dev.name, isActuallyCar)
-                            if (iconRes is ImageVector) {
-                                Icon(
-                                    imageVector = iconRes,
-                                    contentDescription = null,
-                                    tint = iconColor,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            } else if (iconRes is Int) {
-                                Icon(
-                                    painter = painterResource(id = iconRes),
-                                    contentDescription = null,
-                                    tint = iconColor,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    },
+                    icon = { DeviceOptionIcon(dev, isCarProjectionActive) },
                     subtitle = if (dev.type == AudioDeviceType.PC) bridgePcSubtitle else dev.batteryLevel?.let { formatAudioDeviceBattery(context, it) },
-                    trailingContent = {
-                        AnimatedVisibility(
-                            visible = dev.isActive,
-                            enter = fadeIn() + scaleIn(),
-                            exit = fadeOut() + scaleOut()
-                        ) {
-                            RadioButton(
-                                selected = true,
-                                onClick = null,
-                                colors = RadioButtonDefaults.colors(
-                                    selectedColor = colorPalette().accent,
-                                    unselectedColor = colorPalette().textSecondary
-                                )
-                            )
-                        }
-                    },
+                    trailingContent = { MenuSelectionIndicator(dev.isActive) },
                     onClick = { selectDevice(dev) }
                 )
             }
@@ -333,41 +223,8 @@ internal fun AudioDeviceMenuOptions(
                     modifier = Modifier.audioOptionSelection(isSelected),
                     iconHasOwnBackground = true,
                     selected = isSelected,
-                    icon = {
-                        val iconColor = if (isSelected) colorPalette().accent else colorPalette().text
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .iconBadgeBackground(
-                                    color = if (isSelected) colorPalette().accent.copy(alpha = 0.2f) else colorPalette().accent.copy(alpha = 0.1f),
-                                    shape = uiRoundnessShape()
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.audio_quality),
-                                contentDescription = null,
-                                tint = iconColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    },
-                    trailingContent = {
-                        AnimatedVisibility(
-                            visible = isSelected,
-                            enter = fadeIn() + scaleIn(),
-                            exit = fadeOut() + scaleOut()
-                        ) {
-                            RadioButton(
-                                selected = true,
-                                onClick = null,
-                                colors = RadioButtonDefaults.colors(
-                                    selectedColor = colorPalette().accent,
-                                    unselectedColor = colorPalette().textSecondary
-                                )
-                            )
-                        }
-                    },
+                    icon = { QualityOptionIcon(isSelected) },
+                    trailingContent = { MenuSelectionIndicator(isSelected) },
                     onClick = { selectQuality(format, label) }
                 )
             }
@@ -439,4 +296,57 @@ private fun AudioDeviceGridLoadingTile() {
 @Composable
 private fun AudioDeviceIconPlaceholder() {
     Spacer(Modifier.size(32.dp).clip(uiRoundnessShape()).shimmerEffect())
+}
+
+@Composable
+private fun DeviceOptionIcon(dev: AudioDevice, isCarProjectionActive: Boolean) {
+    val iconColor = if (dev.isActive) colorPalette().accent else colorPalette().text
+    val isActuallyCar = dev.isCar || (dev.type != AudioDeviceType.PC && dev.isActive && isCarProjectionActive)
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .iconBadgeBackground(
+                color = if (dev.isActive) colorPalette().accent.copy(alpha = 0.2f) else colorPalette().accent.copy(alpha = 0.1f),
+                shape = uiRoundnessShape()
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        val iconRes = getBottomSheetDeviceIcon(dev.type, dev.name, isActuallyCar)
+        if (iconRes is ImageVector) {
+            Icon(
+                imageVector = iconRes,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(18.dp)
+            )
+        } else if (iconRes is Int) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun QualityOptionIcon(isSelected: Boolean) {
+    val iconColor = if (isSelected) colorPalette().accent else colorPalette().text
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .iconBadgeBackground(
+                color = if (isSelected) colorPalette().accent.copy(alpha = 0.2f) else colorPalette().accent.copy(alpha = 0.1f),
+                shape = uiRoundnessShape()
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.audio_quality),
+            contentDescription = null,
+            tint = iconColor,
+            modifier = Modifier.size(18.dp)
+        )
+    }
 }
