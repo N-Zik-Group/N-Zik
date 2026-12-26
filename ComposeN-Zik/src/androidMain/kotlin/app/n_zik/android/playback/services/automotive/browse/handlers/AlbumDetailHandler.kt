@@ -7,6 +7,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
+import app.n_zik.android.data.database.writes.songsWithEditedAlbum
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.artistEntryNames
 import app.n_zik.android.data.database.queries.storeAlbumSourceTracks
@@ -89,10 +90,14 @@ class AlbumDetailHandler internal constructor(
         var albumTitle = storedAlbum?.cleanTitle()
         suspend fun albumItems(songs: List<Song>, recordForSearch: Boolean = false): List<MediaItem> {
             val parentalControl = AutoParentalControl(context)
-            val allowed = songs.withIndex().filter { (_, song) ->
-                parentalControl.allowsTitle(song.title) &&
-                    (!recordForSearch || database.findEditedAlbumLink(song.id, albumId) == null)
-            }
+            val visible = songs.withIndex().filter { parentalControl.allowsTitle(it.value.title) }
+            val allowed =
+                if (recordForSearch) {
+                    val edited = database.songsWithEditedAlbum(visible.map { it.value.id }, albumId)
+                    visible.filterNot { it.value.id in edited }
+                } else {
+                    visible
+                }
             if (!ownsLibrary() || recordForSearch && !canLoad()) return emptyList()
             val rows = allowed.map { (index, song) ->
                 val item = CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)

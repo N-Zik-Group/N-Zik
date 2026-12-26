@@ -113,14 +113,30 @@ internal fun MediaItem.withCurrentTrackIdentity(
         isArtistIdForSong(it.id, local) && usableTrackArtistName(it.name, placeholder = null, isLocal = local) != null
     }
     val fallbackArtist = metadata.artist?.toString().trackTag().takeUnless { hasArtistFallback }
-    val fallbackLinks = artistLinksWithStoredFallback(emptyList(), originalId).filter {
-        !local || isArtistIdForSong(it.id, true) && it.name.trackTag() != null
-    }
-    val links = if (storedLinks.isNotEmpty()) storedLinks else fallbackLinks.filter { link ->
-        storedArtist == null || storedArtist.split(',').any {
-            it.trim().equals(link.name?.let(::cleanPrefix)?.trim(), ignoreCase = true)
+    val fallbackLinks =
+        artistLinksWithStoredFallback(emptyList(), originalId).filter {
+            !local || (isArtistIdForSong(it.id, true) && it.name.trackTag() != null)
         }
-    }
+    val links =
+        when {
+            storedLinks.isNotEmpty() -> {
+                storedLinks
+            }
+
+            storedArtist == null || fallbackLinks.isEmpty() -> {
+                fallbackLinks
+            }
+
+            else -> {
+                val names = storedArtist.split(',').map(String::trim).toSortedSet(String.CASE_INSENSITIVE_ORDER)
+                fallbackLinks.filter { link ->
+                    link.name
+                        ?.let(::cleanPrefix)
+                        ?.trim()
+                        ?.let(names::contains) == true
+                }
+            }
+        }
     val richerFallback = usableTrackArtistName(fallbackArtist, placeholder = null, isLocal = local)?.takeIf {
         !row.song.artistsText.orEmpty().startsWith(MODIFIED_PREFIX, ignoreCase = true) &&
             it.count { c -> c == ',' } > storedArtist.orEmpty().count { c -> c == ',' }

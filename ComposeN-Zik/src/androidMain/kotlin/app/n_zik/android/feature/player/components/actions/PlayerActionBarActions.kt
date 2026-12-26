@@ -119,6 +119,19 @@ internal fun playerActionBarActions(
     var showQueue by showQueueState
     val buttonOrderSerialized by rememberPreference( playerActionBarButtonOrderKey, "" )
     val buttonOrder = remember(buttonOrderSerialized) { resolvePlayerActionBarOrder(buttonOrderSerialized) }
+    val showButtonPlayerAddToPlaylist by rememberPreference(showButtonPlayerAddToPlaylistKey, true)
+    val showPlaylistIndicator by rememberPreference(playlistindicatorKey, false)
+    val showPlaylistButton = "add_to_playlist" in topActionIds || showButtonPlayerAddToPlaylist
+    val highlighted =
+        if (preview == null && showPlaylistButton && showPlaylistIndicator &&
+            "add_to_playlist" in buttonOrder
+        ) {
+            remember(mediaItem.mediaId) {
+                Database.songPlaylistMapTable.isMapped(mediaItem.mediaId)
+            }.collectAsStateWithLifecycle(false, context = NzikDispatchers.DATA).value
+        } else {
+            false
+        }
     val playerActions = mutableListOf<PlayerActionSlot>()
     buttonOrder.forEach { buttonId ->
         key(buttonId) {
@@ -132,12 +145,8 @@ internal fun playerActionBarActions(
                         val isDiscoverClickable = binder != null && (binder.isRadioActive || isAutoFillEnabled)
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
-                                // Issue #866 (gh-866): state icon — discover_stop while
-                                // discover mode is ON (the state change is the feedback).
                                 icon = discoverButtonIconRes(discoverIsEnabled),
                                 color = if (discoverIsEnabled && isDiscoverClickable) colorPalette().accent else colorPalette().textSecondary,
-                                // Guest lock: Discover is a stateful ON/OFF control owned by the
-                                // host — blocked in NZikRadio.toggleDiscover + grayed here
                                 enabled = !ltGuestLocked && isDiscoverClickable,
                                 contentDescription = stringResource(R.string.queue_discover_title),
                                 onClick = { binder?.service?.toggleDiscover() },
@@ -174,16 +183,10 @@ internal fun playerActionBarActions(
                     }
                 }
                 "add_to_playlist" -> {
-                    val showButtonPlayerAddToPlaylist by rememberPreference( showButtonPlayerAddToPlaylistKey, true )
-                    if (placedAtTop || showButtonPlayerAddToPlaylist) {
-                        val showPlaylistIndicator by rememberPreference( playlistindicatorKey, false )
-                        val isSongMappedToPlaylist by remember( mediaItem.mediaId ) {
-                            if (preview != null) flowOf(false) else Database.songPlaylistMapTable.isMapped( mediaItem.mediaId )
-                        }.collectAsStateWithLifecycle(false, context = NzikDispatchers.DATA)
+                    if (showPlaylistButton) {
                         val picker = PlaylistsMenu.forSong(mediaItem, navController, onDismiss)
                         playerActions.add(PlayerActionSlot(buttonId) {
                             val color = colorPalette()
-                            val highlighted = isSongMappedToPlaylist && showPlaylistIndicator
                             PlayerActionIcon(
                                 icon = picker.iconId,
                                 contentDescription = picker.menuIconTitle,
@@ -209,10 +212,6 @@ internal fun playerActionBarActions(
                                 icon = queueLoopType.iconId,
                                 contentDescription = stringResource(R.string.player_action_repeat),
                                 color = colorPalette().accent,
-                                // Guest lock: repeat "loop" is a stateful control owned by the
-                                // host — the preference write is blocked (the service applies
-
-                                // it to the raw player) + the button is grayed
                                 enabled = !ltGuestLocked,
                                 onClick = {
                                     if ( !ltGuestLocked ) {
@@ -235,7 +234,6 @@ internal fun playerActionBarActions(
                             val availability by rememberPlayerSkipAvailability(player)
                             val enabled = !ltGuestLocked && availability.shuffle
                             PlayerActionIcon(
-                                // Issue #866 (gh-866): app-wide shuffle confirmation flash (shuffle_ok ~1 s).
                                 icon = shuffleButtonIcon(),
                                 contentDescription = stringResource(R.string.player_action_shuffle),
                                 color = colorPalette().accent,
@@ -302,8 +300,7 @@ internal fun playerActionBarActions(
                             PlayerActionIcon(
                                     icon = R.drawable.maximize,
                                     contentDescription = stringResource(R.string.settings_player_expanded_label),
-                                    // Inverted: the player reads as expanded while the persisted
-                                    // state is false, so the button lights up when it is NOT set.
+                                    // The stored flag is false when expanded.
                                     color = if ( expandedPlayer ) colorPalette().textSecondary else colorPalette().accent,
                                     onClick = {
                                         expandedPlayer = !expandedPlayer
@@ -325,10 +322,6 @@ internal fun playerActionBarActions(
                                 color = if (ltGuestLocked) colorPalette().textDisabled
                                     else if (sleepTimerMillisLeft != null) colorPalette().accent
                                     else colorPalette().textSecondary,
-                                // Guest lock: the sleep timer auto-stops the app — a session-level
-                                // control, grayed + disabled for a guest
-
-                                // (spec-listen-together-guest-lock-hardening).
                                 enabled = !ltGuestLocked,
                                 onClick = {
                                     if (ltGuestLocked) return@PlayerActionIcon
@@ -428,13 +421,9 @@ internal fun playerActionBarActions(
                     if ((placedAtTop || showButtonPlayerStartRadio) && (isRadioActive || canStartRadio))
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
-                                // Issue #866 (gh-866): state icon — radio_stop while the radio is
-                                // active (the state change is the press feedback).
                                 icon = radioButtonIcon(),
                                 contentDescription = stringResource(if (isRadioActive) R.string.radio_action_stop else R.string.radio_action_start),
                                 color = if (isRadioActive) colorPalette().accent else colorPalette().textSecondary,
-                                // Guest lock: Radio is a stateful ON/OFF control owned by the
-                                // host — blocked in NZikRadio.startRadio + grayed here
                                 enabled = !ltGuestLocked && binder != null,
                                 onClick = {
                                     binder?.toggleExplicitRadio { mediaItem.takeIf { canStartRadio } }

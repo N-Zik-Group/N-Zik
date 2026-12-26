@@ -225,14 +225,18 @@ internal fun shuffleQueueSelection(
     moveMediaItem: (Int, Int) -> Unit,
 ) {
     val currentOrder = selectedIndices.toMutableList()
+    val slotByItem = HashMap<Int, Int>(selectedIndices.size)
+    selectedIndices.forEachIndexed { index, item -> slotByItem[item] = index }
     desiredOrder.forEachIndexed { slot, item ->
-        val sourceSlot = currentOrder.indexOf(item)
+        val sourceSlot = slotByItem[item] ?: throw IndexOutOfBoundsException("Unknown selected index $item")
         if (slot != sourceSlot) {
             val from = selectedIndices[sourceSlot]
             val to = selectedIndices[slot]
             moveMediaItem(from, to)
             // The two moves swap selected slots while preserving intervening queue positions.
             if (from > to + 1) moveMediaItem(to + 1, from)
+            slotByItem[currentOrder[slot]] = sourceSlot
+            slotByItem[item] = slot
             currentOrder[sourceSlot] = currentOrder[slot]
             currentOrder[slot] = item
         }

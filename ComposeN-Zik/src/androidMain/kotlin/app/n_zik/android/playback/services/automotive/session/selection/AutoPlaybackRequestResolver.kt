@@ -65,10 +65,11 @@ internal class AutoPlaybackRequestResolver(
     /** Shared matching keeps voice and browse results consistent without a remote fallback. */
     internal suspend fun libraryMatches(query: String): List<Song> {
         if (query.isBlank()) return emptyList()
+        // The shared DAO treats these characters as LIKE wildcards.
+        val needsLiteralCheck = '%' in query || '_' in query
         val matches = database.songTable.findAllTitleArtistContains(query).first()
             .filter { song ->
-                // The shared DAO uses LIKE, where these characters are wildcards.
-                query.none { it == '%' || it == '_' } ||
+                !needsLiteralCheck ||
                     song.cleanTitle().contains(query, ignoreCase = true) ||
                     song.cleanArtistsText().contains(query, ignoreCase = true)
             }

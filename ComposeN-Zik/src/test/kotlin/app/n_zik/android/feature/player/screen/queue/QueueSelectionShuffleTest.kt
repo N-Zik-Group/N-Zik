@@ -8,6 +8,7 @@ import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 @OptIn(UnstableApi::class)
@@ -69,6 +70,21 @@ class QueueSelectionShuffleTest {
         val removal = QueueRemoval(setOf("first", "second"), wholeQueue = false)
         assertEquals(listOf(1, 3), removal.matchingIndices(timeline("new", "second", "unchecked", "first")))
         assertNull(removal.matchingIndices(timeline("first", "unchecked", "replacement")))
+    }
+
+    @Test
+    fun `sparse swaps issue the same Media3 move sequence as linear selection`() {
+        val selected = listOf(1, 2, 5, 7)
+        val moves = mutableListOf<Pair<Int, Int>>()
+        shuffleQueueSelection(selected, listOf(7, 1, 2, 5)) { from, destination -> moves += from to destination }
+        assertEquals(listOf(7 to 1, 2 to 7, 7 to 2, 3 to 7, 7 to 5, 6 to 7), moves)
+    }
+
+    @Test
+    fun `an unknown selected slot still fails before its move`() {
+        assertThrows(IndexOutOfBoundsException::class.java) {
+            shuffleQueueSelection(listOf(1, 3), listOf(4, 1)) { _, _ -> error("invalid move") }
+        }
     }
 
     private fun timeline(vararg uids: String): Timeline {

@@ -193,10 +193,7 @@ fun Player.addNext(mediaItems: List<MediaItem>, context: Context? = null) {
     else mediaItems
     if (filteredMediaItems.isEmpty()) return
 
-    filteredMediaItems.forEach { mediaItem ->
-        val itemIndex = findMediaItemIndexById(mediaItem.mediaId)
-        if (itemIndex >= 0) removeMediaItem(itemIndex)
-    }
+    removeNextOccurrences(filteredMediaItems)
 
     if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
         setMediaItems(filteredMediaItems.map { it.cleaned })
@@ -234,14 +231,55 @@ fun Player.enqueue(mediaItems: List<MediaItem>, context: Context? = null) {
     }
 }
 
+private fun Player.removeNextOccurrences(items: List<MediaItem>) {
+    if (items.size == 1) {
+        val index = findMediaItemIndexById(items.first().mediaId)
+        if (index >= 0) removeMediaItem(index)
+        return
+    }
+
+    val requested = items.map { it.mediaId.substringAfterLast('/') }
+    val size = mediaItemCount
+    if (size == 0) return
+    val positions = requested.toSet().associateWith { ArrayDeque<Int>() }
+    for (index in 0 until size) {
+        val id =
+            try {
+                getMediaItemAt(index).mediaId.substringAfterLast('/')
+            } catch (error: Exception) {
+                Timber.tag("Player").e(error, "Error accessing media item at index $index")
+                continue
+            }
+        positions[id]?.addLast(index)
+    }
+
+    // A Fenwick tree counts earlier removals so Media3 sees the original request order,
+    // including the same transitions when a removal targets the current item.
+    val removed = IntArray(size + 1)
+    for (id in requested) {
+        val original = positions.getValue(id).removeFirstOrNull() ?: continue
+        var live = original
+        var index = original
+        while (index > 0) {
+            live -= removed[index]
+            index -= index and -index
+        }
+        removeMediaItem(live)
+        index = original + 1
+        while (index <= size) {
+            removed[index]++
+            index += index and -index
+        }
+    }
+}
+
 fun Player.findMediaItemIndexById(mediaId: String): Int {
-    // Strip prefix for robust comparison
-    val cleanSearchId = mediaId.split("/").lastOrNull() ?: mediaId
+    val cleanSearchId = mediaId.substringAfterLast('/')
     // Search the entire queue, not just from currentMediaItemIndex
     for (i in 0 until mediaItemCount) {
         try {
             val item = getMediaItemAt(i)
-            val cleanItemId = item.mediaId.split("/").lastOrNull() ?: item.mediaId
+            val cleanItemId = item.mediaId.substringAfterLast('/')
             if (cleanItemId == cleanSearchId) {
                 return i
             }
