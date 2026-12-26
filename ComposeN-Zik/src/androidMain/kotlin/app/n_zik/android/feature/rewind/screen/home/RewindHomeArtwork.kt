@@ -57,26 +57,7 @@ internal fun RewindHomeMonthCollage(
         ) {
             RewindHomeThumbnailCell(tops.artist, Modifier.weight(1f))
             // Size the mosaic by height so its square covers fill the quadrant.
-            BoxWithConstraints(modifier = Modifier.weight(1f)) {
-                val playlist = tops.playlist
-                if (playlist != null) {
-                    RewindPlaylistArtwork(
-                        playlistId = playlist.playlist.id,
-                        title = playlist.playlist.cleanName(),
-                        name = playlist.playlist.name,
-                        browseId = playlist.playlist.browseId,
-                        isYoutubePlaylist = playlist.playlist.isYoutubePlaylist,
-                        sizeDp = maxHeight,
-                        shape = RoundedCornerShape(0.dp),
-                        emptyFallback = true,
-                        // The month cell paints its own dark scrim over the collage.
-                        dimOverlay = false,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    RewindHomeLauncherBox(Modifier.fillMaxSize())
-                }
-            }
+            RewindHomePlaylistCell(tops, Modifier.weight(1f))
         }
     }
 }
@@ -95,6 +76,30 @@ private fun RewindHomeThumbnailCell(
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize()
             )
+        }
+    }
+}
+
+@Composable
+internal fun RewindHomePlaylistCell(tops: TopArtworks, modifier: Modifier) {
+    BoxWithConstraints(modifier = modifier) {
+        val playlist = tops.playlist
+        if (playlist != null) {
+            RewindPlaylistArtwork(
+                playlistId = playlist.playlist.id,
+                title = playlist.playlist.cleanName(),
+                name = playlist.playlist.name,
+                browseId = playlist.playlist.browseId,
+                isYoutubePlaylist = playlist.playlist.isYoutubePlaylist,
+                sizeDp = maxHeight,
+                shape = RoundedCornerShape(0.dp),
+                emptyFallback = true,
+                // The month cell paints its own dark scrim over the collage.
+                dimOverlay = false,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            RewindHomeLauncherBox(Modifier.fillMaxSize())
         }
     }
 }

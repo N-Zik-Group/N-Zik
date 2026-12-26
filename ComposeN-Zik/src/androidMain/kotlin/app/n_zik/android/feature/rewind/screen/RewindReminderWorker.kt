@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.rewind.screen
 
+import androidx.work.ListenableWorker
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -47,12 +49,8 @@ internal class RewindReminderWorker(
         internal const val EXTRA_DECK_MONTH = "rewind_deck_month"
     }
 
-    override suspend fun doWork(): Result {
-        val owner = ProfileWorkOwner.read(inputData) ?: return Result.success()
-        if (!applicationContext.awaitLibraryReadyForWork()) return Result.retry()
-        if (!ProfileWorkOwner.exists(applicationContext, owner)) return Result.success()
-        if (!ProfileWorkOwner.isBound(applicationContext, owner)) return Result.retry()
-        return try {
+    override suspend fun doWork(): Result = withRewindOwner { owner ->
+        try {
             val finished = LocalDate.now().minusMonths(1)
             if (!RewindReminderSchedule.isMonthlyReminderEnabled(applicationContext)) {
                 Timber.tag(TAG).i("Rewind disabled in settings: skipping the %s reminder",
@@ -107,4 +105,14 @@ internal class RewindReminderWorker(
         PermissionUsageJournal.record(applicationContext, PermissionFeature.REWIND, JournalPermission.NOTIFICATIONS, PermissionEventKind.USED)
         Timber.tag(TAG).i("Posted the %s rewind reminder", monthName)
     }
+}
+
+internal suspend fun CoroutineWorker.withRewindOwner(
+    work: (ProfileStorageIdentity) -> ListenableWorker.Result,
+): ListenableWorker.Result {
+    val owner = ProfileWorkOwner.read(inputData) ?: return ListenableWorker.Result.success()
+    if (!applicationContext.awaitLibraryReadyForWork()) return ListenableWorker.Result.retry()
+    if (!ProfileWorkOwner.exists(applicationContext, owner)) return ListenableWorker.Result.success()
+    if (!ProfileWorkOwner.isBound(applicationContext, owner)) return ListenableWorker.Result.retry()
+    return work(owner)
 }

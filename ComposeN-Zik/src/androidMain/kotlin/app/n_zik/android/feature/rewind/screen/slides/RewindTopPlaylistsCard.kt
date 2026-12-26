@@ -2,19 +2,14 @@ package app.n_zik.android.feature.rewind.screen.slides
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,76 +85,45 @@ fun RewindTopPlaylistsCard(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 topFive.forEachIndexed { index, entry ->
-                    val rowOn = if (index % 2 == 0) rewindColors.value.cream else rewindColors.value.textOn(rewindColors.value.purple)
-                    RewindReveal(
-                        active = active,
-                        delayMillis = 260 + index * 105,
-                        direction = if (index % 2 == 0) RewindRevealDirection.Left else RewindRevealDirection.Right,
-                        scaleFrom = 0.92f
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .rewindCardBackground(
-                                    if (index % 2 == 0) rewindColors.value.ink else rewindColors.value.purple,
-                                    RoundedCornerShape(11.dp)
-                                )
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            // Deep Cuts style: standalone rank number on the left, artwork with
-                            // scrim + origin icon on the right.
+                    RewindRankingRow(index, index + 1, active) { rowOn ->
+                        RewindPlaylistArtwork(
+                            playlistId = entry.playlist.playlist.id,
+                            title = entry.playlist.playlist.cleanName(),
+                            name = entry.playlist.playlist.name,
+                            browseId = entry.playlist.playlist.browseId,
+                            isYoutubePlaylist = entry.playlist.playlist.isYoutubePlaylist,
+                            sizeDp = 46.dp,
+                            modifier = Modifier.size(46.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = (index + 1).toString().padStart(2, '0'),
-                                color = rewindColors.value.lime,
-                                fontSize = textScale.size(24.sp),
-                                fontWeight = FontWeight.Black,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.graphicsLayer {
-                                    rotationZ = if (index % 2 == 0) -2f else 2f
-                                }
-                            )
-                            RewindPlaylistArtwork(
-                                playlistId = entry.playlist.playlist.id,
-                                title = entry.playlist.playlist.cleanName(),
-                                name = entry.playlist.playlist.name,
-                                browseId = entry.playlist.playlist.browseId,
-                                isYoutubePlaylist = entry.playlist.playlist.isYoutubePlaylist,
-                                sizeDp = 46.dp,
-                                modifier = Modifier.size(46.dp)
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = entry.playlist.playlist.cleanName().ifBlank { "—" },
-                                    color = rowOn,
-                                    fontSize = textScale.size(12.sp),
-                                    lineHeight = textScale.size(14.sp),
-                                    fontWeight = FontWeight.Black,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.rewindMarqueeOnly()
-                                )
-                                Text(
-                                    text = rewindCount(R.plurals.rewind_meta_song_count, entry.songCount.toLong()),
-                                    color = rowOn.copy(alpha = 0.58f),
-                                    fontSize = textScale.size(9.sp),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.rewindMarqueeOnly()
-                                )
-                            }
-                            Text(
-                                text = stringResource(R.string.rewind_minutes_compact, formatRewindNumber(entry.minutes)),
-                                color = rowOn.copy(alpha = 0.76f),
-                                fontSize = textScale.size(10.sp),
+                                text = entry.playlist.playlist.cleanName().ifBlank { "—" },
+                                color = rowOn,
+                                fontSize = textScale.size(12.sp),
+                                lineHeight = textScale.size(14.sp),
                                 fontWeight = FontWeight.Black,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.rewindMarqueeOnly()
                             )
+                            Text(
+                                text = rewindCount(R.plurals.rewind_meta_song_count, entry.songCount.toLong()),
+                                color = rowOn.copy(alpha = 0.58f),
+                                fontSize = textScale.size(9.sp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.rewindMarqueeOnly()
+                            )
                         }
+                        Text(
+                            text = stringResource(R.string.rewind_minutes_compact, formatRewindNumber(entry.minutes)),
+                            color = rowOn.copy(alpha = 0.76f),
+                            fontSize = textScale.size(10.sp),
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.rewindMarqueeOnly()
+                        )
                     }
                 }
             }

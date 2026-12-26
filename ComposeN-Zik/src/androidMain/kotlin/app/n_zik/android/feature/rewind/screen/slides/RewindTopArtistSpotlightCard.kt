@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.rewind.screen.slides
 
+import app.n_zik.android.design.menu.sheet.roundedMenuSheetShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -49,7 +49,6 @@ import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.feature.rewind.screen.data.TopArtist
 import app.n_zik.android.feature.rewind.screen.data.rewindArtistLevel
 import app.n_zik.android.feature.rewind.screen.rewindShareCaptureActive
-import app.n_zik.android.design.styling.uiRoundnessShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -379,14 +378,7 @@ fun RewindTopArtistSpotlightCard(
                         containerColor = Color.Transparent,
                         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
                         partiallyExpanded = true,
-                        shape = (uiRoundnessShape() as? RoundedCornerShape)?.let {
-                            RoundedCornerShape(
-                                topStart = it.topStart,
-                                topEnd = it.topEnd,
-                                bottomStart = CornerSize(0.dp),
-                                bottomEnd = CornerSize(0.dp)
-                            )
-                        } ?: uiRoundnessShape(),
+                        shape = roundedMenuSheetShape(),
                     ) {
                         // Same style toggle as the app's item menus (settings: list or
                         // grid): the full text renders as the single item of the grid,

@@ -22,7 +22,6 @@ import app.n_zik.android.core.privacy.JournalPermission
 import app.n_zik.android.core.privacy.PermissionEventKind
 import app.n_zik.android.core.privacy.PermissionFeature
 import app.n_zik.android.core.privacy.PermissionUsageJournal
-import app.n_zik.android.data.backup.startup.awaitLibraryReadyForWork
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.feature.rewind.data.RewindYearlyReminderSchedule
@@ -41,12 +40,8 @@ internal class RewindYearlyReminderWorker(
         private const val PENDING_REQUEST_CODE = 2
     }
 
-    override suspend fun doWork(): Result {
-        val owner = ProfileWorkOwner.read(inputData) ?: return Result.success()
-        if (!applicationContext.awaitLibraryReadyForWork()) return Result.retry()
-        if (!ProfileWorkOwner.exists(applicationContext, owner)) return Result.success()
-        if (!ProfileWorkOwner.isBound(applicationContext, owner)) return Result.retry()
-        return try {
+    override suspend fun doWork(): Result = withRewindOwner { owner ->
+        try {
             val finishedYear = LocalDate.now().year - 1
             if (!RewindYearlyReminderSchedule.isYearlyReminderEnabled(applicationContext)) {
                 Timber.tag(TAG).i("Rewind disabled in settings: skipping the %s yearly reminder", finishedYear)

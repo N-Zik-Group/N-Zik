@@ -168,7 +168,7 @@ internal fun HistoryActivity.caption(): String {
         else -> R.string.metadata_track
     })
     val credits = if (sourceType == null || sourceType == "album") {
-        songs.mapNotNull { it.artistsText?.takeIf(String::isNotBlank) }.distinct().singleOrNull()
+        songs.asSequence().mapNotNull { it.artistsText?.takeIf(String::isNotBlank) }.distinct().singleOrNull()
     } else null
     val detail = if (credits == null) kind else stringResource(R.string.history_activity_description, kind, credits)
     return stringResource(R.string.history_activity_description, summary, detail)

@@ -1,8 +1,5 @@
 package app.n_zik.android.feature.rewind.screen.slides
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,13 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,7 +43,7 @@ fun RewindDaysCard(
     onShareSlide: (() -> Unit)? = null
 ) {
     val textScale = LocalRewindTextScale.current
-    val chart = remember { Animatable(0f) }
+    val chart = rememberPeriodChart(active)
     // One bar per calendar day of the month; days without stats (data not loaded) render at zero.
     val days = (1..data.daysInPeriod).map { day ->
         data.calendarDayStats.firstOrNull { stat -> stat.day == day } ?: CalendarDayStat(day, 0L, 0)
@@ -59,14 +53,6 @@ fun RewindDaysCard(
     val peakMinutes = days.maxOfOrNull { it.minutes }?.takeIf { it > 0 }
     val peakIndex = peakMinutes?.let { peak -> days.indexOfFirst { it.minutes == peak } } ?: -1
     val peak = days.getOrNull(peakIndex)
-    LaunchedEffect(active) {
-        if (!active) {
-            chart.snapTo(0f)
-        } else {
-            rewindRevealDelay(420)
-            rewindDriveTo(chart, 1f, tween(1_650, easing = FastOutSlowInEasing))
-        }
-    }
     val onSlide = rewindColors.value.textOn(rewindColors.value.cream)
     RewindStoryShell(
         page = page,
@@ -177,14 +163,14 @@ fun RewindDaysCard(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
-                        DayMetric(
+                        RewindPeriodMetric(
                             label = stringResource(R.string.rewind_days_peak_day),
                             value = peak?.day?.toString() ?: "—",
                             background = rewindColors.value.purple,
                             foreground = rewindColors.value.textOn(rewindColors.value.purple),
                             modifier = Modifier.weight(1f)
                         )
-                        DayMetric(
+                        RewindPeriodMetric(
                             label = stringResource(R.string.rewind_days_peak_minutes),
                             value = formatRewindNumber(peak?.minutes ?: 0L),
                             background = rewindColors.value.pink,
@@ -195,41 +181,5 @@ fun RewindDaysCard(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun DayMetric(
-    label: String,
-    value: String,
-    background: Color,
-    foreground: Color,
-    modifier: Modifier = Modifier
-) {
-    val textScale = LocalRewindTextScale.current
-    Column(
-        modifier = modifier
-            .rewindCardBackground(background, RoundedCornerShape(9.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-    ) {
-        Text(
-            text = value,
-            color = foreground,
-            fontSize = textScale.size(19.sp),
-            lineHeight = textScale.size(20.sp),
-            fontWeight = FontWeight.Black,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.rewindMarqueeOnly()
-        )
-        Text(
-            text = label,
-            color = foreground.copy(alpha = 0.62f),
-            fontSize = textScale.size(8.sp),
-            fontWeight = FontWeight.Black,
-            letterSpacing = textScale.letterSpacing(0.7.sp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }

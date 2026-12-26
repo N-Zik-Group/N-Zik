@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.rewind.screen.slides
 
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,74 +84,46 @@ fun RewindDeepCutsCard(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 deepCuts.forEachIndexed { index, song ->
-                    val rank = index + 6
-                    val rowOn = if (index % 2 == 0) rewindColors.value.cream else rewindColors.value.textOn(rewindColors.value.purple)
-                    RewindReveal(
-                        active = active,
-                        delayMillis = 260 + index * 105,
-                        direction = if (index % 2 == 0) RewindRevealDirection.Left else RewindRevealDirection.Right,
-                        scaleFrom = 0.92f
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .rewindCardBackground(
-                                    if (index % 2 == 0) rewindColors.value.ink else rewindColors.value.purple,
-                                    RoundedCornerShape(11.dp)
-                                )
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
+                    RewindRankingRow(index, index + 6, active) { rowOn ->
+                        RewindArtworkWithFallback(
+                            imageUrl = song.song.thumbnailUrl,
+                            title = song.song.cleanTitle(),
+                            modifier = Modifier.size(46.dp),
+                            background = rewindColors.value.pink,
+                            foreground = rewindColors.value.textOn(rewindColors.value.pink)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = rank.toString().padStart(2, '0'),
-                                color = rewindColors.value.lime,
-                                fontSize = textScale.size(24.sp),
-                                fontWeight = FontWeight.Black,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.graphicsLayer { rotationZ = if (index % 2 == 0) -2f else 2f }
-                            )
-                            RewindArtworkWithFallback(
-                                imageUrl = song.song.thumbnailUrl,
-                                title = song.song.cleanTitle(),
-                                modifier = Modifier.size(46.dp),
-                                background = rewindColors.value.pink,
-                                foreground = rewindColors.value.textOn(rewindColors.value.pink)
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = song.song.cleanTitle(),
-                                    color = rowOn,
-                                    fontSize = textScale.size(12.sp),
-                                    lineHeight = textScale.size(14.sp),
-                                    fontWeight = FontWeight.Black,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.rewindMarqueeOnly()
-                                )
-                                Text(
-                                    text = firstNonBlank(song.song.cleanArtistsText(), stringResource(R.string.rewind_unknown_artist)),
-                                    color = rowOn.copy(alpha = 0.58f),
-                                    fontSize = textScale.size(9.sp),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.rewindMarqueeOnly()
-                                )
-                            }
-                            Text(
-                                text = stringResource(
-                                    R.string.rewind_deep_cuts_play_multiplier,
-                                    formatRewindNumber(song.playCount.toLong()),
-                                ),
-                                color = rowOn.copy(alpha = 0.76f),
-                                fontSize = textScale.size(10.sp),
+                                text = song.song.cleanTitle(),
+                                color = rowOn,
+                                fontSize = textScale.size(12.sp),
+                                lineHeight = textScale.size(14.sp),
                                 fontWeight = FontWeight.Black,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.rewindMarqueeOnly()
                             )
+                            Text(
+                                text = firstNonBlank(song.song.cleanArtistsText(), stringResource(R.string.rewind_unknown_artist)),
+                                color = rowOn.copy(alpha = 0.58f),
+                                fontSize = textScale.size(9.sp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.rewindMarqueeOnly()
+                            )
                         }
+                        Text(
+                            text = stringResource(
+                                R.string.rewind_deep_cuts_play_multiplier,
+                                formatRewindNumber(song.playCount.toLong()),
+                            ),
+                            color = rowOn.copy(alpha = 0.76f),
+                            fontSize = textScale.size(10.sp),
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.rewindMarqueeOnly()
+                        )
                     }
                 }
             }
@@ -166,6 +140,46 @@ fun RewindDeepCutsCard(
                     modifier = Modifier.rewindMarqueeOnly()
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun RewindRankingRow(
+    index: Int,
+    rank: Int,
+    active: Boolean,
+    content: @Composable RowScope.(Color) -> Unit,
+) {
+    val textScale = LocalRewindTextScale.current
+    val rowOn = if (index % 2 == 0) rewindColors.value.cream else rewindColors.value.textOn(rewindColors.value.purple)
+    RewindReveal(
+        active = active,
+        delayMillis = 260 + index * 105,
+        direction = if (index % 2 == 0) RewindRevealDirection.Left else RewindRevealDirection.Right,
+        scaleFrom = 0.92f
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .rewindCardBackground(
+                    if (index % 2 == 0) rewindColors.value.ink else rewindColors.value.purple,
+                    RoundedCornerShape(11.dp)
+                )
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = rank.toString().padStart(2, '0'),
+                color = rewindColors.value.lime,
+                fontSize = textScale.size(24.sp),
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.graphicsLayer { rotationZ = if (index % 2 == 0) -2f else 2f }
+            )
+            content(rowOn)
         }
     }
 }

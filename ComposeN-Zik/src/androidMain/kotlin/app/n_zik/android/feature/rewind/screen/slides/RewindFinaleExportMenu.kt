@@ -1,9 +1,8 @@
 package app.n_zik.android.feature.rewind.screen.slides
 
+import app.n_zik.android.design.menu.sheet.roundedMenuSheetShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -51,14 +50,7 @@ internal fun RewindFinaleExportMenu(
         maxHeightFraction = 0.5f,
         containerColor = Color.Transparent,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = (uiRoundnessShape() as? RoundedCornerShape)?.let {
-            RoundedCornerShape(
-                topStart = it.topStart,
-                topEnd = it.topEnd,
-                bottomStart = CornerSize(0.dp),
-                bottomEnd = CornerSize(0.dp)
-            )
-        } ?: uiRoundnessShape(),
+        shape = roundedMenuSheetShape(),
     ) {
         // The same style toggle as the song item menu (settings: list or grid) - the
         // entries are defined once and rendered in whichever layout the user picked.

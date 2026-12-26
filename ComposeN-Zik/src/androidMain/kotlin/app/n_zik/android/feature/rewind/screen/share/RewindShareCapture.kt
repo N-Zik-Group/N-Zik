@@ -96,21 +96,7 @@ internal suspend fun captureRewindDeckPages(
             delay(RewindPageSettleMs)
             withFrameNanos { }
 
-            val location = IntArray(2)
-            view.getLocationOnScreen(location)
-            val sourceRect = Rect(
-                location[0],
-                location[1],
-                location[0] + view.width,
-                location[1] + view.height
-            )
-
-            val bitmap = pixelCopyDisplayFrame(
-                window = activity.window,
-                sourceRect = sourceRect,
-                width = view.width,
-                height = view.height
-            ) ?: run {
+            val bitmap = captureViewFrame(activity.window, view) ?: run {
                 // A failed copy aborts the pass: drop the pages already captured so the
                 // caller's single-slide fallback cannot mix with them
                 files.forEach(File::delete)
@@ -170,20 +156,7 @@ internal suspend fun captureRewindSlidePng(
         withFrameNanos { }
         delay(150)
 
-        val location = IntArray(2)
-        view.getLocationOnScreen(location)
-        val sourceRect = Rect(
-            location[0],
-            location[1],
-            location[0] + view.width,
-            location[1] + view.height
-        )
-        val bitmap = pixelCopyDisplayFrame(
-            window = activity.window,
-            sourceRect = sourceRect,
-            width = view.width,
-            height = view.height
-        ) ?: return null
+        val bitmap = captureViewFrame(activity.window, view) ?: return null
 
         // Use the deck export naming scheme so both kinds of captures sort together.
         val slideFile = File(
@@ -368,4 +341,22 @@ private suspend fun pixelCopyDisplayFrame(
             Handler(Looper.getMainLooper())
         )
     }
+}
+
+private suspend fun captureViewFrame(window: Window, view: View): Bitmap? {
+    val location = IntArray(2)
+    view.getLocationOnScreen(location)
+    val sourceRect = Rect(
+        location[0],
+        location[1],
+        location[0] + view.width,
+        location[1] + view.height
+    )
+
+    return pixelCopyDisplayFrame(
+        window = window,
+        sourceRect = sourceRect,
+        width = view.width,
+        height = view.height
+    )
 }

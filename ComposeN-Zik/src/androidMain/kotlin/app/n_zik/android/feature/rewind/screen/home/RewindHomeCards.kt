@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -40,7 +38,6 @@ import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.loading.ShimmerFade
 import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.feature.rewind.screen.slides.RewindArtwork
-import app.n_zik.android.feature.rewind.screen.slides.RewindPlaylistArtwork
 import app.n_zik.android.feature.rewind.screen.slides.formatRewindNumber
 import app.n_zik.android.feature.rewind.screen.slides.rewindCollageFrame
 import app.n_zik.android.feature.rewind.screen.slides.rewindCount
@@ -146,26 +143,7 @@ internal fun RewindHomeYearRow(
                             }
                         }
                         // Size the mosaic by height so its covers fill the quadrant.
-                        BoxWithConstraints(modifier = Modifier.weight(1f)) {
-                            val playlist = tops.playlist
-                            if (playlist != null) {
-                                RewindPlaylistArtwork(
-                                    playlistId = playlist.playlist.id,
-                                    title = playlist.playlist.cleanName(),
-                                    name = playlist.playlist.name,
-                                    browseId = playlist.playlist.browseId,
-                                    isYoutubePlaylist = playlist.playlist.isYoutubePlaylist,
-                                    sizeDp = maxHeight,
-                                    shape = RoundedCornerShape(0.dp),
-                                    emptyFallback = true,
-                                    // The year row paints its own dark scrim over the strip.
-                                    dimOverlay = false,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            } else {
-                                RewindHomeLauncherBox(Modifier.fillMaxSize())
-                            }
-                        }
+                        RewindHomePlaylistCell(tops, Modifier.weight(1f))
                     }
                     // The scrim keeps the text legible over any artwork.
                     Box(
