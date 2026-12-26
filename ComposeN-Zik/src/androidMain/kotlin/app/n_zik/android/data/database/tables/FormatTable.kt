@@ -77,4 +77,12 @@ interface FormatTable {
      */
     @Query("UPDATE Format SET downloadQuality = :downloadQuality WHERE songId = :songId")
     suspend fun updateDownloadQuality( songId: String, downloadQuality: String ): Int
+
+    /** Removes dependent rows for the selected songs. */
+    @Query("DELETE FROM Format WHERE songId IN (:ids)")
+    suspend fun deleteBySongIds(ids: List<String>): Int
+
+    /** Reads the formats of a device scan batch. */
+    @Query("SELECT * FROM Format WHERE songId IN (:ids)")
+    suspend fun findBySongIdsDirect(ids: List<String>): List<Format>
 }

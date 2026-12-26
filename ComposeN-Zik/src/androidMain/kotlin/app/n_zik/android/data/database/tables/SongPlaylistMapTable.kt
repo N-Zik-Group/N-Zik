@@ -442,6 +442,24 @@ interface SongPlaylistMapTable {
         ORDER BY spm.playlistId, spm.position
     """)
     suspend fun songsWithThumbnailDirect(): List<PlaylistSongRef>
+
+    /** Removes dependent rows for the selected songs. */
+    @Query("DELETE FROM SongPlaylistMap WHERE songId IN (:ids)")
+    suspend fun deleteBySongIds(ids: List<String>): Int
+
+    /** Restricts imports to the requested playlist and songs. */
+    @Query("SELECT * FROM SongPlaylistMap WHERE playlistId = :playlistId AND songId IN (:ids)")
+    suspend fun mappingsForSongs(
+        playlistId: Long,
+        ids: List<String>,
+    ): List<SongPlaylistMap>
+
+    /** Removes only memberships in the refreshed playlist. */
+    @Query("DELETE FROM SongPlaylistMap WHERE playlistId = :playlistId AND songId IN (:ids)")
+    suspend fun removeMemberships(
+        playlistId: Long,
+        ids: List<String>,
+    ): Int
 }
 
 /** One song of one playlist; see [SongPlaylistMapTable.songsWithThumbnailDirect]. */

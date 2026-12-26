@@ -1,6 +1,7 @@
 package app.n_zik.android.data.database.tables
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -168,4 +169,45 @@ interface SongArtistMapTable {
         GROUP BY sam.artistId
     """)
     fun observeNonDeviceSongCounts(localKeyPrefix: String = LOCAL_KEY_PREFIX): Flow<List<SongCount>>
+
+    /** Removes dependent rows for the selected songs. */
+    @Query("DELETE FROM SongArtistMap WHERE songId IN (:ids)")
+    suspend fun deleteBySongIds(ids: List<String>): Int
+
+    /** Reads credits grouped by their original song. */
+    @Query(
+        """
+        SELECT M.songId AS ownerSongId, A.* FROM SongArtistMap M JOIN Artist A ON A.id = M.artistId
+        WHERE M.songId IN (:ids) ORDER BY M.songId, A.rowid
+        """,
+    )
+    suspend fun creditsForSongs(ids: List<String>): List<LinkedSongArtist>
+
+    /** All artists on tracks that still belong to this album. */
+    @Query(
+        """
+        SELECT DISTINCT A.* FROM SongAlbumMap B JOIN Song S ON S.id = B.songId
+        JOIN SongArtistMap M ON M.songId = S.id JOIN Artist A ON A.id = M.artistId
+        WHERE B.albumId = :albumId
+        """,
+    )
+    suspend fun artistsForAlbum(albumId: String): List<Artist>
+
+    /** Recheck device ownership inside each merge transaction. */
+    @Query(
+        """
+        SELECT EXISTS(SELECT 1 FROM SongArtistMap M JOIN Song S ON S.id = M.songId
+        WHERE M.artistId = :artistId AND substr(S.id, 1, length(:prefix)) = :prefix)
+        """,
+    )
+    suspend fun hasDeviceSong(
+        artistId: String,
+        prefix: String = LOCAL_KEY_PREFIX,
+    ): Boolean
 }
+
+/** Track membership for an artist credit. */
+data class LinkedSongArtist(
+    val ownerSongId: String,
+    @Embedded val artist: Artist,
+)

@@ -407,4 +407,8 @@ interface AlbumTable : AlbumHistoryQueries {
         limit: Int = Int.MAX_VALUE,
         includeDeviceGroups: Boolean = false,
     ): Flow<List<Album>> = dispatchLibraryAlbums(sortBy, sortOrder, limit, includeDeviceGroups)
+
+    /** Reads the requested album snapshot. */
+    @Query("SELECT * FROM Album WHERE id IN (:ids)")
+    suspend fun findByIdsDirect(ids: List<String>): List<Album>
 }

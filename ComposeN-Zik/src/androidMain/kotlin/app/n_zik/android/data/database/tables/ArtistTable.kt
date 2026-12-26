@@ -429,4 +429,16 @@ interface ArtistTable : ArtistHistoryQueries {
         limit: Int = Int.MAX_VALUE,
         includeDeviceGroups: Boolean = false,
     ): Flow<List<Artist>> = dispatchLibraryArtists(sortBy, sortOrder, limit, includeDeviceGroups)
+
+    /** Reads the requested artist snapshot. */
+    @Query("SELECT * FROM Artist WHERE id IN (:ids)")
+    suspend fun findByIdsDirect(ids: List<String>): List<Artist>
+
+    /** Uses SQLite's ASCII case folding, retaining insertion order among matches. */
+    @Query("SELECT * FROM Artist WHERE name COLLATE NOCASE IN (:names) ORDER BY rowid")
+    suspend fun findByNamesDirect(names: List<String>): List<Artist>
+
+    /** Keeps the first local match for each MusicBrainz identity. */
+    @Query("SELECT * FROM Artist WHERE mbId IN (:ids) ORDER BY rowid")
+    suspend fun findByMbIds(ids: List<String>): List<Artist>
 }

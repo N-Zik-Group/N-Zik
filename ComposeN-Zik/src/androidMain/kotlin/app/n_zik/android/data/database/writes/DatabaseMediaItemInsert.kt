@@ -6,6 +6,7 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.artistEntryNames
 import app.n_zik.android.data.database.mappings.trackBrowseIdOrigin
@@ -240,11 +241,31 @@ internal suspend fun Database.collectInsertArtwork(mediaItem: MediaItem): Map<St
 }
 
 internal suspend fun Database.findUniqueEditedAlbumLink(songId: String, incomingAlbumId: String): Album? {
-    if (incomingAlbumId.isBlank() || isDeviceAlbumId(incomingAlbumId) || isUserEditedPlaybackAlbumId(incomingAlbumId)) return null
-    return songAlbumMapTable.findAlbumsOfDirect(songId).singleOrNull { album ->
-        isUserEditedPlaybackAlbumId(album.id) && (
-            album.id == "$MODIFIED_PREFIX$incomingAlbumId" ||
-                trackBrowseIdOrigin(songId, album.id) == incomingAlbumId
-            )
+    if (!canOverrideAlbum(incomingAlbumId)) return null
+    return songAlbumMapTable.findAlbumsOfDirect(songId).singleOrNull {
+        overridesAlbum(songId, it.id, incomingAlbumId)
     }
 }
+
+internal suspend fun Database.songsWithEditedAlbum(
+    songIds: List<String>,
+    incomingAlbumId: String,
+): Set<String> {
+    if (!canOverrideAlbum(incomingAlbumId)) return emptySet()
+    return songIds
+        .readInBatches(songAlbumMapTable::existingAlbumLinks)
+        .filter { overridesAlbum(it.songId, it.albumId, incomingAlbumId) }
+        .groupingBy { it.songId }
+        .eachCount()
+        .filterValues { it == 1 }
+        .keys
+}
+
+private fun canOverrideAlbum(id: String) = id.isNotBlank() && !isDeviceAlbumId(id) && !isUserEditedPlaybackAlbumId(id)
+
+private fun overridesAlbum(
+    songId: String,
+    linkedId: String,
+    incomingId: String,
+) = isUserEditedPlaybackAlbumId(linkedId) &&
+    (linkedId == "$MODIFIED_PREFIX$incomingId" || trackBrowseIdOrigin(songId, linkedId) == incomingId)

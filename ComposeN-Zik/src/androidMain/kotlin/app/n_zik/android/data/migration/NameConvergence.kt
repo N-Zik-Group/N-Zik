@@ -1,5 +1,6 @@
 package app.n_zik.android.data.migration
 
+import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.data.ondevice.isDeviceAlbumId
 import app.n_zik.android.data.ondevice.isDeviceArtistId
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
@@ -179,6 +180,12 @@ object NameConvergence {
 
         // 2) Album copies
         val albums = albumTable.all().first()
+        val links =
+            albums
+                .filter { !isDeviceAlbumId(it.id) && it.authorsText?.startsWith(MODIFIED_PREFIX) == false }
+                .map { it.id }
+                .readInBatches(songAlbumMapTable::existingSongLinks)
+                .groupBy({ it.albumId }, { it.songId })
         for (album in albums) {
             if (isDeviceAlbumId(album.id)) continue
             val text = album.authorsText ?: continue
@@ -186,21 +193,17 @@ object NameConvergence {
                 customAlbums++ // custom copies are untouchable
                 continue
             }
-            val albumSongs = songAlbumMapTable.allSongsOfDirect(album.id)
-            if (albumSongs.isEmpty() || albumSongs.any { it.id.startsWith(LOCAL_KEY_PREFIX) }) continue
-            // Every song of the album must carry the same non-empty set of linked
-            // names; a song without any link silences the whole album. The sets are
-//
-            // compared order-insensitively (the link order can vary per song), while
-            // the first song's order is kept for the rewrite.
+            val albumSongs = links[album.id] ?: continue
+            if (albumSongs.any { it.startsWith(LOCAL_KEY_PREFIX) }) continue
+            // Compare sets but preserve the first track's credit order.
             var consistent = true
             var silentSongId: String? = null
             var sharedNames: List<String>? = null
-            for (albumSong in albumSongs) {
-                val names = namesBySong[albumSong.id].orEmpty()
+            for (albumSongId in albumSongs) {
+                val names = namesBySong[albumSongId].orEmpty()
                 if (names.isEmpty()) {
                     consistent = false
-                    silentSongId = albumSong.id
+                    silentSongId = albumSongId
                     break
                 }
                 when {

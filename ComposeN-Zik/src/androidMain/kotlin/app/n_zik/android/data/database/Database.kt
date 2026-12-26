@@ -320,10 +320,15 @@ object Database {
         songId: String,
         songTitle: String,
     ) {
-        for (pair in mapTable.pairsBySongIdDirect(songId)) {
+        if (Timber.treeCount == 0) return
+        val pairs = mapTable.pairsBySongIdDirect(songId)
+        val artists = pairs.map { it.artistId }.readInBatches(artistTable::findByIdsDirect).associateBy(Artist::id)
+        for (pair in pairs) {
             Timber.tag("Database").d(
                 "reconcile dropped link: song=%s \"%s\" artist=\"%s\"",
-                songId, songTitle, artistTable.findByIdDirect(pair.artistId)?.name
+                songId,
+                songTitle,
+                artists[pair.artistId]?.name,
             )
         }
     }
@@ -345,12 +350,19 @@ object Database {
         val compatibleSongs = songs.filter { it.id.startsWith(LOCAL_KEY_PREFIX) == isDeviceArtistId(artist.id) }
         if (compatibleSongs.isEmpty()) return
 
-        artistTable.insertIgnore( artist )
-        compatibleSongs.forEach {
-            if (!isManuallyEditedArtistLink(artist) && !isDeviceArtistId(artist.id)) {
-                val editedLinks = artistTable.findBySongIdDirect(it.id).filter(::isManuallyEditedArtistLink)
-                if (manualArtistOverrideFor(it.id, artist.id, editedLinks) != null) return@forEach
+        artistTable.insertIgnore(artist)
+        val overrides =
+            if (isManuallyEditedArtistLink(artist) || isDeviceArtistId(artist.id)) {
+                emptyMap()
+            } else {
+                compatibleSongs
+                    .map(Song::id)
+                    .readInBatches(songArtistMapTable::creditsForSongs)
+                    .filter { isManuallyEditedArtistLink(it.artist) }
+                    .groupBy({ it.ownerSongId }, { it.artist })
             }
+        compatibleSongs.forEach {
+            if (manualArtistOverrideFor(it.id, artist.id, overrides[it.id].orEmpty()) != null) return@forEach
             songTable.insertIgnore( it )
             songArtistMapTable.insertIgnore(
                 SongArtistMap(it.id, artist.id)

@@ -5,6 +5,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.data.database.tables.ArtistTable
@@ -126,8 +127,12 @@ object SameNameArtistDedup {
             val remembered = skipStore?.rememberedComposition(groupName)
             if (remembered != null) {
                 val rowIds = rows.mapTo(mutableSetOf()) { it.id }
-                val songIds = ytRows.flatMap { row -> rowFallbackSongs(row.id, mapTable) }
-                    .mapTo(mutableSetOf()) { it.id }
+                val songIds =
+                    if (remembered.rows == rowIds && remembered.songs != null) {
+                        fallbackSongs(ytRows, mapTable).values.flatten().mapTo(mutableSetOf(), Song::id)
+                    } else {
+                        null
+                    }
                 if (remembered.rows == rowIds && (remembered.songs == null || remembered.songs == songIds)) {
                     deferred++
                     records += DedupGroupRecord(groupName, DedupGroupStatus.DEFERRED)
@@ -160,9 +165,10 @@ object SameNameArtistDedup {
                 // impossible (a row with no candidate, or a row whose browse id
                 // differs from the first): the remaining rows' songs never
                 // reach the network.
+                val candidates = fallbackSongs(ytRows, mapTable)
                 var truth: ResolvedArtist? = null
                 for (row in ytRows) {
-                    val candidate = songTruthResolver.resolveSongs(groupName, row, rowFallbackSongs(row.id, mapTable))
+                    val candidate = songTruthResolver.resolveSongs(groupName, row, candidates[row.id].orEmpty())
                     if (truth == null) {
                         if (candidate == null) break
                         truth = candidate
@@ -217,25 +223,22 @@ object SameNameArtistDedup {
         )
     }
 
-    /**
-     * The songs the song-based fallback may try for [artistId]: at most
-     * [SONGS_PER_ROW], songs with a non-blank CLEANED title (prefixes can make
-     * a raw title look non-blank while its query degenerates - "e:" cleans to
-     * ""), in Song.ROWID order - the order of [SongArtistMapTable.allSongsByDirect].
-     *
-     * The [Song.isYoutubeSong] flag is deliberately NOT part of the filter: it is
-     * never set to true anywhere in production (defaults to false, no setter
-     * exists), so filtering on it would silently empty every list in the field.
-     * Candidate validity comes from the same-song confirmation and the artist
-     * page's name equality, never from the source flag.
-     *
-     * Maintenance: if a production setter for [Song.isYoutubeSong] ever appears,
-     * revisit this filter.
-     */
-    private suspend fun rowFallbackSongs(artistId: String, mapTable: SongArtistMapTable): List<Song> =
-        mapTable.allSongsByDirect(artistId)
-            .filter { !it.id.startsWith(LOCAL_KEY_PREFIX) && it.cleanTitle().isNotBlank() }
-            .take(SONGS_PER_ROW)
+    // Keep Song.rowid order within each artist and reject blank titles after prefix removal.
+    private suspend fun fallbackSongs(
+        rows: List<Artist>,
+        mapTable: SongArtistMapTable,
+    ): Map<String, List<Song>> =
+        rows
+            .map(Artist::id)
+            .readInBatches(mapTable::songsForHomeArtists)
+            .groupBy({ it.parentId }, { it.song })
+            .mapValues { (_, songs) ->
+                songs
+                    .asSequence()
+                    .filter { !it.id.startsWith(LOCAL_KEY_PREFIX) && it.cleanTitle().isNotBlank() }
+                    .take(SONGS_PER_ROW)
+                    .toList()
+            }
 
     /**
      * Remembers the group's current composition so the next launch skips it
@@ -258,11 +261,12 @@ object SameNameArtistDedup {
             return
         }
         val ytRemaining = remaining.filter { !isDeviceArtistId(it.id) && !it.id.startsWith("LOCAL_ARTIST_") }
-        val songs = if (fallbackJudged)
-            ytRemaining.flatMap { row -> rowFallbackSongs(row.id, mapTable) }
-                .mapTo(mutableSetOf()) { it.id }
-        else
-            null
+        val songs =
+            if (fallbackJudged) {
+                fallbackSongs(ytRemaining, mapTable).values.flatten().mapTo(mutableSetOf(), Song::id)
+            } else {
+                null
+            }
         skipStore?.remember(groupName, RememberedComposition(remaining.mapTo(mutableSetOf()) { it.id }, songs))
     }
 
@@ -343,7 +347,7 @@ object SameNameArtistDedup {
             }
 
             Database.transaction {
-                if (mapTable.allSongsByDirect(row.id).any { it.id.startsWith(LOCAL_KEY_PREFIX) }) {
+                if (mapTable.hasDeviceSong(row.id)) {
                     flagged++
                     return@transaction
                 }

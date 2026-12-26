@@ -330,6 +330,7 @@ internal class DatabaseInsertIgnoreReconcileTest : DatabaseInsertIgnoreReconcile
         assertEquals("modified: Custom", upserted.last().artistsText)
     }
 
+    // The JUnit 4 fixture waits for the full suspend write before inspecting Timber.
     @Test
     fun reconcileIdsLogsOneLinePerDroppedPair() = runBlocking<Unit> {
         val captured = mutableListOf<String>()
@@ -339,12 +340,17 @@ internal class DatabaseInsertIgnoreReconcileTest : DatabaseInsertIgnoreReconcile
             coEvery { mapTable.pairsBySongIdDirect("s1") } returns listOf(
                 SongArtistMap("s1", "UC_A"), SongArtistMap("s1", "UC_B")
             )
-            coEvery { artistTable.findByIdDirect("UC_A") } returns Artist(id = "UC_A", name = "A")
-            coEvery { artistTable.findByIdDirect("UC_B") } returns Artist(id = "UC_B", name = "B")
+            val droppedIds = listOf("UC_A", "UC_B")
+            coEvery { artistTable.findByIdsDirect(droppedIds) } returns
+                listOf(
+                    Artist(id = "UC_B", name = "B"),
+                    Artist(id = "UC_A", name = "A"),
+                )
             val item = mediaItemWithAuthors(listOf("C", "D"), listOf("UC_C", "UC_D"))
 
             Database.insertIgnore(item, autoFix = false)
 
+            coVerify(exactly = 1) { artistTable.findByIdsDirect(droppedIds) }
             assertEquals(2, captured.count { it.startsWith("reconcile dropped link:") })
             assertTrue(
                 "expected per-pair detail with song title + artist names, got: $captured",

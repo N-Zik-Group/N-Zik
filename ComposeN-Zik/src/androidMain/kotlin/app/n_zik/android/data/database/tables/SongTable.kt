@@ -495,4 +495,17 @@ interface SongTable {
 
     @Query("UPDATE Song SET totalPlayTimeMs = 0 WHERE id IN (:ids)")
     suspend fun resetPlayTimeByIds(ids: List<String>): Int
+
+    /** Repairs only unassigned episodes still in the verified playlist. */
+    @Query(
+        """
+        UPDATE Song SET podcastBrowseId = :source WHERE podcastBrowseId IS NULL AND id IN (:ids)
+        AND id IN (SELECT songId FROM SongPlaylistMap WHERE playlistId = :playlistId)
+        """,
+    )
+    suspend fun repairPodcastSources(
+        playlistId: Long,
+        source: String,
+        ids: List<String>,
+    ): Int
 }

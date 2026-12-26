@@ -226,6 +226,23 @@ interface SongAlbumMapTable {
         GROUP BY sam.albumId
     """)
     fun observeNonDeviceSongCounts(localKeyPrefix: String = LOCAL_KEY_PREFIX): Flow<List<SongCount>>
+
+    /** Removes dependent rows for the selected songs. */
+    @Query("DELETE FROM SongAlbumMap WHERE songId IN (:ids)")
+    suspend fun deleteBySongIds(ids: List<String>): Int
+
+    /** Returns only links whose target album exists. */
+    @Query("SELECT M.* FROM SongAlbumMap M JOIN Album A ON A.id = M.albumId WHERE M.songId IN (:ids)")
+    suspend fun existingAlbumLinks(ids: List<String>): List<SongAlbumMap>
+
+    /** Includes only mapped songs, in album order. */
+    @Query(
+        """
+        SELECT M.* FROM SongAlbumMap M JOIN Song S ON S.id = M.songId
+        WHERE M.albumId IN (:ids) ORDER BY M.albumId, M.position
+        """,
+    )
+    suspend fun existingSongLinks(ids: List<String>): List<SongAlbumMap>
 }
 
 /** Number of songs mapped to the album or artist [id]; see [SongAlbumMapTable.songCountsDirect]. */
