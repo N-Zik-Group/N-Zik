@@ -14,24 +14,38 @@ internal fun Innertube.Item.shelfKey(): String? = when (this) {
 /** Preserve shelf order and merge overlapping responses from retries by item identity. */
 internal fun mergeHomeFeed(previous: HomePage?, update: HomePage): HomePage {
     val sections = previous?.sections.orEmpty().toMutableList()
+    val firstByTitle = mutableMapOf<String, Int>()
+    sections.forEachIndexed { index, section -> firstByTitle.putIfAbsent(section.title, index) }
+    val merged = mutableMapOf<Int, MutableMap<String, Innertube.Item>>()
     for (incoming in update.sections) {
         if (incoming.title.contains("Quick picks", ignoreCase = true)) continue
-        val index = sections.indexOfFirst { it.title == incoming.title }
-        if (index < 0) {
+        val index = firstByTitle[incoming.title]
+        if (index == null) {
+            firstByTitle[incoming.title] = sections.size
             sections.add(incoming)
         } else {
-            val current = sections[index]
-            sections[index] = current.copy(
-                items = (current.items + incoming.items).filterNotNull()
-                    .filter { !it.shelfKey().isNullOrBlank() }.distinctBy { it.key },
-            )
+            // Untouched shelves keep their original nulls and duplicates.
+            val items =
+                merged.getOrPut(index) {
+                    linkedMapOf<String, Innertube.Item>().apply { appendShelfItems(sections[index]) }
+                }
+            items.appendShelfItems(incoming)
         }
+    }
+    merged.forEach { (index, items) ->
+        sections[index] = sections[index].copy(items = items.values.toList())
     }
     return HomePage(
         sections = sections,
         chips = (previous?.chips.orEmpty() + update.chips.orEmpty()).distinctBy { it.title },
         isComplete = update.isComplete,
     )
+}
+
+private fun MutableMap<String, Innertube.Item>.appendShelfItems(section: HomePage.Section) {
+    for (item in section.items) {
+        if (item != null && !item.shelfKey().isNullOrBlank()) putIfAbsent(item.key, item)
+    }
 }
 
 /** A shorter retry must not remove songs received earlier in the same Home load. */

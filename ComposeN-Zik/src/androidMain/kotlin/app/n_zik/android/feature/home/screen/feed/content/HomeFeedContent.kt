@@ -252,8 +252,9 @@ fun HomeFeedContent(
             val artists = artistsResult.orEmpty()
 
             val newReleaseAlbumsFiltered = remember(state.discoverPageInit.value, artists) {
+                val followedNames = artists.mapTo(hashSetOf<String?>()) { it.name }
                 state.discoverPageInit.value?.newReleaseAlbums?.filter { album ->
-                    artists.any { it.name == album.authors?.firstOrNull()?.name }
+                    album.authors?.firstOrNull()?.name in followedNames
                 }.orEmpty()
             }
 

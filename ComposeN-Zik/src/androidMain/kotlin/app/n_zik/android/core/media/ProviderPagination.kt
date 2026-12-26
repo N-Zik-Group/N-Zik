@@ -18,7 +18,8 @@ suspend fun Result<Innertube.ItemsPage<Innertube.SongItem>?>.completed(
     var continuation = page?.continuation
 
     var depth = 0
-    var continuationsList = arrayOf<String>()
+    val continuations = mutableSetOf<String>()
+    val seenSongs = songs.toHashSet()
 
     Timber.tag("Utils").d("mediaItem playlist completed() continuation? $continuation")
 
@@ -28,13 +29,12 @@ suspend fun Result<Innertube.ItemsPage<Innertube.SongItem>?>.completed(
             .getOrNull()
             ?.takeUnless { it.items.isNullOrEmpty() } ?: break
 
-        newSongs.items?.let { songs += it.filter { it !in songs } }
-        continuation = newSongs.continuation
-
-        if (continuationsList.contains(continuation)) break
-
-        continuationsList += continuation.orEmpty()
-
+        // Duplicates within one page survive until the next page, as in the original merge.
+        val additions = newSongs.items.orEmpty().filterNot(seenSongs::contains)
+        songs.addAll(additions)
+        seenSongs.addAll(additions)
+        continuation = newSongs.continuation ?: break
+        if (!continuations.add(continuation)) break
     }
 
     page?.copy(items = songs, continuation = null)

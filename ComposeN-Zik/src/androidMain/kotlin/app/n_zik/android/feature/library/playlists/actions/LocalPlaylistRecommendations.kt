@@ -30,14 +30,18 @@ internal suspend fun loadLocalPlaylistRecommendations(
 
     val targetRecommendations = recommendationsNumber.calculateAdaptiveRecommendations(items.size)
     val allRelatedSongs = mutableListOf<Song>()
+    val acceptedIds = hashSetOf<String>()
     val existingSongIds = items.map { it.id }.toSet()
 
     fun collect(songs: List<Innertube.SongItem>) {
         for (item in songs) {
             val videoId = item.info?.endpoint?.videoId?.takeIf(String::isNotBlank) ?: continue
-            if (videoId in existingSongIds || allRelatedSongs.any { it.id == videoId }) continue
+            if (videoId in existingSongIds || videoId in acceptedIds) continue
             val song = item.asSong
-            if (allowSong(song)) allRelatedSongs.add(song)
+            if (allowSong(song)) {
+                acceptedIds.add(song.id)
+                allRelatedSongs.add(song)
+            }
         }
     }
 

@@ -21,6 +21,7 @@ internal suspend fun loadHomeSongRecommendations(
     isCurrent: () -> Boolean,
 ): List<Song> {
     val allRelatedSongs = mutableListOf<Song>()
+    val acceptedIds = hashSetOf<String>()
     val existingSongIds = items.map { it.id }.toSet()
 
     val numberOfRequests = when {
@@ -66,7 +67,7 @@ internal suspend fun loadHomeSongRecommendations(
                                     if (parentalControlEnabled && songItem.explicit) return@let
                                     val song = songItem.asSong
 
-                                    if (!allRelatedSongs.any { it.id == song.id }) {
+                                    if (acceptedIds.add(song.id)) {
                                         allRelatedSongs.add(song)
                                     }
                                 }
