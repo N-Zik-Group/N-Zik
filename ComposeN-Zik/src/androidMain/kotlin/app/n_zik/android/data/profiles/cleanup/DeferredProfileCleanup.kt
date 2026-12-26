@@ -280,7 +280,7 @@ internal object DeferredProfileCleanup {
             val fingerprint = if (media) input.readUTF().also {
                 check(it.length == 64 && it.all { char -> char in '0'..'9' || char in 'a'..'f' })
             } else null
-            check(input.read() == -1 && moves.map { it.source }.distinct().size == moves.size)
+            check(input.read() == -1 && moves.mapTo(mutableSetOf()) { it.source }.size == moves.size)
             Operation(owner, action, moves, fingerprint)
         }
     }

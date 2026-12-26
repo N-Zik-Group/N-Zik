@@ -159,6 +159,9 @@ internal fun storageAllocationCategory(
     return if (category == StorageCategory.THEMES) StorageCategory.INSTALLATION else StorageCategory.OTHER_NZIK
 }
 
+private val migrationMarkerNames = setOf(".profile-cache-cleanup", ".historical-recovery.pending", "profile-state-restore-journal", "profile-state-names.pending")
+private val historicalRootNames = setOf("rescue_backups", "protected-profile-history", "logs", "thumbnail", "n_zik_http_cache")
+
 private data class StorageAllocation(
     val category: StorageCategory,
     val owner: String? = null,
@@ -285,7 +288,7 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
         fun classify(file: File, parent: StorageAllocation, directory: Boolean): StorageAllocation {
             val name = file.name
             if (file in transferCopies) return StorageAllocation(StorageCategory.MIGRATION)
-            if (name in setOf(".profile-cache-cleanup", ".historical-recovery.pending", "profile-state-restore-journal", "profile-state-names.pending") || name.startsWith(".nzik-deferred-") || name.startsWith(".download-probe-") || name.startsWith(".profile-state-prepare-")) {
+            if (name in migrationMarkerNames || name.startsWith(".nzik-deferred-") || name.startsWith(".download-probe-") || name.startsWith(".profile-state-prepare-")) {
                 return StorageAllocation(StorageCategory.MIGRATION)
             }
             val parentFile = file.parentFile
@@ -321,7 +324,7 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
                     name.startsWith(".legacy-image") || name.startsWith(".download-cleanup-") || name == ".profile-download-cleanup") {
                     return StorageAllocation(StorageCategory.MIGRATION)
                 }
-                if (name in setOf("rescue_backups", "protected-profile-history", "logs", "thumbnail", "n_zik_http_cache")) {
+                if (name in historicalRootNames) {
                     return StorageAllocation(StorageCategory.HISTORICAL)
                 }
                 if (name.startsWith("waveform_temp_")) {

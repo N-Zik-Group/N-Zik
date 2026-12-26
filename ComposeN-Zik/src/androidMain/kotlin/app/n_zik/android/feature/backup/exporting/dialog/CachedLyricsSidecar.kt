@@ -164,22 +164,16 @@ internal suspend fun loadExportLyricsText(song: Song, type: String): String? {
     val durationSec = (durationMs / 1000).toInt()
     val data = try {
         when (type) {
-            LyricsType.Karaoke.name -> {
+            LyricsType.Karaoke.name, LyricsType.Synced.name -> {
                 val blResult = runCatching { BetterLyrics.getLyrics(title, artist, durationSec) }.lyricsResultOrNull()
                 val blText = blResult?.lyricsResultOrNull()
                 val hasKaraoke = blText?.lines()?.any {
                     it.trim().startsWith("<") && it.contains(":") && it.contains(">")
                 } == true
-                Timber.tag("ExportCache").i("getLyricsText: BetterLyrics karaoke=$hasKaraoke")
-                if (hasKaraoke) blText else null
-            }
-            LyricsType.Synced.name -> {
-                val blResult = runCatching { BetterLyrics.getLyrics(title, artist, durationSec) }.lyricsResultOrNull()
-                val blText = blResult?.lyricsResultOrNull()
-                val hasKaraoke = blText?.lines()?.any {
-                    it.trim().startsWith("<") && it.contains(":") && it.contains(">")
-                } == true
-                if (!hasKaraoke && blText != null) {
+                if (type == LyricsType.Karaoke.name) {
+                    Timber.tag("ExportCache").i("getLyricsText: BetterLyrics karaoke=$hasKaraoke")
+                    if (hasKaraoke) blText else null
+                } else if (!hasKaraoke && blText != null) {
                     Timber.tag("ExportCache").i("getLyricsText: BetterLyrics synced")
                     blText
                 } else {

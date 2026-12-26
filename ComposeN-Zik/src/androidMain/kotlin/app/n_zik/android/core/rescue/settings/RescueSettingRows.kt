@@ -39,7 +39,9 @@ internal object RescueSettingRows {
         var imported = 0
         var encryptedSkipped = 0
         RemovedSettingsMigration.stageRemoval(plainEditor)
-        val importedStrings = rows.filter { it.first.equals("string", ignoreCase = true) }.map { it.second }.toSet()
+        val importedStrings = rows.mapNotNullTo(mutableSetOf()) { (type, key) ->
+            if (type.equals("string", ignoreCase = true)) key else null
+        }
         val sessionRoutingKeys = setOf(ytDataSyncIdKey, ytAuthUserKey)
 
         SettingsPreferencesBridge.normalizeStorageRows(rows).forEach { (type, key, value) ->

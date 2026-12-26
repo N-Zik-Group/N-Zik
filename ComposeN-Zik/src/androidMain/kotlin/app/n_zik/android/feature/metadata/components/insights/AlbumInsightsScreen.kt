@@ -7,27 +7,20 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,12 +46,9 @@ import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.data.settings.Preference.HOME_ALBUM_ITEM_SIZE
 import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.design.styling.center
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.playback.controls.forcePlay
 import app.n_zik.android.playback.controls.playNextFromSwipe
-import app.n_zik.android.design.styling.secondary
-import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.core.media.withHistorySource
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -98,18 +88,7 @@ fun AlbumInsightsScreen(
     }) {
         val album = state.album
         if (album == null) {
-            // Missing DB row (edge case): a centered message instead of a blank screen.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(colorPalette().background0),
-                contentAlignment = Alignment.Center
-            ) {
-                BasicText(
-                    text = stringResource(R.string.common_load_failed),
-                    style = typography().m.secondary.center
-                )
-            }
+            InsightsMissingEntity()
             return@ShimmerSlot
         }
         LazyColumn(
@@ -207,38 +186,8 @@ fun AlbumInsightsScreen(
 
             if (state.topTracks.isNotEmpty()) {
                 item(key = "top_songs") {
-                    InfoCard(
-                        title = stringResource(R.string.metadata_musicbrainz_insights_top_songs),
-                        icon = R.drawable.musical_notes
-                    ) {
-                        state.topTracks.forEachIndexed { index, song ->
-                            val mediaItem = song.asMediaItem.withHistorySource(
-                                "album", album.id, album.cleanTitle(), album.thumbnailUrl,
-                            )
-                            if (forceShimmer) RankedInsightsSongPlaceholder(song, index + 1) else InsightsSwipeableSongItem(
-                                mediaItem = mediaItem,
-                                onPlayNext = {
-                                    binder?.player.playNextFromSwipe(mediaItem)
-                                }
-                            ) {
-                                SongItem(
-                                    sourceMediaItem = { mediaItem },
-                                    song = song,
-                                    isLiked = likeStatesMap[song.id],
-                                    inPlaylist = playlistStatesMap[song.id],
-                                    navController = navController,
-                                    showThumbnail = true,
-                                    backgroundColor = Color.Transparent,
-                                    thumbnailOverlay = {
-                                        RankedInsightsArtworkOverlay(index + 1, Modifier.fillMaxSize())
-                                    },
-                                    onClick = {
-                                        binder?.stopRadio()
-                                        binder?.player?.forcePlay(mediaItem)
-                                    }
-                                )
-                            }
-                        }
+                    InsightsTopTracks(state.topTracks, likeStatesMap, playlistStatesMap, navController, forceShimmer) { song ->
+                        song.asMediaItem.withHistorySource("album", album.id, album.cleanTitle(), album.thumbnailUrl)
                     }
                 }
             }
@@ -283,26 +232,7 @@ fun AlbumInsightsScreen(
                                     thumbnailOverlay = {
                                         Box(modifier = Modifier.fillMaxSize()) {
                                             otherAlbum.rating?.let { rating ->
-                                                Row(
-                                                    modifier = Modifier
-                                                        .align(Alignment.BottomCenter)
-                                                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                                        .background(Color.Black.copy(alpha = 0.6f))
-                                                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                                ) {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.star_brilliant),
-                                                        contentDescription = null,
-                                                        tint = Color(0xFFFFC107),
-                                                        modifier = Modifier.size(10.dp)
-                                                    )
-                                                    BasicText(
-                                                        text = String.format("%.1f", rating),
-                                                        style = typography().xxs.semiBold
-                                                    )
-                                                }
+                                                InsightsRating(rating)
                                             }
                                         }
                                     }
@@ -353,26 +283,7 @@ fun AlbumInsightsScreen(
                                     thumbnailOverlay = {
                                         Box(modifier = Modifier.fillMaxSize()) {
                                             single.rating?.let { rating ->
-                                                Row(
-                                                    modifier = Modifier
-                                                        .align(Alignment.BottomCenter)
-                                                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                                        .background(Color.Black.copy(alpha = 0.6f))
-                                                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                                ) {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.star_brilliant),
-                                                        contentDescription = null,
-                                                        tint = Color(0xFFFFC107),
-                                                        modifier = Modifier.size(10.dp)
-                                                    )
-                                                    BasicText(
-                                                        text = String.format("%.1f", rating),
-                                                        style = typography().xxs.semiBold
-                                                    )
-                                                }
+                                                InsightsRating(rating)
                                             }
                                         }
                                     }

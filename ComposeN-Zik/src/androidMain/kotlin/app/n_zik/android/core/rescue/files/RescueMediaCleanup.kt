@@ -1,5 +1,6 @@
 package app.n_zik.android.core.rescue.files
 
+import app.n_zik.android.data.profiles.storage.ProfileDataDirNames
 import java.io.File
 import android.content.Context
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
@@ -13,8 +14,6 @@ import app.n_zik.android.data.downloads.cleanup.InactiveDownloadCleanup
 
 /** Plans and clears closed media stores under the caller's Rescue mutation lock. */
 internal object RescueMediaCleanup {
-    private const val STREAMING_CACHE_DIR = "exoplayer"
-    private const val IMAGE_CACHE_DIR = "coil"
 
     fun clearCache(context: Context): Int {
         check(ProfileDataItem.ALL.none { item ->
@@ -63,8 +62,8 @@ internal object RescueMediaCleanup {
         val bases = listOf(cacheDir.canonicalFile, filesDir.canonicalFile).distinct()
         val known = bases.flatMap { base ->
             buildList {
-                add(base.resolve(IMAGE_CACHE_DIR))
-                if (includeStreaming) add(base.resolve(STREAMING_CACHE_DIR))
+                add(base.resolve(ProfileDataDirNames.IMAGE_CACHE_DIR))
+                if (includeStreaming) add(base.resolve(ProfileDataDirNames.MEDIA_CACHE_DIR))
             }
         }
         return (known + profileCacheDirs).distinct()

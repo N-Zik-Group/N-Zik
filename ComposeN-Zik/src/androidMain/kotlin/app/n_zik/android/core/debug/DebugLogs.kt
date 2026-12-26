@@ -9,9 +9,9 @@ import app.n_zik.android.data.profiles.preferences.getActiveProfile
 /** Serializes confirmed cleanup with the in-process diagnostic writers. */
 internal val diagnosticFileMutationLock = Any()
 
-private const val DEBUG_LOG_FILE_NAME = "N-Zik_log.txt"
+internal const val DEBUG_LOG_FILE_NAME = "N-Zik_log.txt"
 
-private const val DEBUG_CRASH_LOG_FILE_NAME = "N-Zik_crash_log.txt"
+internal const val DEBUG_CRASH_LOG_FILE_NAME = "N-Zik_crash_log.txt"
 
 internal fun profileDiagnosticsDir(context: Context, profileId: String = getActiveProfile(context)): File =
     context.filesDir.resolve("profiles/$profileId/diagnostics")

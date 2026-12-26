@@ -1,5 +1,6 @@
 package app.n_zik.android.data.downloads.services
 
+import app.n_zik.android.playback.exceptions.mediaErrorMessage
 import java.io.InterruptedIOException
 import java.net.SocketException
 import java.net.UnknownHostException
@@ -482,15 +483,8 @@ internal fun findSpecificDownloadCause(finalException: Exception?): Throwable? =
 
 internal fun downloadFailureToastRes(httpCode: Int?, specificCause: Throwable?): Int =
     if (httpCode == 403) R.string.downloads_error_server_restriction
-    else when (specificCause) {
-        is UnresolvedAddressException, is UnknownHostException -> R.string.downloads_error_network
-        is PlayableFormatNotFoundException -> R.string.player_error_no_playable_format
-        is UnplayableException -> R.string.player_error_source_deleted
-        is LoginRequiredException -> R.string.downloads_error_server_restriction
-        is VideoIdMismatchException -> R.string.player_error_video_id_mismatch
-        is PlayableFormatNonSupported -> R.string.player_error_unsupported_format
-        is NoInternetException, is StreamResolutionOfflineException -> R.string.common_error_no_internet
-        is TimeoutException -> R.string.common_error_connection_timeout
+    else mediaErrorMessage(specificCause) ?: when (specificCause) {
+        is StreamResolutionOfflineException -> R.string.common_error_no_internet
         is InterruptedIOException, is SocketException -> R.string.downloads_error_network
         else -> R.string.downloads_failed
     }

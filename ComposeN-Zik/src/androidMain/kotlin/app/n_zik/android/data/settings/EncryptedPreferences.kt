@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,12 +108,4 @@ inline fun <T> mutableStateEncryptedPreferenceOf(
     value: T,
     crossinline onStructuralInequality: (newValue: T) -> Unit
 ) =
-    mutableStateOf(
-        value = value,
-        policy = object : SnapshotMutationPolicy<T> {
-            override fun equivalent(a: T, b: T): Boolean {
-                val areEquals = a == b
-                if (!areEquals) onStructuralInequality(b)
-                return areEquals
-            }
-        })
+    mutableStatePreferenceOf(value, onStructuralInequality)

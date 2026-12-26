@@ -216,7 +216,7 @@ object ProfileStateArchive {
         require(archive.entries.size <= MAX_ENTRIES && archive.faces.size <= MAX_ENTRIES && archive.names.size <= MAX_ENTRIES)
         require(archive.entries.all { (id, name) ->
             validId(id) && id != DEFAULT_PROFILE_ID && validName(name)
-        } && archive.entries.map { it.first }.distinct().size == archive.entries.size)
+        } && archive.entries.mapTo(mutableSetOf()) { it.first }.size == archive.entries.size)
         require(archive.names.filterKeys { it in restorable }.all { (id, name) -> validId(id) && validName(name) && name.isNotBlank() })
         require(archive.faces.filterKeys { it in restorable }.values.all(::isValidAvatar))
     }
