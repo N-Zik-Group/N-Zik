@@ -116,6 +116,32 @@ fun LyricsTextPainter(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
+        val lineModifier = Modifier
+            .padding(vertical = 4.dp, horizontal = 32.dp)
+            .conditional(isSync) { padding(vertical = 4.dp) }
+            .align(
+                when (lyricsAlignment) {
+                    LyricsAlignment.Left -> Alignment.CenterStart
+                    LyricsAlignment.Right -> Alignment.CenterEnd
+                    LyricsAlignment.Center -> Alignment.Center
+                }
+            )
+            .graphicsLayer {
+                alpha = if (isSync) animateOpacity else 1f
+                transformOrigin = when (lyricsAlignment) {
+                    LyricsAlignment.Center -> TransformOrigin.Center
+                    LyricsAlignment.Left -> TransformOrigin(0f, 0.5f)
+                    LyricsAlignment.Right -> TransformOrigin(1f, 0.5f)
+                }
+                scaleY = animateSizeText
+                scaleX = animateSizeText
+            }
+        val textColor = when (lyricsColor) {
+            LyricsColor.White -> Color.White
+            LyricsColor.Cover -> Color(dominantColor)
+            LyricsColor.Thememode -> lyricsThemeColor(colorPalette(), textOnAccentBackground)
+            LyricsColor.Custom -> Color(lyricsCustomColor)
+        }
         if (!showlyricsthumbnail) {
             if (lyricsOutline != LyricsOutline.None && lyricsOutline != LyricsOutline.Rainbow && lyricsOutline != LyricsOutline.Glow) {
                 BasicText(
@@ -140,21 +166,7 @@ fun LyricsTextPainter(
                             join = StrokeJoin.Round
                         )
                     ),
-                    modifier = Modifier
-                        .padding(vertical = 4.dp, horizontal = 32.dp)
-                        .conditional(isSync) { padding(vertical = 4.dp) }
-                        .align(
-                            if (lyricsAlignment == LyricsAlignment.Left) Alignment.CenterStart
-                            else if (lyricsAlignment == LyricsAlignment.Right) Alignment.CenterEnd else Alignment.Center
-                        )
-                        .graphicsLayer {
-                            alpha = if(isSync) animateOpacity else 1f
-                            transformOrigin = if (lyricsAlignment == LyricsAlignment.Center) TransformOrigin(0.5f, 0.5f)
-                            else if (lyricsAlignment == LyricsAlignment.Left) TransformOrigin(0f, 0.5f)
-                            else TransformOrigin(1f, 0.5f)
-                            scaleY = animateSizeText
-                            scaleX = animateSizeText
-                        }
+                    modifier = lineModifier
                 )
             } else if (lyricsOutline == LyricsOutline.Rainbow) {
                 BasicText(
@@ -175,59 +187,23 @@ fun LyricsTextPainter(
                             join = StrokeJoin.Round
                         )
                     ),
-                    modifier = Modifier
-                        .padding(vertical = 4.dp, horizontal = 32.dp)
-                        .conditional(isSync) { padding(vertical = 4.dp) }
-                        .align(
-                            if (lyricsAlignment == LyricsAlignment.Left) Alignment.CenterStart
-                            else if (lyricsAlignment == LyricsAlignment.Right) Alignment.CenterEnd else Alignment.Center
-                        )
-                        .graphicsLayer {
-                            alpha = if(isSync) animateOpacity else 1f
-                            transformOrigin = if (lyricsAlignment == LyricsAlignment.Center) TransformOrigin(0.5f, 0.5f)
-                            else if (lyricsAlignment == LyricsAlignment.Left) TransformOrigin(0f, 0.5f)
-                            else TransformOrigin(1f, 0.5f)
-                            scaleY = animateSizeText
-                            scaleX = animateSizeText
-                        }
+                    modifier = lineModifier
                 )
-            } else if (lyricsOutline == LyricsOutline.Glow && !showlyricsthumbnail) {
-                // Glow outline logic is inside the text shadow
+            } else if (lyricsOutline == LyricsOutline.Glow) {
                 BasicText(
                     text = text,
                     style = TextStyle(
                         fontSize = textSize,
                         fontWeight = FontWeight.Medium,
                         textAlign = lyricsAlignment.selected,
-                        color = if (lyricsColor == LyricsColor.Thememode || lyricsColor == LyricsColor.White || lyricsColor == LyricsColor.Cover || lyricsColor == LyricsColor.Custom)
-                            Color.White.copy(0.3f) else Color.Transparent,
+                        color = Color.White.copy(0.3f),
                         shadow = Shadow(
-                            color = if (isCurrentIndex)
-                                if (lyricsColor == LyricsColor.Thememode) Color.White.copy(0.3f).compositeOver(lyricsThemeColor(colorPalette(), textOnAccentBackground))
-                                else if (lyricsColor == LyricsColor.White) Color.White.copy(0.3f).compositeOver(Color.White)
-                                else if (lyricsColor == LyricsColor.Cover) Color.White.copy(0.3f).compositeOver(Color(dominantColor))
-                                else if (lyricsColor == LyricsColor.Custom) Color.White.copy(0.3f).compositeOver(Color(lyricsCustomColor))
-                                else Color.Transparent
-                            else Color.Transparent,
+                            color = if (isCurrentIndex) Color.White.copy(0.3f).compositeOver(textColor) else Color.Transparent,
                             offset = Offset(0f, 0f),
                             blurRadius = 25f
                         )
                     ),
-                    modifier = Modifier
-                        .padding(vertical = 4.dp, horizontal = 32.dp)
-                        .conditional(isSync) { padding(vertical = 4.dp) }
-                        .align(
-                            if (lyricsAlignment == LyricsAlignment.Left) Alignment.CenterStart
-                            else if (lyricsAlignment == LyricsAlignment.Right) Alignment.CenterEnd else Alignment.Center
-                        )
-                        .graphicsLayer {
-                            alpha = if(isSync) animateOpacity else 1f
-                            transformOrigin = if (lyricsAlignment == LyricsAlignment.Center) TransformOrigin(0.5f, 0.5f)
-                            else if (lyricsAlignment == LyricsAlignment.Left) TransformOrigin(0f, 0.5f)
-                            else TransformOrigin(1f, 0.5f)
-                            scaleY = animateSizeText
-                            scaleX = animateSizeText
-                        }
+                    modifier = lineModifier
                 )
             }
         }
@@ -237,17 +213,7 @@ fun LyricsTextPainter(
                 text = text,
                 style = TextStyle(
                     fontWeight = FontWeight.Medium,
-                    color = if (isCurrentIndex) {
-                        if (lyricsColor == LyricsColor.White) Color.White
-                        else if (lyricsColor == LyricsColor.Cover) Color(dominantColor)
-                        else if (lyricsColor == LyricsColor.Thememode) lyricsThemeColor(colorPalette(), textOnAccentBackground)
-                        else Color(lyricsCustomColor)
-                    } else {
-                        if (lyricsColor == LyricsColor.White) Color.White
-                        else if (lyricsColor == LyricsColor.Cover) Color(dominantColor)
-                        else if (lyricsColor == LyricsColor.Thememode) lyricsThemeColor(colorPalette(), textOnAccentBackground)
-                        else Color(lyricsCustomColor)
-                    },
+                    color = textColor,
                     fontSize = textSize,
                     textAlign = lyricsAlignment.selected,
                     shadow = Shadow(
@@ -277,28 +243,11 @@ fun LyricsTextPainter(
                 text = text,
                 style = TextStyle(
                     fontWeight = FontWeight.Medium,
-                    color = if (lyricsColor == LyricsColor.White) Color.White
-                    else if (lyricsColor == LyricsColor.Cover) Color(dominantColor)
-                    else if (lyricsColor == LyricsColor.Thememode) lyricsThemeColor(colorPalette(), textOnAccentBackground)
-                    else Color(lyricsCustomColor),
+                    color = textColor,
                     fontSize = textSize,
                     textAlign = lyricsAlignment.selected,
                 ),
-                modifier = Modifier
-                    .padding(vertical = 4.dp, horizontal = 32.dp)
-                    .conditional(isSync) { padding(vertical = 4.dp) }
-                    .align(
-                        if (lyricsAlignment == LyricsAlignment.Left) Alignment.CenterStart
-                        else if (lyricsAlignment == LyricsAlignment.Right) Alignment.CenterEnd else Alignment.Center
-                    )
-                    .graphicsLayer {
-                        alpha = if(isSync) animateOpacity else 1f
-                        transformOrigin = if (lyricsAlignment == LyricsAlignment.Center) TransformOrigin(0.5f, 0.5f)
-                        else if (lyricsAlignment == LyricsAlignment.Left) TransformOrigin(0f, 0.5f)
-                        else TransformOrigin(1f, 0.5f)
-                        scaleY = animateSizeText
-                        scaleX = animateSizeText
-                    }
+                modifier = lineModifier
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = feedback,

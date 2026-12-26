@@ -70,34 +70,10 @@ internal fun <T> rememberLyricsTranslations(
                     linesToTranslate.joinToString("\n") { it.second }
                 }
 
-                val helperTranslation = translator.translate(requestText, Language.CHINESE_TRADITIONAL, Language.AUTO)
-                val helperMatchesSource = lyricsResponseMatchesSource(
-                    source = helperTranslation.sourceText,
-                    translated = helperTranslation.translatedText,
-                    romanizationOnly = romanizationOnly,
+                val (response, sourcePronunciation, supportsSecondLine) = translateLyricsRequest(
+                    translator, requestText, languageDestination, translateEnabled, romanizationEnabled,
                 )
-                val destLanguage = when {
-                    languageDestination != Language.AUTO -> languageDestination
-                    helperMatchesSource -> Language.CHINESE_TRADITIONAL
-                    else -> helperTranslation.sourceLanguage
-                }
-                val mainTranslation = translator.translate(requestText, destLanguage, Language.AUTO)
-
-                val sourcePronunciation = if (helperMatchesSource) {
-                    helperTranslation.sourcePronunciation
-                } else {
-                    mainTranslation.sourcePronunciation
-                }
-                val response = when {
-                    translateEnabled && romanizationEnabled ->
-                        mainTranslation.translatedPronunciation?.takeUnless(String::isBlank)
-                            ?: mainTranslation.translatedText
-                    translateEnabled -> mainTranslation.translatedText
-                    else -> sourcePronunciation
-                }
-
                 val responseRows = alignLyricsResponse(response, linesToTranslate.size)
-                val supportsSecondLine = !translateEnabled || mainTranslation.sourceText != mainTranslation.translatedText
                 val primaryRows = if (supportsSecondLine && translateEnabled && romanizationEnabled) {
                     alignLyricsResponse(sourcePronunciation, linesToTranslate.size)
                 } else {
@@ -144,4 +120,49 @@ internal fun <T> rememberLyricsTranslations(
         }
     }
     return rememberLyricsTextTransition(lines, original, if (enabled) prepared?.select(showSecondLine) else original)
+}
+
+internal data class LyricsRequestResult(
+    val response: String?,
+    val sourcePronunciation: String?,
+    val supportsSecondLine: Boolean,
+)
+
+internal suspend fun translateLyricsRequest(
+    translator: Translator,
+    requestText: String,
+    languageDestination: Language,
+    translateEnabled: Boolean,
+    romanizationEnabled: Boolean,
+): LyricsRequestResult {
+    val helperTranslation = translator.translate(requestText, Language.CHINESE_TRADITIONAL, Language.AUTO)
+    val helperMatchesSource = lyricsResponseMatchesSource(
+        source = helperTranslation.sourceText,
+        translated = helperTranslation.translatedText,
+        romanizationOnly = !translateEnabled,
+    )
+    val destLanguage = when {
+        languageDestination != Language.AUTO -> languageDestination
+        helperMatchesSource -> Language.CHINESE_TRADITIONAL
+        else -> helperTranslation.sourceLanguage
+    }
+    val mainTranslation = translator.translate(requestText, destLanguage, Language.AUTO)
+
+    val sourcePronunciation = if (helperMatchesSource) {
+        helperTranslation.sourcePronunciation
+    } else {
+        mainTranslation.sourcePronunciation
+    }
+    val response = when {
+        translateEnabled && romanizationEnabled ->
+            mainTranslation.translatedPronunciation?.takeUnless(String::isBlank)
+                ?: mainTranslation.translatedText
+        translateEnabled -> mainTranslation.translatedText
+        else -> sourcePronunciation
+    }
+
+    return LyricsRequestResult(
+        response, sourcePronunciation,
+        !translateEnabled || mainTranslation.sourceText != mainTranslation.translatedText,
+    )
 }

@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.lyrics.menu
 
+import app.n_zik.android.design.menu.entries.EnumSettingEntry
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 
@@ -17,7 +18,7 @@ internal fun LyricsSettingsMenu.LyricsAlignmentEntry(
         title = stringResource(R.string.lyrics_alignment_label),
         icon = R.drawable.text,
         selectedValue = lyricsAlignment,
-        values = LyricsAlignment.entries.toList(),
+        values = LyricsAlignment.entries,
         valueText = { value ->
             when (value) {
                 LyricsAlignment.Left -> stringResource(R.string.lyrics_alignment_left_label)

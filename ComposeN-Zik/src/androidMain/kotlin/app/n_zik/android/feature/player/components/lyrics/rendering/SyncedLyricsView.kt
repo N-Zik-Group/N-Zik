@@ -3,17 +3,13 @@ package app.n_zik.android.feature.player.components.lyrics.rendering
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -198,20 +194,7 @@ fun SyncedLyricsView(
         logTag = "SyncedLyricsView",
     ) { it.text }
 
-    val lazyListState = rememberLazyListState()
-
-    // Reset scroll position to top when lyrics content changes (mode switch / new song)
-    LaunchedEffect(text) {
-        lazyListState.scrollToItem(0)
-    }
-
-    val isDragged by lazyListState.interactionSource.collectIsDraggedAsState()
-
-    LaunchedEffect(isDragged) {
-        if (isDragged) {
-            onAutoScrollEnabledChange(false)
-        }
-    }
+    val lazyListState = rememberLyricsScroll(text, onAutoScrollEnabledChange)
 
     val config = LocalConfiguration.current
     val screenHeightPx = with(density) { config.screenHeightDp.dp.roundToPx() }
@@ -314,23 +297,7 @@ if (showBackgroundLyrics && showlyricsthumbnail) modifierBG =
 
     Box(modifier = Modifier.fillMaxSize()) {
         LyricsRainbowOutlines(enabled = lyricsOutline == LyricsOutline.Rainbow) {
-            LazyColumn(
-                state = lazyListState,
-                userScrollEnabled = true,
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = modifierBG
-                    .fillMaxSize()
-                    .background(
-                        if (isDisplayed && !showlyricsthumbnail)
-                            when (lyricsBackground) {
-                                LyricsBackground.Black -> Color.Black.copy(0.6f)
-                                LyricsBackground.White -> Color.White.copy(0.4f)
-                                else -> Color.Transparent
-                            }
-                        else Color.Transparent
-                    )
-            ) {
+            LyricsColumn(lazyListState, modifierBG, isDisplayed, showlyricsthumbnail, lyricsBackground) {
                 item(key = "header", contentType = 0) {
                     Spacer(modifier = Modifier.height(thumbnailSize))
                 }
@@ -396,15 +363,7 @@ if (showBackgroundLyrics && showlyricsthumbnail) modifierBG =
                     // Interval indicator after this line (if there is a gap and the feature is enabled)
                     if (showIntervalIndicator) {
                         gapWindows[index]?.let { (gapStart, gapEnd) ->
-                            val isVisible = currentPositionMs in gapStart until gapEnd
-                            LyricsIntervalIndicator(
-                                gapStartMs = gapStart,
-                                gapEndMs = gapEnd,
-                                currentPositionMs = currentPositionMs,
-                                visible = isVisible,
-                                color = accentColor,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                            LyricsGap(gapStart, gapEnd, currentPositionMs, accentColor)
                         }
                     }
                 }

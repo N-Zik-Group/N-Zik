@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.player.components.lyrics.rendering
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -84,4 +85,22 @@ fun LyricsIntervalIndicator(
             trackColor = color.copy(alpha = 0.2f),
         )
     }
+}
+
+@Composable
+internal fun LyricsGap(
+    start: Long,
+    end: Long,
+    position: Long,
+    color: Color,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+) {
+    LyricsIntervalIndicator(
+        gapStartMs = start,
+        gapEndMs = end,
+        currentPositionMs = position,
+        visible = position in start until end,
+        color = color,
+        modifier = modifier,
+    )
 }

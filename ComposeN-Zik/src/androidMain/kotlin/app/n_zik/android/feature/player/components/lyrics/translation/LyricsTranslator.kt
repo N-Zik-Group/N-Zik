@@ -14,7 +14,6 @@ import app.n_zik.android.feature.player.components.lyrics.rendering.LyricsTextVa
 import app.n_zik.android.feature.player.components.lyrics.rendering.alignLyricsResponse
 import app.n_zik.android.feature.player.components.lyrics.rendering.buildRomanizationRequest
 import app.n_zik.android.feature.player.components.lyrics.rendering.formatAlignedLyricsLine
-import app.n_zik.android.feature.player.components.lyrics.rendering.lyricsResponseMatchesSource
 import app.n_zik.android.feature.player.components.lyrics.rendering.normalizeLyricsResponse
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.design.toast.Toaster
@@ -55,32 +54,9 @@ internal fun PrepareUnsyncedLyrics(
                 }
                 val requestText = if (romanizationOnly) buildRomanizationRequest(requestedLines) else textToTranslate
 
-                val helperTranslation = translator.translate(requestText, Language.CHINESE_TRADITIONAL, Language.AUTO)
-                val helperMatchesSource = lyricsResponseMatchesSource(
-                    source = helperTranslation.sourceText,
-                    translated = helperTranslation.translatedText,
-                    romanizationOnly = romanizationOnly,
+                val (response, _, supportsSecondLine) = translateLyricsRequest(
+                    translator, requestText, destinationLanguage, translateEnabled, romanizationEnabled,
                 )
-                val destLanguage = when {
-                    destinationLanguage != Language.AUTO -> destinationLanguage
-                    helperMatchesSource -> Language.CHINESE_TRADITIONAL
-                    else -> helperTranslation.sourceLanguage
-                }
-                val mainTranslation = translator.translate(requestText, destLanguage, Language.AUTO)
-                val sourcePronunciation = if (helperMatchesSource) {
-                    helperTranslation.sourcePronunciation
-                } else {
-                    mainTranslation.sourcePronunciation
-                }
-                val response = when {
-                    translateEnabled && romanizationEnabled ->
-                        mainTranslation.translatedPronunciation?.takeUnless(String::isBlank)
-                            ?: mainTranslation.translatedText
-                    translateEnabled -> mainTranslation.translatedText
-                    else -> sourcePronunciation
-                }
-
-                val supportsSecondLine = !translateEnabled || mainTranslation.sourceText != mainTranslation.translatedText
                 val responseRows = alignLyricsResponse(response, requestedLines.size)
                 fun renderAligned(showSecondLine: Boolean): String {
                     if (responseRows == null) return textToTranslate

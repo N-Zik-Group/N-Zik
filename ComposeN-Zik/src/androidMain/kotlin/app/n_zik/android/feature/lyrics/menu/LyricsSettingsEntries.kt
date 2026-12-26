@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.lyrics.menu
 
+import app.n_zik.android.design.menu.entries.EnumSettingEntry
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -7,8 +8,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,18 +17,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.glass.actions.NativeIconActionSize
 import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
-import app.n_zik.android.design.menu.GridMenu
-import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.entries.ActionSettingEntry
-import app.n_zik.android.design.menu.entries.SettingIcon
 import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.design.icons.iconBadgeGlyphColor
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.feature.lyrics.options.LyricsBackground
 import app.n_zik.android.feature.lyrics.options.LyricsColor
 import app.n_zik.android.feature.lyrics.options.LyricsFontSize
@@ -37,60 +29,6 @@ import app.n_zik.android.feature.lyrics.options.LyricsHighlight
 import app.n_zik.android.feature.lyrics.options.LyricsType
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.uiRoundnessShape
-
-@Composable
-internal fun <T : Enum<T>> LyricsSettingsMenu.EnumSettingEntry(
-    title: String,
-    icon: Int,
-    selectedValue: T,
-    values: List<T>,
-    valueText: @Composable (T) -> String,
-    onValueSelected: (T) -> Unit,
-    trailingContent: @Composable () -> Unit = {
-        Icon(
-            painter = painterResource(R.drawable.chevron_forward),
-            tint = colorPalette().textSecondary,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp)
-        )
-    }
-) {
-    var isShowingDialog by remember { mutableStateOf(false) }
-
-    DialogPresence(visible = isShowingDialog) {
-        ValueSelectorDialog(
-            onDismiss = { isShowingDialog = false },
-            title = title,
-            selectedValue = selectedValue,
-            values = values,
-            onValueSelected = {
-                onValueSelected(it)
-                if (it != selectedValue) Toaster.done()
-                isShowingDialog = false
-            },
-            valueText = valueText
-        )
-    }
-
-    if (menuStyle == MenuStyle.List) {
-        ListMenu.Entry(
-            text = title,
-            icon = { SettingIcon(icon) },
-            subtitle = valueText(selectedValue),
-            onClick = { isShowingDialog = true },
-            trailingContent = trailingContent
-        )
-    } else {
-        GridMenu.Entry(
-            text = title,
-            icon = { SettingIcon(icon) },
-            iconHasOwnBackground = true,
-            subtitle = valueText(selectedValue),
-            onClick = { isShowingDialog = true },
-            trailingContent = trailingContent
-        )
-    }
-}
 
 @Composable
 private fun LyricsType.label(): String = when (this) {
@@ -109,7 +47,7 @@ internal fun LyricsSettingsMenu.LyricsTypeEntry(
         title = stringResource(R.string.lyrics_mode_label),
         icon = R.drawable.time,
         selectedValue = selected,
-        values = LyricsType.entries.toList(),
+        values = LyricsType.entries,
         valueText = { it.label() },
         onValueSelected = onValueSelected
     )
@@ -144,7 +82,7 @@ internal fun LyricsSettingsMenu.LyricsFontSizeEntry(
         title = stringResource(R.string.lyrics_size),
         icon = R.drawable.text,
         selectedValue = selected,
-        values = LyricsFontSize.entries.toList(),
+        values = LyricsFontSize.entries,
         valueText = { value ->
             when (value) {
                 LyricsFontSize.Light -> stringResource(R.string.lyrics_font_size_small_label)
@@ -186,7 +124,7 @@ internal fun LyricsSettingsMenu.LyricsColorSourceEntry(value: LyricsColor, onVal
         title = stringResource(R.string.lyrics_color),
         icon = R.drawable.droplet,
         selectedValue = value,
-        values = LyricsColor.entries.toList(),
+        values = LyricsColor.entries,
         valueText = { value ->
             when (value) {
                 LyricsColor.White -> stringResource(R.string.lyrics_color_white)
@@ -205,7 +143,7 @@ internal fun LyricsSettingsMenu.LyricsHighlightEntry(value: LyricsHighlight, onV
         title = stringResource(R.string.lyrics_text_highlight_label),
         icon = R.drawable.horizontal_bold_line_rounded,
         selectedValue = value,
-        values = LyricsHighlight.entries.toList(),
+        values = LyricsHighlight.entries,
         valueText = { value ->
             when (value) {
                 LyricsHighlight.None -> stringResource(R.string.common_option_none)
@@ -223,7 +161,7 @@ internal fun LyricsSettingsMenu.LyricsBackgroundEntry(value: LyricsBackground, o
         title = stringResource(R.string.lyrics_background_label),
         icon = R.drawable.droplet,
         selectedValue = value,
-        values = LyricsBackground.entries.toList(),
+        values = LyricsBackground.entries,
         valueText = { value ->
             when (value) {
                 LyricsBackground.None -> stringResource(R.string.common_option_none)

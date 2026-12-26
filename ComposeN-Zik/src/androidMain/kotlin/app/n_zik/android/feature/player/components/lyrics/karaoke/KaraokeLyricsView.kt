@@ -1,19 +1,17 @@
 package app.n_zik.android.feature.player.components.lyrics.karaoke
 
+import app.n_zik.android.feature.player.components.lyrics.rendering.LyricsGap
+import app.n_zik.android.feature.player.components.lyrics.rendering.LyricsColumn
+import app.n_zik.android.feature.player.components.lyrics.rendering.rememberLyricsScroll
 import kotlin.math.abs
 
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -44,7 +41,6 @@ import timber.log.Timber
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.feature.player.components.artwork.lyricsThemeColor
 import app.n_zik.android.feature.player.components.lyrics.overlay.lyricsReadingFontSize
-import app.n_zik.android.feature.player.components.lyrics.rendering.LyricsIntervalIndicator
 import app.n_zik.android.feature.player.components.lyrics.translation.rememberLyricsTranslations
 import app.n_zik.android.design.theme.LaunchedAppearanceAnimationEffect
 import app.n_zik.android.feature.lyrics.options.LyricsAlignment
@@ -153,21 +149,7 @@ fun KaraokeLyricsView(
         maxReachedLineIndex
     }
 
-    val lazyListState = rememberLazyListState()
-
-    // Reset scroll position to top when lyrics content changes (mode switch / new song)
-    LaunchedEffect(text) {
-        lazyListState.scrollToItem(0)
-    }
-
-
-    val isDragged by lazyListState.interactionSource.collectIsDraggedAsState()
-
-    LaunchedEffect(isDragged) {
-        if (isDragged) {
-            onAutoScrollEnabledChange(false)
-        }
-    }
+    val lazyListState = rememberLyricsScroll(text, onAutoScrollEnabledChange)
 
     val config = LocalConfiguration.current
     val screenHeightPx = with(density) { config.screenHeightDp.dp.roundToPx() }
@@ -271,23 +253,7 @@ fun KaraokeLyricsView(
     var modifierBG = Modifier.verticalFadingEdge()
     if (showBackgroundLyrics && showlyricsthumbnail) modifierBG = modifierBG.background(if (lyricsColor == LyricsColor.Cover) forcedCoverBackground ?: colorPalette().accent else colorPalette().accent)
 
-    LazyColumn(
-        state = lazyListState,
-        userScrollEnabled = true,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = modifierBG
-            .fillMaxSize()
-            .background(
-                if (isDisplayed && !showlyricsthumbnail)
-                    when (lyricsBackground) {
-                        LyricsBackground.Black -> Color.Black.copy(0.6f)
-                        LyricsBackground.White -> Color.White.copy(0.4f)
-                        else -> Color.Transparent
-                    }
-                else Color.Transparent
-            )
-    ) {
+    LyricsColumn(lazyListState, modifierBG, isDisplayed, showlyricsthumbnail, lyricsBackground) {
         item(key = "header", contentType = 0) {
             Spacer(modifier = Modifier.height(with(LocalConfiguration.current) { screenHeightDp.dp }))
         }
@@ -295,14 +261,9 @@ fun KaraokeLyricsView(
         val initialGap = initialGapWindow
         if (showIntervalIndicator && initialGap != null) {
             item(key = "initial_loader", contentType = 2) {
-                val isVisible = currentPositionMs in initialGap.first until initialGap.second
-                LyricsIntervalIndicator(
-                    gapStartMs = initialGap.first,
-                    gapEndMs = initialGap.second,
-                    currentPositionMs = currentPositionMs,
-                    visible = isVisible,
-                    color = accentColor,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)
+                LyricsGap(
+                    initialGap.first, initialGap.second, currentPositionMs, accentColor,
+                    Modifier.fillMaxWidth().padding(vertical = 16.dp),
                 )
             }
         }
@@ -336,15 +297,7 @@ fun KaraokeLyricsView(
             if (showIntervalIndicator && gapWindow != null) {
                 val (gapStart, gapEnd) = gapWindow
                 item(key = "gap_$index", contentType = 2) {
-                    val isVisible = currentPositionMs in gapStart until gapEnd
-                    LyricsIntervalIndicator(
-                        gapStartMs = gapStart,
-                        gapEndMs = gapEnd,
-                        currentPositionMs = currentPositionMs,
-                        visible = isVisible,
-                        color = accentColor,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    LyricsGap(gapStart, gapEnd, currentPositionMs, accentColor)
                 }
             }
         }

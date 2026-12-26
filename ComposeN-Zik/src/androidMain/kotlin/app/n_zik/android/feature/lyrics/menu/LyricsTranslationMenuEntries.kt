@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.lyrics.menu
 
+import app.n_zik.android.design.menu.entries.EnumSettingEntry
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
