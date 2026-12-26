@@ -1,6 +1,6 @@
 [versions]
 detektCli = "1.23.8"
-ktlintCli = "1.7.1"
+ktlintCli = "1.8.0"
 ucrop = "2.2.11"
 nzikSuffixAppNameDebug = "-debug"
 nzikSuffixAppIdDebug = ".debug"
