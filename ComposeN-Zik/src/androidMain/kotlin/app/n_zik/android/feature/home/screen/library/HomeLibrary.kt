@@ -4,18 +4,17 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.feature.home.screen.library
 
+import app.n_zik.android.feature.home.screen.HomeCollectionEmptyGrid
+import app.n_zik.android.feature.home.screen.HomeCollectionLayout
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -26,19 +25,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,9 +53,7 @@ import app.n_zik.android.feature.library.playlists.menu.local.LocalPlaylistItemM
 import app.n_zik.android.feature.library.playlists.menu.import.rememberLibraryPlaylistImportMenu
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.app.navigation.graph.onlinePlaylistRoute
-import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
-import app.n_zik.android.feature.search.components.feedback.SearchNoResults
 import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
@@ -70,10 +63,7 @@ import app.n_zik.android.design.loading.forceLoadingShimmerPreview
 import app.n_zik.android.design.loading.rememberShimmerTransition
 import app.n_zik.android.feature.home.screen.grid.HomeGridFloatingActions
 import app.n_zik.android.feature.home.screen.grid.rememberHomeFilteredGrid
-import app.n_zik.android.feature.home.screen.header.HomeCollapsingHeader
-import app.n_zik.android.feature.home.screen.header.rememberHomeHeaderConnection
 import app.n_zik.android.feature.home.screen.ondevice.DeviceLibraryPullRefresh
-import app.n_zik.android.feature.home.screen.HomeChromeLayout
 import app.n_zik.android.feature.home.screen.HomePlaceholderCount
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.isYouTubePlaylistSource
@@ -91,7 +81,6 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.data.models.library.PlaylistPreview
 import app.n_zik.android.feature.library.playlists.components.PositionLock
 import app.n_zik.android.design.items.PlaylistItemPlaceholder
-import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.data.settings.Preference.HOME_LIBRARY_ITEM_SIZE
@@ -362,30 +351,10 @@ fun HomeLibrary(
                 }
 
             Box(modifier = Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop)) {
-                    val headerHeightState = remember { androidx.compose.runtime.mutableIntStateOf(0) }
-                    val headerHeight by headerHeightState
-                    val headerOffset by headerOffsetState
-
-                    val nestedScrollConnection = rememberHomeHeaderConnection(
-                        headerHeight, headerOffsetState, rows.isNotEmpty(), scrollState = lazyGridState,
-                    )
-
-                    HomeChromeLayout(
-                        modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection),
-                        header = {
-                            HomeCollapsingHeader(
-                                headerOffset = headerOffsetState,
-                                headerHeight = headerHeightState,
-                                topContentInset = topContentInsetProvider,
-                            ) { header(headerOffsetState, headerHeightState) }
-                        },
-                    ) {
-                        val headerDensity = androidx.compose.ui.platform.LocalDensity.current
-                        val gridPadding = rememberPageChromeContentPadding(
-                            topInsetProvider = scrollContentInsetProvider,
-                            base = PaddingValues(bottom = Dimensions.bottomSpacer),
-                            extraTopProvider = { with(headerDensity) { headerHeight.toDp() } },
-                        )
+                    HomeCollectionLayout(
+                        lazyGridState, headerOffsetState, rows.isNotEmpty(),
+                        topContentInsetProvider, scrollContentInsetProvider, header,
+                    ) { gridPadding, headerHeight, headerOffset ->
                         LazyVerticalGrid(
                             state = lazyGridState,
                             columns = GridCells.Adaptive( itemSize.size.dp ),
@@ -455,18 +424,16 @@ fun HomeLibrary(
                             }
                         }
 
-                if (gridReady && displayedGrid?.isEmpty() == true) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().padding(rememberPageChromeContentPadding(topInsetProvider = scrollContentInsetProvider, base = PaddingValues(top = with(androidx.compose.ui.platform.LocalDensity.current) { (headerHeight + headerOffset).coerceAtLeast(0f).toDp() }, bottom = Dimensions.bottomSpacer))),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (search.filterQuery.isBlank()) {
-                            val message = if (playlistType == PlaylistsType.OnDevice)
-                                R.string.library_on_device_no_local_playlists else R.string.common_empty_items
-                            SearchNoResults(text = stringResource(message))
-                        }
-                    }
-                }
+                HomeCollectionEmptyGrid(
+                    showEmptyGrid = gridReady && displayedGrid?.isEmpty() == true,
+                    scrollContentInsetProvider = scrollContentInsetProvider,
+                    headerOffsetPx = { headerHeight + headerOffset },
+                    isFilterBlank = { search.filterQuery.isBlank() },
+                    emptyMessage = {
+                        if (playlistType == PlaylistsType.OnDevice) R.string.library_on_device_no_local_playlists
+                        else R.string.common_empty_items
+                    },
+                )
                     }
             }
             }

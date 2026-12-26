@@ -1,24 +1,21 @@
 package app.n_zik.android.feature.home.screen.songs.overlays
 
+import app.n_zik.android.feature.search.dialog.SongMatchResultContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.stringResource
 
 import app.n_zik.android.R
 import app.n_zik.android.data.matching.SongMatch
 import app.n_zik.android.data.matching.SongMatchState
 import app.n_zik.android.data.matching.SongMatchStatus
-import app.n_zik.android.data.matching.loadSongMatchFailures
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.dialog.common.presence.AboveMenuDialogPresence
 import app.n_zik.android.design.dialog.common.progress.InProgressDialog
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.menu.state.MenuState
-import app.n_zik.android.feature.search.dialog.MatchResultsDialog
 import app.n_zik.android.models.Song
 
 @Composable
@@ -66,27 +63,7 @@ internal fun HomeSongMatchingDialogs(
         if (matchResult != null) onResult()
     }
     AboveMenuDialogPresence(menuState, target = matchResult) { result ->
-        key(result.requestId) {
-            val failedSongs by produceState(emptyList<Song>(), result.requestId) {
-                value = loadSongMatchFailures(result)
-            }
-            MatchResultsDialog(
-                matched = result.matched,
-                failed = result.failed,
-                merged = result.merged,
-                failedSongs = failedSongs,
-                cancelled = result.status == SongMatchStatus.Cancelled,
-                unprocessed = result.unprocessed,
-                onRetry = if (!offlineMode && failedSongs.isNotEmpty()) {
-                    {
-                        if (!offlineMode && SongMatch.results.value[matchScopeKey]?.requestId == result.requestId) {
-                            startMatch(failedSongs)
-                        }
-                    }
-                } else null,
-                onDismiss = { SongMatch.dismiss(result.requestId) },
-            )
-        }
+        SongMatchResultContent(result, matchScopeKey, { !offlineMode }, startMatch)
     }
 
     val failedMatch = songMatch?.takeIf { it.status == SongMatchStatus.Failed && it.failedIds.isEmpty() }

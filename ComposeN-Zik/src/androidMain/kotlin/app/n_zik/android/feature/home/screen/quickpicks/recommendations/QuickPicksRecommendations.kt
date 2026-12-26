@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.home.screen.quickpicks.recommendations
 
+import app.n_zik.android.design.items.rememberVisibleDownloadStates
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -33,7 +34,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.flowOf
 import app.n_zik.android.data.recommendations.QUICK_PICKS_GRID_ROWS
@@ -61,7 +61,6 @@ import app.n_zik.android.feature.home.screen.activity.quickPicksRowHeight
 import app.n_zik.android.feature.home.screen.feed.sections.homeSectionSpacing
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.PlaylistStateManager
-import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.core.media.options.DownloadedStateMedia
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
@@ -194,14 +193,8 @@ fun QuickPicksGrid(
         if (preview != null) flowOf(emptyMap()) else PlaylistStateManager.getPlaylistStates(songIds)
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-    val downloadsMapState by MyDownloadHelper.visibleDownloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.visibleDownloads.value, context = NzikDispatchers.DATA)
-    val downloadedIds by remember {
-        derivedStateOf {
-            downloadsMapState.values
-                .filter { it.state == Download.STATE_COMPLETED }
-                .mapTo(HashSet()) { it.request.id }
-        }
-    }
+    val visibleDownloadStates = rememberVisibleDownloadStates()
+    val downloadedIds by visibleDownloadStates.completedIds
     val downloadStatesMap by remember(songs) {
         derivedStateOf {
             songs.associate { song ->

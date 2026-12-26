@@ -140,7 +140,6 @@ fun NewAlbumsOfYourArtistsSection(
     showTitle: Boolean = true,
     forcePlaceholder: Boolean = false,
 ) {
-    val menuState = LocalMenuState.current
     if (showNewAlbumsArtists && (forcePlaceholder || discoverPageInit != null)) {
         if (forcePlaceholder || (newReleaseAlbumsFiltered.isNotEmpty() && artists.isNotEmpty())) {
             Timber.tag("HomeFeedSections").d("Local New Albums of your Artists found (${newReleaseAlbumsFiltered.size} items)")
@@ -153,41 +152,7 @@ fun NewAlbumsOfYourArtistsSection(
                     )
                 }
 
-                val filteredAlbumKeys = remember(newReleaseAlbumsFiltered) { newReleaseAlbumsFiltered.map { it.key } }
-                val filteredBookmarkStatesMap by remember(filteredAlbumKeys) {
-                    BookmarkStateManager.getAlbumBookmarkStates(filteredAlbumKeys)
-                }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-
-                if (forcePlaceholder) {
-                    ShelfCardPlaceholders(newReleaseAlbumsFiltered, YtmShelfPlaceholderKind.Album, albumThumbnailSizeDp, endPaddingValues)
-                } else LazyRow(contentPadding = endPaddingValues) {
-                    items(
-                        items = newReleaseAlbumsFiltered.distinctBy { it.key },
-                        key = { it.key },
-                        contentType = { "album" }) {
-                        ProgressiveShelfItem(
-                            it.key, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
-                            placeholder = {
-                                YtmShelfCardPlaceholder(
-                                    ytmShelfCards(listOf(it)).single(), albumThumbnailSizeDp, albumThumbnailSizeDp, item = it,
-                                )
-                            },
-                        ) {
-                            AlbumItem(
-                                album = it,
-                                thumbnailSizeDp = albumThumbnailSizeDp,
-                                alternative = true,
-                                bookmarkState = filteredBookmarkStatesMap[it.key],
-                                observeBookmarkState = false,
-                                modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
-                                    onClick = { onAlbumClick(it.key) },
-                                    onLongClick = { menuState.display { OnlineAlbumItemMenu(navController = navController, album = it).MenuComponent() } }
-                                ),
-                                disableScrollingText = disableScrollingText
-                            )
-                        }
-                    }
-                }
+                NewReleaseShelf(newReleaseAlbumsFiltered, albumThumbnailSizeDp, endPaddingValues, forcePlaceholder, disableScrollingText, navController, onAlbumClick)
             }
         }
     }
@@ -208,7 +173,6 @@ fun NewAlbumsSection(
     showTitle: Boolean = true,
     forcePlaceholder: Boolean = false,
 ) {
-    val menuState = LocalMenuState.current
     if (showNewAlbums) {
         if (forcePlaceholder || discoverPageInit != null) {
             val albums = discoverPageInit?.newReleaseAlbums.orEmpty()
@@ -225,41 +189,7 @@ fun NewAlbumsSection(
                         )
                     }
 
-                    val newAlbumsKeys = remember(albums) { albums.map { it.key } }
-                    val newAlbumsBookmarkStatesMap by remember(newAlbumsKeys) {
-                        BookmarkStateManager.getAlbumBookmarkStates(newAlbumsKeys)
-                    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-
-                    if (forcePlaceholder) {
-                        ShelfCardPlaceholders(albums, YtmShelfPlaceholderKind.Album, albumThumbnailSizeDp, endPaddingValues)
-                    } else LazyRow(contentPadding = endPaddingValues) {
-                        items(
-                            items = albums.distinctBy { it.key },
-                            key = { it.key },
-                            contentType = { "album" }) {
-                            ProgressiveShelfItem(
-                                it.key, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
-                                placeholder = {
-                                    YtmShelfCardPlaceholder(
-                                        ytmShelfCards(listOf(it)).single(), albumThumbnailSizeDp, albumThumbnailSizeDp, item = it,
-                                    )
-                                },
-                            ) {
-                                AlbumItem(
-                                    album = it,
-                                    thumbnailSizeDp = albumThumbnailSizeDp,
-                                    alternative = true,
-                                    bookmarkState = newAlbumsBookmarkStatesMap[it.key],
-                                    observeBookmarkState = false,
-                                    modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
-                                        onClick = { onAlbumClick(it.key) },
-                                        onLongClick = { menuState.display { OnlineAlbumItemMenu(navController = navController, album = it).MenuComponent() } }
-                                    ),
-                                    disableScrollingText = disableScrollingText
-                                )
-                            }
-                        }
-                    }
+                    NewReleaseShelf(albums, albumThumbnailSizeDp, endPaddingValues, forcePlaceholder, disableScrollingText, navController, onAlbumClick)
                 }
             }
         }
@@ -399,6 +329,56 @@ fun SimilarArtistsSection(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@UnstableApi
+@Composable
+private fun NewReleaseShelf(
+    albums: List<Innertube.AlbumItem>,
+    albumThumbnailSizeDp: Dp,
+    endPaddingValues: PaddingValues,
+    forcePlaceholder: Boolean,
+    disableScrollingText: Boolean,
+    navController: NavController,
+    onAlbumClick: (String) -> Unit,
+) {
+    val menuState = LocalMenuState.current
+    val filteredAlbumKeys = remember(albums) { albums.map { it.key } }
+    val filteredBookmarkStatesMap by remember(filteredAlbumKeys) {
+        BookmarkStateManager.getAlbumBookmarkStates(filteredAlbumKeys)
+    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+
+    if (forcePlaceholder) {
+        ShelfCardPlaceholders(albums, YtmShelfPlaceholderKind.Album, albumThumbnailSizeDp, endPaddingValues)
+    } else LazyRow(contentPadding = endPaddingValues) {
+        items(
+            items = albums.distinctBy { it.key },
+            key = { it.key },
+            contentType = { "album" }) {
+            ProgressiveShelfItem(
+                it.key, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                placeholder = {
+                    YtmShelfCardPlaceholder(
+                        ytmShelfCards(listOf(it)).single(), albumThumbnailSizeDp, albumThumbnailSizeDp, item = it,
+                    )
+                },
+            ) {
+                AlbumItem(
+                    album = it,
+                    thumbnailSizeDp = albumThumbnailSizeDp,
+                    alternative = true,
+                    bookmarkState = filteredBookmarkStatesMap[it.key],
+                    observeBookmarkState = false,
+                    modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
+                        onClick = { onAlbumClick(it.key) },
+                        onLongClick = { menuState.display { OnlineAlbumItemMenu(navController = navController, album = it).MenuComponent() } }
+                    ),
+                    disableScrollingText = disableScrollingText
+                )
             }
         }
     }

@@ -1,13 +1,14 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.feature.home.screen.artist
 
+import app.n_zik.android.feature.home.screen.HomeCollectionLayout
+import app.n_zik.android.feature.home.screen.moveCollectionItem
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -53,7 +53,6 @@ import app.n_zik.android.feature.library.artists.menu.LocalArtistItemMenu
 import app.n_zik.android.feature.library.playlists.menu.actions.playlistActionsAnchor
 import app.n_zik.android.feature.library.playlists.menu.actions.rememberCollectionAddAction
 import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
 import app.n_zik.android.data.sync.isYouTubeSyncEnabled
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
@@ -65,10 +64,7 @@ import app.n_zik.android.app.navigation.tabs.toolbar.Randomizer
 import app.n_zik.android.design.loading.rememberShimmerTransition
 import app.n_zik.android.feature.home.screen.grid.HomeGridFloatingActions
 import app.n_zik.android.feature.home.screen.grid.rememberHomeFilteredGrid
-import app.n_zik.android.feature.home.screen.header.HomeCollapsingHeader
-import app.n_zik.android.feature.home.screen.header.rememberHomeHeaderConnection
 import app.n_zik.android.feature.home.screen.ondevice.DeviceLibraryPullRefresh
-import app.n_zik.android.feature.home.screen.HomeChromeLayout
 import app.n_zik.android.feature.home.screen.HomePlaceholderCount
 import app.n_zik.android.design.state.persist.persistList
 import app.n_zik.android.data.database.Database
@@ -82,7 +78,6 @@ import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Artist
 import app.n_zik.android.feature.library.playlists.components.PositionLock
 import app.n_zik.android.design.items.ArtistItemPlaceholder
-import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.data.settings.Preference.HOME_ARTIST_ITEM_SIZE
@@ -290,15 +285,7 @@ fun HomeArtists(
                 val reorderableLazyGridState = rememberReorderableLazyGridState(
                     lazyGridState = lazyGridState
                 ) { from, to ->
-                    val mutableItems = itemsOnDisplay.toMutableList()
-                    val fromIndex = mutableItems.indexOfFirst { it.id == from.key }
-                    val toIndex = mutableItems.indexOfFirst { it.id == to.key }
-
-                    if (fromIndex != -1 && toIndex != -1) {
-                        val movedItem = mutableItems.removeAt(fromIndex)
-                        mutableItems.add(toIndex, movedItem)
-                        itemsOnDisplay = mutableItems
-                    }
+                    itemsOnDisplay.moveCollectionItem(from.key, to.key) { it.id }?.let { itemsOnDisplay = it }
                 }
 
                 val header: @Composable (MutableFloatState, MutableIntState) -> Unit = { titleOffsetState, titleHeightState ->
@@ -323,28 +310,10 @@ fun HomeArtists(
         Box(modifier = Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop)) {
 
 
-                    val headerHeightState = remember { androidx.compose.runtime.mutableIntStateOf(0) }
-                    val headerHeight by headerHeightState
-                    val headerOffset by headerOffsetState
-
-                    val nestedScrollConnection = rememberHomeHeaderConnection(headerHeight, headerOffsetState, itemsOnDisplay.isNotEmpty(), scrollState = lazyGridState)
-
-                    HomeChromeLayout(
-                        modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection),
-                        header = {
-                            HomeCollapsingHeader(
-                                headerOffset = headerOffsetState,
-                                headerHeight = headerHeightState,
-                                topContentInset = topContentInsetProvider,
-                            ) { header(headerOffsetState, headerHeightState) }
-                        },
-                    ) {
-                        val headerDensity = androidx.compose.ui.platform.LocalDensity.current
-                        val gridPadding = rememberPageChromeContentPadding(
-                            topInsetProvider = scrollContentInsetProvider,
-                            base = PaddingValues(bottom = Dimensions.bottomSpacer),
-                            extraTopProvider = { with(headerDensity) { headerHeight.toDp() } },
-                        )
+                    HomeCollectionLayout(
+                        lazyGridState, headerOffsetState, itemsOnDisplay.isNotEmpty(),
+                        topContentInsetProvider, scrollContentInsetProvider, header,
+                    ) { gridPadding, headerHeight, headerOffset ->
                         LazyVerticalGrid(
                             state = lazyGridState,
                             columns = GridCells.Adaptive( itemSize.size.dp ),
