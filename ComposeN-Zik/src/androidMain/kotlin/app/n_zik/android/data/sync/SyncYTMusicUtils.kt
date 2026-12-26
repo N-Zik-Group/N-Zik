@@ -5,7 +5,6 @@ import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
@@ -29,12 +28,10 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncBackgroundGuardKey
 import app.n_zik.android.data.settings.syncCooldownKey
 import app.n_zik.android.data.settings.syncDirectionKey
-import app.n_zik.android.data.metadata.PropUtils
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.youtube.provenance.YouTubeArtistProvenance
 import app.n_zik.android.data.youtube.provenance.completeYouTubeArtistLibrary
 import app.n_zik.android.data.settings.options.SyncDirection
-import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.feature.library.playlists.actions.PlaylistMirrorSyncResult
@@ -138,55 +135,22 @@ suspend fun importYTMLikedAlbums(force: Boolean = false, showDetails: Boolean = 
     if (!autosyncAlbums && !force) return@withContext false
     if (!force && isBackgroundGuardActive()) return@withContext false
 
-        if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
+    if (showDetails) Toaster.i(R.string.sync_running_status, Toast.LENGTH_LONG)
 
-        val page = Innertube.library("FEmusic_liked_albums", requireLibraryRenderer = true).completed().getOrThrowRetriable()
-        if (page == null) {
-            coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_liked_albums_failed)
-            if (showDetails) Toaster.e(R.string.sync_failed)
-            return@withContext false
-        }
+    val page = Innertube.library("FEmusic_liked_albums", requireLibraryRenderer = true).completed().getOrThrowRetriable()
+    if (page == null) {
+        coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_liked_albums_failed)
+        if (showDetails) Toaster.e(R.string.sync_failed)
+        return@withContext false
+    }
 
-        val ytmAlbums = page.items.filterIsInstance<Innertube.AlbumItem>()
-        val remoteKeys = ytmAlbums.map { it.key }.toSet()
+    val ytmAlbums = page.items.filterIsInstance<Innertube.AlbumItem>()
+    Timber.tag("SyncYTMusicUtils").d("YTM albums: ${ytmAlbums.size}")
+    mergeYouTubeAlbums(ytmAlbums, liked = true)
 
-        Timber.tag("SyncYTMusicUtils").d("YTM albums: ${ytmAlbums.size}")
-
-        ytmAlbums.forEach { remoteAlbum ->
-            var localAlbum = Database.albumTable.findById( remoteAlbum.key ).first()
-
-            if (localAlbum == null) {
-                localAlbum = Album(
-                    id = remoteAlbum.key,
-                    title = remoteAlbum.title,
-                    thumbnailUrl = remoteAlbum.thumbnail?.url,
-                    bookmarkedAt = System.currentTimeMillis(),
-                    year = remoteAlbum.year,
-                    authorsText = remoteAlbum.authors?.joinToString(", ") { it.name.orEmpty() }.takeIf { !it.isNullOrBlank() },
-                    isYoutubeAlbum = true
-                )
-                Database.albumTable.upsert( localAlbum )
-            } else {
-                localAlbum.copy(
-                    isYoutubeAlbum = true,
-                    bookmarkedAt = localAlbum.bookmarkedAt ?: System.currentTimeMillis(),
-                    thumbnailUrl = PropUtils.retainIfModified(localAlbum.thumbnailUrl, remoteAlbum.thumbnail?.url) ?: localAlbum.thumbnailUrl)
-                    .let { Database.albumTable.updateReplace(it) }
-            }
-        }
-
-        Database.albumTable
-                .all()
-                .first()
-                .filter { album ->
-                    album.isYoutubeAlbum && album.id !in remoteKeys
-                }
-                .map { it.copy( isYoutubeAlbum = false, bookmarkedAt = null ) }
-                .also { Database.albumTable.updateReplace(it) }
-
-        if (showDetails) Toaster.done()
-        setLastSyncTimeFor("albums")
-        true
+    if (showDetails) Toaster.done()
+    setLastSyncTimeFor("albums")
+    true
 }
 
 suspend fun importYTMLikedSongs(force: Boolean = false, showDetails: Boolean = true): Boolean {

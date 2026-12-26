@@ -7,6 +7,7 @@ import android.widget.Toast
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.R
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.app.runtime.appContext
@@ -138,38 +139,8 @@ internal suspend fun importYTMUploadedAlbumsWork(force: Boolean, showDetails: Bo
     }
 
     val ytmAlbums = page.items.filterIsInstance<Innertube.AlbumItem>()
-    val remoteKeys = ytmAlbums.map { it.key }.toSet()
     Timber.tag("SyncYTMusicUtils").d("YTM uploaded albums: ${ytmAlbums.size}")
-
-    ytmAlbums.forEach { remoteAlbum ->
-        var localAlbum = Database.albumTable.findById( remoteAlbum.key ).first()
-
-        if (localAlbum == null) {
-            localAlbum = Album(
-                id = remoteAlbum.key,
-                title = remoteAlbum.title,
-                thumbnailUrl = remoteAlbum.thumbnail?.url,
-                year = remoteAlbum.year,
-                authorsText = remoteAlbum.authors?.joinToString(", ") { it.name.orEmpty() }.takeIf { !it.isNullOrBlank() },
-                isYoutubeAlbum = true
-            )
-            Database.albumTable.upsert( localAlbum )
-        } else {
-            localAlbum.copy(
-                isYoutubeAlbum = true,
-                thumbnailUrl = PropUtils.retainIfModified(localAlbum.thumbnailUrl, remoteAlbum.thumbnail?.url) ?: localAlbum.thumbnailUrl
-            ).let { Database.albumTable.updateReplace(it) }
-        }
-    }
-
-    Database.albumTable
-            .all()
-            .first()
-            .filter { album ->
-                album.isYoutubeAlbum && album.id !in remoteKeys
-            }
-            .map { it.copy( isYoutubeAlbum = false ) }
-            .also { Database.albumTable.updateReplace(it) }
+    mergeYouTubeAlbums(ytmAlbums, liked = false)
 
     coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_albums_imported, ytmAlbums.size)
 
@@ -177,6 +148,52 @@ internal suspend fun importYTMUploadedAlbumsWork(force: Boolean, showDetails: Bo
     if (showDetails) Toaster.done()
     setLastSyncTimeFor("uploadedAlbums")
     true
+}
+
+/** Read live edits and reconcile membership in one transaction after the network request. */
+internal suspend fun mergeYouTubeAlbums(
+    albums: List<Innertube.AlbumItem>,
+    liked: Boolean,
+) {
+    val remoteKeys = albums.mapTo(mutableSetOf()) { it.key }
+    Database.transaction {
+        val stored =
+            remoteKeys
+                .readInBatches(albumTable::findByIdsDirect)
+                .associateByTo(mutableMapOf(), Album::id)
+        for (remote in albums) {
+            val current = stored[remote.key]
+            val bookmark = current?.bookmarkedAt ?: if (liked) System.currentTimeMillis() else null
+            stored[remote.key] =
+                if (current == null) {
+                    Album(
+                        id = remote.key,
+                        title = remote.title,
+                        thumbnailUrl = remote.thumbnail?.url,
+                        bookmarkedAt = bookmark,
+                        year = remote.year,
+                        authorsText = remote.authors?.joinToString(", ") { it.name.orEmpty() }.takeIf { !it.isNullOrBlank() },
+                        isYoutubeAlbum = true,
+                    ).also { albumTable.upsert(it) }
+                } else {
+                    current
+                        .copy(
+                            isYoutubeAlbum = true,
+                            bookmarkedAt = bookmark,
+                            thumbnailUrl =
+                                PropUtils.retainIfModified(current.thumbnailUrl, remote.thumbnail?.url)
+                                    ?: current.thumbnailUrl,
+                        ).also { albumTable.updateReplace(it) }
+                }
+        }
+        val removed =
+            albumTable
+                .all()
+                .first()
+                .filter { it.isYoutubeAlbum && it.id !in remoteKeys }
+                .map { it.copy(isYoutubeAlbum = false, bookmarkedAt = if (liked) null else it.bookmarkedAt) }
+        if (removed.isNotEmpty()) albumTable.updateReplace(removed)
+    }
 }
 
 internal suspend fun importYTMEpisodesForLaterWork(force: Boolean, showDetails: Boolean): Boolean = withContext(NzikDispatchers.DATA) {

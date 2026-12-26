@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.data.sync.isYouTubeSyncBuild
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
@@ -178,11 +179,19 @@ internal object YouTubeArtistProvenance {
                     if (!current.matches(session)) throw ObsoleteArtistImport()
                     artistTable.clearYouTubeArtistProvenance()
                     val now = System.currentTimeMillis()
+                    val stored =
+                        artists
+                            .mapNotNull { it.info?.endpoint?.browseId }
+                            .readInBatches(artistTable::findByIdsDirect)
+                            .associateByTo(mutableMapOf(), Artist::id)
                     for (remote in artists) {
                         val id = remote.info?.endpoint?.browseId ?: continue
-                        val existing = artistTable.findByIdDirect(id)
-                        if (existing == null) artistTable.insertIgnore(Artist(id = id, name = remote.title))
-                        val thumbnail = PropUtils.retainIfModified(existing?.thumbnailUrl, remote.thumbnail?.url)
+                        val existing =
+                            stored[id] ?: Artist(id = id, name = remote.title).also {
+                                artistTable.insertIgnore(it)
+                            }
+                        val thumbnail = PropUtils.retainIfModified(existing.thumbnailUrl, remote.thumbnail?.url)
+                        stored[id] = existing.copy(thumbnailUrl = thumbnail ?: existing.thumbnailUrl)
                         artistTable.markYouTubeArtistImported(id, now, thumbnail)
                     }
                     if (!current.matches(session)) throw ObsoleteArtistImport()
