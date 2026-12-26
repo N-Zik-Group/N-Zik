@@ -203,6 +203,16 @@ class PlaylistSourceRefreshTest {
         assertNull(resolveRewindPlaylistNotification(context, target))
     }
 
+    @Test fun `canonical repeats can restore the original title during a refresh`() =
+        runBlocking {
+            val row = saved()
+            db.songTable.insertIgnore(Song.makePlaceholder("prefix/a"))
+            db.songTable.insertIgnore(Song.makePlaceholder("a").copy(title = "a"))
+            val source = listOf(PlaylistSourceTrackFixtures.media("prefix/a"), PlaylistSourceTrackFixtures.media("a"))
+            assertTrue(refreshPlaylistSource(row) { source })
+            assertEquals("a", db.songTable.findByIdDirect("a")?.title)
+        }
+
     @Test fun `complete source updates membership and retains local survivor order`() = runBlocking {
         val row = saved()
         val other = saved("PLother")

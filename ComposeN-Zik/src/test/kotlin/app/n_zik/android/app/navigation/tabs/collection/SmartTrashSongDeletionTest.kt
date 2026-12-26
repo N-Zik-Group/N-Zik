@@ -14,6 +14,7 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -22,6 +23,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class SmartTrashSongDeletionTest {
+    // JUnit 4 needs a synchronous entry point for Room.
     @Test
     fun `removing a snapshot leaves empty playlists and unrelated import records intact`() = runBlocking<Unit> {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -55,4 +57,39 @@ class SmartTrashSongDeletionTest {
             db.close()
         }
     }
+
+    // JUnit 4 needs a synchronous entry point for Room.
+    @Test
+    fun `failure in the last batch rolls back songs and memberships without publication`() =
+        runBlocking<Unit> {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val db = Room.inMemoryDatabaseBuilder(context, DatabaseInitializer::class.java).build()
+            val notifications = mutableListOf<List<String>>()
+            mockkObject(DatabaseInitializer.Companion)
+            try {
+                every { DatabaseInitializer.Instance } returns db
+                val songs = List(501) { Song.makePlaceholder("track-$it") }
+                db.songTable.upsert(songs)
+                db.playlistTable.insertIgnore(Playlist(id = 1, name = "Keep"))
+                db.songPlaylistMapTable.map(songs.first().id, 1)
+                db.openHelper.writableDatabase.execSQL(
+                    "CREATE TRIGGER reject_delete BEFORE DELETE ON Song WHEN OLD.id = 'track-500' " +
+                        "BEGIN SELECT RAISE(ABORT, 'reject last batch'); END",
+                )
+                Database.libraryWriteNotifier = { notifications.add(it) }
+                val failure = runCatching { Database.deleteSmartTrashSongRows(songs + songs.first()) }.exceptionOrNull()
+                assertTrue(failure?.message.orEmpty().contains("reject last batch"))
+                assertEquals(songs.first(), db.songTable.findByIdDirect(songs.first().id))
+                assertEquals(listOf(songs.first().id), db.songPlaylistMapTable.songIdsInPlaylist(1))
+                assertTrue(notifications.isEmpty())
+                db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_delete")
+                Database.deleteSmartTrashSongRows(songs + songs.first())
+                assertEquals(setOf("playlists", "songs", "artists", "albums"), notifications.single().toSet())
+                assertNull(db.songTable.findByIdDirect(songs.last().id))
+            } finally {
+                Database.libraryWriteNotifier = null
+                unmockkObject(DatabaseInitializer.Companion)
+                db.close()
+            }
+        }
 }

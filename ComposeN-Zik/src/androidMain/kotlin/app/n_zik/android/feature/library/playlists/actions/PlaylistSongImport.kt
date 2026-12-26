@@ -2,6 +2,7 @@ package app.n_zik.android.feature.library.playlists.actions
 
 import android.content.SharedPreferences
 import kotlinx.coroutines.flow.first
+import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.ImportSong
 import app.n_zik.android.data.database.mappings.PlaylistAddResult
@@ -108,8 +109,15 @@ internal suspend fun Database.recordServiceImportPositions(
     songs: List<Song>,
     onImported: (index: Int, position: Int) -> Unit,
 ) {
+    val positions =
+        playlistId?.let { id ->
+            songs
+                .map(Song::id)
+                .readInBatches { songPlaylistMapTable.mappingsForSongs(id, it) }
+                .associate { it.songId to it.position }
+        }
     songs.forEachIndexed { index, song ->
-        val position = if (playlistId == null) index else songPlaylistMapTable.findPositionOf(song.id, playlistId)
+        val position = if (positions == null) index else positions[song.id] ?: -1
         if (position >= 0) {
             importSongTable.insert(ImportSong(originalId = song.id, position = position, playlistId = playlistId))
             onImported(index, position)

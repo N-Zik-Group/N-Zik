@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.data.sync.writePlaylistSourceState
 import app.n_zik.android.data.sync.snapshot
 import app.n_zik.android.data.sync.readPlaylistSourceState
@@ -322,21 +323,27 @@ private suspend fun Database.mergePlaylistSource(
         previousById.keys.filterNot(removedIds::contains) + sourceById.keys.filterNot(knownIds::contains)
     } else sourceById.keys.toList()
 
+    val storedSongs =
+        sourceById.values
+            .map { it.first().asSong.id }
+            .readInBatches(songTable::findByIdsDirect)
+            .associateByTo(mutableMapOf()) { it.id }
     sourceById.values.forEach { representations ->
         val mediaItem = representations.first()
         val fetched = mediaItem.asSong
         fetched.podcastBrowseId?.let { songTable.setPodcastSourceIfMissing(fetched.id, it) }
         val sourceTitle = mediaItem.mediaMetadata.title?.toString()
         if (!sourceTitle.isNullOrBlank() && sourceTitle != "null") {
-            val existing = songTable.findByIdDirect(fetched.id)
+            val existing = storedSongs[fetched.id]
             if (existing != null && !existing.title.startsWith(MODIFIED_PREFIX, ignoreCase = true) &&
                 existing.title != fetched.title) {
                 songTable.updateTitle(existing.id, fetched.title)
+                storedSongs[existing.id] = existing.copy(title = fetched.title)
             }
         }
     }
-    removedIds.forEach { songId ->
-        if (songId in previousById) songPlaylistMapTable.deleteBySongId(songId, playlist.id)
+    for (ids in removedIds.intersect(previousById.keys).chunked(500)) {
+        songPlaylistMapTable.removeMemberships(playlist.id, ids)
     }
     val mappingUpdates = mutableListOf<SongPlaylistMap>()
     orderedIds.forEachIndexed { index, songId ->

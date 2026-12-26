@@ -339,13 +339,14 @@ internal fun removeCachedSongs(cache: Cache?, songs: List<Song>) {
 
 internal suspend fun Database.deleteSmartTrashSongRows(songs: List<Song>) {
     transaction {
-        songs.forEach { song ->
-            songPlaylistMapTable.deleteBySongId(song.id)
-            songArtistMapTable.deleteBySongId(song.id)
-            songAlbumMapTable.deleteBySongId(song.id)
-            formatTable.deleteBySongId(song.id)
-            songTable.delete(song)
+        val batches = songs.mapTo(linkedSetOf(), Song::id).chunked(500)
+        for (ids in batches) {
+            songPlaylistMapTable.deleteBySongIds(ids)
+            songArtistMapTable.deleteBySongIds(ids)
+            songAlbumMapTable.deleteBySongIds(ids)
+            formatTable.deleteBySongIds(ids)
         }
+        for (ids in batches) songTable.deleteByIds(ids)
     }
 }
 

@@ -117,8 +117,8 @@ internal suspend fun repairEditablePodcastOrigins(
         if (!repairAllowed() || !ProfileWorkOwner.isBound(context, owner)) return@transaction
         val current = playlistTable.findById(playlist.id).first()
         if (current?.browseId != playlist.browseId || current?.isEditable != true) return@transaction
-        songPlaylistMapTable.mappingsByPosition(playlist.id).forEach { mapping ->
-            if (mapping.songId in confirmed) songTable.setPodcastSourceIfMissing(mapping.songId, source)
+        for (ids in confirmed.chunked(500)) {
+            songTable.repairPodcastSources(playlist.id, source, ids)
         }
     }
 }
