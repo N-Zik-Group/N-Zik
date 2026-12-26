@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.settings.dialog.navigation
 
+import app.n_zik.android.feature.settings.dialog.shared.dialogTogglesById
+import app.n_zik.android.feature.settings.dialog.shared.moveDialogToggle
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -37,9 +39,7 @@ import app.n_zik.android.app.shortcuts.supportsLauncherShortcuts
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
 import app.n_zik.android.data.profiles.preferences.currentProfileEntries
 
-/**
- * Definition for a shortcut item in the configuration dialog.
- */
+/** Launcher shortcut choice, including profile-specific labels and locked actions. */
 data class ShortcutDef(
     val id: String,
     val iconRes: Int,
@@ -141,7 +141,7 @@ object AppShortcutsSettingsDialog : ContentFramedDialog {
         // Same resolution as the launcher registration, cap included: the dialog never shows more
         // active shortcuts than actually get registered.
         val active = resolveActiveShortcutIds(orderStr, enabledStr, validIds).toSet()
-        return order.toMutableList() to order.map { it in active }.toMutableList()
+        return order.toMutableList() to order.mapTo(ArrayList<Boolean>(order.size)) { it in active }
     }
 
     private fun savePrefs(prefs: SharedPreferences, order: List<String>, toggles: Map<String, Boolean>) {
@@ -168,15 +168,7 @@ object AppShortcutsSettingsDialog : ContentFramedDialog {
         val lazyListState = rememberLazyListState()
 
         val moveItem: (String, String) -> Unit = { fromKey, toKey ->
-            val order = workingOrder.toMutableList()
-            val toggles = workingToggles.toMutableList()
-            val fromIndex = order.indexOf(fromKey)
-            val toIndex = order.indexOf(toKey)
-            if (fromIndex != -1 && toIndex != -1) {
-                val item = order.removeAt(fromIndex)
-                order.add(toIndex, item)
-                val checkedItem = toggles.removeAt(fromIndex)
-                toggles.add(toIndex, checkedItem)
+            moveDialogToggle(workingOrder, workingToggles, fromKey, toKey) { order, toggles ->
                 workingOrder = order
                 workingToggles = toggles
             }
@@ -187,7 +179,6 @@ object AppShortcutsSettingsDialog : ContentFramedDialog {
                 ToggleItem(
                     id = def.id,
                     iconRes = def.iconRes,
-                    // The per-profile shortcuts carry the profile display name, not a resource.
                     label = def.dynamicLabel ?: stringResource(def.labelRes),
                     preferenceKey = "shortcut_${def.id}_enabled",
                     defaultValue = def.defaultEnabled
@@ -210,13 +201,11 @@ object AppShortcutsSettingsDialog : ContentFramedDialog {
                 val shortcutId = workingOrder.getOrNull(index) ?: return@ToggleListDialog
                 val def = defs[shortcutId]
 
-                // Rescue cannot be disabled
                 if (def?.locked == true && !newValue) {
                     Toaster.s(R.string.settings_launcher_shortcuts_recovery_required_message)
                     return@ToggleListDialog
                 }
 
-                // Check max active count before enabling
                 if (newValue) {
                     val currentActive = workingToggles.count { it }
                     if (currentActive >= MAX_ACTIVE_SHORTCUTS) {
@@ -231,22 +220,16 @@ object AppShortcutsSettingsDialog : ContentFramedDialog {
             },
             onReset = {
                 // Reset keeps profile shortcuts available but disabled after the fixed defaults.
-                workingOrder =
-                    (defaultShortcutsOrder + defs.keys.filter { it !in defaultShortcutsOrder }).toMutableList()
-                workingToggles = workingOrder.map { id ->
+                workingOrder = defs.keys.filterTo(defaultShortcutsOrder.toMutableList()) { it !in defaultShortcutsOrder }
+                workingToggles = workingOrder.mapTo(ArrayList<Boolean>(workingOrder.size)) { id ->
                     id in DEFAULT_ACTIVE_SHORTCUT_IDS
-                }.toMutableList()
+                }
             },
             onCancel = {
                 hideDialog()
             },
             onConfirm = {
-                val toggleMap = mutableMapOf<String, Boolean>()
-                workingOrder.forEachIndexed { index, id ->
-                    toggleMap[id] = workingToggles[index]
-                }
-                savePrefs(prefs, workingOrder, toggleMap)
-                // Re-register shortcuts with the updated preferences
+                savePrefs(prefs, workingOrder, dialogTogglesById(workingOrder, workingToggles))
                 if (registerAppShortcuts(context)) {
                     Toaster.s(R.string.settings_preference_saved_message)
                     hideDialog()
@@ -262,7 +245,6 @@ object AppShortcutsSettingsDialog : ContentFramedDialog {
         val prefs = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
         val defaultToggles = buildShortcutDefs().mapValues { it.value.defaultEnabled }
         savePrefs(prefs, defaultShortcutsOrder, defaultToggles)
-        // Re-register shortcuts with defaults
         registerAppShortcuts(context)
     }
 }

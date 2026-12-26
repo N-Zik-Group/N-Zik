@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.settings.dialog.home
 
+import app.n_zik.android.feature.settings.dialog.shared.dialogTogglesById
+import app.n_zik.android.feature.settings.dialog.shared.moveDialogToggle
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -103,7 +105,6 @@ object HomeSectionsSettingsDialog : ContentFramedDialog {
     /** Exact searchable options from the same definitions used by this dialog. */
     internal fun searchOptions(): List<SettingsNestedOption> = buildSectionDefs().values.map { SettingsNestedOption(it.id, it.labelRes) }
 
-
     override val dialogTitle: String
         @Composable
         get() = stringResource(R.string.home_sections_title)
@@ -119,10 +120,11 @@ object HomeSectionsSettingsDialog : ContentFramedDialog {
     private fun loadPrefs(prefs: SharedPreferences): Pair<MutableList<String>, MutableList<Boolean>> {
         val orderSerialized = prefs.getString(quickPicksSectionOrderKey, "") ?: ""
         val order = homeSectionOrder(orderSerialized).toMutableList()
-        val toggles = order.map { id ->
-            val def = buildSectionDefs()[id]
+        val definitions = buildSectionDefs()
+        val toggles = order.mapTo(ArrayList<Boolean>(order.size)) { id ->
+            val def = definitions[id]
             if (def != null) prefs.getBoolean(def.preferenceKey, def.defaultValue) else true
-        }.toMutableList()
+        }
         return order to toggles
     }
 
@@ -149,15 +151,7 @@ object HomeSectionsSettingsDialog : ContentFramedDialog {
         val lazyListState = rememberLazyListState()
 
         val moveItem: (String, String) -> Unit = { fromKey, toKey ->
-            val order = workingOrder.toMutableList()
-            val toggles = workingToggles.toMutableList()
-            val fromIndex = order.indexOf(fromKey)
-            val toIndex = order.indexOf(toKey)
-            if (fromIndex != -1 && toIndex != -1) {
-                val item = order.removeAt(fromIndex)
-                order.add(toIndex, item)
-                val checkedItem = toggles.removeAt(fromIndex)
-                toggles.add(toIndex, checkedItem)
+            moveDialogToggle(workingOrder, workingToggles, fromKey, toKey) { order, toggles ->
                 workingOrder = order
                 workingToggles = toggles
             }
@@ -189,19 +183,15 @@ object HomeSectionsSettingsDialog : ContentFramedDialog {
             },
             onReset = {
                 workingOrder = defaultHomeSectionOrder.toMutableList()
-                workingToggles = defaultHomeSectionOrder.map { id ->
+                workingToggles = defaultHomeSectionOrder.mapTo(ArrayList<Boolean>(defaultHomeSectionOrder.size)) { id ->
                     sectionDefs[id]?.defaultValue ?: true
-                }.toMutableList()
+                }
             },
             onCancel = {
                 hideDialog()
             },
             onConfirm = {
-                val toggleMap = mutableMapOf<String, Boolean>()
-                workingOrder.forEachIndexed { index, id ->
-                    toggleMap[id] = workingToggles[index]
-                }
-                savePrefs(prefs, workingOrder, toggleMap)
+                savePrefs(prefs, workingOrder, dialogTogglesById(workingOrder, workingToggles))
                 Toaster.s(R.string.settings_preference_saved_message)
                 hideDialog()
             }

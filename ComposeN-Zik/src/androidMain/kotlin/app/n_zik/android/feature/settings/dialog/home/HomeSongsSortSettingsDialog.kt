@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.settings.dialog.home
 
+import app.n_zik.android.feature.settings.dialog.shared.movedDialogOrder
+import app.n_zik.android.feature.settings.dialog.shared.dialogOrder
 import android.content.Context
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +47,7 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
 
     internal fun searchOptions(): List<SettingsNestedOption> = tabs
         .flatMapIndexed { index, tab -> tabAvailableIds.getValue(tab).map { id ->
-            SettingsNestedOption("${getTabPrefix(tab)}_$id", requireNotNull(getSortLabelRes(id)), index, tab.textId)
+            SettingsNestedOption("${songSettingsTabPrefix(tab)}_$id", requireNotNull(getSortLabelRes(id)), index, tab.textId)
         } }
 
 
@@ -72,17 +74,6 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
         BuiltInPlaylist.Disliked to mixedSongSortIds
     )
 
-    private fun getTabPrefix(tab: BuiltInPlaylist): String = when (tab) {
-        BuiltInPlaylist.All -> "all"
-        BuiltInPlaylist.Favorites -> "favs"
-        BuiltInPlaylist.Offline -> "off"
-        BuiltInPlaylist.Downloaded -> "dl"
-        BuiltInPlaylist.History -> "history"
-        BuiltInPlaylist.Top -> "top"
-        BuiltInPlaylist.OnDevice -> "dev"
-        BuiltInPlaylist.Disliked -> "disliked"
-    }
-
     private fun getSortOrderKey(tab: BuiltInPlaylist): String = when (tab) {
         BuiltInPlaylist.All -> homeSongsAllSortMenuOrderKey
         BuiltInPlaylist.Favorites -> homeSongsFavoritesSortMenuOrderKey
@@ -95,7 +86,7 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
     }
 
     internal fun portableLists(): Map<String, PortableControlList> = tabAvailableIds.entries.associate { (tab, ids) ->
-        val prefix = getTabPrefix(tab)
+        val prefix = songSettingsTabPrefix(tab)
         prefix to PortableControlList(getSortOrderKey(tab), ids, "${prefix}_sort_", "_visible")
     }
 
@@ -103,21 +94,8 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
     override var isActive: Boolean by mutableStateOf(false)
 
     // Preserve saved known IDs and append newly available options.
-    internal fun parseOrder(s: String, tab: BuiltInPlaylist): List<String> {
-        val available = tabAvailableIds[tab] ?: songSortIds
-        if (s.isBlank()) return available
-        return try {
-            val a = JSONArray(s)
-            val savedIds = mutableListOf<String>()
-            val seen = mutableSetOf<String>()
-            for (i in 0 until a.length()) {
-                val id = a.getString(i)
-                if (id in available && seen.add(id)) savedIds.add(id)
-            }
-            val missingIds = available.filter { it !in savedIds }
-            savedIds + missingIds
-        } catch (_: Exception) { available }
-    }
+    internal fun parseOrder(s: String, tab: BuiltInPlaylist): List<String> =
+        dialogOrder(s, tabAvailableIds[tab] ?: songSortIds)
 
     private fun serializeOrder(order: List<String>): String { val a = JSONArray(); order.forEach { a.put(it) }; return a.toString() }
 
@@ -194,7 +172,7 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
         var workingToggles by remember {
             mutableStateOf(
                 tabs.associate { tab ->
-                    val tp = getTabPrefix(tab)
+                    val tp = songSettingsTabPrefix(tab)
                     val available = tabAvailableIds[tab] ?: songSortIds
                     tab to available.associateWith { id ->
                         prefs.getBoolean("${tp}_sort_${id}_visible", true)
@@ -206,17 +184,12 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
         val currentTab = tabs[selectedTabIndex]
         val currentWorkingOrder = workingOrders[currentTab] ?: emptyList()
         val currentWorkingToggles = workingToggles[currentTab] ?: emptyMap()
-        val tabPrefix = getTabPrefix(currentTab)
+        val tabPrefix = songSettingsTabPrefix(currentTab)
 
         val lazyListState = rememberLazyListState()
         val moveItem: (String, String) -> Unit = { fromKey, toKey ->
-            val o = currentWorkingOrder.toMutableList()
-            val fi = o.indexOfFirst { "${tabPrefix}_$it" == fromKey }
-            val ti = o.indexOfFirst { "${tabPrefix}_$it" == toKey }
-            if (fi != -1 && ti != -1) {
-                val item = o.removeAt(fi)
-                o.add(ti, item)
-                workingOrders = workingOrders.toMutableMap().apply { this[currentTab] = o }
+            movedDialogOrder(currentWorkingOrder, fromKey, toKey, "${tabPrefix}_")?.let { order ->
+                workingOrders = workingOrders.toMutableMap().apply { this[currentTab] = order }
             }
         }
 
@@ -256,7 +229,7 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
             onConfirm = {
                 val edit = prefs.edit()
                 tabs.forEach { tab ->
-                    val tp = getTabPrefix(tab)
+                    val tp = songSettingsTabPrefix(tab)
                     val key = getSortOrderKey(tab)
                     val order = workingOrders[tab] ?: emptyList()
                     val toggles = workingToggles[tab] ?: emptyMap()
@@ -277,7 +250,7 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
         val prefs = context.preferences
         val edit = prefs.edit()
         tabs.forEach { tab ->
-            val tp = getTabPrefix(tab)
+            val tp = songSettingsTabPrefix(tab)
             val key = getSortOrderKey(tab)
             val available = tabAvailableIds[tab] ?: songSortIds
             available.forEach { id ->

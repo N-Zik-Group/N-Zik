@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.settings.dialog.stream
 
+import app.n_zik.android.feature.settings.dialog.shared.moveDialogToggle
 import android.content.Context
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -81,16 +82,16 @@ object StreamClientsSettingsDialog : ContentFramedDialog {
 
     override var isActive: Boolean by mutableStateOf(false)
 
-    private fun parseOrder(serialized: String): List<String> {
+    internal fun parseOrder(serialized: String, knownIds: Set<String> = buildClientDefs().keys): List<String> {
         if (serialized.isBlank()) return defaultClientOrder
         return try {
             val arr = JSONArray(serialized)
-            val list = mutableListOf<String>()
+            val validIds = defaultClientOrder.filter { it in knownIds }
+            val result = ArrayList<String>(validIds.size)
             for (i in 0 until arr.length()) {
-                list.add(arr.getString(i))
+                val id = arr.getString(i)
+                if (id in validIds) result.add(id)
             }
-            val validIds = defaultClientOrder.filter { it in buildClientDefs().keys }
-            val result = list.filter { it in validIds }.toMutableList()
             for (id in validIds) {
                 if (id !in result) result.add(id)
             }
@@ -116,11 +117,11 @@ object StreamClientsSettingsDialog : ContentFramedDialog {
 
         val initial = remember {
             val orderSerialized = prefs.getString(streamClientsOrderKey, "") ?: ""
-            val order = parseOrder(orderSerialized).toMutableList()
-            val toggles = order.map { id ->
+            val order = parseOrder(orderSerialized, clientDefs.keys).toMutableList()
+            val toggles: MutableList<Boolean> = order.mapTo(ArrayList(order.size)) { id ->
                 val def = clientDefs[id]
                 if (def != null) prefs.getBoolean(def.preferenceKey, def.defaultValue) else true
-            }.toMutableList()
+            }
             order to toggles
         }
 
@@ -130,15 +131,7 @@ object StreamClientsSettingsDialog : ContentFramedDialog {
         val lazyListState = rememberLazyListState()
 
         val moveItem: (String, String) -> Unit = { fromKey, toKey ->
-            val order = workingOrder.toMutableList()
-            val toggles = workingToggles.toMutableList()
-            val fromIndex = order.indexOf(fromKey)
-            val toIndex = order.indexOf(toKey)
-            if (fromIndex != -1 && toIndex != -1) {
-                val item = order.removeAt(fromIndex)
-                order.add(toIndex, item)
-                val checkedItem = toggles.removeAt(fromIndex)
-                toggles.add(toIndex, checkedItem)
+            moveDialogToggle(workingOrder, workingToggles, fromKey, toKey) { order, toggles ->
                 workingOrder = order
                 workingToggles = toggles
             }
@@ -171,15 +164,14 @@ object StreamClientsSettingsDialog : ContentFramedDialog {
             },
             onReset = {
                 workingOrder = defaultClientOrder.toMutableList()
-                workingToggles = defaultClientOrder.map { id ->
+                workingToggles = defaultClientOrder.mapTo(ArrayList<Boolean>(defaultClientOrder.size)) { id ->
                     clientDefs[id]?.defaultValue ?: true
-                }.toMutableList()
+                }
             },
             onCancel = {
                 hideDialog()
             },
             onConfirm = {
-                // Detect if any enabled/disabled state changed to trigger stream restart
                 val initialById = initial.first.zip(initial.second).toMap()
                 val hasChanges = workingOrder.any { id ->
                     val idx = workingOrder.indexOf(id)

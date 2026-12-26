@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.settings.dialog.collection
 
+import app.n_zik.android.feature.settings.dialog.shared.movedDialogOrder
+import app.n_zik.android.feature.settings.dialog.shared.dialogOrder
 import android.content.Context
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -46,15 +48,8 @@ object LocalPlaylistSortSettingsDialog : ContentFramedDialog {
     override val dialogTitle: String @Composable get() = stringResource(R.string.settings_dialog_sort_title_format, stringResource(R.string.settings_local_playlist_title))
     override var isActive: Boolean by mutableStateOf(false)
 
-    private fun parseOrder(s: String): List<String> {
-        if (s.isBlank()) return sortIds
-        return try {
-            val a = JSONArray(s)
-            val savedIds = mutableListOf<String>(); val seen = mutableSetOf<String>()
-            for (i in 0 until a.length()) { val id = a.getString(i); if (id in sortIds && seen.add(id)) savedIds.add(id) }
-            savedIds + sortIds.filter { it !in savedIds }
-        } catch (_: Exception) { sortIds }
-    }
+    private fun parseOrder(s: String): List<String> =
+        dialogOrder(s, sortIds)
     private fun serializeOrder(order: List<String>): String { val a = JSONArray(); order.forEach { a.put(it) }; return a.toString() }
 
     private fun getSortIcon(id: String): Int = when (id) {
@@ -111,14 +106,7 @@ object LocalPlaylistSortSettingsDialog : ContentFramedDialog {
 
         val lazyListState = rememberLazyListState()
         val moveItem: (String, String) -> Unit = { fromKey, toKey ->
-            val o = workingOrder.toMutableList()
-            val fi = o.indexOfFirst { "pl_$it" == fromKey }
-            val ti = o.indexOfFirst { "pl_$it" == toKey }
-            if (fi != -1 && ti != -1) {
-                val item = o.removeAt(fi)
-                o.add(ti, item)
-                workingOrder = o
-            }
+            movedDialogOrder(workingOrder, fromKey, toKey, "pl_")?.let { workingOrder = it }
         }
         val items = workingOrder.distinct().map { id ->
             ToggleItem("pl_$id", getSortIcon(id), getSortLabel(id), "pl_sort_${id}_visible", true)

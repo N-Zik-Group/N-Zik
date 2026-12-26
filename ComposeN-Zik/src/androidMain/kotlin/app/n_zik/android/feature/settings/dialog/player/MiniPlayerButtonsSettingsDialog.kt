@@ -1,11 +1,12 @@
 package app.n_zik.android.feature.settings.dialog.player
 
+import app.n_zik.android.feature.settings.dialog.shared.dialogTogglesById
+import app.n_zik.android.feature.settings.dialog.shared.moveDialogToggle
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -77,7 +78,6 @@ object MiniPlayerButtonsSettingsDialog : ContentFramedDialog {
     internal fun preferenceKeys(): List<String> =
         listOf(miniPlayerButtonOrderKey) + buildButtonDefs().values.map { it.preferenceKey }
 
-
     override val dialogTitle: String
         @Composable
         get() = stringResource(R.string.player_mini_buttons_config)
@@ -93,7 +93,7 @@ object MiniPlayerButtonsSettingsDialog : ContentFramedDialog {
     private fun loadPrefs(prefs: SharedPreferences): Pair<MutableList<String>, MutableList<Boolean>> {
         val configuration = readMiniPlayerButtonConfiguration(prefs.all)
         val order = configuration.order.toMutableList()
-        val toggles = order.map { it in configuration.visibleIds }.toMutableList()
+        val toggles = order.mapTo(ArrayList<Boolean>(order.size)) { it in configuration.visibleIds }
         return order to toggles
     }
 
@@ -122,20 +122,11 @@ object MiniPlayerButtonsSettingsDialog : ContentFramedDialog {
 
         var workingOrder by remember { mutableStateOf(initial.first) }
         var workingToggles by remember { mutableStateOf(initial.second) }
-        var checkedCount by remember { mutableIntStateOf(workingToggles.count { it }) }
 
         val lazyListState = rememberLazyListState()
 
         val moveItem: (String, String) -> Unit = { fromKey, toKey ->
-            val order = workingOrder.toMutableList()
-            val toggles = workingToggles.toMutableList()
-            val fromIndex = order.indexOf(fromKey)
-            val toIndex = order.indexOf(toKey)
-            if (fromIndex != -1 && toIndex != -1) {
-                val item = order.removeAt(fromIndex)
-                order.add(toIndex, item)
-                val checkedItem = toggles.removeAt(fromIndex)
-                toggles.add(toIndex, checkedItem)
+            moveDialogToggle(workingOrder, workingToggles, fromKey, toKey) { order, toggles ->
                 workingOrder = order
                 workingToggles = toggles
             }
@@ -164,24 +155,18 @@ object MiniPlayerButtonsSettingsDialog : ContentFramedDialog {
                 val newToggles = workingToggles.toMutableList()
                 newToggles[index] = newValue
                 workingToggles = newToggles
-                checkedCount = workingToggles.count { it }
             },
             onReset = {
                 workingOrder = defaultMiniPlayerButtonOrder.toMutableList()
-                workingToggles = defaultMiniPlayerButtonOrder.map { id ->
+                workingToggles = defaultMiniPlayerButtonOrder.mapTo(ArrayList<Boolean>(defaultMiniPlayerButtonOrder.size)) { id ->
                     buttonDefs[id]?.defaultValue ?: false
-                }.toMutableList()
-                checkedCount = workingToggles.count { it }
+                }
             },
             onCancel = {
                 hideDialog()
             },
             onConfirm = {
-                val toggleMap = mutableMapOf<String, Boolean>()
-                workingOrder.forEachIndexed { index, id ->
-                    toggleMap[id] = workingToggles[index]
-                }
-                savePrefs(prefs, workingOrder, toggleMap)
+                savePrefs(prefs, workingOrder, dialogTogglesById(workingOrder, workingToggles))
                 Toaster.s(R.string.settings_preference_saved_message)
                 hideDialog()
             }

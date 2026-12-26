@@ -24,6 +24,58 @@ class HomeToolbarPreferencesTest {
         HomeLibraryToolbarSettingsDialog.portableLists().getValue("yt"),
     )
 
+    @Test
+    fun `album and artist dialogs keep distinct keys and open state`() {
+        val albums = HomeAlbumsToolbarSettingsDialog
+        val artists = HomeArtistsToolbarSettingsDialog
+        for (prefix in listOf("all", "dev", "favs", "disliked", "history")) {
+            val album = albums.portableLists().getValue(prefix)
+            val artist = artists.portableLists().getValue(prefix)
+            assertEquals("${prefix}_alb_shuffle", album.visibilityKey("shuffle"))
+            assertEquals("${prefix}_art_shuffle", artist.visibilityKey("shuffle"))
+            assertFalse(album.orderKey == artist.orderKey)
+        }
+        val playlists = HomeLibraryToolbarSettingsDialog.portableLists()
+        assertEquals("all_lib_import_menu", playlists.getValue("all").visibilityKey("import_menu"))
+        assertTrue("delete_playlists" in playlists.getValue("all").ids)
+        assertFalse("randomizer" in playlists.getValue("all").ids)
+        assertFalse("position_lock" in playlists.getValue("history").ids)
+        albums.isActive = true
+        try {
+            assertFalse(artists.isActive)
+        } finally {
+            albums.isActive = false
+        }
+    }
+
+    @Test
+    fun `collection sort editors keep first occurrences and append missing choices`() {
+        val dialogs = listOf(HomeAlbumsSortSettingsDialog, HomeArtistsSortSettingsDialog, HomeLibrarySortSettingsDialog)
+        val keys = mutableSetOf<String>()
+        for (dialog in dialogs) {
+            for ((prefix, menu) in dialog.portableLists()) {
+                assertTrue(keys.add(menu.orderKey))
+                assertEquals("${prefix}_sort_", menu.visibilityPrefix)
+                assertEquals(menu.ids, dialog.menuIds(menu.orderKey))
+                assertEquals(menu.ids, dialog.parseOrder("[", menu.ids))
+                assertEquals(menu.ids, dialog.parseOrder("[]", menu.ids))
+                val last = menu.ids.last()
+                val saved = """["$last","unknown","$last"]"""
+                assertEquals(listOf(last) + menu.ids.dropLast(1), dialog.parseOrder(saved, menu.ids))
+            }
+        }
+        assertEquals(16, keys.size)
+    }
+
+    @Test fun unknownDislikeModeFallsBackWithoutOverwritingTheSavedPreference() {
+        fun enabled() = homeChipToggles(prefs, listOf("disliked"), emptyMap(), "mode").getValue("disliked")
+        prefs.edit().putString("mode", "Disabled").apply()
+        assertFalse(enabled())
+        prefs.edit().putString("mode", "unknown").apply()
+        assertTrue(enabled())
+        assertEquals("unknown", prefs.getString("mode", null))
+    }
+
     @Test fun legacyPlaylistChipOrderKeepsAllFirstAndPreservesTheOtherChips() {
         val saved = """["on_device","yt_playlists","all","on_device","unknown"]"""
         assertEquals(

@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.settings.dialog.home
 
+import app.n_zik.android.feature.settings.dialog.shared.movedDialogOrder
+import app.n_zik.android.feature.settings.dialog.shared.dialogOrder
 import android.content.Context
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -102,35 +104,13 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
     /** Toolbar buttons that must remain available. */
     val lockedIds = setOf("sort", "position_lock", "match", "sync_ytm_likes")
 
-    fun getTabPrefix(tab: BuiltInPlaylist): String = when (tab) {
-        BuiltInPlaylist.All -> "all"
-        BuiltInPlaylist.Favorites -> "favs"
-        BuiltInPlaylist.Offline -> "off"
-        BuiltInPlaylist.Downloaded -> "dl"
-        BuiltInPlaylist.History -> "history"
-        BuiltInPlaylist.Top -> "top"
-        BuiltInPlaylist.OnDevice -> "dev"
-        BuiltInPlaylist.Disliked -> "disliked"
-    }
+    fun getTabPrefix(tab: BuiltInPlaylist): String = songSettingsTabPrefix(tab)
 
     override val dialogTitle: String @Composable get() = stringResource(R.string.settings_dialog_toolbar_title_format, stringResource(R.string.home_songs_settings))
     override var isActive: Boolean by mutableStateOf(false)
 
-    private fun parseOrder(s: String, tab: BuiltInPlaylist): List<String> {
-        val available = tabPreferenceIds[tab] ?: allButtonIds
-        if (s.isBlank()) return available
-        return try {
-            val a = JSONArray(s)
-            val savedIds = mutableListOf<String>()
-            val seen = mutableSetOf<String>()
-            for (i in 0 until a.length()) {
-                val id = a.getString(i)
-                if (id in available && seen.add(id)) savedIds.add(id)
-            }
-            val missingIds = available.filter { it !in savedIds }
-            savedIds + missingIds
-        } catch (_: Exception) { available }
-    }
+    private fun parseOrder(s: String, tab: BuiltInPlaylist): List<String> =
+        dialogOrder(s, tabPreferenceIds[tab] ?: allButtonIds)
 
     private fun serializeOrder(order: List<String>): String { val a = JSONArray(); order.forEach { a.put(it) }; return a.toString() }
 
@@ -218,13 +198,8 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
 
         val lazyListState = rememberLazyListState()
         val moveItem: (String, String) -> Unit = { fromKey, toKey ->
-            val o = currentWorkingOrder.toMutableList()
-            val fi = o.indexOfFirst { "${tabPrefix}_$it" == fromKey }
-            val ti = o.indexOfFirst { "${tabPrefix}_$it" == toKey }
-            if (fi != -1 && ti != -1) {
-                val item = o.removeAt(fi)
-                o.add(ti, item)
-                workingOrders = workingOrders.toMutableMap().apply { this[currentTab] = o }
+            movedDialogOrder(currentWorkingOrder, fromKey, toKey, "${tabPrefix}_")?.let { order ->
+                workingOrders = workingOrders.toMutableMap().apply { this[currentTab] = order }
             }
         }
 
@@ -320,4 +295,15 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
         }
         edit.apply()
     }
+}
+
+internal fun songSettingsTabPrefix(tab: BuiltInPlaylist): String = when (tab) {
+    BuiltInPlaylist.All -> "all"
+    BuiltInPlaylist.Favorites -> "favs"
+    BuiltInPlaylist.Offline -> "off"
+    BuiltInPlaylist.Downloaded -> "dl"
+    BuiltInPlaylist.History -> "history"
+    BuiltInPlaylist.Top -> "top"
+    BuiltInPlaylist.OnDevice -> "dev"
+    BuiltInPlaylist.Disliked -> "disliked"
 }

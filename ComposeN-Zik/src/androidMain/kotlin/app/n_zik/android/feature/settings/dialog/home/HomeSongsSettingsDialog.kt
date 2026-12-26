@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.settings.dialog.home
 
+import app.n_zik.android.feature.settings.dialog.shared.movedDialogOrder
 import android.content.Context
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -80,18 +81,7 @@ object HomeSongsSettingsDialog : ContentFramedDialog {
         val prefKeys = songsThemeToggleKeys
 
         var workingToggles by remember {
-            mutableStateOf(
-                songsDefaultOrder.associateWith { id ->
-                    if (id == "disliked") {
-                        prefs.getString(excludeDislikedSongsKey, DislikeMode.Enabled.name)
-                            ?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() }
-                            ?.isEnabled ?: true
-                    } else {
-                        val pk = prefKeys[id]
-                        if (pk != null) prefs.getBoolean(pk, true) else true
-                    }
-                }.toMutableMap()
-            )
+            mutableStateOf(homeChipToggles(prefs, songsDefaultOrder, prefKeys, excludeDislikedSongsKey))
         }
 
         val allLabel = stringResource(searchLabelResources.getValue("all"))
@@ -105,8 +95,7 @@ object HomeSongsSettingsDialog : ContentFramedDialog {
 
         val lazyListState = rememberLazyListState()
         val moveItem: (String, String) -> Unit = { fromKey, toKey ->
-            val o = workingOrder.toMutableList(); val fi = o.indexOf(fromKey); val ti = o.indexOf(toKey)
-            if (fi != -1 && ti != -1) { val item = o.removeAt(fi); o.add(ti, item); workingOrder = o }
+            movedDialogOrder(workingOrder, fromKey, toKey)?.let { workingOrder = it }
         }
 
         val items = workingOrder.map { id ->

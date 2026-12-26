@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.settings.dialog.collection
 
+import app.n_zik.android.feature.settings.dialog.shared.movedDialogOrder
+import app.n_zik.android.feature.settings.dialog.shared.savedDialogIds
 import android.content.Context
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -75,22 +77,13 @@ object LocalPlaylistToolbarSettingsDialog : ContentFramedDialog {
 
     /** Restores saved ordering while retaining the insertion action's original leading position. */
     fun parseOrder(s: String): List<String> {
-        if (s.isBlank()) return allButtonIds
-        return try {
-            val a = JSONArray(s)
-            val savedIds = mutableListOf<String>()
-            val seen = mutableSetOf<String>()
-            for (i in 0 until a.length()) {
-                val id = a.getString(i)
-                if (id in allButtonIds && seen.add(id)) savedIds.add(id)
-            }
-            if ("refresh_on_open" !in savedIds && "sync" in savedIds) {
-                savedIds.add(savedIds.indexOf("sync") + 1, "refresh_on_open")
-            }
-            val missingIds = allButtonIds.filter { it !in savedIds && it != "insertion_position" }
-            val leadingIds = if ("insertion_position" in savedIds) emptyList() else listOf("insertion_position")
-            leadingIds + savedIds + missingIds
-        } catch (_: Exception) { allButtonIds }
+        val savedIds = savedDialogIds(s, allButtonIds) ?: return allButtonIds
+        if ("refresh_on_open" !in savedIds && "sync" in savedIds) {
+            savedIds.add(savedIds.indexOf("sync") + 1, "refresh_on_open")
+        }
+        val missingIds = allButtonIds.filter { it !in savedIds && it != "insertion_position" }
+        val leadingIds = if ("insertion_position" in savedIds) emptyList() else listOf("insertion_position")
+        return leadingIds + savedIds + missingIds
     }
 
     private fun serializeOrder(order: List<String>): String { val a = JSONArray(); order.forEach { a.put(it) }; return a.toString() }
@@ -107,14 +100,7 @@ object LocalPlaylistToolbarSettingsDialog : ContentFramedDialog {
 
         val lazyListState = rememberLazyListState()
         val moveItem: (String, String) -> Unit = { fromKey, toKey ->
-            val o = workingOrder.toMutableList()
-            val fi = o.indexOfFirst { "pl_$it" == fromKey }
-            val ti = o.indexOfFirst { "pl_$it" == toKey }
-            if (fi != -1 && ti != -1) {
-                val item = o.removeAt(fi)
-                o.add(ti, item)
-                workingOrder = o
-            }
+            movedDialogOrder(workingOrder, fromKey, toKey, "pl_")?.let { workingOrder = it }
         }
 
         val positionLockLabel = stringResource(searchLabelResources.getValue("position_lock"))

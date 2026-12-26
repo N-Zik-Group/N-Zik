@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.settings.dialog.player
 
+import app.n_zik.android.feature.settings.dialog.shared.moveDialogToggle
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -127,7 +128,6 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
         }
     }
 
-
     override val dialogTitle: String
         @Composable
         get() = stringResource(R.string.settings_section_player_action_bar_title)
@@ -165,10 +165,10 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
         val initial = remember {
             val orderSerialized = prefs.getString(playerActionBarButtonOrderKey, "") ?: ""
             val order = resolvePlayerActionBarOrder(orderSerialized).toMutableList()
-            val toggles = order.map { id ->
+            val toggles: MutableList<Boolean> = order.mapTo(ArrayList(order.size)) { id ->
                 val def = buttonDefs[id]
                 if (def != null) prefs.getBoolean(def.preferenceKey, def.defaultValue) else false
-            }.toMutableList()
+            }
             order to toggles
         }
 
@@ -180,15 +180,7 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
         val slotScrollState = rememberScrollState()
 
         val moveItem: (String, String) -> Unit = { fromKey, toKey ->
-            val order = workingOrder.toMutableList()
-            val toggles = workingToggles.toMutableList()
-            val fromIndex = order.indexOf(fromKey)
-            val toIndex = order.indexOf(toKey)
-            if (fromIndex != -1 && toIndex != -1) {
-                val item = order.removeAt(fromIndex)
-                order.add(toIndex, item)
-                val checkedItem = toggles.removeAt(fromIndex)
-                toggles.add(toIndex, checkedItem)
+            moveDialogToggle(workingOrder, workingToggles, fromKey, toKey) { order, toggles ->
                 workingOrder = order
                 workingToggles = toggles
             }
@@ -225,9 +217,9 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
                     topEdited = true
                 } else {
                     workingOrder = defaultPlayerActionBarOrder.toMutableList()
-                    workingToggles = defaultPlayerActionBarOrder.map { id ->
+                    workingToggles = defaultPlayerActionBarOrder.mapTo(ArrayList<Boolean>(defaultPlayerActionBarOrder.size)) { id ->
                         buttonDefs[id]?.defaultValue ?: false
-                    }.toMutableList()
+                    }
                 }
             },
             onCancel = {
