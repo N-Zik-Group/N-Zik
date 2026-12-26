@@ -9,6 +9,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.R
 import app.n_zik.android.design.menu.actions.isCurrentMenu
 import app.n_zik.android.design.menu.actions.navigateToMenuEntity
@@ -94,6 +95,12 @@ internal fun rememberAlbumMenuArtists(
     }
 }
 
+// SQLite NOCASE folds only ASCII letters.
+private fun String.sqliteNameKey() =
+    buildString {
+        for (char in this@sqliteNameKey) append(if (char in 'A'..'Z') char.lowercaseChar() else char)
+    }
+
 internal suspend fun resolveAlbumCreditArtists(
     storedCredits: String?,
     headerArtists: List<Artist>,
@@ -101,15 +108,19 @@ internal suspend fun resolveAlbumCreditArtists(
 ): List<Artist> {
     val names = (cleanPrefix(storedCredits.orEmpty()).splitArtistNames() +
         headerArtists.mapNotNull(Artist::name)).distinct()
-    val knownArtists = buildList {
-        headerArtists.forEach { artist ->
-            Database.artistTable.findByIdDirect(artist.id)?.let { add(it) }
-        }
-        names.forEach { name ->
-            addAll(Database.artistTable.allByNameIgnoreCase(name))
-            addAll(Database.artistTable.allByNameIgnoreCase("$MODIFIED_PREFIX$name"))
-        }
-    }.distinctBy(Artist::id)
+    val table = Database.artistTable
+    val byId = headerArtists.map(Artist::id).readInBatches(table::findByIdsDirect).associateBy(Artist::id)
+    val variants = names.flatMap { listOf(it, "$MODIFIED_PREFIX$it") }
+    val byName =
+        variants
+            .distinctBy(String::sqliteNameKey)
+            .readInBatches(table::findByNamesDirect)
+            .groupBy { it.name.orEmpty().sqliteNameKey() }
+    val knownArtists =
+        buildList {
+            headerArtists.mapNotNullTo(this) { byId[it.id] }
+            variants.forEach { addAll(byName[it.sqliteNameKey()].orEmpty()) }
+        }.distinctBy(Artist::id)
     return selectAlbumMenuArtists(storedCredits, headerArtists, knownArtists) { id ->
         preferences.getString("old_browse_id_$id", null)
     }

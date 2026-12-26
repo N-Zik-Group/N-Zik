@@ -71,7 +71,12 @@ internal fun OnlineAlbumMenuHeader(
                     horizontal = 16.dp
                 )
         ) {
-            // Album's thumbnail
+            val likeState by remember(browseId) {
+                Database.albumTable
+                    .likeState(browseId)
+                    .distinctUntilChanged()
+            }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
+
             Box(
                 Modifier.size(Dimensions.thumbnails.album / 2)
             ) {
@@ -86,12 +91,6 @@ internal fun OnlineAlbumMenuHeader(
                     )
                 }
 
-                val likeState by remember(browseId) {
-                    Database.albumTable
-                        .likeState(browseId)
-                        .distinctUntilChanged()
-                }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-
                 likeState?.let { MenuBookmarkBadge(bookmarked = it) }
             }
 
@@ -103,13 +102,6 @@ internal fun OnlineAlbumMenuHeader(
                 modifier = Modifier.weight(1f),
                 loading = loading,
             )
-
-            // Trailing content (Bookmark & Share)
-            val likeState by remember(browseId) {
-                Database.albumTable
-                    .likeState(browseId)
-                    .distinctUntilChanged()
-            }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
 
             Column(
                 Modifier.width(48.dp),

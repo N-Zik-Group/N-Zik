@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.data.ondevice.isDeviceAlbumId
 import app.n_zik.android.data.ondevice.isDeviceArtistId
 import app.n_zik.android.models.Artist
@@ -12,6 +13,8 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.musicbrainz.MusicBrainz
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -105,33 +108,48 @@ class ArtistInsightsViewModel(application: Application) : AndroidViewModel(appli
     private suspend fun fetchRelations(artist: Artist): List<ArtistRelationInfo> {
         val mbId = artist.mbId?.takeIf { it.isNotBlank() } ?: return emptyList()
 
-        return runCatching {
-            mbClient.fetchArtistRelations(mbId)
-        }.getOrDefault(emptyList())
-            .filter { entry ->
-                (entry.type ?: "").lowercase() !in EXCLUDED_RELATION_TYPES
+        val entries =
+            try {
+                mbClient.fetchArtistRelations(mbId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("ArtistInsights").w(error, "Unable to load relations")
+                return emptyList()
+            }.filter { it.artist != null && it.type.orEmpty().lowercase() !in EXCLUDED_RELATION_TYPES }
+                .take(MAX_RELATIONS)
+        val matches =
+            entries
+                .mapNotNull { it.artist?.id }
+                .readInBatches { ids ->
+                    try {
+                        artistTable.findByMbIds(ids)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Timber.tag("ArtistInsights").w(error, "Unable to match relations")
+                        emptyList()
+                    }
+                }.asReversed()
+                .associateBy(Artist::mbId)
+        return entries.mapNotNull { entry ->
+            val target = entry.artist ?: return@mapNotNull null
+            val resolved = matches[target.id]
+            if (resolved != null && (!isDeviceArtistId(artist.id) || isDeviceArtistId(resolved.id))) {
+                ArtistRelationInfo(
+                    resolved,
+                    entry.type.orEmpty(),
+                    entry.direction.orEmpty(),
+                    localArtistId = resolved.id,
+                )
+            } else {
+                ArtistRelationInfo(
+                    Artist(id = target.id, name = target.name),
+                    entry.type.orEmpty(),
+                    entry.direction.orEmpty(),
+                    localArtistId = null,
+                )
             }
-            .mapNotNull { entry ->
-                val target = entry.artist ?: return@mapNotNull null
-                val resolved = runCatching {
-                    artistTable.getByMbId(target.id)
-                }.getOrNull()
-                if (resolved != null && (!isDeviceArtistId(artist.id) || isDeviceArtistId(resolved.id))) {
-                    ArtistRelationInfo(
-                        resolved,
-                        entry.type.orEmpty(),
-                        entry.direction.orEmpty(),
-                        localArtistId = resolved.id
-                    )
-                } else {
-                    ArtistRelationInfo(
-                        Artist(id = target.id, name = target.name),
-                        entry.type.orEmpty(),
-                        entry.direction.orEmpty(),
-                        localArtistId = null
-                    )
-                }
-            }
-            .take(MAX_RELATIONS)
+        }
     }
 }

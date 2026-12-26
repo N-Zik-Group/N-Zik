@@ -72,9 +72,7 @@ class ChangeAlbumAuthorsDialog private constructor(
         }
         saveRename {
             rename?.let { ( oldToken, newToken ) ->
-                val linkedArtists = songAlbumMapTable.allSongsOfDirect( album.id )
-                    .flatMap { songArtistMapTable.findArtistsOfDirect( it.id ) }
-                    .distinctBy { it.id }
+                val linkedArtists = songArtistMapTable.artistsForAlbum(album.id)
                 NameConvergence.uniqueCandidate( linkedArtists, oldToken )
                     ?.let { row ->
                         artistTable.update( row.copy(name = "$MODIFIED_PREFIX$newToken") )
