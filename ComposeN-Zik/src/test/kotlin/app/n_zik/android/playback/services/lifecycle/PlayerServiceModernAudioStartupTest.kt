@@ -335,6 +335,7 @@ class PlayerServiceModernAudioStartupTest {
             assertSame(boundary, actual)
         }
         assertTrue(service.player is DiagExoPlayer)
+        verify(exactly = 1) { rawPlayer.addListener(service) }
         // Per-player sessions (Metrolist model): startup must not pin an explicit session;
         // the raw player keeps the one ExoPlayer allocated for it.
         verify(exactly = 0) { rawPlayer.setAudioSessionId(any()) }

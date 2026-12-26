@@ -1,9 +1,7 @@
 package app.n_zik.android.playback.services.transport
 
-import android.content.Context
 import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-import android.media.AudioManager
 import androidx.annotation.MainThread
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
@@ -53,9 +51,7 @@ internal class PlaybackServiceCommands(
 
     fun isRadioRunning(): Boolean = service.radioOrNull != null && service.nzikRadio.isRadioActive
 
-    // Issue #866 (gh-866): discover command button (notification + AA overflow) - routed through
-    // the central NZikRadio.toggleDiscover() so its guest-lock and radio/auto-fill precheck
-    // (error toast) apply exactly as in-app.
+    // Reuse the radio guest and autofill checks for notification and Auto controls.
     fun toggleDiscover() {
         if (!NetworkQualityHelper.isNetworkConnected(service)) {
             Toaster.e(R.string.common_error_no_internet)
@@ -69,30 +65,14 @@ internal class PlaybackServiceCommands(
             service.players.guestGuardPlayer.reportBlockedOp()
             return false
         }
-        val manager = service.routes.audioManager ?: (service.getSystemService(Context.AUDIO_SERVICE) as? AudioManager) ?: return false
-        val device = deviceId?.let { id ->
-            manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.id == id } ?: return false
-        }
-        if (service.preferredDeviceId == deviceId) return true
-        return audioOutputSwitch.apply {
-            // Clear the current device to force ExoPlayer to re-evaluate the route.
-            service.player.setPreferredAudioDevice(null)
-            if (device != null) service.player.setPreferredAudioDevice(device)
-            service.preferredDeviceId = deviceId
-            true
-        }
+        return service.routes.selectOutput(deviceId, audioOutputSwitch)
     }
 
     /** Pause with a fade, through the guarded facade. */
     @MainThread
     fun gracefulPause() {
         val duration = service.preferences.getEnum( playbackFadeAudioDurationKey, DurationInMilliseconds.Disabled )
-        // The fade runs on the guarded facade, not the raw player: the fade uses only
-        // play/pause/volume (AD-2 pass-through ops, so host behavior is unchanged), but the
-        // facade's pause() is the observation point for the guest's pause intent
-        // (onGuestPlayPause → guestPlayPause(false) → guestLocalPause). On the raw player the
-        // flag was never set and the host's next PLAY resumed an in-app-paused guest
-        // (spec-listen-together-guest-lock-hardening).
+        // The guarded pause must survive subsequent host play messages.
         service.players.guestGuardPlayer.pauseWithFade( duration.asMillis )
     }
 
@@ -100,9 +80,7 @@ internal class PlaybackServiceCommands(
     @MainThread
     fun gracefulPlay() {
         val duration = service.preferences.getEnum( playbackFadeAudioDurationKey, DurationInMilliseconds.Disabled )
-        // Same reason as [gracefulPause]: the facade's play() registers the guest's play
-        // intent (onGuestPlayPause → guestPlayPause(true) → requestSync, resync to the host
-        // position). Raw player would resume from a stale local position without resync.
+        // The guarded play requests the latest host position.
         service.players.guestGuardPlayer.fadeInEffect( duration.asMillis )
     }
 

@@ -54,6 +54,7 @@ internal class PlaybackServicePlayers(
         )
         playbackSourceSessions[player] = sourceSession
         activePlaybackSources.commit(sourceSession)
+        service.routes.reconcileOutput(player)
         crossfadeAudioDiagnostics.attach(player)
         service.audioEffects.bindAudioEffectPlayer(player)
     }
@@ -61,20 +62,16 @@ internal class PlaybackServicePlayers(
     fun initializeGuard() {
         guestGuardPlayer = createGuestGuardPlayer(player)
     }
-    val crossfadeAudioDiagnostics = CrossfadeAudioDiagnosticsRegistry()
+    val crossfadeAudioDiagnostics = CrossfadeAudioDiagnosticsRegistry { target ->
+        service.routes.diagnosticState(target)
+    }
     private val playbackSourceSessions = IdentityHashMap<ExoPlayer, PlaybackSourceSession>()
     internal val activePlaybackSources = ActivePlaybackSourceSessions()
     val playerUpdateTrigger = MutableStateFlow(0)
 
     var guestGuardPlayerTarget: Player? = null
 
-    /**
-     * Issue #881 (gh-881), Phase 3 Fix B (review patch): the seek coalescer backing the current
-     * [guestGuardPlayer]. Held by the service (not the guard) so it can be detached when the
-     * facade is rebuilt on a crossfade swap - without the reference the orphaned wrapper's
-     * settle job could fire against the fading player (released later by `cleanupCrossfade()`,
-     * which bypasses the wrapper chain entirely).
-     */
+    // Detach pending seeks before the wrapper's target becomes the fading player.
     var currentSeekCoalescer: SeekCoalescingPlayer? = null
 
     fun detachPlaybackObservers(target: ExoPlayer) {
@@ -103,22 +100,12 @@ internal class PlaybackServicePlayers(
         }
     }
 
-    /** Builds the guarded delegation facade for [targetPlayer]: the legacy "all commands" forwarding behavior (pre-Android-13 compatibility) plus the Listen Together guest-lock policy (spec-listen-together-guest-lock-hardening, spine AD-1/AD-2/AD-6). */
+    /** Keeps guest checks outside the seek coalescer across player swaps. */
     fun createGuestGuardPlayer(targetPlayer: Player): ListenTogetherGuestGuardPlayer {
-        // Issue #881 (Phase 3, Fix B): coalesce rapid absolute seeks while the player is still
-        // recovering from the previous one - one full data-source re-open + buffer refill per
-        // seek kept the progress bar frozen in a user↔player feedback loop (field logs
-        // 2026-10-03). The guard stays outermost so the guest lock vetoes seeks before they
-        // reach the coalescer; the coalescer wraps the diagnostics facade so SEEK_CALL still
-        // sees every seek that actually lands on the player.
-        // Review patch: keep the coalescer reachable so the crossfade swap can detach the
-        // OLD wrapper before this facade is rebuilt over a new player.
         val coalescer = SeekCoalescingPlayer(targetPlayer)
         currentSeekCoalescer = coalescer
         val guard = ListenTogetherGuestGuardPlayer(coalescer, service.applicationContext)
-        // Guest play/pause intent (only the guest's own taps reach the guarded facade): play
-        // resyncs the guest to the host's position, pause is kept across host skips
-        // (spec-listen-together-guest-lock-hardening).
+        // A guest pause must survive subsequent host skips.
         guard.onGuestPlayPause = { playWhenReady ->
             ListenTogetherManager.getInstance()?.guestPlayPause(playWhenReady)
         }
@@ -127,6 +114,7 @@ internal class PlaybackServicePlayers(
     }
 
     fun commitHandoff(incoming: ExoPlayer, outgoing: ExoPlayer) {
+        service.routes.reconcileOutput(incoming)
         player = incoming
         activePlaybackSources.commit(playbackSourceSessions[incoming], playbackSourceSessions[outgoing])
         playerUpdateTrigger.value++

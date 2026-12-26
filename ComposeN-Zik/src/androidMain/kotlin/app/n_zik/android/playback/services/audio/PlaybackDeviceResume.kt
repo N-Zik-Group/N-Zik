@@ -16,6 +16,7 @@ internal class PlaybackDeviceResume {
         val connectedIds = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).mapTo(mutableSetOf()) { it.id }
         val callback = object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
+                if (registration?.callback !== this) return
                 val newlyConnected = addedDevices.filter { connectedIds.add(it.id) }
                 if (canResume() && newlyConnected.any(::isMusicOutput)) resume()
             }
@@ -29,8 +30,9 @@ internal class PlaybackDeviceResume {
     }
 
     fun unregister() {
-        registration?.let { it.manager.unregisterAudioDeviceCallback(it.callback) }
+        val previous = registration ?: return
         registration = null
+        previous.manager.unregisterAudioDeviceCallback(previous.callback)
     }
 
     private fun isMusicOutput(device: AudioDeviceInfo): Boolean =

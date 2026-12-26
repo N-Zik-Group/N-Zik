@@ -58,6 +58,8 @@ class PlaybackDeviceResumeTest {
 
         deviceResume.unregister()
         deviceResume.unregister()
+        callback.onAudioDevicesAdded(arrayOf(device(7, AudioDeviceInfo.TYPE_USB_HEADSET)))
+        assertEquals(4, resumes)
         verify(exactly = 1) { manager.registerAudioDeviceCallback(any(), null) }
         verify(exactly = 1) { manager.unregisterAudioDeviceCallback(callback) }
     }

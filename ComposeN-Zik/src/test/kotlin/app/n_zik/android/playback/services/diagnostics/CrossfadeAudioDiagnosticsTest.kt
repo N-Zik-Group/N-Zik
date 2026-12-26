@@ -174,6 +174,21 @@ class CrossfadeAudioDiagnosticsTest {
         assertFalse(lines.any { "private" in it })
     }
 
+    @Test
+    fun `two positions retain connection context without asserting audibility`() {
+        val player = player()
+        val lines = mutableListOf<String>()
+        val diagnostics = CrossfadeAudioDiagnostics(player, lines::add, clock = { 0L }) {
+            "generation=3 activeSession=41 observedSystemType=unknown audible=unknown"
+        }
+        diagnostics.mark("MEDIA_TRANSITION_1")
+        every { player.currentPosition } returns 5100L
+        diagnostics.mark("PROJECTION_PROGRESS")
+        assertTrue("positionMs=0 " in lines.first())
+        assertTrue("positionMs=5100 " in lines.last())
+        assertTrue(lines.all { "generation=3 activeSession=41 observedSystemType=unknown audible=unknown" in it })
+    }
+
     private fun player(): Player = mockk<Player> {
         every { audioSessionId } returns 41
         every { playbackState } returns Player.STATE_READY

@@ -60,6 +60,7 @@ internal class PlaybackServiceEvents(
 
     fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
         if (!playWhenReady) {
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) service.routes.onAudioFocusLost()
             service.recovery.offlinePlaybackRecovery.cancel()
             service.recovery.playbackRetry.cancel()
             if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
@@ -121,6 +122,7 @@ internal class PlaybackServiceEvents(
     }
 
     fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        service.routes.markRoute("MEDIA_TRANSITION_$reason")
         service.recovery.offlinePlaybackRecovery.resetOnlineRetry()
         if (service.boundaries.sleepTimer.isArmedForTrackEnd && service.boundaries.sleepTimer.trackChanged(service.boundaries.currentSleepTimerWindow(),
                 reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)) {
@@ -225,6 +227,7 @@ internal class PlaybackServiceEvents(
 
     @UnstableApi
     fun onIsPlayingChanged(isPlaying: Boolean) {
+        service.routes.onPlayingChanged(isPlaying)
         if (isPlaying) service.recovery.offlinePlaybackRecovery.resetOnlineRetry()
         if (isPlaying) {
             fillPlayingQueue()

@@ -17,7 +17,8 @@ import timber.log.Timber
 internal class CrossfadeAudioDiagnostics(
     private val player: Player,
     private val logger: (String) -> Unit = { Timber.tag(TAG).i("%s", it) },
-    private val clock: () -> Long = SystemClock::elapsedRealtime
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
+    private val routeState: () -> String = { "" },
 ) : AnalyticsListener {
     private val playerIdentity = System.identityHashCode(player)
 
@@ -112,7 +113,8 @@ internal class CrossfadeAudioDiagnostics(
                 "volume=${player.volume}"
         }.getOrElse { "captureError=${it.javaClass.simpleName.take(80)}" }
         runCatching {
-            logger("$prefix $captureTime $snapshot $details".trimEnd())
+            val route = runCatching { routeState() }.getOrElse { "routeError=${it.javaClass.simpleName}" }
+            logger("$prefix $captureTime $snapshot $details $route".trimEnd())
         }.onFailure {
             // Diagnostics must not interrupt playback even if the log destination fails.
             runCatching {
@@ -128,12 +130,14 @@ internal class CrossfadeAudioDiagnostics(
 
 /** Owns the analytics listeners attached to the service's player instances. */
 @UnstableApi
-internal class CrossfadeAudioDiagnosticsRegistry {
+internal class CrossfadeAudioDiagnosticsRegistry(
+    private val routeState: (ExoPlayer) -> String = { "" },
+) {
     private val listeners = IdentityHashMap<ExoPlayer, CrossfadeAudioDiagnostics>()
 
     fun attach(player: ExoPlayer) {
         if (listeners.containsKey(player)) return
-        val listener = CrossfadeAudioDiagnostics(player)
+        val listener = CrossfadeAudioDiagnostics(player, routeState = { routeState(player) })
         listeners[player] = listener
         player.addAnalyticsListener(listener)
         listener.mark("PLAYER_CREATED")

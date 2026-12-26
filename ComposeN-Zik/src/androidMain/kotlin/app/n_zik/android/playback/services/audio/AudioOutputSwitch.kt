@@ -11,15 +11,19 @@ internal class AudioOutputSwitch(private val scope: CoroutineScope, private val 
     private var pendingResume: Job? = null
     private var pendingTrack: Pair<Int, String>? = null
 
+    fun cancelPendingResume() {
+        pendingResume?.cancel()
+        pendingResume = null
+        pendingTrack = null
+    }
+
     fun apply(changeOutput: () -> Boolean): Boolean {
         val target = player()
         val track = target.currentMediaItem?.let { target.currentMediaItemIndex to it.mediaId }
         if (!changeOutput()) return false
 
         val shouldResume = track != null && (target.playWhenReady || pendingTrack == track)
-        pendingResume?.cancel()
-        pendingResume = null
-        pendingTrack = null
+        cancelPendingResume()
         if (shouldResume) {
             pendingTrack = track
             if (target.playWhenReady) target.pause()

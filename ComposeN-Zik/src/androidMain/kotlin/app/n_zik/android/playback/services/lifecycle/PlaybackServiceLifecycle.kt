@@ -145,7 +145,6 @@ internal class PlaybackServiceLifecycle(
         service.players.initializeGuard()
         service.session.initialize()
         service.player.skipSilenceEnabled = service.preferences.getBoolean(skipSilenceKey, false)
-        service.player.addListener(service)
         service.player.addListener(service.recovery.playbackDiagnosticsListener)
         service.player.repeatMode = service.preferences.getEnum(queueLoopTypeKey, QueueLoopType.Default).type
         service.boundaries.refreshTrackBoundaryPause()
