@@ -97,7 +97,7 @@ internal suspend fun resolveAutoQueueAppend(
         return mutableListOf()
     }
     val parentalControl = AutoParentalControl(context)
-    return credited.filter(parentalControl::allowsItem).toMutableList()
+    return credited.filterTo(mutableListOf(), parentalControl::allowsItem)
 }
 
 internal fun savedPlaylistPlaybackId(parentId: String): Long? =

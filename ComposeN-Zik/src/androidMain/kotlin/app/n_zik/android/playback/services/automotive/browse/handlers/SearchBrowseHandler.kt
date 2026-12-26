@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
+import app.n_zik.android.models.Song
+import app.n_zik.innertube.models.renderers.MusicShelfRenderer
 import android.content.Context
 import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.session.selection.AutoPlaybackRequestResolver
@@ -89,44 +91,56 @@ class SearchBrowseHandler(
         })
     }
 
+    private suspend fun <T : Innertube.Item> searchBatch(
+        query: String,
+        continuation: String?,
+        filter: String?,
+        convert: (MusicShelfRenderer.Content) -> T?,
+    ): Innertube.ItemsPage<T> {
+        val page = if (continuation == null) {
+            Innertube.searchPage(query, filter, convert)
+        } else {
+            Innertube.searchPageContinuation(continuation, convert)
+        }
+        return page?.getOrThrow() ?: error("Search batch unavailable")
+    }
+
+    private suspend fun <T : Innertube.Item> mediaBatch(
+        category: String,
+        result: Innertube.ItemsPage<T>,
+        toSong: (T) -> Song,
+    ): AutoSearchWindowStore.Batch {
+        val songs = result.items.orEmpty().map(toSong)
+        return AutoSearchWindowStore.Batch(
+            songs.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it, category, loadArtwork = it.isLocal) },
+            result.continuation,
+        )
+    }
+
     private suspend fun loadBatch(category: String, query: String, continuation: String?): AutoSearchWindowStore.Batch = when (category) {
         AutoSessionConstants.ID_SEARCH_SONGS -> {
-            val page = if (continuation == null) {
-                Innertube.searchPage<Innertube.SongItem>(query, Innertube.SearchFilter.Song.value) { Innertube.SongItem.from(it) }
-            } else {
-                Innertube.searchPageContinuation<Innertube.SongItem>(continuation) { Innertube.SongItem.from(it) }
+            val result = searchBatch(query, continuation, Innertube.SearchFilter.Song.value) {
+                Innertube.SongItem.from(it)
             }
-            val result = page?.getOrThrow() ?: error("Search batch unavailable")
-            val items = result.items.orEmpty()
-            AutoSearchWindowStore.Batch(items.map { it.asSong }.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it, category, loadArtwork = it.isLocal) }, result.continuation)
+            mediaBatch(category, result) { it.asSong }
         }
         AutoSessionConstants.ID_SEARCH_VIDEOS -> {
-            val page = if (continuation == null) {
-                Innertube.searchPage<Innertube.VideoItem>(query, Innertube.SearchFilter.Video.value) { Innertube.VideoItem.from(it) }
-            } else {
-                Innertube.searchPageContinuation<Innertube.VideoItem>(continuation) { Innertube.VideoItem.from(it) }
+            val result = searchBatch(query, continuation, Innertube.SearchFilter.Video.value) {
+                Innertube.VideoItem.from(it)
             }
-            val result = page?.getOrThrow() ?: error("Search batch unavailable")
-            val items = result.items.orEmpty()
-            AutoSearchWindowStore.Batch(items.map { it.asSong }.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it, category, loadArtwork = it.isLocal) }, result.continuation)
+            mediaBatch(category, result) { it.asSong }
         }
         AutoSessionConstants.ID_SEARCH_ARTISTS -> {
-            val page = if (continuation == null) {
-                Innertube.searchPage<Innertube.ArtistItem>(query, Innertube.SearchFilter.Artist.value) { Innertube.ArtistItem.from(it) }
-            } else {
-                Innertube.searchPageContinuation<Innertube.ArtistItem>(continuation) { Innertube.ArtistItem.from(it) }
+            val result = searchBatch(query, continuation, Innertube.SearchFilter.Artist.value) {
+                Innertube.ArtistItem.from(it)
             }
-            val result = page?.getOrThrow() ?: error("Search batch unavailable")
             val items = result.items.orEmpty()
             AutoSearchWindowStore.Batch(items.map { CancellableAutoMediaItemMapper.mapArtistToMediaItem(PlayerServiceModern.ARTIST, it.key ?: "", it.info?.name ?: "", it.thumbnail?.url, it.subscribersCountText) }, result.continuation)
         }
         AutoSessionConstants.ID_SEARCH_ALBUMS -> {
-            val page = if (continuation == null) {
-                Innertube.searchPage<Innertube.AlbumItem>(query, Innertube.SearchFilter.Album.value) { Innertube.AlbumItem.from(it) }
-            } else {
-                Innertube.searchPageContinuation<Innertube.AlbumItem>(continuation) { Innertube.AlbumItem.from(it) }
+            val result = searchBatch(query, continuation, Innertube.SearchFilter.Album.value) {
+                Innertube.AlbumItem.from(it)
             }
-            val result = page?.getOrThrow() ?: error("Search batch unavailable")
             val items = result.items.orEmpty()
             AutoSearchWindowStore.Batch(items.map { CancellableAutoMediaItemMapper.mapAlbumToMediaItem(PlayerServiceModern.ALBUM, it.key ?: "", it.info?.name ?: "", it.authors.artistEntryNames().joinToString(", "), it.thumbnail?.url) }, result.continuation)
         }
@@ -138,12 +152,9 @@ class SearchBrowseHandler(
                 AutoSessionConstants.ID_SEARCH_PODCASTS -> Innertube.SearchFilter.Podcast
                 else -> Innertube.SearchFilter.CommunityPlaylist
             }
-            val page = if (continuation == null) {
-                Innertube.searchPage<Innertube.PlaylistItem>(query, filter.value) { Innertube.PlaylistItem.from(it) }
-            } else {
-                Innertube.searchPageContinuation<Innertube.PlaylistItem>(continuation) { Innertube.PlaylistItem.from(it) }
+            val result = searchBatch(query, continuation, filter.value) {
+                Innertube.PlaylistItem.from(it)
             }
-            val result = page?.getOrThrow() ?: error("Search batch unavailable")
             AutoSearchWindowStore.Batch(result.items.orEmpty().mapNotNull(::autoSearchPlaylistRow), result.continuation)
         }
         else -> AutoSearchWindowStore.Batch(emptyList(), null)

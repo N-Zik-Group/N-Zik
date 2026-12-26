@@ -25,10 +25,6 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 object SessionArtworkLoader {
     private val artworkBytesCache = ArtworkBytesCache()
 
-    private fun resolveArtworkFile(url: String, barePath: String): File = try {
-        java.nio.file.Paths.get(java.net.URI(url)).toFile()
-    } catch (_: Exception) { File(barePath) }
-
     suspend fun load(
         url: String?,
         cropOverride: Boolean? = null,
@@ -131,3 +127,11 @@ object SessionArtworkLoader {
     }
 
 }
+
+// Java URI resolution also preserves Windows drive paths in host-side tests.
+internal fun resolveArtworkFile(url: String, barePath: String): File =
+    try {
+        java.nio.file.Paths.get(java.net.URI(url)).toFile()
+    } catch (_: Exception) {
+        File(barePath)
+    }

@@ -1,7 +1,7 @@
 package app.n_zik.android.playback.services.automotive.mapping
 
-import java.io.File
 
+import app.n_zik.android.playback.services.automotive.artwork.resolveArtworkFile
 import android.content.ContentUris
 import android.os.Bundle
 import android.provider.MediaStore
@@ -129,14 +129,6 @@ object SessionMediaItemMapper {
             metadataBuilder.setArtworkData(fallback, MediaMetadata.PICTURE_TYPE_ILLUSTRATION)
         }
     }
-
-    // Java URI resolution also preserves Windows drive paths in host-side tests.
-    internal fun resolveArtworkFile(url: String, barePath: String): File =
-        try {
-            java.nio.file.Paths.get(java.net.URI(url)).toFile()
-        } catch (_: Exception) {
-            File(barePath)
-        }
 
     private suspend fun loadArtworkBytes(url: String?): ByteArray? = SessionArtworkLoader.load(url)
 

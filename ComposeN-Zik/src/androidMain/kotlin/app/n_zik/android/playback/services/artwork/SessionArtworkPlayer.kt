@@ -1,5 +1,6 @@
 package app.n_zik.android.playback.services.artwork
 
+import app.n_zik.android.playback.services.automotive.artwork.resolveArtworkFile
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.metadata.COMMITTED_TRACK_IDENTITY_EXTRA
 import app.n_zik.android.playback.services.session.ExplicitForwardingPlayerListener
@@ -105,7 +106,7 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
             cached.profile == profile && cached.revision == revision
         ) return cached.uri
         val path = source.takeIf { it.startsWith('/') } ?: source.toUri().path ?: return null
-        val file = SessionMediaItemMapper.resolveArtworkFile(source, path)
+        val file = resolveArtworkFile(source, path)
         val context = appContext()
         val uri = runCatching { ArtworkContentProvider.uriForSource(context, profile, songId, file) }
             .getOrElse { ArtworkContentProvider.scopedUriFor(context, profile, songId) } ?: return null
