@@ -3082,3 +3082,24 @@ Improved:
 - perf(settings): reuse settings and maintenance lookups
   - Derive settings rows from live card titles, index creator and storage data, and scan crash markers once.
   - Reuse SABR filename patterns and a single expiration cutoff per cleanup.
+
+Fixed:
+- fix(auto): keep the selected output across reconnects and player changes (issue https://github.com/N-Zik-Group/N-Zik/issues/1059)
+  - PlaybackServiceRoutes reapplies a valid explicit output after a handoff or a new projection. Android keeps control of automatic routing. A failed device query can be retried.
+  - AudioOutputSwitch cancels a delayed restart on focus loss or when disconnect should pause playback. Diagnostics sample progress five seconds after playback starts without assuming the output is audible.
+  - Vehicle confirmation is still pending for the reported silent second track.
+- fix(settings): restore Fade on pause and resume in Playback
+  - GeneralPlaybackCard reuses playbackFadeAudioDuration and offers Disabled or 100 to 1000 ms in 100 ms steps under Track transitions.
+  - The selector is searchable and independent of Crossfade. Playback reset restores Disabled.
+
+Improved:
+- perf(library): batch artist lookups and read individual playlist destinations
+  - NameConvergence reads artist IDs in batches and reconstructs credits in link order. PlaylistIdentity rechecks one stored destination inside the transaction.
+  - MatchAlbumUtils shares guarded replacement and merge operations. Transaction tests cover cancellation and rollback.
+- perf(playback): share exclusion checks and Android Auto lookups
+  - RadioCandidateFilter and Shuffler filter disliked tracks with one membership set while preserving eligible occurrences in order.
+  - SearchBrowseHandler shares first-page and continuation handling. SessionArtworkLoader and its consumers use the same local artwork resolver.
+- refactor(ui): share collection controls, media menus and playback gestures
+  - HomeCollectionSortDialog and HomeCollectionToolbarDialog keep separate tab preferences. Home shelves observe like and bookmark state for each collection.
+  - SeekGestures preserves fractional drag movement and propagates cancellation. Library dialogs share browse ID search while keeping their own save actions.
+  - Reuse the common controls in the player, lyrics, Listen Together and Rewind. Innertube shares renderer conversions and keeps source-specific mapping options.
