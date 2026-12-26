@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import app.n_zik.android.playback.audio.GlobalVolume
+import app.n_zik.android.playback.audio.fadeInEffect
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import io.mockk.every
@@ -52,6 +53,39 @@ class PlayerFadeTransportTest {
     @After fun tearDown() {
         shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
         listenTogetherGuestLock.value = false
+    }
+
+    @Test fun `resume fades in to the configured volume without a second play request`() {
+        every { upstream.playbackState } returns Player.STATE_READY
+        val writes = mutableListOf<Float>()
+        every { upstream.volume = any() } answers {
+            writes.add(firstArg<Float>())
+            Unit
+        }
+        val original = GlobalVolume
+        val paused = ShadowChoreographer.isPaused()
+        val frameDelay = ShadowChoreographer.getFrameDelay()
+        try {
+            GlobalVolume = 0.6f
+            ShadowChoreographer.setPaused(true)
+            ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+            guard.fadeInEffect(1000L)
+            // Establish the animation start frame before advancing to the midpoint.
+            shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS)
+            shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
+            assertEquals(0f, writes.first(), 0f)
+            assertTrue("Expected a partial fade, got $writes", writes.last() > 0f && writes.last() < 0.6f)
+            shadowOf(Looper.getMainLooper()).idleFor(499, TimeUnit.MILLISECONDS)
+            shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS)
+            assertEquals(0.6f, writes.last(), 0.001f)
+            verify(exactly = 1) { upstream.play() }
+            assertEquals(listOf(true), acceptedIntents)
+        } finally {
+            shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+            GlobalVolume = original
+            ShadowChoreographer.setFrameDelay(frameDelay)
+            ShadowChoreographer.setPaused(paused)
+        }
     }
 
     @Test fun `active configured fade delays pause until animation ends`() {

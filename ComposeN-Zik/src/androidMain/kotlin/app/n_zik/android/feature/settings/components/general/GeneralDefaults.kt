@@ -37,6 +37,7 @@ import app.n_zik.android.data.settings.maxSongsInQueueKey
 import app.n_zik.android.data.settings.minimumSilenceDurationKey
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.pauseBetweenSongsKey
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.data.settings.pauseOnHeadphoneDisconnectKey
 import app.n_zik.android.data.settings.persistentQueueKey
 import app.n_zik.android.data.settings.pipModuleKey
@@ -50,6 +51,7 @@ import app.n_zik.android.data.settings.useVolumeKeysToChangeSongKey
 import app.n_zik.android.data.settings.volumeBoostLevelKey
 import app.n_zik.android.data.settings.volumeNormalizationKey
 import app.n_zik.android.data.settings.options.DislikeMode
+import app.n_zik.android.data.settings.options.DurationInMilliseconds
 import app.n_zik.android.data.settings.options.DurationInMinutes
 import app.n_zik.android.data.settings.options.Languages
 import app.n_zik.android.feature.library.options.MaxSongs
@@ -107,6 +109,7 @@ private fun SharedPreferences.Editor.applyPlaybackQueueDefaults() {
     putEnum(pauseBetweenSongsKey, PauseBetweenSongs.`0`)
     putEnum(maxSongsInQueueKey, MaxSongs.Unlimited)
     putEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited)
+    putEnum(playbackFadeAudioDurationKey, DurationInMilliseconds.Disabled)
     putBoolean(crossfadeEnabledKey, false)
     putInt(crossfadeDurationKey, 3000)
     putBoolean(crossfadeGaplessKey, false)

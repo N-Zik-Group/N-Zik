@@ -448,6 +448,8 @@
     <string name="settings_playback_pause_at_zero_volume_description">Pause the song when the volume reaches 0 and resume it when the volume is greater than 0</string>
     <string name="settings_playback_pause_between_songs_description">Add a pause between songs</string>
     <string name="settings_playback_pause_between_songs_label">Pause between songs</string>
+    <string name="settings_playback_pause_resume_fade_description">Choose how long audio takes to fade out when you pause and fade in when you resume.</string>
+    <string name="settings_playback_pause_resume_fade_label">Fade on pause and resume</string>
     <string name="settings_playback_pause_on_headphone_disconnect_description">Automatically pause playback when Bluetooth or wired headphones or Android Auto disconnect</string>
     <string name="settings_playback_pause_on_headphone_disconnect_label">Pause when audio disconnects</string>
     <string name="settings_playback_previous_restart_threshold_description">Leave empty or with 0 to always jump to previous song on queue</string>

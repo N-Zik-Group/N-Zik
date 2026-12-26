@@ -18,11 +18,13 @@ import app.n_zik.android.feature.settings.dialog.shared.SettingsInputDialog
 import app.n_zik.android.feature.settings.components.common.controls.CardCategoryLabel
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.feature.settings.components.common.controls.OtherValueSelectorSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsEntryVisibility
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.settings.components.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.data.settings.options.DislikeMode
+import app.n_zik.android.data.settings.options.DurationInMilliseconds
 import app.n_zik.android.data.settings.options.DurationInMinutes
 import app.n_zik.android.feature.player.options.PauseBetweenSongs
 import app.n_zik.android.playback.utils.parsePreviousTrackThreshold
@@ -36,6 +38,7 @@ import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.data.settings.isPauseOnVolumeZeroEnabledKey
 import app.n_zik.android.data.settings.jumpPreviousKey
 import app.n_zik.android.data.settings.pauseBetweenSongsKey
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.data.settings.pauseOnHeadphoneDisconnectKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.resumePlaybackWhenDeviceConnectedKey
@@ -61,6 +64,7 @@ fun GeneralPlaybackCard(
     var excludeDislikedArtists by rememberPreference(excludeDislikedArtistsKey, DislikeMode.Enabled)
     var excludeDislikedAlbums by rememberPreference(excludeDislikedAlbumsKey, DislikeMode.Enabled)
     var pauseBetweenSongs by rememberPreference(pauseBetweenSongsKey, PauseBetweenSongs.`0`)
+    var fadeDuration by rememberPreference(playbackFadeAudioDurationKey, DurationInMilliseconds.Disabled)
     var crossfadeEnabled by rememberPreference(crossfadeEnabledKey, false)
     var crossfadeDuration by rememberPreference(crossfadeDurationKey, 3000)
     var crossfadeGapless by rememberPreference(crossfadeGaplessKey, false)
@@ -146,6 +150,17 @@ fun GeneralPlaybackCard(
                     onDismiss = { showPauseBetweenSongsDialog = false }
                 )
             }
+
+            OtherValueSelectorSettingsEntry(
+                modifier = Modifier.settingsSearchTarget("general.playback.pause_resume_fade"),
+                title = stringResource(R.string.settings_playback_pause_resume_fade_label),
+                text = stringResource(R.string.settings_playback_pause_resume_fade_description),
+                selectedValue = fadeDuration,
+                onValueSelected = { fadeDuration = it },
+                values = DurationInMilliseconds.entries,
+                valueText = { it.text },
+                icon = R.drawable.volume_up
+            )
 
             OtherSwitchSettingEntry(
                 modifier = Modifier.settingsSearchTarget("general.playback.crossfade"),

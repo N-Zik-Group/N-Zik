@@ -74,6 +74,8 @@ import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.typographyOf
 import app.n_zik.android.data.settings.enablePictureInPictureAutoKey
 import app.n_zik.android.data.settings.enablePictureInPictureKey
+import app.n_zik.android.data.settings.crossfadeEnabledKey
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.core.formatting.secondsLabel
 
@@ -205,6 +207,23 @@ class GeneralSettingsWiringTest {
             verify(exactly = 2) { manager.setDynamicShortcuts(any()) }
         } finally {
             composeRule.runOnIdle { AppShortcutsSettingsDialog.hideDialog() }
+        }
+    }
+
+    @Test fun pauseResumeFadeRestoresTheLegacyDurationAndWorksWithoutCrossfade() {
+        context.preferences.edit()
+            .putString(playbackFadeAudioDurationKey, "500ms")
+            .putBoolean(crossfadeEnabledKey, false)
+            .commit()
+        generalSettingsCardScenarios.showSelectedCard(R.string.common_playback_section_title)
+        fun duration(ms: Long) = context.getString(R.string.common_duration_milliseconds_format, ms)
+        composeRule.onNodeWithText(context.getString(R.string.settings_current_value, duration(500)))
+            .performScrollTo().assertExists()
+        generalSettingsCardScenarios.clickRowByDescription(R.string.settings_playback_pause_resume_fade_description)
+        composeRule.onNodeWithText(duration(200)).performScrollTo().performClick()
+        composeRule.runOnIdle {
+            assertTrue(context.preferences.getString(playbackFadeAudioDurationKey, null) == "200ms")
+            assertFalse(context.preferences.getBoolean(crossfadeEnabledKey, true))
         }
     }
 

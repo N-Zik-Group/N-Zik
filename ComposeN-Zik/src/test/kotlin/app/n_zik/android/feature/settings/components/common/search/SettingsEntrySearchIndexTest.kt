@@ -52,6 +52,16 @@ import app.n_zik.android.core.configuration.isAtLeastAndroid12
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class SettingsEntrySearchIndexTest {
+    @Test fun pauseResumeFadeIsSearchableInPlaybackTransitions() {
+        val context = localizedContext(Locale.US)
+        val target = AllSettingsEntryTargets.single { it.id == "general.playback.pause_resume_fade" }
+        assertEquals(R.string.common_playback_section_title, target.cardTitleRes)
+        assertEquals(R.string.settings_group_track_transitions, target.groupTitleRes)
+        for (query in listOf("Fade on pause and resume", "fade out", "fade in")) {
+            assertTrue(query, target in searchSettingsEntries(context, query))
+        }
+    }
+
     @Test
     fun `repeated queries reuse normalized resources and keep stable rank ordering`() {
         val strings = mapOf(1 to "Other", 2 to "Préfix", 3 to "pré", 4 to "A pré", 5 to "pré second")
