@@ -355,7 +355,8 @@ internal fun selectPlayerVideoCounterpart(
         null
     }.distinct()
     val preferred = matches.filter { it.second }.ifEmpty { matches }
-    val id = if (preferred.isEmpty()) uploads.singleOrNull() else preferred.map { it.first }.distinct().singleOrNull()
+    // Distinct pairs now all have the same official flag, so IDs are unique too.
+    val id = if (preferred.isEmpty()) uploads.singleOrNull() else preferred.singleOrNull()?.first
     if (id == null) return null
     return PlayerVideoCandidate(
         id, results.any { it.info?.endpoint?.videoId == id && it.explicit }, strictChannelMatch = preferred.isEmpty(),

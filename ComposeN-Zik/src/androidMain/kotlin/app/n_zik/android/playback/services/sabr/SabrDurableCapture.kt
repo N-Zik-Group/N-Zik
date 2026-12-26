@@ -41,7 +41,7 @@ import app.n_zik.android.data.downloads.validation.DownloadValidator
 import app.n_zik.android.models.Format
 
 internal const val MAX_DURABLE_SABR_BYTES = 512L * 1024 * 1024
-private const val END_TOLERANCE_MS = 3_000L
+private const val END_TOLERANCE_MS = SabrPlaybackDataSource.END_TOLERANCE_MS
 
 internal class VerifiedSabrAudio(
     private val stage: ScopedTemporaryFiles.SabrStage,

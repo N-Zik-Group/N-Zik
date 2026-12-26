@@ -14,14 +14,10 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.settings.excludeDislikedAlbumsKey
-import app.n_zik.android.data.settings.excludeDislikedArtistsKey
-import app.n_zik.android.data.settings.excludeDislikedSongsKey
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.maxSongsInQueueKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
@@ -77,38 +73,8 @@ object Shuffler {
         fun current() = ownsSelection() && binder.player === player && sameOwner()
         scope.launch(backgroundDispatcher) {
             try {
-                var filteredMediaItems = mediaItems
-
                 val preferences = appContext().preferences
-                val excludeDislikedSongs = preferences.getString(excludeDislikedSongsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() } ?: DislikeMode.Enabled
-                if (excludeDislikedSongs.isEnabled) {
-                    val dislikedSongIds = Database.songTable.getAllDislikedIds()
-                    if (dislikedSongIds.isNotEmpty()) {
-                        filteredMediaItems = filteredMediaItems.filter {
-                            !dislikedSongIds.contains(it.mediaId)
-                        }
-                    }
-                }
-
-                val excludeDislikedArtists = preferences.getString(excludeDislikedArtistsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() } ?: DislikeMode.Enabled
-                if (excludeDislikedArtists.isEnabled) {
-                    val dislikedArtistSongIds = Database.songTable.getSongsByDislikedArtists()
-                    if (dislikedArtistSongIds.isNotEmpty()) {
-                        filteredMediaItems = filteredMediaItems.filter {
-                            !dislikedArtistSongIds.contains(it.mediaId)
-                        }
-                    }
-                }
-
-                val excludeDislikedAlbums = preferences.getString(excludeDislikedAlbumsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() } ?: DislikeMode.Enabled
-                if (excludeDislikedAlbums.isEnabled) {
-                    val dislikedAlbumSongIds = Database.songTable.getSongsByDislikedAlbums()
-                    if (dislikedAlbumSongIds.isNotEmpty()) {
-                        filteredMediaItems = filteredMediaItems.filter {
-                            !dislikedAlbumSongIds.contains(it.mediaId)
-                        }
-                    }
-                }
+                val filteredMediaItems = filterDislikedItems(mediaItems, preferences)
 
                 if (filteredMediaItems.isEmpty()) {
                     withContext(NzikDispatchers.UI) {

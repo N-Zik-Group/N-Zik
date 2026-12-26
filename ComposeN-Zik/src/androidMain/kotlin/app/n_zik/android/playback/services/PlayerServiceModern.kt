@@ -81,7 +81,7 @@ import app.n_zik.android.playback.controls.MenuQueueEdits
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.android.playback.services.session.binder
 
-const val LOCAL_KEY_PREFIX = "local:"
+const val LOCAL_KEY_PREFIX = app.n_zik.android.data.metadata.LOCAL_KEY_PREFIX
 
 val MediaItem.isLocal get() = mediaId.contains(LOCAL_KEY_PREFIX)
 val Song.isLocal get() = id.contains(LOCAL_KEY_PREFIX)

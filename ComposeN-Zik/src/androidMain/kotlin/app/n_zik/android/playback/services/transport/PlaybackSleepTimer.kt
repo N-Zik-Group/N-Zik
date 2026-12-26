@@ -1,7 +1,7 @@
 package app.n_zik.android.playback.services.transport
 
+import app.n_zik.android.playback.services.streaming.playbackWindowUid
 import androidx.media3.common.Player
-import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -17,11 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import app.n_zik.android.core.coroutines.NzikDispatchers
 
 @UnstableApi
-internal fun Player.currentSleepTimerWindow(): Any? {
-    val timeline = currentTimeline
-    val index = currentMediaItemIndex
-    return if (index in 0 until timeline.windowCount) timeline.getWindow(index, Timeline.Window()).uid else null
-}
+internal fun Player.currentSleepTimerWindow(): Any? = playbackWindowUid()
 
 /** Estimated playing time left. Expiration itself is driven by the media-item boundary. */
 internal fun endOfSongRemainingMs(duration: Long, position: Long, speed: Float): Long {
