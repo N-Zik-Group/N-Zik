@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.settings.components.accounts.lastfm
 
+import app.n_zik.android.design.menu.sheet.roundedMenuSheetShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,8 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -285,45 +284,14 @@ fun LastFmSettingsCard() {
                         }
                     }
 
-                    SampledMenuSheet(
-                        showSheet = loginLastfm,
-                        onDismissRequest = {
-                            loginLastfm = false
-                        },
-                        containerColor = Color.Transparent,
-                        modifier = Modifier.statusBarsPadding(),
-                        // The keyboard can cover fields at the fixed half-height anchor.
-                        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                        shape = (uiRoundnessShape() as? RoundedCornerShape)?.let {
-                            RoundedCornerShape(
-                                topStart = it.topStart,
-                                topEnd = it.topEnd,
-                                bottomStart = CornerSize(0.dp),
-                                bottomEnd = CornerSize(0.dp)
-                            )
-                        } ?: uiRoundnessShape(),
-                    ) {
-                        // ListMenu otherwise expands to the full window height.
-                        val screenHeightDp = LocalConfiguration.current.screenHeightDp
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = (screenHeightDp * 0.5f).dp)
-                        ) {
-                            ListMenu.Menu(title = stringResource(R.string.settings_lastfm_title)) {
-                                LastFmLoginContent(
-                                    onConnected = { sessionKey, username ->
-                                        loginLastfm = false
-                                        lastfmSession = sessionKey
-                                        lastfmUsername = username
-                                        lastfmAvatarUrl = ""
-                                        cardScope.launch {
-                                            val avatarUrl = LastFm.getUserPicture(username).getOrNull().orEmpty()
-                                            if (avatarUrl.isNotEmpty()) lastfmAvatarUrl = avatarUrl
-                                        }
-                                    }
-                                )
-                            }
+                    LastFmLoginSheet(loginLastfm, onDismiss = { loginLastfm = false }) { sessionKey, username ->
+                        loginLastfm = false
+                        lastfmSession = sessionKey
+                        lastfmUsername = username
+                        lastfmAvatarUrl = ""
+                        cardScope.launch {
+                            val avatarUrl = LastFm.getUserPicture(username).getOrNull().orEmpty()
+                            if (avatarUrl.isNotEmpty()) lastfmAvatarUrl = avatarUrl
                         }
                     }
                 }
@@ -433,6 +401,31 @@ internal fun LastFmLoginContent(
                 .padding(top = 8.dp)
         ) {
             Text(stringResource(R.string.lastfm_login))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LastFmLoginSheet(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    onConnected: (sessionKey: String, username: String) -> Unit,
+) {
+    SampledMenuSheet(
+        showSheet = visible,
+        onDismissRequest = onDismiss,
+        containerColor = Color.Transparent,
+        modifier = Modifier.statusBarsPadding(),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = roundedMenuSheetShape(),
+    ) {
+        // A content cap avoids the keyboard-obscured half-height anchor.
+        val screenHeightDp = LocalConfiguration.current.screenHeightDp
+        Box(Modifier.fillMaxWidth().heightIn(max = (screenHeightDp * 0.5f).dp)) {
+            ListMenu.Menu(title = stringResource(R.string.settings_lastfm_title)) {
+                LastFmLoginContent(onConnected)
+            }
         }
     }
 }

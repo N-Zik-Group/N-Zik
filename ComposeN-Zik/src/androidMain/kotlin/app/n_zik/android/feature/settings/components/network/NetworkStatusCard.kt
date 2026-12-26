@@ -49,12 +49,7 @@ internal fun NetworkStatusCard(
         title = stringResource(titleRes),
         icon = iconRes,
         content = {
-            val imageStatusText = when (imageQualityFormat) {
-                ImageQualityFormat.Auto -> automaticQualityStatusText(networkQuality)
-                ImageQualityFormat.High -> stringResource(R.string.audio_quality_format_high)
-                ImageQualityFormat.Medium -> stringResource(R.string.audio_quality_format_medium)
-                ImageQualityFormat.Low -> stringResource(R.string.audio_quality_format_low)
-            }
+            val imageStatusText = imageQualityStatusText(imageQualityFormat, networkQuality)
 
             OtherInfoSettingsEntry(
                 modifier = Modifier.settingsSearchTarget("network.network_status.image_quality_format"),
@@ -94,4 +89,15 @@ internal fun NetworkStatusCard(
         }
     )
 
+}
+
+@Composable
+internal fun imageQualityStatusText(
+    format: ImageQualityFormat,
+    networkQuality: ImageCacheFactory.NetworkQuality,
+): String = when (format) {
+    ImageQualityFormat.Auto -> automaticQualityStatusText(networkQuality)
+    ImageQualityFormat.High -> stringResource(R.string.audio_quality_format_high)
+    ImageQualityFormat.Medium -> stringResource(R.string.audio_quality_format_medium)
+    ImageQualityFormat.Low -> stringResource(R.string.audio_quality_format_low)
 }

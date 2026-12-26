@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.settings.components.accounts
 
+import app.n_zik.android.feature.profiles.screen.lockedProfileSources
+import app.n_zik.android.feature.profiles.screen.ProfileNameError
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -64,16 +66,11 @@ import app.n_zik.android.data.settings.faceAvatarSource
 import app.n_zik.android.data.settings.faceNameSource
 import app.n_zik.android.data.settings.saveFaceAvatarSource
 import app.n_zik.android.data.settings.saveFaceNameSource
-import app.n_zik.android.design.dialog.common.frame.ButtonRow
-import app.n_zik.android.design.dialog.common.frame.DefaultDialog
-import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.glass.controls.PageIconButton
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.design.styling.center
-import app.n_zik.android.design.styling.medium
 import app.n_zik.android.design.image.PickedImageEditor
 import app.n_zik.android.design.image.ProfilePhotoWriteQueue
 import app.n_zik.android.design.styling.colorPalette
@@ -144,14 +141,7 @@ fun ProfileFaceCard(
                 face = loaded.face
                 owner = loaded.owner
             }
-            val lockedSources = remember(account) {
-                val acc = account
-                buildSet {
-                    if (acc == null || !acc.youtube) add(FACE_SOURCE_YOUTUBE)
-                    if (acc == null || !acc.discord) add(FACE_SOURCE_DISCORD)
-                    if (acc == null || !acc.lastfm) add(FACE_SOURCE_LASTFM)
-                }
-            }
+            val lockedSources = remember(account) { lockedProfileSources(account) }
             val hasPhoto = remember(photoVersion) { app.profileAvatarSource(activeId) != null }
             val shownFace = face ?: ProfileFace(profileName, FaceAvatar.Initials(profileName))
 
@@ -410,33 +400,7 @@ fun ProfileFaceCard(
                 }
             }
 
-            DialogPresence(visible = showErrorPopup) {
-                DefaultDialog(
-                    title = stringResource(R.string.profile_error_dialog_title),
-                    onDismiss = { showErrorPopup = false },
-                    modifier = Modifier,
-                    footer = {
-                        ButtonRow(
-                            buttons = listOf(
-                                DialogButton(
-                                    text = stringResource(R.string.common_action_close),
-                                    danger = true,
-                                    onClick = {
-                                        showErrorPopup = false
-                                    }
-                                )
-                            )
-                        )
-                    }
-                ) {
-                    BasicText(
-                        text = stringResource(R.string.profile_name_invalid_or_taken),
-                        style = typography().xs.medium.center,
-                    )
-
-
-                }
-            }
+            ProfileNameError(showErrorPopup) { showErrorPopup = false }
         }
     )
 }

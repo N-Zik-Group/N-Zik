@@ -21,13 +21,15 @@ import app.n_zik.android.app.navigation.tabs.controls.Search
 /** Owns the home tab customization actions. */
 @Composable
 internal fun UiHomeTabsCard(search: Search) {
-    val homeTabsSearchContextMatch = search.inputValue.isBlank() ||
-        stringResource(R.string.home_tabs_settings).contains(search.inputValue, true) ||
-        stringResource(R.string.home_title).contains(search.inputValue, true) ||
-        stringResource(R.string.library_songs_title).contains(search.inputValue, true) ||
-        stringResource(R.string.library_artists_title).contains(search.inputValue, true) ||
-        stringResource(R.string.library_albums_title).contains(search.inputValue, true) ||
-        stringResource(R.string.library_playlists_title).contains(search.inputValue, true)
+    val query = search.inputValue
+    val showAll = query.isBlank()
+    val homeMatches = showAll || stringResource(R.string.home_title).contains(query, true)
+    val songsMatches = showAll || stringResource(R.string.library_songs_title).contains(query, true)
+    val artistsMatches = showAll || stringResource(R.string.library_artists_title).contains(query, true)
+    val albumsMatches = showAll || stringResource(R.string.library_albums_title).contains(query, true)
+    val playlistsMatches = showAll || stringResource(R.string.library_playlists_title).contains(query, true)
+    val homeTabsSearchContextMatch = homeMatches || songsMatches || artistsMatches ||
+        albumsMatches || playlistsMatches || stringResource(R.string.home_tabs_settings).contains(query, true)
 
     AnimatedVisibility(
         visible = homeTabsSearchContextMatch,
@@ -39,7 +41,7 @@ internal fun UiHomeTabsCard(search: Search) {
             title = stringResource(R.string.home_tabs_settings),
             icon = R.drawable.library,
             content = {
-                if (search.inputValue.isBlank() || stringResource(R.string.home_title).contains(search.inputValue, true)) {
+                if (homeMatches) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.home_tabs_settings.quick_picks"),
                         title = stringResource(R.string.home_title),
@@ -48,7 +50,7 @@ internal fun UiHomeTabsCard(search: Search) {
                         icon = R.drawable.floating_dock_home
                     )
                 }
-                if (search.inputValue.isBlank() || stringResource(R.string.library_songs_title).contains(search.inputValue, true)) {
+                if (songsMatches) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.home_tabs_settings.songs"),
                         title = stringResource(R.string.library_songs_title),
@@ -57,7 +59,7 @@ internal fun UiHomeTabsCard(search: Search) {
                         icon = R.drawable.musical_notes
                     )
                 }
-                if (search.inputValue.isBlank() || stringResource(R.string.library_artists_title).contains(search.inputValue, true)) {
+                if (artistsMatches) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.home_tabs_settings.artists"),
                         title = stringResource(R.string.library_artists_title),
@@ -66,7 +68,7 @@ internal fun UiHomeTabsCard(search: Search) {
                         icon = R.drawable.people
                     )
                 }
-                if (search.inputValue.isBlank() || stringResource(R.string.library_albums_title).contains(search.inputValue, true)) {
+                if (albumsMatches) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.home_tabs_settings.albums"),
                         title = stringResource(R.string.library_albums_title),
@@ -75,7 +77,7 @@ internal fun UiHomeTabsCard(search: Search) {
                         icon = R.drawable.album
                     )
                 }
-                if (search.inputValue.isBlank() || stringResource(R.string.library_playlists_title).contains(search.inputValue, true)) {
+                if (playlistsMatches) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.home_tabs_settings.playlists"),
                         title = stringResource(R.string.library_playlists_title),

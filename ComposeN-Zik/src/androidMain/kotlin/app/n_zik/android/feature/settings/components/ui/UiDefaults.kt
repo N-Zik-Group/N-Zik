@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.settings.components.ui
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.edit
 import app.n_zik.android.feature.settings.dialog.collection.HistorySortSettingsDialog
@@ -139,26 +140,8 @@ internal fun applyUiDefaults(context: Context) {
         putEnum(menuStyleKey, MenuStyle.List)
         putEnum(transitionEffectKey, TransitionEffect.Fade)
         putBoolean(showPinnedPlaylistsKey, true)
-        putInt(customThemeLight_Background0Key, DefaultLightColorPalette.background0.hashCode())
-        putInt(customThemeLight_Background1Key, DefaultLightColorPalette.background1.hashCode())
-        putInt(customThemeLight_Background2Key, DefaultLightColorPalette.background2.hashCode())
-        putInt(customThemeLight_Background3Key, DefaultLightColorPalette.background3.hashCode())
-        putInt(customThemeLight_Background4Key, DefaultLightColorPalette.background4.hashCode())
-        putInt(customThemeLight_TextKey, DefaultLightColorPalette.text.hashCode())
-        putInt(customThemeLight_textSecondaryKey, DefaultLightColorPalette.textSecondary.hashCode())
-        putInt(customThemeLight_textDisabledKey, DefaultLightColorPalette.textDisabled.hashCode())
-        putInt(customThemeLight_iconButtonPlayerKey, DefaultLightColorPalette.iconButtonPlayer.hashCode())
-        putInt(customThemeLight_accentKey, DefaultLightColorPalette.accent.hashCode())
-        putInt(customThemeDark_Background0Key, DefaultDarkColorPalette.background0.hashCode())
-        putInt(customThemeDark_Background1Key, DefaultDarkColorPalette.background1.hashCode())
-        putInt(customThemeDark_Background2Key, DefaultDarkColorPalette.background2.hashCode())
-        putInt(customThemeDark_Background3Key, DefaultDarkColorPalette.background3.hashCode())
-        putInt(customThemeDark_Background4Key, DefaultDarkColorPalette.background4.hashCode())
-        putInt(customThemeDark_TextKey, DefaultDarkColorPalette.text.hashCode())
-        putInt(customThemeDark_textSecondaryKey, DefaultDarkColorPalette.textSecondary.hashCode())
-        putInt(customThemeDark_textDisabledKey, DefaultDarkColorPalette.textDisabled.hashCode())
-        putInt(customThemeDark_iconButtonPlayerKey, DefaultDarkColorPalette.iconButtonPlayer.hashCode())
-        putInt(customThemeDark_accentKey, DefaultDarkColorPalette.accent.hashCode())
+        putDefaultLightPalette()
+        putDefaultDarkPalette()
         putEnum(playerPositionKey, PlayerPosition.Bottom)
         putEnum(queueSwipeLeftActionKey, QueueSwipeAction.RemoveFromQueue)
         putEnum(queueSwipeRightActionKey, QueueSwipeAction.PlayNext)
@@ -198,27 +181,35 @@ internal fun applyUiDefaults(context: Context) {
 internal fun resetUiPalette(context: Context, dark: Boolean) {
     context.preferences.edit {
         if (dark) {
-            putInt(customThemeDark_Background0Key, DefaultDarkColorPalette.background0.hashCode())
-            putInt(customThemeDark_Background1Key, DefaultDarkColorPalette.background1.hashCode())
-            putInt(customThemeDark_Background2Key, DefaultDarkColorPalette.background2.hashCode())
-            putInt(customThemeDark_Background3Key, DefaultDarkColorPalette.background3.hashCode())
-            putInt(customThemeDark_Background4Key, DefaultDarkColorPalette.background4.hashCode())
-            putInt(customThemeDark_TextKey, DefaultDarkColorPalette.text.hashCode())
-            putInt(customThemeDark_textSecondaryKey, DefaultDarkColorPalette.textSecondary.hashCode())
-            putInt(customThemeDark_textDisabledKey, DefaultDarkColorPalette.textDisabled.hashCode())
-            putInt(customThemeDark_iconButtonPlayerKey, DefaultDarkColorPalette.iconButtonPlayer.hashCode())
-            putInt(customThemeDark_accentKey, DefaultDarkColorPalette.accent.hashCode())
+            putDefaultDarkPalette()
         } else {
-            putInt(customThemeLight_Background0Key, DefaultLightColorPalette.background0.hashCode())
-            putInt(customThemeLight_Background1Key, DefaultLightColorPalette.background1.hashCode())
-            putInt(customThemeLight_Background2Key, DefaultLightColorPalette.background2.hashCode())
-            putInt(customThemeLight_Background3Key, DefaultLightColorPalette.background3.hashCode())
-            putInt(customThemeLight_Background4Key, DefaultLightColorPalette.background4.hashCode())
-            putInt(customThemeLight_TextKey, DefaultLightColorPalette.text.hashCode())
-            putInt(customThemeLight_textSecondaryKey, DefaultLightColorPalette.textSecondary.hashCode())
-            putInt(customThemeLight_textDisabledKey, DefaultLightColorPalette.textDisabled.hashCode())
-            putInt(customThemeLight_iconButtonPlayerKey, DefaultLightColorPalette.iconButtonPlayer.hashCode())
-            putInt(customThemeLight_accentKey, DefaultLightColorPalette.accent.hashCode())
+            putDefaultLightPalette()
         }
     }
+}
+
+private fun SharedPreferences.Editor.putDefaultLightPalette() {
+    putInt(customThemeLight_Background0Key, DefaultLightColorPalette.background0.hashCode())
+    putInt(customThemeLight_Background1Key, DefaultLightColorPalette.background1.hashCode())
+    putInt(customThemeLight_Background2Key, DefaultLightColorPalette.background2.hashCode())
+    putInt(customThemeLight_Background3Key, DefaultLightColorPalette.background3.hashCode())
+    putInt(customThemeLight_Background4Key, DefaultLightColorPalette.background4.hashCode())
+    putInt(customThemeLight_TextKey, DefaultLightColorPalette.text.hashCode())
+    putInt(customThemeLight_textSecondaryKey, DefaultLightColorPalette.textSecondary.hashCode())
+    putInt(customThemeLight_textDisabledKey, DefaultLightColorPalette.textDisabled.hashCode())
+    putInt(customThemeLight_iconButtonPlayerKey, DefaultLightColorPalette.iconButtonPlayer.hashCode())
+    putInt(customThemeLight_accentKey, DefaultLightColorPalette.accent.hashCode())
+}
+
+private fun SharedPreferences.Editor.putDefaultDarkPalette() {
+    putInt(customThemeDark_Background0Key, DefaultDarkColorPalette.background0.hashCode())
+    putInt(customThemeDark_Background1Key, DefaultDarkColorPalette.background1.hashCode())
+    putInt(customThemeDark_Background2Key, DefaultDarkColorPalette.background2.hashCode())
+    putInt(customThemeDark_Background3Key, DefaultDarkColorPalette.background3.hashCode())
+    putInt(customThemeDark_Background4Key, DefaultDarkColorPalette.background4.hashCode())
+    putInt(customThemeDark_TextKey, DefaultDarkColorPalette.text.hashCode())
+    putInt(customThemeDark_textSecondaryKey, DefaultDarkColorPalette.textSecondary.hashCode())
+    putInt(customThemeDark_textDisabledKey, DefaultDarkColorPalette.textDisabled.hashCode())
+    putInt(customThemeDark_iconButtonPlayerKey, DefaultDarkColorPalette.iconButtonPlayer.hashCode())
+    putInt(customThemeDark_accentKey, DefaultDarkColorPalette.accent.hashCode())
 }

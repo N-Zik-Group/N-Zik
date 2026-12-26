@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.settings.components.ui
 
+import app.n_zik.android.feature.settings.components.common.navigation.scrollToSettingsCard
 import app.n_zik.android.feature.settings.dialog.navigation.DockToolbarSettingsDialog
 import app.n_zik.android.feature.settings.components.common.controls.SettingsCardSlot
 import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
@@ -16,7 +17,6 @@ import app.n_zik.android.feature.settings.components.common.search.settingsSearc
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchDescription
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTitle
 
-import kotlin.math.roundToInt
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
@@ -31,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -42,7 +41,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import kotlinx.coroutines.flow.first
 import app.n_zik.android.R
 import app.n_zik.android.feature.settings.dialog.collection.HistorySortSettingsDialog
 import app.n_zik.android.feature.settings.dialog.collection.LocalPlaylistSortSettingsDialog
@@ -103,11 +101,7 @@ fun UiSettings(
         if (focus != "burger") return@LaunchedEffect
         // The card may be off-screen but is still laid out: wait until its position is
         // measured (read inside snapshotFlow, see the same mechanism in OtherSettings).
-        val offset = snapshotFlow {
-            if (burgerCardTopY < 0f || containerTopY < 0f) -1f
-            else burgerCardTopY - containerTopY + scrollState.value
-        }.first { it >= 0f }
-        scrollState.animateScrollTo(offset.roundToInt())
+        scrollState.scrollToSettingsCard({ containerTopY }) { burgerCardTopY }
     }
 
     Column(

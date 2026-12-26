@@ -238,7 +238,10 @@ internal fun UiThemeCard(search: Search) {
                             CardCategoryLabel(stringResource(R.string.settings_theme_light_mode_label))
                         }
 
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_theme_light_mode_label).contains(search.inputValue, true) || stringResource(R.string.settings_theme_background_1_color_label).contains(search.inputValue, true) || stringResource(R.string.common_color_source_theme).contains(search.inputValue, true)) {
+                        val lightPaletteMatches = search.inputValue.isBlank() ||
+                            stringResource(R.string.settings_theme_light_mode_label).contains(search.inputValue, true) ||
+                            stringResource(R.string.common_color_source_theme).contains(search.inputValue, true)
+                        if (lightPaletteMatches || stringResource(R.string.settings_theme_background_1_color_label).contains(search.inputValue, true)) {
                             ColorSettingEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.theme.color_background_1"),
                                 title = stringResource(R.string.settings_theme_background_1_color_label),
@@ -247,7 +250,7 @@ internal fun UiThemeCard(search: Search) {
                                 onColorSelected = { customThemeLight_Background0 = it.hashCode() }
                             )
                         }
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_theme_light_mode_label).contains(search.inputValue, true) || stringResource(R.string.settings_theme_background_2_color_label).contains(search.inputValue, true) || stringResource(R.string.common_color_source_theme).contains(search.inputValue, true)) {
+                        if (lightPaletteMatches || stringResource(R.string.settings_theme_background_2_color_label).contains(search.inputValue, true)) {
                             ColorSettingEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.theme.color_background_2"),
                                 title = stringResource(R.string.settings_theme_background_2_color_label),
@@ -256,7 +259,7 @@ internal fun UiThemeCard(search: Search) {
                                 onColorSelected = { customThemeLight_Background1 = it.hashCode() }
                             )
                         }
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_theme_light_mode_label).contains(search.inputValue, true) || stringResource(R.string.settings_theme_background_3_color_label).contains(search.inputValue, true) || stringResource(R.string.common_color_source_theme).contains(search.inputValue, true)) {
+                        if (lightPaletteMatches || stringResource(R.string.settings_theme_background_3_color_label).contains(search.inputValue, true)) {
                             ColorSettingEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.theme.color_background_3"),
                                 title = stringResource(R.string.settings_theme_background_3_color_label),
@@ -265,7 +268,7 @@ internal fun UiThemeCard(search: Search) {
                                 onColorSelected = { customThemeLight_Background2 = it.hashCode() }
                             )
                         }
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_theme_light_mode_label).contains(search.inputValue, true) || stringResource(R.string.settings_theme_background_4_color_label).contains(search.inputValue, true) || stringResource(R.string.common_color_source_theme).contains(search.inputValue, true)) {
+                        if (lightPaletteMatches || stringResource(R.string.settings_theme_background_4_color_label).contains(search.inputValue, true)) {
                             ColorSettingEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.theme.color_background_4"),
                                 title = stringResource(R.string.settings_theme_background_4_color_label),
@@ -274,7 +277,7 @@ internal fun UiThemeCard(search: Search) {
                                 onColorSelected = { customThemeLight_Background3 = it.hashCode() }
                             )
                         }
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_theme_light_mode_label).contains(search.inputValue, true) || stringResource(R.string.settings_theme_background_5_color_label).contains(search.inputValue, true) || stringResource(R.string.common_color_source_theme).contains(search.inputValue, true)) {
+                        if (lightPaletteMatches || stringResource(R.string.settings_theme_background_5_color_label).contains(search.inputValue, true)) {
                             ColorSettingEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.theme.color_background_5"),
                                 title = stringResource(R.string.settings_theme_background_5_color_label),
@@ -283,7 +286,7 @@ internal fun UiThemeCard(search: Search) {
                                 onColorSelected = { customThemeLight_Background4 = it.hashCode() }
                             )
                         }
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_theme_light_mode_label).contains(search.inputValue, true) || stringResource(R.string.settings_theme_primary_text_color_label).contains(search.inputValue, true) || stringResource(R.string.common_color_source_theme).contains(search.inputValue, true)) {
+                        if (lightPaletteMatches || stringResource(R.string.settings_theme_primary_text_color_label).contains(search.inputValue, true)) {
                             ColorSettingEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.theme.color_text"),
                                 title = stringResource(R.string.settings_theme_primary_text_color_label),
@@ -292,7 +295,7 @@ internal fun UiThemeCard(search: Search) {
                                 onColorSelected = { customThemeLight_Text= it.hashCode() }
                             )
                         }
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_theme_light_mode_label).contains(search.inputValue, true) || stringResource(R.string.settings_theme_secondary_text_color_label).contains(search.inputValue, true) || stringResource(R.string.common_color_source_theme).contains(search.inputValue, true)) {
+                        if (lightPaletteMatches || stringResource(R.string.settings_theme_secondary_text_color_label).contains(search.inputValue, true)) {
                             ColorSettingEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.theme.color_text_secondary"),
                                 title = stringResource(R.string.settings_theme_secondary_text_color_label),
@@ -301,7 +304,7 @@ internal fun UiThemeCard(search: Search) {
                                 onColorSelected = { customThemeLight_TextSecondary = it.hashCode() }
                             )
                         }
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_theme_light_mode_label).contains(search.inputValue, true) || stringResource(R.string.settings_theme_disabled_text_color_label).contains(search.inputValue, true) || stringResource(R.string.common_color_source_theme).contains(search.inputValue, true)) {
+                        if (lightPaletteMatches || stringResource(R.string.settings_theme_disabled_text_color_label).contains(search.inputValue, true)) {
                             ColorSettingEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.theme.color_text_disabled"),
                                 title = stringResource(R.string.settings_theme_disabled_text_color_label),
@@ -310,7 +313,7 @@ internal fun UiThemeCard(search: Search) {
                                 onColorSelected = { customThemeLight_TextDisabled = it.hashCode() }
                             )
                         }
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_theme_light_mode_label).contains(search.inputValue, true) || stringResource(R.string.settings_theme_player_button_icon_color_label).contains(search.inputValue, true) || stringResource(R.string.common_color_source_theme).contains(search.inputValue, true)) {
+                        if (lightPaletteMatches || stringResource(R.string.settings_theme_player_button_icon_color_label).contains(search.inputValue, true)) {
                             ColorSettingEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.theme.color_icon_button_player"),
                                 title = stringResource(R.string.settings_theme_player_button_icon_color_label),
@@ -319,7 +322,7 @@ internal fun UiThemeCard(search: Search) {
                                 onColorSelected = { customThemeLight_IconButtonPlayer = it.hashCode() }
                             )
                         }
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_theme_light_mode_label).contains(search.inputValue, true) || stringResource(R.string.settings_theme_accent_color_label).contains(search.inputValue, true) || stringResource(R.string.common_color_source_theme).contains(search.inputValue, true)) {
+                        if (lightPaletteMatches || stringResource(R.string.settings_theme_accent_color_label).contains(search.inputValue, true)) {
                             ColorSettingEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.theme.color_accent"),
                                 title = stringResource(R.string.settings_theme_accent_color_label),

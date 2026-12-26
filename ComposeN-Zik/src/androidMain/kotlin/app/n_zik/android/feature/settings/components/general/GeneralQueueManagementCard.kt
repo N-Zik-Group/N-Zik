@@ -115,17 +115,7 @@ fun GeneralQueueManagementCard(
                 modifier = Modifier.settingsSearchTarget("general.queue_management.max_songs_in_queue"),
                 title = stringResource(R.string.settings_player_queue_size_limit_label),
                 text = stringResource(R.string.queue_max_songs_in_queue_description),
-                selectedValueText = when (maxSongsInQueue) {
-                    MaxSongs.Unlimited -> stringResource(R.string.common_limit_unlimited_label)
-                    MaxSongs.`50` -> MaxSongs.`50`.name
-                    MaxSongs.`100` -> MaxSongs.`100`.name
-                    MaxSongs.`200` -> MaxSongs.`200`.name
-                    MaxSongs.`300` -> MaxSongs.`300`.name
-                    MaxSongs.`500` -> MaxSongs.`500`.name
-                    MaxSongs.`1000` -> MaxSongs.`1000`.name
-                    MaxSongs.`2000` -> MaxSongs.`2000`.name
-                    MaxSongs.`3000` -> MaxSongs.`3000`.name
-                },
+                selectedValueText = queueLimitLabel(maxSongsInQueue),
                 onClick = { showMaxSongsDialog = true },
                 icon = R.drawable.music_file
             )
@@ -134,17 +124,7 @@ fun GeneralQueueManagementCard(
                 modifier = Modifier.settingsSearchTarget("general.queue_management.max_songs_in_queue_android_auto"),
                 title = stringResource(R.string.settings_automotive_queue_size_limit_label),
                 text = stringResource(R.string.queue_max_songs_in_queue_android_auto_description),
-                selectedValueText = when (maxSongsInQueueAndroidAuto) {
-                    MaxSongs.Unlimited -> stringResource(R.string.common_limit_unlimited_label)
-                    MaxSongs.`50` -> MaxSongs.`50`.name
-                    MaxSongs.`100` -> MaxSongs.`100`.name
-                    MaxSongs.`200` -> MaxSongs.`200`.name
-                    MaxSongs.`300` -> MaxSongs.`300`.name
-                    MaxSongs.`500` -> MaxSongs.`500`.name
-                    MaxSongs.`1000` -> MaxSongs.`1000`.name
-                    MaxSongs.`2000` -> MaxSongs.`2000`.name
-                    MaxSongs.`3000` -> MaxSongs.`3000`.name
-                },
+                selectedValueText = queueLimitLabel(maxSongsInQueueAndroidAuto),
                 onClick = { showMaxSongsAndroidAutoDialog = true },
                 icon = R.drawable.music_file
             )
@@ -155,17 +135,7 @@ fun GeneralQueueManagementCard(
                     selectedValue = maxSongsInQueue,
                     onValueSelected = { maxSongsInQueue = it },
                     valueText = {
-                        when (it) {
-                            MaxSongs.Unlimited -> stringResource(R.string.common_limit_unlimited_label)
-                            MaxSongs.`50` -> MaxSongs.`50`.name
-                            MaxSongs.`100` -> MaxSongs.`100`.name
-                            MaxSongs.`200` -> MaxSongs.`200`.name
-                            MaxSongs.`300` -> MaxSongs.`300`.name
-                            MaxSongs.`500` -> MaxSongs.`500`.name
-                            MaxSongs.`1000` -> MaxSongs.`1000`.name
-                            MaxSongs.`2000` -> MaxSongs.`2000`.name
-                            MaxSongs.`3000` -> MaxSongs.`3000`.name
-                        }
+                        queueLimitLabel(it)
                     },
                     values = MaxSongs.values().toList(),
                     onDismiss = { showMaxSongsDialog = false }
@@ -178,17 +148,7 @@ fun GeneralQueueManagementCard(
                     selectedValue = maxSongsInQueueAndroidAuto,
                     onValueSelected = { maxSongsInQueueAndroidAuto = it },
                     valueText = {
-                        when (it) {
-                            MaxSongs.Unlimited -> stringResource(R.string.common_limit_unlimited_label)
-                            MaxSongs.`50` -> MaxSongs.`50`.name
-                            MaxSongs.`100` -> MaxSongs.`100`.name
-                            MaxSongs.`200` -> MaxSongs.`200`.name
-                            MaxSongs.`300` -> MaxSongs.`300`.name
-                            MaxSongs.`500` -> MaxSongs.`500`.name
-                            MaxSongs.`1000` -> MaxSongs.`1000`.name
-                            MaxSongs.`2000` -> MaxSongs.`2000`.name
-                            MaxSongs.`3000` -> MaxSongs.`3000`.name
-                        }
+                        queueLimitLabel(it)
                     },
                     values = MaxSongs.values().toList(),
                     onDismiss = { showMaxSongsAndroidAutoDialog = false }
@@ -197,3 +157,7 @@ fun GeneralQueueManagementCard(
         }
     )
 }
+
+@Composable
+private fun queueLimitLabel(limit: MaxSongs): String =
+    if (limit == MaxSongs.Unlimited) stringResource(R.string.common_limit_unlimited_label) else limit.name

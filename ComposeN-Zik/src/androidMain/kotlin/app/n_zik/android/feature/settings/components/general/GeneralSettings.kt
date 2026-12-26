@@ -1,11 +1,11 @@
 package app.n_zik.android.feature.settings.components.general
 
+import app.n_zik.android.feature.settings.components.common.navigation.scrollToSettingsCard
 import app.n_zik.android.feature.settings.components.common.navigation.settingsTopContentPadding
 import app.n_zik.android.feature.settings.components.common.reset.LocalSettingsResetRestart
 import app.n_zik.android.feature.settings.components.common.reset.RestartPlayerService
 import app.n_zik.android.feature.settings.components.common.reset.settingsPlayerRestartRequest
 
-import kotlin.math.roundToInt
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -21,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -29,7 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
-import kotlinx.coroutines.flow.first
 import app.n_zik.android.R
 import app.n_zik.android.feature.settings.dialog.navigation.AppShortcutsSettingsDialog
 import app.n_zik.android.feature.search.components.history.SearchHistorySection
@@ -79,11 +77,7 @@ fun GeneralSettings(
         if (focus != "pip") return@LaunchedEffect
         // The card may be off-screen but is still laid out: wait until its position is
         // measured (read inside snapshotFlow, see the same mechanism in OtherSettings).
-        val offset = snapshotFlow {
-            if (pipCardTopY < 0f || containerTopY < 0f) -1f
-            else pipCardTopY - containerTopY + scrollState.value
-        }.first { it >= 0f }
-        scrollState.animateScrollTo(offset.roundToInt())
+        scrollState.scrollToSettingsCard({ containerTopY }) { pipCardTopY }
     }
 
     Column(

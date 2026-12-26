@@ -2,6 +2,7 @@
 
 package app.n_zik.android.feature.settings.components.accounts.listentogether
 
+import app.n_zik.android.feature.listentogether.screen.rememberRoomPreferences
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,12 +17,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.data.settings.DataStoreUtils
-import app.n_zik.android.data.settings.rememberDataStoreBooleanPreference
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.feature.listentogether.screen.ListenTogetherBlockedUsersMenu
 import app.n_zik.android.feature.listentogether.screen.ListenTogetherLogsMenu
-import app.n_zik.android.feature.listentogether.screen.PREF_USERNAME
 import app.n_zik.android.feature.listentogether.session.ListenTogetherManager
 import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
 import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherServers
@@ -54,22 +53,8 @@ fun ListenTogetherSettingsCard(onOpenScreen: (() -> Unit)? = null) {
     val syncHostVolume by manager.syncHostVolumeEnabled.collectAsStateWithLifecycle()
 
     // Refresh the connection labels after their form sheets save.
-    val settingsVersion = remember { mutableStateOf(0) }
-    val serverUrl =
-        remember(settingsVersion.value) {
-            DataStoreUtils.getString(
-                context,
-                ListenTogetherClient.PREF_SERVER_URL,
-                ListenTogetherServers.defaultServerUrl,
-            )
-        }
-    val username =
-        remember(settingsVersion.value) { DataStoreUtils.getString(context, PREF_USERNAME) }
-    val autoApprovalJoins by rememberDataStoreBooleanPreference(ListenTogetherClient.PREF_AUTO_APPROVAL, false)
-    val autoApproveSuggestions by rememberDataStoreBooleanPreference(
-        ListenTogetherClient.PREF_AUTO_APPROVE_SUGGESTIONS, false,
-    )
-    val historyEnabled by rememberDataStoreBooleanPreference(ListenTogetherClient.PREF_HISTORY, false)
+    val (settingsVersion, serverUrl, username, autoApprovalJoins, autoApproveSuggestions, historyEnabled) =
+        rememberRoomPreferences()
 
     val menuState = LocalMenuState.current
 

@@ -1,6 +1,6 @@
 package app.n_zik.android.feature.settings.components.accounts
 
-import kotlin.math.roundToInt
+import app.n_zik.android.feature.settings.components.common.navigation.scrollToSettingsCard
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -26,7 +25,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import kotlinx.coroutines.flow.first
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.app.navigation.tabs.controls.Search
@@ -90,12 +88,7 @@ fun AccountsSettings(
         // The card may be off-screen but is still laid out: wait until its position is
         // measured (read inside snapshotFlow, see the same mechanism in OtherSettings).
         val focusedProfiles = focus == "profiles"
-        val offset = snapshotFlow {
-            val cardTopY = if (focusedProfiles) profilesCardTopY else listenTogetherCardTopY
-            if (cardTopY < 0f || containerTopY < 0f) -1f
-            else cardTopY - containerTopY + scrollState.value
-        }.first { it >= 0f }
-        scrollState.animateScrollTo(offset.roundToInt())
+        scrollState.scrollToSettingsCard({ containerTopY }) { if (focusedProfiles) profilesCardTopY else listenTogetherCardTopY }
     }
 
     Column(

@@ -90,22 +90,7 @@ fun OtherSettingsEntry(
             ) {
                 if (shimmer) {
                     Spacer(Modifier.size(32.dp).clip(uiRoundnessShape()).shimmerEffect())
-                } else Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .iconBadgeBackground(
-                            color = colorPalette().accent.copy(alpha = 0.1f),
-                            shape = uiRoundnessShape()
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(icon),
-                        tint = colorPalette().accent,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                } else SettingsEntryBadge(icon)
 
                 Column(
                     modifier = Modifier.weight(1f)
@@ -252,43 +237,12 @@ fun OtherInfoSettingsEntry(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .iconBadgeBackground(
-                            color = colorPalette().accent.copy(alpha = 0.1f),
-                            shape = uiRoundnessShape()
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(icon),
-                        tint = colorPalette().accent,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                SettingsEntryBadge(icon)
 
                 Column(
                     modifier = Modifier.weight(1f)
                 ) {
-                    if (shimmerText) MeasuredMetadataPlaceholder(title, typography().s.semiBold)
-                    else BasicText(
-                        text = title,
-                        style = typography().s.semiBold.copy(
-                            color = colorPalette().text
-                        )
-                    )
-                    if (text.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        if (shimmerText) MeasuredMetadataPlaceholder(text, typography().xs)
-                        else BasicText(
-                            text = text,
-                            style = typography().xs.copy(
-                                color = colorPalette().textSecondary
-                            )
-                        )
-                    }
+                    SettingsEntryDescription(title, text, shimmerText)
                     SelectedSettingValue(selectedValueText)
                 }
             }
@@ -327,41 +281,12 @@ fun CacheSettingsEntry(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .iconBadgeBackground(
-                            color = colorPalette().accent.copy(alpha = 0.1f),
-                            shape = uiRoundnessShape()
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(icon),
-                        tint = colorPalette().accent,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                SettingsEntryBadge(icon)
 
                 Column(
                     modifier = Modifier.weight(1f)
                 ) {
-                    BasicText(
-                        text = title,
-                        style = typography().s.semiBold.copy(
-                            color = colorPalette().text
-                        )
-                    )
-                    if (text.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        BasicText(
-                            text = text,
-                            style = typography().xs.copy(
-                                color = colorPalette().textSecondary
-                            )
-                        )
-                    }
+                    SettingsEntryDescription(title, text)
                     SelectedSettingValue(selectedValueText)
                 }
 
@@ -415,22 +340,7 @@ fun ModernSettingsEntry(
             .clickable(onClick = onClick)
             .padding(horizontal = settingsCardRowHorizontalPadding(outset), vertical = 12.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .iconBadgeBackground(
-                            color = colorPalette().accent.copy(alpha = 0.1f),
-                            shape = uiRoundnessShape()
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(icon),
-                        tint = colorPalette().accent,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                SettingsEntryBadge(icon)
 
                 Column(
                     modifier = Modifier.weight(1f)
@@ -454,5 +364,29 @@ fun ModernSettingsEntry(
                     contentDescription = null,
                     modifier = Modifier.size(16.dp).rotate(chevronRotation)
                 )
+    }
+}
+
+@Composable
+internal fun SettingsEntryBadge(icon: Int, tint: Color = colorPalette().accent) {
+    Box(
+        modifier = Modifier.size(32.dp).iconBadgeBackground(
+            color = colorPalette().accent.copy(alpha = 0.1f),
+            shape = uiRoundnessShape(),
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+internal fun SettingsEntryDescription(title: String, text: String, shimmerText: Boolean = false) {
+    if (shimmerText) MeasuredMetadataPlaceholder(title, typography().s.semiBold)
+    else BasicText(text = title, style = typography().s.semiBold.copy(color = colorPalette().text))
+    if (text.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(2.dp))
+        if (shimmerText) MeasuredMetadataPlaceholder(text, typography().xs)
+        else BasicText(text = text, style = typography().xs.copy(color = colorPalette().textSecondary))
     }
 }

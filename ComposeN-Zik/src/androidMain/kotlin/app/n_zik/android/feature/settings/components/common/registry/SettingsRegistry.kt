@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.settings.components.common.registry
 
+import app.n_zik.android.feature.settings.components.common.search.YouTubeSyncMasterTarget
 import android.content.Context
 
 import app.n_zik.android.BuildConfig
@@ -220,11 +221,10 @@ private val youtubeSyncDetailCards = setOf(
     R.string.sync_import_from_youtube,
     R.string.sync_push_to_youtube,
 )
-private const val YouTubeSyncMasterId = "accounts.sync_data_with_ytm_account.sync_data_with_ytm_account"
 
 internal fun SettingsEntryTarget.requiresYouTubeSyncBuild(): Boolean =
     cardTitleRes in youtubeSyncDetailCards ||
-        (cardTitleRes == R.string.sync_data_with_ytm_account && id != YouTubeSyncMasterId)
+        (cardTitleRes == R.string.sync_data_with_ytm_account && id != YouTubeSyncMasterTarget)
 
 internal fun SettingsCardRegistryEntry.requiresYouTubeSyncBuild(): Boolean = titleRes in youtubeSyncDetailCards
 

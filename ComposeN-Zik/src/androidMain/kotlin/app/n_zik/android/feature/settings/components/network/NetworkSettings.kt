@@ -1,6 +1,6 @@
 package app.n_zik.android.feature.settings.components.network
 
-import kotlin.math.roundToInt
+import app.n_zik.android.feature.settings.components.common.navigation.scrollToSettingsCard
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -17,7 +17,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -28,7 +27,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import app.n_zik.android.R
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.feature.search.components.history.SearchHistorySection
@@ -85,12 +83,7 @@ fun NetworkSettings(
         if (focus != "pcserver" && focus != "offline") return@LaunchedEffect
 
         val focusedOffline = focus == "offline"
-        val offset = snapshotFlow {
-            val cardTopY = if (focusedOffline) offlineCardTopY else pcServerCardTopY
-            if (cardTopY < 0f || containerTopY < 0f) -1f
-            else cardTopY - containerTopY + scrollState.value
-        }.first { it >= 0f }
-        scrollState.animateScrollTo(offset.roundToInt())
+        scrollState.scrollToSettingsCard({ containerTopY }) { if (focusedOffline) offlineCardTopY else pcServerCardTopY }
     }
 
     Column(

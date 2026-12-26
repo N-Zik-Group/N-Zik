@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.settings.components.ai
 
+import app.n_zik.android.feature.settings.components.common.navigation.scrollToSettingsCard
 import app.n_zik.android.feature.settings.components.common.controls.SettingsCardSlot
 import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
 import app.n_zik.android.feature.settings.components.common.navigation.settingsTopContentPadding
@@ -10,7 +11,6 @@ import app.n_zik.android.feature.settings.components.common.search.settingsSearc
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchDescription
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTitle
 
-import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -23,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -33,7 +32,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import kotlinx.coroutines.flow.first
 import app.n_zik.android.R
 import app.n_zik.android.feature.settings.dialog.home.HomeSectionsSettingsDialog
 import app.n_zik.android.feature.search.components.history.SearchHistorySection
@@ -79,12 +77,7 @@ fun AIRecommendationSettings(
 
 
         val focusedRewind = focus == "rewind"
-        val offset = snapshotFlow {
-            val cardTopY = if (focusedRewind) rewindCardTopY else statisticsCardTopY
-            if (cardTopY < 0f || containerTopY < 0f) -1f
-            else cardTopY - containerTopY + scrollState.value
-        }.first { it >= 0f }
-        scrollState.animateScrollTo(offset.roundToInt())
+        scrollState.scrollToSettingsCard({ containerTopY }) { if (focusedRewind) rewindCardTopY else statisticsCardTopY }
     }
 
     Column(

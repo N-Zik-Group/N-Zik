@@ -284,6 +284,9 @@ internal data class SettingsCategorySearchResults(
     val otherInterfacePages: List<SettingsPageItem>,
 )
 
+internal fun List<SettingsEntryTarget>.resetTabs(): Set<Int> =
+    mapNotNullTo(mutableSetOf()) { if (it.labelRes == R.string.settings_reset) it.tab else null }
+
 internal fun settingsCategorySearchResults(
     context: Context,
     categoryId: String,
@@ -300,7 +303,7 @@ internal fun settingsCategorySearchResults(
             it.destinationCategory(categoryId) == categoryId &&
                 (activeStorageProfileId == null || it.availableForStorageProfile(selectedStorageProfileId(), activeStorageProfileId))
         }
-    val resetEntryScopes = entryMatches.filter { it.labelRes == R.string.settings_reset }.map { it.tab }.toSet()
+    val resetEntryScopes = entryMatches.resetTabs()
     val matches = searchSettingsCardResults(context, query).filter {
         it.categoryId() == categoryId && (it.titleRes != R.string.settings_reset || it.tab !in resetEntryScopes)
     }

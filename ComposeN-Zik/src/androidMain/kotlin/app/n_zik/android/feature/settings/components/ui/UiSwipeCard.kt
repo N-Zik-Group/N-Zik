@@ -77,7 +77,7 @@ internal fun UiSwipeCard(search: Search) {
             title = stringResource(R.string.settings_swipe_actions_title),
             icon = R.drawable.arrow_forward,
             content = {
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_swipe_actions_title).contains(search.inputValue, true)) {
+                if (swipeSearchContextMatch) {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("ui.swipe_to_action.swipe_to_action"),
                         title = stringResource(R.string.settings_swipe_actions_title),
@@ -91,7 +91,7 @@ internal fun UiSwipeCard(search: Search) {
                 SettingsEntryVisibility(visible = isSwipeToActionEnabled) {
                     Column(modifier = Modifier.padding(start = 25.dp)) {
                         var showQSLeftDialog by remember { mutableStateOf(false) }
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_library_queue_playlist_swipe_left_label).contains(search.inputValue, true) || stringResource(R.string.settings_swipe_actions_title).contains(search.inputValue, true)) {
+                        if (swipeSearchContextMatch || stringResource(R.string.settings_library_queue_playlist_swipe_left_label).contains(search.inputValue, true)) {
                             OtherSettingsEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.swipe_to_action.queue_and_local_playlists_left_swipe"),
                                 title = stringResource(R.string.settings_library_queue_playlist_swipe_left_label),
@@ -113,7 +113,7 @@ internal fun UiSwipeCard(search: Search) {
                         }
 
                         var showQSRightDialog by remember { mutableStateOf(false) }
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_library_queue_playlist_swipe_right_label).contains(search.inputValue, true) || stringResource(R.string.settings_swipe_actions_title).contains(search.inputValue, true)) {
+                        if (swipeSearchContextMatch || stringResource(R.string.settings_library_queue_playlist_swipe_right_label).contains(search.inputValue, true)) {
                             OtherSettingsEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.swipe_to_action.queue_and_local_playlists_right_swipe"),
                                 title = stringResource(R.string.settings_library_queue_playlist_swipe_right_label),
@@ -135,7 +135,7 @@ internal fun UiSwipeCard(search: Search) {
                         }
 
                         var showPLLeftDialog by remember { mutableStateOf(false) }
-                        if (search.inputValue.isBlank() || stringResource(R.string.playlist_left_swipe).contains(search.inputValue, true) || stringResource(R.string.settings_swipe_actions_title).contains(search.inputValue, true)) {
+                        if (swipeSearchContextMatch || stringResource(R.string.playlist_left_swipe).contains(search.inputValue, true)) {
                             OtherSettingsEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.swipe_to_action.playlist_left_swipe"),
                                 title = stringResource(R.string.playlist_left_swipe),
@@ -157,7 +157,7 @@ internal fun UiSwipeCard(search: Search) {
                         }
 
                         var showPLRightDialog by remember { mutableStateOf(false) }
-                        if (search.inputValue.isBlank() || stringResource(R.string.playlist_right_swipe).contains(search.inputValue, true) || stringResource(R.string.settings_swipe_actions_title).contains(search.inputValue, true)) {
+                        if (swipeSearchContextMatch || stringResource(R.string.playlist_right_swipe).contains(search.inputValue, true)) {
                             OtherSettingsEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.swipe_to_action.playlist_right_swipe"),
                                 title = stringResource(R.string.playlist_right_swipe),
@@ -179,7 +179,7 @@ internal fun UiSwipeCard(search: Search) {
                         }
 
                         var showALeftDialog by remember { mutableStateOf(false) }
-                        if (search.inputValue.isBlank() || stringResource(R.string.album_left_swipe).contains(search.inputValue, true) || stringResource(R.string.settings_swipe_actions_title).contains(search.inputValue, true)) {
+                        if (swipeSearchContextMatch || stringResource(R.string.album_left_swipe).contains(search.inputValue, true)) {
                             OtherSettingsEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.swipe_to_action.album_left_swipe"),
                                 title = stringResource(R.string.album_left_swipe),
@@ -201,7 +201,7 @@ internal fun UiSwipeCard(search: Search) {
                         }
 
                         var showARightDialog by remember { mutableStateOf(false) }
-                        if (search.inputValue.isBlank() || stringResource(R.string.album_right_swipe).contains(search.inputValue, true) || stringResource(R.string.settings_swipe_actions_title).contains(search.inputValue, true)) {
+                        if (swipeSearchContextMatch || stringResource(R.string.album_right_swipe).contains(search.inputValue, true)) {
                             OtherSettingsEntry(
                                 modifier = Modifier.settingsSearchTarget("ui.swipe_to_action.album_right_swipe"),
                                 title = stringResource(R.string.album_right_swipe),

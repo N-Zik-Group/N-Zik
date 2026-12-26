@@ -89,12 +89,7 @@ internal fun NetworkQualityCard(
                     modifier = Modifier.settingsSearchTarget("network.quality.image_quality_format"),
                     title = stringResource(R.string.settings_network_image_quality_label),
                     text = stringResource(R.string.network_artwork_quality_description),
-                    selectedValueText = when (imageQualityFormat) {
-                        ImageQualityFormat.Auto -> automaticQualityStatusText(networkQuality)
-                        ImageQualityFormat.High -> stringResource(R.string.audio_quality_format_high)
-                        ImageQualityFormat.Medium -> stringResource(R.string.audio_quality_format_medium)
-                        ImageQualityFormat.Low -> stringResource(R.string.audio_quality_format_low)
-                    },
+                    selectedValueText = imageQualityStatusText(imageQualityFormat, networkQuality),
                     icon = R.drawable.image,
                     onClick = { showImageQualityDialog = true }
                 )

@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.settings.components.other
 
+import app.n_zik.android.feature.settings.components.common.navigation.scrollToSettingsCard
 import app.n_zik.android.feature.settings.components.common.controls.SettingsCardSlot
 import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
 import app.n_zik.android.feature.settings.components.common.controls.settingsCardEnter
@@ -25,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -43,8 +43,6 @@ import app.n_zik.android.feature.search.components.history.SearchHistorySection
 import app.n_zik.android.feature.search.components.history.SearchHistoryStore
 import app.n_zik.android.feature.search.components.history.rememberSearchHistory
 import app.n_zik.android.app.navigation.tabs.controls.Search
-import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.first
 
 internal fun otherSettingsFocus(focus: String): String? = when {
     focus == "debug" || focus == "maintenance" -> "maintenance"
@@ -79,16 +77,13 @@ fun OtherSettings(
 
     LaunchedEffect(focus) {
         val target = otherSettingsFocus(focus) ?: return@LaunchedEffect
-        val offset = snapshotFlow {
-            val cardTopY = when (target) {
+        scrollState.scrollToSettingsCard({ containerTopY }) {
+            when (target) {
                 "rescue" -> rescueCardTopY
                 "extensions" -> extensionsCardTopY
                 else -> maintenanceCardTopY
             }
-            if (cardTopY < 0f || containerTopY < 0f) -1f
-            else cardTopY - containerTopY + scrollState.value
-        }.first { it >= 0f }
-        scrollState.animateScrollTo(offset.roundToInt())
+        }
     }
 
     Column(

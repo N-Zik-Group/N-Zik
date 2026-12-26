@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.settings.components.common.navigation
 
+import app.n_zik.android.feature.settings.components.common.search.resetTabs
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -147,7 +148,7 @@ fun SettingsGlobalPage(
         searchSettingsCategories(context, query)
     }
     val cardResults = remember(context, configuration, query, entryResults, categoryResults) {
-        val resetScopes = entryResults.filter { it.labelRes == R.string.settings_reset }.map { it.tab }.toSet()
+        val resetScopes = entryResults.resetTabs()
         searchSettingsCardResults(context, query).filterNot { card ->
             (card.titleRes == R.string.settings_reset && card.tab in resetScopes) ||
                 card.duplicatesCategoryResult(context, categoryResults)

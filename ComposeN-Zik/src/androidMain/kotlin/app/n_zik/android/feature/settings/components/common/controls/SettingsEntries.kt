@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -39,7 +37,6 @@ import app.n_zik.android.design.dialog.common.selection.ColorPreviewSwatch
 import app.n_zik.android.design.dialog.common.selection.DialogColorPicker
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.feedback.horizontalLayoutOutset
-import app.n_zik.android.design.icons.iconBadgeBackground
 import app.n_zik.android.design.toggles.Switch
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
@@ -170,41 +167,12 @@ fun OtherSwitchSettingEntry(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .iconBadgeBackground(
-                            color = colorPalette().accent.copy(alpha = 0.1f),
-                            shape = uiRoundnessShape()
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(icon),
-                        tint = iconTint,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                SettingsEntryBadge(icon, iconTint)
 
                 Column(
                     modifier = Modifier.weight(1f)
                 ) {
-                    BasicText(
-                        text = title,
-                        style = typography().s.semiBold.copy(
-                            color = colorPalette().text
-                        )
-                    )
-                    if (text.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        BasicText(
-                            text = text,
-                            style = typography().xs.copy(
-                                color = colorPalette().textSecondary
-                            )
-                        )
-                    }
+                    SettingsEntryDescription(title, text)
                 }
 
                 // The thumb keeps its drag gesture; the labeled row owns accessibility.
