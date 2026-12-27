@@ -35,6 +35,7 @@ import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.playback.services.automotive.browse.cache.AutoBrowseCache
 import app.n_zik.android.playback.services.automotive.browse.collections.autoCollectionActionParent
+import app.n_zik.android.playback.services.automotive.browse.collections.filterCollectionActions
 import app.n_zik.android.playback.services.automotive.browse.collections.hasPlayableCollectionTrack
 import app.n_zik.android.playback.services.automotive.browse.collections.loadAutoCollectionQueue
 import app.n_zik.android.playback.services.automotive.browse.home.AutoSuggestedQueueLoader
@@ -170,13 +171,11 @@ class AutoBrowseTree(
                     AutoMediaIdContract.isDeviceGroupCategoryAction(it.mediaId) ||
                     (AutoMediaIdContract.isQueueAction(it.mediaId) && available.isNotEmpty()) }
             }
-            val loaded = publishedRows.filter { item ->
-                val collection = autoCollectionActionParent(item.mediaId) ?: return@filter true
-                publishedRows.any { it.mediaMetadata.isBrowsable == true } &&
-                    access.hasPlayableCollectionTrack(
-                        loadAutoCollectionQueue(context, database, collection, DislikedExclusion.excludedSongIds(context, database)),
-                        collection,
-                    )
+            val loaded = publishedRows.filterCollectionActions { collection ->
+                access.hasPlayableCollectionTrack(
+                    loadAutoCollectionQueue(context, database, collection, DislikedExclusion.excludedSongIds(context, database)),
+                    collection,
+                )
             }
             synchronized(publicationLock) {
                 // Rejected generations must not mutate retention or legacy parent lookups.

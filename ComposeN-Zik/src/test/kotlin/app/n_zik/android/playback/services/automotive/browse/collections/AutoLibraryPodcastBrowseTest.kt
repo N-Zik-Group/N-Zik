@@ -45,6 +45,7 @@ import app.n_zik.android.feature.library.options.PlaylistSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
+import app.n_zik.android.models.SongPlaylistMap
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistsBrowseHandler
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
@@ -331,7 +332,14 @@ class AutoLibraryPodcastBrowseTest {
             Song(id = "episode-$it", title = "Episode ${it.toString().padStart(3, '0')}",
                 artistsText = "Saved show", durationText = "30:00", thumbnailUrl = null)
         }
-        onDatabase { episodes.forEach { Database.songTable.upsert(it); Database.songPlaylistMapTable.map(it.id, 42) } }
+        onDatabase {
+            Database.transaction {
+                songTable.upsert(episodes)
+                songPlaylistMapTable.insertMissingMappings(episodes.mapIndexed { index, episode ->
+                    SongPlaylistMap(episode.id, 42, index)
+                })
+            }
+        }
         context.preferences.edit().putString("PlaylistSongsSortBy_42", PlaylistSongSortBy.Title.name)
             .putString("PlaylistSongsSortOrder_42", SortOrder.Descending.name).commit()
         val before = context.preferences.all.toMap()

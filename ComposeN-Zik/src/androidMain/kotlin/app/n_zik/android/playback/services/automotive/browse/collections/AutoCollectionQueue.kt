@@ -53,6 +53,18 @@ internal fun autoCollectionActionParent(actionId: String): String? {
     }
 }
 
+/** Play all and Shuffle share one decision only for this publication. */
+internal suspend fun List<MediaItem>.filterCollectionActions(
+    playable: suspend (String) -> Boolean,
+): List<MediaItem> {
+    val hasFolders by lazy(LazyThreadSafetyMode.NONE) { any { it.mediaMetadata.isBrowsable == true } }
+    val availability = mutableMapOf<String, Boolean>()
+    return filter { item ->
+        val collection = autoCollectionActionParent(item.mediaId) ?: return@filter true
+        hasFolders && availability.getOrPut(collection) { playable(collection) }
+    }
+}
+
 internal suspend fun loadAutoCollectionQueue(
     context: Context,
     database: Database,
