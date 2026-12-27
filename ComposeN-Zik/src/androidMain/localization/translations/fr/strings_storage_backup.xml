@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Limitez l\'espace disque utilisé pour la mise en cache des morceaux diffusés en streaming.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Télécharger tous les titres</string>
-    <string name="downloads_action_refresh_quality">Téléchargements de mises à jour</string>
+    <string name="downloads_action_improve_quality">Améliorer les téléchargements</string>
     <string name="downloads_action_remove">Supprimer le téléchargement</string>
     <string name="downloads_action_remove_all">Supprimer tous les titres téléchargés</string>
     <string name="downloads_action_resume">Reprendre</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Qualité du téléchargement</string>
     <string name="downloads_quality_format">Qualité du Téléchargement</string>
-    <string name="downloads_refresh_quality_already_current">Tous les téléchargements correspondent déjà à la qualité sélectionnée</string>
-    <string name="downloads_refresh_quality_confirmation">Télécharger à nouveau %d téléchargements ?</string>
-    <string name="downloads_refresh_quality_description">Téléchargez à nouveau les morceaux qui avaient été téléchargés dans une qualité différente</string>
-    <string name="downloads_refresh_quality_partial">%1$d demandes de téléchargement à nouveau sur %2$d ont été envoyées.</string>
-    <string name="downloads_refresh_quality_submitted">Demandes de téléchargement à nouveau envoyées : %1$d</string>
+    <string name="downloads_improve_checking">Vérification des formats audio disponibles…</string>
+    <string name="downloads_improve_wifi">Connectez-vous au Wi-Fi pour vérifier les mises à jour.</string>
+    <string name="downloads_improve_no_matches">Aucune mise à jour vérifiée trouvée. Les téléchargements existants ont été conservés.</string>
+    <string name="downloads_improve_confirmation">Améliorer les téléchargements %d?</string>
+    <string name="downloads_improve_description">Vérifier les versions de meilleure qualité, quel que soit votre réglage de téléchargement. Seules les améliorations vérifiées remplacent les fichiers existants.</string>
+    <string name="downloads_improve_partial">Submitted %1$d of %2$d upgrade requests.</string>
+    <string name="downloads_improve_submitted">Demandes de mise à jour envoyées : %1$d</string>
     <string name="downloads_state_downloaded">Téléchargés</string>
     <string name="downloads_state_downloading">Téléchargement en cours</string>
     <string name="downloads_state_paused">Téléchargement en pause</string>
