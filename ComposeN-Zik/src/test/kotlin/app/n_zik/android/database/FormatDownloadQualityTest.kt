@@ -78,26 +78,8 @@ class FormatDownloadQualityTest {
         db.songTable.upsert(Song.makePlaceholder(id))
     }
 
-    private fun insertFormat(songId: String, downloadQuality: String?) = runBlocking<Unit> {
-        formatDao.upsert(Format(songId = songId, itag = 251, downloadQuality = downloadQuality))
-    }
-
     @Test
-    fun `quality refresh includes unknown legacy downloads and trusts explicit request markers`() = runTest {
-        val settings = mapOf(
-            "room-match" to "High",
-            "room-mismatch" to "Low",
-            "room-null" to null,
-            "room-unknown" to "Unavailable",
-            "request-match" to "Low",
-            "request-mismatch" to "High",
-        )
-        for ((id, quality) in settings) {
-            insertSong(id)
-            insertFormat(id, quality)
-        }
-        insertSong("absent-format")
-
+    fun `only verified upgrades qualify irrespective of the recorded preference`() = runTest {
         fun download(
             id: String,
             quality: DownloadQualityFormat? = null,
@@ -109,19 +91,26 @@ class FormatDownloadQualityTest {
             return Download(request, state, 10L, 20L, 8L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
         }
         val snapshot = listOf(
-            download("room-match"),
-            download("room-mismatch"),
-            download("room-null"),
-            download("room-unknown"),
-            download("absent-format"),
-            download("request-match", DownloadQualityFormat.High),
-            download("request-mismatch", DownloadQualityFormat.Low),
+            download("auto", DownloadQualityFormat.Auto), download("high", DownloadQualityFormat.High),
+            download("low", DownloadQualityFormat.Low), download("legacy"), download("no-metadata"),
+            download("different-codec"), download("fewer-channels"), download("lower-rate"),
             download("pending", state = Download.STATE_QUEUED),
         )
-        assertEquals(
-            setOf("room-mismatch", "room-null", "room-unknown", "absent-format", "request-mismatch"),
-            qualityRefreshTargets(snapshot, DownloadQualityFormat.High, formatDao).toSet(),
-        )
+        fun format(id: String) = Format(id, bitrate = 128000, audioChannels = 2, sampleRate = 48000, codecs = "opus")
+        val results = qualityRefreshTargets(snapshot, { row ->
+            format(row.request.id).takeUnless { row.request.id == "no-metadata" }
+        }) { id ->
+            val better = format(id).copy(bitrate = 256000)
+            when (id) {
+                "low" -> format(id)
+                "legacy" -> format(id).copy(bitrate = 64000)
+                "different-codec" -> better.copy(codecs = "mp4a.40.2")
+                "fewer-channels" -> better.copy(audioChannels = 1)
+                "lower-rate" -> better.copy(sampleRate = 44100)
+                else -> better
+            }
+        }
+        assertEquals(listOf("auto", "high"), results)
     }
 
     @Test

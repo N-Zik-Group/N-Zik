@@ -17,7 +17,7 @@ internal fun NetworkDownloadQualityCard(
         title = stringResource(R.string.settings_download_quality),
         icon = R.drawable.audio_quality,
         content = {
-            if (query.isBlank() || stringResource(R.string.downloads_quality_format).contains(query, true) || stringResource(R.string.downloads_action_refresh_quality).contains(query, true)) {
+            if (query.isBlank() || stringResource(R.string.downloads_quality_format).contains(query, true) || stringResource(R.string.downloads_action_improve_quality).contains(query, true)) {
                 DownloadQualityEntry(automaticQualityText = automaticMediaQualityStatusText(connectionMetered))
                 UpdateDownloadsButton()
             }

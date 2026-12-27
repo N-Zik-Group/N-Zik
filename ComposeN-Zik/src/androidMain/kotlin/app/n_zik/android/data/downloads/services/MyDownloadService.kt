@@ -323,7 +323,8 @@ class MyDownloadService : DownloadService(
             Toaster.noInternet()
             return null
         }
-        if (target.isPaused(this) || MyDownloadHelper.downloadQualityFormat.name != quality) {
+        if (target.isPaused(this) || quality != app.n_zik.android.core.media.options.DownloadQualityFormat.High.name ||
+            app.n_zik.android.data.downloads.network.downloadNetworkBlocked(this)) {
             Toaster.e(R.string.downloads_failed)
             return null
         }

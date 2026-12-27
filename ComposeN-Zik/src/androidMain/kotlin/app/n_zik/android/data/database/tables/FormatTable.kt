@@ -61,15 +61,6 @@ interface FormatTable {
     @Query("UPDATE Format SET contentLength = :contentLength WHERE songId = :songId")
     suspend fun updateContentLengthOf( songId: String, contentLength: Long = 0L ): Int
 
-    /** Returns the IDs whose stored download quality is known and matches. */
-    @Query("""
-        SELECT songId
-        FROM Format
-        WHERE songId IN (:songIds)
-          AND downloadQuality = :downloadQuality
-    """)
-    suspend fun findSongIdsWithDownloadQuality(songIds: List<String>, downloadQuality: String): List<String>
-
     /**
      * Set [Format.downloadQuality] of song with id [songId] to [downloadQuality]
      *

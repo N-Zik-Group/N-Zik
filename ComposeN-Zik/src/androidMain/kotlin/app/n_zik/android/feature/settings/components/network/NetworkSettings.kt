@@ -75,9 +75,9 @@ fun NetworkSettings(
     }
 
     val scrollState = rememberScrollState()
-    var containerTopY by remember { mutableFloatStateOf(-1f) }
-    var pcServerCardTopY by remember { mutableFloatStateOf(-1f) }
-    var offlineCardTopY by remember { mutableFloatStateOf(-1f) }
+    var containerTopY by remember { mutableFloatStateOf(Float.NaN) }
+    var pcServerCardTopY by remember { mutableFloatStateOf(Float.NaN) }
+    var offlineCardTopY by remember { mutableFloatStateOf(Float.NaN) }
 
     LaunchedEffect(focus) {
         if (focus != "pcserver" && focus != "offline") return@LaunchedEffect

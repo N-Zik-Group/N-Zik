@@ -40,7 +40,7 @@ fun DownloadQualityEntry(automaticQualityText: String? = null, onQualityChanged:
     OtherSettingsEntry(
         modifier = Modifier.settingsSearchTarget("embedded.network.download_quality_format"),
         title = stringResource(R.string.downloads_quality_format),
-        text = stringResource(R.string.downloads_audio_quality_description),
+        text = stringResource(R.string.downloads_audio_quality_description) + " " + stringResource(R.string.settings_download_audio_quality_hint),
         selectedValueText = when (downloadQualityFormat) {
             DownloadQualityFormat.Auto -> automaticQualityText ?: stringResource(R.string.audio_quality_automatic)
             DownloadQualityFormat.High -> stringResource(R.string.audio_quality_format_high)
@@ -72,7 +72,7 @@ fun DownloadQualityEntry(automaticQualityText: String? = null, onQualityChanged:
     }
 }
 
-/** Confirms re-downloading completed downloads that do not match the selected quality. */
+/** Compare available formats before asking to replace any completed file. */
 @UnstableApi
 @Composable
 fun UpdateDownloadsButton() {
@@ -83,14 +83,18 @@ fun UpdateDownloadsButton() {
 
     OtherSettingsEntry(
         modifier = Modifier.settingsSearchTarget("embedded.network.update_downloads"),
-        title = stringResource(R.string.downloads_action_refresh_quality),
-        text = stringResource(R.string.downloads_refresh_quality_description),
+        title = stringResource(R.string.downloads_action_improve_quality),
+        text = stringResource(if (isChecking) R.string.downloads_improve_checking else R.string.downloads_improve_description),
         icon = R.drawable.download,
         isEnabled = !isChecking,
         onClick = {
             if (isChecking) return@OtherSettingsEntry
             if (!isNetworkConnected(context)) {
                 Toaster.noInternet()
+                return@OtherSettingsEntry
+            }
+            if (app.n_zik.android.data.downloads.network.downloadNetworkBlocked(context)) {
+                Toaster.i(R.string.downloads_improve_wifi)
                 return@OtherSettingsEntry
             }
             isChecking = true
@@ -108,7 +112,7 @@ fun UpdateDownloadsButton() {
                 }
                 when {
                     refresh == null -> Toaster.e(R.string.downloads_failed)
-                    refresh.songIds.isEmpty() -> Toaster.i(R.string.downloads_refresh_quality_already_current)
+                    refresh.songIds.isEmpty() -> Toaster.i(R.string.downloads_improve_no_matches)
                     else -> pendingRefresh = refresh
                 }
             }
@@ -143,12 +147,12 @@ fun UpdateDownloadsButton() {
 internal fun showQualityRefreshFeedback(submitted: Int, requested: Int) {
     when {
         submitted == 0 -> Toaster.e(R.string.downloads_failed)
-        submitted < requested -> Toaster.w(R.string.downloads_refresh_quality_partial, submitted, requested)
-        else -> Toaster.s(R.string.downloads_refresh_quality_submitted, formatArgs = arrayOf(submitted))
+        submitted < requested -> Toaster.w(R.string.downloads_improve_partial, submitted, requested)
+        else -> Toaster.s(R.string.downloads_improve_submitted, formatArgs = arrayOf(submitted))
     }
 }
 
-/** Confirmation dialog shown before re-downloading all downloads whose recorded quality does not match the selected [DownloadQualityFormat]. */
+/** Confirm only verified upgrade candidates. The user’s default quality is unchanged. */
 @UnstableApi
 private class UpdateDownloadsDialog(
     private val isDialogOpen: () -> Boolean,
@@ -165,10 +169,10 @@ private class UpdateDownloadsDialog(
 
     override val dialogTitle: String
         @Composable
-        get() = stringResource(R.string.downloads_action_refresh_quality)
+        get() = stringResource(R.string.downloads_action_improve_quality)
 
     override val confirmText: String
-        @Composable get() = stringResource(R.string.downloads_title)
+        @Composable get() = stringResource(R.string.downloads_action_improve_quality)
 
     override fun onConfirm() {
         if (!isActive) return
@@ -179,7 +183,7 @@ private class UpdateDownloadsDialog(
     @Composable
     override fun DialogBody() {
         BasicText(
-            text = stringResource(R.string.downloads_refresh_quality_confirmation, count) + "\n\n" + stringResource(R.string.downloads_refresh_quality_description),
+            text = stringResource(R.string.downloads_improve_confirmation, count) + "\n\n" + stringResource(R.string.downloads_improve_description),
             style = typography().xs.copy(color = colorPalette().text),
         )
     }

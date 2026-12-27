@@ -57,7 +57,7 @@ internal fun NetworkQualityCard(
                 OtherSettingsEntry(
                     modifier = Modifier.settingsSearchTarget("network.quality.audio_quality_format"),
                     title = stringResource(R.string.audio_quality_format),
-                    text = stringResource(R.string.network_stream_audio_quality_description),
+                    text = stringResource(R.string.network_stream_audio_quality_description) + " " + stringResource(R.string.settings_network_audio_quality_hint),
                     selectedValueText = when (audioQualityFormat) {
                         AudioQualityFormat.Auto -> automaticMediaQualityStatusText(connectionMetered)
                         AudioQualityFormat.High -> stringResource(R.string.audio_quality_format_high)
@@ -95,7 +95,7 @@ internal fun NetworkQualityCard(
                 )
             }
 
-            if (includeDownloadQuality && (query.isBlank() || stringResource(R.string.downloads_quality_format).contains(query, true) || stringResource(R.string.downloads_action_refresh_quality).contains(query, true))) {
+            if (includeDownloadQuality && (query.isBlank() || stringResource(R.string.downloads_quality_format).contains(query, true) || stringResource(R.string.downloads_action_improve_quality).contains(query, true))) {
                 DownloadQualityEntry(automaticQualityText = automaticMediaQualityStatusText(connectionMetered))
                 UpdateDownloadsButton()
             }

@@ -18,38 +18,50 @@ import app.n_zik.android.core.media.options.DownloadQualityFormat
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.core.uri.ExternalUris
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.database.tables.FormatTable
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.manager.download
-import app.n_zik.android.data.downloads.metadata.downloadRequestQuality
+import app.n_zik.android.data.downloads.network.downloadNetworkBlocked
+import app.n_zik.android.data.downloads.submission.cacheKey
+import app.n_zik.android.models.Format
+import app.n_zik.android.playback.services.streaming.InnerTubeXPlayer
+import app.n_zik.android.playback.services.streaming.playbackDownloadFormat
+import app.n_zik.android.playback.services.streaming.playbackDownloadLength
+import app.n_zik.android.playback.services.download.completedDownloadFormat
+import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import app.n_zik.android.data.downloads.progress.withDownloadBatch
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.submission.preloadDownloadMetadata
 import app.n_zik.android.design.toast.Toaster
 
-private const val QUALITY_REFRESH_QUERY_BATCH_SIZE = 500
+/** Compare verified audio in the same codec family, never preference names. */
+internal fun Format.isAudioUpgradeOver(old: Format): Boolean {
+    fun Format.codec() = codecs?.trim()?.lowercase()?.takeIf { it.isNotBlank() }
+    val encoding = codec() ?: return false
+    if (songId != old.songId || encoding != old.codec()) return false
+    if (encoding != "opus" && !encoding.startsWith("mp4a.") && encoding != "vorbis") return false
+    if ((old.bitrate ?: 0L) < 1000L || (bitrate ?: 0L) <= (old.bitrate ?: 0L)) return false
+    if ((old.audioChannels ?: 0) <= 0 || audioChannels != old.audioChannels) return false
+    return (old.sampleRate ?: 0) > 0 && (sampleRate ?: 0) >= (old.sampleRate ?: 0)
+}
 
-/** Uses the request marker first and excludes legacy downloads only when Room confirms the match. */
 @UnstableApi
 internal suspend fun qualityRefreshTargets(
     downloads: Collection<Download>,
-    quality: DownloadQualityFormat,
-    formatTable: FormatTable,
+    stored: (Download) -> Format?,
+    available: suspend (String) -> Format?,
 ): List<String> {
     val targets = mutableListOf<String>()
-    val legacy = mutableListOf<String>()
     for (download in downloads) {
+        currentCoroutineContext().ensureActive()
         if (download.state != Download.STATE_COMPLETED) continue
-        val request = download.request
-        when (downloadRequestQuality(request.data)) {
-            null -> legacy += request.id
-            quality -> Unit
-            else -> targets += request.id
-        }
-    }
-    for (batch in legacy.chunked(QUALITY_REFRESH_QUERY_BATCH_SIZE)) {
-        val matching = formatTable.findSongIdsWithDownloadQuality(batch, quality.name).toHashSet()
-        targets += batch.filterNot(matching::contains)
+        val old = stored(download) ?: continue
+        if ((old.bitrate ?: 0L) < 1000L || old.codecs.isNullOrBlank() ||
+            (old.sampleRate ?: 0) <= 0 || (old.audioChannels ?: 0) <= 0) continue
+        val id = download.request.id
+        val candidate = available(id) ?: continue
+        if (candidate.isAudioUpgradeOver(old)) targets += id
     }
     return targets
 }
@@ -65,11 +77,28 @@ internal suspend fun qualityRefreshMediaItem(songId: String): MediaItem =
 internal suspend fun MyDownloadHelper.captureQualityRefresh(context: Context): MyDownloadHelper.QualityRefresh? =
     withContext(NzikDispatchers.DATA) {
         val owner = ProfileDownloadCommands.capture(context) ?: return@withContext null
-        val quality = downloadQualityFormat
-        val targets = qualityRefreshTargets(downloads.value.values, quality, Database.formatTable)
-        if (owner == ProfileDownloadCommands.capture(context) && quality == downloadQualityFormat) {
-            MyDownloadHelper.QualityRefresh(owner, quality, targets)
-        } else null
+        val cache = boundDownloadCache() ?: return@withContext null
+        fun allowed() = owner == ProfileDownloadCommands.capture(context) && !owner.isPaused(context) &&
+            isNetworkConnected(context) && !downloadNetworkBlocked(context)
+        if (!allowed()) return@withContext null
+        val targets = qualityRefreshTargets(downloads.value.values, { download ->
+            val length = cache.playbackDownloadLength(download) ?: return@qualityRefreshTargets null
+            cache.playbackDownloadFormat(download.request.id, download.request.cacheKey, length)
+        }) { id ->
+            if (!allowed()) return@qualityRefreshTargets null
+            suspend fun resolve(sabr: Boolean) = InnerTubeXPlayer.playerResponseForPlayback(
+                videoId = id, audioQuality = InnerTubeXAudioQuality.HIGH,
+                contentHints = com.metrolist.innertubex.extraction.ContentHints(sabrFirst = sabr),
+                allowSabr = sabr,
+            ).getOrElse {
+                if (it is CancellationException) throw it
+                null
+            }
+            val response = resolve(false) ?: (if (allowed()) resolve(true) else null)
+                ?: return@qualityRefreshTargets null
+            completedDownloadFormat(id, response.format, null, null, null, null)
+        }
+        if (allowed()) MyDownloadHelper.QualityRefresh(owner, DownloadQualityFormat.High, targets) else null
     }
 
 /** Returns the number of confirmed requests submitted, or null if a guard fails before submission. */
@@ -84,7 +113,7 @@ internal suspend fun MyDownloadHelper.submitQualityRefresh(
         return null
     }
     val (owner, quality, targets) = refresh
-    if (owner != ProfileDownloadCommands.capture(context) || quality != downloadQualityFormat || owner.isPaused(context)) {
+    if (owner != ProfileDownloadCommands.capture(context) || quality != DownloadQualityFormat.High || downloadNetworkBlocked(context) || owner.isPaused(context)) {
         Toaster.e(R.string.downloads_failed)
         return null
     }
@@ -101,7 +130,7 @@ internal suspend fun MyDownloadHelper.submitQualityRefresh(
                         Toaster.noInternet()
                         return@withContext null
                     }
-                    if (owner != ProfileDownloadCommands.capture(context) || quality != downloadQualityFormat) {
+                    if (owner != ProfileDownloadCommands.capture(context) || quality != DownloadQualityFormat.High || downloadNetworkBlocked(context)) {
                         if (submitted.isNotEmpty()) break
                         Toaster.e(R.string.downloads_failed)
                         return@withContext null

@@ -172,8 +172,29 @@ class DownloadAttemptIndexTest {
         assertFalse(DownloadValidator.hasValidDownload(cache, stage.cacheKey, 12))
     }
 
+    private fun recordFormat(key: String, length: Int, rate: Long) {
+        val representation = "251|audio/webm; codecs=opus|$length|123"
+        cache.applyContentMetadataMutations(key, ContentMetadataMutations().set(DOWNLOAD_REPRESENTATION_KEY, representation))
+        cache.storeDownloadTechnicalFormat(key, representation, app.n_zik.android.models.Format(
+            songId = id, bitrate = rate, sampleRate = 48000, audioChannels = 2,
+        ))
+    }
+
+    @Test
+    fun lowerBitrateAfterConfirmationKeepsTheOriginalFile() {
+        write(stage.cacheKey, 12)
+        recordFormat(old.cacheKey, 8, 128000)
+        recordFormat(stage.cacheKey, 12, 64000)
+        index.putDownload(completed(stage, 12))
+        assertEquals(old, index.getDownload(id)?.request)
+        assertEquals(Download.STATE_FAILED, index.getDownload(stage.id)?.state)
+        assertTrue(DownloadValidator.hasValidDownload(cache, old.cacheKey, 8))
+    }
+
     @Test
     fun `a verified High is published under the original ID before Low is retired`() {
+        recordFormat(old.cacheKey, 8, 128000)
+        recordFormat(stage.cacheKey, 12, 256000)
         write(stage.cacheKey, 12)
         index.putDownload(completed(stage, 12))
 
@@ -190,6 +211,8 @@ class DownloadAttemptIndexTest {
 
     @Test
     fun `a failed retirement write keeps the completed copy and rejects the stage`() {
+        recordFormat(old.cacheKey, 8, 128000)
+        recordFormat(stage.cacheKey, 12, 256000)
         write(stage.cacheKey, 12)
         failRetirement = true
 
@@ -203,6 +226,8 @@ class DownloadAttemptIndexTest {
 
     @Test
     fun `completion of a canceled stage keeps the logical copy`() {
+        recordFormat(old.cacheKey, 8, 128000)
+        recordFormat(stage.cacheKey, 12, 256000)
         write(stage.cacheKey, 12)
         assertEquals(listOf(stage.id), index.cancelStagesFor(id))
 

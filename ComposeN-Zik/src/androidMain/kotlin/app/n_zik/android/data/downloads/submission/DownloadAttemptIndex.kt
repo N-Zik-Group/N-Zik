@@ -3,6 +3,9 @@ package app.n_zik.android.data.downloads.submission
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.util.concurrent.ConcurrentHashMap
+import app.n_zik.android.data.downloads.validation.isAudioUpgradeOver
+import app.n_zik.android.playback.services.streaming.playbackDownloadFormat
+import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 import android.database.sqlite.SQLiteException
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
@@ -299,6 +302,15 @@ internal class DownloadAttemptIndex(
             previous.request != admission.previous || length <= 0L || (reported > 0L && reported != length) ||
             !DownloadValidator.hasValidDownload(cache, request.cacheKey, length)
         ) {
+            index.putDownload(download.asFailed())
+            return
+        }
+        // A fallback or a changed source can differ from the format seen before confirmation.
+        val old = cache.playbackDownloadLength(previous)?.let {
+            cache.playbackDownloadFormat(songId, previous.request.cacheKey, it)
+        }
+        val candidate = cache.playbackDownloadFormat(songId, request.cacheKey, length)
+        if (old == null || candidate?.isAudioUpgradeOver(old) != true) {
             index.putDownload(download.asFailed())
             return
         }

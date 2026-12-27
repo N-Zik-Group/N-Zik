@@ -52,6 +52,7 @@ import app.n_zik.android.data.downloads.services.DOWNLOAD_REMOVE_TOKEN_EXTRA
 import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.downloads.submission.preloadDownloadMetadata
 import app.n_zik.android.data.downloads.validation.submitQualityRefresh
+import app.n_zik.android.data.downloads.network.downloadNetworkBlocked
 import app.n_zik.android.data.settings.allowMobileDownloadsKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.feature.library.playlists.actions.loadPlaylistSource
@@ -279,7 +280,7 @@ class MyDownloadHelperCommandOrderTest {
         var online = true
 
         mockkObject(ProfileDownloadCommands.Companion)
-        mockkStatic(::isNetworkConnected, ::preloadDownloadMetadata)
+        mockkStatic(::isNetworkConnected, ::preloadDownloadMetadata, ::downloadNetworkBlocked)
         try {
             every { ProfileDownloadCommands.capture(context) } returns owner
             every { owner.isPaused(context) } returns false
@@ -288,6 +289,7 @@ class MyDownloadHelperCommandOrderTest {
             every { helper.startBatchDownload(2) } answers { progress.startBatchDownload(2) }
             every { helper.downloadQualityFormat } returns quality
             every { isNetworkConnected(context) } answers { online }
+            every { downloadNetworkBlocked(context) } returns false
             coEvery { preloadDownloadMetadata(context, any(), any()) } just Runs
 
             val result = helper.submitQualityRefresh(context, refresh, scope = this) { songId ->
@@ -305,7 +307,7 @@ class MyDownloadHelperCommandOrderTest {
             coVerify(exactly = 1) { preloadDownloadMetadata(context, any(), any()) }
             coVerify(exactly = 1) { preloadDownloadMetadata(context, submitted, owner) }
         } finally {
-            unmockkStatic(::isNetworkConnected, ::preloadDownloadMetadata)
+            unmockkStatic(::isNetworkConnected, ::preloadDownloadMetadata, ::downloadNetworkBlocked)
             unmockkObject(ProfileDownloadCommands.Companion)
         }
     }

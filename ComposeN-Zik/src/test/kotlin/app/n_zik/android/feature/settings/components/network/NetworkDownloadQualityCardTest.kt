@@ -207,7 +207,7 @@ class NetworkDownloadQualityCardTest {
         composeRule.onNodeWithText(context.getString(R.string.audio_quality_format)).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.settings_network_image_quality_label)).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.downloads_quality_format)).assertDoesNotExist()
-        composeRule.onNodeWithText(context.getString(R.string.downloads_action_refresh_quality)).assertDoesNotExist()
+        composeRule.onNodeWithText(context.getString(R.string.downloads_action_improve_quality)).assertDoesNotExist()
     }
 
     @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
@@ -231,7 +231,7 @@ class NetworkDownloadQualityCardTest {
                 ImageCacheFactory.NetworkQuality.LOW, connectionMetered = false) {}
         }
         composeRule.onNodeWithText(context.getString(R.string.downloads_quality_format)).assertExists()
-        composeRule.onNodeWithText(context.getString(R.string.downloads_action_refresh_quality)).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.downloads_action_improve_quality)).assertExists()
     }
 
     @Test fun `download quality card preserves settings while exposing both controls`() {
@@ -240,7 +240,7 @@ class NetworkDownloadQualityCardTest {
             NetworkDownloadQualityCard("", connectionMetered = false)
         }
         composeRule.onNodeWithText(context.getString(R.string.downloads_quality_format)).assertExists()
-        composeRule.onNodeWithText(context.getString(R.string.downloads_action_refresh_quality)).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.downloads_action_improve_quality)).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.audio_quality_format)).assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.settings_network_image_quality_label)).assertDoesNotExist()
         assertEquals(before, context.preferences.all)
@@ -250,11 +250,11 @@ class NetworkDownloadQualityCardTest {
         context.preferences.edit().putBoolean(fullOfflineModeKey, true).commit()
         mockkObject(MyDownloadHelper)
         content { NetworkDownloadQualityCard("", connectionMetered = false) }
-        composeRule.onNodeWithText(context.getString(R.string.downloads_action_refresh_quality)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.downloads_action_improve_quality)).performClick()
         composeRule.waitForIdle()
         coVerify(exactly = 0) { MyDownloadHelper.prepareQualityRefresh(any()) }
         composeRule.onNodeWithText(
-            context.getString(R.string.downloads_refresh_quality_confirmation, 1),
+            context.getString(R.string.downloads_improve_confirmation, 1),
             substring = true,
         ).assertDoesNotExist()
     }
