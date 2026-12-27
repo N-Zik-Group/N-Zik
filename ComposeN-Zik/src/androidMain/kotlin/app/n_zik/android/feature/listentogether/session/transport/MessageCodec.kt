@@ -5,7 +5,6 @@ package app.n_zik.android.feature.listentogether.session.transport
 import com.google.protobuf.ByteString
 import com.google.protobuf.MessageLite
 import app.n_zik.android.listentogether.proto.Listentogether
-import timber.log.Timber
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPInputStream
@@ -16,6 +15,8 @@ class MessageCodec(
 ) {
     companion object {
         private const val COMPRESSION_THRESHOLD = 100
+        // Bound expanded data before allocating the entire protobuf on the receiving device.
+        internal const val MAX_EXPANDED_BYTES = 16 * 1024 * 1024
     }
 
     fun encode(
@@ -44,7 +45,7 @@ class MessageCodec(
     fun decode(data: ByteArray): Pair<String, ByteArray> {
         val envelope = Listentogether.Envelope.parseFrom(data)
         val payload = envelope.payload.toByteArray()
-        return envelope.type to if (envelope.compressed) decompress(payload) ?: payload else payload
+        return envelope.type to if (envelope.compressed) decompress(payload) else payload
     }
 
     fun decodePayload(
@@ -83,11 +84,16 @@ class MessageCodec(
             output.toByteArray()
         }
 
-    private fun decompress(data: ByteArray): ByteArray? =
-        try {
-            GZIPInputStream(ByteArrayInputStream(data)).use { it.readBytes() }
-        } catch (error: Exception) {
-            Timber.tag("MessageCodec").e(error, "Failed to decompress Listen Together payload")
-            null
+    private fun decompress(data: ByteArray): ByteArray =
+        GZIPInputStream(ByteArrayInputStream(data)).use { input ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                require(count <= MAX_EXPANDED_BYTES - output.size()) { "Listen Together payload too large" }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
         }
 }

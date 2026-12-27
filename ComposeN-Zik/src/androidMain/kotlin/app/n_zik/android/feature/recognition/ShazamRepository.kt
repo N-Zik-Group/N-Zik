@@ -6,6 +6,7 @@ import app.n_zik.android.core.network.client.NetworkGate
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.nio.ByteBuffer
@@ -64,7 +65,7 @@ class ShazamRepository {
                 put("sampleMs", sampleMs)
             }.toString()
 
-            val response = client.newCall(
+            readRecognitionResponse(client.newCall(
                 Request.Builder()
                     .url(proxyUrl)
                     .post(body.toRequestBody(JSON))
@@ -72,21 +73,7 @@ class ShazamRepository {
                     .header("Content-Type", "application/json")
                     .header("apikey", proxyApiKey)
                     .build()
-            ).execute()
-
-            when (response.code) {
-                429 -> {
-                    Timber.tag(TAG).w("Proxy rate-limited — trying direct")
-                    return null
-                }
-                !in 200..299 -> {
-                    Timber.tag(TAG).w("Proxy failed code=%d", response.code)
-                    return null
-                }
-            }
-
-            val responseBody = response.body?.use { it.string() } ?: return null
-            parseTrack(responseBody)
+            ).execute(), proxy = true)
         }.onFailure {
             Timber.tag(TAG).w(it, "Proxy request exception")
         }.getOrNull()
@@ -117,7 +104,7 @@ class ShazamRepository {
             val url = "${baseUrl}discovery/v5/en/US/android/-/tag/$uuid1/$uuid2" +
                 "?sync=true&webv3=true&sampling=true&connected=&shazamapiversion=v3&sharehub=true&video=v3"
 
-            val response = client.newCall(
+            readRecognitionResponse(client.newCall(
                 Request.Builder()
                     .url(url)
                     .post(body.toRequestBody(JSON))
@@ -125,20 +112,22 @@ class ShazamRepository {
                     .header("Content-Language", "en_US")
                     .header("Content-Type", "application/json")
                     .build()
-            ).execute()
-
-            if (!response.isSuccessful) {
-                Timber.tag(TAG).w("Direct request failed code=%d", response.code)
-                return null
-            }
-
-            val responseBody = response.body?.use { it.string() } ?: return null
-            parseTrack(responseBody)
+            ).execute(), proxy = false)
         }.onFailure {
             Timber.tag(TAG).w(it, "Direct request exception")
         }.getOrNull()
 
     // ── Response parser ───────────────────────────────────────────────────────
+    internal fun readRecognitionResponse(response: Response, proxy: Boolean): RecognizedTrack? =
+        response.use {
+            if (!it.isSuccessful) {
+                if (proxy && it.code == 429) Timber.tag(TAG).w("Proxy rate-limited — trying direct")
+                else Timber.tag(TAG).w("%s request failed code=%d", if (proxy) "Proxy" else "Direct", it.code)
+                return@use null
+            }
+            parseTrack(it.body.string())
+        }
+
     private fun parseTrack(json: String): RecognizedTrack? {
         return try {
             val root    = JSONObject(json)

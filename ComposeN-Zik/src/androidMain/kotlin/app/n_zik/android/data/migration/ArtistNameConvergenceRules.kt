@@ -19,27 +19,21 @@ internal fun convergeSongArtistText(
     val cleanedRowNames = rowNames
         .mapNotNull { usableTrackArtistName(it, unknownArtist) }
     if (cleanedRowNames.isEmpty()) return null
-    if (!placeholder && tokens.any { !isCoveredByRowNames(it, cleanedRowNames) }) return null
-    // The full list is distinct case-insensitively, keeping the first
-    // occurrence in link order (duplicated rows never yield a double name).
-    val distinctNames = mutableListOf<String>()
-    for (name in cleanedRowNames) {
-        if (distinctNames.none { it.equals(name, ignoreCase = true) }) {
-            distinctNames.add(name)
-        }
-    }
+    val known = sortedSetOf(String.CASE_INSENSITIVE_ORDER)
+    val distinctNames = cleanedRowNames.filter { known.add(it) }
+    if (!placeholder && tokens.any { !isCoveredByRowNames(it, known) }) return null
     val converged = distinctNames.joinToString(CONVERGENCE_SEPARATOR)
     // Comparing with the stored text also detects formatting repairs.
     return if (converged == text) null else converged
 }
 
 /** Accepts a full name or a duet whose parts all match linked names. */
-private fun isCoveredByRowNames(token: String, cleanedRowNames: List<String>): Boolean {
-    if (cleanedRowNames.any { it.equals(token, ignoreCase = true) }) return true
+private fun isCoveredByRowNames(token: String, cleanedRowNames: Set<String>): Boolean {
+    if (token in cleanedRowNames) return true
     val parts = token.split(" & ").map { cleanPrefix(it.trim()).trim() }
     return parts.size > 1 &&
         parts.all { part ->
-            part.isNotBlank() && cleanedRowNames.any { it.equals(part, ignoreCase = true) }
+            part.isNotBlank() && part in cleanedRowNames
         }
 }
 
@@ -52,7 +46,8 @@ internal fun uncoveredSongArtistTokens(text: String, rowNames: List<String>): Li
         .map { cleanPrefix(it).trim() }
         .filter { it.isNotBlank() }
     if (cleanedRowNames.isEmpty()) return emptyList()
-    return tokens.filter { !isCoveredByRowNames(it, cleanedRowNames) }
+    val known = cleanedRowNames.toSortedSet(String.CASE_INSENSITIVE_ORDER)
+    return tokens.filter { !isCoveredByRowNames(it, known) }
 }
 
 /** Cleans both the original credit and each comma-separated name. */

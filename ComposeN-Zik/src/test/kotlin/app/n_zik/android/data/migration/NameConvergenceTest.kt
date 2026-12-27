@@ -9,6 +9,13 @@ import org.junit.Test
 /** Covers the agreement and rewrite rules used by the linked-name sweep. */
 class NameConvergenceTest {
     @Test
+    fun duetAndDuplicateCreditsPreserveFirstSpellingAndLinkOrder() {
+        val names = listOf("Mika", "MIKA", "Ana")
+        assertEquals("Mika, Ana", NameConvergence.convergeText("ana & mika", names))
+        assertEquals(listOf("Extra"), NameConvergence.uncoveredTokens("ana & mika, Extra", names))
+    }
+
+    @Test
     fun normalizeTextKeepsACleanList() {
         assertEquals("Aran (UK)", NameConvergence.normalizeText("Aran (UK)"))
     }

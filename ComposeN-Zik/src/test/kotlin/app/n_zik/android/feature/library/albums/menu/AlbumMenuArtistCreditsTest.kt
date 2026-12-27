@@ -13,6 +13,23 @@ class AlbumMenuArtistCreditsTest {
     private val firstTrackArtist = Artist("UCJustice", "Justice")
 
     @Test
+    fun `competing manual replacements keep the exact matched header and preserve order`() {
+        val known = firstTrackArtist.copy(name = "Updated")
+        val edited = List(2) { Artist("${MODIFIED_PREFIX}UC$it", "Edited $it") }
+        val header = listOf(firstTrackArtist, officialAlbumArtist, firstTrackArtist)
+        val actual = selectAlbumMenuArtists(null, header, edited + known) { firstTrackArtist.id }
+        assertEquals(listOf(known, officialAlbumArtist), actual)
+    }
+
+    @Test
+    fun `edited credits keep case insensitive matches without merging ambiguous names`() {
+        val edited = Artist("${MODIFIED_PREFIX}UC1", "${MODIFIED_PREFIX}Été")
+        val known = listOf(Artist("UC2", "été"), edited, Artist("UC3", "Berlin"), Artist("UC4", "BERLIN"))
+        val actual = selectAlbumMenuArtists("${MODIFIED_PREFIX}ÉTÉ, Berlin", emptyList(), known) { null }
+        assertEquals(listOf(edited), actual)
+    }
+
+    @Test
     fun `online single card already provides an actionable artist credit`() {
         val artist = Artist("UCojO2c5IzksdA6xt1QCN74g", "Martina Vince")
         val credits = listOf(Innertube.Info(artist.name, NavigationEndpoint.Endpoint.Browse(browseId = artist.id)))

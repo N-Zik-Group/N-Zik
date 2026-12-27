@@ -184,16 +184,20 @@ internal fun alignInfosToDisplayOrder(infos: List<Info>, displayText: String?): 
         .map { cleanPrefix(it.trim()).trim() }
         .filter { it.isNotBlank() }
     if (tokens.isEmpty()) return infos
-    val remaining = infos.toMutableList()
+    // Keep an ordered queue of original positions for each name, including duplicate credits.
+    val positions = sortedMapOf<String, ArrayDeque<Int>>(String.CASE_INSENSITIVE_ORDER)
+    infos.forEachIndexed { index, info ->
+        info.name?.let { positions.getOrPut(cleanPrefix(it).trim()) { ArrayDeque() }.addLast(index) }
+    }
+    val claimed = BooleanArray(infos.size)
     val ordered = ArrayList<Info>(infos.size)
     for (token in tokens) {
-        val index = remaining.indexOfFirst { info ->
-            info.name?.let { cleanPrefix(it).trim() }?.equals(token, ignoreCase = true) == true
-        }
-        if (index >= 0) ordered.add(remaining.removeAt(index))
+        val index = positions[token]?.removeFirstOrNull() ?: continue
+        claimed[index] = true
+        ordered.add(infos[index])
     }
-    if (ordered.isEmpty()) return infos // nothing matched: doubt → nothing moves
-    ordered.addAll(remaining)
+    if (ordered.isEmpty()) return infos
+    infos.forEachIndexed { index, info -> if (!claimed[index]) ordered.add(info) }
     return ordered
 }
 

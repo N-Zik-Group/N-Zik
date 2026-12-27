@@ -8,6 +8,9 @@ import app.n_zik.android.listentogether.proto.Listentogether
 import com.google.protobuf.ByteString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertThrows
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPOutputStream
 import org.junit.jupiter.api.Test
 
 class MessageCodecTest {
@@ -64,5 +67,31 @@ class MessageCodecTest {
 
         assertEquals(pong, decoded)
         assertTrue(decoded.serverSendTime >= decoded.serverReceiveTime)
+    }
+
+    private fun compressedEnvelope(bytes: ByteArray) = Listentogether.Envelope.newBuilder()
+        .setType(MessageTypes.PONG)
+        .setPayload(ByteString.copyFrom(bytes))
+        .setCompressed(true)
+        .build().toByteArray()
+
+    @Test
+    fun malformedCompressionDoesNotPassRawBytesToTheParser() {
+        assertThrows(java.io.IOException::class.java) { codec.decode(compressedEnvelope(byteArrayOf(1, 2))) }
+    }
+
+    @Test
+    fun expandedPayloadIsBoundedEvenWhenTheEnvelopeIsSmall() {
+        fun compressed(extra: Boolean): ByteArray {
+            val stream = ByteArrayOutputStream()
+            GZIPOutputStream(stream).use { gzip ->
+                val block = ByteArray(8192)
+                repeat(MessageCodec.MAX_EXPANDED_BYTES / block.size) { gzip.write(block) }
+                if (extra) gzip.write(1)
+            }
+            return compressedEnvelope(stream.toByteArray())
+        }
+        assertEquals(MessageCodec.MAX_EXPANDED_BYTES, codec.decode(compressed(false)).second.size)
+        assertThrows(IllegalArgumentException::class.java) { codec.decode(compressed(true)) }
     }
 }

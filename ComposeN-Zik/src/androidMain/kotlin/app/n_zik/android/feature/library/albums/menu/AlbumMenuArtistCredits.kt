@@ -52,17 +52,22 @@ internal fun selectAlbumMenuArtists(
     val onlineArtists = knownArtists.filterNot { isDeviceArtistId(it.id) }
     val hasEditedCredits = storedCredits?.startsWith(MODIFIED_PREFIX, ignoreCase = true) == true
     if (!hasEditedCredits && headerArtists.isNotEmpty()) {
+        val byId = onlineArtists.asReversed().associateBy(Artist::id)
+        val edits = onlineArtists.filter { isEditedArtistId(it.id) }
+            .groupBy { artistMenuIdentity(it.id, previousId) }
         return headerArtists.map { artist ->
-            val manualArtist = onlineArtists.singleOrNull { candidate ->
-                isEditedArtistId(candidate.id) &&
-                    artistMenuIdentity(candidate.id, previousId) == artistMenuIdentity(artist.id, previousId)
-            }
-            manualArtist ?: onlineArtists.firstOrNull { it.id == artist.id } ?: artist
+            val manualArtist = edits[artistMenuIdentity(artist.id, previousId)]?.singleOrNull()
+            manualArtist ?: byId[artist.id] ?: artist
         }.distinctBy { artistMenuIdentity(it.id, previousId) }
     }
 
-    return cleanPrefix(storedCredits.orEmpty()).splitArtistNames().mapNotNull { name ->
-        val matches = onlineArtists.filter { cleanPrefix(it.name.orEmpty()).trim().equals(name, ignoreCase = true) }
+    val names = cleanPrefix(storedCredits.orEmpty()).splitArtistNames()
+    if (names.isEmpty() || onlineArtists.isEmpty()) return emptyList()
+    val byName = onlineArtists.groupByTo(sortedMapOf(String.CASE_INSENSITIVE_ORDER)) {
+        cleanPrefix(it.name.orEmpty()).trim()
+    }
+    return names.mapNotNull { name ->
+        val matches = byName[name].orEmpty()
         matches.singleOrNull { isEditedArtistId(it.id) } ?: matches.singleOrNull()
     }.distinctBy { artistMenuIdentity(it.id, previousId) }
 }

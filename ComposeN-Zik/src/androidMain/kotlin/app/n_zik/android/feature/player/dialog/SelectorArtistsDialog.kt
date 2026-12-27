@@ -95,16 +95,16 @@ internal inline fun SelectorArtistsDialog(
                             Database.artistTable.findById( browseId )
                         }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
 
-                        LaunchedEffect(Unit) {
-                            if (artist?.thumbnailUrl == null) {
-                                withContext(NzikDispatchers.DATA) {
-                                    YtMusic.getArtistPage(browseId = browseId.removePrefix(MODIFIED_PREFIX))
-                                       .onSuccess { currentArtistPage ->
-                                           artist?.copy(
-                                               thumbnailUrl = currentArtistPage.artist.thumbnail?.url
-                                           )?.let { Database.artistTable.update(it) }
-                                       }
-                                }
+                        val missingCoverId = artist?.takeIf { it.id == browseId && it.thumbnailUrl == null }?.id
+                        LaunchedEffect(missingCoverId) {
+                            val id = missingCoverId ?: return@LaunchedEffect
+                            withContext(NzikDispatchers.DATA) {
+                                if (app.n_zik.android.data.ondevice.isDeviceArtistId(id)) return@withContext
+                                val table = Database.artistTable
+                                val url = YtMusic.getArtistPage(browseId = id.removePrefix(MODIFIED_PREFIX))
+                                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                                    .getOrNull()?.artist?.thumbnail?.url
+                                if (!url.isNullOrBlank()) table.fillMissingCover(id, url)
                             }
                         }
 

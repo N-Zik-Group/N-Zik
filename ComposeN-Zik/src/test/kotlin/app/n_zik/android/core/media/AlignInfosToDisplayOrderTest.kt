@@ -94,4 +94,12 @@ class AlignInfosToDisplayOrderTest {
 
         assertEquals(listOf("UC_1", "UC_2", "UC_3"), ordered.map { it.id })
     }
+
+    @Test
+    fun repeatedCaseVariantsKeepTheirOrderAndLeaveUnmatchedCreditsIntact() {
+        val rows = listOf(info("1", null), info("2", "modified:ART"), info("3", "Other"), info("4", "Art"))
+        val result = alignInfosToDisplayOrder(rows, "art, ART, art, missing")
+        assertEquals(listOf("2", "4", "1", "3"), result.map { it.id })
+        assertSame(rows, alignInfosToDisplayOrder(rows, "unknown"))
+    }
 }
