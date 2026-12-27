@@ -1,17 +1,17 @@
 package app.n_zik.android.playback.services.transport
 
+import java.time.Duration
+import java.util.concurrent.TimeUnit
+
 import android.app.Application
 import android.content.Context
 import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import app.n_zik.android.playback.audio.GlobalVolume
-import app.n_zik.android.playback.audio.fadeInEffect
-import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,10 +24,17 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowChoreographer
-import java.time.Duration
-import java.util.concurrent.TimeUnit
 
-/** Checks the phone pause adapter without claiming physical audio fade verification. */
+import app.n_zik.android.data.settings.options.DurationInMilliseconds
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.putEnum
+import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
+import app.n_zik.android.playback.audio.GlobalVolume
+import app.n_zik.android.playback.services.lifecycle.playbackServiceSpy
+
+/** Checks guarded transport commands under a simulated frame clock. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 @LooperMode(LooperMode.Mode.PAUSED)
@@ -55,13 +62,22 @@ class PlayerFadeTransportTest {
         listenTogetherGuestLock.value = false
     }
 
-    @Test fun `resume fades in to the configured volume without a second play request`() {
+    @Test fun `graceful play honors the selected fade duration and plays once`() =
+        checkGracefulPlay("800ms", 800L)
+
+    @Test fun `graceful play defaults to 300ms`() = checkGracefulPlay(null, 300L)
+
+    private fun checkGracefulPlay(selected: String?, expectedMs: Long) {
         every { upstream.playbackState } returns Player.STATE_READY
         val writes = mutableListOf<Float>()
         every { upstream.volume = any() } answers {
             writes.add(firstArg<Float>())
             Unit
         }
+        val service = playbackServiceSpy()
+        service.players.guestGuardPlayer = guard
+        val preferences = service.preferences
+        val previousDuration = preferences.getString(playbackFadeAudioDurationKey, null)
         val original = GlobalVolume
         val paused = ShadowChoreographer.isPaused()
         val frameDelay = ShadowChoreographer.getFrameDelay()
@@ -69,19 +85,23 @@ class PlayerFadeTransportTest {
             GlobalVolume = 0.6f
             ShadowChoreographer.setPaused(true)
             ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
-            guard.fadeInEffect(1000L)
+            preferences.edit().putString(playbackFadeAudioDurationKey, selected).apply()
+            service.binder.gracefulPlay()
             // Establish the animation start frame before advancing to the midpoint.
             shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS)
-            shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
+            shadowOf(Looper.getMainLooper()).idleFor(expectedMs / 2, TimeUnit.MILLISECONDS)
             assertEquals(0f, writes.first(), 0f)
             assertTrue("Expected a partial fade, got $writes", writes.last() > 0f && writes.last() < 0.6f)
-            shadowOf(Looper.getMainLooper()).idleFor(499, TimeUnit.MILLISECONDS)
+            shadowOf(Looper.getMainLooper()).idleFor(expectedMs / 2 - 1, TimeUnit.MILLISECONDS)
+            assertTrue("Fade finished before $expectedMs ms", writes.last() < 0.6f)
             shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS)
             assertEquals(0.6f, writes.last(), 0.001f)
             verify(exactly = 1) { upstream.play() }
             assertEquals(listOf(true), acceptedIntents)
         } finally {
             shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+            preferences.edit().putString(playbackFadeAudioDurationKey, previousDuration).apply()
+            service.coroutineScope.cancel()
             GlobalVolume = original
             ShadowChoreographer.setFrameDelay(frameDelay)
             ShadowChoreographer.setPaused(paused)
@@ -141,7 +161,17 @@ class PlayerFadeTransportTest {
         every { upstream.isPlaying } returns true
         every { upstream.playWhenReady } returns true
         every { upstream.playbackState } returns Player.STATE_READY
-        guard.pauseWithFade(0L)
+        val service = playbackServiceSpy()
+        service.players.guestGuardPlayer = guard
+        val prefs = service.preferences
+        val previous = prefs.getString(playbackFadeAudioDurationKey, null)
+        try {
+            prefs.edit().putEnum(playbackFadeAudioDurationKey, DurationInMilliseconds.Disabled).apply()
+            service.binder.gracefulPause()
+        } finally {
+            prefs.edit().putString(playbackFadeAudioDurationKey, previous).apply()
+            service.coroutineScope.cancel()
+        }
         verify(exactly = 1) { upstream.pause() }
         assertEquals(listOf(false), acceptedIntents)
     }

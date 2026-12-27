@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import androidx.annotation.MainThread
@@ -20,6 +21,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
+import app.n_zik.android.R
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.integration.audiovolume.AudioVolumeObserver
@@ -68,23 +71,20 @@ internal class PlaybackServiceRoutes(
         val player = service.players.currentPlayer ?: return false
         if (service.preferredDeviceId == id) return reconcileOutput(player)
         return routeRequest {
-            val device = id?.let { requested ->
-                manager()?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.firstOrNull { it.id == requested }
-                    ?: return@routeRequest false
-            }
+            val device = id?.let { output(it) ?: return@routeRequest false }
+            val previousId = service.preferredDeviceId
             manualOutputSwitch = manualSwitch
             manualSwitch.apply {
-                // Commit each successful platform call, including a clear before a failed bind.
                 player.setPreferredAudioDevice(null)
-                boundPlayer = null
-                service.preferredDeviceId = null
-                retryBinding = false
-                if (device != null) {
-                    player.setPreferredAudioDevice(device)
-                    boundPlayer = player
-                    service.preferredDeviceId = id
+                forgetOutput()
+                if (device == null || bindOutput(player, device)) return@apply true
+
+                // Keep the existing pause deadline only if we recovered its original route.
+                val restored = routeRequest {
+                    previousId?.let { output(it) }?.let { bindOutput(player, it) } == true
                 }
-                true
+                if (!restored) manualSwitch.cancelPendingResume()
+                false
             }
         }
     }
@@ -98,23 +98,56 @@ internal class PlaybackServiceRoutes(
             val device = outputs.firstOrNull { it.id == id }
             if (device == null) {
                 if (boundPlayer === service.players.currentPlayer) boundPlayer?.setPreferredAudioDevice(null)
-                boundPlayer = null
-                service.preferredDeviceId = null
-                retryBinding = false
+                cancelPendingResume()
+                forgetOutput()
                 return@routeRequest false
             }
             if (retryBinding || boundPlayer !== player) {
-                player.setPreferredAudioDevice(device)
-                boundPlayer = player
-                retryBinding = false
+                return@routeRequest bindOutput(player, device)
             }
             true
         }
     }
 
+    private fun output(id: Int): AudioDeviceInfo? =
+        manager()?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.firstOrNull { it.id == id }
+
+    private fun bindOutput(player: ExoPlayer, device: AudioDeviceInfo): Boolean = routeRequest {
+        player.setPreferredAudioDevice(device)
+        boundPlayer = player
+        service.preferredDeviceId = device.id
+        retryBinding = false
+        true
+    }
+
+    private fun forgetOutput() {
+        boundPlayer = null
+        service.preferredDeviceId = null
+        retryBinding = false
+    }
+
+    @MainThread
+    fun handoffOutput(incoming: ExoPlayer) {
+        cancelPendingResume()
+        if (reconcileOutput(incoming)) return
+        if (service.preferredDeviceId != null && reconcileOutput(incoming)) return
+
+        // The incoming player starts on Android's default route.
+        routeRequest {
+            incoming.setPreferredAudioDevice(null)
+            true
+        }
+        forgetOutput()
+        Toaster.w(R.string.audio_output_device_unavailable)
+    }
+
+    fun cancelPendingResume() {
+        manualOutputSwitch?.cancelPendingResume()
+    }
+
     fun onAudioFocusLost() {
         focusLost = true
-        manualOutputSwitch?.cancelPendingResume()
+        cancelPendingResume()
     }
 
     private fun onCarConnection(type: Int) {
@@ -127,7 +160,7 @@ internal class PlaybackServiceRoutes(
         if (!connected && type == CarConnection.CONNECTION_TYPE_NOT_CONNECTED &&
             isPauseOnHeadphoneDisconnectEnabled()
         ) {
-            manualOutputSwitch?.cancelPendingResume()
+            cancelPendingResume()
             if (service.players.hasGuestGuard && service.players.guestGuardPlayer.playWhenReady) {
                 service.players.guestGuardPlayer.pause()
             }
@@ -178,14 +211,14 @@ internal class PlaybackServiceRoutes(
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && isPauseOnHeadphoneDisconnectEnabled()) {
                 Timber.tag("PlayerServiceModern").d("Audio becoming noisy: pausing playback per user setting")
-                manualOutputSwitch?.cancelPendingResume()
+                cancelPendingResume()
                 // Preserve the guest pause across the host's next heartbeat.
                 service.players.guestGuardPlayer.pause()
             }
         }
     }
 
-    /** Issue #881 (gh-881): screen on/off markers - correlate the stall with the off→on cycle reported by the reporter (spec S5). */
+    // Correlate playback stalls with screen state changes (#881).
     private val screenStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {

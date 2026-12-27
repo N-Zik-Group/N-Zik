@@ -38,6 +38,8 @@ enum class DurationInMinutes(
         }
 }
 
+val DefaultPlaybackFadeDuration = DurationInMilliseconds.`300ms`
+
 enum class DurationInMilliseconds(
     val asMillis: Long
 ): TextView {

@@ -15,6 +15,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkAll
@@ -32,10 +33,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.pauseOnHeadphoneDisconnectKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.resumePlaybackWhenDeviceConnectedKey
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnosticsRegistry
 import app.n_zik.android.playback.services.lifecycle.playbackServiceSpy
@@ -67,6 +71,8 @@ class PlaybackServiceRoutesTest {
         service.coroutineScope.cancel()
         unmockkAll()
     }
+
+    private val alternative = mockk<AudioDeviceInfo> { every { id } returns 18 }
 
     private fun beginManualSwitch() {
         val guard = service.players.guestGuardPlayer
@@ -152,7 +158,69 @@ class PlaybackServiceRoutesTest {
     }
 
     @Test
-    fun `focus loss without suppression blocks pending and fresh device resume until playback restarts`() {
+    fun `failed manual switch restores the previous output once and reports failure`() {
+        beginManualSwitch()
+        every { manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS) } returns arrayOf(output, alternative)
+        every { first.setPreferredAudioDevice(alternative) } throws IllegalStateException()
+
+        assertFalse(service.binder.setPreferredAudioDevice(18))
+        assertEquals(17, service.preferredDeviceId)
+        verify(exactly = 2) { first.setPreferredAudioDevice(output) }
+        val guard = service.players.guestGuardPlayer
+        verify(exactly = 0) { guard.play() }
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
+        verify(exactly = 1) { guard.play() }
+    }
+
+    @Test
+    fun `failed replacement without an available previous device never resumes on the system route`() {
+        beginManualSwitch()
+        every { manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS) } returns arrayOf(alternative)
+        every { first.setPreferredAudioDevice(alternative) } throws IllegalArgumentException()
+
+        assertFalse(service.binder.setPreferredAudioDevice(18))
+        assertNull(service.preferredDeviceId)
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
+        val guard = service.players.guestGuardPlayer
+        verify(exactly = 0) { guard.play() }
+        verify(exactly = 1) { first.setPreferredAudioDevice(output) }
+    }
+
+    @Test
+    fun `reselecting a vanished output cancels a temporary resume`() {
+        beginManualSwitch()
+        every { manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS) } returns emptyArray()
+        assertFalse(service.binder.setPreferredAudioDevice(17))
+        assertNull(service.preferredDeviceId)
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
+        val guard = service.players.guestGuardPlayer
+        verify(exactly = 0) { guard.play() }
+    }
+
+    @Test
+    fun `manual pause cancels a temporary output resume`() {
+        beginManualSwitch()
+        service.binder.gracefulPause()
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
+        val guard = service.players.guestGuardPlayer
+        verify(exactly = 0) { guard.play() }
+    }
+
+    @Test
+    fun `guest lock acquired during a temporary pause prevents resume`() {
+        beginManualSwitch()
+        val previous = listenTogetherGuestLock.value
+        try {
+            listenTogetherGuestLock.value = true
+            shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
+            val guard = service.players.guestGuardPlayer
+            verify(exactly = 0) { guard.play() }
+        } finally {
+            listenTogetherGuestLock.value = previous
+        }
+    }
+
+    private fun withDeviceResume(test: (connect: (Int) -> Unit) -> Unit) {
         val callback = slot<AudioDeviceCallback>()
         every { manager.registerAudioDeviceCallback(capture(callback), null) } returns Unit
         every { manager.unregisterAudioDeviceCallback(any()) } returns Unit
@@ -171,6 +239,32 @@ class PlaybackServiceRoutesTest {
         service.preferences.edit().putBoolean(resumePlaybackWhenDeviceConnectedKey, true).apply()
         try {
             service.routes.maybeResumePlaybackWhenDeviceConnected()
+            test(::connect)
+        } finally {
+            service.routes.unregisterDeviceResume()
+            service.preferences.edit().remove(resumePlaybackWhenDeviceConnectedKey).apply()
+        }
+    }
+
+    @Test
+    fun `guest lock blocks reconnect until a new connection after unlock`() = withDeviceResume { connect ->
+        val guard = service.players.guestGuardPlayer
+        val previous = listenTogetherGuestLock.value
+        try {
+            listenTogetherGuestLock.value = true
+            connect(19)
+            verify(exactly = 0) { guard.play() }
+            listenTogetherGuestLock.value = false
+            connect(20)
+            verify(exactly = 1) { guard.play() }
+        } finally {
+            listenTogetherGuestLock.value = previous
+        }
+    }
+
+    @Test
+    fun `focus loss without suppression blocks pending and fresh device resume until playback restarts`() =
+        withDeviceResume { connect ->
             beginManualSwitch()
             service.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS)
             connect(19)
@@ -181,16 +275,38 @@ class PlaybackServiceRoutesTest {
             service.routes.onPlayingChanged(false)
             connect(20)
             verify(exactly = 1) { guard.play() }
-        } finally {
-            service.routes.unregisterDeviceResume()
-            service.preferences.edit().remove(resumePlaybackWhenDeviceConnectedKey).apply()
         }
+
+    @Test
+    fun `handoff retries a refused output once before keeping the preference`() {
+        assertTrue(service.binder.setPreferredAudioDevice(17))
+        every { second.setPreferredAudioDevice(output) } throws IllegalStateException() andThen Unit
+
+        service.players.commitHandoff(second, first)
+        verify(exactly = 2) { second.setPreferredAudioDevice(output) }
+        verify(exactly = 0) { second.setPreferredAudioDevice(null) }
+        assertEquals(17, service.preferredDeviceId)
+    }
+
+    @Test
+    fun `handoff falls back to Android and warns once after two refusals`() {
+        mockkObject(Toaster)
+        every { Toaster.w(R.string.audio_output_device_unavailable) } returns Unit
+        assertTrue(service.binder.setPreferredAudioDevice(17))
+        every { second.setPreferredAudioDevice(output) } throws IllegalStateException()
+
+        service.players.commitHandoff(second, first)
+        verify(exactly = 2) { second.setPreferredAudioDevice(output) }
+        verify(exactly = 1) { second.setPreferredAudioDevice(null) }
+        verify(exactly = 1) { Toaster.w(R.string.audio_output_device_unavailable) }
+        assertNull(service.preferredDeviceId)
     }
 
     @Test
     fun `same preferred output follows a replacement player exactly once`() {
         assertTrue(service.binder.setPreferredAudioDevice(17))
         service.players.commitHandoff(second, first)
+        verify(exactly = 1) { second.setPreferredAudioDevice(output) }
         assertTrue(service.binder.setPreferredAudioDevice(17))
 
         verify(exactly = 1) { second.setPreferredAudioDevice(output) }

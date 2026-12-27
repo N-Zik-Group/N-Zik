@@ -1,5 +1,6 @@
 package app.n_zik.android.playback.audio
 
+import java.util.IdentityHashMap
 import kotlin.math.round
 import android.animation.ValueAnimator
 import android.content.Context
@@ -45,17 +46,33 @@ fun Player.getGlobalVolume(): Float {
     return GlobalVolume
 }
 
+private val activeFades = IdentityHashMap<Player, ValueAnimator>()
+
+@MainThread
+private fun Player.cancelFade(): Boolean {
+    val animator = activeFades.remove(this) ?: return false
+    // ValueAnimator runs end listeners on cancel too. A superseded pause must never fire.
+    animator.removeAllListeners()
+    animator.removeAllUpdateListeners()
+    animator.cancel()
+    return true
+}
+
 @MainThread
 fun Player.fadeInEffect( duration: Long ) {
-    if( isPlaying ) return
+    val interrupted = cancelFade()
+    if (isPlaying && !interrupted) return
     if( duration == 0L ) {
+        if (interrupted) restoreGlobalVolume()
         if( playbackState == Player.STATE_IDLE )
             prepare()
         play()
         return
     }
 
-    val animator = ValueAnimator.ofFloat( 0f, getGlobalVolume() )
+    val animator = ValueAnimator.ofFloat(if (interrupted) volume else 0f, getGlobalVolume())
+    activeFades[this] = animator
+    animator.doOnEnd { activeFades.remove(this) }
     animator.duration = duration
     animator.addUpdateListener {
         volume = it.animatedValue as Float
@@ -70,18 +87,22 @@ fun Player.fadeInEffect( duration: Long ) {
 
 @MainThread
 fun Player.fadeOutEffect( duration: Long ) {
-    if( !isPlaying && !playWhenReady && playbackState != Player.STATE_BUFFERING ) return
-    if( duration == 0L || !isPlaying ) {
+    val interrupted = cancelFade()
+    if (duration == 0L || !isPlaying) {
+        if (interrupted) restoreGlobalVolume()
+        if (!isPlaying && !playWhenReady && playbackState != Player.STATE_BUFFERING) return
         pause()
         return
     }
 
-    val animator = ValueAnimator.ofFloat( getGlobalVolume(), 0f )
+    val animator = ValueAnimator.ofFloat(if (interrupted) volume else getGlobalVolume(), 0f)
+    activeFades[this] = animator
     animator.duration = duration
     animator.addUpdateListener {
         volume = it.animatedValue as Float
     }
     animator.doOnEnd {
+        activeFades.remove(this)
         pause()
         restoreGlobalVolume()
     }

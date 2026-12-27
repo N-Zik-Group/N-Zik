@@ -8,6 +8,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
@@ -17,7 +18,7 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.sync.YouTubeSync
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.manageDownload
-import app.n_zik.android.data.settings.options.DurationInMilliseconds
+import app.n_zik.android.data.settings.options.DefaultPlaybackFadeDuration
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.audio.AudioOutputSwitch
@@ -26,7 +27,6 @@ import app.n_zik.android.playback.services.notifications.playbackNotificationDow
 import app.n_zik.android.playback.audio.fadeInEffect
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.core.media.isExplicit
 import app.n_zik.android.playback.controls.MenuQueueEdits
 import app.n_zik.android.playback.controls.shuffleQueue
 import app.n_zik.android.playback.controls.toggleRepeatMode
@@ -71,7 +71,8 @@ internal class PlaybackServiceCommands(
     /** Pause with a fade, through the guarded facade. */
     @MainThread
     fun gracefulPause() {
-        val duration = service.preferences.getEnum( playbackFadeAudioDurationKey, DurationInMilliseconds.Disabled )
+        service.routes.cancelPendingResume()
+        val duration = service.preferences.getEnum(playbackFadeAudioDurationKey, DefaultPlaybackFadeDuration)
         // The guarded pause must survive subsequent host play messages.
         service.players.guestGuardPlayer.pauseWithFade( duration.asMillis )
     }
@@ -79,7 +80,7 @@ internal class PlaybackServiceCommands(
     /** Resume with a fade, through the guarded facade. */
     @MainThread
     fun gracefulPlay() {
-        val duration = service.preferences.getEnum( playbackFadeAudioDurationKey, DurationInMilliseconds.Disabled )
+        val duration = service.preferences.getEnum(playbackFadeAudioDurationKey, DefaultPlaybackFadeDuration)
         // The guarded play requests the latest host position.
         service.players.guestGuardPlayer.fadeInEffect( duration.asMillis )
     }

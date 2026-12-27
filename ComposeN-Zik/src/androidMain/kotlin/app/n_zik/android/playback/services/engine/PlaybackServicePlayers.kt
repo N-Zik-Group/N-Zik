@@ -114,7 +114,7 @@ internal class PlaybackServicePlayers(
     }
 
     fun commitHandoff(incoming: ExoPlayer, outgoing: ExoPlayer) {
-        service.routes.reconcileOutput(incoming)
+        service.routes.handoffOutput(incoming)
         player = incoming
         activePlaybackSources.commit(playbackSourceSessions[incoming], playbackSourceSessions[outgoing])
         playerUpdateTrigger.value++
