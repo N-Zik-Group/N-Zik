@@ -1,7 +1,5 @@
 package app.n_zik.android.integration.widgets.playback
 
-import app.n_zik.android.integration.widgets.appearance.WidgetAppearance
-
 import android.appwidget.AppWidgetManager
 import android.os.Build
 import android.os.Bundle
@@ -9,6 +7,9 @@ import android.os.SystemClock
 import android.widget.RemoteViews
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.integration.widgets.appearance.WidgetAppearance
 import app.n_zik.android.R
 
 internal suspend fun AppWidgetManager.publishPlaybackWidget(
@@ -18,6 +19,7 @@ internal suspend fun AppWidgetManager.publishPlaybackWidget(
     stillCurrent: () -> Boolean = { true },
     createViews: suspend (Bundle) -> RemoteViews,
 ) {
+    val visibility = MediaVisibility.current
     val templates = mutableListOf<RemoteViews>()
     val views = WidgetAppearance.responsive(options) { size ->
         val template = createViews(size)
@@ -30,10 +32,12 @@ internal suspend fun AppWidgetManager.publishPlaybackWidget(
         }
     }
     currentCoroutineContext().ensureActive()
-    if (!stillCurrent()) return
+    if (visibility !== MediaVisibility.current || !stillCurrent()) return
     updateAppWidget(widgetId, views)
     if (templates.any { it.layoutId != R.layout.widget_compact_square }) {
-        timingUpdates?.add(WidgetTimingUpdate(widgetId, Bundle(options), templates, stillCurrent))
+        timingUpdates?.add(WidgetTimingUpdate(widgetId, Bundle(options), templates) {
+            visibility === MediaVisibility.current && stillCurrent()
+        })
     }
 }
 

@@ -1,5 +1,6 @@
 package app.n_zik.android.integration.bridge.state
 
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.data.metadata.hasExplicitClearPrefix
@@ -86,14 +87,14 @@ internal object TrackMapping {
             isDownloaded = source == TrackSource.ONLINE && isDownloaded,
             isLiked = likeState == TrackLike.LIKED,
             like = likeState,
-            hasArtwork = hasArtwork,
+            hasArtwork = !MediaVisibility.hidden && hasArtwork,
             isExplicit = !clearedTitle && (isExplicit || explicitTitle),
             totalPlayTimeMs = totalPlayTimeMs,
             playCount = playCount,
             downloadState = downloadState,
             downloadProgress = downloadProgress,
             isCached = isCached,
-            isCustomArtwork = isCustomArtwork(artworkUrl),
+            isCustomArtwork = !MediaVisibility.hidden && isCustomArtwork(artworkUrl),
             inPlaylist = inPlaylist,
         )
     }

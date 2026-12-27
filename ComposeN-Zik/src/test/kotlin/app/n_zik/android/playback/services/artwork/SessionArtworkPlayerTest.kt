@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services.artwork
 
+import java.io.File
+
 import android.app.Application
 import android.os.Bundle
 import androidx.core.net.toUri
@@ -10,21 +12,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.lifecycle.playbackServiceSpy
-import app.n_zik.android.playback.services.metadata.withCurrentTrackIdentity
-import app.n_zik.android.R
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.database.tables.PlaybackTrackRow
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
-import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.profiles.preferences.setActiveProfile
-import app.n_zik.android.data.profiles.preferences.writeProfileEntries
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
@@ -40,7 +27,25 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
+
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.hideMediaKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.playback.services.lifecycle.playbackServiceSpy
+import app.n_zik.android.playback.services.metadata.withCurrentTrackIdentity
+import app.n_zik.android.R
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.database.tables.PlaybackTrackRow
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
+import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.EXPLICIT_BUNDLE_TAG
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.profiles.preferences.writeProfileEntries
 
 /** Verifies metadata shared by notifications and Android Auto. */
 @RunWith(RobolectricTestRunner::class)
@@ -393,4 +398,56 @@ class SessionArtworkPlayerTest {
         assertNull(metadata.title)
         assertNull(metadata.artist)
     }
+
+    @Test
+    fun `hiding artwork redacts public session copies and restoring leaves queue data intact`() {
+        stubAppContext()
+        MediaVisibility.bind(app)
+        val uri = "https://img.example.com/cover.jpg".toUri()
+        val extras = Bundle().apply {
+            putString(SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA, uri.toString())
+            putString("thumbnailUrl", uri.toString())
+            putString("other", "kept")
+        }
+        val metadata = MediaMetadata.Builder()
+            .setTitle("Track")
+            .setArtworkUri(uri)
+            .setArtworkData(byteArrayOf(1, 2, 3), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+            .setExtras(extras)
+            .build()
+        val item = MediaItem.Builder().setMediaId("track").setMediaMetadata(metadata).build()
+        val upstream = upstreamWith("Track", "Artist", "track")
+        every { upstream.currentMediaItem } returns item
+        every { upstream.getMediaItemAt(0) } returns item
+        every { upstream.mediaMetadata } returns metadata
+        every { upstream.playlistMetadata } returns metadata
+        val session = SessionArtworkPlayer(upstream)
+        try {
+            assertSame(item, session.currentMediaItem)
+            app.preferences.edit().putBoolean(hideMediaKey, true).commit()
+            session.refreshArtwork()
+            for (published in listOf(
+                session.mediaMetadata,
+                requireNotNull(session.currentMediaItem).mediaMetadata,
+                session.getMediaItemAt(0).mediaMetadata,
+                session.playlistMetadata,
+            )) {
+                assertEquals("Track", published.title.toString())
+                assertNull(published.artworkUri)
+                assertNull(published.artworkData)
+                assertNull(published.extras?.getString(SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA))
+                assertNull(published.extras?.getString("thumbnailUrl"))
+                assertEquals("kept", published.extras?.getString("other"))
+            }
+            assertEquals(uri, item.mediaMetadata.artworkUri)
+            assertEquals(uri.toString(), extras.getString("thumbnailUrl"))
+            app.preferences.edit().putBoolean(hideMediaKey, false).commit()
+            session.refreshArtwork()
+            assertSame(item, session.currentMediaItem)
+            assertEquals(uri, session.playlistMetadata.artworkUri)
+        } finally {
+            app.preferences.edit().remove(hideMediaKey).commit()
+        }
+    }
+
 }

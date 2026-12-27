@@ -29,8 +29,10 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.R
 import app.n_zik.android.core.coil.artwork.displayArtworkSource
 import app.n_zik.android.core.coil.painter.isVideoArtwork
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.data.settings.artistThumbnailRoundnessDpKey
 import app.n_zik.android.data.settings.cropVideoThumbnailsKey
+import app.n_zik.android.data.settings.hideMediaKey
 import app.n_zik.android.data.settings.iconLikeTypeKey
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.pauseListenHistoryKey
@@ -129,10 +131,10 @@ internal object WidgetAppearance {
         preferenceListener?.let { observedPreferences?.unregisterOnSharedPreferenceChangeListener(it) }
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             when (key) {
-                null, iconLikeTypeKey, playEventsTypeKey, pauseListenHistoryKey, parentalControlEnabledKey,
+                null, hideMediaKey, iconLikeTypeKey, playEventsTypeKey, pauseListenHistoryKey, parentalControlEnabledKey,
                 useLoginForBrowseKey, ytCookieExpiredKey, LOCAL_RECOMMENDATIONS_NUMBER_KEY -> refreshHomeWidgets(app)
             }
-            if ((key == null || key in setOf(uiRoundnessDpKey, thumbnailRoundnessDpKey, artistThumbnailRoundnessDpKey, cropVideoThumbnailsKey)) &&
+            if ((key == null || key in setOf(uiRoundnessDpKey, thumbnailRoundnessDpKey, artistThumbnailRoundnessDpKey, cropVideoThumbnailsKey, hideMediaKey)) &&
                 !PlayerServiceModern.isRunning && hasWidgets(app)) {
                 NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
                     if (!PlayerServiceModern.isRunning) NZikWidgetManager.updateIdleWidgets(app)
@@ -237,8 +239,9 @@ internal object WidgetAppearance {
 
     internal fun artworkBitmap(context: Context, bitmap: Bitmap?, width: Int, height: Int, radius: Float, crop: Boolean = true): Bitmap =
         renderBitmap(width, height, radius) { canvas, paint, rect ->
-            if (bitmap == null) {
-                val fallback = requireNotNull(context.getDrawable(R.drawable.ic_launcher_box))
+            if (bitmap == null || MediaVisibility.hidden) {
+                val icon = if (MediaVisibility.hidden) R.drawable.musical_notes else R.drawable.ic_launcher_box
+                val fallback = requireNotNull(context.getDrawable(icon))
                 fallback.bounds = Rect(0, 0, rect.width().roundToInt(), rect.height().roundToInt())
                 fallback.draw(canvas)
             } else {

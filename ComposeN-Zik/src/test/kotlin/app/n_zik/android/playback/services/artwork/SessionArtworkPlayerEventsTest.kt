@@ -3,7 +3,9 @@ package app.n_zik.android.playback.services.artwork
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import android.os.Bundle
 import android.os.Looper
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -13,12 +15,16 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
 import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.data.settings.cropVideoThumbnailsKey
+import app.n_zik.android.data.settings.hideMediaKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
+import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA
+import app.n_zik.android.playback.services.automotive.session.artwork.visibleResumptionMetadata
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import io.mockk.every
@@ -77,6 +83,67 @@ class SessionArtworkPlayerEventsTest {
             }.commit()
         }
         unmockkAll()
+    }
+
+    @Test
+    fun discontinuitiesAndAutoMetadataRedactBothCoversWithoutChangingTheQueue() {
+        lateinit var relay: Player.Listener
+        val source = object : ForwardingPlayer(upstream) {
+            override fun addListener(listener: Player.Listener) { relay = listener }
+        }
+        val events = mutableListOf<Player.PositionInfo>()
+        val publicPlayer = SessionArtworkPlayer(source)
+        publicPlayer.addListener(object : Player.Listener {
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int,
+            ) {
+                assertEquals(Player.DISCONTINUITY_REASON_SEEK, reason)
+                events += oldPosition
+                events += newPosition
+            }
+        })
+        val original = listOf("first", "second").map { id ->
+            val raw = item(id)
+            val metadata = raw.mediaMetadata.buildUpon()
+                .setArtworkData(byteArrayOf(1, 2), null)
+                .setExtras(Bundle().apply {
+                    putString(ORIGINAL_ARTWORK_SOURCE_EXTRA, "artwork")
+                    putString("source", "queue")
+                }).build()
+            raw.buildUpon().setMediaMetadata(metadata).build()
+        }
+        val queue = MediaSession.MediaItemsWithStartPosition(original, 1, 200L)
+        val old = Player.PositionInfo("a", 0, original[0], "p", 0, 100, 100, -1, -1)
+        val next = Player.PositionInfo("b", 1, original[1], "q", 1, 200, 201, -1, -1)
+        MediaVisibility.bind(context)
+        try {
+            context.preferences.edit().putBoolean(hideMediaKey, true).commit()
+            relay.onPositionDiscontinuity(old, next, Player.DISCONTINUITY_REASON_SEEK)
+            val resume = queue.visibleResumptionMetadata()
+            assertEquals(1, resume.startIndex)
+            assertEquals(200L, resume.startPositionMs)
+            assertEquals(listOf(0, 1), events.map { it.mediaItemIndex })
+            assertEquals(listOf(100L, 200L), events.map { it.positionMs })
+            assertEquals(201L, events.last().contentPositionMs)
+            assertEquals("q", events.last().periodUid)
+            for (items in listOf(events.map { checkNotNull(it.mediaItem) }, resume.mediaItems)) {
+                assertEquals(listOf("first", "second"), items.map { it.mediaId })
+                items.forEach {
+                    val metadata = it.mediaMetadata
+                    assertTrue(metadata.artworkData == null && metadata.artworkUri == null)
+                    assertFalse(checkNotNull(metadata.extras).containsKey(ORIGINAL_ARTWORK_SOURCE_EXTRA))
+                    assertEquals("queue", metadata.extras?.getString("source"))
+                }
+            }
+        } finally {
+            context.preferences.edit().remove(hideMediaKey).commit()
+            MediaVisibility.bind(context)
+        }
+        assertSame(queue, queue.visibleResumptionMetadata())
+        assertTrue(queue.mediaItems.all { it.mediaMetadata.artworkUri != null })
+        relay.onPositionDiscontinuity(old, next, Player.DISCONTINUITY_REASON_SEEK)
+        assertSame(old, events[2])
+        assertSame(next, events[3])
     }
 
     @Test

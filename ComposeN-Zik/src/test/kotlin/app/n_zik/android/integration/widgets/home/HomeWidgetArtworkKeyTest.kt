@@ -1,9 +1,7 @@
 package app.n_zik.android.integration.widgets.home
 
-import app.n_zik.android.integration.widgets.appearance.WidgetBadges
-import app.n_zik.android.integration.widgets.appearance.widgetArtworkPalette
-import app.n_zik.android.integration.widgets.appearance.widgetBadges
 import java.time.Duration
+
 import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -44,6 +42,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSystemClock
+
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.hideMediaKey
+import app.n_zik.android.integration.widgets.appearance.WidgetAppearance
+import app.n_zik.android.integration.widgets.appearance.WidgetBadges
+import app.n_zik.android.integration.widgets.appearance.widgetArtworkPalette
+import app.n_zik.android.integration.widgets.appearance.widgetBadges
 import app.n_zik.android.R
 import app.n_zik.android.data.recommendations.HomeAccountIdentity
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
@@ -332,4 +337,31 @@ class HomeWidgetArtworkKeyTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun `visibility changes invalidate the shelf and prevent a retained bitmap from being drawn`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        MediaVisibility.bind(context)
+        val scope = HomeWidgetScope(
+            HomeAccountIdentity(null, false, null, null), 1L,
+            QuickPicksRepository.Source(PlayEventsType.MostPlayed, 6, false), false,
+        )
+        fun key() = HomeWidgetArtworkKey("a", 1, Color.RED, scope)
+        val shelf = HomeWidgetShelf(key(), emptyList(), emptyList(), selectionTimestamp = null)
+        val decoded = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.MAGENTA) }
+        fun render(image: Bitmap?) = WidgetAppearance.artworkBitmap(context, image, 32, 32, 0f)
+        try {
+            assertSame(shelf, shelf.reuseFor(true, key()))
+            assertEquals(Color.MAGENTA, render(decoded).getPixel(16, 16))
+            context.preferences.edit().putBoolean(hideMediaKey, true).commit()
+            assertNull(shelf.reuseFor(true, key()))
+            assertTrue(render(null).sameAs(render(decoded)))
+            context.preferences.edit().putBoolean(hideMediaKey, false).commit()
+            assertNull(shelf.reuseFor(true, key()))
+            assertEquals(Color.MAGENTA, render(decoded).getPixel(16, 16))
+        } finally {
+            context.preferences.edit().remove(hideMediaKey).commit()
+        }
+    }
+
 }

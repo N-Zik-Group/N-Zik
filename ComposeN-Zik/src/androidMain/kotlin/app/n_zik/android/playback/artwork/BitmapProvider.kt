@@ -14,20 +14,19 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.cache.ArtworkSource
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.feature.player.components.artwork.SharedArtworkColors
 
-//context(Context)
 class BitmapProvider(
     private val scope: CoroutineScope,
     private val colorProvider: (isSystemInDarkMode: Boolean) -> Int
 ) {
-    // Removed private val imageLoader
 
     var lastUri: Uri? = null
         private set
 
     var lastBitmap: Bitmap? = null
-        get() = field?.takeIf { lastSource?.profile == getActiveProfile(appContext()) }
+        get() = field?.takeIf { !MediaVisibility.hidden && lastSource?.profile == getActiveProfile(appContext()) }
     private var lastSource: ArtworkSource? = null
     private var lastCacheGeneration = -1L
     private var lastIsSystemInDarkMode = false
@@ -72,12 +71,13 @@ class BitmapProvider(
     fun load(uri: Uri?, onDone: (Bitmap) -> Unit) {
         Timber.tag("BitmapProvider").d("load method being called")
         
-        // If URI is null, use the default bitmap
-        if (uri == null) {
+        val visibility = MediaVisibility.current
+        if (visibility.hidden || uri == null) {
             loadJob?.cancel()
             lastUri = null
             lastSource = null
             lastBitmap = null
+            listener?.invoke(null)
             onDone(bitmap)
             return
         }
@@ -110,7 +110,7 @@ class BitmapProvider(
                 )
                 
                 withContext(NzikDispatchers.UI) {
-                    if (getActiveProfile(context) != profile) return@withContext
+                    if (!visibility.permitsMedia() || getActiveProfile(context) != profile) return@withContext
                     lastBitmap = loadedBitmap
                     onDone(bitmap)
                 }
@@ -119,7 +119,7 @@ class BitmapProvider(
             } catch (e: Exception) {
                 Timber.tag("BitmapProvider").e("Failed to load bitmap ${e.stackTraceToString()}")
                 withContext(NzikDispatchers.UI) {
-                    if (getActiveProfile(context) != profile) return@withContext
+                    if (!visibility.permitsMedia() || getActiveProfile(context) != profile) return@withContext
                     lastBitmap = null
                     onDone(bitmap)
                 }

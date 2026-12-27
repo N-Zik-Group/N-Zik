@@ -1,16 +1,5 @@
 package app.n_zik.android.integration.widgets.playlist
 
-import app.n_zik.android.integration.widgets.appearance.WidgetAppearance
-import app.n_zik.android.integration.widgets.appearance.WidgetArtwork
-import app.n_zik.android.integration.widgets.appearance.WidgetBadges
-import app.n_zik.android.integration.widgets.appearance.loadWidgetArtworkColors
-import app.n_zik.android.integration.widgets.appearance.widgetArtworkPalette
-import app.n_zik.android.integration.widgets.appearance.widgetBadges
-import app.n_zik.android.integration.widgets.appearance.widgetIconTintArgb
-import app.n_zik.android.integration.widgets.appearance.widgetLikedIcon
-import app.n_zik.android.integration.widgets.appearance.widgetSecondaryTextArgb
-import app.n_zik.android.integration.widgets.appearance.widgetTextArgb
-
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -30,6 +19,18 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.MediaVisibilitySnapshot
+import app.n_zik.android.integration.widgets.appearance.WidgetAppearance
+import app.n_zik.android.integration.widgets.appearance.WidgetArtwork
+import app.n_zik.android.integration.widgets.appearance.WidgetBadges
+import app.n_zik.android.integration.widgets.appearance.loadWidgetArtworkColors
+import app.n_zik.android.integration.widgets.appearance.widgetArtworkPalette
+import app.n_zik.android.integration.widgets.appearance.widgetBadges
+import app.n_zik.android.integration.widgets.appearance.widgetIconTintArgb
+import app.n_zik.android.integration.widgets.appearance.widgetLikedIcon
+import app.n_zik.android.integration.widgets.appearance.widgetSecondaryTextArgb
+import app.n_zik.android.integration.widgets.appearance.widgetTextArgb
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
 import app.n_zik.android.data.metadata.cleanPrefix
@@ -73,12 +74,14 @@ object PlaylistWidgetManager {
         val heart: Int,
         val selection: List<HomeShortcut>,
         val picks: List<QuickPick>,
+        val visibility: MediaVisibilitySnapshot,
     )
 
     @Volatile private var quickPickCache: QuickPickCache? = null
 
     internal suspend fun getQuickPicks(context: Context, accentArgb: Int): List<QuickPick> = withContext(NzikDispatchers.DATA) {
         val profile = getActiveProfile(context)
+        val visibility = MediaVisibility.current
         val selection = try {
             widgetShortcuts(context, recommendationsOnly = true)
         } catch (_: LibraryStartupException) {
@@ -89,10 +92,11 @@ object PlaylistWidgetManager {
         if (profile != getActiveProfile(context)) return@withContext emptyList()
         val heart = context.widgetLikedIcon()
         val picks = quickPickCache?.takeIf {
-            it.profile == profile && it.accent == accentArgb && it.heart == heart && it.selection === selection
+            it.visibility === visibility && it.profile == profile && it.accent == accentArgb &&
+                it.heart == heart && it.selection === selection
         }?.picks ?: widgetCards(context, profile, selection, accentArgb).also {
             if (profile != getActiveProfile(context) || it.size != selection.size) return@withContext emptyList()
-            quickPickCache = QuickPickCache(profile, accentArgb, heart, selection, it)
+            quickPickCache = QuickPickCache(profile, accentArgb, heart, selection, it, visibility)
         }
         val badges = widgetBadges(context, selection)
         if (profile != getActiveProfile(context)) return@withContext emptyList()
@@ -134,6 +138,7 @@ object PlaylistWidgetManager {
         appWidgetId: Int,
         options: Bundle,
     ) {
+        val visibility = MediaVisibility.current
         val state = lastWidgetState
         if (state == null) {
             updateIdleWidgets(context)
@@ -165,7 +170,7 @@ object PlaylistWidgetManager {
                 preparedPicks = picks,
             ) }
             currentCoroutineContext().ensureActive()
-            if (revision == widgetContentRevision && state.profileId == getActiveProfile(context)) {
+            if (visibility === MediaVisibility.current && revision == widgetContentRevision && state.profileId == getActiveProfile(context)) {
                 appWidgetManager.updateAppWidget(appWidgetId, views)
             }
         }
@@ -188,22 +193,24 @@ object PlaylistWidgetManager {
             WidgetPlaybackSnapshot(duration, currentPosition, SystemClock.elapsedRealtime(), isPlaying),
         timingUpdates: MutableList<WidgetTimingUpdate>? = null,
     ) {
+        val visibility = MediaVisibility.current
         val (snapshot, profileId) = withContext(NzikDispatchers.MEDIA) {
             val profile = getActiveProfile(context)
-            val source = if (artworkColorsResolved) artworkColors
+            val source = if (visibility.hidden) null else if (artworkColorsResolved) artworkColors
                 else artworkColors ?: loadWidgetArtworkColors(context, artworkUri, artworkBitmap)
             source to profile
         }
         val app = context.applicationContext
         if (profileId != withContext(NzikDispatchers.DATA) { getActiveProfile(app) }) return
+        if (visibility !== MediaVisibility.current) return
         lastWidgetState = WidgetState(
             title = title,
             artist = artist,
-            artworkBitmap = artworkBitmap,
+            artworkBitmap = artworkBitmap?.takeIf { visibility.permitsMedia() },
             likeState = likeState,
             playback = playback,
             artworkColors = snapshot,
-            artworkUri = artworkUri,
+            artworkUri = artworkUri?.takeIf { visibility.permitsMedia() },
             profileId = profileId,
         )
 
@@ -221,7 +228,11 @@ object PlaylistWidgetManager {
             widgetIds.forEach { widgetId ->
                 val options = appWidgetManager.getAppWidgetOptions(widgetId)
                 appWidgetManager.publishPlaybackWidget(
-                    widgetId, options, timingUpdates, stillCurrent = { revision == widgetContentRevision && profileId == getActiveProfile(app) },
+                    widgetId, options, timingUpdates,
+                    stillCurrent = {
+                        visibility === MediaVisibility.current && revision == widgetContentRevision &&
+                            profileId == getActiveProfile(app)
+                    },
                 ) { sizedOptions -> createRemoteViews(
                     context = context,
                     options = sizedOptions,

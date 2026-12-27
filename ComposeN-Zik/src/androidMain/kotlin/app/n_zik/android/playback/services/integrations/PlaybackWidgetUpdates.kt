@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.playback.services.metadata.COMMITTED_TRACK_IDENTITY_EXTRA
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.playback.artwork.BitmapProvider
@@ -95,14 +96,16 @@ internal class PlaybackWidgetUpdates(
         val metadata = item.mediaMetadata.takeIf {
             it.extras?.getBoolean(COMMITTED_TRACK_IDENTITY_EXTRA) == true
         } ?: streamMetadata
-        val artworkUri = streamMetadata.artworkUri ?: item.mediaMetadata.artworkUri
-        val currentBitmap = bitmapProvider().bitmap.takeIf { bitmapProvider().lastUri == artworkUri }
+        val visibility = MediaVisibility.current
+        val artworkUri = if (visibility.hidden) null else streamMetadata.artworkUri ?: item.mediaMetadata.artworkUri
+        val currentBitmap = bitmapProvider().bitmap.takeIf { !visibility.hidden && bitmapProvider().lastUri == artworkUri }
 
         widgetRenderJob = coroutineScope.launch(NzikDispatchers.DATA) {
             if (getActiveProfile(app) != profileId || !WidgetAppearance.hasWidgets(app)) return@launch
             val songId = currentMediaId.substringAfterLast('/')
             val likeState = Database.songTable.likeState(songId).first()
             if (getActiveProfile(app) != profileId) return@launch
+            if (visibility !== MediaVisibility.current) return@launch
             val updates = mutableListOf<WidgetTimingUpdate>()
 
             NZikWidgetManager.updateWidgets(

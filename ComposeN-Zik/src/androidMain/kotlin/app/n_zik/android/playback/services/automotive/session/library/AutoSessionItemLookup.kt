@@ -6,6 +6,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.SessionError
 
+import app.n_zik.android.playback.services.automotive.artwork.AutoCardArtwork
 import app.n_zik.android.playback.services.automotive.session.artwork.refreshAutoArtistCredits
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.selection.retainScannedAutoTracks
@@ -44,7 +45,7 @@ internal class AutoSessionItemLookup(
                         browsedParents.putIfAbsent(mediaId, Int.MAX_VALUE)
                         while (browsedParents.size > 32) browsedParents.remove(browsedParents.keys.first())
                     }
-                    LibraryResult.ofItem(folder, null)
+                    LibraryResult.ofItem(AutoCardArtwork.browserItem(context, requestProfile, folder), null)
                 }
             }
         }
@@ -72,7 +73,7 @@ internal class AutoSessionItemLookup(
             if (!scopedAction && !AutoParentalControl(context).allowsItem(credited)) {
                 return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
             }
-            return LibraryResult.ofItem(credited.withSessionDisplayTitle(), null)
+            return LibraryResult.ofItem(AutoCardArtwork.browserItem(context, requestProfile, credited.withSessionDisplayTitle()), null)
         }
         val songId = mediaId.split('/').lastOrNull() ?: mediaId
         val item = database.songTable.findByIdDirect(songId)?.let { song ->
@@ -87,7 +88,8 @@ internal class AutoSessionItemLookup(
         if (getActiveProfile(context) != requestProfile || epoch != accessEpoch()) {
             return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
         }
-        return if (credited != null && AutoParentalControl(context).allowsItem(credited)) LibraryResult.ofItem(credited.withSessionDisplayTitle(), null)
-            else LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
+        return if (credited != null && AutoParentalControl(context).allowsItem(credited)) {
+            LibraryResult.ofItem(AutoCardArtwork.browserItem(context, requestProfile, credited.withSessionDisplayTitle()), null)
+        } else LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
     }
 }

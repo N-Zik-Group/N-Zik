@@ -22,6 +22,7 @@ import app.n_zik.android.data.profiles.storage.findPlaylistThumbnail
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper
 
@@ -80,7 +81,8 @@ internal object AutoPlaylistArtwork {
     }
 
     suspend fun load(context: Context, owner: ProfileStorageIdentity, uri: Uri): ByteArray? {
-        if (!handles(uri) || !isCurrentProcessStorageProfile(context, owner)) return null
+        val visibility = MediaVisibility.current
+        if (visibility.hidden || !handles(uri) || !isCurrentProcessStorageProfile(context, owner)) return null
         val token = uri.lastPathSegment ?: return null
         val mosaic = synchronized(mosaics) { mosaics[token] }?.takeIf { it.owner == owner } ?: return null
         val covers = coroutineScope {
@@ -89,8 +91,9 @@ internal object AutoPlaylistArtwork {
             }.awaitAll()
         }
         if (!isCurrentProcessStorageProfile(context, owner)) return null
+        if (!visibility.permitsMedia()) return null
         if (covers.any { it == null }) return covers.firstNotNullOfOrNull { it }
-        return compose(covers.filterNotNull())
+        return compose(covers.filterNotNull())?.takeIf { visibility.permitsMedia() }
     }
 
     private fun compose(covers: List<ByteArray>): ByteArray? {

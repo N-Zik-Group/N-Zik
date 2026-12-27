@@ -20,6 +20,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 
 import app.n_zik.android.R
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.playback.services.artwork.redactedSessionMetadata
 import app.n_zik.android.design.theme.configuredApplicationPalette
 import app.n_zik.android.data.settings.colorPaletteModeKey
 import app.n_zik.android.data.settings.colorPaletteNameKey
@@ -72,6 +74,31 @@ internal object AutoCardArtwork {
     fun decorate(context: Context, profile: String, parent: String, rows: List<MediaItem>): List<MediaItem> {
         if (parent == PlayerServiceModern.ROOT) return rows
         return decorate(context, profile, rows)
+    }
+
+    /** Project only at the browser boundary. Never cache a redacted item in the playback queue. */
+    fun browserRows(
+        context: Context,
+        profile: String,
+        rows: List<MediaItem>,
+        nativeIcons: Boolean = false,
+    ): List<MediaItem> {
+        if (!MediaVisibility.hidden) return rows
+        val safe = rows.map { item ->
+            val metadata = item.mediaMetadata
+            val icon = metadata.artworkUri?.takeIf { uri ->
+                icons.containsKey(uri) || (!nativeIcons && handles(uri) && synchronized(tiles) { tiles[uri]?.profile == profile })
+            }
+            item.buildUpon().setMediaMetadata(metadata.redactedSessionMetadata(icon)).build()
+        }
+        // Native tabs and overflow entries are monochrome. Other rows share the fixed profile palette.
+        return if (nativeIcons) safe else decorate(context, profile, safe)
+    }
+
+    fun browserItem(context: Context, profile: String, item: MediaItem): MediaItem {
+        if (!MediaVisibility.hidden) return item
+        val native = item.mediaMetadata.artworkUri?.let(icons::containsKey) == true
+        return browserRows(context, profile, listOf(item), native).single()
     }
 
     /** Retained folders can outlive their parent page, including native root icons. */

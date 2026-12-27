@@ -17,17 +17,11 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.artwork.ArtworkBitmapDecoder
 
-/**
- * Session BitmapLoader for the MediaLibrarySession: repairs the session metadata
- * artwork (Android Auto home big player, notification) for local content:// and
- * file:// sources that [CoilBitmapLoader] cannot resolve on a shared-cache miss
- * (it falls back to a placeholder). Those streams are opened in-process, where
- * the app holds the MediaStore permissions; every other scheme delegates to the
- * legacy loader unchanged.
- */
+/** Resolves profile-owned local media streams when the Coil cache misses. */
 @UnstableApi
 class SessionBitmapLoader(
     private val context: Context,
@@ -44,18 +38,19 @@ class SessionBitmapLoader(
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
         when (uri.scheme) {
             ContentResolver.SCHEME_CONTENT, ContentResolver.SCHEME_FILE -> {
+                val visibility = MediaVisibility.current
                 val profile = getActiveProfile(context)
                 val owner = profileStorageIdentity(context, profile)
                 val requestUri = owner?.let { ArtworkContentProvider.bindLocalRequestUri(context, profile, uri) }
                 scope.future(NzikDispatchers.DATA) {
-                    if (owner == null || requestUri == null || !isCurrentProcessStorageProfile(context, owner)) {
+                    if (owner == null || requestUri == null || !visibility.permitsMedia() || !isCurrentProcessStorageProfile(context, owner)) {
                         return@future inner.fallbackBitmap()
                     }
                     val borrowed = tryLocal { inner.loadSource(requestUri, profile) }
-                    if (!isCurrentProcessStorageProfile(context, owner)) return@future inner.fallbackBitmap()
+                    if (!visibility.permitsMedia() || !isCurrentProcessStorageProfile(context, owner)) return@future inner.fallbackBitmap()
                     if (borrowed != null) return@future borrowed
                     val decoded = decodeLocal(requestUri)
-                    if (!isCurrentProcessStorageProfile(context, owner)) {
+                    if (!visibility.permitsMedia() || !isCurrentProcessStorageProfile(context, owner)) {
                         decoded?.recycle()
                         return@future inner.fallbackBitmap()
                     }

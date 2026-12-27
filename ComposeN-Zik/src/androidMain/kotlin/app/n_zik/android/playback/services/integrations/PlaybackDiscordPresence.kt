@@ -42,6 +42,10 @@ internal class PlaybackDiscordPresence(
         }
     }
 
+    fun refreshArtworkVisibility() {
+        manager?.onAdvancedSettingsChanged()
+    }
+
     fun updateManager() {
         manager?.onStop()
         manager = null

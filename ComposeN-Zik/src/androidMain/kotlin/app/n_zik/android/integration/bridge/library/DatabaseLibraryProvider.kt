@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import timber.log.Timber
-
 import app.n_zik.android.bridge.library.AlbumDto
 import app.n_zik.android.bridge.library.AlbumLike
 import app.n_zik.android.bridge.library.ArtistDto
@@ -41,6 +40,7 @@ import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.data.profiles.storage.settingsProfileFor
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.data.recommendations.eligibleTopSongs
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.data.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.data.settings.excludeDislikedArtistsKey
 import app.n_zik.android.data.settings.excludeDislikedSongsKey
@@ -167,7 +167,8 @@ internal class DatabaseLibraryProvider(
 
             PlaylistsFilter.YOUTUBE -> previews.filter { matchesYouTubeLibraryFilter(it.playlist, YouTubeLibraryFilter.All) }
         }
-        val artworkTracks = LibraryMapping.artworkTracks(Database.songPlaylistMapTable.songsWithThumbnailDirect())
+        val artworkTracks = if (MediaVisibility.hidden) emptyMap() else
+            LibraryMapping.artworkTracks(Database.songPlaylistMapTable.songsWithThumbnailDirect())
         val listening = Database.eventTable.getPlaylistListeningTotals().first()
             .associate { it.playlistId to CollectionListening(it.playCount, it.totalPlayTimeMs) }
         LibraryMapping.playlists(shown, artworkTracks, listening) { name -> appContext.rewindDisplayName(name) }
@@ -260,8 +261,11 @@ internal class DatabaseLibraryProvider(
         artwork(size) { Database.artistTable.findByIdDirect(artistId)?.thumbnailUrl }
 
     override suspend fun playlistArtwork(playlistId: Long): ArtworkResult = withContext(NzikDispatchers.DATA) {
+        val visibility = MediaVisibility.current
+        if (visibility.hidden) return@withContext ArtworkResult.NotFound
         val file = findPlaylistThumbnail(appContext, playlistId) ?: return@withContext ArtworkResult.NotFound
         if (Database.playlistTable.findById(playlistId).first() == null) return@withContext ArtworkResult.NotFound
+        if (!visibility.permitsMedia()) return@withContext ArtworkResult.NotFound
         val bytes = runCatching { file.readBytes() }
             .onFailure { Timber.tag(TAG).w(it, "Could not read the playlist cover") }
             .getOrNull()
@@ -269,7 +273,7 @@ internal class DatabaseLibraryProvider(
             ?: return@withContext ArtworkResult.NotFound
         // Only jpeg / png / webp are ever served (the phone's own image formats)
         val contentType = ImageTypes.contentTypeOf(bytes, null) ?: return@withContext ArtworkResult.NotFound
-        ArtworkResult.Image(bytes, contentType)
+        if (visibility.permitsMedia()) ArtworkResult.Image(bytes, contentType) else ArtworkResult.NotFound
     }
 
     /** Contract §10 (since 1.7.1): the phone's disk caches, used vs configured cap (its Songs-tab bar). */
@@ -386,7 +390,12 @@ internal class DatabaseLibraryProvider(
         }
 
     private suspend fun artwork(size: Int, thumbnailUrl: suspend () -> String?): ArtworkResult =
-        withContext(NzikDispatchers.DATA) { artworkRelay.relay(thumbnailUrl(), size) }
+        withContext(NzikDispatchers.DATA) {
+            val visibility = MediaVisibility.current
+            if (visibility.hidden) return@withContext ArtworkResult.NotFound
+            val url = thumbnailUrl()
+            if (visibility.permitsMedia()) artworkRelay.relay(url, size) else ArtworkResult.NotFound
+        }
 
     /** Local file artwork (`content://…/albumart/…`), opened through the ContentResolver; the relay bounds the read. */
     private fun openLocal(url: String): LocalSource? {

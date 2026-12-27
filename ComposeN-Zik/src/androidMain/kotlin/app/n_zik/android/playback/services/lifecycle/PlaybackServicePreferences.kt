@@ -7,6 +7,8 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.hideMediaKey
 import app.n_zik.android.feature.settings.components.accounts.youtube.useLoginForSearchKey
 import app.n_zik.android.design.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.core.network.offline.fullOfflineModeKey
@@ -88,7 +90,7 @@ internal class PlaybackServicePreferences(
             boundSessionPreferences?.registerOnSharedPreferenceChangeListener(service)
             service.boundaries.refreshTrackBoundaryPause()
             service.session.refreshSessionAccess()
-            service.widgets.refreshArtworkWidgets()
+            refreshMediaVisibility()
         }
     }
 
@@ -103,6 +105,18 @@ internal class PlaybackServicePreferences(
             val volume = source.getFloat(playbackVolumeKey, 1f)
             service.player.setGlobalVolume(volume)
             if (!service.crossfade.isCrossfading) service.player.volume = volume
+        }
+    }
+
+    private fun refreshMediaVisibility() {
+        service.coroutineScope.launch(NzikDispatchers.UI) {
+            MediaVisibility.bind(service)
+            service.events.discordPresence.refreshArtworkVisibility()
+            service.widgets.refreshArtworkWidgets()
+            if (service.session.hasSession) {
+                service.session.refreshArtwork()
+                service.notifications.updateDefaultNotification()
+            }
         }
     }
 
@@ -128,7 +142,8 @@ internal class PlaybackServicePreferences(
         if (key == null || key == playbackDurationKey) service.boundaries.refreshMedley()
         when (key) {
             dynamicThemeRespectBrightnessKey, colorPaletteModeKey,
-            uiRoundnessDpKey, thumbnailRoundnessDpKey, artistThumbnailRoundnessDpKey, null -> service.widgets.refreshArtworkWidgets()
+            uiRoundnessDpKey, thumbnailRoundnessDpKey, artistThumbnailRoundnessDpKey -> service.widgets.refreshArtworkWidgets()
+            hideMediaKey, null -> refreshMediaVisibility()
             cropVideoThumbnailsKey -> service.coroutineScope.launch(NzikDispatchers.UI) {
                 service.widgets.refreshArtworkWidgets()
                 service.session.refreshArtwork()

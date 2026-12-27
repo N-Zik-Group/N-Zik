@@ -1,7 +1,5 @@
 package app.n_zik.android.integration.widgets.home
 
-import app.n_zik.android.integration.widgets.appearance.widgetLikedIcon
-
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -14,6 +12,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.integration.widgets.appearance.widgetLikedIcon
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.feature.home.screen.shortcuts.shortcutIcon
@@ -29,6 +29,7 @@ import app.n_zik.android.integration.widgets.playlist.PlaylistWidgetManager.Quic
 private const val CARD_SIZE = 160
 
 internal suspend fun widgetPlaylistCover(context: Context, profile: String, shortcut: HomeShortcut): Bitmap? {
+    if (MediaVisibility.hidden) return null
     if (shortcut.type != "playlist" && shortcut.type != "rewindPlaylist") return null
     val id = shortcut.id.toLongOrNull() ?: return null
     val owner = profileStorageIdentity(context, profile) ?: return null
@@ -50,9 +51,10 @@ internal suspend fun widgetCards(
     shortcuts: List<HomeShortcut>,
     accent: Int,
 ): List<QuickPick> = coroutineScope {
+    val visibility = MediaVisibility.current
     shortcuts.map { shortcut ->
         async {
-            val artwork = try {
+            val artwork = if (visibility.hidden) null else try {
                 withTimeoutOrNull(2500) {
                     withTimeoutOrNull(1800) { widgetPlaylistCover(context, profile, shortcut) }
                         ?: shortcut.artwork?.takeIf { it.isNotBlank() }?.let { source ->
@@ -68,10 +70,10 @@ internal suspend fun widgetCards(
             if (profile != getActiveProfile(context)) return@async null
             QuickPick(
                 shortcut.title,
-                artwork ?: widgetIcon(context, shortcut.type, accent),
+                artwork?.takeIf { visibility.permitsMedia() } ?: widgetIcon(context, shortcut.type, accent),
                 homeWidgetIntent(context, shortcut),
                 shortcut.type == "artist",
-                shortcut.artwork,
+                shortcut.artwork?.takeIf { visibility.permitsMedia() },
             )
         }
     }.awaitAll().filterNotNull()

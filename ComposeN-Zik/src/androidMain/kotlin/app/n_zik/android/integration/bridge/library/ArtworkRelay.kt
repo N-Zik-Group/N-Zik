@@ -1,14 +1,15 @@
 package app.n_zik.android.integration.bridge.library
 
-import app.n_zik.android.data.metadata.cleanPrefix
-import app.n_zik.android.core.coil.artwork.thumbnail
-import kotlinx.coroutines.CancellationException
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.io.InputStream
+import kotlinx.coroutines.CancellationException
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import timber.log.Timber
+import app.n_zik.android.core.coil.artwork.thumbnail
+import app.n_zik.android.data.metadata.cleanPrefix
+import app.n_zik.android.data.settings.MediaVisibility
 
 private const val TAG = "BridgeArtwork"
 
@@ -27,7 +28,7 @@ internal object ArtworkUrls {
     fun relayable(thumbnailUrl: String?): String? =
         thumbnailUrl?.let(::cleanPrefix)?.trim()?.takeIf { url -> isOnline(url) || isLocal(url) }
 
-    fun hasArtwork(thumbnailUrl: String?): Boolean = relayable(thumbnailUrl) != null
+    fun hasArtwork(thumbnailUrl: String?): Boolean = !MediaVisibility.hidden && relayable(thumbnailUrl) != null
 
     fun isOnline(url: String): Boolean = ONLINE_SCHEMES.any { url.startsWith(it, ignoreCase = true) }
 
@@ -65,8 +66,11 @@ internal class ArtworkRelay(
     private val openLocal: (String) -> LocalSource?,
 ) {
     fun relay(thumbnailUrl: String?, size: Int): ArtworkResult {
+        val visibility = MediaVisibility.current
+        if (visibility.hidden) return ArtworkResult.NotFound
         val url = ArtworkUrls.relayable(thumbnailUrl) ?: return ArtworkResult.NotFound
-        return if (ArtworkUrls.isLocal(url)) local(url) else online(url, size)
+        val result = if (ArtworkUrls.isLocal(url)) local(url) else online(url, size)
+        return if (visibility.permitsMedia()) result else ArtworkResult.NotFound
     }
 
     private fun local(url: String): ArtworkResult {

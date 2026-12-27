@@ -16,6 +16,7 @@ import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.data.settings.cropVideoThumbnailsKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.playback.services.ArtworkContentProvider
@@ -30,11 +31,14 @@ object SessionArtworkLoader {
         cropOverride: Boolean? = null,
         requestProfile: String = getActiveProfile(appContext()),
     ): ByteArray? {
-        if (url.isNullOrBlank()) return null
+        val visibility = MediaVisibility.current
+        if (visibility.hidden || url.isNullOrBlank()) return null
         val context = appContext()
         val generation = profileStorageIdentity(context, requestProfile)?.generation ?: return null
         val source = ArtworkContentProvider.bindLocalRequestUri(context, requestProfile, Uri.parse(url)) ?: return null
-        return withContext(NzikDispatchers.DATA) { loadOwned(source.toString(), cropOverride, requestProfile, generation) }
+        return withContext(NzikDispatchers.DATA) {
+            if (visibility.permitsMedia()) loadOwned(source.toString(), cropOverride, requestProfile, generation) else null
+        }?.takeIf { visibility.permitsMedia() }
     }
 
     private suspend fun loadOwned(url: String, cropOverride: Boolean?, profile: String, generation: String): ByteArray? {
@@ -42,7 +46,7 @@ object SessionArtworkLoader {
             resolveArtworkFile(url, url.removePrefix("file://"))
         } else null
         val context = appContext()
-        fun ownsArtwork() = profile == getActiveProfile(context) &&
+        fun ownsArtwork() = !MediaVisibility.hidden && profile == getActiveProfile(context) &&
             generation == profileStorageIdentity(context, profile)?.generation
         if (!ownsArtwork()) return null
         val revision = ImageCacheFactory.artworkSourceRevision(url, profile)

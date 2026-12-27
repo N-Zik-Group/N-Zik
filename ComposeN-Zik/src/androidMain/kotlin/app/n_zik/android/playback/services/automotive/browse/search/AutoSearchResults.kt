@@ -12,6 +12,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
+import app.n_zik.android.playback.services.automotive.artwork.AutoCardArtwork
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoSearchCategories
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
@@ -46,7 +47,8 @@ internal class AutoSearchResults(
             val profile = getActiveProfile(context)
             val results = PaginationHelper.slice(autoSearchCategories(context, query, isOnline()), page, pageSize)
             browseTree.retainFolders(results, profile)
-            Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(results), params))
+            val rows = AutoCardArtwork.browserRows(context, profile, results, nativeIcons = true)
+            Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(rows), params))
         }
     }
 }

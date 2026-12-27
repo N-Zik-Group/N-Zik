@@ -1,5 +1,6 @@
 package app.n_zik.android.integration.bridge.library
 
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.data.metadata.MONTHLY_PREFIX
 import app.n_zik.android.data.metadata.PINNED_PREFIX
 import app.n_zik.android.bridge.state.RecommendationDto
@@ -166,7 +167,7 @@ internal object LibraryMapping {
                 id = playlist.id.toString(),
                 name = displayName(playlist.cleanName()),
                 trackCount = preview.songCount,
-                artworkTrackId = artworkTracks[playlist.id],
+                artworkTrackId = if (MediaVisibility.hidden) null else artworkTracks[playlist.id],
                 origin = originOf(playlist.name, playlist.browseId, playlist.isYoutubePlaylist),
                 isPinned = playlist.name.startsWith(PINNED_PREFIX, ignoreCase = true),
                 isBookmarked = isPlaylistBookmarked(playlist),

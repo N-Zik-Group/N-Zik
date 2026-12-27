@@ -1,13 +1,5 @@
 package app.n_zik.android.playback.services.artwork
 
-import app.n_zik.android.playback.services.automotive.artwork.resolveArtworkFile
-import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.metadata.COMMITTED_TRACK_IDENTITY_EXTRA
-import app.n_zik.android.playback.services.session.ExplicitForwardingPlayerListener
-import app.n_zik.android.playback.services.session.ResolvedSessionDuration
-import app.n_zik.android.playback.services.session.SessionDurationMetadata
-import app.n_zik.android.playback.services.session.SessionMetadataFallbacks
-import app.n_zik.android.app.runtime.appTextResources
 import java.util.IdentityHashMap
 
 import android.media.MediaMetadata.METADATA_KEY_DURATION
@@ -23,6 +15,18 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.ForwardingTimeline
+import timber.log.Timber
+import androidx.media3.session.MediaConstants.EXTRAS_KEY_IS_EXPLICIT
+
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.playback.services.automotive.artwork.resolveArtworkFile
+import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.playback.services.metadata.COMMITTED_TRACK_IDENTITY_EXTRA
+import app.n_zik.android.playback.services.session.ExplicitForwardingPlayerListener
+import app.n_zik.android.playback.services.session.ResolvedSessionDuration
+import app.n_zik.android.playback.services.session.SessionDurationMetadata
+import app.n_zik.android.playback.services.session.SessionMetadataFallbacks
+import app.n_zik.android.app.runtime.appTextResources
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.core.media.ARTIST_LINKED_NAMES_EXTRA
 import app.n_zik.android.data.settings.cropVideoThumbnailsKey
@@ -31,7 +35,6 @@ import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.R
 import app.n_zik.android.BuildConfig
-import timber.log.Timber
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.playback.services.automotive.artwork.ArtworkRevisions
@@ -39,7 +42,6 @@ import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMa
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.sessionTrackTitle
 import app.n_zik.android.playback.utils.withoutSmartShuffleSessionPrefix
-import androidx.media3.session.MediaConstants.EXTRAS_KEY_IS_EXPLICIT
 
 /** Publishes lightweight session metadata with profile-owned artwork identity. */
 @UnstableApi
@@ -59,6 +61,7 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
     private var lastDurationDiagnostic: String? = null
     private var sourceTimeline: Timeline? = null
     private var sessionTimeline: Timeline? = null
+    private var visibility = MediaVisibility.current
 
     private data class LocalSessionArtwork(
         val source: String,
@@ -125,6 +128,12 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
         else -> buffered
     }
 
+    override fun getCurrentMediaItem(): MediaItem? = super.getCurrentMediaItem()?.visibleSessionItem()
+
+    override fun getMediaItemAt(index: Int): MediaItem = super.getMediaItemAt(index).visibleSessionItem()
+
+    override fun getPlaylistMetadata(): MediaMetadata = super.getPlaylistMetadata().visibleSessionMetadata()
+
     override fun getCurrentTimeline(): Timeline {
         val source = super.getCurrentTimeline()
         if (source === sourceTimeline) return sessionTimeline ?: source
@@ -135,10 +144,9 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
                 val result = super.getWindow(windowIndex, window, defaultPositionProjectionUs)
                 val item = result.mediaItem
                 if (item.isSmartShuffleRecommendation || item.mediaMetadata.sessionExplicit) {
-                    result.mediaItem = markedItems.getOrPut(item) {
-                        item.withSessionDisplayTitle()
-                    }
+                    result.mediaItem = markedItems.getOrPut(item) { item.withSessionDisplayTitle() }
                 }
+                result.mediaItem = result.mediaItem.visibleSessionItem()
                 return result
             }
         }
@@ -151,6 +159,15 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
         if (listener in listeners) return
         val translated = object : ExplicitForwardingPlayerListener(listener) {
             override fun onMediaMetadataChanged(metadata: MediaMetadata) = listener.onMediaMetadataChanged(mediaMetadata)
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) =
+                listener.onMediaItemTransition(mediaItem?.visibleSessionItem(), reason)
+            override fun onPlaylistMetadataChanged(mediaMetadata: MediaMetadata) =
+                listener.onPlaylistMetadataChanged(mediaMetadata.visibleSessionMetadata())
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int,
+            ) = listener.onPositionDiscontinuity(
+                oldPosition.visibleSessionPosition(), newPosition.visibleSessionPosition(), reason,
+            )
             override fun onTimelineChanged(timeline: Timeline, reason: Int) = listener.onTimelineChanged(currentTimeline, reason)
             override fun onEvents(player: Player, events: Player.Events) = listener.onEvents(this@SessionArtworkPlayer, events)
         }
@@ -165,14 +182,17 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
     /** Called on the player thread after profile, crop or connectivity policy changes. */
     fun refreshArtwork() {
         val selectedProfile = getActiveProfile(appContext())
-        if (selectedProfile != profile) rememberArtworkItem(currentMediaItem)
+        if (selectedProfile != profile) rememberArtworkItem(super.getCurrentMediaItem())
         profile = selectedProfile
         square = appContext().preferences.getBoolean(cropVideoThumbnailsKey, true)
         expires = now() + 24 * 60 * 60 * 1000L
         localArtwork = null
         providerArtwork = null
         observedArtwork = null
-        publishMetadata()
+        val changed = visibility !== MediaVisibility.current
+        visibility = MediaVisibility.current
+        if (changed) sourceTimeline = null
+        publishMetadata(changed)
     }
 
     /** Republishes metadata when pixels change behind the same URI. */
@@ -193,10 +213,16 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
 
     internal fun refreshTrackIdentity() = publishMetadata()
 
-    private fun publishMetadata() {
+    private fun publishMetadata(visibilityChanged: Boolean = false) {
         val metadata = mediaMetadata
-        val events = Player.Events(FlagSet.Builder().add(Player.EVENT_MEDIA_METADATA_CHANGED).build())
+        val events = Player.Events(FlagSet.Builder().add(Player.EVENT_MEDIA_METADATA_CHANGED).apply {
+            if (visibilityChanged) add(Player.EVENT_TIMELINE_CHANGED).add(Player.EVENT_PLAYLIST_METADATA_CHANGED)
+        }.build())
         listeners.keys.toList().forEach {
+            if (visibilityChanged) {
+                it.onTimelineChanged(currentTimeline, Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE)
+                it.onPlaylistMetadataChanged(playlistMetadata)
+            }
             it.onMediaMetadataChanged(metadata)
             it.onEvents(this, events)
         }
@@ -211,7 +237,7 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
     }
 
     override fun getMediaMetadata(): MediaMetadata {
-        val currentItem = currentMediaItem
+        val currentItem = super.getCurrentMediaItem()
         val upstream = super.getMediaMetadata()
         val activeProfile = getActiveProfile(appContext())
         val identity = currentItem?.mediaMetadata?.takeIf {
@@ -228,7 +254,7 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
                 .build()
         }
         rememberArtworkItem(currentItem)
-        val ownsArtwork = (currentItem == null || artworkProfile == profile) && profile == activeProfile
+        val ownsArtwork = !MediaVisibility.hidden && (currentItem == null || artworkProfile == profile) && profile == activeProfile
         val hasLoadedTrack = currentItem != null && playbackState != Player.STATE_IDLE
         val mediaId = currentItem?.mediaId
         val selectedArtwork = currentItem?.mediaMetadata?.takeIf { it.extras?.getBoolean("isCoverModified") == true }
@@ -299,7 +325,7 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
             if (recommended || explicit) applySessionTitle(metadata, recommended, explicit)
             else if (needsTitleFallback) setTitle(appTextResources().getString(R.string.metadata_unknown_title))
             if (needsArtistFallback) setArtist(appTextResources().getString(R.string.metadata_unknown_artist))
-        }.build()
+        }.build().visibleSessionMetadata()
     }
 }
 

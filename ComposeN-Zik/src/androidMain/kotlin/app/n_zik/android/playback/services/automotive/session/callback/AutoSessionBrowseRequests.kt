@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services.automotive.session.callback
 
+import java.util.concurrent.atomic.AtomicLong
+
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
@@ -16,6 +18,10 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.guava.await
 import timber.log.Timber
+import kotlinx.coroutines.CoroutineScope
+
+import app.n_zik.android.playback.services.artwork.visibleSessionItem
+import app.n_zik.android.playback.services.automotive.artwork.AutoCardArtwork
 import app.n_zik.android.playback.services.automotive.session.artwork.prepareAutoBrowsePage
 import app.n_zik.android.playback.services.automotive.session.commands.AutoSessionContainerDislikeCommands
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
@@ -29,8 +35,6 @@ import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import kotlinx.coroutines.CoroutineScope
-import java.util.concurrent.atomic.AtomicLong
 
 @UnstableApi
 internal class AutoSessionBrowseRequests(
@@ -70,7 +74,7 @@ internal class AutoSessionBrowseRequests(
             }.onFailure { Timber.tag("AutoLibraryRoot").d("Root diagnostics unavailable") }
         }
         return Futures.immediateFuture(
-            LibraryResult.ofItem(autoBrowseTree.rootItem(suggested = suggested), resultParams)
+            LibraryResult.ofItem(autoBrowseTree.rootItem(suggested = suggested).visibleSessionItem(), resultParams)
         )
     }
 
@@ -142,7 +146,11 @@ internal class AutoSessionBrowseRequests(
                                 browsedParents[parentId] = list.size
                                 while (browsedParents.size > 32) browsedParents.remove(browsedParents.keys.first())
                             }
-                            LibraryResult.ofItemList(ImmutableList.copyOf(permitted.map { it.withSessionDisplayTitle() }), params)
+                            val projected = AutoCardArtwork.browserRows(
+                                context, requestProfile, permitted.map { it.withSessionDisplayTitle() },
+                                nativeIcons = actualParentId == PlayerServiceModern.ROOT,
+                            )
+                            LibraryResult.ofItemList(ImmutableList.copyOf(projected), params)
                         }
                         if (published != null) {
                             if (page == 0 && pageId == null) {

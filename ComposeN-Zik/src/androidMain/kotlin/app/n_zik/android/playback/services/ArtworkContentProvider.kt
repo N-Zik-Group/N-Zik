@@ -1,5 +1,14 @@
 package app.n_zik.android.playback.services
 
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.UUID
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
+
 import android.content.ContentProvider
 import android.content.ContentUris
 import android.content.ContentValues
@@ -14,16 +23,10 @@ import android.os.Process
 import android.provider.MediaStore
 import android.util.Base64
 import android.util.Size
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
-import java.security.MessageDigest
-import java.security.SecureRandom
-import java.util.UUID
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
+
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.playback.services.artwork.LocalArtworkRules
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
@@ -257,13 +260,15 @@ class ArtworkContentProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+        val visibility = MediaVisibility.current
         if (mode != "r" || uri.scheme != "content" || uri.authority != AUTHORITY) return null
+        val card = AutoCardArtwork.handles(uri)
+        if (visibility.hidden && !card) return null
         val songId = uri.lastPathSegment ?: return null
         val ctx = context ?: return null
         return try {
             val mosaic = AutoPlaylistArtwork.handles(uri)
-            val card = AutoCardArtwork.handles(uri)
-            if (card || mosaic || uri.pathSegments.firstOrNull() == "remote") {
+            val result = if (card || mosaic || uri.pathSegments.firstOrNull() == "remote") {
                 if (!ctx.isLibraryReady()) return null
                 if (!LocalArtworkRules.isTrustedCaller(runCatching { callingPackage }.getOrNull(), ctx.packageName)) return null
                 val profile = getActiveProfile(ctx)
@@ -284,6 +289,10 @@ class ArtworkContentProvider : ContentProvider() {
                 }
             } else {
                 openLocalArtwork(ctx, uri, songId)
+            }
+            if (visibility === MediaVisibility.current && (card || !visibility.hidden)) result else {
+                result?.close()
+                null
             }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Failed to open artwork for song %s", songId)
@@ -349,6 +358,7 @@ class ArtworkContentProvider : ContentProvider() {
     }
 
     internal fun mediaStoreArtwork(ctx: Context, songId: String): Bitmap? {
+        if (MediaVisibility.hidden) return null
         val audioId = LocalArtworkRules.mediaStoreAudioIdOf(songId) ?: return null
         val albumArt = albumIdOf(ctx, audioId)?.let { albumId ->
             runCatching {

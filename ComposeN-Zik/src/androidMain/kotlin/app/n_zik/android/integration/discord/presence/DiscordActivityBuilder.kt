@@ -1,5 +1,6 @@
 package app.n_zik.android.integration.discord.presence
 
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.integration.discord.settings.DISCORD_STATUS_ONLINE
 import app.n_zik.android.integration.discord.settings.DiscordAdvancedSettings
 import app.n_zik.android.integration.discord.templates.DiscordTemplateRenderer
@@ -247,7 +248,7 @@ object DiscordActivityBuilder {
     ): DiscordPresenceVisuals {
         // Omit disabled sections in advanced mode.
         val advanced = settings.advancedMode
-        val largeImageUrl = if (advanced && !settings.showArtwork) {
+        val largeImageUrl = if (MediaVisibility.hidden || advanced && !settings.showArtwork) {
             null
         } else if (rawUri != null && rawUri.startsWith("http")) {
             rawUri

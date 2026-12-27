@@ -45,6 +45,9 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import timber.log.Timber
+
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.nextvisualizer.options.VisualizerWhiteColorOption
 import app.n_zik.android.nextvisualizer.painters.Painter
 import app.n_zik.android.nextvisualizer.painters.fft.FftBar
@@ -61,7 +64,6 @@ import app.n_zik.android.nextvisualizer.painters.modifier.Rotate
 import app.n_zik.android.nextvisualizer.painters.modifier.Scale
 import app.n_zik.android.nextvisualizer.painters.modifier.Shake
 import app.n_zik.android.nextvisualizer.painters.waveform.WfmAnalog
-import timber.log.Timber
 import app.n_zik.android.nextvisualizer.audio.VisualizerHelper
 import app.n_zik.android.nextvisualizer.views.VisualizerView
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -138,6 +140,7 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
             val iconPreset = basePainters.size
             var currentVisualizer by rememberPreference(currentVisualizerKey, 0)
             if (currentVisualizer !in 0..iconPreset) currentVisualizer = 0
+            val visibility = MediaVisibility.current
             val usesArtworkIcon = currentVisualizer == iconPreset
             val visualizerWhiteColorOption by rememberPreference(visualizerWhiteColorOptionKey, VisualizerWhiteColorOption.White)
             val visualizerCustomColor by rememberPreference(visualizerCustomColorKey, android.graphics.Color.WHITE)
@@ -148,7 +151,9 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
             val ambientArtwork = LocalAmbientArtworkPaint.current
             val needsCoverTint = visualizerWhiteColorOption == VisualizerWhiteColorOption.Cover &&
                 scopedArtworkPaint == null && ambientArtwork == null
-            val currentArtworkUri = if (usesArtworkIcon || needsCoverTint) rememberGlassArtwork(binder?.player)?.uri else null
+            val currentArtworkUri = if (!visibility.hidden && (usesArtworkIcon || needsCoverTint)) {
+                rememberGlassArtwork(binder?.player)?.uri
+            } else null
             val coverTint = if (needsCoverTint) {
                 val coverDisplay = rememberArtworkDisplayColors(
                     currentArtworkUri, requestedDark, awaitArtworkMetadata = true,
@@ -165,8 +170,9 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
                 val sourceIdentity = remember(displayedSource, profile) {
                     ImageCacheFactory.artworkColorIdentity(displayedSource, profile)
                 }
-                var circleBitmap by remember(profile, sourceIdentity) { mutableStateOf<Bitmap?>(null) }
-                LaunchedEffect(displayedSource, profile, revision) {
+                var circleBitmap by remember(profile, sourceIdentity, visibility) { mutableStateOf<Bitmap?>(null) }
+                LaunchedEffect(displayedSource, profile, revision, visibility) {
+                    if (visibility.hidden) return@LaunchedEffect
                     try {
                         val bitmap = withContext(NzikDispatchers.DATA) {
                             displayedSource?.resize(1000, 1000)
@@ -176,7 +182,7 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
                         val circled = withContext(NzikDispatchers.MEDIA) {
                             Icon.getCircledBitmap(bitmap ?: APP_ICON_BITMAP)
                         }
-                        if (getActiveProfile(context) == profile) circleBitmap = circled
+                        if (visibility.permitsMedia() && getActiveProfile(context) == profile) circleBitmap = circled
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {

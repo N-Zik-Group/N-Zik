@@ -1,5 +1,6 @@
 package app.n_zik.android.integration.bridge.state
 
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.bridge.AudioOutput
 import app.n_zik.android.bridge.state.BridgeServerMessage
 import app.n_zik.android.bridge.state.DeltaMessage
@@ -61,7 +62,7 @@ internal class BridgeStateHub(private val clock: () -> Long = System::currentTim
 
             val queueChanged = sample.queue != previous.queue
             if (queueChanged) {
-                deltas += QueueChangedMessage(++revision, now, sample.queue, sample.currentIndex, sample.currentTrackId)
+                deltas += QueueChangedMessage(++revision, now, sample.visibleQueue(), sample.currentIndex, sample.currentTrackId)
             }
             // An index shift caused by a queue edit around the same track is carried by queueChanged
             val trackChanged = sample.currentTrackId != previous.currentTrackId ||
@@ -151,13 +152,17 @@ internal class BridgeStateHub(private val clock: () -> Long = System::currentTim
         }
     }
 
+    private fun PlayerSample.visibleQueue() = if (!MediaVisibility.hidden) queue else queue.map { track ->
+        if (track.hasArtwork || track.isCustomArtwork) track.copy(hasArtwork = false, isCustomArtwork = false) else track
+    }
+
     private fun buildSnapshot(): SnapshotMessage {
         val now = clock()
         val sample = current
         return SnapshotMessage(
             revision = revision,
             serverTimeMs = now,
-            queue = sample.queue,
+            queue = sample.visibleQueue(),
             currentIndex = sample.currentIndex,
             currentTrackId = sample.currentTrackId,
             isPlaying = sample.isPlaying,

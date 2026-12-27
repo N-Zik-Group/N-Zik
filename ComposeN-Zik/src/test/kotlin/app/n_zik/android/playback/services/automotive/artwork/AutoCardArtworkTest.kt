@@ -30,6 +30,8 @@ import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.R
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.hideMediaKey
 import app.n_zik.android.data.settings.colorPaletteModeKey
 import app.n_zik.android.data.settings.colorPaletteNameKey
 import app.n_zik.android.data.settings.customThemeDark_accentKey
@@ -52,10 +54,64 @@ class AutoCardArtworkTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private val profile get() = getActiveProfile(app)
 
-    @After fun cleanup() = unmockkAll()
+    @After fun cleanup() {
+        app.preferences.edit().remove(hideMediaKey).commit()
+        MediaVisibility.bind(app)
+        unmockkAll()
+    }
 
     private fun decorate(rows: List<MediaItem>) =
         AutoCardArtwork.decorate(app, profile, AutoSessionConstants.ID_QUICK_PICKS, rows)
+
+    @Test fun hiddenArtworkKeepsNativeTabsAndStripsUnknownUrisAndInlineData() {
+        val tab = AutoSessionConstants.shuffleItem(app, "tab")
+        val photo = Uri.parse("content://example.test/cover")
+        val original = tab.buildUpon().setMediaMetadata(tab.mediaMetadata.buildUpon()
+            .setArtworkData(byteArrayOf(1, 2), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+            .setExtras(android.os.Bundle().apply { putString("thumbnailUrl", photo.toString()) })
+            .setArtworkUri(photo).build()).build()
+        val rows = listOf(tab, original)
+        assertSame(rows, AutoCardArtwork.browserRows(app, profile, rows))
+        app.preferences.edit().putBoolean(hideMediaKey, true).commit()
+        MediaVisibility.bind(app)
+        val native = AutoCardArtwork.browserRows(app, profile, rows, nativeIcons = true)
+        assertEquals(tab.mediaMetadata.artworkUri, native.first().mediaMetadata.artworkUri)
+        assertNull(native.last().mediaMetadata.artworkUri)
+        assertNull(native.last().mediaMetadata.artworkData)
+        assertNull(native.last().mediaMetadata.extras?.getString("thumbnailUrl"))
+        assertEquals(photo, original.mediaMetadata.artworkUri)
+        assertEquals(2, original.mediaMetadata.artworkData?.size)
+    }
+
+    @Test fun hiddenArtworkOnlyServesRegisteredSymbolsForTheCurrentProfile() {
+        val provider = spyk(ArtworkContentProvider().also { it.attachInfo(app, null) })
+        every { provider.callingPackage } returns app.packageName
+        val photo = Uri.parse("content://${ArtworkContentProvider.AUTHORITY}/remote/photo")
+        val examples = mapOf(
+            MediaMetadata.MEDIA_TYPE_ARTIST to "artist",
+            MediaMetadata.MEDIA_TYPE_ALBUM to "album",
+            MediaMetadata.MEDIA_TYPE_PLAYLIST to "playlist",
+            MediaMetadata.MEDIA_TYPE_MUSIC to "musical_notes",
+        )
+        val action = decorate(listOf(AutoSessionConstants.playAllItem(app, "play"))).single()
+        app.preferences.edit().putBoolean(hideMediaKey, true).commit()
+        MediaVisibility.bind(app)
+        assertNull(provider.openFile(photo, "r"))
+        val visible = AutoCardArtwork.browserItem(app, profile, action)
+        assertEquals(action.mediaMetadata.artworkUri, visible.mediaMetadata.artworkUri)
+        for ((type, icon) in examples) {
+            val item = AutoMediaItemMapper.browsableMediaItem("row", "row", null, photo, type)
+            val projected = AutoCardArtwork.browserItem(app, profile, item)
+            val uri = requireNotNull(projected.mediaMetadata.artworkUri)
+            assertEquals(icon, uri.pathSegments[1])
+            assertNull(AutoCardArtwork.png(app, "another-profile", uri))
+            assertNull(provider.openFile(Uri.withAppendedPath(uri, "extra"), "r"))
+            assertNull(provider.openFile(uri, "w"))
+            requireNotNull(provider.openFile(uri, "r")).use { assertTrue(it.statSize > 0) }
+            val unknown = uri.buildUpon().path("/auto-card/$icon/not-registered").build()
+            assertNull(provider.openFile(unknown, "r"))
+        }
+    }
 
     @Test fun actionsAndFavoritesUseSeekableThemedPngWithContrastingIcons() {
         val rows = listOf(

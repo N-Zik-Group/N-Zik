@@ -1,8 +1,5 @@
 package app.n_zik.android.integration.widgets
 
-import app.n_zik.android.integration.widgets.appearance.widgetArtworkPalette
-import app.n_zik.android.integration.widgets.appearance.widgetBadges
-import app.n_zik.android.integration.widgets.appearance.widgetLikedIcon
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -25,6 +22,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
+
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.MediaVisibilitySnapshot
+import app.n_zik.android.integration.widgets.appearance.widgetArtworkPalette
+import app.n_zik.android.integration.widgets.appearance.widgetBadges
+import app.n_zik.android.integration.widgets.appearance.widgetLikedIcon
 import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
 import app.n_zik.android.data.recommendations.HomeAccountIdentity
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
@@ -242,6 +245,7 @@ internal data class HomeWidgetArtworkKey(
     val revision: Long = 0L,
     val online: Boolean? = null,
     val picks: List<Song>? = null,
+    val visibility: MediaVisibilitySnapshot = MediaVisibility.current,
 )
 
 internal data class HomeWidgetShelf(
@@ -346,7 +350,9 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
             val player = PlaylistWidgetManager.currentPlayer(context, profile)
             val palette = widgetArtworkPalette(context, player.artworkColors)
             val online = if (this == PICKS) QuickPicksRepository.widgetOnline(context) else null
-            fun valid() = current() && (online == null || online == QuickPicksRepository.widgetOnline(context))
+            val visibility = MediaVisibility.current
+            fun valid() = visibility === MediaVisibility.current && current() &&
+                (online == null || online == QuickPicksRepository.widgetOnline(context))
             // Reuse artwork only after applying the same availability checks as a tap.
             val songs = if (this == PICKS) QuickPicksRepository.widgetSongs(context).take(MAX_WIDGET_SONGS) else null
             val key = HomeWidgetArtworkKey(
