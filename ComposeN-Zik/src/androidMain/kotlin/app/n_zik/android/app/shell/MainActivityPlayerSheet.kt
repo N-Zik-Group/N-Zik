@@ -17,9 +17,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.SideEffect
-import app.n_zik.android.LocalPendingMiniPlayerAction
-import app.n_zik.android.feature.player.components.layout.shouldMountFullPlayer
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +34,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.MainActivity
 import app.n_zik.android.feature.library.songs.dialog.lyrics.PlayerLyricsDialogHost
 import app.n_zik.android.app.navigation.dock.FloatingDockEnvironment
@@ -44,6 +42,7 @@ import app.n_zik.android.app.navigation.dock.LocalCompactMiniPlayerProgressProvi
 import app.n_zik.android.app.navigation.dock.floatingMiniStandaloneInset
 import app.n_zik.android.app.navigation.graph.isMiniplayerHiddenRoute
 import app.n_zik.android.feature.player.components.artwork.PaletteFade
+import app.n_zik.android.feature.player.components.layout.FullPlayerContent
 import app.n_zik.android.feature.player.components.layout.resolvePlayerSheetMediaPresence
 import app.n_zik.android.feature.player.components.layout.shouldComposePlayerSheet
 import app.n_zik.android.feature.player.components.miniplayer.landscapeMiniPlayerBottomPadding
@@ -217,13 +216,11 @@ internal fun MainActivity.MainActivityPlayerSheet(
                     }
                 }
             ) {
-                var mounted by remember { mutableStateOf(false) }
-                if (shouldMountFullPlayer(
-                        mounted, playerSheetState.isCollapsed, playerSheetState.isAboveCollapsed,
-                        LocalPendingMiniPlayerAction.current.value != null,
-                    )
+                FullPlayerContent(
+                    settledMediaId = currentMediaId.takeIf { playerSheetState.isCollapsed },
+                    aboveMini = playerSheetState.isAboveCollapsed,
+                    pendingAction = LocalPendingMiniPlayerAction.current.value != null,
                 ) {
-                    if (!mounted) SideEffect { mounted = true }
                     PaletteFade(
                         durationMillis = 360,
                         artworkInMotion = artworkInMotion,

@@ -16,12 +16,9 @@ internal suspend fun resolvePlayerSheetMediaPresence(readPresence: () -> Boolean
 internal fun shouldComposePlayerSheet(mediaPresent: Boolean, isDismissed: Boolean): Boolean =
     mediaPresent || !isDismissed
 
-/** Do not inflate the hidden player on the same frames as a new mini-player.
- * A drag, an explicit action or a restored expanded state must still open it immediately.
- */
+/** A drag or explicit action must open the player without waiting for idle preparation. */
 internal fun shouldMountFullPlayer(
     alreadyMounted: Boolean,
-    atMiniAnchor: Boolean,
     aboveMini: Boolean,
     pendingAction: Boolean,
-): Boolean = alreadyMounted || atMiniAnchor || aboveMini || pendingAction
+): Boolean = alreadyMounted || aboveMini || pendingAction
