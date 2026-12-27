@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -190,6 +191,18 @@ private fun ContentDrawScope.drawScrubber(
 }
 
 
+/** Keep the phase through the amplitude transition, then release the frame clock. */
+@Composable
+internal fun rememberWavePhase(height: Dp): State<Float>? {
+    if (height <= 0.dp) return null
+    return rememberInfiniteTransition(label = "Wave").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2000, easing = LinearEasing)),
+        label = "Wave phase",
+    )
+}
+
 @Composable
 private fun SeekBarContent(
     backgroundColor: Color,
@@ -202,13 +215,8 @@ private fun SeekBarContent(
     modifier: Modifier = Modifier,
 ) {
     val fraction = (position - minimumValue) / (maximumValue - minimumValue)
-    val progress by rememberInfiniteTransition().animateFloat(
-        0f,
-        1f,
-        animationSpec = infiniteRepeatable(
-            tween(2000, easing = LinearEasing)
-        ), label = ""
-    )
+    val waveHeight = amplitude()
+    val phase = rememberWavePhase(waveHeight)
     Box(
         modifier
             .fillMaxWidth()
@@ -224,7 +232,7 @@ private fun SeekBarContent(
         Canvas(
             Modifier
                 .fillMaxWidth(fraction)
-                .height(amplitude())
+                .height(waveHeight)
                 .align(Alignment.CenterStart)) {
             clipRect(
                 left = -50f, 
@@ -233,7 +241,7 @@ private fun SeekBarContent(
                 bottom = size.height + 50f
             ) {
                 drawPath(
-                    wavePath(size.copy(height = size.height * 2), progress),
+                    wavePath(size.copy(height = size.height * 2), phase?.value ?: 0f),
                     color,
                     style = Stroke(
                         width = 15f,

@@ -34,6 +34,8 @@ import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.integration.audiobar.waveform.WaveformResult
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.playback.services.cache.hasCompleteStreamingEntry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import kotlin.math.abs
@@ -75,6 +77,7 @@ fun SeekBarStaticAudioWaves(
                 }
                 caches = listOfNotNull(helperCache, binder?.cache)
             }.onFailure { e ->
+                if (e is CancellationException) throw e
                 Timber.tag("SeekBarStaticAudioWaves").e(e, "Download cache init failed")
             }
         }
@@ -87,10 +90,24 @@ fun SeekBarStaticAudioWaves(
 
     val refreshSignal by WaveformExtractor.refreshSignal.collectAsStateWithLifecycle(initialValue = 0L)
 
-    LaunchedEffect(uiMedia?.id, durationHintMs, currentSongStateDownload, refreshSignal, caches) {
+    LaunchedEffect(uiMedia?.id, durationHintMs, currentSongStateDownload, refreshSignal, caches, binder) {
         amplitudes = null
         if (uiMedia == null) return@LaunchedEffect
-        val result = WaveformExtractor.retryUntilReady(maxAttempts = 6, retryDelayMs = 500L) {
+        val result = WaveformExtractor.staticWaveform(
+            revisions = binder?.streamingCacheTotals,
+            isComplete = {
+                withContext(NzikDispatchers.DATA) {
+                    try {
+                        binder?.cache?.hasCompleteStreamingEntry(uiMedia.id) == true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: IllegalStateException) {
+                        Timber.tag("SeekBarStaticAudioWaves").d("Streaming cache closed before waveform extraction")
+                        false
+                    }
+                }
+            },
+        ) {
             WaveformExtractor.getOrExtractWaveform(context, uiMedia.id, caches, durationHintMs = durationHintMs)
         }
         amplitudes = (result as? WaveformResult.Success)?.amplitudes

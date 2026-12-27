@@ -20,7 +20,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -288,6 +290,20 @@ object WaveformExtractor {
                 onResult(result)
             }
         }
+    }
+
+    /** After bounded startup retries, wait for the playing stream instead of polling an empty cache. */
+    internal suspend fun staticWaveform(
+        revisions: Flow<*>?,
+        isComplete: suspend () -> Boolean,
+        extract: suspend () -> WaveformResult,
+    ): WaveformResult {
+        val first = retryUntilReady(maxAttempts = 6, retryDelayMs = 500L, attempt = extract)
+        if (revisions == null || (first !is WaveformResult.NoCache && first !is WaveformResult.NotReady)) return first
+        // StateFlow replays the latest revision, including completion during the initial extraction.
+        revisions.firstOrNull { it != null && isComplete() } ?: return first
+        currentCoroutineContext().ensureActive()
+        return extract()
     }
 
     /** Retries the attempt while the audio cache is incomplete. */
