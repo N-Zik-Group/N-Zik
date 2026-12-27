@@ -5,11 +5,10 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
+import android.view.Choreographer
 import android.content.Context
 import android.media.MediaRouter2
 import timber.log.Timber
-import app.n_zik.android.playback.audio.isBluetoothAudioType
-import app.n_zik.android.playback.audio.getAudioDeviceIcon
 import android.media.MediaRoute2Info
 import android.media.AudioPlaybackConfiguration
 import android.media.RouteDiscoveryPreference
@@ -17,16 +16,18 @@ import android.media.MediaRouter
 import androidx.car.app.connection.CarConnection
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
-import app.n_zik.android.R
-import app.n_zik.android.bridge.ActiveDevice
-import app.n_zik.android.bridge.AudioOutput
-import app.n_zik.android.integration.bridge.server.BridgeServerController
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import app.n_zik.android.playback.audio.isBluetoothAudioType
+import app.n_zik.android.playback.audio.getAudioDeviceIcon
+import app.n_zik.android.R
+import app.n_zik.android.bridge.ActiveDevice
+import app.n_zik.android.bridge.AudioOutput
+import app.n_zik.android.integration.bridge.server.BridgeServerController
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 class AudioOutputManager internal constructor(
     context: Context,
@@ -293,10 +294,30 @@ class AudioOutputManager internal constructor(
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val pbCallback = object : AudioManager.AudioPlaybackCallback() {
+            val pbCallback = object : AudioManager.AudioPlaybackCallback(), Choreographer.FrameCallback {
+                private var framePending = false
+                private var dirty = false
+
                 override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
+                    if (generation != registrationGeneration) return
+                    // A single start can send dozens of callbacks. Show the first route immediately
+                    // and sample the latest hardware state once more if the burst continues.
+                    if (framePending) {
+                        dirty = true
+                        return
+                    }
+                    framePending = true
+                    Choreographer.getInstance().postFrameCallback(this)
                     Timber.tag("AudioOutputManager").d("onPlaybackConfigChanged - configs=${configs?.size}")
                     notifyDevicesChanged()
+                }
+
+                override fun doFrame(frameTimeNanos: Long) {
+                    framePending = false
+                    if (dirty) {
+                        dirty = false
+                        notifyDevicesChanged()
+                    }
                 }
             }
             playbackCallback = pbCallback
@@ -349,6 +370,9 @@ class AudioOutputManager internal constructor(
         carConnectionObserver = null
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            (playbackCallback as? Choreographer.FrameCallback)?.let {
+                Choreographer.getInstance().removeFrameCallback(it)
+            }
             (playbackCallback as? AudioManager.AudioPlaybackCallback)?.let {
                 audioManager.unregisterAudioPlaybackCallback(it)
             }

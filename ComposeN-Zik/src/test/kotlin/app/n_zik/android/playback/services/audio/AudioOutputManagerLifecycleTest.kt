@@ -1,10 +1,12 @@
 package app.n_zik.android.playback.services.audio
 
+import java.time.Duration
 import android.app.Application
 import android.content.Context
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Looper
 import androidx.car.app.connection.CarConnection
 import androidx.lifecycle.MutableLiveData
 import androidx.test.core.app.ApplicationProvider
@@ -19,6 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -33,6 +36,46 @@ class AudioOutputManagerLifecycleTest {
     }
 
     @Test
+    fun playbackBurstReadsFirstAndLatestDeviceAndDropsQueuedWorkAfterDisposal() {
+        val audio = mockk<AudioManager>(relaxed = true)
+        val speaker = mockk<AudioDeviceInfo> {
+            every { id } returns 1
+            every { type } returns AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+            every { isSink } returns true
+            every { productName } returns "Speaker"
+        }
+        var available = arrayOf(speaker)
+        var reads = 0
+        every { audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS) } answers {
+            reads++
+            available
+        }
+        lateinit var configuration: AudioManager.AudioPlaybackCallback
+        every { audio.registerAudioPlaybackCallback(any(), any()) } answers {
+            configuration = firstArg()
+        }
+        val output = AudioOutputManager(ApplicationProvider.getApplicationContext(), audio, null)
+        manager = output
+        val samples = mutableListOf<List<Int>>()
+        output.registerDeviceChanges { devices -> samples += devices.map { it.id } }
+        configuration.onPlaybackConfigChanged(mutableListOf())
+        assertEquals(listOf(listOf(1)), samples)
+        repeat(33) { configuration.onPlaybackConfigChanged(mutableListOf()) }
+        assertEquals(1, reads)
+        available = emptyArray()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(64))
+        assertEquals(2, reads)
+        assertEquals(listOf(listOf(1), emptyList<Int>()), samples)
+
+        repeat(3) { configuration.onPlaybackConfigChanged(mutableListOf()) }
+        assertEquals(3, reads)
+        output.unregisterDeviceChanges()
+        configuration.onPlaybackConfigChanged(mutableListOf())
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(64))
+        assertEquals(3, reads)
+    }
+
+    @Test
     fun replacementAndRemovalReleaseObserversAndNativeCallbacks() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val audioManager = mockk<AudioManager>(relaxed = true)
@@ -44,19 +87,15 @@ class AudioOutputManagerLifecycleTest {
         every { audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS) } returns emptyArray()
         every { audioManager.registerAudioDeviceCallback(any(), any()) } answers {
             firstArg<AudioDeviceCallback>().let { deviceCallbacks.add(it); activeDevices.add(it) }
-            Unit
         }
         every { audioManager.unregisterAudioDeviceCallback(any()) } answers {
             activeDevices.remove(firstArg<AudioDeviceCallback>())
-            Unit
         }
         every { audioManager.registerAudioPlaybackCallback(any(), any()) } answers {
             firstArg<AudioManager.AudioPlaybackCallback>().let { playbackCallbacks.add(it); activePlayback.add(it) }
-            Unit
         }
         every { audioManager.unregisterAudioPlaybackCallback(any()) } answers {
             activePlayback.remove(firstArg<AudioManager.AudioPlaybackCallback>())
-            Unit
         }
         val output = AudioOutputManager(context, audioManager, carType).also { manager = it }
         var oldCalls = 0
