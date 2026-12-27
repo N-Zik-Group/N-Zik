@@ -2,7 +2,6 @@ package app.n_zik.android.app.navigation.header
 
 import android.app.Application
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +33,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.n_zik.android.app.navigation.dock.FloatingDockState
+import app.n_zik.android.app.navigation.policy.DockFoldAnimation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,6 +47,16 @@ import kotlin.math.roundToInt
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h800dp")
 class ContinuousHeaderScrollTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun dockAndMiniTravelInEvenStepsWithoutAnInitialJump() {
+        val easing = DockFoldAnimation.easing
+        val samples = (0..20).map { easing.transform(it / 20f) }
+        assertEquals(320, DockFoldAnimation.durationMillis)
+        assertEquals(0f, samples.first(), 0f)
+        assertEquals(1f, samples.last(), 0f)
+        assertEquals(.5f, samples[10], .005f)
+        assertTrue(samples.zipWithNext().all { (a, b) -> b > a && b - a < .085f })
+    }
 
     private fun advanceFrames(count: Int) {
         repeat(count) {
@@ -81,7 +91,7 @@ class ContinuousHeaderScrollTest {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 val viewConfiguration = LocalViewConfiguration.current
                 SideEffect { touchSlopPx = viewConfiguration.touchSlop }
-                val fold = animateFloatAsState(dock.foldTarget, tween(320), label = "displacementMiniFold")
+                val fold = animateFloatAsState(dock.foldTarget, DockFoldAnimation, label = "displacementMiniFold")
                 val padding = remember {
                     TopOverlayContentPadding({ 88.dp + topOverlayContentClearancePx(if (hasTopTabs) 64f else 0f, 81f).dp })
                 }
@@ -206,7 +216,7 @@ class ContinuousHeaderScrollTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                val fold = animateFloatAsState(dock.foldTarget, tween(320), label = "miniFold")
+                val fold = animateFloatAsState(dock.foldTarget, DockFoldAnimation, label = "miniFold")
                 val padding = remember {
                     TopOverlayContentPadding({ 88.dp + topOverlayContentClearancePx(64f, 81f).dp })
                 }

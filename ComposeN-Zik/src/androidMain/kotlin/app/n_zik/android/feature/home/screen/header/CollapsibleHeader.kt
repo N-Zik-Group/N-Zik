@@ -21,6 +21,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.n_zik.android.LocalTopBarOffset
+import app.n_zik.android.app.navigation.header.rememberChromeCollapsePx
+import app.n_zik.android.app.navigation.header.HeaderScrollTravel
 import app.n_zik.android.app.navigation.header.hasHeaderScrollRoom
 import app.n_zik.android.feature.player.components.miniplayer.APP_HEADER_HEIGHT
 import app.n_zik.android.app.navigation.options.NavigationBarPosition
@@ -136,35 +138,24 @@ internal fun collapsibleHeaderConnection(
     headerOffset: MutableFloatState,
     scope: CoroutineScope,
     snapJob: MutableState<Job?>,
-    enabled: Boolean
+    enabled: Boolean,
+    collapsePx: Float,
 ): NestedScrollConnection = object : NestedScrollConnection {
-    // Movement applied in onPreScroll, reverted in onPostScroll when the content
-    // consumed none of the delta (the header must not leave the content behind).
-    private var pendingDelta = 0f
+    private val travel = HeaderScrollTravel()
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        if (!enabled) return Offset.Zero
-        val delta = available.y
-        if (delta != 0f) {
-            // A new finger delta takes the header back: stop any running snap
+        if (enabled && available.y != 0f) {
             snapJob.value?.cancel()
             snapJob.value = null
         }
-        val before = headerOffset.floatValue
-        headerOffset.floatValue = (before + delta).coerceIn(-headerHeight.toFloat(), 0f)
-        pendingDelta = headerOffset.floatValue - before
         return Offset.Zero
     }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-        if (!enabled || pendingDelta == 0f) return Offset.Zero
-        // Only a collapse is reverted: an expansion (pendingDelta > 0) with the content
-        // stuck at its top edge must stay, otherwise a header snapped shut can never
-        // reopen once the list is back at the top (it would leave an empty gap).
-        if (consumed.y == 0f && pendingDelta < 0f) {
-            headerOffset.floatValue = (headerOffset.floatValue - pendingDelta).coerceIn(-headerHeight.toFloat(), 0f)
-        }
-        pendingDelta = 0f
+        if (!enabled || headerHeight <= 0) return Offset.Zero
+        val before = headerOffset.floatValue
+        val delta = travel.delta(consumed.y, available.y, before, collapsePx, null)
+        if (delta != 0f) headerOffset.floatValue = (before + delta).coerceIn(-headerHeight.toFloat(), 0f)
         return Offset.Zero
     }
 
@@ -195,14 +186,16 @@ fun rememberCollapsibleHeaderConnection(
     LaunchedEffect(headerHeight) {
         snapJob.value?.cancel()
     }
-    LaunchedEffect(enabled) {
-        if (!enabled) {
+    val collapsePx = rememberChromeCollapsePx()
+    val active = enabled && collapsePx > 0f
+    LaunchedEffect(active) {
+        if (!active) {
             snapJob.value?.cancel()
             headerOffset.floatValue = 0f
         }
     }
-    return remember(headerHeight, scope, snapJob, enabled) {
-        collapsibleHeaderConnection(headerHeight, headerOffset, scope, snapJob, enabled)
+    return remember(headerHeight, headerOffset, scope, snapJob, active, collapsePx) {
+        collapsibleHeaderConnection(headerHeight, headerOffset, scope, snapJob, active, collapsePx)
     }
 }
 

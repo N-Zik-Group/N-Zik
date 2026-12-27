@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import app.n_zik.android.data.metadata.displayTitle
+import app.n_zik.android.design.items.ExplicitBadge
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
@@ -137,7 +140,7 @@ internal fun ShortcutEditor(
             ToggleItem(
                 id = item.key,
                 iconRes = shortcutIcon(item.type),
-                label = if (label != null && allowedTitle(label, parental)) label else stringResource(R.string.common_unknown),
+                label = if (label != null && allowedTitle(label, parental)) label.displayTitle().plainLabel else stringResource(R.string.common_unknown),
                 preferenceKey = HOME_SHORTCUTS_KEY,
                 defaultValue = true,
             )
@@ -250,7 +253,7 @@ private fun RestoreShortcuts(
         items = hidden.mapIndexed { index, key ->
             val type = key.substringBefore(':')
             val category = shortcutCollections[type] ?: R.string.common_unknown
-            val label = known[key]?.title ?: stringResource(
+            val label = known[key]?.title?.displayTitle()?.plainLabel ?: stringResource(
                 R.string.home_shortcuts_unavailable, stringResource(category), index + 1,
             )
             val reason = when {
@@ -318,7 +321,7 @@ private fun ShortcutChoices(
     val visible = remember(choices, pins, query.text, labels) {
         val filter = query.text.trim()
         choices?.items.orEmpty().filter {
-            val matches = it.title.contains(filter, true) || labels[it.type]?.contains(filter, true) == true
+            val matches = it.title.displayTitle().text.contains(filter, true) || labels[it.type]?.contains(filter, true) == true
             matches && pins.none { pin -> pin.key == it.key }
         }
     }
@@ -353,7 +356,15 @@ private fun ShortcutChoices(
                 ) {
                     ShortcutCover(item, item.coverShape(), options = choices)
                     Column {
-                        BasicText(item.title, style = typography().xs.semiBold.copy(color = colorPalette().text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        val name = remember(item.title) { item.title.displayTitle() }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (name.explicit) ExplicitBadge(
+                                colorPalette().accent, Modifier.padding(end = 4.dp).size(18.dp),
+                                passive = true,
+                            )
+                            BasicText(name.text, style = typography().xs.semiBold.copy(color = colorPalette().text),
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                         labels[item.type]?.let {
                             BasicText(it, style = typography().xs.copy(color = colorPalette().textSecondary))
                         }

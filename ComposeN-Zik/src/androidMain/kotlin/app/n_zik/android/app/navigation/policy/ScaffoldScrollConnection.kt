@@ -20,7 +20,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +28,8 @@ import kotlinx.coroutines.launch
 
 import app.n_zik.android.design.glass.overlay.GlassMenuHostState
 import app.n_zik.android.design.glass.dialog.excludingGlassOverlays
+import app.n_zik.android.app.navigation.header.rememberChromeCollapsePx
+import app.n_zik.android.app.navigation.header.DockRevealTravel
 import app.n_zik.android.app.navigation.header.HeaderScrollTravel
 import app.n_zik.android.app.navigation.rail.SideRailScrollOrigin
 import app.n_zik.android.app.navigation.header.chromeScrollDelta
@@ -112,6 +113,7 @@ internal fun rememberScaffoldScrollConnection(
 
     // Geometry changes require an immediate reset of offsets measured in pixels.
     LaunchedEffect(isLandscape, density, safeDrawingInsets) {
+        headerTravel.reset()
         scaffoldBars.reveal()
     }
 
@@ -136,7 +138,7 @@ internal fun rememberScaffoldScrollConnection(
             snapshotFlow { floatingDockState.foldTarget }.collectLatest { target ->
                 floatingDockClock.animateTo(
                     target,
-                    tween(320, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
+                    DockFoldAnimation,
                 )
             }
         }
@@ -156,29 +158,41 @@ internal fun rememberScaffoldScrollConnection(
             attachedMini = dockHasAttachedMini(dockMediaId != null, dockNavigationPosition, dockPlayerPosition),
         )
     }
-    LaunchedEffect(floatingDockPageKey, floatingDockEnabled, classicDock, topDock) {
+    val collapsePx = rememberChromeCollapsePx()
+    LaunchedEffect(floatingDockPageKey, floatingDockEnabled, classicDock, topDock, density, isLandscape, collapsePx) {
+        if (collapsePx <= 0f) {
+            scaffoldBars.reveal()
+            homeHeaderMotionRegistry.sync()
+        }
+        headerTravel.reset()
         floatingDockState.expand()
         scaffoldBars.bottomOffset.floatValue = 0f
     }
     val sideNavigationHeaderActive = remember { mutableStateOf(false) }
     val sideRailScrollOrigin = remember { SideRailScrollOrigin() }
+    val revealPx = with(density) { DockRevealTravel.toPx() }
     val nestedScrollConnection = remember(
+        collapsePx,
         isLandscapeBarless, isLandscape, isScrollableRoute, density, showQueueOverlay, glassMenuHost,
     ) {
         object : NestedScrollConnection {
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (sideRailScrollOrigin.take()) return Offset.Zero
+                if (sideRailScrollOrigin.take() || collapsePx <= 0f) return Offset.Zero
                 if (isPlayerSheetExpanded.value || showQueueOverlay || glassMenuHost.hasOverlays) return Offset.Zero
                 val deltaY = chromeScrollDelta(
                     consumed.y, available.y,
                     topBarOffset < 0f || floatingDockState.foldTarget > 0f,
                 )
-                if (deltaY != 0f) floatingDockState.onScroll(deltaY, with(density) { 50.dp.toPx() })
+                val hasRoom = homeHeaderMotionRegistry.hasScrollRoom()
+                if (hasRoom == false) {
+                    floatingDockState.expand()
+                } else if (deltaY != 0f) {
+                    floatingDockState.onScroll(deltaY, if (deltaY < 0f) collapsePx else revealPx)
+                }
                 if (!sideNavigationHeaderActive.value && (isScrollableRoute || isLandscape)) {
                     val headerHeight = with(density) { APP_HEADER_HEIGHT.toPx() }
                     val headerDelta = headerTravel.delta(
-                        consumed.y, available.y, topBarOffset, headerHeight,
-                        homeHeaderMotionRegistry.hasScrollRoom(),
+                        consumed.y, available.y, topBarOffset, collapsePx, hasRoom,
                     )
                     if (headerDelta != 0f) {
                         offsetAnimationJob.value?.cancel()
@@ -193,7 +207,7 @@ internal fun rememberScaffoldScrollConnection(
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                if (sideNavigationHeaderActive.value || isPlayerSheetExpanded.value ||
+                if (collapsePx <= 0f || sideNavigationHeaderActive.value || isPlayerSheetExpanded.value ||
                     showQueueOverlay || glassMenuHost.hasOverlays
                 ) return Velocity.Zero
                 if (homeHeaderMotionRegistry.hasScrollRoom() == false) return Velocity.Zero
@@ -222,3 +236,6 @@ internal fun rememberScaffoldScrollConnection(
         sideNavigationHeaderActive = sideNavigationHeaderActive,
     )
 }
+
+// Keep the dock and mini on one clock, with no front-loaded burst of movement.
+internal val DockFoldAnimation = tween<Float>(320, easing = CubicBezierEasing(0.33f, 0f, 0.67f, 1f))

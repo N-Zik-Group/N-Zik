@@ -166,14 +166,9 @@ class HomeFeedStateOfflineTest {
         account = account,
     )
 
-    /**
-     * The companion-level sharedLoadJob outlives each state instance
-     * (single-flight load), so a test that starts a load/refresh settles it
-     * before finishing — otherwise the next test's load would only mark a
-     * deferred refresh instead of running.
-     */
-    private fun settleSharedLoad() {
-        Thread.sleep(SETTLE_MS)
+    // Synchronous Robolectric tests must drain the shared loader before the next request.
+    private fun settleSharedLoad() = runBlocking {
+        kotlinx.coroutines.withTimeout(10_000) { HomeFeedState.awaitSharedLoad() }
     }
 
     private fun awaitLocalPhase(state: HomeFeedState, timeoutMs: Long = 10_000) {
@@ -491,11 +486,5 @@ class HomeFeedStateOfflineTest {
         assertTrue(personalizedState.onlineRecommendationsPending(online = true, loggedIn = true))
         personalizedState.homePageResult.value = Result.failure(offlineError)
         assertFalse(personalizedState.onlineRecommendationsPending(online = true, loggedIn = true))
-    }
-
-    companion object {
-        // The load job carries a built-in 500ms settle delay; 800ms covers it
-        // plus the local-phase emission.
-        private const val SETTLE_MS = 800L
     }
 }

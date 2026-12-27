@@ -419,7 +419,7 @@ fun OnlineSearch(
                 }
 
                 items(
-                    items = suggestions.queries.distinct(),
+                    items = suggestions.queries,
                     key = { "search_query:$it" },
                     contentType = { "search_query" },
                 ) { query ->

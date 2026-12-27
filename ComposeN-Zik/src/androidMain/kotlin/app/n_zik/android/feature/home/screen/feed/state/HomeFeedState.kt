@@ -79,6 +79,10 @@ internal class HomeFeedState(
         private val loadScope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
 
         private val loads = HomeLoadCoordinator(loadScope)
+
+        @androidx.annotation.VisibleForTesting
+        internal suspend fun awaitSharedLoad() = loads.awaitIdle()
+
         private val observations = HomeObservationOwner(loadScope)
     }
 

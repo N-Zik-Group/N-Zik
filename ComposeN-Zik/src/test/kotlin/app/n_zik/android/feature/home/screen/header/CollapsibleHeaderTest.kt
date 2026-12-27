@@ -51,7 +51,7 @@ class CollapsibleHeaderTest {
     fun `fling above the midpoint animates to expanded`() = runWithFrames {
         val headerOffset = mutableFloatStateOf(-30f)
         val snapJob = mutableStateOf<Job?>(null)
-        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true)
+        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true, collapsePx = 96f)
 
         connection.onPostFling(Velocity.Zero, Velocity(0f, -100f))
 
@@ -63,7 +63,7 @@ class CollapsibleHeaderTest {
     fun `fling below the midpoint animates to collapsed`() = runWithFrames {
         val headerOffset = mutableFloatStateOf(-70f)
         val snapJob = mutableStateOf<Job?>(null)
-        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true)
+        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true, collapsePx = 96f)
 
         connection.onPostFling(Velocity.Zero, Velocity(0f, 100f))
 
@@ -75,7 +75,7 @@ class CollapsibleHeaderTest {
     fun `fling while already on a bound starts no animation`() = runTest {
         val headerOffset = mutableFloatStateOf(0f)
         val snapJob = mutableStateOf<Job?>(null)
-        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true)
+        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true, collapsePx = 96f)
 
         connection.onPostFling(Velocity.Zero, Velocity(0f, -100f))
 
@@ -88,7 +88,7 @@ class CollapsibleHeaderTest {
     fun `touch delta cancels a running snap`() = runWithFrames {
         val headerOffset = mutableFloatStateOf(-70f)
         val snapJob = mutableStateOf<Job?>(null)
-        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true)
+        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true, collapsePx = 96f)
 
         connection.onPostFling(Velocity.Zero, Velocity(0f, -100f))
         advanceTimeBy(50)
@@ -107,7 +107,7 @@ class CollapsibleHeaderTest {
     fun `fling with unmeasured height is a no-op`() = runTest {
         val headerOffset = mutableFloatStateOf(-30f)
         val snapJob = mutableStateOf<Job?>(null)
-        val connection = collapsibleHeaderConnection(headerHeight = 0, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true)
+        val connection = collapsibleHeaderConnection(headerHeight = 0, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true, collapsePx = 96f)
 
         connection.onPostFling(Velocity.Zero, Velocity(0f, -100f))
 
@@ -120,7 +120,7 @@ class CollapsibleHeaderTest {
     fun `cancelling the snap job stops a running animation`() = runWithFrames {
         val headerOffset = mutableFloatStateOf(-30f)
         val snapJob = mutableStateOf<Job?>(null)
-        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true)
+        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true, collapsePx = 96f)
 
         connection.onPostFling(Velocity.Zero, Velocity(0f, 100f))
         advanceTimeBy(50)
@@ -137,28 +137,31 @@ class CollapsibleHeaderTest {
     fun `drag keeps following the finger and clamps at the bounds`() = runTest {
         val headerOffset = mutableFloatStateOf(0f)
         val snapJob = mutableStateOf<Job?>(null)
-        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true)
+        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true, collapsePx = 96f)
 
-        val consumed = connection.onPreScroll(Offset(0f, -40f), NestedScrollSource.UserInput)
-
-        assertEquals(Offset.Zero, consumed)
+        fun drag(y: Float) {
+            val delta = Offset(0f, y)
+            assertEquals(Offset.Zero, connection.onPreScroll(delta, NestedScrollSource.UserInput))
+            assertEquals(Offset.Zero, connection.onPostScroll(delta, Offset.Zero, NestedScrollSource.UserInput))
+        }
+        drag(-96f)
+        assertEquals(0f, headerOffset.floatValue)
+        drag(-40f)
         assertEquals(-40f, headerOffset.floatValue)
-
-        connection.onPreScroll(Offset(0f, -90f), NestedScrollSource.UserInput)
+        drag(-90f)
         assertEquals(-100f, headerOffset.floatValue)
-
-        connection.onPreScroll(Offset(0f, -90f), NestedScrollSource.UserInput)
+        drag(-90f)
         assertEquals(-100f, headerOffset.floatValue)
     }
 
     @Test
-    fun `pre-scroll movement is reverted when the content consumes nothing`() = runTest {
+    fun `header stays still when the content consumes nothing`() = runTest {
         val headerOffset = mutableFloatStateOf(-20f)
         val snapJob = mutableStateOf<Job?>(null)
-        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true)
+        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true, collapsePx = 96f)
 
         connection.onPreScroll(Offset(0f, -30f), NestedScrollSource.UserInput)
-        assertEquals(-50f, headerOffset.floatValue)
+        assertEquals(-20f, headerOffset.floatValue)
 
         // Content is at an edge and consumes nothing (e.g. pull-to-refresh pull)
         connection.onPostScroll(Offset.Zero, Offset(0f, -30f), NestedScrollSource.UserInput)
@@ -169,7 +172,7 @@ class CollapsibleHeaderTest {
     fun `expansion is kept when the content is stuck at its top edge`() = runTest {
         val headerOffset = mutableFloatStateOf(-70f)
         val snapJob = mutableStateOf<Job?>(null)
-        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true)
+        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true, collapsePx = 96f)
 
         connection.onPreScroll(Offset(0f, 30f), NestedScrollSource.UserInput)
         // List already at its top: consumes nothing
@@ -179,21 +182,24 @@ class CollapsibleHeaderTest {
     }
 
     @Test
-    fun `pre-scroll movement is kept when the content consumes the delta`() = runTest {
+    fun `only consumed travel counts toward collapse`() = runTest {
         val headerOffset = mutableFloatStateOf(0f)
         val snapJob = mutableStateOf<Job?>(null)
-        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true)
+        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true, collapsePx = 96f)
 
+        connection.onPreScroll(Offset(0f, -160f), NestedScrollSource.UserInput)
+        connection.onPostScroll(Offset(0f, -96f), Offset(0f, -64f), NestedScrollSource.UserInput)
+        assertEquals(0f, headerOffset.floatValue)
         connection.onPreScroll(Offset(0f, -40f), NestedScrollSource.UserInput)
         connection.onPostScroll(Offset(0f, -40f), Offset.Zero, NestedScrollSource.UserInput)
         assertEquals(-40f, headerOffset.floatValue)
     }
 
     @Test
-    fun `clamped pre-scroll movement is reverted by the amount actually applied`() = runTest {
+    fun `clamped header stays still by the amount actually applied`() = runTest {
         val headerOffset = mutableFloatStateOf(0f)
         val snapJob = mutableStateOf<Job?>(null)
-        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true)
+        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = true, collapsePx = 96f)
 
         // Positive delta at the expanded bound applies nothing
         connection.onPreScroll(Offset(0f, 10f), NestedScrollSource.UserInput)
@@ -207,7 +213,7 @@ class CollapsibleHeaderTest {
     fun `disabled connection ignores scroll and fling`() = runTest {
         val headerOffset = mutableFloatStateOf(-30f)
         val snapJob = mutableStateOf<Job?>(null)
-        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = false)
+        val connection = collapsibleHeaderConnection(headerHeight = 100, headerOffset = headerOffset, scope = backgroundScope, snapJob = snapJob, enabled = false, collapsePx = 96f)
 
         val consumed = connection.onPreScroll(Offset(0f, -40f), NestedScrollSource.UserInput)
 

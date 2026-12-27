@@ -51,11 +51,12 @@ class AppHeaderOverlayTest {
 
     @Test fun `header follows consumed travel and only reveals on unconsumed downward drag`() {
         val travel = HeaderScrollTravel()
-        assertEquals(-32f, travel.delta(-32f, -60f, 0f, 64f, true), 0f)
-        assertEquals(0f, travel.delta(0f, -60f, -32f, 64f, true), 0f)
-        assertEquals(40f, travel.delta(0f, 40f, -32f, 64f, true), 0f)
-        assertEquals(0f, travel.delta(0f, 40f, 0f, 64f, true), 0f)
-        assertEquals(0f, travel.delta(-32f, 0f, 0f, 64f, false), 0f)
+        assertEquals(0f, travel.delta(-160f, -60f, 0f, 160f, true), 0f)
+        assertEquals(-32f, travel.delta(-32f, -60f, 0f, 160f, true), 0f)
+        assertEquals(0f, travel.delta(0f, -60f, -32f, 160f, true), 0f)
+        assertEquals(40f, travel.delta(0f, 40f, -32f, 160f, true), 0f)
+        assertEquals(0f, travel.delta(0f, 40f, 0f, 160f, true), 0f)
+        assertEquals(0f, travel.delta(-32f, 0f, 0f, 160f, false), 0f)
     }
 
     @Test fun `overlay header owns only its visible bounds and the page remains interactive`() {

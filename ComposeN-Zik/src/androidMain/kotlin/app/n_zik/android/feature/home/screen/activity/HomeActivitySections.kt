@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import app.n_zik.android.data.metadata.displayTitle
+import app.n_zik.android.design.items.ExplicitBadge
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -139,7 +142,7 @@ internal fun QuickAccessSection(
                 },
             )
         } else DialogActionList(
-            title = shortcut.title,
+            title = shortcut.title.displayTitle().plainLabel,
             onDismiss = close,
             actions = buildList {
                 if (!pinned && !defaultPin && (config.dormantFull || config.pins.size < QUICK_ACCESS_SIZE)) {
@@ -224,12 +227,23 @@ internal fun QuickAccessSection(
                                             shortcut, cover, badges, shortcut.id in trendingIds, activePlayer,
                                             parental = parental,
                                         )
-                                        SongText(
-                                            text = shortcut.title,
-                                            style = typography().xs.semiBold,
-                                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
-                                                .conditional(!disableScrollingText) { basicMarquee(iterations = Int.MAX_VALUE) },
-                                        )
+                                        val title = remember(shortcut.title) { shortcut.title.displayTitle() }
+                                        Row(
+                                            Modifier.weight(1f).padding(horizontal = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            if (title.explicit) ExplicitBadge(
+                                                palette.accent, Modifier.padding(end = 4.dp).size(18.dp),
+                                                passive = true,
+                                            )
+                                            SongText(
+                                                text = title.text,
+                                                style = typography().xs.semiBold,
+                                                modifier = Modifier.weight(1f).conditional(!disableScrollingText) {
+                                                    basicMarquee(iterations = Int.MAX_VALUE)
+                                                },
+                                            )
+                                        }
                                     }
                                 }
                             }

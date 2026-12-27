@@ -16,12 +16,12 @@ import app.n_zik.android.data.ondevice.isDeviceAlbumId
 import app.n_zik.android.data.ondevice.isDeviceArtistId
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.models.Playlist
 import app.n_zik.android.data.settings.preferences
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 
 private const val ENTITY_ORIGIN_KEY_PREFIX = "old_browse_id_"
@@ -56,6 +56,21 @@ internal fun editedPlaylistRows(browseId: String, entries: Map<String, *>): List
     }
 }
 
+internal suspend fun uniquePlaylistAlias(
+    ids: List<Long>,
+    lookup: suspend (List<Long>) -> List<Playlist>,
+): Playlist? {
+    var match: Playlist? = null
+    // Keep each IN clause below the bind limit on older Android versions.
+    for (batch in ids.distinct().asSequence().chunked(500)) {
+        val rows = lookup(batch)
+        if (rows.isEmpty()) continue
+        if (match != null || rows.size > 1) return null
+        match = rows.single()
+    }
+    return match
+}
+
 internal suspend fun resolveLibraryBrowseDestination(
     browseId: String,
     kind: LibraryBrowseKind,
@@ -65,9 +80,9 @@ internal suspend fun resolveLibraryBrowseDestination(
     if (kind == LibraryBrowseKind.Playlist || kind == LibraryBrowseKind.Podcast) {
         val previousRowId = (entries["$RETIRED_PLAYLIST_BROWSE_KEY_PREFIX$browseId"] as? Long)
             ?.takeIf { it > 0L }
-        val rowIds = (editedPlaylistRows(browseId, entries) + listOfNotNull(previousRowId)).distinct()
-        val rows = rowIds.mapNotNull { Database.playlistTable.findById(it).first() }
-        val row = rows.singleOrNull() ?: return fallback
+        val rowIds = editedPlaylistRows(browseId, entries) + listOfNotNull(previousRowId)
+        val row = uniquePlaylistAlias(rowIds) { Database.playlistTable.findAliasCandidates(it) }
+            ?: return fallback
         val linkedId = row.browseId ?: return LibraryBrowseDestination(browseId, row.id)
         return when (playlistLinkKind(linkedId)) {
             PlaylistLinkKind.Local -> LibraryBrowseDestination(browseId, row.id)

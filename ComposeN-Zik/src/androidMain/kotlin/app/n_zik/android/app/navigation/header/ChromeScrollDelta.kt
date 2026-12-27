@@ -1,12 +1,34 @@
 package app.n_zik.android.app.navigation.header
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import app.n_zik.android.data.settings.chromeCollapseDistanceKey
+import app.n_zik.android.data.settings.rememberPreference
+
+// One dp starts on the first real scroll while ignoring taps and edge overscroll.
+internal const val DefaultChromeCollapseDp = 1
+internal val ChromeCollapseChoices = listOf(0, DefaultChromeCollapseDp, 96, 160, 240, 320, 480, 640)
+
+internal fun chromeDistanceDp(value: Int): Int =
+    value.takeIf { it in ChromeCollapseChoices } ?: DefaultChromeCollapseDp
+
+@Composable
+internal fun rememberChromeCollapsePx(): Float {
+    val distance by rememberPreference(chromeCollapseDistanceKey, DefaultChromeCollapseDp)
+    return with(LocalDensity.current) { chromeDistanceDp(distance).dp.toPx() }
+}
+
+internal val DockRevealTravel = 50.dp
+
 /** Follow actual page travel; a downward edge drag may reveal chrome already hidden. */
 internal fun chromeScrollDelta(consumedY: Float, availableY: Float, chromeHidden: Boolean): Float =
     if (consumedY != 0f) consumedY
     else if (chromeHidden && availableY > 0f) availableY
     else 0f
 
-/** For scroll owners without measured geometry, require one header's worth of actual travel. */
+/** Wait for actual list travel before collapsing. A reversal reveals chrome immediately. */
 internal class HeaderScrollTravel {
     private var upwardTravel = 0f
 
@@ -18,24 +40,28 @@ internal class HeaderScrollTravel {
         consumedY: Float,
         availableY: Float,
         headerOffset: Float,
-        headerHeight: Float,
+        thresholdPx: Float,
         hasRoom: Boolean?,
     ): Float {
         val delta = chromeScrollDelta(consumedY, availableY, headerOffset < 0f)
-        if (hasRoom != null) {
+        if (hasRoom == false) {
             reset()
-            return if (hasRoom) delta else 0f
+            return 0f
         }
-        if (headerHeight <= 0f) return 0f
-        if (delta >= 0f) {
-            upwardTravel = (upwardTravel - delta).coerceAtLeast(0f)
+        if (thresholdPx <= 0f) return 0f
+        if (delta > 0f) {
+            reset()
             return delta
         }
-        if (headerOffset < 0f) return delta
+        if (delta == 0f || headerOffset < 0f) return delta
 
-        val distanceNeeded = (headerHeight - upwardTravel).coerceAtLeast(0f)
-        upwardTravel = (upwardTravel - delta).coerceAtMost(headerHeight)
-        return (delta + distanceNeeded).coerceAtMost(0f)
+        val distanceNeeded = (thresholdPx - upwardTravel).coerceAtLeast(0f)
+        if (-delta <= distanceNeeded) {
+            upwardTravel -= delta
+            return 0f
+        }
+        reset()
+        return delta + distanceNeeded
     }
 }
 

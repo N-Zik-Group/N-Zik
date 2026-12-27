@@ -23,6 +23,14 @@ internal class HomeLoadCoordinator(private val scope: CoroutineScope) {
     private var activeIdentity: Any? = null
     private var pending: Request? = null
 
+    suspend fun awaitIdle() {
+        // Never block request completion while waiting for the current load and its queued refresh.
+        while (true) {
+            val current = synchronized(this) { job?.takeUnless { it.isCompleted } } ?: return
+            current.join()
+        }
+    }
+
     @Synchronized
     fun request(
         identity: Any = Unit,
