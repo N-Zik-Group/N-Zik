@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Rajoita levytilaa, jota käytetään välimuistin suoratoisissa kappaleissa. Roskakori tyhjentää tämän toiston välimuistin.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Lataa kaikki kappaleet</string>
-    <string name="downloads_action_refresh_quality">Päivitä lataukset</string>
+    <string name="downloads_action_improve_quality">Paranna latauksia</string>
     <string name="downloads_action_remove">Poista lataus</string>
     <string name="downloads_action_remove_all">Poista kaikki ladatut kappaleet</string>
     <string name="downloads_action_resume">Jatka</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Latauksen laatu</string>
     <string name="downloads_quality_format">Latausten Laatu</string>
-    <string name="downloads_refresh_quality_already_current">Kaikki lataukset vastaavat jo valittua laatua</string>
-    <string name="downloads_refresh_quality_confirmation">Lataa %d latausta uudelleen?</string>
-    <string name="downloads_refresh_quality_description">Lataa uudelleen kappaleet, jotka on ladattu eri laatuisia</string>
-    <string name="downloads_refresh_quality_partial">Lähetetty %1$d / %2$d lataa uudelleen pyyntöjä.</string>
-    <string name="downloads_refresh_quality_submitted">Lähetetyt latauspyynnöt: %1$d</string>
+    <string name="downloads_improve_checking">Tarkistetaan saatavilla olevia ääniformaatteja…</string>
+    <string name="downloads_improve_wifi">Yhdistä Wi-Fi-verkkoon tarkistaaksesi päivitykset.</string>
+    <string name="downloads_improve_no_matches">Vahvistettuja päivityksiä ei löytynyt. Olemassa olevat lataukset säilytettiin.</string>
+    <string name="downloads_improve_confirmation">Kehitä %d latauksia?</string>
+    <string name="downloads_improve_description">Tarkista laadukkaammat versiot latausasetuksesta riippumatta. Vain tarkistetut parannukset korvaavat olemassa olevat tiedostot.</string>
+    <string name="downloads_improve_partial">Lähetetty %1$d / %2$d päivityspyyntöjä.</string>
+    <string name="downloads_improve_submitted">Lähetetyt päivityspyynnöt: %1$d</string>
     <string name="downloads_state_downloaded">Ladatut</string>
     <string name="downloads_state_downloading">Ladataan</string>
     <string name="downloads_state_paused">Lataus keskeytetty</string>
