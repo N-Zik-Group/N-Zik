@@ -32,6 +32,7 @@ import app.n_zik.android.LocalIsShowingVisualizer
 import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.feature.player.screen.stats.LocalQualitySession
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.LocalTopBarOffset
 import app.n_zik.android.MainActivity
@@ -133,13 +134,14 @@ internal fun MainActivity.MainActivityScene(
                 LocalPlaylistAddChoice provides { playlistActions.value = it },
                 LocalIndication provides ripple(bounded = true),
                 LocalGlassPlayerOverlayActive provides
-                    (!playerSheetState.isDismissed && !playerSheetState.isCollapsed),
+                    playerSheetState.isAboveCollapsed,
                 LocalRippleConfiguration provides LocalAppearance.current.colorPalette.text.let { color ->
                     remember(color) { RippleConfiguration(color = color) }
                 },
                 LocalShimmerClock provides shimmerClock,
                 LocalShimmerPalette provides LocalAppearance.current.colorPalette,
                 LocalPlayerServiceBinder provides binder,
+                LocalQualitySession provides binder?.service?.activePlaybackSources?.session,
                 LocalSettingsPlayerRestart provides restartSettingsPlayer,
                 LocalSettingsPlayerRestartState provides settingsPlayerRestartState,
                 LocalPlaybackPositionClock provides positionClock,
@@ -195,7 +197,7 @@ internal fun MainActivity.MainActivityScene(
                         refreshKey = listOf(
                             currentMediaId, appearance.colorPalette,
                             navController.currentBackStackEntryAsState().value?.id,
-                            playerSheetState.isDismissed, playerSheetState.isCollapsed,
+                            playerSheetState.isLayoutDismissed, playerSheetState.isAboveCollapsed,
                             playerSheetState.isExpanded,
                             isShowingLyrics.value, isShowingVisualizer.value,
                         ),

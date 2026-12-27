@@ -39,7 +39,7 @@ internal fun MainActivityVideoScene(
     }
     val videoSession = rememberPlayerMusicVideo(
         audio = binder?.player,
-        collapsed = playerSheetState.isCollapsed || playerSheetState.isDismissed,
+        collapsed = !playerSheetState.isAboveCollapsed,
         inPip = pipState.value,
         enabled = !offlineMode,
     )

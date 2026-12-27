@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.coerceIn
  * caching the produced instance so a stable clamped bottom always returns the
  * same instance.
  *
- * The sheet position changes every frame while the mini-player is dragged, but
- * the clamped bottom is constant except while approaching the dismissed bound.
+ * The caller reserves the mini-player height until the dismissed anchor is reached.
+ * The lower bound preserves system navigation insets after dismissal.
  * Returning the same instance keeps a wrapping [androidx.compose.runtime.derivedStateOf]
  * value unchanged, so `LocalPlayerAwareWindowInsets` consumers are not invalidated
  * (and recomposed) on every drag frame.

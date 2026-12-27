@@ -52,6 +52,8 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.surfaceColor
 import app.n_zik.android.design.styling.uiRoundnessShape
 
+private class DismissTravel { var scale = 1f }
+
 /** Mirrors the vertical drag when the sheet opens downward from the top. */
 internal fun sheetDragDelta(dragAmountPx: Float, anchoredAtTop: Boolean): Float =
     if (anchoredAtTop) -dragAmountPx else dragAmountPx
@@ -149,6 +151,8 @@ fun CustomBottomSheet(
     val anchoredAtTop = topPadding != null
     val animatedPlacement = rememberMiniPlayerPlacementMotion(placementKey)
     val feedbackOverflow = remember { MiniPlayerFeedbackOverflow() }
+    // Updated by placement and read only by input. No frame-by-frame recomposition.
+    val dismissTravel = remember(state) { DismissTravel() }
     var sheetCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var miniCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
@@ -174,13 +178,16 @@ fun CustomBottomSheet(
                 )
                 // Deployment stays finger-driven; only the collapsed anchor changes with navigation.
                 val placedY = animatedPlacement(collapsedY + offset)
-                val dismissOffset = miniPlayerDismissOffset(
-                    dismissProgress = state.dismissProgress,
+                val edgeTravel = miniPlayerDismissOffset(
+                    dismissProgress = 1f,
                     collapsedYPx = placedY,
                     parentHeightPx = size.height,
                     collapsedHeightPx = height,
                     anchoredAtTop = anchoredAtTop,
                 )
+                val anchorTravel = (state.collapsedBound - state.dismissedBound).toPx()
+                dismissTravel.scale = if (anchorTravel > 0f) kotlin.math.abs(edgeTravel) / anchorTravel else 1f
+                val dismissOffset = edgeTravel * state.dismissProgress
                 translationY = (placedY - offset) * (1f - state.progress.coerceIn(0f, 1f)) +
                     offset + dismissOffset
             }
@@ -215,7 +222,13 @@ fun CustomBottomSheet(
                 detectMostlyVerticalDragGestures(
                     onVerticalDrag = { change, dragAmount ->
                         velocityTracker.addPointerInputChange(change)
-                        state.dispatchRawDelta(sheetDragDelta(dragAmount, anchoredAtTop))
+                        state.dispatchRawDelta(
+                            sheetAnchorDelta(
+                                sheetDragDelta(dragAmount, anchoredAtTop),
+                                (state.collapsedBound - state.value).toPx(),
+                                dismissTravel.scale,
+                            )
+                        )
                     },
                     onDragAbort = {
                         velocityTracker.resetTracking()

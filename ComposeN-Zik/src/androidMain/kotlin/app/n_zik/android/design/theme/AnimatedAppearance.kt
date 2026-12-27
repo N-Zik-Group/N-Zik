@@ -22,7 +22,7 @@ import app.n_zik.android.design.styling.Typography
 import app.n_zik.android.design.styling.lerpTo
 
 /** Stable target that prevents scoped fades from restarting on global animation frames. */
-val LocalPaletteFadeTarget = staticCompositionLocalOf<Appearance?> { null }
+val LocalPaletteFadeTarget = compositionLocalOf<Appearance?> { null }
 
 /** Continuous light-to-dark position of the visible app palette. */
 val LocalPaletteDarkness = compositionLocalOf<Float?> { null }
@@ -108,7 +108,7 @@ fun fadeAppearance(from: Appearance, target: Appearance, fraction: Float): Appea
     val palette = from.colorPalette.lerpTo(target.colorPalette, fraction)
     return target.copy(
         colorPalette = palette,
-        typography = target.typography.withColor(palette.text),
+        typography = target.typography.withDeferredColor(palette.text),
     )
 }
 
@@ -174,7 +174,9 @@ private fun AnimatedAppearanceProvider(
 ) {
     var displayed by remember { mutableStateOf<AppearanceFrame?>(null) }
 
-    val endpoint = AppearanceFrame(target, target.darkness, targetNativeSurfaceMix, targetArtworkTint, targetAmbientArtwork)
+    val endpoint = remember(target, targetNativeSurfaceMix, targetArtworkTint, targetAmbientArtwork) {
+        AppearanceFrame(target, target.darkness, targetNativeSurfaceMix, targetArtworkTint, targetAmbientArtwork)
+    }
     LaunchedAppearanceAnimationEffect(fadeFrom, endpoint) {
         val previous = displayed
         val transition = appearanceRetarget(previous?.appearance, fadeFrom, target)
@@ -194,11 +196,14 @@ private fun AnimatedAppearanceProvider(
         val fromDarkness = previous?.darkness ?: from?.darkness ?: endpoint.darkness
         animateAppearanceFraction(durationMillis) { fraction ->
             displayed = AppearanceFrame(
-                from?.let { fadeAppearance(it, target, fraction) } ?: target,
+                when {
+                    from == null || fraction >= 1f -> target
+                    else -> fadeAppearance(from, target, fraction)
+                },
                 fromDarkness + (endpoint.darkness - fromDarkness) * fraction,
-                targetNativeSurfaceMix?.let { fromMix?.at(it, fraction) ?: it },
-                targetArtworkTint?.let { fromTint.lerpTo(it, fraction) },
-                targetAmbientArtwork?.let { fromArtwork?.at(it, fraction) ?: it },
+                targetNativeSurfaceMix?.let { if (changingSurface) fromMix.at(it, fraction) else it },
+                targetArtworkTint?.let { if (changingTint) fromTint.lerpTo(it, fraction) else it },
+                targetAmbientArtwork?.let { if (changingArtwork) fromArtwork.at(it, fraction) else it },
             )
         }
         displayed = endpoint

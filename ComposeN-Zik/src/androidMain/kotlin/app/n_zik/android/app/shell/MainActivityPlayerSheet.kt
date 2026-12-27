@@ -17,6 +17,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.SideEffect
+import app.n_zik.android.LocalPendingMiniPlayerAction
+import app.n_zik.android.feature.player.components.layout.shouldMountFullPlayer
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -125,7 +128,7 @@ internal fun MainActivity.MainActivityPlayerSheet(
     )
 
     // Keep the card mounted through the slide to the dismissed anchor.
-    if (shouldComposePlayerSheet(mediaPresent, playerSheetState.isDismissed)) {
+    if (shouldComposePlayerSheet(mediaPresent || currentMediaId != null, playerSheetState.isLayoutDismissed)) {
         val artworkInMotion = remember { mutableStateOf(false) }
         Box(
             modifier = Modifier.fillMaxSize()
@@ -214,11 +217,21 @@ internal fun MainActivity.MainActivityPlayerSheet(
                     }
                 }
             ) {
-                PaletteFade(durationMillis = 360, artworkInMotion = artworkInMotion) {
-                    PlayerLyricsDialogHost {
-                        Player(navController, artworkInMotion = artworkInMotion) {
-                            coroutineScope.launch {
-                                playerSheetState.hide()
+                var mounted by remember { mutableStateOf(false) }
+                if (shouldMountFullPlayer(
+                        mounted, playerSheetState.isCollapsed, playerSheetState.isAboveCollapsed,
+                        LocalPendingMiniPlayerAction.current.value != null,
+                    )
+                ) {
+                    if (!mounted) SideEffect { mounted = true }
+                    PaletteFade(
+                        durationMillis = 360,
+                        artworkInMotion = artworkInMotion,
+                        visible = playerSheetState.isAboveCollapsed,
+                    ) {
+                        PlayerLyricsDialogHost {
+                            Player(navController, artworkInMotion = artworkInMotion) {
+                                coroutineScope.launch { playerSheetState.hide() }
                             }
                         }
                     }

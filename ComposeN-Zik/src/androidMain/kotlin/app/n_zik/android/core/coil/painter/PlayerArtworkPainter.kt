@@ -81,10 +81,11 @@ internal fun rememberPlayerArtworkPainter(
     val version by artworkStoreVersion.collectAsStateWithLifecycle()
     val sourceRevision = rememberArtworkRevision(validUrl, requestProfile)
     val colorSource = validUrl?.let { currentArtworkSource(it, requestProfile) }
-    var currentUrl by remember(validUrl, requestProfile, version, sourceRevision, decision.sourceSize) {
+    val urlState = remember(validUrl, requestProfile, version, sourceRevision, decision.sourceSize) {
         mutableStateOf(validUrl?.thumbnail(decision.sourceSize))
     }
 
+    var currentUrl by urlState
     val loadingPainter = rememberThemedImageLoadingPainter(
         thumbnailUrl,
         placeholder,
@@ -94,9 +95,7 @@ internal fun rememberPlayerArtworkPainter(
     // fallback box as a resource so the painter settles on a drawable instead of hanging.
     if (currentUrl == null) {
         return rememberAsyncImagePainter(
-            model = ImageRequest.Builder(appContext())
-                .data(R.drawable.ic_launcher_box)
-                .build(),
+            model = remember { ImageRequest.Builder(appContext()).data(R.drawable.ic_launcher_box).build() },
             imageLoader = LOADER,
             contentScale = contentScale,
             placeholder = loadingPainter,
@@ -127,28 +126,30 @@ internal fun rememberPlayerArtworkPainter(
         (colorSource == null || isCurrentArtworkSource(colorSource)) &&
         requestCacheKey(attemptedUrl, decision.quality, requestProfile).withFileRevision(stamp) == cacheKey
 
-    val request = painterArtworkRequest(
-        requestedData, cacheKey, decision, validUrl, attemptedUrl,
-        if (usesPlayerArtwork) PlayerArtworkDecodeScope(requestProfile, cacheEpoch) else null,
-        ::isCurrentRequest,
-        onFallback = { currentUrl = it },
-    )
-
-    // Some player backgrounds use the success callback without drawing the painter.
+    // A color animation should not rebuild a request or its fallback listener.
     val window = LocalWindowInfo.current.containerSize
-    val displayEdge = maxOf(window.width, window.height).takeIf { it > 0 } ?: 1000
-    val sizedRequest = if (isFileArtwork(currentUrl) || decision.original) {
-        request.newBuilder().size(displayEdge, displayEdge).build()
-    } else request
-    val displayRequest = if (playerArtworkMediaId != null) {
-        sizedRequest.newBuilder().precision(Precision.INEXACT).crossfade(false).build()
-    } else sizedRequest
-
-    // Coil's CrossfadePainter freezes intrinsicSize and keeps applying its original Crop
-    // after the fade ends, preventing this painter's live Crop/Fit geometry from taking over.
-    val painterRequest = if (isVideoArtwork(sourceUrl) && contentScale == ContentScale.Crop) {
-        displayRequest.newBuilder().crossfade(false).build()
-    } else displayRequest
+    val displayEdge = if (isFileArtwork(attemptedUrl) || decision.original) {
+        maxOf(window.width, window.height).takeIf { it > 0 } ?: 1000
+    } else null
+    val videoCrop = isVideoArtwork(sourceUrl) && contentScale == ContentScale.Crop
+    val painterRequest = remember(
+        urlState, attemptedUrl, requestedData, cacheKey, decision, validUrl, requestProfile,
+        colorSource, cacheEpoch, usesPlayerArtwork, playerArtworkMediaId, displayEdge, videoCrop,
+    ) {
+        val request = painterArtworkRequest(
+            requestedData, cacheKey, decision, validUrl, attemptedUrl,
+            if (usesPlayerArtwork) PlayerArtworkDecodeScope(requestProfile, cacheEpoch) else null,
+            ::isCurrentRequest,
+            onFallback = { currentUrl = it },
+        )
+        if (displayEdge == null && playerArtworkMediaId == null && !videoCrop) request
+        else request.newBuilder().apply {
+            if (displayEdge != null) size(displayEdge, displayEdge)
+            if (playerArtworkMediaId != null) precision(Precision.INEXACT)
+            // A Coil crossfade would freeze the original crop after switching to Fit.
+            if (playerArtworkMediaId != null || videoCrop) crossfade(false)
+        }.build()
+    }
     val errorPainter = rememberArtworkResourcePainter(error)
     val reportScope = if (onArtworkDrawn != null) rememberCoroutineScope() else null
     fun matches(result: ImageRequest): Boolean =

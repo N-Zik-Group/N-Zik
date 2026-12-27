@@ -9,6 +9,14 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class PlayerSheetVisibilityTest {
+    @Test fun hiddenPlayerWaitsForMiniEntranceButDoesNotBlockActionsOrDrag() {
+        assertFalse(shouldMountFullPlayer(false, false, false, false))
+        assertTrue(shouldMountFullPlayer(false, true, false, false))
+        assertTrue(shouldMountFullPlayer(false, false, true, false))
+        assertTrue(shouldMountFullPlayer(false, false, false, true))
+        assertTrue(shouldMountFullPlayer(true, false, false, false))
+    }
+
 
     @Test
     fun `unbinding the activity preserves the sheet and reconnecting finds the track`() = runTest {

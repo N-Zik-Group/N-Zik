@@ -30,8 +30,8 @@ internal fun rememberActivityPlayerSheetInsets(
             .collect { isPlayerSheetExpanded.value = it }
     }
 
-    // Reuse the insets while only the position changes and the clamped bottom stays stable.
-    return remember(bottomDp, playerSheetState.collapsedBound) {
+    // Only the sheet follows a dismissal drag. Resizing Home on every pixel stalls input.
+    return remember(windowsInsets, bottomDp, playerSheetState) {
         val insetsTracker = PlayerAwareInsetsTracker(
             baseInsets = windowsInsets.only(
                 WindowInsetsSides.Horizontal + WindowInsetsSides.Top
@@ -39,7 +39,7 @@ internal fun rememberActivityPlayerSheetInsets(
             lowerBound = bottomDp,
             upperBound = playerSheetState.collapsedBound,
         )
-        derivedStateOf { insetsTracker.resolve(playerSheetState.value) }
+        derivedStateOf { insetsTracker.resolve(playerSheetState.reservedHeight) }
     }
 
 }

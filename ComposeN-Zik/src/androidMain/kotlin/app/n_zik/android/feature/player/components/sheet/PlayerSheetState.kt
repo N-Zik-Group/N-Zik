@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.Dp
@@ -50,6 +51,15 @@ class PlayerSheetState(
         value == checkNotNull(animatable.lowerBound)
     }
 
+    // Reserve the page insets and prepare the backdrop while the card is still off screen.
+    private var pendingEntrance by mutableStateOf<Any?>(null)
+    internal val isLayoutDismissed by derivedStateOf {
+        isDismissed && pendingEntrance == null && !(animatable.isRunning && animatable.targetValue >= collapsedBound)
+    }
+
+    internal val reservedHeight: Dp
+        get() = if (isLayoutDismissed) dismissedBound else collapsedBound
+
     val isCollapsed by derivedStateOf {
         value == collapsedBound
     }
@@ -59,7 +69,9 @@ class PlayerSheetState(
     }
 
     val progress by derivedStateOf {
-        1f - (checkNotNull(animatable.upperBound) - animatable.value) / (checkNotNull(animatable.upperBound) - collapsedBound)
+        // Closing the mini only translates its layer. Expansion observers must stay idle.
+        if (value <= collapsedBound) 0f
+        else (value - collapsedBound) / (expandedBound - collapsedBound)
     }
 
     internal val isAboveCollapsed by derivedStateOf { value > collapsedBound }
@@ -79,11 +91,26 @@ class PlayerSheetState(
     fun collapse(animationSpec: AnimationSpec<Dp>) {
         onAnchorChanged(collapsedAnchor)
         coroutineScope.launch {
+            // The media listener and the presence effect can present the same track in one frame.
+            if (value < collapsedBound && animatable.isRunning && animatable.targetValue == collapsedBound) return@launch
+            if (isDismissed && !animatable.isRunning) {
+                if (pendingEntrance != null) return@launch
+                val request = Any()
+                pendingEntrance = request
+                try {
+                    // Let Compose mount and lay out the card before starting the spring clock.
+                    repeat(2) { withFrameNanos { } }
+                    if (pendingEntrance !== request || !isDismissed) return@launch
+                } finally {
+                    if (pendingEntrance === request) pendingEntrance = null
+                }
+            }
             animatable.animateTo(collapsedBound, animationSpec)
         }
     }
 
     fun expand(animationSpec: AnimationSpec<Dp>) {
+        pendingEntrance = null
         onAnchorChanged(expandedAnchor)
         coroutineScope.launch {
             animatable.animateTo(checkNotNull(animatable.upperBound), animationSpec)
@@ -107,6 +134,7 @@ class PlayerSheetState(
     }
 
     fun dismiss() {
+        pendingEntrance = null
         onAnchorChanged(dismissedAnchor)
         coroutineScope.launch {
             animatable.animateTo(checkNotNull(animatable.lowerBound))
@@ -114,6 +142,7 @@ class PlayerSheetState(
     }
 
     fun snapTo(value: Dp) {
+        pendingEntrance = null
         anchorFor(value)?.let(onAnchorChanged)
         coroutineScope.launch {
             animatable.snapTo(value)
@@ -121,6 +150,7 @@ class PlayerSheetState(
     }
 
     suspend fun snapToAndWait(value: Dp) {
+        pendingEntrance = null
         anchorFor(value)?.let(onAnchorChanged)
         animatable.snapTo(value)
     }
@@ -138,6 +168,7 @@ class PlayerSheetState(
     }
 
     suspend fun dismissAndWait() {
+        pendingEntrance = null
         onAnchorChanged(dismissedAnchor)
         animatable.animateTo(checkNotNull(animatable.lowerBound))
     }

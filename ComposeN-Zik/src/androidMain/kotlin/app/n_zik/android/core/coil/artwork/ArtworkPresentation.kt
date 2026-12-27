@@ -158,6 +158,26 @@ internal object ArtworkPresentation {
         return ArtworkRequest(requestProfile, validUrl, decision, resolvedScale, imageModifier, currentUrl)
     }
 
+    /** Keep the Coil listener tied to the exact URL state it can update on fallback. */
+    @Composable
+    internal fun rememberThumbnailRequest(
+        validUrl: String?,
+        decision: DownloadDecision,
+        urlState: MutableState<String?>,
+        retryMissingVideo: Boolean,
+        requestProfile: String?,
+    ): ImageRequest {
+        val owner = requestProfile ?: getActiveProfile(appContext())
+        val url = urlState.value
+        val cacheKey = requestCacheKey(url, decision.quality, owner)
+        return remember(owner, validUrl, decision, urlState, url, cacheKey, retryMissingVideo) {
+            thumbnailRequest(
+                validUrl, decision, currentUrl = { urlState.value },
+                onUrlChanged = { urlState.value = it }, retryMissingVideo = retryMissingVideo, profile = owner,
+            )
+        }
+    }
+
     @Composable
     fun Thumbnail(
         thumbnailUrl: String?,
@@ -165,18 +185,20 @@ internal object ArtworkPresentation {
         contentScale: ContentScale = ContentScale.Crop,
         modifier: Modifier = Modifier.clip(thumbnailShape()).fillMaxSize(),
         shape: Shape? = thumbnailShape(),
+        fallbackIfAbsent: Boolean = false,
         onArtworkDrawn: (() -> Unit)? = null,
     ) {
         val (requestProfile, validUrl, decision, resolvedScale, imageModifier, urlState) =
             rememberArtworkRequest(thumbnailUrl, contentScale, modifier, shape)
-        var currentUrl by urlState
+        val currentUrl by urlState
 
         val loadingPainter = rememberFramedImageLoadingPainter(
             thumbnailUrl,
         )
 
         if (currentUrl == null) {
-            MissingArtworkThumbnail(imageModifier, resolvedScale, loadingPainter)
+            MissingArtworkThumbnail(imageModifier, resolvedScale, loadingPainter,
+                immediate = fallbackIfAbsent && (thumbnailUrl.isNullOrBlank() || thumbnailUrl == "null"))
             if (onArtworkDrawn != null) SideEffect(onArtworkDrawn)
             return
         }
@@ -184,14 +206,7 @@ internal object ArtworkPresentation {
         val loading = remember(currentUrl) { mutableStateOf(true) }
         LocalArtworkLoadingGroup.current?.Track(loading)
 
-        val request = thumbnailRequest(
-            validUrl,
-            decision,
-            currentUrl = { currentUrl },
-            onUrlChanged = { currentUrl = it },
-            retryMissingVideo = true,
-            profile = requestProfile,
-        )
+        val request = rememberThumbnailRequest(validUrl, decision, urlState, true, requestProfile)
 
         val fallbackPainter = rememberArtworkResourcePainter()
         val reportScope = if (onArtworkDrawn != null) rememberCoroutineScope() else null
@@ -229,7 +244,7 @@ internal object ArtworkPresentation {
     ) {
         val (requestProfile, validUrl, decision, resolvedScale, imageModifier, urlState) =
             rememberArtworkRequest(thumbnailUrl, contentScale, modifier, shape)
-        var currentUrl by urlState
+        val currentUrl by urlState
 
         val loadingPainter = rememberFramedImageLoadingPainter(
             thumbnailUrl,
@@ -240,14 +255,7 @@ internal object ArtworkPresentation {
             return
         }
 
-        val request = thumbnailRequest(
-            validUrl,
-            decision,
-            currentUrl = { currentUrl },
-            onUrlChanged = { currentUrl = it },
-            retryMissingVideo = false,
-            profile = requestProfile,
-        )
+        val request = rememberThumbnailRequest(validUrl, decision, urlState, false, requestProfile)
 
         SubcomposeAsyncImage(
             model = request,
@@ -287,7 +295,7 @@ internal object ArtworkPresentation {
     ) {
         val (requestProfile, validUrl, decision, resolvedScale, imageModifier, urlState) =
             rememberArtworkRequest(thumbnailUrl, contentScale, modifier, shape)
-        var currentUrl by urlState
+        val currentUrl by urlState
 
         val loadingPainter = rememberFramedImageLoadingPainter(
             thumbnailUrl,
@@ -301,14 +309,7 @@ internal object ArtworkPresentation {
         val loading = remember(currentUrl) { mutableStateOf(true) }
         LocalArtworkLoadingGroup.current?.Track(loading)
 
-        val request = thumbnailRequest(
-            validUrl,
-            decision,
-            currentUrl = { currentUrl },
-            onUrlChanged = { currentUrl = it },
-            retryMissingVideo = true,
-            profile = requestProfile,
-        )
+        val request = rememberThumbnailRequest(validUrl, decision, urlState, true, requestProfile)
 
         AsyncImage(
             model = request,

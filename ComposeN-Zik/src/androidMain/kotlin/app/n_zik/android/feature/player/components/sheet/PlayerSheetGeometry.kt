@@ -69,6 +69,14 @@ internal fun sheetTranslationY(
     return collapsedY * (1f - progress.coerceIn(0f, 1f))
 }
 
+/** Map only the part below the collapsed anchor, including drags that reverse across it. */
+internal fun sheetAnchorDelta(deltaPx: Float, belowAnchorPx: Float, scale: Float): Float {
+    if (scale <= 0f || scale == 1f || !scale.isFinite()) return deltaPx
+    val current = if (belowAnchorPx > 0f) belowAnchorPx * scale else belowAnchorPx
+    val next = current + deltaPx
+    return (if (next > 0f) next / scale else next) - belowAnchorPx
+}
+
 /** Moves the card from its collapsed anchor toward the edge it dismisses through. */
 internal fun miniPlayerDismissOffset(
     dismissProgress: Float,

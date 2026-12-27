@@ -117,10 +117,11 @@ private data class PlayerPaletteFrame(
 fun PaletteFade(
     durationMillis: Int = 600,
     artworkInMotion: State<Boolean>? = null,
+    visible: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     ProvideAppearanceAnimationClock {
-        PlayerPaletteFade(durationMillis, artworkInMotion, content)
+        PlayerPaletteFade(durationMillis, artworkInMotion, visible, content)
     }
 }
 
@@ -129,6 +130,7 @@ fun PaletteFade(
 private fun PlayerPaletteFade(
     durationMillis: Int,
     artworkInMotion: State<Boolean>?,
+    visible: Boolean,
     content: @Composable () -> Unit,
 ) {
     val targetAppearance = LocalPaletteFadeTarget.current ?: LocalAppearance.current
@@ -144,8 +146,8 @@ private fun PlayerPaletteFade(
     val targetPalette = targetPaint?.themePalette ?: targetAppearance.colorPalette
     val targetContrast = contrastTarget.value
 
-    val waitForAmbientPalette = targetPaint?.themePalette == null && artworkInMotion?.value == true
-    LaunchedAppearanceAnimationEffect(targetPalette, targetPaint, targetContrast, waitForAmbientPalette) {
+    val waitForAmbientPalette = visible && targetPaint?.themePalette == null && artworkInMotion?.value == true
+    LaunchedAppearanceAnimationEffect(targetPalette, targetPaint, targetContrast, waitForAmbientPalette, visible) {
         val previous = displayed
         val fromPaint = previous?.paint ?: targetPaint
         val paintChanged = fromPaint != targetPaint
@@ -157,8 +159,11 @@ private fun PlayerPaletteFade(
                 PlayerForegroundFrame(generation, progress, changesPolarity = model.darknessAt(0f) != model.darknessAt(1f)),
                 targetContrast)
         }
-        if (previous == null) {
+        // The collapsed sheet retains its player for quick opening. Settle even an
+        // interrupted fade so reopening never replays colors from a previous song.
+        if (previous == null || !visible) {
             model.retarget(targetPalette, 1f)
+            model.endFade()
             publish(1f)
             return@LaunchedAppearanceAnimationEffect
         }

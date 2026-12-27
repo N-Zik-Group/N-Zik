@@ -16,9 +16,9 @@ import kotlinx.coroutines.delay
 import app.n_zik.android.core.coil.ImageCacheFactory
 
 @Composable
-internal fun MissingArtworkThumbnail(modifier: Modifier, contentScale: ContentScale, loadingPainter: Painter) {
-    var showFallback by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+internal fun MissingArtworkThumbnail(modifier: Modifier, contentScale: ContentScale, loadingPainter: Painter, immediate: Boolean = false) {
+    var showFallback by remember(immediate) { mutableStateOf(immediate) }
+    if (!immediate) LaunchedEffect(Unit) {
         delay(10_000L)
         showFallback = true
     }

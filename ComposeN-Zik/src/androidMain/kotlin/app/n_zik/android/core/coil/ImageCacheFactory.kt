@@ -284,6 +284,7 @@ object ImageCacheFactory {
         contentScale: ContentScale = ContentScale.Crop,
         modifier: Modifier = Modifier.clip(thumbnailShape()).fillMaxSize(),
         shape: Shape? = thumbnailShape(),
+        fallbackIfAbsent: Boolean = false,
         onArtworkDrawn: (() -> Unit)? = null,
     ) = ArtworkPresentation.Thumbnail(
         thumbnailUrl,
@@ -291,6 +292,7 @@ object ImageCacheFactory {
         contentScale,
         modifier,
         shape,
+        fallbackIfAbsent,
         onArtworkDrawn,
     )
 

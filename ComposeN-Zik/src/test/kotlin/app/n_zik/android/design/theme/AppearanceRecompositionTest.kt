@@ -325,6 +325,59 @@ class AppearanceRecompositionTest {
     fun `rapid retarget keeps the currently displayed origin and compatibility callback`() =
         appearancePaletteTransitionScenarios.`rapid retarget keeps the currently displayed origin and compatibility callback`()
 
+    @Test fun hiddenPlayerSettlesAnInterruptedFadeAndReopensAtTheLatestColor() {
+        val target = mutableStateOf(red)
+        val visible = mutableStateOf(true)
+        val displayed = mutableListOf<Appearance>()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides target.value) {
+                PaletteFade(durationMillis = 320, visible = visible.value) {
+                    ReadAppearancePalette { displayed += it }
+                }
+            }
+        }
+        composeRule.advanceAppearanceFrames(48)
+        composeRule.runOnIdle { target.value = blue }
+        composeRule.advanceAppearanceFrames(144)
+        composeRule.runOnIdle {
+            appearanceAnimationAssertions.assertIntermediate(displayed.last(), red, blue)
+            visible.value = false
+        }
+        composeRule.advanceAppearanceFrames(80)
+        composeRule.runOnIdle {
+            assertEquals(blue, displayed.last())
+            target.value = green
+        }
+        composeRule.advanceAppearanceFrames(80)
+        composeRule.runOnIdle {
+            assertEquals(green, displayed.last())
+            visible.value = true
+        }
+        composeRule.advanceAppearanceFrames(128)
+        composeRule.runOnIdle { assertEquals(green, displayed.last()) }
+    }
+
+    @Test fun paletteChangesInvalidateTargetReadersOnly() {
+        val target = mutableStateOf(red)
+        var unrelated = 0
+        var latest: Appearance? = null
+        // Keep both callbacks stable so only the composition local can invalidate a child.
+        val countUnrelated: () -> Unit = { unrelated++ }
+        val recordPalette: (Appearance?) -> Unit = { latest = it }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalPaletteFadeTarget provides target.value) {
+                UnrelatedAppearanceChild(countUnrelated)
+                ReadPaletteTarget(recordPalette)
+            }
+        }
+        val count = composeRule.runOnIdle { unrelated.also { target.value = green } }
+        composeRule.runOnIdle {
+            assertEquals(green, latest)
+            assertEquals(count, unrelated)
+        }
+    }
+
     private fun assertRenderedColor(tag: String, expected: Color) {
         val pixels = composeRule.onNodeWithTag(tag).captureToImage().toPixelMap()
         val actual = pixels[pixels.width / 2, pixels.height / 2]
@@ -341,4 +394,10 @@ class AppearanceRecompositionTest {
         uiRoundnessShape = CircleShape,
         artistThumbnailShape = CircleShape,
     )
+}
+
+@androidx.compose.runtime.Composable
+private fun ReadPaletteTarget(record: (Appearance?) -> Unit) {
+    val palette = LocalPaletteFadeTarget.current
+    SideEffect { record(palette) }
 }
