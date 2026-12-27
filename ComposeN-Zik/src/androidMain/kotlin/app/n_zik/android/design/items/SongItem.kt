@@ -5,10 +5,8 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
@@ -25,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -47,6 +44,7 @@ import app.n_zik.android.R
 import app.n_zik.android.design.glass.feedback.glassGlobalIndication
 import app.n_zik.android.design.glass.queue.GlassSongRowSurface
 import app.n_zik.android.design.menu.entries.MenuMetadataText
+import app.n_zik.android.design.theme.options.LibraryDisplay
 import app.n_zik.android.feature.library.songs.menu.SongItemMenu
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.feature.library.songs.components.rememberSongDisplayMetadata
@@ -65,7 +63,6 @@ import app.n_zik.android.data.models.library.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.design.buttons.icon.HeaderIconButton
-import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.favoritesOverlay
@@ -129,6 +126,7 @@ fun SongItem(
     belowArtist: (@Composable () -> Unit)? = null,
     playbackExplicit: Boolean = false,
     fallbackIfAbsent: Boolean = false,
+    display: LibraryDisplay = LibraryDisplay.STANDARD,
     onClick: () -> Unit = {}
 ) {
     val preview = LocalThemePreview.current
@@ -165,180 +163,170 @@ fun SongItem(
     } else null
     GlassSongRowSurface(backgroundColor, if (isPlaying) colorPalette.favoritesOverlay else null,
         rowShape, modifier = modifier.fillMaxWidth()) { rowBackground ->
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy( 12.dp ),
-        modifier = Modifier.fillMaxWidth()
-                           .clip( rowShape )
-                           .then( rowBackground )
-                           .clip(uiRoundnessShape()).combinedClickable(
-                               interactionSource = null,
-                               indication = insetPressIndication(rowShape),
-                               onClick = onClick,
-                               onLongClick = {
-                                   hapticFeedback.performHapticFeedback( HapticFeedbackType.LongPress )
+        LibrarySongLayout(
+            display = display,
+            modifier = Modifier.fillMaxWidth()
+                .clip(rowShape)
+                .then(rowBackground)
+                .clip(uiRoundnessShape())
+                .combinedClickable(
+                    interactionSource = null,
+                    indication = insetPressIndication(rowShape),
+                    onClick = onClick,
+                    onLongClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onLongClick?.invoke()
+                        menu?.openMenu()
+                    },
+                ),
+            artwork = {
+                if( showThumbnail ) {
+                    val isCustomImage = displaySong.thumbnailUrl?.let {
+                        it.startsWith("file://") || it.contains("app_covers") || it.startsWith(MODIFIED_PREFIX)
+                    } == true
 
-                                   onLongClick?.invoke()
-                                   menu?.openMenu()
-                               }
-                           )
-                           .padding(
-                               vertical = Dimensions.itemsVerticalPadding,
-                               horizontal = 16.dp
-                           )
-    )
- {
-        Box(
-            Modifier.size( Dimensions.thumbnails.song )
-        ) {
-            if( showThumbnail ) {
-                val isCustomImage = displaySong.thumbnailUrl?.let {
-                    it.startsWith("file://") || it.contains("app_covers") || it.startsWith(MODIFIED_PREFIX)
-                } == true
-
-                ImageCacheFactory.Thumbnail(
-                    thumbnailUrl = displaySong.thumbnailUrl,
-                    fallbackIfAbsent = fallbackIfAbsent,
-                    contentScale = if (isCustomImage) ContentScale.Crop else ContentScale.FillHeight
-                )
-            }
-
-            if( isPlaying )
-                NowPlayingSongIndicator(
-                    mediaId = displaySong.id,
-                    player = player
-                )
-
-            thumbnailOverlay()
-
-            val likeState = if (preview == null && observeLikeState) {
-                remember(displaySong.id) {
-                    Database.songTable.likeState(displaySong.id).distinctUntilChanged()
-                }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA).value
-            } else isLiked
-
-            if ( likeState != null )
-                HeaderIconButton(
-                    onClick = {},
-                    icon = if (likeState == true) getLikedIcon() else getDislikedIcon(),
-                    color = if (likeState == false) colorPalette().red else colorPalette().favoritesIcon,
-                    iconSize = 12.dp,
-                    placementModifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .absoluteOffset( x = (-8).dp )
-                )
-        }
-
-        Column(
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy( 4.dp ),
-            modifier = Modifier.weight( 1f )
-        ) {
-            Row( verticalAlignment = Alignment.CenterVertically ) {
-                if( isRecommended )
-                    object: SongIndicator {
-                        override val iconId: Int = R.drawable.smart_shuffle
-                    }.ToolBarButton()
-
-                val showInPlaylistIndicator by rememberPreference( playlistindicatorKey,false )
-                val isInPlaylistScreen = navController != null && NavRoutes.localPlaylist.isHere( navController )
-                if( preview == null && showInPlaylistIndicator && !isInPlaylistScreen ) {
-
-                    val isExistedInAPlaylist by if (inPlaylist != null) {
-                        remember(inPlaylist) { mutableStateOf(inPlaylist) }
-                    } else {
-                        remember( displaySong.id ) {
-                            Database.songPlaylistMapTable.isMapped( displaySong.id )
-                        }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
-                    }
-
-                    if( isExistedInAPlaylist )
-                        object: SongIndicator {
-                            override val iconId: Int = R.drawable.playlist
-                        }.ToolBarButton()
-                }
-
-                if (showsExplicitBadge(displaySong.title, playbackExplicit))
-                    object: SongIndicator {
-                        override val iconId: Int = R.drawable.explicit
-                    }.ToolBarButton()
-
-                val title = if (displaySong.isLocal) localTrackTag(displaySong.title)
-                    else displaySong.title.takeUnless { it.isBlank() || it == "null" }
-                val safeTitle = title ?: stringResource(R.string.metadata_unknown_title)
-                SongText(
-                    text = cleanPrefix( safeTitle ),
-                    animateChanges = animateMetadataChanges,
-                    style = typography().xs.semiBold,
-                    modifier = Modifier.weight( 1f )
-                                       .conditional( !disableScrollingText ) {
-                                           basicMarquee( iterations = Int.MAX_VALUE )
-                                       }
-                )
-            }
-
-            Row( verticalAlignment = Alignment.CenterVertically ) {
-                val artistsText = if (displaySong.isLocal) localTrackTag(displayArtist)
-                    else displayArtist.takeUnless { it.isBlank() || it == "null" }
-                val safeArtists = artistsText ?: stringResource(R.string.metadata_unknown_artist)
-                SongText(
-                    text = safeArtists,
-                    animateChanges = animateMetadataChanges,
-                    style = typography().xs.semiBold.secondary,
-                    overflow = TextOverflow.Clip,
-                    modifier = Modifier.weight( 1f )
-                                       .conditional( !disableScrollingText ) {
-                                           basicMarquee( iterations = Int.MAX_VALUE )
-                                       }
-                )
-
-                SongText(
-                    text = displaySong.durationText ?: "--:--",
-                    animateChanges = animateMetadataChanges,
-                    style = typography().xxs.secondary.medium,
-                    modifier = Modifier.padding( top = 4.dp, start = 5.dp  )
-                )
-
-                Spacer( Modifier.padding(horizontal = 4.dp) )
-
-                if (song.isLocal) {
-                    Icon(
-                        painter = painterResource(R.drawable.folder),
-                        contentDescription = stringResource(R.string.library_on_device_title),
-                        tint = colorPalette.textSecondary,
-                        modifier = Modifier.size(20.dp),
+                    ImageCacheFactory.Thumbnail(
+                        thumbnailUrl = displaySong.thumbnailUrl,
+                        fallbackIfAbsent = fallbackIfAbsent,
+                        contentScale = if (isCustomImage) ContentScale.Crop else ContentScale.FillHeight
                     )
-                } else {
-                    SongRowDownloadIndicator(song.id) {
-                        MyDownloadHelper.handleDownload(context, displaySong, true)
-                    }
                 }
-            }
-            belowArtist?.invoke()
-        }
 
-        if (itemSelector?.isActive == true) {
-            val checked = itemSelector.isSelected(song, Song::id)
-            Icon(
-                painter = painterResource(if (checked) R.drawable.checked_filled else R.drawable.unchecked_outline),
-                contentDescription = stringResource(R.string.common_action_select),
-                tint = if (checked) colorPalette().accent else colorPalette().text,
-                modifier = Modifier
-                    .scale(0.8f)
-                    .toggleable(
-                        value = checked,
-                        role = Role.Checkbox,
-                        indication = glassGlobalIndication(null),
-                        interactionSource = remember { MutableInteractionSource() },
-                    ) {
-                        if (itemSelector.isActive) itemSelector.toggle(song, Song::id)
+                if( isPlaying )
+                    NowPlayingSongIndicator(
+                        mediaId = displaySong.id,
+                        player = player
+                    )
+
+                thumbnailOverlay()
+
+                val likeState = if (preview == null && observeLikeState) {
+                    remember(displaySong.id) {
+                        Database.songTable.likeState(displaySong.id).distinctUntilChanged()
+                    }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA).value
+                } else isLiked
+
+                if ( likeState != null )
+                    HeaderIconButton(
+                        onClick = {},
+                        icon = if (likeState == true) getLikedIcon() else getDislikedIcon(),
+                        color = if (likeState == false) colorPalette().red else colorPalette().favoritesIcon,
+                        iconSize = 12.dp,
+                        placementModifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .absoluteOffset( x = (-8).dp )
+                    )
+            },
+            details = { contentWidth ->
+                Column(
+                    horizontalAlignment = if (display.isGrid) Alignment.CenterHorizontally else Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = contentWidth,
+                ) {
+                    SongMetadataLine(stacked = display.isGrid, leading = true, text = { width ->
+                        val title = if (displaySong.isLocal) localTrackTag(displaySong.title)
+                            else displaySong.title.takeUnless { it.isBlank() || it == "null" }
+                        val safeTitle = title ?: stringResource(R.string.metadata_unknown_title)
+                        SongText(
+                            text = cleanPrefix( safeTitle ),
+                            animateChanges = animateMetadataChanges,
+                            style = typography().xs.semiBold,
+                            modifier = width.conditional(!disableScrollingText) {
+                                basicMarquee(iterations = Int.MAX_VALUE)
+                            }
+                        )
+                    }) {
+                        if( isRecommended )
+                            object: SongIndicator {
+                                override val iconId: Int = R.drawable.smart_shuffle
+                            }.ToolBarButton()
+
+                        val showInPlaylistIndicator by rememberPreference( playlistindicatorKey,false )
+                        val isInPlaylistScreen = navController != null && NavRoutes.localPlaylist.isHere( navController )
+                        if( preview == null && showInPlaylistIndicator && !isInPlaylistScreen ) {
+
+                            val isExistedInAPlaylist by if (inPlaylist != null) {
+                                remember(inPlaylist) { mutableStateOf(inPlaylist) }
+                            } else {
+                                remember( displaySong.id ) {
+                                    Database.songPlaylistMapTable.isMapped( displaySong.id )
+                                }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
+                            }
+
+                            if( isExistedInAPlaylist )
+                                object: SongIndicator {
+                                    override val iconId: Int = R.drawable.playlist
+                                }.ToolBarButton()
+                        }
+
+                        if (showsExplicitBadge(displaySong.title, playbackExplicit))
+                            object: SongIndicator {
+                                override val iconId: Int = R.drawable.explicit
+                            }.ToolBarButton()
                     }
-                    .padding(8.dp),
-            )
-        }
+                    SongMetadataLine(stacked = display.isGrid, text = { width ->
+                        val artistsText = if (displaySong.isLocal) localTrackTag(displayArtist)
+                            else displayArtist.takeUnless { it.isBlank() || it == "null" }
+                        val safeArtists = artistsText ?: stringResource(R.string.metadata_unknown_artist)
+                        SongText(
+                            text = safeArtists,
+                            animateChanges = animateMetadataChanges,
+                            style = typography().xs.semiBold.secondary,
+                            overflow = TextOverflow.Clip,
+                            modifier = width.conditional(!disableScrollingText) {
+                                basicMarquee(iterations = Int.MAX_VALUE)
+                            }
+                        )
+                    }) {
+                        SongText(
+                            text = displaySong.durationText ?: "--:--",
+                            animateChanges = animateMetadataChanges,
+                            style = typography().xxs.secondary.medium,
+                            modifier = if (display.isGrid) Modifier else Modifier.padding(top = 4.dp, start = 5.dp),
+                        )
 
-        trailingContent?.invoke( this )
-    }
+                        Spacer(if (display.isGrid) Modifier.weight(1f) else Modifier.padding(horizontal = 4.dp))
+
+                        if (song.isLocal) {
+                            Icon(
+                                painter = painterResource(R.drawable.folder),
+                                contentDescription = stringResource(R.string.library_on_device_title),
+                                tint = colorPalette.textSecondary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        } else {
+                            SongRowDownloadIndicator(song.id) {
+                                MyDownloadHelper.handleDownload(context, displaySong, true)
+                            }
+                        }
+                    }
+                    belowArtist?.invoke()
+                }
+            },
+            controls = {
+                if (itemSelector?.isActive == true) {
+                    val checked = itemSelector.isSelected(song, Song::id)
+                    Icon(
+                        painter = painterResource(if (checked) R.drawable.checked_filled else R.drawable.unchecked_outline),
+                        contentDescription = stringResource(R.string.common_action_select),
+                        tint = if (checked) colorPalette().accent else colorPalette().text,
+                        modifier = Modifier
+                            .toggleable(
+                                value = checked,
+                                role = Role.Checkbox,
+                                indication = glassGlobalIndication(null),
+                                interactionSource = remember { MutableInteractionSource() },
+                            ) {
+                                if (itemSelector.isActive) itemSelector.toggle(song, Song::id)
+                            }
+                            .size(48.dp)
+                            .padding(14.dp),
+                    )
+                }
+
+                trailingContent?.invoke( this )
+            },
+        )
     }
 }
 

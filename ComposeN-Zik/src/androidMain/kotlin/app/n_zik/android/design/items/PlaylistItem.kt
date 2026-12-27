@@ -4,9 +4,11 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,35 +34,35 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.design.glass.material.surfaces.glassImageRim
-import app.n_zik.android.feature.library.playlists.components.rememberOnlinePlaylistBookmark
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
-import app.n_zik.android.design.loading.ShimmerFade
 import app.n_zik.android.data.database.mappings.canEditPlaylistMembership
 import app.n_zik.android.data.database.mappings.isPlaylistBookmarked
 import app.n_zik.android.data.database.mappings.isYouTubePlaylistSource
 import app.n_zik.android.data.metadata.MONTHLY_PREFIX
 import app.n_zik.android.data.metadata.PINNED_PREFIX
 import app.n_zik.android.data.metadata.cleanPrefix
-import app.n_zik.android.feature.rewind.data.RewindPlaylists
-import app.n_zik.android.feature.rewind.data.RewindPlaylists.rewindDisplayName
-import app.n_zik.android.models.Playlist
 import app.n_zik.android.data.models.library.PlaylistPreview
 import app.n_zik.android.design.buttons.icon.HeaderIconButton
+import app.n_zik.android.design.glass.material.surfaces.glassImageRim
+import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.design.loading.ItemTextPlaceholder
+import app.n_zik.android.design.loading.ShimmerFade
+import app.n_zik.android.design.styling.color
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
+import app.n_zik.android.design.styling.medium
 import app.n_zik.android.design.styling.onOverlay
 import app.n_zik.android.design.styling.overlay
+import app.n_zik.android.design.styling.secondary
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.styling.color
-import app.n_zik.android.design.layout.modifiers.conditional
-import app.n_zik.android.design.styling.medium
-import app.n_zik.android.design.styling.secondary
-import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.feature.library.playlists.components.rememberOnlinePlaylistBookmark
+import app.n_zik.android.feature.rewind.data.RewindPlaylists
+import app.n_zik.android.feature.rewind.data.RewindPlaylists.rewindDisplayName
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
+import app.n_zik.android.models.Playlist
 import app.n_zik.innertube.Innertube
 
 @Composable
@@ -127,6 +129,7 @@ fun PlaylistItem(
     disableScrollingText: Boolean,
     isYoutubePlaylist: Boolean,
     showInfo: Boolean = true,
+    listDetails: (@Composable () -> Unit)? = null,
     thumbnailOverlay: @Composable () -> Unit = {}
 ) {
     val preview = LocalThemePreview.current
@@ -153,9 +156,16 @@ fun PlaylistItem(
         disableScrollingText = disableScrollingText,
         isYoutubePlaylist = isPlaylistBookmarked(playlist.playlist, isYoutubePlaylist),
         showInfo = showInfo,
+        listDetails = if (listDetails == null) null else ({
+            if (!canEditPlaylistMembership(playlist.playlist)) {
+                Icon(painterResource(R.drawable.locked), stringResource(R.string.playlist_add_destination_locked),
+                    Modifier.size(16.dp), tint = Color.Red)
+            }
+            listDetails()
+        }),
         thumbnailOverlay = {
             thumbnailOverlay()
-            PlaylistReadOnlyBadge(playlist.playlist)
+            if (listDetails == null) PlaylistReadOnlyBadge(playlist.playlist)
         },
     )
 }
@@ -219,6 +229,7 @@ fun PlaylistItem(
     isYoutubePlaylist : Boolean = false,
     showInfo: Boolean = true,
     remoteSource: Boolean = false,
+    listDetails: (@Composable () -> Unit)? = null,
     thumbnailOverlay: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -247,7 +258,7 @@ fun PlaylistItem(
                     this@BoxWithConstraints.run {
                         thumbnailContent()
                         // Pair the scrim with the song count to keep the badge legible over artwork.
-                        if( name != null && songCount != null && showSongsCount ) {
+                        if (listDetails == null && name != null && songCount != null && showSongsCount) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -257,44 +268,9 @@ fun PlaylistItem(
                         thumbnailOverlay()
                     }
 
-                    if (name != null) {
-                        val rewindIcon = RewindPlaylists.iconForPlaylist(name)
-                        val (icon, color) = when {
-                            name.startsWith( PINNED_PREFIX, true ) ->
-                                painterResource( R.drawable.pin_filled ) to colorPalette().accent
-
-                            name.startsWith( MONTHLY_PREFIX, true ) ->
-                                painterResource( R.drawable.stat_month ) to colorPalette().accent
-
-                            rewindIcon != null ->
-                                painterResource(rewindIcon) to colorPalette().accent
-
-                            browseId == "SPOTIFY_IMPORT" || browseId?.startsWith("SPOTIFY_IMPORT") == true ->
-                                painterResource( R.drawable.spotify ) to Color.Unspecified
-
-                            browseId == "RIPLAY_IMPORT" || browseId?.startsWith("RIPLAY_IMPORT") == true ->
-                                painterResource( R.drawable.riplay ) to Color.Unspecified
-
-                            isYouTubePlaylistSource(browseId, remoteSource || isYoutubePlaylist) ->
-                                painterResource( R.drawable.ytmusic ) to Color.Red
-
-                            browseId.isNullOrEmpty() ->
-                                painterResource( R.drawable.ic_launcher ) to Color.Unspecified
-
-                            else ->
-                                painterResource( R.drawable.ic_launcher ) to Color.Unspecified
-                        }
-
-                        Icon(
-                            painter = icon,
-                            contentDescription = stringResource(R.string.accessibility_origin_indicator),
-                            tint = color,
-                            // Dark badge background: the origin icon stays legible over
-                            // any cover (same overlay color as the song-count badge).
-                            modifier = Modifier.size( 40.dp ).padding( all = 5.dp )
-                                                   .background( colorPalette().overlay, CircleShape )
-                        )
-
+                    if (listDetails == null && name != null) {
+                        PlaylistOrigin(name, browseId, remoteSource || isYoutubePlaylist,
+                            Modifier.size(40.dp).padding(5.dp).background(colorPalette().overlay, CircleShape))
                         songCount?.let {
                             if( showSongsCount )
                                 BasicText(
@@ -316,7 +292,7 @@ fun PlaylistItem(
             }
 
             // Bookmark icon outside clip so it's not clipped
-            if (isYoutubePlaylist)
+            if (listDetails == null && isYoutubePlaylist)
                 HeaderIconButton(
                     onClick = {},
                     icon = R.drawable.bookmark,
@@ -345,6 +321,18 @@ fun PlaylistItem(
                         )
                     }
 
+                if (listDetails != null && name != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PlaylistOrigin(name, browseId, remoteSource || isYoutubePlaylist, Modifier.size(16.dp))
+                        if (isYoutubePlaylist) {
+                            Icon(painterResource(R.drawable.bookmark), null, Modifier.size(16.dp), colorPalette().favoritesIcon)
+                        }
+                        if (showSongsCount && songCount != null) {
+                            BasicText(songCount.toString(), style = typography().xxs.medium.secondary, maxLines = 1)
+                        }
+                        listDetails()
+                    }
+                }
                 channelName?.let {
                     BasicText(
                         text = channelName,
@@ -385,4 +373,35 @@ fun PlaylistItemPlaceholder(
             if (showChannel) ItemTextPlaceholder(channel, typography().xs.semiBold.secondary, width = 0.45f)
         }
     }
+}
+
+@Composable
+private fun PlaylistOrigin(name: String, browseId: String?, youtube: Boolean, modifier: Modifier) {
+    val rewindIcon = RewindPlaylists.iconForPlaylist(name)
+    val (icon, color) = when {
+        name.startsWith( PINNED_PREFIX, true ) ->
+            painterResource( R.drawable.pin_filled ) to colorPalette().accent
+
+        name.startsWith( MONTHLY_PREFIX, true ) ->
+            painterResource( R.drawable.stat_month ) to colorPalette().accent
+
+        rewindIcon != null ->
+            painterResource(rewindIcon) to colorPalette().accent
+
+        browseId == "SPOTIFY_IMPORT" || browseId?.startsWith("SPOTIFY_IMPORT") == true ->
+            painterResource( R.drawable.spotify ) to Color.Unspecified
+
+        browseId == "RIPLAY_IMPORT" || browseId?.startsWith("RIPLAY_IMPORT") == true ->
+            painterResource( R.drawable.riplay ) to Color.Unspecified
+
+        isYouTubePlaylistSource(browseId, youtube) ->
+            painterResource( R.drawable.ytmusic ) to Color.Red
+
+        browseId.isNullOrEmpty() ->
+            painterResource( R.drawable.ic_launcher ) to Color.Unspecified
+
+        else ->
+            painterResource( R.drawable.ic_launcher ) to Color.Unspecified
+    }
+    Icon(icon, stringResource(R.string.accessibility_origin_indicator), modifier, tint = color)
 }

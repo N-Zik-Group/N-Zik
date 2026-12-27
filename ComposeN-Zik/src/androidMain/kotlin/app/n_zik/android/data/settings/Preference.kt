@@ -2,6 +2,8 @@ package app.n_zik.android.data.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import app.n_zik.android.design.theme.options.DisplayPreset
+import app.n_zik.android.design.theme.options.LibraryDisplay
 import app.n_zik.android.feature.library.options.AlbumSortBy
 import app.n_zik.android.feature.library.options.ArtistSortBy
 import app.n_zik.android.design.theme.options.HomeItemSize
@@ -18,6 +20,33 @@ object Preference {
     val HOME_ARTIST_ITEM_SIZE = Key( "AristItemSizeEnum", HomeItemSize.SMALL )
     val HOME_ALBUM_ITEM_SIZE = Key( "AlbumItemSizeEnum", HomeItemSize.SMALL )
     val HOME_LIBRARY_ITEM_SIZE = Key( "LibraryItemSizeEnum", HomeItemSize.SMALL )
+    val HOME_SONGS_ITEM_SIZE = Key("SongsItemSizeEnum", HomeItemSize.SMALL)
+    val HOME_SONGS_DISPLAY = Key("HomeSongsDisplay", LibraryDisplay.STANDARD)
+    val HOME_ARTIST_DISPLAY = Key("HomeArtistDisplay", LibraryDisplay.GRID)
+    val HOME_ALBUM_DISPLAY = Key("HomeAlbumDisplay", LibraryDisplay.GRID)
+    val HOME_LIBRARY_DISPLAY = Key("HomeLibraryDisplay", LibraryDisplay.GRID)
+    val QUEUE_DISPLAY = Key("queueDisplay", DisplayPreset.LIST_STANDARD)
+
+    // Same order as searchResultDockTabs. The earlier switch only existed on four tabs.
+    val SEARCH_DISPLAYS = listOf(
+        Key("searchSongsDisplay", DisplayPreset.LIST_STANDARD),
+        Key("searchAlbumsDisplay", DisplayPreset.GRID_MEDIUM),
+        Key("searchArtistsDisplay", DisplayPreset.LIST_STANDARD),
+        Key("searchVideosDisplay", DisplayPreset.LIST_STANDARD),
+        Key("searchPlaylistsDisplay", DisplayPreset.GRID_MEDIUM),
+        Key("searchFeaturedDisplay", DisplayPreset.GRID_MEDIUM),
+        Key("searchPodcastsDisplay", DisplayPreset.GRID_MEDIUM),
+    )
+
+    fun searchDisplayDefault(tab: Int, previous: String): DisplayPreset {
+        val default = SEARCH_DISPLAYS[tab].default
+        return if (default.layout.isGrid && previous.getOrNull(tab) == '0') DisplayPreset.LIST_STANDARD else default
+    }
+
+    val libraryPresentationKeys = setOf(
+        HOME_SONGS_ITEM_SIZE.key, HOME_SONGS_DISPLAY.key, HOME_ARTIST_DISPLAY.key,
+        HOME_ALBUM_DISPLAY.key, HOME_LIBRARY_DISPLAY.key, QUEUE_DISPLAY.key,
+    ) + SEARCH_DISPLAYS.map { it.key }
     val HOME_SONGS_TOP_PLAYLIST_PERIOD = Key( "HomeSongsTopPlaylistPeriod", StatisticsType.All )
 
     //<editor-fold defaultstate="collapsed" desc="Sort by">
@@ -84,9 +113,6 @@ object Preference {
     inline fun <reified T: Enum<T>> remember( key: Key<T>): MutableState<T> =
         rememberPreference( key.key, key.default )
 
-    /**
-     * In order to ensure consistent between input key and output value.
-     * The provided key must bear a potential return value.
-     */
+    /** Associates a preference key with its typed default. */
     data class Key<T>( val key: String, val default: T )
 }
