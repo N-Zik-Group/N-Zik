@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Περιορισμός χώρου στο δίσκο που χρησιμοποιείται στη λανθάνουσα μνήμη τραγουδιών. Το κουμπί απορρίψεων καθαρίζει αυτήν την προσωρινή μνήμη αναπαραγωγής.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Λήψη όλων των τραγουδιών</string>
-    <string name="downloads_action_refresh_quality">Ενημέρωση λήψεων</string>
+    <string name="downloads_action_improve_quality">Βελτίωση λήψεων</string>
     <string name="downloads_action_remove">Κατάργηση λήψης</string>
     <string name="downloads_action_remove_all">Αφαίρεση όλων των ληφθέντων τραγουδιών</string>
     <string name="downloads_action_resume">Συνέχιση</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Ποιότητα λήψης</string>
     <string name="downloads_quality_format">Ποιότητα Λήψης</string>
-    <string name="downloads_refresh_quality_already_current">Όλες οι λήψεις ταιριάζουν ήδη με την επιλεγμένη ποιότητα</string>
-    <string name="downloads_refresh_quality_confirmation">Επαν-λήψη %d λήψεις?</string>
-    <string name="downloads_refresh_quality_description">Επαν-κατεβάστε τα τραγούδια που μεταφορτώθηκαν με διαφορετική ποιότητα</string>
-    <string name="downloads_refresh_quality_partial">Στάλθηκε %1$d από %2$d αιτήματα εκ νέου λήψης.</string>
-    <string name="downloads_refresh_quality_submitted">Εστάλησαν ξανά αιτήματα λήψης: %1$d</string>
+    <string name="downloads_improve_checking">Έλεγχος των διαθέσιμων μορφών ήχου…</string>
+    <string name="downloads_improve_wifi">Συνδεθείτε με Wi-Fi για να ελέγξετε για αναβαθμίσεις.</string>
+    <string name="downloads_improve_no_matches">Δεν βρέθηκαν επαληθευμένες αναβαθμίσεις. Έχουν τηρηθεί υπάρχουσες λήψεις.</string>
+    <string name="downloads_improve_confirmation">Βελτίωση %d λήψεις?</string>
+    <string name="downloads_improve_description">Ελέγξτε για εκδόσεις υψηλότερης ποιότητας ανεξάρτητα από τη ρύθμιση λήψης σας. Μόνο επιβεβαιωμένες βελτιώσεις αντικαθιστούν τα υπάρχοντα αρχεία.</string>
+    <string name="downloads_improve_partial">Υποβλήθηκε %1$d των αιτημάτων αναβάθμισης %2$d.</string>
+    <string name="downloads_improve_submitted">Αναβάθμιση αιτήσεων που απεστάλη: %1$d</string>
     <string name="downloads_state_downloaded">Ληφθέντα</string>
     <string name="downloads_state_downloading">Λήψη</string>
     <string name="downloads_state_paused">Λήψη σε παύση</string>

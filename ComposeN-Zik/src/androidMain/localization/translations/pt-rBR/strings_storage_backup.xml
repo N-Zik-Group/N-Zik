@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Limite o espaço em disco usado para armazenar músicas transmitidas no cache. O botão de lixo limpa este cache de reprodução.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Baixar todas as músicas</string>
-    <string name="downloads_action_refresh_quality">Atualizar downloads</string>
+    <string name="downloads_action_improve_quality">Melhorar downloads</string>
     <string name="downloads_action_remove">Remover o download</string>
     <string name="downloads_action_remove_all">Remover todas as músicas baixadas</string>
     <string name="downloads_action_resume">Retomar</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Qualidade do download</string>
     <string name="downloads_quality_format">Qualidade do download</string>
-    <string name="downloads_refresh_quality_already_current">Todos os downloads já correspondem à qualidade selecionada</string>
-    <string name="downloads_refresh_quality_confirmation">Rebaixar downloads de %d?</string>
-    <string name="downloads_refresh_quality_description">Baixe novamente as músicas que foram baixadas com qualidade diferente</string>
-    <string name="downloads_refresh_quality_partial">Enviou pedidos de re-download %1$d do %2$d.</string>
-    <string name="downloads_refresh_quality_submitted">Solicitações de redownload enviadas: %1$d</string>
+    <string name="downloads_improve_checking">Verificando formatos de áudio disponíveis…</string>
+    <string name="downloads_improve_wifi">Conecte-se ao Wi-Fi para procurar por atualizações.</string>
+    <string name="downloads_improve_no_matches">Nenhuma atualização verificada foi encontrada. Os downloads existentes foram mantidos.</string>
+    <string name="downloads_improve_confirmation">Melhorar downloads %d?</string>
+    <string name="downloads_improve_description">Verifique versões de maior qualidade, independentemente da sua configuração de download. Só as melhorias verificadas substituem os arquivos existentes.</string>
+    <string name="downloads_improve_partial">Pedido de atualização %1$d do %2$d enviado.</string>
+    <string name="downloads_improve_submitted">Pedidos de atualização enviados: %1$d</string>
     <string name="downloads_state_downloaded">Baixados</string>
     <string name="downloads_state_downloading">Baixando</string>
     <string name="downloads_state_paused">Download em pausa</string>

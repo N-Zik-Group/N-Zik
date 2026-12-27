@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Ogranicz ilość miejsca na dysku używanego do buforowania utworów strumieniowych. Przycisk kosza usuwa pamięć podręczną odtwarzania.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Pobierz wszystkie utwory</string>
-    <string name="downloads_action_refresh_quality">Aktualizuj pobieranie</string>
+    <string name="downloads_action_improve_quality">Popraw pobieranie</string>
     <string name="downloads_action_remove">Usuń pobranie</string>
     <string name="downloads_action_remove_all">Usuń wszystkie pobrane utwory</string>
     <string name="downloads_action_resume">Wznów</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Jakość pobierania</string>
     <string name="downloads_quality_format">Jakość pobierania</string>
-    <string name="downloads_refresh_quality_already_current">Wszystkie pobrane pliki już pasują do wybranej jakości</string>
-    <string name="downloads_refresh_quality_confirmation">Pobrać ponownie %d pobrać?</string>
-    <string name="downloads_refresh_quality_description">Pobierz ponownie utwory, które zostały pobrane o innej jakości</string>
-    <string name="downloads_refresh_quality_partial">Wysłano %1$d z %2$d próśb o ponowne pobranie.</string>
-    <string name="downloads_refresh_quality_submitted">Wysłano prośby o ponowne pobranie: %1$d</string>
+    <string name="downloads_improve_checking">Sprawdzanie dostępnych formatów audio…</string>
+    <string name="downloads_improve_wifi">Połącz się z Wi-Fi, aby sprawdzić dostępność aktualizacji.</string>
+    <string name="downloads_improve_no_matches">Nie znaleziono zweryfikowanych aktualizacji. Istniejące pliki zostały zachowane.</string>
+    <string name="downloads_improve_confirmation">Ulepszyć %d pobierania?</string>
+    <string name="downloads_improve_description">Sprawdzaj wersje wyższej jakości niezależnie od ustawień pobierania. Tylko zweryfikowane ulepszenia zastępują istniejące pliki.</string>
+    <string name="downloads_improve_partial">Przesłano %1$d z %2$d żądań aktualizacji.</string>
+    <string name="downloads_improve_submitted">Wysłano prośby o ulepszenia: %1$d</string>
     <string name="downloads_state_downloaded">Pobrane</string>
     <string name="downloads_state_downloading">Pobieranie</string>
     <string name="downloads_state_paused">Pobieranie wstrzymane</string>

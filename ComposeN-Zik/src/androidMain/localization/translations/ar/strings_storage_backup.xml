@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">الحد من مساحة القرص المستخدمة في ذاكرة التخزين المؤقت لأغاني البث السريع. زر سلة المهملات يمسح ذاكرة التخزين المؤقت للتشغيل.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">تحميل جميع الأغاني</string>
-    <string name="downloads_action_refresh_quality">تحديث التنزيلات</string>
+    <string name="downloads_action_improve_quality">تحسين التنزيلات</string>
     <string name="downloads_action_remove">إزالة التحميل</string>
     <string name="downloads_action_remove_all">إزالة كل الأغاني التي تم تنزيلها</string>
     <string name="downloads_action_resume">استئناف</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">جودة التحميل</string>
     <string name="downloads_quality_format">جودة التحميل</string>
-    <string name="downloads_refresh_quality_already_current">جميع التنزيلات تطابق بالفعل الجودة المحددة</string>
-    <string name="downloads_refresh_quality_confirmation">إعادة تنزيل %d التحميلات؟</string>
-    <string name="downloads_refresh_quality_description">إعادة تحميل الأغاني التي تم تنزيلها بجودة مختلفة</string>
-    <string name="downloads_refresh_quality_partial">تم إرسال %1$d من %2$d طلبات إعادة التنزيل.</string>
-    <string name="downloads_refresh_quality_submitted">تم إرسال طلبات إعادة التنزيل: %1$d</string>
+    <string name="downloads_improve_checking">التحقق من الصيغ الصوتية المتاحة…</string>
+    <string name="downloads_improve_wifi">اتصل بشبكة Wi-Fi للتحقق من التحديثات.</string>
+    <string name="downloads_improve_no_matches">لم يتم العثور على ترقيات مؤكدة. تم حفظ التنزيلات الموجودة.</string>
+    <string name="downloads_improve_confirmation">تحسين التنزيلات %d؟</string>
+    <string name="downloads_improve_description">تحقق من وجود إصدارات عالية الجودة بغض النظر عن إعدادات التنزيل. فقط التحسينات التي تم التحقق منها تحل محل الملفات الموجودة.</string>
+    <string name="downloads_improve_partial">تم إرسال %1$d من طلبات الترقية %2$d</string>
+    <string name="downloads_improve_submitted">تم إرسال طلبات الترقية: %1$d</string>
     <string name="downloads_state_downloaded">تم التحميل</string>
     <string name="downloads_state_downloading">تنزيل</string>
     <string name="downloads_state_paused">إيقاف التحميل مؤقتًا</string>

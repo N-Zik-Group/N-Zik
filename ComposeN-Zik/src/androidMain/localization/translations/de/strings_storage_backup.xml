@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Speicherplatz für gestreamte Songs einschränken. Der Papierkorb löscht diesen Wiedergabe-Cache.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Alle Titel herunterladen</string>
-    <string name="downloads_action_refresh_quality">Downloads aktualisieren</string>
+    <string name="downloads_action_improve_quality">Downloads verbessern</string>
     <string name="downloads_action_remove">Download entfernen</string>
     <string name="downloads_action_remove_all">Alle heruntergeladenen Titel entfernen</string>
     <string name="downloads_action_resume">Fortsetzen</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Downloadqualität</string>
     <string name="downloads_quality_format">Downloadqualität</string>
-    <string name="downloads_refresh_quality_already_current">Alle Downloads stimmen bereits mit der gewählten Qualität überein</string>
-    <string name="downloads_refresh_quality_confirmation">%d Downloads erneut herunterladen?</string>
-    <string name="downloads_refresh_quality_description">Lade die Lieder erneut herunter, die mit einer anderen Qualität heruntergeladen wurden</string>
-    <string name="downloads_refresh_quality_partial">%1$d von %2$d erneut heruntergeladene Anfragen.</string>
-    <string name="downloads_refresh_quality_submitted">Erneute Download-Anfragen gesendet: %1$d</string>
+    <string name="downloads_improve_checking">Prüfe verfügbare Audioformate…</string>
+    <string name="downloads_improve_wifi">Verbinden Sie sich mit Wi-Fi, um nach Upgrades zu suchen.</string>
+    <string name="downloads_improve_no_matches">Keine verifizierten Upgrades gefunden. Vorhandene Downloads wurden gespeichert.</string>
+    <string name="downloads_improve_confirmation">Verbessern Sie %d Downloads?</string>
+    <string name="downloads_improve_description">Prüfen Sie unabhängig von Ihrer Download-Einstellung nach einer höheren Qualität. Nur geprüfte Verbesserungen ersetzen bestehende Dateien.</string>
+    <string name="downloads_improve_partial">Verfasst %1$d von %2$d Upgrade-Anfragen.</string>
+    <string name="downloads_improve_submitted">Aktualisierungsanfragen gesendet: %1$d</string>
     <string name="downloads_state_downloaded">Offline-Songs</string>
     <string name="downloads_state_downloading">Herunterladen</string>
     <string name="downloads_state_paused">Download pausiert</string>

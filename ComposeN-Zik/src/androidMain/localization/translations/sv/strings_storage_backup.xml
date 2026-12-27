@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Begränsa diskutrymme som används för att cacha strömmade låtar. Pappersknappen rensar denna uppspelnings cache.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Ladda ner alla låtar</string>
-    <string name="downloads_action_refresh_quality">Uppdatera nedladdningar</string>
+    <string name="downloads_action_improve_quality">Förbättra nedladdningar</string>
     <string name="downloads_action_remove">Ta bort nedladdning</string>
     <string name="downloads_action_remove_all">Ta bort alla nedladdade låtar</string>
     <string name="downloads_action_resume">Fortsätt</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Ladda ner kvalitet</string>
     <string name="downloads_quality_format">Ladda ner kvalitet</string>
-    <string name="downloads_refresh_quality_already_current">Alla nedladdningar matchar redan den valda kvaliteten</string>
-    <string name="downloads_refresh_quality_confirmation">Ladda ner %d på nytt?</string>
-    <string name="downloads_refresh_quality_description">Ladda ner låtarna igen som laddats ner med en annan kvalitet</string>
-    <string name="downloads_refresh_quality_partial">Skickat %1$d av %2$d åter hämta förfrågningar.</string>
-    <string name="downloads_refresh_quality_submitted">Återhämtningsförfrågningar skickade: %1$d</string>
+    <string name="downloads_improve_checking">Kontrollerar tillgängliga ljudformat…</string>
+    <string name="downloads_improve_wifi">Anslut till Wi-Fi för att söka efter uppgraderingar.</string>
+    <string name="downloads_improve_no_matches">Inga verifierade uppgraderingar hittades. Befintliga nedladdningar sparades.</string>
+    <string name="downloads_improve_confirmation">Förbättra %d nedladdningar?</string>
+    <string name="downloads_improve_description">Kontrollera versioner av högre kvalitet oavsett din nedladdningsinställning. Endast verifierade förbättringar ersätter befintliga filer.</string>
+    <string name="downloads_improve_partial">Inskickad %1$d av %2$d uppgraderingsförfrågningar.</string>
+    <string name="downloads_improve_submitted">Uppgraderingsförfrågningar skickade: %1$d</string>
     <string name="downloads_state_downloaded">Nedladdad</string>
     <string name="downloads_state_downloading">Hämtar</string>
     <string name="downloads_state_paused">Nedladdning pausad</string>

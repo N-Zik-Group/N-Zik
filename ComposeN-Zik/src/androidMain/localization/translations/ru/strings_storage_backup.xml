@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Ограничить дисковое пространство, используемое для кэширования потоковых песен. Кнопка \"Мусор\" очищает кэш воспроизведения.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Скачать все песни</string>
-    <string name="downloads_action_refresh_quality">Обновить загрузки</string>
+    <string name="downloads_action_improve_quality">Улучшить загрузки</string>
     <string name="downloads_action_remove">Удалить загрузку</string>
     <string name="downloads_action_remove_all">Удалить все скачанные песни</string>
     <string name="downloads_action_resume">Возобновить</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Качество загрузки</string>
     <string name="downloads_quality_format">Скачать Качество</string>
-    <string name="downloads_refresh_quality_already_current">Все загрузки уже соответствуют выбранному качеству</string>
-    <string name="downloads_refresh_quality_confirmation">Перезагрузить %d загрузок?</string>
-    <string name="downloads_refresh_quality_description">Перезагрузить песни, которые были загружены с другим качеством</string>
-    <string name="downloads_refresh_quality_partial">Отправлено %1$d из запросов повторной загрузки %2$d.</string>
-    <string name="downloads_refresh_quality_submitted">Отправлено повторных запросов: %1$d</string>
+    <string name="downloads_improve_checking">Проверка доступных аудио форматов…</string>
+    <string name="downloads_improve_wifi">Подключитесь к Wi-Fi для проверки обновлений.</string>
+    <string name="downloads_improve_no_matches">Не найдено подтвержденных обновлений. Существующие загрузки сохранены.</string>
+    <string name="downloads_improve_confirmation">Улучшить %d загрузок?</string>
+    <string name="downloads_improve_description">Проверять наличие версий более высокого качества независимо от настроек загрузки. Только проверенные улучшения заменяют существующие файлы.</string>
+    <string name="downloads_improve_partial">Отправлено %1$d запросов обновления %2$d.</string>
+    <string name="downloads_improve_submitted">Запросы на обновление отправлены: %1$d</string>
     <string name="downloads_state_downloaded">Загружено</string>
     <string name="downloads_state_downloading">Скачивание</string>
     <string name="downloads_state_paused">Загрузка приостановлена</string>

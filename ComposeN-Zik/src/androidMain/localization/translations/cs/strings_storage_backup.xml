@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Omezit prostor na disk použitý pro ukládání streamovaných skladeb. Tlačítko koš vymaže tuto vyrovnávací paměť přehrávání.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Stáhnout všechny skladby</string>
-    <string name="downloads_action_refresh_quality">Aktualizovat stahování</string>
+    <string name="downloads_action_improve_quality">Zlepšit stahování</string>
     <string name="downloads_action_remove">Odstranit stahování</string>
     <string name="downloads_action_remove_all">Odstranit všechny stažené skladby</string>
     <string name="downloads_action_resume">Pokračovat</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Kvalita stahování</string>
     <string name="downloads_quality_format">Kvalita stahování</string>
-    <string name="downloads_refresh_quality_already_current">Všechna stahování již odpovídají vybrané kvalitě</string>
-    <string name="downloads_refresh_quality_confirmation">Znovu stáhnout stahování z %d?</string>
-    <string name="downloads_refresh_quality_description">Znovu stáhnout stažené skladby s jinou kvalitou</string>
-    <string name="downloads_refresh_quality_partial">Sent %1$d of %2$d re-download requests.</string>
-    <string name="downloads_refresh_quality_submitted">Znovu stáhnout odeslané požadavky: %1$d</string>
+    <string name="downloads_improve_checking">Kontrola dostupných audio formátů…</string>
+    <string name="downloads_improve_wifi">Pro kontrolu aktualizací připojte k Wi-Fi.</string>
+    <string name="downloads_improve_no_matches">Nebyly nalezeny žádné ověřené aktualizace. Stávající stahování byla zachována.</string>
+    <string name="downloads_improve_confirmation">Zlepšit stahování z %d?</string>
+    <string name="downloads_improve_description">Zkontrolujte, zda verze vyšší kvality bez ohledu na nastavení stažení. Pouze ověřené vylepšení nahradí existující soubory.</string>
+    <string name="downloads_improve_partial">Odesláno %1$d z %2$d požadavků na upgrade.</string>
+    <string name="downloads_improve_submitted">Žádost o aktualizaci odeslána: %1$d</string>
     <string name="downloads_state_downloaded">Stažený</string>
     <string name="downloads_state_downloading">Stahování</string>
     <string name="downloads_state_paused">Stahování pozastaveno</string>
