@@ -94,7 +94,7 @@ class AllSettingsDefaultsTest {
         other.edit().putBoolean(persistentQueueKey, true).commit()
         context.preferences.edit().putString("playbackFadeAudioDuration", "400ms").commit()
         applyPlaybackDefaults(context)
-        assertEquals("Disabled", context.preferences.getString("playbackFadeAudioDuration", null))
+        assertEquals("300ms", context.preferences.getString("playbackFadeAudioDuration", null))
         assertFalse(context.preferences.getBoolean(parentalControlEnabledKey, true))
         assertFalse(context.preferences.getBoolean(persistentQueueKey, true))
         assertTrue(context.preferences.getBoolean("pauseOnHeadphoneDisconnect", false))

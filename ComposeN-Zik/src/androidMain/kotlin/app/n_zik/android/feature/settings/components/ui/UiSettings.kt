@@ -94,8 +94,8 @@ fun UiSettings(
     // Scroll to the Burger menu card when the screen was opened with focus=burger
     // (spec-customizable-burger-menu: long press on the Settings burger item).
     val scrollState = rememberScrollState()
-    var containerTopY by remember { mutableFloatStateOf(-1f) }
-    var burgerCardTopY by remember { mutableFloatStateOf(-1f) }
+    var containerTopY by remember { mutableFloatStateOf(Float.NaN) }
+    var burgerCardTopY by remember { mutableFloatStateOf(Float.NaN) }
 
     LaunchedEffect(focus) {
         if (focus != "burger") return@LaunchedEffect

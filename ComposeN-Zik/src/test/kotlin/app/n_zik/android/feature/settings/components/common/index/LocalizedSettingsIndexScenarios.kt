@@ -170,6 +170,7 @@ internal class LocalizedSettingsIndexScenarios(
         val paletteOrder = AllSettingsEntryTargets
             .filter { it.cardTitleRes == R.string.common_color_source_theme }
             .map { it.id }
+        assertTrue("ui.theme.color_accent" in paletteOrder)
         assertTrue(paletteOrder.indexOf("ui.theme.color_accent") < paletteOrder.indexOf("ui.theme.title_reset_customized_light_colors"))
         assertTrue(paletteOrder.indexOf("ui.theme.title_reset_customized_light_colors") < paletteOrder.indexOf("ui.theme.color_background_1.dark"))
         assertEquals("ui.theme.title_reset_customized_dark_colors", paletteOrder.last())

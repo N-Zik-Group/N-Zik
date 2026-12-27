@@ -210,6 +210,13 @@ class GeneralSettingsWiringTest {
         }
     }
 
+    @Test fun pauseResumeFadeDefaultsTo300ms() {
+        generalSettingsCardScenarios.showSelectedCard(R.string.common_playback_section_title)
+        val duration = context.getString(R.string.common_duration_milliseconds_format, 300L)
+        composeRule.onNodeWithText(context.getString(R.string.settings_current_value, duration))
+            .performScrollTo().assertExists()
+    }
+
     @Test fun pauseResumeFadeRestoresTheLegacyDurationAndWorksWithoutCrossfade() {
         context.preferences.edit()
             .putString(playbackFadeAudioDurationKey, "500ms")

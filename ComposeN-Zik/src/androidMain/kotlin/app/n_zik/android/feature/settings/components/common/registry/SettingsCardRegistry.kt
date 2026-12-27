@@ -360,7 +360,7 @@ val SettingsCards: List<SettingsCardRegistryEntry> = listOf(
         )),
     SettingsCardRegistryEntry(6, R.string.settings_download_quality, R.drawable.audio_quality, groupTitleRes = R.string.settings_group_file_quality,
         keywordRes = listOf(
-            R.string.downloads_quality_format, R.string.downloads_action_refresh_quality,
+            R.string.downloads_quality_format, R.string.downloads_action_improve_quality,
             R.string.network_status, R.string.network_current_download_audio_quality_description,
         )),
     SettingsCardRegistryEntry(6, R.string.network_settings, R.drawable.wifi, groupTitleRes = R.string.settings_group_network_connection,

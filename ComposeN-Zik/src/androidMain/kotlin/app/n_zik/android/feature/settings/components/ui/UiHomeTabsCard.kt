@@ -22,14 +22,14 @@ import app.n_zik.android.app.navigation.tabs.controls.Search
 @Composable
 internal fun UiHomeTabsCard(search: Search) {
     val query = search.inputValue
-    val showAll = query.isBlank()
+    val showAll = query.isBlank() || stringResource(R.string.home_tabs_settings).contains(query, true)
     val homeMatches = showAll || stringResource(R.string.home_title).contains(query, true)
     val songsMatches = showAll || stringResource(R.string.library_songs_title).contains(query, true)
     val artistsMatches = showAll || stringResource(R.string.library_artists_title).contains(query, true)
     val albumsMatches = showAll || stringResource(R.string.library_albums_title).contains(query, true)
     val playlistsMatches = showAll || stringResource(R.string.library_playlists_title).contains(query, true)
     val homeTabsSearchContextMatch = homeMatches || songsMatches || artistsMatches ||
-        albumsMatches || playlistsMatches || stringResource(R.string.home_tabs_settings).contains(query, true)
+        albumsMatches || playlistsMatches
 
     AnimatedVisibility(
         visible = homeTabsSearchContextMatch,

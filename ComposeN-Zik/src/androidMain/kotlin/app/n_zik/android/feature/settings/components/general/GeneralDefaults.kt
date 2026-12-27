@@ -27,6 +27,9 @@ import app.n_zik.android.data.settings.excludeDislikedArtistsKey
 import app.n_zik.android.data.settings.excludeDislikedSongsKey
 import app.n_zik.android.data.settings.excludeSongsWithDurationLimitKey
 import app.n_zik.android.data.settings.handleAudioFocusEnabledKey
+import app.n_zik.android.data.settings.miniPlayerQualityKey
+import app.n_zik.android.data.settings.playerMenuQualityKey
+import app.n_zik.android.data.settings.playerTimelineQualityKey
 import app.n_zik.android.data.settings.isPauseOnVolumeZeroEnabledKey
 import app.n_zik.android.data.settings.jumpPreviousKey
 import app.n_zik.android.data.settings.keepPlayerMinimizedKey
@@ -51,7 +54,7 @@ import app.n_zik.android.data.settings.useVolumeKeysToChangeSongKey
 import app.n_zik.android.data.settings.volumeBoostLevelKey
 import app.n_zik.android.data.settings.volumeNormalizationKey
 import app.n_zik.android.data.settings.options.DislikeMode
-import app.n_zik.android.data.settings.options.DurationInMilliseconds
+import app.n_zik.android.data.settings.options.DefaultPlaybackFadeDuration
 import app.n_zik.android.data.settings.options.DurationInMinutes
 import app.n_zik.android.data.settings.options.Languages
 import app.n_zik.android.feature.library.options.MaxSongs
@@ -109,12 +112,15 @@ private fun SharedPreferences.Editor.applyPlaybackQueueDefaults() {
     putEnum(pauseBetweenSongsKey, PauseBetweenSongs.`0`)
     putEnum(maxSongsInQueueKey, MaxSongs.Unlimited)
     putEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited)
-    putEnum(playbackFadeAudioDurationKey, DurationInMilliseconds.Disabled)
+    putEnum(playbackFadeAudioDurationKey, DefaultPlaybackFadeDuration)
     putBoolean(crossfadeEnabledKey, false)
     putInt(crossfadeDurationKey, 3000)
     putBoolean(crossfadeGaplessKey, false)
     putEnum(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled)
     putBoolean(discoverKey, false)
+    putBoolean(miniPlayerQualityKey, true)
+    putBoolean(playerMenuQualityKey, true)
+    putBoolean(playerTimelineQualityKey, true)
     putBoolean(isPauseOnVolumeZeroEnabledKey, false)
     putBoolean(pauseOnHeadphoneDisconnectKey, true)
     putEnum(excludeDislikedSongsKey, DislikeMode.Enabled)

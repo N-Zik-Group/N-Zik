@@ -19,7 +19,7 @@ val EmbeddedSettingsEntryTargets = listOf(
         "embedded.network.download_quality_format", 6, R.string.settings_download_quality, R.string.downloads_quality_format,
         listOf(R.string.network_status, R.string.network_current_download_audio_quality_description),
     ),
-    SettingsEntryTarget("embedded.network.update_downloads", 6, R.string.settings_download_quality, R.string.downloads_action_refresh_quality, listOf(R.string.downloads_refresh_quality_description)),
+    SettingsEntryTarget("embedded.network.update_downloads", 6, R.string.settings_download_quality, R.string.downloads_action_improve_quality, listOf(R.string.downloads_improve_description)),
     SettingsEntryTarget("embedded.profile.module_open", 5, R.string.profile_face, R.string.modules_open, keywordRes = listOf(R.string.profile_open_desc)),
     SettingsEntryTarget("embedded.profile.section.display_name", 5, R.string.profile_face, R.string.settings_group_profile_name),
     SettingsEntryTarget("embedded.profile.face_name_source", 5, R.string.profile_face, R.string.profile_name_source, groupTitleRes = R.string.settings_group_profile_name),

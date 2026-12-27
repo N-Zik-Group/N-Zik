@@ -79,9 +79,9 @@ fun AccountsSettings(
     // Scroll to the Profiles / Listen Together card when the screen was opened with
     // focus=profiles / focus=listentogether (spec-customizable-burger-menu burger long press).
     val scrollState = rememberScrollState()
-    var containerTopY by remember { mutableFloatStateOf(-1f) }
-    var profilesCardTopY by remember { mutableFloatStateOf(-1f) }
-    var listenTogetherCardTopY by remember { mutableFloatStateOf(-1f) }
+    var containerTopY by remember { mutableFloatStateOf(Float.NaN) }
+    var profilesCardTopY by remember { mutableFloatStateOf(Float.NaN) }
+    var listenTogetherCardTopY by remember { mutableFloatStateOf(Float.NaN) }
 
     LaunchedEffect(focus) {
         if (focus != "profiles" && focus != "listentogether") return@LaunchedEffect

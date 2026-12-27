@@ -68,9 +68,9 @@ fun AIRecommendationSettings(
 
 
     val scrollState = rememberScrollState()
-    var containerTopY by remember { mutableFloatStateOf(-1f) }
-    var rewindCardTopY by remember { mutableFloatStateOf(-1f) }
-    var statisticsCardTopY by remember { mutableFloatStateOf(-1f) }
+    var containerTopY by remember { mutableFloatStateOf(Float.NaN) }
+    var rewindCardTopY by remember { mutableFloatStateOf(Float.NaN) }
+    var statisticsCardTopY by remember { mutableFloatStateOf(Float.NaN) }
 
     LaunchedEffect(focus) {
         if (focus != "rewind" && focus != "statistics") return@LaunchedEffect

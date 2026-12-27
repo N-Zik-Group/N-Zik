@@ -24,6 +24,7 @@ import app.n_zik.android.feature.settings.components.common.controls.SettingsSec
 import app.n_zik.android.feature.settings.components.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.data.settings.options.DislikeMode
+import app.n_zik.android.data.settings.options.DefaultPlaybackFadeDuration
 import app.n_zik.android.data.settings.options.DurationInMilliseconds
 import app.n_zik.android.data.settings.options.DurationInMinutes
 import app.n_zik.android.feature.player.options.PauseBetweenSongs
@@ -64,7 +65,7 @@ fun GeneralPlaybackCard(
     var excludeDislikedArtists by rememberPreference(excludeDislikedArtistsKey, DislikeMode.Enabled)
     var excludeDislikedAlbums by rememberPreference(excludeDislikedAlbumsKey, DislikeMode.Enabled)
     var pauseBetweenSongs by rememberPreference(pauseBetweenSongsKey, PauseBetweenSongs.`0`)
-    var fadeDuration by rememberPreference(playbackFadeAudioDurationKey, DurationInMilliseconds.Disabled)
+    var fadeDuration by rememberPreference(playbackFadeAudioDurationKey, DefaultPlaybackFadeDuration)
     var crossfadeEnabled by rememberPreference(crossfadeEnabledKey, false)
     var crossfadeDuration by rememberPreference(crossfadeDurationKey, 3000)
     var crossfadeGapless by rememberPreference(crossfadeGaplessKey, false)
@@ -96,6 +97,8 @@ fun GeneralPlaybackCard(
                 },
                 icon = R.drawable.play
             )
+
+            PlaybackQualityEntry()
 
             OtherSwitchSettingEntry(
                 modifier = Modifier.settingsSearchTarget("general.player_controls.player_pause_on_volume_zero"),

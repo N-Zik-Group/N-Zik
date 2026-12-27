@@ -28,6 +28,9 @@ class GeneralDefaultsTest {
     @get:Rule val composeRule = createComposeRule()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val expected: Map<String, Any> = mapOf(
+        "miniPlayerQuality" to true,
+        "playerMenuQuality" to true,
+        "playerTimelineQuality" to true,
         "pauseOnHeadphoneDisconnect" to true,
         "excludeDislikedSongs" to "Enabled",
         "excludeDislikedArtists" to "Enabled",
@@ -54,6 +57,9 @@ class GeneralDefaultsTest {
                 .putString("excludeDislikedSongs", "Disabled")
                 .putString("excludeDislikedArtists", "Disabled")
                 .putString("excludeDislikedAlbums", "Disabled")
+                .putBoolean("miniPlayerQuality", false)
+                .putBoolean("playerMenuQuality", false)
+                .putBoolean("playerTimelineQuality", false)
                 .putBoolean(playlistindicatorKey, true)
                 .putString(nowPlayingIndicatorKey, MusicAnimationType.Bars.name)
                 .putString("unrelated", "keep")
@@ -67,9 +73,10 @@ class GeneralDefaultsTest {
         }
         repeat(2) { iteration ->
             composeRule.waitForIdle()
-            expected.forEach { (name, value) -> assertEquals(name, value, context.preferences.all[name]) }
-            assertEquals(true, context.preferences.all[playlistindicatorKey])
-            assertEquals(MusicAnimationType.Bars.name, context.preferences.all[nowPlayingIndicatorKey])
+            val snapshot = context.preferences.all
+            expected.forEach { (name, value) -> assertEquals(name, value, snapshot[name]) }
+            assertEquals(true, snapshot[playlistindicatorKey])
+            assertEquals(MusicAnimationType.Bars.name, snapshot[nowPlayingIndicatorKey])
             assertEquals("keep", context.preferences.getString("unrelated", null))
             assertEquals(
                 mapOf("pauseOnHeadphoneDisconnect" to false),

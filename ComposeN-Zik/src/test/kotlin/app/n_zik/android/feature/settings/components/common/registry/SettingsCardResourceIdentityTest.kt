@@ -239,7 +239,7 @@ class SettingsCardResourceIdentityTest {
             R.string.lyrics_translation_success_message to "translation_successful",
             R.string.updates_available to "update_available",
             R.string.updates_cache_cleared to "update_cache_cleared",
-            R.string.downloads_refresh_quality_already_current to "update_downloads_nothing",
+            R.string.downloads_improve_no_matches to "update_downloads_nothing",
             R.string.updates_not_available_yet to "update_not_available_yet",
             R.string.song_metadata_updated_count to "updated_songs_count",
             R.string.audio_waveform_updating_message to "updating_waveform_in_progress",

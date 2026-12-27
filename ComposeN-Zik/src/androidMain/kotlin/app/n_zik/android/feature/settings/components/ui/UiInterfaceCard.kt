@@ -50,6 +50,11 @@ import app.n_zik.android.data.settings.disableNavigationBackStackKey
 import app.n_zik.android.data.settings.hideStatusBarKey
 import app.n_zik.android.data.settings.indexNavigationTabKey
 import app.n_zik.android.data.settings.menuStyleKey
+import app.n_zik.android.app.navigation.header.DefaultChromeCollapseDp
+import app.n_zik.android.data.settings.chromeCollapseDistanceKey
+import app.n_zik.android.app.navigation.header.ChromeCollapseChoices
+import app.n_zik.android.app.navigation.header.chromeDistanceDp
+import app.n_zik.android.feature.settings.components.common.controls.OtherValueSelectorSettingsEntry
 import app.n_zik.android.data.settings.navigationBarPositionKey
 import app.n_zik.android.data.settings.navigationBarTypeKey
 import app.n_zik.android.data.settings.nowPlayingIndicatorKey
@@ -126,7 +131,11 @@ internal fun UiInterfaceCard(search: Search) {
         )
     }
 
-    val navSearchContextMatch = layoutDirectionMatches ||
+    var collapseDistance by rememberPreference(chromeCollapseDistanceKey, DefaultChromeCollapseDp)
+    val collapseTitle = stringResource(R.string.settings_navigation_collapse_distance_label)
+    val collapseText = stringResource(R.string.settings_navigation_collapse_distance_description)
+    val collapseMatches = query.isBlank() || collapseTitle.contains(query, true) || collapseText.contains(query, true)
+    val navSearchContextMatch = collapseMatches || layoutDirectionMatches ||
         playlistIndicatorMatches || nowPlayingIndicatorMatches || interfaceRoundnessMatches ||
         thumbnailRoundnessMatches || artistRoundnessMatches ||
         stringResource(R.string.settings_interface_hide_status_bar_label).contains(search.inputValue, true) ||
@@ -153,6 +162,31 @@ internal fun UiInterfaceCard(search: Search) {
                     SearchableSettingsSectionHeading(R.string.common_navigation_section_title, "ui.user_interface.section.navigation", showDivider = false)
                 }
 
+                if (collapseMatches) {
+                    OtherValueSelectorSettingsEntry(
+                        modifier = Modifier.settingsSearchTarget("ui.user_interface.collapse_distance"),
+                        title = collapseTitle,
+                        text = collapseText,
+                        icon = R.drawable.locate,
+                        selectedValue = chromeDistanceDp(collapseDistance),
+                        values = ChromeCollapseChoices,
+                        onValueSelected = { collapseDistance = it },
+                        valueText = { distance ->
+                            stringResource(
+                                when (distance) {
+                                    0 -> R.string.settings_navigation_collapse_never
+                                    96 -> R.string.settings_navigation_collapse_very_short
+                                    160 -> R.string.settings_navigation_collapse_short
+                                    240 -> R.string.settings_navigation_collapse_medium
+                                    320 -> R.string.settings_navigation_collapse_long
+                                    480 -> R.string.settings_navigation_collapse_very_long
+                                    640 -> R.string.settings_navigation_collapse_longest
+                                    else -> R.string.settings_navigation_collapse_first
+                                }
+                            )
+                        },
+                    )
+                }
                 var showNavPosDialog by remember { mutableStateOf(false) }
                 if (search.inputValue.isBlank() || stringResource(R.string.settings_navigation_position_label).contains(search.inputValue, true)) {
                     OtherSettingsEntry(

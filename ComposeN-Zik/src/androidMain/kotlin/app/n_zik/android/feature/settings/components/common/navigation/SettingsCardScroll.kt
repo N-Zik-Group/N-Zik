@@ -6,10 +6,6 @@ import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
 internal suspend fun ScrollState.scrollToSettingsCard(containerTop: () -> Float, cardTop: () -> Float) {
-    val offset = snapshotFlow {
-        val card = cardTop()
-        val container = containerTop()
-        if (card < 0f || container < 0f) -1f else card - container + value
-    }.first { it >= 0f }
-    animateScrollTo(offset.roundToInt())
+    val offset = snapshotFlow { cardTop() - containerTop() + value }.first { it.isFinite() }
+    animateScrollTo(offset.roundToInt().coerceAtLeast(0))
 }

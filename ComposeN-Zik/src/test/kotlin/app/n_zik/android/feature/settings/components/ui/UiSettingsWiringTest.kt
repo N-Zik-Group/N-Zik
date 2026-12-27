@@ -9,6 +9,7 @@ import android.os.Looper
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -58,6 +59,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import app.n_zik.android.Dependencies
+import app.n_zik.android.feature.settings.components.common.navigation.scrollToSettingsCard
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
@@ -167,6 +169,37 @@ class UiSettingsWiringTest {
         composeRule.runOnIdle { query.value = TextFieldValue(FontType.Rubik.name) }
         composeRule.onNodeWithText(context.getString(R.string.interface_font_type_description)).assertExists()
         composeRule.onNodeWithText(systemFont).assertDoesNotExist()
+    }
+
+    @Test fun restoredScrollCanTargetACardAboveTheViewport() {
+        var cardTop by mutableStateOf(Float.NaN)
+        val state = androidx.compose.foundation.ScrollState(240)
+        composeRule.setContent {
+            LaunchedEffect(state) { state.scrollToSettingsCard({ 20f }) { cardTop } }
+        }
+        composeRule.runOnIdle {
+            assertEquals(240, state.value)
+            cardTop = -100f
+        }
+        composeRule.runOnIdle { assertEquals(120, state.value) }
+    }
+
+    @Test fun matchingHomeTabsHeadingShowsEveryActionAndRowSearchStillFilters() {
+        val query = mutableStateOf(TextFieldValue(context.getString(R.string.home_tabs_settings)))
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance, LocalSettingsSearchMessage provides { searchMessages += it }) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    UiHomeTabsCard(Search(initialVisible = true, inputState = query))
+                }
+            }
+        }
+        val titles = listOf(R.string.home_title, R.string.library_songs_title, R.string.library_artists_title,
+            R.string.library_albums_title, R.string.library_playlists_title)
+        titles.forEach { composeRule.onNodeWithText(context.getString(it)).assertExists() }
+        val songs = context.getString(R.string.library_songs_title)
+        composeRule.runOnIdle { query.value = TextFieldValue(songs) }
+        composeRule.onNodeWithText(songs).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.library_albums_title)).assertDoesNotExist()
     }
 
     @Test fun selectedContentDoesNotNestThePageShell() {

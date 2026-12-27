@@ -70,10 +70,10 @@ fun OtherSettings(
     }
 
     val scrollState = rememberScrollState()
-    var containerTopY by remember { mutableFloatStateOf(-1f) }
-    var maintenanceCardTopY by remember { mutableFloatStateOf(-1f) }
-    var extensionsCardTopY by remember { mutableFloatStateOf(-1f) }
-    var rescueCardTopY by remember { mutableFloatStateOf(-1f) }
+    var containerTopY by remember { mutableFloatStateOf(Float.NaN) }
+    var maintenanceCardTopY by remember { mutableFloatStateOf(Float.NaN) }
+    var extensionsCardTopY by remember { mutableFloatStateOf(Float.NaN) }
+    var rescueCardTopY by remember { mutableFloatStateOf(Float.NaN) }
 
     LaunchedEffect(focus) {
         val target = otherSettingsFocus(focus) ?: return@LaunchedEffect

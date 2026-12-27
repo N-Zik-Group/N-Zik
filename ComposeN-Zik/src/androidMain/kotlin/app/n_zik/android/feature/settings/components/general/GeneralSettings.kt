@@ -70,8 +70,8 @@ fun GeneralSettings(
     // Scroll to the Picture in picture card when the screen was opened with focus=pip
     // (spec-customizable-burger-menu: long press on the PiP burger item).
     val scrollState = rememberScrollState()
-    var containerTopY by remember { mutableFloatStateOf(-1f) }
-    var pipCardTopY by remember { mutableFloatStateOf(-1f) }
+    var containerTopY by remember { mutableFloatStateOf(Float.NaN) }
+    var pipCardTopY by remember { mutableFloatStateOf(Float.NaN) }
 
     LaunchedEffect(focus) {
         if (focus != "pip") return@LaunchedEffect

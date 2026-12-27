@@ -60,6 +60,8 @@ import app.n_zik.android.data.settings.hideStatusBarKey
 import app.n_zik.android.data.settings.indexNavigationTabKey
 import app.n_zik.android.data.settings.isSwipeToActionEnabledKey
 import app.n_zik.android.data.settings.menuStyleKey
+import app.n_zik.android.app.navigation.header.DefaultChromeCollapseDp
+import app.n_zik.android.data.settings.chromeCollapseDistanceKey
 import app.n_zik.android.data.settings.navigationBarPositionKey
 import app.n_zik.android.data.settings.navigationBarTypeKey
 import app.n_zik.android.data.settings.nowPlayingIndicatorKey
@@ -127,6 +129,7 @@ internal fun applyUiDefaults(context: Context) {
         putBoolean(isSwipeToActionEnabledKey, true)
         putBoolean(showSearchTabKey, false)
         putBoolean(showStatsInNavbarKey, false)
+        putInt(chromeCollapseDistanceKey, DefaultChromeCollapseDp)
         putEnum(navigationBarPositionKey, NavigationBarPosition.BottomFloating)
         putEnum(navigationBarTypeKey, NavigationBarType.IconOnly)
         putBoolean(showFavoritesPlaylistKey, true)
