@@ -68,11 +68,9 @@ internal class RewindPostImportRegenerationWorker(
             Timber.tag(TAG).i("Database is closed after the import: retrying so the run survives the restart")
             return Result.retry()
         }
-        val snapshots = Database.playlistTable.getAll().filter { playlist ->
-            RewindPlaylists.isRewind(playlist.name) &&
-                playlist.browseId == RewindPlaylists.generatedSourceId(playlist.name)
-        }
-        snapshots.map { it.name }.distinct().forEach { name ->
+        val names = Database.playlistTable.generatedNames(RewindPlaylists.GENERATED_SOURCE_PREFIX)
+        names.forEach { name ->
+            if (!RewindPlaylists.isRewind(name)) return@forEach
             val window = RewindPlaylists.windowFor(name)
             if (window == null) {
                 Timber.tag(TAG).w("No listening window derivable for \"$name\": skipping")

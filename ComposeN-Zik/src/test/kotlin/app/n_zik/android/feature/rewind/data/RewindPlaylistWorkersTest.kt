@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
 import app.n_zik.android.models.Event
@@ -14,8 +15,10 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.feature.rewind.screen.RewindReminderWorker
 import app.n_zik.android.data.database.Database
+import app.n_zik.android.models.Playlist
 import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.database.DatabaseInitializer
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.first
@@ -337,6 +340,31 @@ class RewindPlaylistWorkersTest {
     }
 
     // Post-import regeneration
+
+    @Test
+    fun generatedNameQueryIgnoresUserCopiesAndRejectsMismatchedSourceIds() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(),
+            DatabaseInitializer::class.java,
+        ).build()
+        try {
+            val table = db.playlistTable
+            val prefix = RewindPlaylists.GENERATED_SOURCE_PREFIX
+            val first = RewindPlaylists.yearlyName(2025)
+            val second = RewindPlaylists.yearlyName(2023)
+            val custom = RewindPlaylists.yearlyName(2022)
+            table.insert(Playlist(name = first))
+            table.insert(Playlist(name = first, browseId = prefix + first))
+            table.insert(Playlist(name = custom, browseId = prefix + second))
+            table.insert(Playlist(name = custom, browseId = prefix.lowercase() + custom))
+            table.insert(Playlist(name = custom, browseId = prefix + custom + "-copy"))
+            table.insert(Playlist(name = second, browseId = prefix + second))
+            table.insert(Playlist(name = first, browseId = prefix + first))
+            assertEquals(listOf(first, second), table.generatedNames(prefix))
+        } finally {
+            db.close()
+        }
+    }
 
     @Test
     fun postImportRegeneratesEveryExistingRewindType() = runBlocking {

@@ -170,6 +170,15 @@ interface PlaylistTable {
     @Query("SELECT * FROM Playlist")
     suspend fun getAll(): List<Playlist>
 
+    /** Keep one generated name in first-seen order, excluding user copies and lookalike sources. */
+    @Query("""
+        SELECT name FROM Playlist
+        WHERE browseId = (:sourcePrefix || name)
+        GROUP BY name
+        ORDER BY MIN(id)
+    """)
+    suspend fun generatedNames(sourcePrefix: String): List<String>
+
     /**
      * @return whether a playlist with name [playlistName] exists in the database
      */

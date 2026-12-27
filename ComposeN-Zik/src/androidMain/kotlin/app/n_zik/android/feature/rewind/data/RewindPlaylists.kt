@@ -22,7 +22,7 @@ import java.util.Locale
  */
 object RewindPlaylists {
 
-    private const val GENERATED_SOURCE_PREFIX = "NZIK_REWIND:"
+    internal const val GENERATED_SOURCE_PREFIX = "NZIK_REWIND:"
 
     internal fun generatedSourceId(name: String): String = GENERATED_SOURCE_PREFIX + name
 
