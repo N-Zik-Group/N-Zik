@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 
 import app.n_zik.android.R
 import app.n_zik.android.data.metadata.cleanPrefix
-import app.n_zik.android.data.metadata.hasExplicitPrefix
+import app.n_zik.android.data.metadata.displayTitle
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.integration.widgets.intents.getLikeIntent
@@ -46,10 +46,7 @@ import app.n_zik.android.integration.widgets.playback.widgetHeartIcon
 import app.n_zik.android.integration.widgets.playlist.PlaylistWidgetManager
 
 /** Keeps the explicit badge while hiding stored metadata markers on every widget layout. */
-internal fun widgetDisplayTitle(title: String): String {
-    val explicit = title.hasExplicitPrefix() || title.startsWith("e:", true) || title.startsWith("\uD83C\uDD74")
-    return (if (explicit) "\uD83C\uDD74 " else "") + cleanPrefix(title)
-}
+internal fun widgetDisplayTitle(title: String): String = title.displayTitle().plainLabel
 
 /** Builds music and turntable widgets for each launcher size. */
 object NZikWidgetManager {

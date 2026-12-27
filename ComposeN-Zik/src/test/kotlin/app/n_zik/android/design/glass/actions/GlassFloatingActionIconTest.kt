@@ -57,6 +57,15 @@ import app.n_zik.android.design.styling.typographyOf
 class GlassFloatingActionIconTest {
     @get:Rule val compose = createComposeRule()
 
+    private fun assertFloatingColor(expected: Color) {
+        val pixels = compose.onNodeWithTag("floating").captureToImage().toPixelMap()
+        // Read clear material above the central glyph, away from its outer shadow.
+        val actual = pixels[pixels.width / 2, pixels.height / 4]
+        assertEquals(expected.red, actual.red, .03f)
+        assertEquals(expected.green, actual.green, .03f)
+        assertEquals(expected.blue, actual.blue, .03f)
+    }
+
     @Test fun `native floating film stays live in enabled disabled and fallback renderers`() {
         val enabled = mutableStateOf(true)
         val film = mutableStateOf(Color.Red)
@@ -79,20 +88,12 @@ class GlassFloatingActionIconTest {
                 )
             }
         }
-        fun assertFilm(expected: Color) {
-            val pixels = compose.onNodeWithTag("floating").captureToImage().toPixelMap()
-            // Read clear material above the central glyph, away from its outer shadow.
-            val actual = pixels[pixels.width / 2, pixels.height / 4]
-            assertEquals(expected.red, actual.red, .03f)
-            assertEquals(expected.green, actual.green, .03f)
-            assertEquals(expected.blue, actual.blue, .03f)
-        }
         for (profile in listOf(GlassQuality.Balanced, GlassQuality.Performance)) {
             for (interactive in listOf(true, false)) {
                 compose.runOnIdle { quality.value = profile; enabled.value = interactive; film.value = Color.Red }
-                assertFilm(Color.Red)
+                assertFloatingColor(Color.Red)
                 compose.runOnIdle { film.value = Color.Blue }
-                assertFilm(Color.Blue)
+                assertFloatingColor(Color.Blue)
             }
         }
     }
@@ -162,16 +163,9 @@ class GlassFloatingActionIconTest {
                 }
             }
         }
-        fun assertBackground(expected: Color) {
-            val pixels = compose.onNodeWithTag("floating").captureToImage().toPixelMap()
-            val actual = pixels[pixels.width / 2, pixels.height / 4]
-            assertEquals(expected.red, actual.red, .03f)
-            assertEquals(expected.green, actual.green, .03f)
-            assertEquals(expected.blue, actual.blue, .03f)
-        }
-        assertBackground(Color.Red)
+        assertFloatingColor(Color.Red)
         compose.runOnIdle { background.value = Color.Blue }
-        assertBackground(Color.Blue)
+        assertFloatingColor(Color.Blue)
     }
 
     @Test fun `floating content capture is absent when glass action material is off`() {
@@ -213,18 +207,11 @@ class GlassFloatingActionIconTest {
                 }
             }
         }
-        fun assertSample(expected: Color) {
-            val pixels = compose.onNodeWithTag("floating").captureToImage().toPixelMap()
-            val actual = pixels[pixels.width / 2, pixels.height / 4]
-            assertEquals(expected.red, actual.red, .03f)
-            assertEquals(expected.green, actual.green, .03f)
-            assertEquals(expected.blue, actual.blue, .03f)
-        }
-        assertSample(Color.Red)
+        assertFloatingColor(Color.Red)
         compose.runOnIdle { position.value = IntOffset(with(compose.density) { 188.dp.roundToPx() }, 0) }
-        assertSample(Color.Blue)
+        assertFloatingColor(Color.Blue)
         compose.runOnIdle { position.value = IntOffset.Zero }
-        assertSample(Color.Red)
+        assertFloatingColor(Color.Red)
     }
 
     @Test fun `movable floating action lets its parent reposition after long press and clicks only once`() {
@@ -295,16 +282,9 @@ class GlassFloatingActionIconTest {
                         film = 0f, rim = 0f, blur = 0f, vibrancy = 0f, depth = 0f, amount = 0f))
             }
         }
-        fun assertBackground(expected: Color) {
-            val pixels = compose.onNodeWithTag("floating").captureToImage().toPixelMap()
-            val actual = pixels[pixels.width / 2, pixels.height / 4]
-            assertEquals(expected.red, actual.red, .03f)
-            assertEquals(expected.green, actual.green, .03f)
-            assertEquals(expected.blue, actual.blue, .03f)
-        }
-        assertBackground(Color.Red)
+        assertFloatingColor(Color.Red)
         compose.runOnIdle { background.value = Color.Blue }
-        assertBackground(Color.Blue)
+        assertFloatingColor(Color.Blue)
     }
 
     @Test fun `floating hook keeps size callbacks disabled state and native fallback`() {

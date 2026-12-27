@@ -55,7 +55,8 @@ class WidgetDisplayNamesTest {
     // Rendering RemoteViews is suspend-only; Robolectric owns the synchronous boundary.
     @Test fun `full and compact widgets clean metadata and keep exactly one explicit badge`() = runBlocking {
         for (height in listOf(100, 240)) {
-            for (title in listOf("modified:e:Title: live", "\uD83C\uDD74 Title: live")) {
+            for (title in listOf("modified:e:Title: live", "\uD83C\uDD74 Title: live",
+                "e:\uD83C\uDD74 Title: live", "E:\uD83C\uDD74\uFE0F Title: live")) {
                 val views = NZikWidgetManager.createRemoteViewsForSize(
                     context, options(height), title, "modified:Artist: collective", null,
                     false, true, 120_000, 10_000, DefaultDarkColorPalette, null,

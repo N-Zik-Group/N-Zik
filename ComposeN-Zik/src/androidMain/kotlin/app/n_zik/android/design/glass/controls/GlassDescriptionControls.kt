@@ -119,6 +119,20 @@ internal fun GlassExplicitBadge(
     contentDescription: String?,
     tint: Color? = null,
 ) {
+    GlassGlyphBadge(modifier, settings, passive, contentDescription, tint,
+        R.drawable.explicit_glass_glyph, "glass.explicit.glyph")
+}
+
+@Composable
+internal fun GlassGlyphBadge(
+    modifier: Modifier,
+    settings: GlassSettings,
+    passive: Boolean,
+    contentDescription: String?,
+    tint: Color?,
+    glyph: Int,
+    tag: String,
+) {
     // Rows can expose both a raw scene and their processed surface. The mini-player's
     // original badge samples the processed surface; keep that same source everywhere.
     val container = LocalGlassContainerBackdrop.current
@@ -144,12 +158,12 @@ internal fun GlassExplicitBadge(
     CompositionLocalProvider(LocalGlassContainerBackdrop provides rendered) {
         Box(badgeModifier) {
             Image(
-                painter = painterResource(R.drawable.explicit_glass_glyph), contentDescription = contentDescription,
+                painter = painterResource(glyph), contentDescription = contentDescription,
                 colorFilter = ColorFilter.tint(ink),
                 modifier = Modifier.matchParentSize().clip(shape)
                     .glassChipBackground(Color.Transparent, shape, settings, filmColor = null,
                         allowInNativeQueue = true)
-                    .clip(shape).testTag("glass.explicit.glyph"),
+                    .clip(shape).testTag(tag),
             )
         }
     }

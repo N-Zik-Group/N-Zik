@@ -13,6 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import app.n_zik.android.feature.player.screen.controls.PlayerQueueDurationInformation
+import app.n_zik.android.data.settings.playerTimelineQualityKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.feature.player.screen.stats.playbackQualityText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
@@ -259,6 +263,13 @@ internal fun PlayerLandscapeScene(
                 }
                 val controllerItem = if (!showLandscapeArtworkColumn || isShowingLyrics || isShowingVisualizer)
                     mediaItem else controllerPreviewPage?.let(mediaItems::getOrNull) ?: mediaItem
+                val showQuality by rememberPreference(playerTimelineQualityKey, true)
+                if (showQuality) {
+                    val quality = playbackQualityText(controllerItem.mediaId, playerTimelineQualityKey)
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        PlayerQueueDurationInformation(null, false, quality, true, controllerItem.mediaId)
+                    }
+                }
                 slots.controller(
                     controllerItem, Modifier.playerLandscapeControlsMargin().weight(1f), isBuffering,
                     { positionAndDurationState.value.first }, { durationState.value },

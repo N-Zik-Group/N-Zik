@@ -70,6 +70,7 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
     private val creatingPeriod = ThreadLocal<PeriodSource>()
     private val periods = mutableMapOf<Long, PeriodSource>()
     private var selectedSequence: Long? = null
+    private var selectedDurationMs: Long? = null
     private val current = MutableStateFlow<PlaybackAudioSourceInfo?>(null)
     val selected = current.asStateFlow()
 
@@ -79,7 +80,7 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
                 val eventTime = generateCurrentPlayerMediaPeriodEventTime()
                 val sequence = eventTime.currentMediaPeriodId?.windowSequenceNumber
                     ?.takeUnless { eventTime.currentTimeline.isEmpty || player.playbackState == Player.STATE_IDLE }
-                selectPeriod(sequence)
+                selectPeriod(sequence, if (sequence != null) player.duration else null)
             }
 
             override fun onDownstreamFormatChanged(eventTime: AnalyticsListener.EventTime, mediaLoadData: MediaLoadData) {
@@ -178,10 +179,12 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
         lease?.close()
     }
 
-    internal fun selectPeriod(sequence: Long?) {
+    internal fun selectPeriod(sequence: Long?, durationMs: Long? = null) {
+        val duration = durationMs?.takeIf { sequence != null && it > 0 }
         synchronized(periods) {
-            if (selectedSequence != sequence) {
+            if (selectedSequence != sequence || selectedDurationMs != duration) {
                 selectedSequence = sequence
+                selectedDurationMs = duration
                 publishSelected()
             }
         }
@@ -196,7 +199,12 @@ internal class PlaybackSourceSession : DefaultAnalyticsCollector(Clock.DEFAULT) 
                 return@let null
             }
             track?.let {
-                info.withMeasuredFormat(it).copy(bitDepth = (period.downstreamTrack ?: it).sourceBitDepth())
+                val input = period.downstreamTrack ?: it
+                info.withMeasuredFormat(it).copy(
+                    bitDepth = input.sourceBitDepth(),
+                    sourceMime = input.sampleMimeType,
+                    localDurationMs = if (info.type == PlaybackSourceType.OnDevice) selectedDurationMs else null,
+                )
             } ?: info
         }
     }

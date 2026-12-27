@@ -60,6 +60,11 @@ import app.n_zik.android.data.settings.showMiniPlayerSkipBackKey
 import app.n_zik.android.data.settings.showMiniPlayerSkipForwardKey
 import app.n_zik.android.Dependencies
 import app.n_zik.android.LocalPendingMiniPlayerAction
+import androidx.compose.ui.test.onNodeWithText
+import app.n_zik.android.feature.player.screen.stats.LocalQualitySession
+import app.n_zik.android.playback.services.streaming.PlaybackSourceSession
+import app.n_zik.android.playback.services.streaming.PlaybackAudioSourceInfo
+import app.n_zik.android.playback.services.streaming.PlaybackSourceType
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.MainApplication
@@ -107,6 +112,7 @@ class CompactMiniPlayerInteractionTest {
     private lateinit var navigation: NavHostController
     private val player = mockk<Player>(relaxed = true)
     private val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
+    private val qualitySession = MutableStateFlow<PlaybackSourceSession?>(null)
     private var progress by mutableStateOf(1f)
     private var generation by mutableIntStateOf(0)
     private var queueOpens = 0
@@ -147,6 +153,50 @@ class CompactMiniPlayerInteractionTest {
     }
 
     @After fun tearDown() = unmockkAll()
+
+    @Test fun qualityFollowsTrackAndFoldInGlass() = verifyQuality(true)
+    @Test fun qualityFollowsTrackAndFoldInNormal() = verifyQuality(false)
+
+    private fun verifyQuality(glass: Boolean) {
+        progress = 0f
+        val session = mockk<PlaybackSourceSession>()
+        val track = PlaybackAudioSourceInfo(
+            "local:compact-controls", PlaybackSourceType.Stream,
+            app.n_zik.android.models.Format("local:compact-controls", itag = 251, bitrate = 128000L, sampleRate = 48000),
+            bitDepth = 16,
+        )
+        val selected = MutableStateFlow<PlaybackAudioSourceInfo?>(track)
+        every { session.selected } returns selected
+        qualitySession.value = session
+        renderMini(dockProvider = true, glassSettings = GlassSettings(enabled = glass))
+        val label = listOf(
+            context.getString(R.string.audio_quality_format_high),
+            context.getString(R.string.player_statistics_bit_depth_value, 16),
+            context.getString(R.string.player_statistics_kilohertz, 48),
+            context.getString(R.string.player_statistics_kilobits_per_second, 128),
+        ).joinToString(" · ")
+        val node = compose.onNodeWithText(label, useUnmergedTree = true)
+        node.assertExists()
+        val badge = compose.onNodeWithContentDescription("SQ", useUnmergedTree = true)
+        badge.assertExists()
+        if (glass) badge.assert(hasTestTag("glass.quality.glyph"))
+        compose.runOnIdle { progress = 1f }
+        node.assertDoesNotExist()
+        compose.runOnIdle { progress = 0f }
+        node.assertExists()
+        compose.runOnIdle { selected.value = null }
+        node.assertExists()
+        val replacement = mockk<PlaybackSourceSession>()
+        every { replacement.selected } returns selected
+        compose.runOnIdle { qualitySession.value = replacement }
+        node.assertDoesNotExist()
+        compose.runOnIdle { selected.value = track }
+        node.assertExists()
+        compose.runOnIdle { selected.value = track.copy(songId = "other") }
+        node.assertDoesNotExist()
+        compose.runOnIdle { selected.value = null }
+        node.assertDoesNotExist()
+    }
 
     @Test
     fun tappingExplicitBadgeOpensPlayerInGlass() = assertExplicitBadgeOpensPlayer(glassEnabled = true)
@@ -368,6 +418,7 @@ class CompactMiniPlayerInteractionTest {
                 LocalCompactMiniPlayerProgress provides if (dockProvider) 0f else progress,
                 LocalCompactMiniPlayerProgressProvider provides if (dockProvider) ({ progress }) else null,
                 LocalPlayerServiceBinder provides binder,
+                LocalQualitySession provides qualitySession,
                 LocalPlayerSheetState provides sheet,
                 LocalPendingMiniPlayerAction provides pending,
                 LocalGlassMenuHost provides glassHost,

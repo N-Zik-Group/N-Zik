@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import app.n_zik.android.data.settings.playerMenuQualityKey
+import app.n_zik.android.feature.player.screen.stats.PlaybackQualitySlot
+import app.n_zik.android.feature.player.screen.stats.playbackQualityText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -34,6 +37,7 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.resolveTrackArtistName
+import app.n_zik.android.core.media.isExplicit
 
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi
@@ -52,6 +56,12 @@ internal fun PlayerItemMenuHeader(
         SongItem(
             song = song,
             observeStoredMetadata = false,
+            playbackExplicit = mediaItem.isExplicit,
+            fallbackIfAbsent = true,
+            belowArtist = {
+                val quality = playbackQualityText(mediaItem.mediaId, playerMenuQualityKey)
+                PlaybackQualitySlot(quality)
+            },
             animateMetadataChanges = true,
             artistTextOverride = resolveTrackArtistName(
                 mediaItem.mediaMetadata.artist?.toString(),

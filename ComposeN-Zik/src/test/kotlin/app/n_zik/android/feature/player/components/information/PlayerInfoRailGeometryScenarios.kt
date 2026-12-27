@@ -207,18 +207,25 @@ internal class PlayerInfoRailGeometryScenarios(
                 assertEquals(before.width, after.width)
                 assertEquals(before.height, after.height)
                 fun glyphBounds(pixels: androidx.compose.ui.graphics.PixelMap): Rect {
-                    val points = buildList {
-                        for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
-                            val color = pixels[x, y]
-                            if (color.red > .8f && color.green > .8f && color.blue > .8f) add(x to y)
+                    var left = pixels.width
+                    var right = -1
+                    var top = pixels.height
+                    var bottom = -1
+                    var brightest = androidx.compose.ui.graphics.Color.Black
+                    for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
+                        val color = pixels[x, y]
+                        if (color.red + color.green + color.blue > brightest.red + brightest.green + brightest.blue) {
+                            brightest = color
+                        }
+                        if (color.red > .8f && color.green > .8f && color.blue > .8f) {
+                            left = minOf(left, x)
+                            right = maxOf(right, x)
+                            top = minOf(top, y)
+                            bottom = y
                         }
                     }
-                    val brightest = (0 until pixels.height).flatMap { y ->
-                        (0 until pixels.width).map { x -> pixels[x, y] }
-                    }.maxBy { it.red + it.green + it.blue }
-                    assertTrue("Actual vector $icon at $size must paint visible glyph pixels; brightest=$brightest", points.isNotEmpty())
-                    return Rect(points.minOf { it.first }.toFloat(), points.minOf { it.second }.toFloat(),
-                        points.maxOf { it.first }.toFloat() + 1f, points.maxOf { it.second }.toFloat() + 1f)
+                    assertTrue("Actual vector $icon at $size must paint visible glyph pixels; brightest=$brightest", right >= 0)
+                    return Rect(left.toFloat(), top.toFloat(), right + 1f, bottom + 1f)
                 }
                 val nativePaint = glyphBounds(before)
                 val glassPaint = glyphBounds(after)

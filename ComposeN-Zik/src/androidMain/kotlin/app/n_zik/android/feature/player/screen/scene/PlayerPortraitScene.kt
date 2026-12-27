@@ -19,6 +19,9 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import app.n_zik.android.data.settings.playerTimelineQualityKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.feature.player.screen.stats.playbackQualityText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.Dp
@@ -233,16 +236,17 @@ internal fun PlayerPortraitScene(
                 artworkPrioritized = prioritizePortraitArtwork,
                 weightedControls = weightedPortraitInformation,
                 above = {
-            if (!expandedplayer || !isShowingStandaloneLyrics || queueDurationExpanded) {
-                if (showTotalTimeQueue) {
-                    PlayerQueueDurationInformation(totalPlayTimes, textoutline)
+                val showTimeSlot = !expandedplayer || !isShowingStandaloneLyrics || queueDurationExpanded
+                val quality = playbackQualityText(mediaItem.mediaId, playerTimelineQualityKey)
+                val showQuality by rememberPreference(playerTimelineQualityKey, true)
+                if (showTimeSlot || showQuality) {
+                    PlayerQueueDurationInformation(
+                        totalPlayTimes.takeIf { showTimeSlot && showTotalTimeQueue },
+                        textoutline,
+                        quality, showQuality, mediaItem.mediaId,
+                    )
+                    Spacer(Modifier.height(10.dp))
                 }
-
-                Spacer(
-                    modifier = Modifier
-                        .height(10.dp)
-                )
-            }
             }, controls = {
                 val standaloneOverlay = isShowingStandaloneLyrics ||
                     (isShowingVisualizer && !coverOverlayPolicy.visualizerOnCover)

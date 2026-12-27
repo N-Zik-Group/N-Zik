@@ -1,6 +1,10 @@
 package app.n_zik.android.feature.player.components.timeline
 
 import java.util.concurrent.TimeUnit
+import app.n_zik.android.feature.player.screen.stats.PlaybackQuality
+import app.n_zik.android.feature.player.screen.controls.PlayerQueueDurationInformation
+import app.n_zik.android.feature.player.components.queue.PlayerQueueDuration
+import androidx.compose.ui.test.onNodeWithText
 import android.app.Application
 import android.os.Looper
 import androidx.compose.foundation.IndicationNodeFactory
@@ -89,6 +93,99 @@ class PlayerTimeGlassTest {
     @Before fun setup() {
         preferences.edit().clear().putBoolean(showRemainingSongTimeKey, false).commit()
         listenTogetherGuestLock.value = false
+    }
+
+    @Test fun switchingTracksCrossfadesInPlaceWithoutClosingTheSlot() {
+        val track = mutableStateOf("first")
+        compose.setContent {
+            AppearanceProvider {
+                PlayerQueueDurationInformation(PlayerQueueDuration.Known(60000L), false,
+                    PlaybackQuality(track.value, app.n_zik.android.R.drawable.audio_sq, track.value), true, track.value)
+            }
+        }
+        compose.onNodeWithText("first").assertExists()
+        val time = compose.onAllNodesWithText("1", substring = true, useUnmergedTree = true)
+        val top = time[0].fetchSemanticsNode().boundsInRoot.top
+        val eitherLabel = androidx.compose.ui.test.hasText("first") or androidx.compose.ui.test.hasText("second")
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { track.value = "second" }
+        // Every frame must keep a label and keep the time stationary, including the handoff.
+        repeat(24) {
+            compose.runOnIdle { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+            assertTrue(compose.onAllNodes(eitherLabel, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            assertEquals(top, time[0].fetchSemanticsNode().boundsInRoot.top, 0.1f)
+        }
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("first").assertDoesNotExist()
+        compose.onNodeWithText("second").assertExists()
+    }
+
+    @Test fun lateQualityMakesRoomAndReleasesItAboveQueueTime() {
+        val quality = mutableStateOf<PlaybackQuality?>(null)
+        compose.setContent {
+            AppearanceProvider {
+                PlayerQueueDurationInformation(PlayerQueueDuration.Known(60000L), false,
+                    quality.value, showQuality = true, mediaId = "test")
+            }
+        }
+        val time = compose.onAllNodesWithText("1", substring = true, useUnmergedTree = true)
+        val top = time[0].fetchSemanticsNode().boundsInRoot.top
+        compose.runOnIdle { quality.value = PlaybackQuality("48 kHz", app.n_zik.android.R.drawable.audio_sq) }
+        val line = compose.onNodeWithText("48 kHz").fetchSemanticsNode().boundsInRoot
+        val expanded = time[0].fetchSemanticsNode().boundsInRoot.top
+        assertTrue(expanded > top)
+        assertTrue(line.bottom <= expanded)
+        compose.runOnIdle { quality.value = null }
+        compose.onNodeWithText("48 kHz").assertDoesNotExist()
+        assertEquals(top, time[0].fetchSemanticsNode().boundsInRoot.top, 0.1f)
+    }
+
+    @Test fun switchingKnownQualityKeepsTimeInPlaceDuringArtworkMotion() {
+        val first = PlaybackQuality("44 kHz", app.n_zik.android.R.drawable.audio_sq, "one")
+        val second = PlaybackQuality("48 kHz", app.n_zik.android.R.drawable.audio_hq, "two")
+        val current = mutableStateOf(first)
+        val moving = mutableStateOf(false)
+        compose.setContent {
+            AppearanceProvider {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    app.n_zik.android.feature.player.components.information.LocalPlayerTitleArtworkTransitionRunning provides moving.value
+                ) {
+                    PlayerQueueDurationInformation(PlayerQueueDuration.Known(60000L), false, current.value, mediaId = current.value.mediaId)
+                }
+            }
+        }
+        val time = compose.onAllNodesWithText("1", substring = true, useUnmergedTree = true)
+        val top = time[0].fetchSemanticsNode().boundsInRoot.top
+        compose.runOnIdle { moving.value = true; current.value = second }
+        compose.onNodeWithText("44 kHz").assertExists()
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { moving.value = false }
+        compose.mainClock.advanceTimeBy(110)
+        assertEquals(top, time[0].fetchSemanticsNode().boundsInRoot.top, 0.1f)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("48 kHz").assertExists()
+        compose.onNodeWithText("44 kHz").assertDoesNotExist()
+    }
+
+    @Test fun qualitySitsAboveQueueTimeAndKeepsItsSlotWhenTimeIsHidden() {
+        val showTime = mutableStateOf(true)
+        val label = "48 kHz"
+        compose.setContent {
+            AppearanceProvider {
+                PlayerQueueDurationInformation(
+                    if (showTime.value) PlayerQueueDuration.Known(60000L) else null, false, PlaybackQuality(label, app.n_zik.android.R.drawable.audio_hifi),
+                )
+            }
+        }
+        val quality = compose.onNodeWithText(label)
+        val time = compose.onAllNodesWithText("1", substring = true, useUnmergedTree = true)
+        val bounds = quality.fetchSemanticsNode().boundsInRoot
+        assertTrue(bounds.bottom <= time[0].fetchSemanticsNode().boundsInRoot.top)
+        compose.runOnIdle { showTime.value = false }
+        time.assertCountEquals(0)
+        assertEquals(bounds.top, quality.fetchSemanticsNode().boundsInRoot.top, 0.1f)
     }
 
     @Test fun `both actual tiny seek buttons preserve native canvases and pull pane with glyph`() {

@@ -104,11 +104,10 @@ internal fun StatsForNerdsOverlay(
                     MarqueeFormatValue(false, stringResource(R.string.player_statistics_media_id_label))
                     if (snapshot.formatIsLocal == false) {
                         MarqueeFormatValue(false, stringResource(R.string.player_statistics_itag_label))
-                        MarqueeFormatValue(false, stringResource(R.string.settings_network_quality_title))
-                        if (snapshot.isDownloaded) {
-                            MarqueeFormatValue(false, stringResource(R.string.downloads_quality))
-                        }
                     }
+                    MarqueeFormatValue(false, stringResource(
+                        if (snapshot.isDownloaded) R.string.downloads_quality else R.string.settings_network_quality_title
+                    ))
                     MarqueeFormatValue(false, stringResource(R.string.player_statistics_bitrate_label))
                     MarqueeFormatValue(false, stringResource(R.string.common_size_label))
 
@@ -154,12 +153,9 @@ internal fun StatsForNerdsOverlay(
                     if (snapshot.formatIsLocal == false) {
                         MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.itag?.toString()
                                 ?: stringResource(R.string.audio_quality_format_unknown))
-                        MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.let { getQuality(it) } ?: stringResource(R.string.audio_quality_format_unknown))
-                        if (snapshot.isDownloaded) {
-                            MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.let { getDownloadQuality(it) } ?: stringResource(R.string.audio_quality_format_unknown))
-                        }
                     }
-                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.bitrate?.let { stringResource(R.string.player_statistics_kilobits_per_second, it / 1000) } ?: stringResource(R.string.audio_quality_format_unknown))
+                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.qualityText ?: stringResource(R.string.audio_quality_format_unknown))
+                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.bitrateText ?: stringResource(R.string.audio_quality_format_unknown))
                     MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.contentLength?.let {
                             if (it > 0) Formatter.formatShortFileSize(context, it)
                             else stringResource(R.string.audio_quality_format_unknown)

@@ -58,6 +58,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.data.metadata.hasExplicitPrefix
+import app.n_zik.android.data.metadata.hasExplicitClearPrefix
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.data.models.library.Info
@@ -125,6 +126,9 @@ fun SongItem(
     artistCredits: List<Info>? = null,
     animateMetadataChanges: Boolean = false,
     onMenuDestinationOpened: (() -> Unit)? = null,
+    belowArtist: (@Composable () -> Unit)? = null,
+    playbackExplicit: Boolean = false,
+    fallbackIfAbsent: Boolean = false,
     onClick: () -> Unit = {}
 ) {
     val preview = LocalThemePreview.current
@@ -194,6 +198,7 @@ fun SongItem(
 
                 ImageCacheFactory.Thumbnail(
                     thumbnailUrl = displaySong.thumbnailUrl,
+                    fallbackIfAbsent = fallbackIfAbsent,
                     contentScale = if (isCustomImage) ContentScale.Crop else ContentScale.FillHeight
                 )
             }
@@ -253,7 +258,7 @@ fun SongItem(
                         }.ToolBarButton()
                 }
 
-                if( displaySong.title.hasExplicitPrefix() )
+                if (showsExplicitBadge(displaySong.title, playbackExplicit))
                     object: SongIndicator {
                         override val iconId: Int = R.drawable.explicit
                     }.ToolBarButton()
@@ -309,6 +314,7 @@ fun SongItem(
                     }
                 }
             }
+            belowArtist?.invoke()
         }
 
         if (itemSelector?.isActive == true) {
@@ -335,3 +341,6 @@ fun SongItem(
     }
     }
 }
+
+internal fun showsExplicitBadge(title: String, playbackExplicit: Boolean): Boolean =
+    !title.hasExplicitClearPrefix() && (playbackExplicit || title.hasExplicitPrefix())

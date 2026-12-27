@@ -44,9 +44,38 @@ import org.robolectric.annotation.GraphicsMode
 class PlayerTitleBadgesTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun miniBadgeHandoffWaitsForTheStreamEvenWithCachedArtworkAndExpiresOnFailure() {
+        val track = mutableStateOf("first")
+        val missing = mutableStateOf(true)
+        var held = false
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val value = app.n_zik.android.feature.player.screen.miniplayer.rememberMiniBadgeHold(
+                track.value, artworkPending = false, qualityPending = missing.value,
+            )
+            androidx.compose.runtime.SideEffect { held = value }
+        }
+        fun frames(count: Int) = repeat(count) {
+            compose.runOnIdle { Snapshot.sendApplyNotifications() }
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+        }
+        frames(2)
+        compose.runOnIdle { assertTrue(!held); track.value = "second" }
+        frames(10)
+        compose.runOnIdle { assertTrue(held); missing.value = false }
+        frames(8)
+        compose.runOnIdle { assertTrue(!held); track.value = "third"; missing.value = true }
+        frames(10)
+        compose.runOnIdle { assertTrue(held) }
+        frames(25)
+        compose.runOnIdle { assertTrue(!held) }
+        compose.mainClock.autoAdvance = true
+    }
+
     @Test fun nativeTitleBadgesUseAccent() = checkBadges(glass = false)
 
-    @Test fun glassTitleBadgesUseAccent() = checkBadges(glass = true)
+    @Test fun glassExplicitMatchesNeutralSongBadgeAndShuffleKeepsAccent() = checkBadges(glass = true)
 
     @Test fun titleBadgeSlotsWaitForArtworkAndRetireTheirSpacingTogether() {
         val artworkRunning = mutableStateOf(false)
@@ -117,7 +146,9 @@ class PlayerTitleBadgesTest {
             val pixels = badge.captureToImage().toPixelMap()
             assertTrue((0 until pixels.width).any { x -> (0 until pixels.height).any { y ->
                 val pixel = pixels[x, y]
-                pixel.green > .8f && pixel.red < .1f && pixel.blue < .1f
+                if (glass && badge === explicit) {
+                    pixel.green > .7f && pixel.red > .7f && pixel.blue > .7f
+                } else pixel.green > .8f && pixel.red < .1f && pixel.blue < .1f
             } })
         }
         compose.runOnIdle { recommended.value = false }

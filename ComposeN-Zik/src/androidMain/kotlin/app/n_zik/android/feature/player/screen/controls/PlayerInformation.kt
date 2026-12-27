@@ -6,6 +6,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import app.n_zik.android.feature.player.screen.stats.PlaybackQuality
+import app.n_zik.android.feature.player.screen.stats.AnimatedQuality
+import app.n_zik.android.feature.player.screen.stats.PlaybackQualityLine
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -107,69 +111,94 @@ internal fun PlayerTrackInformation(
 }
 
 @Composable
-internal fun PlayerQueueDurationInformation(totalPlayTimes: PlayerQueueDuration, textoutline: Boolean) {
+internal fun PlayerQueueDurationInformation(
+    totalPlayTimes: PlayerQueueDuration?,
+    textoutline: Boolean,
+    quality: PlaybackQuality?,
+    showQuality: Boolean = quality != null,
+    mediaId: String = "",
+) {
+    val label = quality.takeIf { showQuality }
+    if (totalPlayTimes == null) {
+        AnimatedQuality(label, mediaId) { item ->
+            PlayerInformationGlassRegion("queueDuration") {
+                PlayerQueueDurationGlass { PlaybackQualityLine(item) }
+            }
+        }
+        return
+    }
     PlayerInformationGlassRegion("queueDuration") {
         PlayerQueueDurationGlass {
-            Row(
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.time),
-                    colorFilter = ColorFilter.tint(colorPalette().accent),
-                    modifier = Modifier
-                        .size(20.dp)
-                        .padding(horizontal = 5.dp),
-                    contentDescription = stringResource(R.string.accessibility_background_image),
-                    contentScale = ContentScale.Fit
-                )
-
-                Box {
-                    ShimmerSlot(totalPlayTimes == PlayerQueueDuration.Loading, placeholder = {
-                        ItemTextPlaceholder(
-                            text = null,
-                            style = typography().xxs.semiBold,
-                            modifier = Modifier.width(56.dp),
-                            width = 1f,
-                        )
-                    }) {
-                        val durationMs = when (totalPlayTimes) {
-                            is PlayerQueueDuration.Known -> totalPlayTimes.milliseconds
-                            is PlayerQueueDuration.AtLeast -> totalPlayTimes.milliseconds
-                            else -> null
-                        }
-                        val durationText = durationMs?.let { " ${formatAsTime(it)}" } ?: " —"
-                        BasicText(
-                            text = durationText,
-                            style = typography().xxs.semiBold.merge(
-                                TextStyle(
-                                    textAlign = TextAlign.Center,
-                                    color = colorPalette().text,
-                                )
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        BasicText(
-                            text = durationText,
-                            style = typography().xxs.semiBold.merge(
-                                TextStyle(
-                                    textAlign = TextAlign.Center,
-                                    drawStyle = Stroke(
-                                        width = 1f,
-                                        join = StrokeJoin.Round
-                                    ),
-                                    // Keyed on the effective tone, not the mode (spec-achromatic-ramp-luminance-cap)
-                                    color = if (!textoutline) Color.Transparent
-                                    else playerTextOutlineColor(colorPalette().isDark, 0.5f),
-                                )
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                AnimatedQuality(label, mediaId) { item ->
+                    Box(Modifier.padding(bottom = 2.dp)) { PlaybackQualityLine(item) }
                 }
+                QueueTimeRow(totalPlayTimes, textoutline)
+            }
+        }
+    }
+}
+
+@Composable
+private fun QueueTimeRow(totalPlayTimes: PlayerQueueDuration, textoutline: Boolean) {
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+    ) {
+        Image(
+            painter = painterResource(R.drawable.time),
+            colorFilter = ColorFilter.tint(colorPalette().accent),
+            modifier = Modifier
+                .size(20.dp)
+                .padding(horizontal = 5.dp),
+            contentDescription = stringResource(R.string.accessibility_background_image),
+            contentScale = ContentScale.Fit
+        )
+
+        Box {
+            ShimmerSlot(totalPlayTimes == PlayerQueueDuration.Loading, placeholder = {
+                ItemTextPlaceholder(
+                    text = null,
+                    style = typography().xxs.semiBold,
+                    modifier = Modifier.width(56.dp),
+                    width = 1f,
+                )
+            }) {
+                val durationMs = when (totalPlayTimes) {
+                    is PlayerQueueDuration.Known -> totalPlayTimes.milliseconds
+                    is PlayerQueueDuration.AtLeast -> totalPlayTimes.milliseconds
+                    else -> null
+                }
+                val durationText = durationMs?.let { " ${formatAsTime(it)}" } ?: " —"
+                BasicText(
+                    text = durationText,
+                    style = typography().xxs.semiBold.merge(
+                        TextStyle(
+                            textAlign = TextAlign.Center,
+                            color = colorPalette().text,
+                        )
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                BasicText(
+                    text = durationText,
+                    style = typography().xxs.semiBold.merge(
+                        TextStyle(
+                            textAlign = TextAlign.Center,
+                            drawStyle = Stroke(
+                                width = 1f,
+                                join = StrokeJoin.Round
+                            ),
+                            // Keyed on the effective tone, not the mode (spec-achromatic-ramp-luminance-cap)
+                            color = if (!textoutline) Color.Transparent
+                            else playerTextOutlineColor(colorPalette().isDark, 0.5f),
+                        )
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

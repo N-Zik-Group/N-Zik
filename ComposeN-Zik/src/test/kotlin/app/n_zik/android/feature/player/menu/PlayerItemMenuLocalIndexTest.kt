@@ -1,6 +1,9 @@
 package app.n_zik.android.feature.player.menu
 
 import app.n_zik.android.core.media.options.DownloadedStateMedia
+import app.n_zik.android.data.metadata.EXPLICIT_CLEAR_PREFIX
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.design.items.showsExplicitBadge
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -11,6 +14,14 @@ import org.junit.jupiter.api.Test
  * deleted when the FFmpeg gate was removed (spec-ffmpeg-extension-module).
  */
 class PlayerItemMenuLocalIndexTest {
+    @Test
+    fun `menu keeps the playback marker on a clean local title unless explicitly cleared`() {
+        assertTrue(showsExplicitBadge("Track", true))
+        assertTrue(showsExplicitBadge("e:Track", false))
+        assertFalse(showsExplicitBadge("Track", false))
+        assertFalse(showsExplicitBadge(MODIFIED_PREFIX + EXPLICIT_CLEAR_PREFIX + "Track", true))
+    }
+
 
     @Test
     fun `local playback starts right after the editMetadata slot`() {

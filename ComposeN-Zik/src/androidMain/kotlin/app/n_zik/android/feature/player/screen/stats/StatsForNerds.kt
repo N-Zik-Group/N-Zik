@@ -29,7 +29,7 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.feature.player.components.artwork.PlayerCoverIdentity
 import app.n_zik.android.design.loading.forceLoadingShimmerPreview
-import app.n_zik.android.core.media.options.DownloadQualityFormat
+import app.n_zik.android.playback.services.streaming.PlaybackAudioSourceInfo
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.cache.observePlaybackCacheCoverage
@@ -80,7 +80,7 @@ internal fun StatsForNerds(
 
         val session by binder.service.activePlaybackSources.session.collectAsStateWithLifecycle()
         val selected = session?.selected?.collectAsStateWithLifecycle()?.value
-        val source = selected?.takeIf { it.songId == cleanMediaId }
+        val source = matchingAudioSource(cleanMediaId, selected) ?: storedQuality(cleanMediaId)
         val format = source?.format
         val bitDepth = source?.bitDepth?.let { stringResource(R.string.player_statistics_bit_depth_value, it) }
         val channels = format?.audioChannels?.takeIf { it > 0 }?.toString() ?: stringResource(R.string.audio_quality_format_unknown)
@@ -132,6 +132,8 @@ internal fun StatsForNerds(
             sampleRate = sampleRate,
             channels = channels,
             bitDepth = bitDepth,
+            bitrateText = source?.displayBitrate(),
+            qualityText = source?.let { sourceQualityText(it) },
             cachedSize = cachedSize,
             streamClient = streamClient,
             volume = volume,
@@ -157,6 +159,8 @@ internal data class StatsForNerdsSnapshot(
     val cachedSize: String?,
     val streamClient: String?,
     val volume: String,
+    val bitrateText: String? = null,
+    val qualityText: String? = null,
 )
 
 @Composable
@@ -176,7 +180,7 @@ private fun nerdsVolumeLabel(player: Player): String {
 }
 
 @Composable
-private fun sampleRateText(hertz: Int): String {
+internal fun sampleRateText(hertz: Int): String {
     if (hertz % 1000 == 0) return stringResource(R.string.player_statistics_kilohertz, hertz / 1000)
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     return stringResource(R.string.player_statistics_fractional_kilohertz, fractionalKilohertz(hertz, locale))
@@ -221,30 +225,37 @@ internal fun playbackSourceLabelResource(type: PlaybackSourceType?): Int = when 
     null -> R.string.audio_quality_format_unknown
 }
 
-/** Resolves the stream quality label from its itag. */
-@Composable
-fun getQuality(format: Format): String {
-    return when (format.itag) {
+@StringRes
+internal fun qualityLabelResource(itag: Int?): Int? {
+    return when (itag) {
         // Very High (Premium / Surround / Special)
-        774, 773, 338, 328, 327, 325, 380, 258, 256, 141 -> stringResource(R.string.audio_quality_format_very_high)
+        774, 773, 338, 328, 327, 325, 380, 258, 256, 141 -> R.string.audio_quality_format_very_high
         // High (128kbps+)
-        251, 140 -> stringResource(R.string.audio_quality_format_high)
+        251, 140 -> R.string.audio_quality_format_high
         // Medium (50-128kbps)
-        250, 171 -> stringResource(R.string.audio_quality_format_medium)
+        250, 171 -> R.string.audio_quality_format_medium
         // Low (<50kbps)
-        249, 139, 600, 599 -> stringResource(R.string.audio_quality_format_low)
-        else -> format.itag?.toString() ?: stringResource(R.string.audio_quality_format_unknown)
+        249, 139, 600, 599 -> R.string.audio_quality_format_low
+        else -> null
     }
 }
 
-/** Formats the quality setting stored when the track was downloaded. */
-@Composable
-fun getDownloadQuality(format: Format): String {
-    val quality = format.downloadQuality ?: return stringResource(R.string.audio_quality_format_unknown)
-    val parsed = runCatching { DownloadQualityFormat.valueOf(quality) }.getOrNull() ?: return quality
-    return when (parsed) {
-        DownloadQualityFormat.Auto -> stringResource(R.string.audio_quality_automatic)
-        DownloadQualityFormat.High -> stringResource(R.string.audio_quality_format_high)
-        DownloadQualityFormat.Low -> stringResource(R.string.audio_quality_format_low)
+/** Source rendition and bitrate badge are independent of the requested download preference. */
+@StringRes
+internal fun sourceQualityLevel(source: PlaybackAudioSourceInfo): Int? {
+    val badge = qualityBadge(source)
+    if (badge == R.drawable.audio_hifi || badge == R.drawable.audio_hires) return null
+    return qualityLabelResource(source.format?.itag) ?: when (badge) {
+        R.drawable.audio_lq -> R.string.audio_quality_format_low
+        R.drawable.audio_sq -> R.string.audio_quality_format_medium
+        R.drawable.audio_hq -> R.string.audio_quality_format_high
+        else -> null
     }
+}
+
+@Composable
+private fun sourceQualityText(source: PlaybackAudioSourceInfo): String? {
+    val level = sourceQualityLevel(source)?.let { stringResource(it) }
+    val badge = qualityBadgeLabel(qualityBadge(source))
+    return listOfNotNull(level, badge).joinToString(" · ").ifEmpty { null }
 }

@@ -25,11 +25,10 @@ fun ExplicitBadge(
     modifier: Modifier = Modifier,
     settings: GlassSettings = rememberGlassSettings(),
     passive: Boolean = false,
-    useColorInGlass: Boolean = false,
 ) {
     val description = if (passive) stringResource(R.string.common_content_explicit_label) else null
     if (settings.usesGlassMaterial(GlassArea.ActionButtons) || settings.usesGlassContour(GlassArea.ActionButtons)) {
-        GlassExplicitBadge(modifier, settings, passive, description, tint = if (useColorInGlass) color else null)
+        GlassExplicitBadge(modifier, settings, passive, description)
     } else if (passive) {
         Image(
             painter = painterResource(R.drawable.explicit),

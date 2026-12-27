@@ -360,7 +360,7 @@ class PlayerInformationFavoriteActionTest {
             val viewport = compose.onNodeWithTag("badge.viewport")
             val bounds = viewport.fetchSemanticsNode().boundsInRoot
             val pixels = viewport.captureToImage().toPixelMap()
-            val ink = DefaultDarkColorPalette.accent
+            val ink = DefaultDarkColorPalette.text
             var painted = 0
             val half = moved.size.width / 2f
             for (y in 0 until pixels.height) for (x in 0 until pixels.width) {

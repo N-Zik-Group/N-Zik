@@ -82,7 +82,12 @@ import org.robolectric.annotation.GraphicsMode
 class MiniPlayerCoverLikePlacementTest {
     @get:Rule val compose = createComposeRule()
 
-    @After fun cleanup() = unmockkAll()
+    private var coverLoader: ImageLoader? = null
+
+    @After fun cleanup() {
+        coverLoader?.shutdown()
+        unmockkAll()
+    }
 
     @Test fun `material mini cover heart retains its complete glyph beyond the artwork edge`() = verifyHeart(false)
 
@@ -181,7 +186,22 @@ class MiniPlayerCoverLikePlacementTest {
     private fun verifyHeart(glass: Boolean) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val item = MediaItem.Builder().setMediaId("local:cover-heart")
-            .setMediaMetadata(MediaMetadata.Builder().setTitle("Title").setArtist("Artist").build()).build()
+            .setMediaMetadata(MediaMetadata.Builder().setTitle("Title").setArtist("Artist")
+                .setArtworkUri("https://example.com/neutral-cover.png".toUri()).build()).build()
+        // The reference is black. Supply a black cover so the launcher's purple pixels
+        // cannot be mistaken for the blue heart or alter antialias coverage on its edges.
+        val black = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.BLACK) }
+        val loader = ImageLoader.Builder(context).components {
+            add(object : Interceptor {
+                override suspend fun intercept(chain: Interceptor.Chain) =
+                    SuccessResult(black.asImage(), chain.request, DataSource.MEMORY_CACHE)
+            })
+        }.build()
+        coverLoader = loader
+        mockkObject(ImageCacheFactory)
+        every { ImageCacheFactory.LOADER } returns loader
+        every { ImageCacheFactory.getDownloadDecision(any()) } returns
+            ImageCacheFactory.DownloadDecision(false, ImageCacheFactory.NetworkQuality.HIGH)
         val binder = prepareBinder(context, glass, item)
         val sheet = mockk<PlayerSheetState> { every { progress } returns 0f }
         val pending = mutableStateOf<PendingMiniPlayerAction?>(null)

@@ -13,7 +13,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import app.n_zik.android.feature.player.components.information.LocalPlayerTitleArtworkTransitionRunning
+import app.n_zik.android.data.settings.miniPlayerQualityKey
+import app.n_zik.android.feature.player.screen.stats.PlaybackQualitySlot
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.feature.player.screen.stats.playbackQualityText
 import androidx.compose.runtime.key
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,6 +40,7 @@ import androidx.media3.common.Player
 
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.feature.player.components.information.PlayerTitleBadges
+import app.n_zik.android.feature.player.components.information.rememberPlayerTitleBadgeTransition
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.design.styling.thumbnailShape
@@ -73,6 +87,7 @@ internal fun RowScope.MiniPlayerTrackContent(
                 ImageCacheFactory.Thumbnail(
                     shape = thumbnailShape(),
                     thumbnailUrl = artworkUrl,
+                    fallbackIfAbsent = true,
                     onArtworkDrawn = onArtworkDrawn,
                     contentScale = if (isCustomImage) ContentScale.Crop else ContentScale.FillHeight,
                     modifier = Modifier.clip(thumbnailShape()).fillMaxSize(),
@@ -104,19 +119,28 @@ internal fun RowScope.MiniPlayerTrackContent(
     }
 
 
+    val badgeSize = 18.dp
     if (showSongInfo()) Column(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .miniFoldSize(height = contentHeight)
             .weight(1f)
     ) {
+        val qualityVisible by remember(foldProgress) { derivedStateOf { foldProgress() < 1f } }
+        val showQuality by rememberPreference(miniPlayerQualityKey, true)
+        val showLine = qualityVisible && showQuality
+        val quality = if (showLine) playbackQualityText(mediaItem.mediaId, miniPlayerQualityKey) else null
+        val waitingForCover = rememberMiniBadgeHold(
+            mediaItem.mediaId, showArtwork() && !artworkDrawn(), showLine && quality == null,
+        )
         Row(
             verticalAlignment = Alignment.CenterVertically
         ) {
             PlayerTitleBadges(
-                mediaItem.isSmartShuffleRecommendation, mediaItem.isExplicit,
-                14.dp, passiveExplicit = true,
-                artworkTransitionRunning = showArtwork() && !artworkDrawn(),
+                rememberPlayerTitleBadgeTransition(
+                    mediaItem.isSmartShuffleRecommendation, mediaItem.isExplicit, waitingForCover,
+                ),
+                badgeSize, gap = 5.dp, passiveExplicit = true,
             )
             BasicText(
                 text = displayTitle,
@@ -136,5 +160,38 @@ internal fun RowScope.MiniPlayerTrackContent(
             modifier = Modifier
                 .conditional(!disableScrollingText()) { basicMarquee(iterations = Int.MAX_VALUE) }
         )
+        if (showLine) {
+            CompositionLocalProvider(LocalPlayerTitleArtworkTransitionRunning provides waitingForCover) {
+                PlaybackQualitySlot(
+                    quality,
+                    Modifier.clipToBounds().layout { measurable, constraints ->
+                        val child = measurable.measure(constraints)
+                        val visible = (1f - foldProgress()).coerceIn(0f, 1f)
+                        layout(child.width, (child.height * visible).toInt()) {
+                            child.placeRelativeWithLayer(0, 0) { alpha = visible }
+                        }
+                    },
+                    alignment = Alignment.CenterStart,
+                    badgeSize = badgeSize,
+                )
+            }
+        }
     }
+}
+
+/** Let a skip finish its first layout before starting the same badge transitions as the player. */
+@Composable
+internal fun rememberMiniBadgeHold(id: String, artworkPending: Boolean, qualityPending: Boolean): Boolean {
+    val presented = remember { mutableStateOf(id) }
+    if (presented.value == id) return false
+    // A cached cover can be ready before the stream. Bound the wait by track, not by each update.
+    LaunchedEffect(id) {
+        kotlinx.coroutines.delay(400)
+        presented.value = id
+    }
+    if (!artworkPending && !qualityPending) LaunchedEffect(id, Unit) {
+        repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+        presented.value = id
+    }
+    return true
 }

@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
@@ -43,10 +44,22 @@ internal fun rememberPlayerTitleBadgeTransition(
     artworkTransitionRunning: Boolean = LocalPlayerTitleArtworkTransitionRunning.current,
 ): Transition<PlayerTitleBadgeState> {
     val requested = PlayerTitleBadgeState(recommended, explicit)
+    return updateTransition(playerBadgeTarget(requested, artworkTransitionRunning), label = "playerTitleBadges")
+}
+
+internal const val BADGE_MOVE_MS = 190
+internal const val BADGE_ENTER_MS = 160
+internal const val BADGE_EXIT_MS = 120
+
+@Composable
+internal fun <T> playerBadgeTarget(
+    requested: T,
+    artworkTransitionRunning: Boolean = LocalPlayerTitleArtworkTransitionRunning.current,
+): T {
     var previous by remember { mutableStateOf(requested) }
     val target = if (artworkTransitionRunning && isGlassMotionAllowed()) previous else requested
     SideEffect { previous = target }
-    return updateTransition(target, label = "playerTitleBadges")
+    return target
 }
 
 @Composable
@@ -78,8 +91,8 @@ internal fun PlayerTitleBadges(
             if (visible(transition.targetState)) Box(Modifier.padding(end = gap)) { content() }
         } else {
             transition.AnimatedVisibility(visible = visible,
-                enter = fadeIn() + expandHorizontally(),
-                exit = fadeOut() + shrinkHorizontally(),
+                enter = fadeIn(tween(BADGE_ENTER_MS)) + expandHorizontally(tween(BADGE_MOVE_MS)),
+                exit = fadeOut(tween(BADGE_EXIT_MS)) + shrinkHorizontally(tween(BADGE_MOVE_MS)),
             ) { Box(Modifier.padding(end = gap)) { content() } }
         }
     }
@@ -92,6 +105,6 @@ internal fun PlayerTitleBadges(
         )
     }
     Badge(PlayerTitleBadgeState::explicit) {
-        ExplicitBadge(accent, Modifier.size(size), settings, passive = passiveExplicit, useColorInGlass = true)
+        ExplicitBadge(accent, Modifier.size(size), settings, passive = passiveExplicit)
     }
 }
