@@ -3124,6 +3124,13 @@ Improved:
 - perf(library): batch ranked playlist inserts and preserve queue occurrences
   - RewindPlaylistGeneration writes known positions in batches. Player.removeNextOccurrences tracks requested duplicates and stops once enough matches are found.
   - Check remote playlist moves against a sequential reference across small selections.
+- perf(player): prepare the full player while the mini-player settles
+  - FullPlayerContent spreads hidden composition across frames. Dragging or requesting a player action opens the same scene immediately, and dismissal cancels pending preparation.
+  - MainActivityScene isolates animated colors and player insets. Song rows reuse artist labels until their credits or metadata change.
+  - On the Sony XQ-AT51, eight repeated starts produced 36 frames over 50 ms instead of 72. Dismissals produced 19 instead of 77. The first start after restarting the app still showed slow frames.
+- perf(audio): coalesce playback notifications for the output indicator
+  - AudioOutputManager reads the first route immediately, samples the latest route after a burst and removes pending work when the indicator leaves the screen.
+  - Hardware changes, Android Auto and Bridge still notify the indicator independently.
 
 Fixed:
 - fix(audio): handle interrupted fades and failed output changes
