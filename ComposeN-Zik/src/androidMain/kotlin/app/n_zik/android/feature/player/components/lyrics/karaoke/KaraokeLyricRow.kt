@@ -183,7 +183,10 @@ internal fun KaraokeLyricRow(
             var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
 
             Box(contentAlignment = Alignment.Center) {
-                val isTextReplaced = displayedText != line.text && !displayedSecondLine
+                val wordStarts = remember(line, displayedText, displayedSecondLine) {
+                    if (displayedText != line.text && !displayedSecondLine) null else karaokeWordStarts(line)
+                }
+                val isTextReplaced = wordStarts == null
 
                 val backgroundText = buildAnnotatedString {
                     if (displayedText != line.text && displayedSecondLine) {
@@ -195,17 +198,17 @@ internal fun KaraokeLyricRow(
                         withStyle(SpanStyle(color = lineAccent.copy(alpha = 0.85f))) {
                             append(displayedText.substring(safeLen))
                         }
-                    } else if (line.words.isNotEmpty() && !isTextReplaced) {
+                    } else if (wordStarts != null) {
                         // Per-word coloring: smooth fade for active long words
                         var searchIdx = 0
-                        line.words.forEachIndexed { _, word ->
+                        line.words.forEachIndexed { wordIndex, word ->
                             val isActive = currentPositionMs >= word.startMs && currentPositionMs < word.endMs
                             val isSung = currentPositionMs >= word.endMs
                             val dur = word.endMs - word.startMs
                             val isLongWord = dur > 500L
 
                             // Append spaces between words
-                            val wordStartInText = line.text.indexOf(word.text, searchIdx)
+                            val wordStartInText = wordStarts[wordIndex]
                             if (wordStartInText > searchIdx) {
                                 withStyle(SpanStyle(color = lineInactive)) {
                                     append(line.text.substring(searchIdx, wordStartInText))
@@ -252,10 +255,14 @@ internal fun KaraokeLyricRow(
                     onTextLayout = { textLayoutResult = it }
                 )
 
-                if (!isTextReplaced) {
+                if (wordStarts != null) {
                     // Unclipped Glow Layer (Restored with interpolation)
                     val glowText = buildAnnotatedString {
                         line.words.forEachIndexed { wordIndex, word ->
+                            val start = wordStarts[wordIndex]
+                            if (length < start) {
+                                withStyle(SpanStyle(color = Color.Transparent)) { append(line.text.substring(length, start)) }
+                            }
                             val isWordActive = currentPositionMs >= word.startMs && currentPositionMs < word.endMs
                             val isWordSung = currentPositionMs >= word.endMs
 
@@ -292,9 +299,6 @@ internal fun KaraokeLyricRow(
                             } else {
                                 withStyle(SpanStyle(color = Color.Transparent)) { append(word.text) }
                             }
-                            if (wordIndex < line.words.lastIndex) {
-                                withStyle(SpanStyle(color = Color.Transparent)) { append(" ") }
-                            }
                         }
 
                         // Preserve layout identical to displayedText by appending the translation part transparently
@@ -319,10 +323,10 @@ internal fun KaraokeLyricRow(
 
                 // Settle each sung word to the static past-line accent before switching branches.
                 val foregroundText = buildAnnotatedString {
-                    if (line.words.isNotEmpty() && !isTextReplaced) {
+                    if (wordStarts != null) {
                         var searchIdx = 0
-                        line.words.forEach { word ->
-                            val wordStartInText = line.text.indexOf(word.text, searchIdx)
+                        line.words.forEachIndexed { wordIndex, word ->
+                            val wordStartInText = wordStarts[wordIndex]
                             if (wordStartInText > searchIdx) {
                                 append(line.text.substring(searchIdx, wordStartInText))
                             }
@@ -421,4 +425,17 @@ internal data class KaraokePressShape(private val shape: Shape) : Shape {
         }
         return Outline.Generic(path)
     }
+}
+
+// Unmatched timings use the whole-line animation instead of reconstructing incorrect lyrics.
+internal fun karaokeWordStarts(line: KaraokeLine): IntArray? {
+    val starts = IntArray(line.words.size)
+    var cursor = 0
+    line.words.forEachIndexed { index, word ->
+        val start = line.text.indexOf(word.text, cursor)
+        if (start < 0 || word.text.isEmpty()) return null
+        starts[index] = start
+        cursor = start + word.text.length
+    }
+    return starts
 }

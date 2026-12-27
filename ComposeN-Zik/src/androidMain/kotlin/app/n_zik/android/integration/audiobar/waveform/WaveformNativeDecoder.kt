@@ -119,6 +119,10 @@ internal suspend fun extractAmplitudesNative(
     } finally {
         try {
             codec?.stop()
+        } catch (error: Exception) {
+            Timber.tag("WaveformExtractor").d("Unable to stop waveform codec (%s)", error.javaClass.simpleName)
+        }
+        try {
             codec?.release()
         } catch (error: Exception) {
             Timber.tag("WaveformExtractor").d("Unable to release waveform codec (%s)", error.javaClass.simpleName)

@@ -10,6 +10,16 @@ import org.junit.jupiter.api.Test
 
 class KaraokeFillSupportTest {
 
+    @Test
+    fun wordStartsPreservePunctuationAndRejectMissingWords() {
+        val a = KaraokeWord("A", 0L, 500L)
+        val line = KaraokeLine(0L, "A, A", words = listOf(a, a))
+        assertArrayEquals(intArrayOf(0, 3), karaokeWordStarts(line))
+        assertNull(karaokeWordStarts(line.copy(text = "ABC")))
+        assertNull(karaokeWordStarts(line.copy(text = "ABC", words = listOf(a, KaraokeWord("X", 500L, 800L)))))
+    }
+
+
     private val karaokeFillGeometryScenarios by lazy { KaraokeFillGeometryScenarios(delta) }
 
     private val delta = 1e-3f

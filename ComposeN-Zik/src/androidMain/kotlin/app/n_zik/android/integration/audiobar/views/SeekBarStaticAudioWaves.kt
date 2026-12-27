@@ -34,7 +34,6 @@ import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.integration.audiobar.waveform.WaveformResult
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import kotlin.math.abs
@@ -59,7 +58,7 @@ fun SeekBarStaticAudioWaves(
 ) {
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current
-    var caches by remember {
+    var caches by remember(binder) {
         mutableStateOf(
             listOfNotNull(
                 binder?.downloadCache,
@@ -68,7 +67,7 @@ fun SeekBarStaticAudioWaves(
         )
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(binder, context) {
         if (binder?.downloadCache == null) {
             runCatching {
                 val helperCache = withContext(NzikDispatchers.DATA) {
@@ -82,42 +81,19 @@ fun SeekBarStaticAudioWaves(
     }
     
     var amplitudes by remember { mutableStateOf<List<Int>?>(null) }
-    var isExtracting by remember { mutableStateOf(false) }
 
     val currentSongStateDownload by binder?.service?.currentSongStateDownload?.collectAsStateWithLifecycle() 
         ?: mutableStateOf(androidx.media3.exoplayer.offline.Download.STATE_STOPPED)
 
     val refreshSignal by WaveformExtractor.refreshSignal.collectAsStateWithLifecycle(initialValue = 0L)
 
-    LaunchedEffect(uiMedia?.id, durationHintMs, currentSongStateDownload, refreshSignal) {
-        if (uiMedia != null) {
-            amplitudes = null
-            isExtracting = true
-
-            var retryRound = 0
-            while (amplitudes == null && isActive) {
-                retryRound++
-                var extracted: List<Int>? = null
-                for (i in 0..5) {
-                    val result = WaveformExtractor.getOrExtractWaveform(context, uiMedia.id, caches, durationHintMs = durationHintMs)
-                    if (result is WaveformResult.Success) {
-                        extracted = result.amplitudes
-                        break
-                    }
-                    kotlinx.coroutines.delay(500)
-                }
-
-                amplitudes = extracted
-                isExtracting = false
-
-                if (extracted == null) {
-                    kotlinx.coroutines.delay(5000)
-                }
-            }
-        } else {
-            amplitudes = null
-            isExtracting = false
+    LaunchedEffect(uiMedia?.id, durationHintMs, currentSongStateDownload, refreshSignal, caches) {
+        amplitudes = null
+        if (uiMedia == null) return@LaunchedEffect
+        val result = WaveformExtractor.retryUntilReady(maxAttempts = 6, retryDelayMs = 500L) {
+            WaveformExtractor.getOrExtractWaveform(context, uiMedia.id, caches, durationHintMs = durationHintMs)
         }
+        amplitudes = (result as? WaveformResult.Success)?.amplitudes
     }
 
     val playedColor = colorPalette().accent

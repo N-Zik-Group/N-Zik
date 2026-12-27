@@ -20,6 +20,7 @@ import app.n_zik.android.R
 import app.n_zik.android.app.navigation.tabs.toolbar.Clickable
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.core.media.options.DownloadedStateMedia
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.design.toast.Toaster
 
@@ -28,6 +29,22 @@ import app.n_zik.android.design.toast.Toaster
 @Config(sdk = [33])
 class PlayerWaveformRefreshActionTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun `default timeline does not observe downloads for an invisible waveform action`() {
+        val menu = mockk<MenuState>(relaxed = true)
+        mockkObject(MyDownloadHelper)
+        try {
+            var action: MenuIcon? = null
+            compose.setContent {
+                action = rememberItemWaveformRefreshAction(null, "unobserved", menu)
+            }
+            compose.runOnIdle { assertTrue(action == null) }
+            verify(exactly = 0) { MyDownloadHelper.getDownload("unobserved") }
+        } finally {
+            unmockkObject(MyDownloadHelper)
+        }
+    }
 
     @Test
     fun `only item menus warn on a blocked refresh and the action follows download changes`() {

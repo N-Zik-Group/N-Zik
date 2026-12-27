@@ -12,9 +12,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -32,12 +32,13 @@ internal class SeekGesturesTest {
     private val starts = mutableListOf<Long>()
     private val deltas = mutableListOf<Long>()
     private var finishes = 0
+    private var cancellations = 0
 
     private fun track(maximum: Long) {
         compose.setContent {
             Box(
                 Modifier.size(200.dp, 40.dp).testTag("track").seekGestures(
-                    100L, maximum, dragging, { starts.add(it) }, { deltas.add(it) }, { finishes++ }
+                    100L, maximum, dragging, { starts.add(it) }, { deltas.add(it) }, { finishes++ }, { cancellations++ }
                 )
             )
         }
@@ -68,6 +69,29 @@ internal class SeekGesturesTest {
             assertEquals(listOf(200L), starts)
             assertTrue(deltas.isEmpty())
             assertEquals(1, finishes)
+            assertEquals(0, cancellations)
+        }
+    }
+
+    @Test
+    fun `cancelling a press before horizontal drag discards only its preview`() {
+        track(300L)
+        val track = compose.onNodeWithTag("track")
+        track.performTouchInput { down(center) }
+        compose.runOnIdle {
+            assertEquals(listOf(200L), starts)
+            assertEquals(0, cancellations)
+        }
+        track.performTouchInput { cancel() }
+        compose.runOnIdle {
+            assertEquals(1, cancellations)
+            assertEquals(0, finishes)
+            assertTrue(deltas.isEmpty())
+        }
+        track.performTouchInput { click(center) }
+        compose.runOnIdle {
+            assertEquals(1, cancellations)
+            assertEquals(1, finishes)
         }
     }
 
@@ -84,6 +108,7 @@ internal class SeekGesturesTest {
             assertTrue(deltas.sum() > 0L)
             assertFalse(dragging.targetState)
             assertEquals(1, finishes)
+            assertEquals(0, cancellations)
         }
     }
 

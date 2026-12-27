@@ -13,6 +13,18 @@ import org.junit.jupiter.api.Test
 class UpdateWaveformRetryTest {
 
     @Test
+    fun transientCacheFollowedByFailureStopsAtSecondAttempt() = runTest {
+        var calls = 0
+        val failure = WaveformResult.Failed("Invalid local audio ID")
+        val result = WaveformExtractor.retryUntilReady(maxAttempts = 6, retryDelayMs = 500L) {
+            if (++calls == 1) WaveformResult.NotReady else failure
+        }
+        assertEquals(failure, result)
+        assertEquals(2, calls)
+    }
+
+
+    @Test
     fun `returns NotReady after exhausting all attempts`() = runTest {
         var calls = 0
 

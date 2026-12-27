@@ -1,8 +1,10 @@
 package app.n_zik.android.design.sliders
 
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.roundToLong
@@ -69,14 +71,28 @@ internal fun Modifier.seekGestures(
     onDragStart: (Long) -> Unit,
     onDrag: (Long) -> Unit,
     onDragEnd: () -> Unit,
+    onPressCancel: () -> Unit,
 ): Modifier = seekDrags(minimumValue, maximumValue, isDragging, onDrag, onDragEnd)
     .pointerInput(minimumValue, maximumValue) {
         if (maximumValue < minimumValue) return@pointerInput
 
-        detectTapGestures(
-            onPress = { offset ->
-                seekPosition(offset.x, seekWidth { size.width }, minimumValue, maximumValue)?.let(onDragStart)
-            },
-            onTap = { if (seekWidth { size.width } > 0) onDragEnd() }
-        )
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            val position = seekPosition(down.position.x, seekWidth { size.width }, minimumValue, maximumValue)
+                ?: return@awaitEachGesture
+            down.consume()
+            onDragStart(position)
+            var released = false
+            try {
+                val up = waitForUpOrCancellation()
+                if (up != null && seekWidth { size.width } > 0) {
+                    up.consume()
+                    released = true
+                    onDragEnd()
+                }
+            } finally {
+                // A horizontal drag consumes the tap and takes ownership of the preview.
+                if (!released && !isDragging.targetState) onPressCancel()
+            }
+        }
     }

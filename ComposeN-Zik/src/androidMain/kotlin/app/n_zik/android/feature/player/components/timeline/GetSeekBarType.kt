@@ -163,6 +163,9 @@ fun GetSeekBar(
                             null
                         }
                     }
+                    val onPressCancel = rememberCurrentSeekEndCallback(isCurrentGesture) {
+                        scrubbingPosition = null
+                    }
                     val onDragEnd = rememberCurrentSeekEndCallback(isCurrentGesture) {
                         if (ltGuestLocked) {
                             ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
@@ -192,6 +195,7 @@ fun GetSeekBar(
                             onDragStart = onDragStart,
                             onDrag = onDrag,
                             onDragEnd = onDragEnd,
+                            onPressCancel = onPressCancel,
                             color = progressColor,
                             backgroundColor = if (transparentbar) Color.Transparent else progressTrack,
                             shape = uiRoundnessShape(),
@@ -206,6 +210,7 @@ fun GetSeekBar(
                             onDragStart = onDragStart,
                             onDrag = onDrag,
                             onDragEnd = onDragEnd,
+                            onPressCancel = onPressCancel,
                             color = progressColor,
                             backgroundColor = if (transparentbar) Color.Transparent else progressTrack,
                             shape = uiRoundnessShape(),
@@ -220,6 +225,7 @@ fun GetSeekBar(
                             onDragStart = onDragStart,
                             onDrag = onDrag,
                             onDragEnd = onDragEnd,
+                            onPressCancel = onPressCancel,
                             color = progressColor,
                             backgroundColor = if (transparentbar) Color.Transparent else progressTrack,
                             shape = uiRoundnessShape(),

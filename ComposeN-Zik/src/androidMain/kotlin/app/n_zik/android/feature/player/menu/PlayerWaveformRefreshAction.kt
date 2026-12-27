@@ -79,8 +79,8 @@ internal fun rememberItemWaveformRefreshAction(
     menuState: MenuState,
 ): MenuIcon? {
     val timeline by rememberPreference(playerTimelineTypeKey, PlayerTimelineType.Wavy)
-    val action = rememberTrackWaveformRefreshAction(binder, mediaId, menuState, warnIfUnavailable = true)
-    return action.takeIf { timeline == PlayerTimelineType.AudioWaves }
+    if (timeline != PlayerTimelineType.AudioWaves) return null
+    return rememberTrackWaveformRefreshAction(binder, mediaId, menuState, warnIfUnavailable = true)
 }
 
 @OptIn(UnstableApi::class)

@@ -42,6 +42,7 @@ fun SeekBarCustom(
     shape: Shape = RectangleShape,
     drawSteps: Boolean = false,
     glassThumb: PlayerSeekGlassThumb? = null,
+    onPressCancel: () -> Unit = {},
 ) {
     val visualFraction = glassThumb?.motion?.value
         ?: ((value.toFloat() - minimumValue) / (maximumValue - minimumValue))
@@ -80,7 +81,7 @@ fun SeekBarCustom(
 
     Box(
         modifier = modifier
-            .seekGestures(minimumValue, maximumValue, isDragging, onDragStart, onDrag, onDragEnd)
+            .seekGestures(minimumValue, maximumValue, isDragging, onDragStart, onDrag, onDragEnd, onPressCancel)
             .padding(horizontal = scrubberRadius)
     ) {
 
