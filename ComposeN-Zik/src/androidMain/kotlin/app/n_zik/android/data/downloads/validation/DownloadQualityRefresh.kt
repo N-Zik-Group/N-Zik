@@ -51,7 +51,8 @@ internal suspend fun qualityRefreshTargets(
     downloads: Collection<Download>,
     stored: (Download) -> Format?,
     available: suspend (String) -> Format?,
-): List<String> {
+): List<String>? {
+    var unresolved = false
     val targets = mutableListOf<String>()
     for (download in downloads) {
         currentCoroutineContext().ensureActive()
@@ -60,10 +61,12 @@ internal suspend fun qualityRefreshTargets(
         if ((old.bitrate ?: 0L) < 1000L || old.codecs.isNullOrBlank() ||
             (old.sampleRate ?: 0) <= 0 || (old.audioChannels ?: 0) <= 0) continue
         val id = download.request.id
-        val candidate = available(id) ?: continue
-        if (candidate.isAudioUpgradeOver(old)) targets += id
+        val candidate = available(id)
+        if (candidate == null) unresolved = true
+        else if (candidate.isAudioUpgradeOver(old)) targets += id
     }
-    return targets
+    // A failed lookup cannot establish that no upgrade exists.
+    return targets.takeUnless { unresolved && it.isEmpty() }
 }
 
 @UnstableApi
@@ -92,12 +95,13 @@ internal suspend fun MyDownloadHelper.captureQualityRefresh(context: Context): M
                 allowSabr = sabr,
             ).getOrElse {
                 if (it is CancellationException) throw it
+                Timber.tag("MyDownloadHelper").w("Quality lookup failed (SABR=%s): %s", sabr, it.javaClass.simpleName)
                 null
             }
             val response = resolve(false) ?: (if (allowed()) resolve(true) else null)
                 ?: return@qualityRefreshTargets null
             completedDownloadFormat(id, response.format, null, null, null, null)
-        }
+        } ?: return@withContext null
         if (allowed()) MyDownloadHelper.QualityRefresh(owner, DownloadQualityFormat.High, targets) else null
     }
 

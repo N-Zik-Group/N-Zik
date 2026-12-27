@@ -111,6 +111,14 @@ class FormatDownloadQualityTest {
             }
         }
         assertEquals(listOf("auto", "high"), results)
+        val eligible = snapshot.take(2)
+        val stored: (Download) -> Format = { format(it.request.id) }
+        assertNull(qualityRefreshTargets(eligible, stored) { null })
+        assertEquals(emptyList<String>(), qualityRefreshTargets(eligible, stored) { format(it) })
+        assertEquals(emptyList<String>(), qualityRefreshTargets(eligible, { null }) { error("No candidate") })
+        assertEquals(listOf("high"), qualityRefreshTargets(eligible, stored) {
+            if (it == "auto") null else format(it).copy(bitrate = 256000)
+        })
     }
 
     @Test
