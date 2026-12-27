@@ -156,7 +156,7 @@ private fun ChannelRadioRow(name: String, handle: String?, avatar: String?, sele
     ) {
         SettingsChoiceRadio(selected = selected)
         if (avatar != null) {
-            ImageCacheFactory.AsyncImage(avatar, modifier = Modifier.size(40.dp).clip(avatarShape), shape = avatarShape)
+            ImageCacheFactory.AsyncImage(avatar, mediaArtwork = false, modifier = Modifier.size(40.dp).clip(avatarShape), shape = avatarShape)
         } else {
             Icon(
                 painter = painterResource(R.drawable.person),

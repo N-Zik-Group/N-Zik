@@ -205,6 +205,7 @@ internal fun AccountsDiscordCard(search: Search) {
                                     ) {
                                         if (discordAvatar.isNotEmpty()) {
                                             ImageCacheFactory.AsyncImage(
+                                                mediaArtwork = false,
                                                 shape = thumbnailShape(),
                                                 thumbnailUrl = discordAvatar,
                                                 contentDescription = null,

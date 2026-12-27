@@ -125,6 +125,7 @@ fun ProfileFaceAvatar(
                 if (isUrl || source == null) null else ImageCacheFactory.generateCacheKeySync(source, ImageCacheFactory.NetworkQuality.HIGH)
             }
             ImageCacheFactory.LocalAsyncImage(
+                mediaArtwork = false,
                 model = model,
                 cacheKey = cacheKey,
                 contentDescription = null,

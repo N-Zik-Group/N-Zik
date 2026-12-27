@@ -107,6 +107,7 @@ private fun CreatorImage(catalog: ThemeStoreCatalog, profile: CreatorProfile?, m
     } else modifier
     if (image.isResolving || image.model != null) {
         ImageCacheFactory.LocalAsyncImage(
+            mediaArtwork = false,
             model = image.model,
             contentDescription = null,
             modifier = imageModifier,
@@ -254,6 +255,7 @@ internal fun CreatorDemoBanner(githubId: Long, modifier: Modifier = Modifier.fil
     Box(modifier.background(colorPalette().background1)) {
         if (banner.isResolving || banner.model != null) {
             ImageCacheFactory.LocalAsyncImage(
+                mediaArtwork = false,
                 model = banner.model, contentDescription = null, modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Crop, shape = null,
                 isResolvingModel = banner.isResolving,

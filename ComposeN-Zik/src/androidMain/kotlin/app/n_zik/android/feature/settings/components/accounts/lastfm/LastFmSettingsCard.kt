@@ -1,6 +1,5 @@
 package app.n_zik.android.feature.settings.components.accounts.lastfm
 
-import app.n_zik.android.design.menu.sheet.roundedMenuSheetShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +40,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
+import app.n_zik.android.design.menu.sheet.roundedMenuSheetShape
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.core.coil.ImageCacheFactory
@@ -176,6 +177,7 @@ fun LastFmSettingsCard() {
                         ) {
                             if (lastfmAvatarUrl.isNotEmpty()) {
                                 ImageCacheFactory.AsyncImage(
+                                    mediaArtwork = false,
                                     shape = thumbnailShape(),
                                     thumbnailUrl = lastfmAvatarUrl,
                                     contentDescription = stringResource(R.string.lastfm_username),

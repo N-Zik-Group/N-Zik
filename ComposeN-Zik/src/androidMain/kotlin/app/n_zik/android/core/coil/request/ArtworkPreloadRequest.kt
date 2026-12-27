@@ -26,6 +26,7 @@ import app.n_zik.android.core.coil.withFileRevision
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.MediaVisibility
 
 internal enum class ArtworkPreloadResult { FINISHED, INTERRUPTED, RETRY }
 
@@ -46,6 +47,8 @@ internal suspend fun preloadArtwork(
     saveMetadata: (String, ImageCacheFactory.NetworkQuality) -> Unit,
     eligible: () -> Boolean,
 ): ArtworkPreloadResult {
+    val visibility = MediaVisibility.current
+    if (visibility.hidden) return ArtworkPreloadResult.FINISHED
     val source = artworkColorSource(thumbnailUrl, getActiveProfile(appContext())) ?: return ArtworkPreloadResult.FINISHED
     val fileRevision = if (isFileArtwork(source.uri)) withContext(NzikDispatchers.DATA) {
         artworkFileRevision(source.uri)
@@ -55,6 +58,7 @@ internal suspend fun preloadArtwork(
     val decodeScope = playerDisplayEdge?.let { PlayerArtworkDecodeScope(source.profile, ImageCacheFactory.artworkCacheEpoch.value) }
 
     suspend fun executeWithFallback(url: String): ArtworkPreloadResult {
+        if (!visibility.permitsMedia()) return ArtworkPreloadResult.FINISHED
         if (!eligible()) return ArtworkPreloadResult.INTERRUPTED
         if (getActiveProfile(appContext()) != source.profile || !isCurrentArtworkSource(source)) {
             return ArtworkPreloadResult.FINISHED
@@ -83,6 +87,7 @@ internal suspend fun preloadArtwork(
         } catch (failure: IOException) {
             return artworkFailureResult(failure)
         }
+        if (!visibility.permitsMedia()) return ArtworkPreloadResult.FINISHED
         if (!eligible()) return ArtworkPreloadResult.INTERRUPTED
         if (!isCurrentArtworkSource(source) || getActiveProfile(appContext()) != source.profile) {
             return ArtworkPreloadResult.FINISHED

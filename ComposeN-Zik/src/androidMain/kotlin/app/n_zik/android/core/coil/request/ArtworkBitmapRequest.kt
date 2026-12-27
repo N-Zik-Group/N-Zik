@@ -27,6 +27,7 @@ import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.app.runtime.appTextResources
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.MediaVisibility
 
 internal suspend fun ImageCacheFactory.loadArtworkBitmap(
     url: String?,
@@ -39,7 +40,8 @@ internal suspend fun ImageCacheFactory.loadArtworkBitmap(
     profile: String?,
 ): Bitmap? {
     require(requestSize == null || requestSize > 0)
-    if (url.isNullOrBlank() || url == "null") {
+    val visibility = MediaVisibility.current
+    if (visibility.hidden || url.isNullOrBlank() || url == "null") {
         return null
     }
 
@@ -59,7 +61,7 @@ internal suspend fun ImageCacheFactory.loadArtworkBitmap(
     var lastError: String? = null
 
     while (currentUrl != null) {
-        if (getActiveProfile(appContext()) != owner) return null
+        if (!visibility.permitsMedia() || getActiveProfile(appContext()) != owner) return null
         val data = artworkRequestData(currentUrl, owner) ?: return null
         val isLocalFile = isFileArtwork(currentUrl)
 
@@ -84,7 +86,7 @@ internal suspend fun ImageCacheFactory.loadArtworkBitmap(
         val request = requestBuilder.build()
 
         val result = LOADER.execute(request)
-        if (getActiveProfile(appContext()) != owner) return null
+        if (!visibility.permitsMedia() || getActiveProfile(appContext()) != owner) return null
         if (result.image != null) {
             val dataSource = (result as? SuccessResult)?.dataSource
 

@@ -11,6 +11,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.guava.future
 import app.n_zik.android.R
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.playback.services.automotive.artwork.ArtworkBitmapDecoder
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.coil.ImageCacheFactory
@@ -30,12 +31,18 @@ class CoilBitmapLoader(
 
     override fun supportsMimeType(mimeType: String): Boolean = mimeType.startsWith("image/")
 
-    override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> =
-        scope.future(NzikDispatchers.DATA) {
+    override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> {
+        val visibility = MediaVisibility.current
+        return scope.future(NzikDispatchers.DATA) {
+            if (!visibility.permitsMedia()) return@future fallbackBitmap()
             val decoded = ArtworkBitmapDecoder.decode { data.inputStream() }
                 ?: error("Could not decode image data")
-            fitToSession(decoded, owned = true)
+            if (visibility.permitsMedia()) fitToSession(decoded, owned = true) else {
+                decoded.recycle()
+                fallbackBitmap()
+            }
         }
+    }
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
         scope.future(NzikDispatchers.DATA) {

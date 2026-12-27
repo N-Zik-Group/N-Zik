@@ -12,8 +12,14 @@ import coil3.size.Scale
 import coil3.size.Size
 import kotlinx.coroutines.CompletableDeferred
 import app.n_zik.android.core.coil.artwork.size
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.MediaVisibilitySnapshot
 
-internal data class PlayerArtworkDecodeScope(val profile: String, val cacheEpoch: Int) {
+internal data class PlayerArtworkDecodeScope(
+    val profile: String,
+    val cacheEpoch: Int,
+    private val visibility: MediaVisibilitySnapshot = MediaVisibility.current,
+) {
     companion object {
         val extra = Extras.Key<PlayerArtworkDecodeScope?>(null)
     }

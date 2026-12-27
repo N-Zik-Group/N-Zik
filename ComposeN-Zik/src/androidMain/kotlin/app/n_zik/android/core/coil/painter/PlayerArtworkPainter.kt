@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,7 @@ import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.MediaVisibility
 
 private class PlayerArtworkContinuity(var painter: Painter? = null)
 
@@ -72,6 +74,19 @@ internal fun rememberPlayerArtworkPainter(
     playerArtworkMediaId: String? = null,
     sharePlayerArtwork: Boolean = false,
 ): AsyncImagePainter {
+    val visibility = MediaVisibility.current
+    if (visibility.hidden) {
+        val symbol = rememberArtworkResourcePainter(R.drawable.musical_notes)
+        if (onArtworkDrawn != null) SideEffect(onArtworkDrawn)
+        return rememberAsyncImagePainter(
+            model = null,
+            imageLoader = LOADER,
+            contentScale = ContentScale.Fit,
+            placeholder = symbol,
+            error = symbol,
+            fallback = symbol,
+        )
+    }
     val requestProfile = rememberArtworkProfile()
     val sourceUrl = rememberDisplayArtworkSource(thumbnailUrl, requestProfile)
     val transformArtwork = rememberVideoArtworkPainterTransform(sourceUrl, contentScale)
@@ -119,9 +134,9 @@ internal fun rememberPlayerArtworkPainter(
     val usesPlayerArtwork = sharePlayerArtwork || playerArtworkMediaId != null
     val cacheEpoch = if (usesPlayerArtwork) artworkCacheEpoch.collectAsStateWithLifecycle().value else 0
     val retainedArtwork = if (playerArtworkMediaId != null) {
-        remember(requestProfile, playerArtworkMediaId, cacheEpoch) { PlayerArtworkContinuity() }
+        remember(requestProfile, playerArtworkMediaId, cacheEpoch, visibility) { PlayerArtworkContinuity() }
     } else null
-    fun isCurrentRequest(): Boolean = requestedData != null && attemptedUrl == currentUrl &&
+    fun isCurrentRequest(): Boolean = visibility.permitsMedia() && requestedData != null && attemptedUrl == currentUrl &&
         getActiveProfile(appContext()) == requestProfile &&
         (colorSource == null || isCurrentArtworkSource(colorSource)) &&
         requestCacheKey(attemptedUrl, decision.quality, requestProfile).withFileRevision(stamp) == cacheKey
@@ -133,7 +148,7 @@ internal fun rememberPlayerArtworkPainter(
     } else null
     val videoCrop = isVideoArtwork(sourceUrl) && contentScale == ContentScale.Crop
     val painterRequest = remember(
-        urlState, attemptedUrl, requestedData, cacheKey, decision, validUrl, requestProfile,
+        urlState, attemptedUrl, requestedData, cacheKey, decision, validUrl, requestProfile, visibility,
         colorSource, cacheEpoch, usesPlayerArtwork, playerArtworkMediaId, displayEdge, videoCrop,
     ) {
         val request = painterArtworkRequest(

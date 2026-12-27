@@ -2,7 +2,6 @@ package app.n_zik.android.integration.contributors
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -33,8 +32,6 @@ import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.coil.painter.imageLoadingViewport
-import app.n_zik.android.core.coil.painter.rememberImageLoadingViewportPainter
 import app.n_zik.android.design.glass.material.surfaces.glassImageBorder
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
@@ -79,7 +76,6 @@ private fun ContributorCard(
     highlighted: Boolean = false,
 ) {
     val uriHandler = LocalUriHandler.current
-    val avatarPainter = ImageCacheFactory.Painter(avatarUrl)
     val background = if (highlighted) colorPalette().background1 else Color.Transparent
     Card(
         modifier = Modifier.padding(bottom = 10.dp).fillMaxWidth(),
@@ -96,15 +92,15 @@ private fun ContributorCard(
                 .background(background, uiRoundnessShape()),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val viewportPainter = rememberImageLoadingViewportPainter(avatarPainter)
-            Image(
-                painter = viewportPainter,
+            ImageCacheFactory.LocalAsyncImage(
+                model = avatarUrl,
                 contentDescription = null,
                 modifier = Modifier.size(40.dp)
                     .clip(uiRoundnessShape())
-                    .glassImageBorder(uiRoundnessShape(), BorderStroke(1.dp, Color.White))
-                    .imageLoadingViewport(viewportPainter),
+                    .glassImageBorder(uiRoundnessShape(), BorderStroke(1.dp, Color.White)),
                 contentScale = ContentScale.Fit,
+                shape = null,
+                mediaArtwork = false,
             )
             Spacer(Modifier.width(16.dp))
             Column(Modifier.fillMaxWidth().padding(end = 10.dp)) {

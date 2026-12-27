@@ -14,6 +14,7 @@ import app.n_zik.android.core.coil.nextPainterArtwork
 import app.n_zik.android.core.coil.painter.PlayerArtworkDecodeScope
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.settings.MediaVisibility
 
 @OptIn(ExperimentalCoilApi::class)
 internal fun buildArtworkThumbnailRequest(
@@ -25,6 +26,7 @@ internal fun buildArtworkThumbnailRequest(
     profile: String?,
     saveMetadata: (String, NetworkQuality) -> Unit,
 ): ImageRequest {
+    val visibility = MediaVisibility.current
     val owner = profile ?: getActiveProfile(appContext())
     val requestedUrl = currentUrl()
     val data = artworkRequestData(requestedUrl, owner)
@@ -35,7 +37,7 @@ internal fun buildArtworkThumbnailRequest(
         .memoryCacheKey(cacheKey)
         .listener(
             onSuccess = { _, result ->
-                if (getActiveProfile(appContext()) != owner) return@listener
+                if (!visibility.permitsMedia() || getActiveProfile(appContext()) != owner) return@listener
                 if (result.dataSource != DataSource.MEMORY_CACHE) {
                     requestedUrl?.let(PlaylistThumbnailStore::save)
                 }
@@ -44,7 +46,7 @@ internal fun buildArtworkThumbnailRequest(
                 }
             },
             onError = { _, result ->
-                if (getActiveProfile(appContext()) != owner) return@listener
+                if (!visibility.permitsMedia() || getActiveProfile(appContext()) != owner) return@listener
                 val url = currentUrl()
                 val id = url?.learnablePlaylistArtworkId()
                 if (url != null && url != originalUrl && id != null) {

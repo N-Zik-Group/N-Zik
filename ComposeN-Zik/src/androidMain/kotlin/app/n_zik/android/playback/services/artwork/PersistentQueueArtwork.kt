@@ -1,5 +1,10 @@
 package app.n_zik.android.playback.services.artwork
 
+import java.io.File
+import java.io.IOException
+import java.net.URI
+import java.net.URISyntaxException
+
 import android.content.Context
 import android.content.ContentUris
 import android.content.pm.PackageManager
@@ -9,6 +14,10 @@ import android.os.Bundle
 import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
+
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
@@ -18,12 +27,6 @@ import app.n_zik.android.playback.services.ArtworkContentProvider.Companion.isSo
 import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.artwork.ArtworkBitmapDecoder
 import app.n_zik.android.playback.services.automotive.mapping.SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA
-import java.io.File
-import java.io.IOException
-import java.net.URI
-import java.net.URISyntaxException
-import kotlinx.coroutines.CancellationException
-import timber.log.Timber
 
 @UnstableApi
 internal object PersistentQueueArtwork {
@@ -113,7 +116,7 @@ internal object PersistentQueueArtwork {
 
     private fun backingCoverUri(context: Context, profile: String, source: String?, songId: String): Uri? =
         scopedCoverUri(context, profile, source, songId)?.takeIf {
-            decodedCoverFile(context, profile, songId) != null ||
+            MediaVisibility.hidden || decodedCoverFile(context, profile, songId) != null ||
                 validated { ArtworkContentProvider().mediaStoreArtwork(context, songId)?.let { it.recycle(); true } == true }
         }
 
@@ -148,12 +151,16 @@ internal object PersistentQueueArtwork {
         val customCoverUri = backingCoverUri(context, profile, saved?.toString(), songId)
         val savedModified = metadata.extras?.getBoolean("isCoverModified") == true
         val original = originalSource(item)
-        val originalUri = readableUri(original) { context }
-        val source = readableUri(saved?.toString()) { context }?.let { it to savedModified }
+        // Retain original sources for later playback without opening a cover while imagery is hidden.
+        val queueSource: (String?) -> Uri? = { value ->
+            if (MediaVisibility.hidden) durableUri(value) else readableUri(value) { context }
+        }
+        val originalUri = queueSource(original)
+        val source = queueSource(saved?.toString())?.let { it to savedModified }
             ?: customCoverUri?.let { it to savedModified }
             ?: originalUri?.let { it to (original?.startsWith(MODIFIED_PREFIX, true) == true) }
             ?: saved?.let { ArtworkContentProvider.registeredSourceFile(context, profile, it) }
-                ?.takeIf { validated { decodesFile(it) } }
+                ?.takeIf { MediaVisibility.hidden || validated { decodesFile(it) } }
                 ?.let { Uri.fromFile(it) to savedModified }
             ?: saved?.takeIf { it.scheme == "content" }?.let {
                 // The provider authenticates the embedded source and rejects tokens from prior processes.
@@ -167,7 +174,7 @@ internal object PersistentQueueArtwork {
                 Timber.tag("PersistentQueueArtwork").w(exception, "Artwork lookup failed for %s", songId)
                 null
             }?.let { library ->
-                val uri = readableUri(library) { context } ?: backingCoverUri(context, profile, library, songId)
+                val uri = queueSource(library) ?: backingCoverUri(context, profile, library, songId)
                 uri?.let { it to library.startsWith(MODIFIED_PREFIX, true) }
             }
         val artwork = source?.first ?: drawableUri(context, R.drawable.ic_launcher_box)

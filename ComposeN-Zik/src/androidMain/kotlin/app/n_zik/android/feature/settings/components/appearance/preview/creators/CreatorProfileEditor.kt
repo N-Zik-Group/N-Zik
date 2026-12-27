@@ -254,7 +254,11 @@ internal fun CreatorProfileEditor(id: Long, login: String, target: ThemeStoreCre
                         CreatorDemoBanner(id)
                     } else {
                         ImageCacheFactory.LocalAsyncImage(
-                            custom, null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop,
+                            model = custom,
+                            contentDescription = null,
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop,
+                            mediaArtwork = false,
                             fallback = null, shape = null, isResolvingModel = bannerImage.isResolving,
                             loadIdentity = listOf("creator-editor-banner", id, banner),
                         )
@@ -264,7 +268,11 @@ internal fun CreatorProfileEditor(id: Long, login: String, target: ThemeStoreCre
                     Box(Modifier.size(56.dp).clip(artistThumbnailShape())) {
                         if (shimmer) StoreLoadingShape(Modifier.matchParentSize())
                         else ImageCacheFactory.LocalAsyncImage(
-                            avatarImage.model, null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop,
+                            model = avatarImage.model,
+                            contentDescription = null,
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop,
+                            mediaArtwork = false,
                             shape = null, isResolvingModel = avatarImage.isResolving,
                             loadIdentity = listOf("creator-editor-avatar", id, avatar),
                         )

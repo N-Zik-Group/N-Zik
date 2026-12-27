@@ -1,6 +1,7 @@
 package app.n_zik.android
 
 import java.io.File
+
 import android.app.ActivityManager
 import android.app.Application
 import android.content.ComponentName
@@ -15,14 +16,16 @@ import android.os.StrictMode
 import androidx.core.content.ContextCompat
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
-import app.n_zik.android.betterlyrics.BetterLyrics
-import app.n_zik.android.discordrpc.DiscordRpc
-import app.n_zik.android.discordrpc.gateway.GatewayWebSocket
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
+import app.n_zik.android.betterlyrics.BetterLyrics
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.discordrpc.DiscordRpc
+import app.n_zik.android.discordrpc.gateway.GatewayWebSocket
 import app.n_zik.android.app.runtime.appTextResources
 import app.n_zik.android.core.notifications.installAppNotificationChannels
 import app.n_zik.android.design.image.PickedImageEditor
@@ -136,6 +139,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         }
 
         Dependencies.init(this)
+        MediaVisibility.bind(this)
 
         // Consume fresh Rescue kill requests before library startup.
         // Clearing the request before exit prevents a restart loop.

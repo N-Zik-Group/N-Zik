@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.easter.screen
 
+import java.io.File
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.LocalIndication
@@ -20,6 +22,7 @@ import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.ripple
 import androidx.navigation.NavController
+
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.feature.easter.content.EasterAssetManager
@@ -27,7 +30,6 @@ import app.n_zik.android.feature.easter.content.EasterEgg
 import app.n_zik.android.design.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.design.glass.feedback.LocalGlassRippleActive
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import java.io.File
 
 @Composable
 fun EasterScreen(
@@ -59,6 +61,7 @@ fun EasterScreen(
             contentAlignment = Alignment.Center
         ) {
             ImageCacheFactory.LocalAsyncImage(
+                mediaArtwork = false,
                 model = display?.file,
                 cacheKey = display?.let { "${egg.name}@${it.stamp}" },
                 contentDescription = null,

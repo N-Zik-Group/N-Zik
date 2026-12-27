@@ -54,6 +54,7 @@ import app.n_zik.android.core.coil.painter.rememberPlayerArtworkPainter
 import app.n_zik.android.core.coil.request.ArtworkNetworkQuality
 import app.n_zik.android.core.coil.request.ArtworkPreloadResult
 import app.n_zik.android.core.coil.request.ArtworkQualityCooldown
+import app.n_zik.android.core.coil.request.MediaArtworkInterceptor
 import app.n_zik.android.core.coil.request.buildArtworkThumbnailRequest
 import app.n_zik.android.core.coil.request.buildPainterArtworkRequest
 import app.n_zik.android.core.coil.request.loadArtworkBitmap
@@ -75,7 +76,8 @@ object ImageCacheFactory {
         ArtworkPresentation.rememberArtworkResourcePainter(id)
 
     /** Builds the Coil loader used before application dependencies are initialized. */
-    internal fun bootstrapLoader(context: Context): ImageLoader = ImageLoader.Builder(context).build()
+    internal fun bootstrapLoader(context: Context): ImageLoader = ImageLoader.Builder(context)
+        .components { add(MediaArtworkInterceptor()) }.build()
 
     /** Uses the base profile's cache location when artwork storage is shared. */
     internal fun coilDiskCacheDir(context: Context): File =
@@ -125,6 +127,7 @@ object ImageCacheFactory {
             .memoryCache { MemoryCache.Builder().maxSizePercent(appContext(), 0.15).strongReferencesEnabled(true).build() }
             .diskCache(DISK_CACHE)
             .components {
+                add(MediaArtworkInterceptor())
                 add(PlayerArtworkDecodeInterceptor())
                 add(OkHttpNetworkFetcherFactory(
                     callFactory = { request: Request ->
@@ -352,6 +355,7 @@ object ImageCacheFactory {
         onSuccess: ((State.Success) -> Unit)? = null,
         onError: ((State.Error) -> Unit)? = null,
         shape: Shape? = RectangleShape,
+        mediaArtwork: Boolean = true,
     ) = ArtworkPresentation.AsyncImage(
         thumbnailUrl,
         contentDescription,
@@ -361,6 +365,7 @@ object ImageCacheFactory {
         onSuccess,
         onError,
         shape,
+        mediaArtwork,
     )
 
     /** Uses a stable loading frame and a cache key for local image requests. */
@@ -379,6 +384,7 @@ object ImageCacheFactory {
         loadIdentity: Any? = model,
         crossfade: Boolean? = null,
         onSuccess: ((State.Success) -> Unit)? = null,
+        mediaArtwork: Boolean = true,
     ) = ArtworkPresentation.LocalAsyncImage(
         model,
         contentDescription,
@@ -393,6 +399,7 @@ object ImageCacheFactory {
         loadIdentity,
         crossfade,
         onSuccess,
+        mediaArtwork,
     )
 
     /** Loads a borrowed Coil bitmap and optionally bounds decoding without replacing the displayed cover. */

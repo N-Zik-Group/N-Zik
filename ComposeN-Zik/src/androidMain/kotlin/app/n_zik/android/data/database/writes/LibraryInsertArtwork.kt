@@ -4,15 +4,17 @@ import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.metadata.PropUtils
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 @OptIn(UnstableApi::class)
 internal fun validateLibraryArtwork(source: String?, songId: String): String? {
+    if (MediaVisibility.hidden) return PersistentQueueArtwork.durableUri(source, songId)?.toString()
     val direct = PersistentQueueArtwork.readableUri(source, ::appContext)
     if (direct != null) return direct.toString()
     val uri = PersistentQueueArtwork.durableUri(source, songId) ?: return null

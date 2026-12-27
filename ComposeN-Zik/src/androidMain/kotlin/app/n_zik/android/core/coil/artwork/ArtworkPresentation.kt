@@ -1,11 +1,8 @@
 package app.n_zik.android.core.coil.artwork
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.MutableState
-import app.n_zik.android.core.coil.ImageCacheFactory.DownloadDecision
-import app.n_zik.android.core.coil.cache.artworkRequestData
-import app.n_zik.android.core.coil.cache.isContentArtwork
-import app.n_zik.android.core.coil.painter.ArtworkPresentedPainter
-import app.n_zik.android.core.coil.painter.rememberVideoArtworkContentScale
 import android.content.SharedPreferences
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -22,8 +19,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -43,9 +42,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+
+import app.n_zik.android.core.coil.ImageCacheFactory.DownloadDecision
+import app.n_zik.android.core.coil.cache.artworkRequestData
+import app.n_zik.android.core.coil.cache.isContentArtwork
+import app.n_zik.android.core.coil.painter.ArtworkPresentedPainter
+import app.n_zik.android.core.coil.painter.rememberVideoArtworkContentScale
 import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coil.request.MediaArtworkInterceptor
 import app.n_zik.android.data.metadata.cleanPrefix
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.design.glass.material.surfaces.glassImageRim
 import app.n_zik.android.core.coil.cache.ArtworkColorCache
 import app.n_zik.android.core.coil.ImageCacheFactory.LOADER
@@ -127,6 +134,19 @@ internal object ArtworkPresentation {
         }
     }
 
+    @Composable
+    private fun HiddenMediaSymbol(modifier: Modifier, shape: Shape?, contentDescription: String?) {
+        val frame = if (shape == null) modifier else modifier.clip(shape)
+        Box(frame.background(Color(0xFF41444C)), contentAlignment = Alignment.Center) {
+            Image(
+                painter = painterResource(R.drawable.musical_notes),
+                contentDescription = contentDescription,
+                modifier = Modifier.fillMaxSize(0.55f),
+                contentScale = ContentScale.Fit,
+            )
+        }
+    }
+
     private data class ArtworkRequest(
         val requestProfile: String?,
         val validUrl: String?,
@@ -188,6 +208,11 @@ internal object ArtworkPresentation {
         fallbackIfAbsent: Boolean = false,
         onArtworkDrawn: (() -> Unit)? = null,
     ) {
+        if (MediaVisibility.hidden) {
+            HiddenMediaSymbol(modifier, shape, contentDescription)
+            if (onArtworkDrawn != null) SideEffect(onArtworkDrawn)
+            return
+        }
         val (requestProfile, validUrl, decision, resolvedScale, imageModifier, urlState) =
             rememberArtworkRequest(thumbnailUrl, contentScale, modifier, shape)
         val currentUrl by urlState
@@ -242,6 +267,10 @@ internal object ArtworkPresentation {
         @DrawableRes error: Int = R.drawable.ic_launcher_box,
         shape: Shape = RectangleShape,
     ) {
+        if (MediaVisibility.hidden) {
+            HiddenMediaSymbol(modifier, shape, contentDescription)
+            return
+        }
         val (requestProfile, validUrl, decision, resolvedScale, imageModifier, urlState) =
             rememberArtworkRequest(thumbnailUrl, contentScale, modifier, shape)
         val currentUrl by urlState
@@ -292,7 +321,12 @@ internal object ArtworkPresentation {
         onSuccess: ((State.Success) -> Unit)? = null,
         onError: ((State.Error) -> Unit)? = null,
         shape: Shape? = RectangleShape,
+        mediaArtwork: Boolean = true,
     ) {
+        if (mediaArtwork && MediaVisibility.hidden) {
+            HiddenMediaSymbol(modifier, shape, contentDescription)
+            return
+        }
         val (requestProfile, validUrl, decision, resolvedScale, imageModifier, urlState) =
             rememberArtworkRequest(thumbnailUrl, contentScale, modifier, shape)
         val currentUrl by urlState
@@ -309,7 +343,10 @@ internal object ArtworkPresentation {
         val loading = remember(currentUrl) { mutableStateOf(true) }
         LocalArtworkLoadingGroup.current?.Track(loading)
 
-        val request = rememberThumbnailRequest(validUrl, decision, urlState, true, requestProfile)
+        val original = rememberThumbnailRequest(validUrl, decision, urlState, true, requestProfile)
+        val request = if (mediaArtwork) original else remember(original) {
+            original.newBuilder().apply { extras[MediaArtworkInterceptor.nonMediaImage] = true }.build()
+        }
 
         AsyncImage(
             model = request,
@@ -353,7 +390,12 @@ internal object ArtworkPresentation {
         loadIdentity: Any? = model,
         crossfade: Boolean? = null,
         onSuccess: ((State.Success) -> Unit)? = null,
+        mediaArtwork: Boolean = true,
     ) {
+        if (mediaArtwork && MediaVisibility.hidden) {
+            HiddenMediaSymbol(modifier, shape, contentDescription)
+            return
+        }
         val imageModifier = if (shape == null) modifier else modifier.glassImageRim(shape)
         // Visual identity is independent of request/cache invalidations and model resolution.
         val loadingPainter = rememberFramedImageLoadingPainter(loadIdentity, placeholder)
@@ -392,6 +434,7 @@ internal object ArtworkPresentation {
 
         val request = ImageRequest.Builder(appContext())
             .data(scopedModel)
+            .apply { if (!mediaArtwork) extras[MediaArtworkInterceptor.nonMediaImage] = true }
             .apply { if (scopedKey != null) { diskCacheKey(scopedKey); memoryCacheKey(scopedKey) } }
             .apply { if (crossfade != null) crossfade(crossfade) }
             .build()

@@ -17,6 +17,7 @@ import app.n_zik.android.core.coil.cache.ArtworkColorKey
 import app.n_zik.android.core.coil.cache.ArtworkColorObservation
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.MediaVisibility
 
 /** Process-shared extraction keyed by the effective source and its freshness. */
 object SharedArtworkColors {
@@ -43,7 +44,10 @@ object SharedArtworkColors {
         bitmap: Bitmap? = null,
         profile: String = getActiveProfile(context),
     ): ArtworkColorSnapshot? = withContext(NzikDispatchers.DATA) {
+        val visibility = MediaVisibility.current
+        if (visibility.hidden) return@withContext null
         fun requireCurrentProfile() {
+            if (!visibility.permitsMedia()) throw CancellationException("Media visibility changed")
             if (getActiveProfile(context) != profile) throw CancellationException("Artwork profile changed")
         }
         requireCurrentProfile()
@@ -89,7 +93,7 @@ object SharedArtworkColors {
 
     /** Compatibility for genuinely URI-less bitmaps; distinct decodes cannot share this identity. */
     suspend fun fromBitmap(bitmap: Bitmap, profile: String = "bitmap"): ArtworkColorSnapshot? {
-        if (bitmap.isRecycled) return null
+        if (MediaVisibility.hidden || bitmap.isRecycled) return null
         val identity = synchronized(bitmapIds) { bitmapIds.getOrPut(bitmap) { ++nextBitmapId } }
         val key = ArtworkColorKey(profile, "bitmap:$identity",
             "${bitmap.generationId}:${bitmap.width}:${bitmap.height}", generation.value)

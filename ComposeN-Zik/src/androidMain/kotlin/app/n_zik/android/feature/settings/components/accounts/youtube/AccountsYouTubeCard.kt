@@ -220,6 +220,7 @@ internal fun AccountsYouTubeCard(search: Search) {
                                     ) {
                                         if (accountThumbnail.isNotEmpty()) {
                                             ImageCacheFactory.AsyncImage(
+                                                mediaArtwork = false,
                                                 shape = thumbnailShape(),
                                                 thumbnailUrl = accountThumbnail,
                                                 contentDescription = null,

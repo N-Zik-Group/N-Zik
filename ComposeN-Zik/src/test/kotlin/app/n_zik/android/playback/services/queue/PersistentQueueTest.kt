@@ -1,5 +1,10 @@
 package app.n_zik.android.playback.services.queue
 
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.test.assertFailsWith
+
 import android.content.Context
 import android.content.ContentResolver
 import android.content.ContentUris
@@ -18,6 +23,33 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import io.mockk.unmockkObject
+import io.mockk.verify
+import io.mockk.verifyOrder
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.hideMediaKey
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
 import app.n_zik.android.playback.services.lifecycle.playbackField
@@ -43,34 +75,6 @@ import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.mapping.AutoMediaItemMapper.drawableUri
-import java.io.File
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
-import io.mockk.unmockkObject
-import io.mockk.verify
-import io.mockk.verifyOrder
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import kotlin.test.assertFailsWith
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import app.n_zik.android.playback.services.queue.PersistentQueueTestFixtures.mediaItem
 import app.n_zik.android.playback.services.queue.PersistentQueueTestFixtures.providerUri
 import app.n_zik.android.playback.services.queue.PersistentQueueTestFixtures.row
@@ -478,5 +482,29 @@ class PersistentQueueTest {
 
     private fun restore(item: MediaItem, artworkContext: Context = context): MediaItem =
         runBlocking { PersistentQueueArtwork.restore(artworkContext, "default", item) { db.songTable.findByIdDirect(it)?.thumbnailUrl } }
+
+
+    @Test
+    fun `hidden queue restoration keeps local artwork references without opening the provider`() {
+        MediaVisibility.bind(context)
+        val artwork = Uri.parse("content://unavailable.example/artwork/7")
+        val original = "content://unavailable.example/original/7"
+        val saved = mediaItem("a", artwork, original)
+        val resolver = mockk<ContentResolver>()
+        val isolated = contextWithResolver(resolver)
+        try {
+            context.preferences.edit().putBoolean(hideMediaKey, true).commit()
+            val restored = PersistentQueueArtwork.restore(isolated, "default", saved) {
+                error("A hidden cover should not be opened or replaced")
+            }
+            verify(exactly = 0) { resolver.openInputStream(any()) }
+            assertEquals(saved.mediaId, restored.mediaId)
+            assertEquals(artwork, restored.mediaMetadata.artworkUri)
+            assertEquals(original, PersistentQueueArtwork.originalSource(restored))
+            assertTrue(requireNotNull(restored.mediaMetadata.extras).getBoolean("isFromPersistentQueue"))
+        } finally {
+            context.preferences.edit().remove(hideMediaKey).commit()
+        }
+    }
 
 }
