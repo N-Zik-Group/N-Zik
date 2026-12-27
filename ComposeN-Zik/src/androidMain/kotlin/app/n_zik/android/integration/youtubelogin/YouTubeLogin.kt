@@ -252,6 +252,93 @@ fun YouTubeLogin(
         }
     }
 
+    fun observeNavigation(url: String?) {
+        if (!attempt.page.observe(url)) return
+        attempt.operation?.cancel()
+        attempt.operation = null
+        selection = null
+        selected = null
+        if (stage != LoginStage.Failed && stage != LoginStage.Finished) stage = LoginStage.Browser
+    }
+
+    fun completeSignIn(view: WebView, eventUrl: String?, offered: YouTubeLoginPage? = null) {
+        if (browser !== view || !sheetIsActive() || attempt.operation?.isActive == true ||
+            (stage != LoginStage.Browser && stage != LoginStage.Opening)
+        ) return
+        val page = attempt.page.claim(eventUrl, view.url, offered) ?: return
+        val url = page.url
+        val revision = page.revision
+        if (!isCurrent(view, url, revision)) return
+        val channel = attempt.pendingChannel
+        val current = { isCurrent(view, url, revision) }
+        attempt.navigationTimeout?.cancel()
+        stage = if (channel == null) LoginStage.Discovering else LoginStage.Verifying
+        attempt.operation = scope.launch(NzikDispatchers.UI) {
+            try {
+                val session = view.captureYouTubeSession(url, current)
+                if (!current()) return@launch
+                if (session == null) {
+                    fail()
+                    return@launch
+                }
+                if (channel != null) {
+                    if (!validate(session, channel, true, current) && current()) fail()
+                    return@launch
+                }
+                val discovered = withTimeoutOrNull(VERIFY_TIMEOUT) {
+                    Innertube.discoverYouTubeChannels(session)
+                }
+                if (!current()) return@launch
+                if (discovered == null) {
+                    fail()
+                    return@launch
+                }
+                val choices = selectableYouTubeChannels(discovered, session)
+                if (choices.size > 1 || (changingAccount && choices.size == 1)) {
+                    val discoveredChannels = withTimeoutOrNull(3_000) {
+                        try {
+                            Innertube.fetchYouTubeChannelEmails(session, choices)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            null
+                        }
+                    } ?: choices
+                    if (!current()) return@launch
+                    knownAccounts = rememberYouTubeBrowserAccount(prefs, webProfileName, discoveredChannels)
+                    val channels = knownAccounts.uniqueDiscoveredChannels(webProfileName, discoveredChannels)
+                    val source = ChannelSelection(session, url, revision, channels)
+                    selection = source
+                    val requested = pendingSavedChannel
+                    pendingSavedChannel = null
+                    val matchingChoice = requested?.let { saved -> channels.firstOrNull(saved::matches) }
+                    if (matchingChoice != null) {
+                        select(view, source, matchingChoice)
+                        return@launch
+                    }
+                    val storedSession = prefs.readYouTubeSession()
+                    selected = channels.firstOrNull {
+                        webProfileName == readActiveYouTubeBrowserAccount(prefs) &&
+                            it.matchesStoredSession(storedSession)
+                    }
+                        ?: channels.firstOrNull { it.selected } ?: channels.firstOrNull()
+                    stage = LoginStage.Selecting
+                } else if (choices.size == 1) {
+                    knownAccounts = rememberYouTubeBrowserAccount(prefs, webProfileName, choices)
+                    select(view, ChannelSelection(session, url, revision, choices), choices.single())
+                } else if (changingAccount) {
+                    fail()
+                } else if (!validate(session, null, true, current) && current()) {
+                    fail()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (current()) fail()
+            }
+        }
+    }
+
     BackHandler(enabled = stage != LoginStage.Finished) {
         val view = browser
         if (stage == LoginStage.Browser && view?.canGoBack() == true) view.goBack() else close()
@@ -300,6 +387,7 @@ fun YouTubeLogin(
                                 override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                                     if (browser !== view) return
                                     attempt.invalidatePage()
+                                    attempt.page.observe(url)
                                     devicePromptUrl = url?.takeIf(::isGoogleDevicePrompt)
                                     if (stage == LoginStage.Failed || stage == LoginStage.Finished) return
                                     if (url != null && !isYouTubeMusicPage(url)) stage = LoginStage.Browser
@@ -308,83 +396,16 @@ fun YouTubeLogin(
 
                                 override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
                                     if (browser !== view) return
+                                    observeNavigation(url)
                                     devicePromptUrl = url?.takeIf(::isGoogleDevicePrompt)
                                 }
 
+                                override fun onPageCommitVisible(view: WebView, url: String?) {
+                                    if (browser === view && view.url == url) observeNavigation(url)
+                                }
+
                                 override fun onPageFinished(view: WebView, url: String?) {
-                                    if (browser !== view || url == null || !isYouTubeMusicPage(url) || view.url != url ||
-                                        stage !in setOf(LoginStage.Browser, LoginStage.Opening) ||
-                                        attempt.operation?.isActive == true
-                                    ) return
-                                    val revision = attempt.page.revision
-                                    val channel = attempt.pendingChannel
-                                    val current = { isCurrent(view, url, revision) }
-                                    attempt.navigationTimeout?.cancel()
-                                    stage = if (channel == null) LoginStage.Discovering else LoginStage.Verifying
-                                    attempt.operation = scope.launch(NzikDispatchers.UI) {
-                                        try {
-                                            val session = view.captureYouTubeSession(url, current)
-                                            if (!current()) return@launch
-                                            if (session == null) {
-                                                fail()
-                                                return@launch
-                                            }
-                                            if (channel != null) {
-                                                if (!validate(session, channel, true, current) && current()) fail()
-                                                return@launch
-                                            }
-                                            val discovered = withTimeoutOrNull(VERIFY_TIMEOUT) {
-                                                Innertube.discoverYouTubeChannels(session)
-                                            }
-                                            if (!current()) return@launch
-                                            if (discovered == null) {
-                                                fail()
-                                                return@launch
-                                            }
-                                            val choices = selectableYouTubeChannels(discovered, session)
-                                            if (choices.size > 1 || (changingAccount && choices.size == 1)) {
-                                                val discoveredChannels = withTimeoutOrNull(3_000) {
-                                                    try {
-                                                        Innertube.fetchYouTubeChannelEmails(session, choices)
-                                                    } catch (cancelled: CancellationException) {
-                                                        throw cancelled
-                                                    } catch (_: Exception) {
-                                                        null
-                                                    }
-                                                } ?: choices
-                                                if (!current()) return@launch
-                                                knownAccounts = rememberYouTubeBrowserAccount(prefs, webProfileName, discoveredChannels)
-                                                val channels = knownAccounts.uniqueDiscoveredChannels(webProfileName, discoveredChannels)
-                                                val source = ChannelSelection(session, url, revision, channels)
-                                                selection = source
-                                                val requested = pendingSavedChannel
-                                                pendingSavedChannel = null
-                                                val matchingChoice = requested?.let { saved -> channels.firstOrNull(saved::matches) }
-                                                if (matchingChoice != null) {
-                                                    select(view, source, matchingChoice)
-                                                    return@launch
-                                                }
-                                                val storedSession = prefs.readYouTubeSession()
-                                                selected = channels.firstOrNull {
-                                                    webProfileName == readActiveYouTubeBrowserAccount(prefs) &&
-                                                        it.matchesStoredSession(storedSession)
-                                                }
-                                                    ?: channels.firstOrNull { it.selected } ?: channels.firstOrNull()
-                                                stage = LoginStage.Selecting
-                                            } else if (choices.size == 1) {
-                                                knownAccounts = rememberYouTubeBrowserAccount(prefs, webProfileName, choices)
-                                                select(view, ChannelSelection(session, url, revision, choices), choices.single())
-                                            } else if (changingAccount) {
-                                                fail()
-                                            } else if (!validate(session, null, true, current) && current()) {
-                                                fail()
-                                            }
-                                        } catch (cancelled: CancellationException) {
-                                            throw cancelled
-                                        } catch (_: Exception) {
-                                            if (current()) fail()
-                                        }
-                                    }
+                                    completeSignIn(view, url)
                                 }
 
                                 override fun onReceivedError(
@@ -392,7 +413,7 @@ fun YouTubeLogin(
                                     request: WebResourceRequest,
                                     error: WebResourceError,
                                 ) {
-                                    if (request.isForMainFrame && view.url == request.url.toString() &&
+                                    if (browser === view && request.isForMainFrame && view.url == request.url.toString() &&
                                         stage != LoginStage.Finished
                                     ) fail()
                                 }
@@ -402,7 +423,7 @@ fun YouTubeLogin(
                                     request: WebResourceRequest,
                                     errorResponse: WebResourceResponse,
                                 ) {
-                                    if (request.isForMainFrame && view.url == request.url.toString() &&
+                                    if (browser === view && request.isForMainFrame && view.url == request.url.toString() &&
                                         stage != LoginStage.Finished
                                     ) fail()
                                 }
@@ -467,6 +488,17 @@ fun YouTubeLogin(
                         }
                     }
                     else -> Unit
+                }
+            }
+            val page = attempt.page.offeredPage
+            val view = browser
+            if (page != null && view != null && (stage == LoginStage.Browser || stage == LoginStage.Opening)) {
+                UiButton(
+                    onClick = { completeSignIn(view, page.url, page) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.onAccent),
+                ) {
+                    Text(stringResource(R.string.account_youtube_complete_sign_in))
                 }
             }
         }

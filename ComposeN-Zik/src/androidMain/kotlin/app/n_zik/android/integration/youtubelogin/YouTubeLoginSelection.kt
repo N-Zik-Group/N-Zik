@@ -2,6 +2,9 @@ package app.n_zik.android.integration.youtubelogin
 
 import java.net.URI
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
@@ -146,12 +149,39 @@ internal fun parseYouTubePageSession(
     return YouTubeSession(cookie, visitor, dataSyncId, authUser, delegated)
 }
 
+internal class YouTubeLoginPage(val url: String, val revision: Long)
+
 internal class YouTubeLoginPageGate {
+    var offeredPage by mutableStateOf<YouTubeLoginPage?>(null)
+        private set
+    private var claimedUrl: String? = null
     var revision = 0L
         private set
 
     fun invalidate() {
         revision++
+        offeredPage = null
+        claimedUrl = null
+    }
+
+    // A history update can be the last navigation event on a single-page site.
+    // Returns true only if navigation revoked a captured page. Repeated callbacks are idempotent.
+    fun observe(url: String?): Boolean {
+        val captured = claimedUrl
+        if (captured != null && captured == url) return false
+        if (captured != null) invalidate()
+        if (offeredPage?.url != url) {
+            offeredPage = url?.takeIf(::isYouTubeMusicPage)?.let { YouTubeLoginPage(it, revision) }
+        }
+        return captured != null
+    }
+
+    fun claim(url: String?, currentUrl: String?, offered: YouTubeLoginPage? = null): YouTubeLoginPage? {
+        if (claimedUrl != null || url == null || currentUrl != url || !isYouTubeMusicPage(url)) return null
+        if (offered != null && (offeredPage !== offered || offered.url != url || !isCurrent(offered.revision))) return null
+        claimedUrl = url
+        offeredPage = null
+        return offered ?: YouTubeLoginPage(url, revision)
     }
 
     fun isCurrent(ticket: Long) = revision == ticket

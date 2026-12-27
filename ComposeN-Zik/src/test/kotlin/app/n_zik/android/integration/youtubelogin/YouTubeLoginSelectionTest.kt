@@ -157,6 +157,84 @@ class YouTubeLoginSelectionTest {
     }
 
     @Test
+    fun musicHistoryAloneOffersManualCompletionOnlyOnce() {
+        val gate = YouTubeLoginPageGate()
+        gate.observe("https://accounts.google.com/signin")
+        assertNull(gate.offeredPage)
+        gate.observe(MUSIC_HOME)
+        val offer = checkNotNull(gate.offeredPage)
+        gate.observe(MUSIC_HOME)
+        assertEquals(offer, gate.claim(MUSIC_HOME, MUSIC_HOME, offer))
+        assertNull(gate.offeredPage)
+        assertNull(gate.claim(MUSIC_HOME, MUSIC_HOME, offer))
+        assertNull(gate.claim(MUSIC_HOME, MUSIC_HOME))
+        gate.observe(MUSIC_HOME)
+        assertNull(gate.offeredPage)
+    }
+
+    @Test
+    fun automaticCompletionStillWorksWithoutAHistoryEventAndWinsAgainstLateTaps() {
+        val gate = YouTubeLoginPageGate()
+        assertEquals(MUSIC_HOME, gate.claim(MUSIC_HOME, MUSIC_HOME)?.url)
+        gate.invalidate()
+        gate.observe(MUSIC_HOME)
+        val offer = checkNotNull(gate.offeredPage)
+        assertEquals(gate.revision, gate.claim(MUSIC_HOME, MUSIC_HOME)?.revision)
+        assertNull(gate.claim(MUSIC_HOME, MUSIC_HOME, offer))
+    }
+
+    @Test
+    fun aStaleButtonCannotActOnAnotherAccountOrOnALaterVisitToTheSameUrl() {
+        val gate = YouTubeLoginPageGate()
+        gate.observe(MUSIC_HOME)
+        val first = checkNotNull(gate.offeredPage)
+        val other = MUSIC_HOME + "?authuser=1"
+        assertNull(gate.claim(MUSIC_HOME, other, first))
+        gate.observe(other)
+        assertNull(gate.claim(other, other, first))
+        gate.observe(MUSIC_HOME)
+        assertNull(gate.claim(MUSIC_HOME, MUSIC_HOME, first))
+        val returned = checkNotNull(gate.offeredPage)
+        gate.invalidate()
+        assertNull(gate.offeredPage)
+        gate.observe(MUSIC_HOME)
+        assertNull(gate.claim(MUSIC_HOME, MUSIC_HOME, returned))
+        assertEquals(gate.revision, gate.claim(MUSIC_HOME, MUSIC_HOME, gate.offeredPage)?.revision)
+    }
+
+    @Test
+    fun historyRoundTripRevokesAnInFlightClaimEvenWithoutPageStarted() {
+        for (next in listOf(MUSIC_HOME + "?authuser=1", "https://accounts.google.com/", null)) {
+            val gate = YouTubeLoginPageGate()
+            val old = checkNotNull(gate.claim(MUSIC_HOME, MUSIC_HOME))
+            assertFalse(gate.observe(MUSIC_HOME))
+            assertTrue(gate.isCurrent(old.revision))
+            assertTrue(gate.observe(next))
+            assertFalse(gate.isCurrent(old.revision))
+            assertFalse(gate.observe(MUSIC_HOME))
+            assertNull(gate.claim(MUSIC_HOME, MUSIC_HOME, old))
+            val fresh = checkNotNull(gate.claim(MUSIC_HOME, MUSIC_HOME, gate.offeredPage))
+            assertTrue(gate.isCurrent(fresh.revision))
+            assertFalse(gate.isCurrent(old.revision))
+        }
+    }
+
+    @Test
+    fun untrustedOrMissingPagesNeverOfferOrCompleteSignIn() {
+        val gate = YouTubeLoginPageGate()
+        for (page in listOf(
+            null, "about:blank", "http://music.youtube.com/", "https://music.youtube.com.invalid/",
+            "https://user@music.youtube.com/", "https://music.youtube.com:8443/", "https://accounts.google.com/",
+        )) {
+            gate.observe(MUSIC_HOME)
+            gate.observe(page)
+            assertNull(gate.offeredPage)
+            assertNull(gate.claim(page, page))
+            assertNull(gate.claim(MUSIC_HOME, page))
+        }
+    }
+
+    @Test
     fun navigationOrCancellationInvalidatesAnInFlightResult() = runTest {
         val gate = YouTubeLoginPageGate()
         val revision = gate.revision
