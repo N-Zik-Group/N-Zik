@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">ストリーミングした曲をキャッシュするディスク容量を制限します。format@@0ボタンを押すと再生キャッシュがクリアされます。</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">すべての曲をダウンロード</string>
-    <string name="downloads_action_refresh_quality">ダウンロードを更新</string>
+    <string name="downloads_action_improve_quality">ダウンロードの改善</string>
     <string name="downloads_action_remove">ダウンロードを削除</string>
     <string name="downloads_action_remove_all">すべてのダウンロード済みの曲を削除</string>
     <string name="downloads_action_resume">再開</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">ダウンロード品質</string>
     <string name="downloads_quality_format">ダウンロード品質</string>
-    <string name="downloads_refresh_quality_already_current">すべてのダウンロードはすでに選択された画質に一致します</string>
-    <string name="downloads_refresh_quality_confirmation">%d ダウンロードを再ダウンロードしますか？</string>
-    <string name="downloads_refresh_quality_description">別の品質でダウンロードされた曲を再度ダウンロードする</string>
-    <string name="downloads_refresh_quality_partial">%1$d の再ダウンロードリクエストの %2$d を送信しました。</string>
-    <string name="downloads_refresh_quality_submitted">再ダウンロードのリクエストが送信されました: %1$d</string>
+    <string name="downloads_improve_checking">Checking available audio formats…</string>
+    <string name="downloads_improve_wifi">アップグレードを確認するにはWi-Fiに接続してください。</string>
+    <string name="downloads_improve_no_matches">確認されたアップグレードが見つかりませんでした。既存のダウンロードは保持されました。</string>
+    <string name="downloads_improve_confirmation">%d ダウンロードを改善しますか？</string>
+    <string name="downloads_improve_description">ダウンロード設定に関係なく、より高品質なバージョンを確認してください。既存のファイルを置き換えるのは検証済みの改善のみです。</string>
+    <string name="downloads_improve_partial">%1$d アップグレードリクエストの %2$d が送信されました。</string>
+    <string name="downloads_improve_submitted">アップグレードのリクエストが送信されました: %1$d</string>
     <string name="downloads_state_downloaded">ダウンロード済み</string>
     <string name="downloads_state_downloading">ダウンロード中</string>
     <string name="downloads_state_paused">ダウンロードを一時停止中</string>
