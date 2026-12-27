@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -50,7 +50,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import sh.calvin.reorderable.rememberReorderableLazyListState
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -221,11 +221,11 @@ class GlassQueueSwipeUnderlayTest {
                 LocalPlayerServiceBinder provides null,
                 LocalPlayerAwareWindowInsets provides WindowInsets(0, 0, 0, 0),
             ) {
-                val list = rememberLazyListState()
+                val list = rememberLazyGridState()
                 Box(Modifier.size(320.dp, 240.dp).testTag("queue.rows")) {
                     QueueListContent(
-                        lazyListState = list,
-                        reorderableLazyListState = rememberReorderableLazyListState(list) { _, _ -> },
+                        lazyGridState = list,
+                        reorderableLazyGridState = rememberReorderableLazyGridState(list) { _, _ -> },
                         timelineWindows = listOf(window), rowsOnDisplay = listOf(row), search = Search(list),
                         queueSearchPending = false, forceShimmer = false, placeholderCount = 0,
                         currentMediaId = null, itemSelector = ItemSelector<Any>(), hasReorderSlot = false,

@@ -55,11 +55,11 @@ class Locator private constructor(
         }
 
         @Composable
-        internal fun forList(scrollableState: LazyListState, findVisibleIndex: (String?) -> Int): Locator =
+        internal fun forList(scrollableState: ScrollableState, findVisibleIndex: (String?) -> Int): Locator =
             create(scrollableState, 0, findVisibleIndex)
 
         @Composable
-        internal fun forQueue(scrollableState: LazyListState, findVisibleIndex: () -> Int): Locator =
+        internal fun forQueue(scrollableState: LazyGridState, findVisibleIndex: () -> Int): Locator =
             forList(scrollableState) { findVisibleIndex() }
 
         @Composable

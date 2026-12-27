@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -183,7 +183,7 @@ private class QueueNativeFillBackdrop(
 /** The recording excludes the sibling mini player, toolbar and search overlay. */
 @Composable
 @Suppress("UNUSED_PARAMETER") // Keep source compatibility for queue owners passing their list state.
-fun Modifier.glassQueueListBackdrop(state: LazyListState): Modifier {
+fun Modifier.glassQueueListBackdrop(state: ScrollableState): Modifier {
     val source = LocalQueueListBackdrop.current ?: return this
     return layerBackdrop(source)
 }

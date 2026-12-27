@@ -1,6 +1,6 @@
 package app.n_zik.android.feature.player.screen.queue
 
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.media3.common.Player
@@ -49,7 +49,8 @@ internal class QueueActionPresentation(
 internal fun QueueActions(
     navController: NavController,
     player: Player,
-    lazyListState: LazyListState,
+    lazyGridState: LazyGridState,
+    displayAction: Button,
     coroutineScope: CoroutineScope,
     itemSelector: ItemSelector<Any>,
     search: Search,
@@ -73,7 +74,7 @@ internal fun QueueActions(
         selectionActive = { itemSelector.isActive },
         requireCapture = true,
     )
-    val shuffle = ShuffleQueue(player, lazyListState, coroutineScope, itemSelector) {
+    val shuffle = ShuffleQueue(player, lazyGridState, coroutineScope, itemSelector) {
         selectedQueueWindows().mapTo(LinkedHashSet()) { it.uid }
     }
     val discover = Discover(isDiscoverClickable, onDiscoverClick)
@@ -100,7 +101,7 @@ internal fun QueueActions(
     )
     val closeQueue = { onDismiss(repeat.type) }
     val queueArrow = QueueArrow(closeQueue)
-    val locator = Locator.forQueue(lazyListState, locateCurrentWindow)
+    val locator = Locator.forQueue(lazyGridState, locateCurrentWindow)
 
     fun downloadableSongs() = getSongs().filterNot { it.isLocal }.distinctBy(Song::id)
     val downloadAllDialog = DownloadAllSongsDialog(::downloadableSongs)
@@ -134,6 +135,7 @@ internal fun QueueActions(
     val actions = buildMap<ToolbarAction, Button> {
         put(ToolbarAction.LOCATE, locator)
         put(ToolbarAction.SEARCH, search)
+        put(ToolbarAction.DISPLAY, displayAction)
         if (!offlineMode) {
             put(ToolbarAction.DISCOVER, discover)
             put(ToolbarAction.DOWNLOAD, itemSelector.guard(downloadAllDialog) {

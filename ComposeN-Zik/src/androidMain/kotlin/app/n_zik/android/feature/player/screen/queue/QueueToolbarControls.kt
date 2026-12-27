@@ -2,7 +2,7 @@ package app.n_zik.android.feature.player.screen.queue
 
 import android.annotation.SuppressLint
 import androidx.annotation.OptIn
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
@@ -136,7 +136,7 @@ class Repeat private constructor(
 @Composable
 fun ShuffleQueue(
     player: Player,
-    lazyListState: LazyListState,
+    lazyGridState: LazyGridState,
     coroutineScope: CoroutineScope,
     itemSelector: ItemSelector<Any>,
     selectedWindowUids: () -> Set<Any> = { itemSelector.toSet() },
@@ -180,7 +180,7 @@ fun ShuffleQueue(
                 return
             }
             serviceBinder?.triggerShuffleOkFlash()
-            coroutineScope.launch { lazyListState.smoothScrollToTop() }
+            coroutineScope.launch { lazyGridState.smoothScrollToTop() }
         }
     }
 }

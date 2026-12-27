@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import app.n_zik.android.design.theme.options.DisplayPreset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -34,7 +37,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.ReorderableLazyListState
+import sh.calvin.reorderable.ReorderableLazyGridState
 import app.n_zik.android.R
 import app.n_zik.android.design.glass.queue.QueueGlassRowObjects
 import app.n_zik.android.design.glass.queue.glassQueueObjectBackdrop
@@ -74,8 +77,8 @@ internal class QueueRowActions(
 @UnstableApi
 @Composable
 internal fun QueueListContent(
-    lazyListState: LazyListState,
-    reorderableLazyListState: ReorderableLazyListState,
+    lazyGridState: LazyGridState,
+    reorderableLazyGridState: ReorderableLazyGridState,
     timelineWindows: List<Timeline.Window>,
     rowsOnDisplay: List<PlayerQueueRow>,
     search: Search,
@@ -100,13 +103,15 @@ internal fun QueueListContent(
     isLoadingRadio: () -> Boolean,
     navController: NavController,
     rowActions: QueueRowActions,
+    preset: DisplayPreset = DisplayPreset.LIST_STANDARD,
 ) {
     val radioPending = isLoadingRadio()
     val pending = forceShimmer || placeholderCount > 0
     val rowFade = rememberShimmerRows(pending || radioPending, if (pending) 0 else rowsOnDisplay.size)
-    LazyColumn(
-        state = lazyListState,
-        horizontalAlignment = Alignment.CenterHorizontally,
+    val display = preset.layout
+    LazyVerticalGrid(
+        columns = preset.gridSize?.let { GridCells.Adaptive(it.dp) } ?: GridCells.Fixed(1),
+        state = lazyGridState,
         contentPadding = WindowInsets(
             top = 8.dp,
             bottom = Dimensions.bottomSpacer + queueToolbarBottomInset(),
@@ -114,14 +119,15 @@ internal fun QueueListContent(
         modifier = Modifier.fillMaxSize(),
     ) {
         if (!forceShimmer && search.filterQuery.isNotBlank() && !queueSearchPending && rowsOnDisplay.isEmpty()) {
-            item(key = "search_no_results") {
-                SearchEmptySpace(Modifier.fillParentMaxSize())
+            item(key = "search_no_results", span = { GridItemSpan(maxLineSpan) }) {
+                SearchEmptySpace(Modifier.fillMaxWidth())
             }
         }
         items(placeholderCount, key = { "queue-loading:${timelineWindows[it].uid}" }, contentType = { "loading" }) { index ->
             LazyShimmer(rowFade) {
                 QueueGlassRowObjects(index, false) {
                     QueueSongShimmer(
+                        display = display,
                         song = null,
                         background = itemBackground,
                         isCurrent = timelineWindows[index].mediaItem.mediaId == currentMediaId,
@@ -144,6 +150,7 @@ internal fun QueueListContent(
                 LazyShimmer(rowFade) {
                     QueueGlassRowObjects(displayIndex, false) {
                         QueueSongShimmer(
+                            display = display,
                             song = row.displaySong,
                             background = itemBackground,
                             isCurrent = currentMediaId == song.id,
@@ -165,7 +172,7 @@ internal fun QueueListContent(
             val inPlaylist = isInPlaylist(song.id)
 
             ReorderableItem(
-                reorderableLazyListState,
+                reorderableLazyGridState,
                 key = window.uid.toString()
             ) { isDraggingItem ->
                 QueueGlassRowObjects(displayIndex, isDraggingItem) {
@@ -179,10 +186,10 @@ internal fun QueueListContent(
                     ) {
                         if (showReorderHandle) {
                             Box(
-                                modifier = Modifier.padding(end = 16.dp) // Accommodate horizontal padding of SongItem
+                                modifier = Modifier.padding(end = if (display.isGrid) 8.dp else 16.dp, top = if (display.isGrid) 8.dp else 0.dp)
                                     .size(24.dp)
                                     .zIndex(2f)
-                                    .align(Alignment.CenterEnd)
+                                    .align(if (display.isGrid) Alignment.TopEnd else Alignment.CenterEnd)
                                     .draggableHandle(
                                         onDragStarted = {
                                             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -222,6 +229,7 @@ internal fun QueueListContent(
                             onEnqueue = { rowActions.enqueue(mediaItem) },
                         ) {
                             SongItem(
+                                display = display,
                                 song = row.displaySong,
                                 observeStoredMetadata = false,
                                 navController = navController,
@@ -237,7 +245,7 @@ internal fun QueueListContent(
                                 onMenuDestinationOpened = rowActions.onMenuDestinationOpened,
                                 trailingContent = {
                                     QueueSelectionCheckbox(window.uid, itemSelector)
-                                    if (hasReorderSlot)
+                                    if (hasReorderSlot && !display.isGrid)
                                         Box(Modifier.width(24.dp))
                                 },
                                 onClick = { rowActions.play(window.uid) },
@@ -252,6 +260,7 @@ internal fun QueueListContent(
             items(3, key = { "loading_song_$it" }) {
                 LazyShimmer(rowFade) {
                     QueueSongShimmer(
+                        display = display,
                         song = null,
                         background = itemBackground,
                         isCurrent = false,

@@ -18,6 +18,7 @@ import app.n_zik.android.design.glass.queue.GlassSongRowSurface
 import app.n_zik.android.models.Song
 import app.n_zik.android.design.buttons.icon.IconButton
 import app.n_zik.android.design.items.SongItemPlaceholder
+import app.n_zik.android.design.theme.options.LibraryDisplay
 import app.n_zik.android.design.styling.favoritesOverlay
 import app.n_zik.android.design.styling.uiRoundnessShape
 
@@ -30,14 +31,16 @@ internal fun QueueSongShimmer(
     showReorderHandle: Boolean,
     showSelection: Boolean,
     handleAlpha: Float,
+    display: LibraryDisplay = LibraryDisplay.STANDARD,
 ) {
     val palette = colorPalette()
     val shape = uiRoundnessShape()
-    val reorderSpace = if (hasReorderSlot) 36.dp else 0.dp
-    val selectionSpace = if (showSelection) 52.dp else 0.dp
+    val reorderSpace = if (hasReorderSlot && !display.isGrid) 36.dp else 0.dp
+    val selectionSpace = if (showSelection && !display.isGrid) 52.dp else 0.dp
     GlassSongRowSurface(background, palette.favoritesOverlay.takeIf { isCurrent }, shape) { rowBackground ->
         Box(Modifier.fillMaxWidth().clip(shape).then(rowBackground)) {
             SongItemPlaceholder(
+                display = display,
                 modifier = Modifier.padding(end = reorderSpace + selectionSpace),
                 title = song?.cleanTitle(),
                 artist = song?.cleanArtistsText(),
@@ -48,8 +51,8 @@ internal fun QueueSongShimmer(
                     color = palette.textDisabled,
                     enabled = false,
                     onClick = {},
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                        .padding(end = 24.dp + reorderSpace)
+                    modifier = Modifier.align(if (display.isGrid) Alignment.TopStart else Alignment.CenterEnd)
+                        .padding(end = 24.dp + reorderSpace, start = if (display.isGrid) 8.dp else 0.dp)
                         .size(24.dp),
                 )
             }
@@ -59,8 +62,8 @@ internal fun QueueSongShimmer(
                     color = palette.textDisabled,
                     enabled = false,
                     onClick = {},
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                        .padding(end = 16.dp)
+                    modifier = Modifier.align(if (display.isGrid) Alignment.TopEnd else Alignment.CenterEnd)
+                        .padding(end = if (display.isGrid) 8.dp else 16.dp, top = if (display.isGrid) 8.dp else 0.dp)
                         .size(24.dp)
                         .alpha(handleAlpha),
                 )

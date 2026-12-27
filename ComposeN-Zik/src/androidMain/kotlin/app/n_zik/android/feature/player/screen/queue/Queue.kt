@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,12 +37,15 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.flowOf
-import sh.calvin.reorderable.rememberReorderableLazyListState
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import timber.log.Timber
 import app.n_zik.android.feature.player.components.queue.LocalQueueSmartShuffle
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.tabs.controls.ItemDisplay
+import app.n_zik.android.data.settings.Preference
+import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.design.glass.actions.GlassFloatingActions
 import app.n_zik.android.design.glass.feedback.glassGlobalIndication
 import app.n_zik.android.design.glass.policy.GlassScope
@@ -115,6 +118,8 @@ fun Queue(
     onDestinationOpened: ((QueueLoopType) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val display = Preference.remember(Preference.QUEUE_DISPLAY)
+    val displayAction = ItemDisplay(LocalMenuState.current, display.value) { display.value = it }
     val forceShimmer = forceLoadingShimmerPreview()
     val preview = LocalThemePreview.current
     val binder = LocalPlayerServiceBinder.current
@@ -148,16 +153,16 @@ fun Queue(
         var itemsOnDisplay by persistList<Song>( "queue/on_display" )
 
         val rememberQueueScrollPosition by rememberPreference(rememberQueueScrollPositionKey, true)
-        val lazyListState = if (rememberQueueScrollPosition) {
+        val lazyGridState = if (rememberQueueScrollPosition) {
             remember {
-                context.persistMap?.getOrPut("queue/scroll_state") { LazyListState() } as? LazyListState ?: LazyListState()
+                context.persistMap?.getOrPut("queue/scroll_state") { LazyGridState() } as? LazyGridState ?: LazyGridState()
             }
         } else {
-            rememberLazyListState(initialFirstVisibleItemIndex = player.currentMediaItemIndex.coerceAtLeast(0))
+            rememberLazyGridState(initialFirstVisibleItemIndex = player.currentMediaItemIndex.coerceAtLeast(0))
         }
 
-        val reorderableLazyListState = rememberReorderableLazyListState(
-            lazyListState = lazyListState,
+        val reorderableLazyGridState = rememberReorderableLazyGridState(
+            lazyGridState = lazyGridState,
         ) { from, to ->
             val fromIndex = windowsInQueue.indexOfFirst { it.uid.toString() == from.key }
             val toIndex = windowsInQueue.indexOfFirst { it.uid.toString() == to.key }
@@ -177,8 +182,8 @@ fun Queue(
             }
         }
 
-        LaunchedEffect(reorderableLazyListState.isAnyItemDragging) {
-            if (reorderableLazyListState.isAnyItemDragging) {
+        LaunchedEffect(reorderableLazyGridState.isAnyItemDragging) {
+            if (reorderableLazyGridState.isAnyItemDragging) {
                 isDragging = true
                 if (preview == null) QueueToolBarState.dragInProgress = true
             } else {
@@ -213,7 +218,7 @@ fun Queue(
             }
         }
 
-        val search = Search(lazyListState)
+        val search = Search(lazyGridState)
         LaunchedEffect(search.isVisible) {
             if (search.isVisible) onSearchOpened()
         }
@@ -258,9 +263,10 @@ fun Queue(
             derivedStateOf { downloadsMapState.completedDownloadRequestIds() }
         }
         val actions = QueueActions(
+            displayAction = displayAction,
             navController = navController,
             player = player,
-            lazyListState = lazyListState,
+            lazyGridState = lazyGridState,
             coroutineScope = coroutineScope,
             itemSelector = itemSelector,
             search = search,
@@ -404,15 +410,16 @@ fun Queue(
             ) {
                 Column(
                     Modifier.fillMaxSize()
-                        .glassQueueListBackdrop(lazyListState)
+                        .glassQueueListBackdrop(lazyGridState)
                         .glassQueueListBackground(queueBackground, queueGlassSettings),
                 ) {
                     if (preview == null && !listenTogetherGuestLock && !searchVisible && !itemSelector.isActive) {
                         binder?.service?.radioOrNull?.let { RadioFilters(it) }
                     }
                     QueueListContent(
-                        lazyListState = lazyListState,
-                        reorderableLazyListState = reorderableLazyListState,
+                        preset = display.value,
+                        lazyGridState = lazyGridState,
+                        reorderableLazyGridState = reorderableLazyGridState,
                         timelineWindows = timelineWindows,
                         rowsOnDisplay = rowsOnDisplay,
                         search = search,
@@ -446,7 +453,7 @@ fun Queue(
 
         GlassFloatingActions(LocalQueueGlassBackdrop.current) {
             FloatingActionsContainerWithScrollToTop(
-                lazyListState = lazyListState,
+                lazyGridState = lazyGridState,
                 modifier = Modifier.padding(bottom = Dimensions.miniPlayerHeight)
             )
         }
