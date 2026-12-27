@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Limit disk space used to cache streamed songs. The trash button clears this playback cache.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Összes zene letöltése</string>
-    <string name="downloads_action_refresh_quality">Update downloads</string>
+    <string name="downloads_action_improve_quality">Improve downloads</string>
     <string name="downloads_action_remove">Remove download</string>
     <string name="downloads_action_remove_all">Összes letöltött zene eltávolítása</string>
     <string name="downloads_action_resume">Resume</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Download quality</string>
     <string name="downloads_quality_format">Download Quality</string>
-    <string name="downloads_refresh_quality_already_current">All downloads already match the selected quality</string>
-    <string name="downloads_refresh_quality_confirmation">Re-download %d downloads?</string>
-    <string name="downloads_refresh_quality_description">Re-download the songs that were downloaded with a different quality</string>
-    <string name="downloads_refresh_quality_partial">Sent %1$d of %2$d re-download requests.</string>
-    <string name="downloads_refresh_quality_submitted">Re-download requests sent: %1$d</string>
+    <string name="downloads_improve_checking">Checking available audio formats…</string>
+    <string name="downloads_improve_wifi">Connect to Wi-Fi to check for upgrades.</string>
+    <string name="downloads_improve_no_matches">No verified upgrades found. Existing downloads were kept.</string>
+    <string name="downloads_improve_confirmation">Improve %d downloads?</string>
+    <string name="downloads_improve_description">Check for higher quality versions regardless of your download setting. Only verified improvements replace existing files.</string>
+    <string name="downloads_improve_partial">Submitted %1$d of %2$d upgrade requests.</string>
+    <string name="downloads_improve_submitted">Upgrade requests sent: %1$d</string>
     <string name="downloads_state_downloaded">Letöltött</string>
     <string name="downloads_state_downloading">Downloading</string>
     <string name="downloads_state_paused">Download paused</string>
