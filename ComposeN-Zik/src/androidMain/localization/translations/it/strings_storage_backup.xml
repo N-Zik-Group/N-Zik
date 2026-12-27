@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Limita lo spazio su disco utilizzato per memorizzare le canzoni in streaming. Il pulsante cestino cancella questa cache di riproduzione.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Scarica tutti i brani</string>
-    <string name="downloads_action_refresh_quality">Aggiorna download</string>
+    <string name="downloads_action_improve_quality">Migliora i download</string>
     <string name="downloads_action_remove">Rimuovi download</string>
     <string name="downloads_action_remove_all">Rimuovi tutti i brani scaricati</string>
     <string name="downloads_action_resume">Riprendi</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Qualità download</string>
     <string name="downloads_quality_format">Qualità Download</string>
-    <string name="downloads_refresh_quality_already_current">Tutti i download corrispondono già alla qualità selezionata</string>
-    <string name="downloads_refresh_quality_confirmation">Ricarica i download di %d?</string>
-    <string name="downloads_refresh_quality_description">Ricarica i brani scaricati con una qualità diversa</string>
-    <string name="downloads_refresh_quality_partial">Inviato %1$d di %2$d richieste di ri-download.</string>
-    <string name="downloads_refresh_quality_submitted">Ricarica le richieste inviate: %1$d</string>
+    <string name="downloads_improve_checking">Controllo dei formati audio disponibili…</string>
+    <string name="downloads_improve_wifi">Connettiti al Wi-Fi per controllare gli aggiornamenti.</string>
+    <string name="downloads_improve_no_matches">Nessun aggiornamento verificato trovato. I download esistenti sono stati mantenuti.</string>
+    <string name="downloads_improve_confirmation">Migliora i download di %d?</string>
+    <string name="downloads_improve_description">Controlla versioni di qualità superiore indipendentemente dall\'impostazione del download. Solo miglioramenti verificati sostituiscono i file esistenti.</string>
+    <string name="downloads_improve_partial">Inviato %1$d di richieste di aggiornamento %2$d.</string>
+    <string name="downloads_improve_submitted">Richieste di aggiornamento inviate: %1$d</string>
     <string name="downloads_state_downloaded">Scaricati</string>
     <string name="downloads_state_downloading">Scaricamento</string>
     <string name="downloads_state_paused">Download in pausa</string>
