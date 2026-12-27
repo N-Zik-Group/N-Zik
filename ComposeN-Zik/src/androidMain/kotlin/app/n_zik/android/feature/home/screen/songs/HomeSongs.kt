@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.home.screen.songs
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -94,7 +93,7 @@ import app.n_zik.android.design.loading.rememberShimmerTransition
 import app.n_zik.android.design.menu.sort.Sort
 import app.n_zik.android.design.state.persist.persist
 import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.theme.appearanceBackground
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.feature.home.screen.grid.HomeFilterScrollAnchor
 import app.n_zik.android.feature.home.screen.songs.recommendations.rememberHomeSongRecommendations
@@ -361,7 +360,7 @@ fun HomeSongs(
                 userScrollEnabled = !isLoading || itemsOnDisplay.isNotEmpty(),
                 contentPadding = songPadding,
                 modifier = Modifier.then(loadingTransition.contentModifier())
-                    .background(colorPalette().background0)
+                    .appearanceBackground()
                     .fillMaxSize()
             ) {
                 itemsIndexed(

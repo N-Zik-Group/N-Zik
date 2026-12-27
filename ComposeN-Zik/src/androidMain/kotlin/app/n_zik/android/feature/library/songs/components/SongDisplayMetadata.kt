@@ -2,10 +2,12 @@ package app.n_zik.android.feature.library.songs.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
+import kotlinx.coroutines.flow.Flow
 import app.n_zik.android.R
 import app.n_zik.android.data.models.library.Info
 import app.n_zik.android.playback.services.isLocal
@@ -18,7 +20,7 @@ import app.n_zik.android.data.database.mappings.trackBrowseIdOrigin
 import app.n_zik.android.core.media.resolveTrackArtistName
 import app.n_zik.android.core.media.splitArtistNames
 import app.n_zik.android.core.media.usableTrackArtistName
-import kotlinx.coroutines.flow.Flow
+import app.n_zik.innertube.models.common.ArtistConjunctions
 
 /** Observes metadata only while the row is composed and its lifecycle is active. */
 @Composable
@@ -49,9 +51,15 @@ internal fun songArtistDisplayLabel(
     val linked = (source?.artistLinksWithStoredFallback(storedCredits) {
         preferences.trackBrowseIdOrigin(song.id, it)
     } ?: storedCredits).filter { isArtistIdForSong(it.id, song.isLocal) && (!song.isLocal || localTrackTag(it.name) != null) }
-    val storedName = usableTrackArtistName(song.artistsText, placeholder, song.isLocal)
-    val sourceName = source?.mediaMetadata?.artist?.toString()?.takeIf {
-        usableTrackArtistName(it, placeholder, song.isLocal).splitArtistNames().size > storedName.splitArtistNames().size
+    val artist = source?.mediaMetadata?.artist?.toString()
+    val stored = song.artistsText
+    val local = song.isLocal
+    // Resolve profile edits above, then reuse the byline across artwork color frames.
+    return remember(stored, local, artist, linked, placeholder, ArtistConjunctions.conjunctions) {
+        val storedName = usableTrackArtistName(stored, placeholder, local)
+        val sourceName = artist?.takeIf {
+            usableTrackArtistName(it, placeholder, local).splitArtistNames().size > storedName.splitArtistNames().size
+        }
+        resolveTrackArtistName(sourceName, stored, linked, placeholder, local) ?: placeholder
     }
-    return resolveTrackArtistName(sourceName, song.artistsText, linked, placeholder, song.isLocal) ?: placeholder
 }

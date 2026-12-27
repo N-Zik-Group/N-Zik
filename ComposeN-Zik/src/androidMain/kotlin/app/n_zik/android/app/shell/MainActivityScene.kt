@@ -135,11 +135,7 @@ internal fun MainActivity.MainActivityScene(
                 LocalIndication provides ripple(bounded = true),
                 LocalGlassPlayerOverlayActive provides
                     playerSheetState.isAboveCollapsed,
-                LocalRippleConfiguration provides LocalAppearance.current.colorPalette.text.let { color ->
-                    remember(color) { RippleConfiguration(color = color) }
-                },
                 LocalShimmerClock provides shimmerClock,
-                LocalShimmerPalette provides LocalAppearance.current.colorPalette,
                 LocalPlayerServiceBinder provides binder,
                 LocalQualitySession provides binder?.service?.activePlaybackSources?.session,
                 LocalSettingsPlayerRestart provides restartSettingsPlayer,
@@ -169,7 +165,7 @@ internal fun MainActivity.MainActivityScene(
                 LocalBottomBarOffset provides bottomBarOffsetState,
                 LocalRevealScaffold provides scaffoldScroll.revealOnNavigation,
             ) {
-                GlassRippleProvider {
+                SceneFeedback {
                     val sceneGlassSettings = rememberGlassSettings()
                     var toastNeedsLiveBackdrop by remember { mutableStateOf(false) }
                     var miniQueueMounted by remember { mutableStateOf(false) }
@@ -244,5 +240,19 @@ internal fun MainActivity.MainActivityScene(
                 }
             }
         }
+    }
+}
+
+/** Read animated colors below the stable navigation, service and playback providers. */
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun SceneFeedback(content: @Composable () -> Unit) {
+    val palette = LocalAppearance.current.colorPalette
+    val ink = palette.text
+    CompositionLocalProvider(
+        LocalRippleConfiguration provides remember(ink) { RippleConfiguration(color = ink) },
+        LocalShimmerPalette provides palette,
+    ) {
+        GlassRippleProvider(content = content)
     }
 }

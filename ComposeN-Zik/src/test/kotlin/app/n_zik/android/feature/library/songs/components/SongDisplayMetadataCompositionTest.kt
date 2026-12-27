@@ -1,11 +1,14 @@
 package app.n_zik.android.feature.library.songs.components
 
+import java.util.concurrent.atomic.AtomicReference
+import java.time.Duration
 import android.app.Application
 import android.os.Looper
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import app.n_zik.android.models.Song
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.onEach
 import org.junit.Assert.assertEquals
@@ -16,7 +19,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
-import java.time.Duration
+import app.n_zik.android.data.models.library.Info
+import app.n_zik.android.models.Song
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -51,6 +55,39 @@ class SongDisplayMetadataCompositionTest {
         }
         assertNull(displayed.get()?.thumbnailUrl)
         assertNull(displayed.get()?.artistsText)
+    }
+
+    @Test
+    fun bylineFollowsMediaChangesAndEditedCreditsOnTheSameTrack() {
+        val row = mutableStateOf(Song("track", "Title", "First", "3:00", null))
+        val embedded = mutableStateOf("First, Second")
+        val links = mutableStateOf(emptyList<Info>())
+        var label = ""
+        compose.setContent {
+            val source = MediaItem.Builder()
+                .setMediaId(row.value.id)
+                .setMediaMetadata(MediaMetadata.Builder().setArtist(embedded.value).build())
+                .build()
+            val display = songArtistDisplayLabel(row.value, links.value, source)
+            SideEffect { label = display }
+        }
+        compose.runOnIdle {
+            assertEquals("First, Second", label)
+            embedded.value = "First"
+        }
+        compose.runOnIdle {
+            assertEquals("First", label)
+            links.value = listOf(Info("UCabcdefghijk", "Updated credit"))
+        }
+        compose.runOnIdle {
+            assertEquals("Updated credit", label)
+            links.value = emptyList()
+        }
+        compose.runOnIdle {
+            assertEquals("First", label)
+            row.value = row.value.copy(artistsText = "Corrected")
+        }
+        compose.runOnIdle { assertEquals("Corrected", label) }
     }
 
     private fun pumpUi() {

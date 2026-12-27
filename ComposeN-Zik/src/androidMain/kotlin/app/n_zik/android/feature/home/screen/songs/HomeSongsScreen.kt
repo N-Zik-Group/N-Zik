@@ -4,7 +4,6 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -87,7 +86,7 @@ import app.n_zik.android.design.menu.actions.PlayNext
 import app.n_zik.android.design.menu.actions.isCurrentMenu
 import app.n_zik.android.design.menu.sort.Sort
 import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.theme.appearanceBackground
 import app.n_zik.android.feature.backup.exporting.dialog.ExportSongsToCSVDialog
 import app.n_zik.android.feature.backup.exporting.dialog.rememberCacheExportUi
 import app.n_zik.android.feature.home.screen.HomeChromeLayout
@@ -444,7 +443,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     val floatingBackdrop = rememberGlassFloatingActionBackdrop()
 
     Box(
-        modifier = Modifier.background( colorPalette().background0 )
+        modifier = Modifier.appearanceBackground()
             .fillMaxHeight()
             .fillMaxWidth()
             .nestedScroll(nestedScrollConnection)

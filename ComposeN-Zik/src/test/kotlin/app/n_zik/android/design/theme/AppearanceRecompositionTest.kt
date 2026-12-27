@@ -9,11 +9,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -38,7 +43,12 @@ import app.n_zik.android.feature.player.components.artwork.LocalPlayerArtworkPai
 import app.n_zik.android.feature.player.components.artwork.LocalPlayerArtworkPaintTarget
 import app.n_zik.android.feature.player.components.artwork.PaletteFade
 import app.n_zik.android.feature.player.components.background.PlayerArtworkPaint
+import app.n_zik.android.design.styling.artistThumbnailShape
+import app.n_zik.android.design.styling.thumbnailShape
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.styling.typography
+import app.n_zik.android.LocalPlayerAwareWindowInsets
+import app.n_zik.android.design.loading.LocalShimmerPalette
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
@@ -59,6 +69,88 @@ class AppearanceRecompositionTest {
     private val red = appearance(Color.Red)
     private val blue = appearance(Color.Blue)
     private val green = appearance(Color.Green)
+
+    @Test
+    fun miniInsetsChangeWithoutRecomposingUnrelatedContent() {
+        val bottom = mutableStateOf(0)
+        var commits = 0
+        val samples = mutableListOf<Int>()
+        val scene: @Composable () -> Unit = {
+            SideEffect { commits++ }
+            BottomSample(samples)
+        }
+        composeRule.setContent {
+            CompositionLocalProvider(
+                LocalPlayerAwareWindowInsets provides WindowInsets(bottom = bottom.value),
+                content = scene,
+            )
+        }
+        composeRule.runOnIdle { bottom.value = 64 }
+        composeRule.runOnIdle { bottom.value = 0 }
+        composeRule.runOnIdle {
+            assertEquals(1, commits)
+            assertEquals(listOf(0, 64, 0), samples)
+        }
+    }
+
+    @Composable
+    private fun BottomSample(samples: MutableList<Int>) {
+        val bottom = LocalPlayerAwareWindowInsets.current.getBottom(LocalDensity.current)
+        SideEffect { samples += bottom }
+    }
+
+    @Test
+    fun artworkFramesKeepGeometryStableAndRespectTheNextTheme() {
+        val frame = mutableStateOf(red)
+        val target = mutableStateOf(blue)
+        val samples = mutableListOf<List<Shape>>()
+        val scene: @Composable () -> Unit = {
+            val shapes = listOf(thumbnailShape(), artistThumbnailShape(), uiRoundnessShape())
+            SideEffect { samples += shapes }
+        }
+        composeRule.setContent {
+            CompositionLocalProvider(
+                LocalAppearance provides frame.value,
+                LocalPaletteFadeTarget provides target.value,
+                content = scene,
+            )
+        }
+        composeRule.runOnIdle { frame.value = fadeAppearance(red, blue, .5f) }
+        composeRule.runOnIdle { frame.value = blue }
+        composeRule.runOnIdle {
+            assertEquals(listOf(listOf(CircleShape, CircleShape, CircleShape)), samples)
+            target.value = green.copy(thumbnailShape = RectangleShape, uiRoundnessShape = RectangleShape)
+            frame.value = target.value
+        }
+        composeRule.runOnIdle {
+            assertEquals(listOf(RectangleShape, CircleShape, RectangleShape), samples.last())
+        }
+    }
+
+    @Test
+    fun shimmerPaletteUpdatesReadersWithoutRecomposingTheWholeScene() {
+        val palette = mutableStateOf(red.colorPalette)
+        val samples = mutableListOf<Color>()
+        var sceneCommits = 0
+        val scene: @Composable () -> Unit = {
+            SideEffect { sceneCommits++ }
+            ShimmerSample(samples)
+        }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalShimmerPalette provides palette.value, content = scene)
+        }
+        composeRule.runOnIdle { palette.value = blue.colorPalette }
+        composeRule.runOnIdle {
+            assertEquals(listOf(red.colorPalette.text, blue.colorPalette.text), samples)
+            assertEquals(1, sceneCommits)
+        }
+    }
+
+    @Composable
+    private fun ShimmerSample(samples: MutableList<Color>) {
+        val color = checkNotNull(LocalShimmerPalette.current).text
+        SideEffect { samples += color }
+    }
 
     @Test
     fun `global glass tint and page palette are sampled on the same frame`() {

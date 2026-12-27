@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import app.n_zik.android.design.menu.sheet.straightBottomMenuShape
 import app.n_zik.android.design.theme.LocalNativeSurfaceMix
+import app.n_zik.android.design.theme.LocalPaletteFadeTarget
 import app.n_zik.android.design.theme.NativeSurfaceMix
 import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.design.theme.options.ColorPaletteName
@@ -21,19 +22,22 @@ fun typography() = LocalAppearance.current.typography
 @ReadOnlyComposable
 fun colorPalette() = LocalAppearance.current.colorPalette
 
+// Both palette fades animate color only. Shape readers need the target once, not every frame.
 @Composable
-fun thumbnailShape() = LocalAppearance.current.thumbnailShape
+private fun shapeAppearance() = LocalPaletteFadeTarget.current ?: LocalAppearance.current
 
 @Composable
-fun artistThumbnailShape() = LocalAppearance.current.artistThumbnailShape
+fun thumbnailShape() = shapeAppearance().thumbnailShape
 
 @Composable
-fun uiRoundnessShape() = LocalAppearance.current.uiRoundnessShape
+fun artistThumbnailShape() = shapeAppearance().artistThumbnailShape
+
+@Composable
+fun uiRoundnessShape() = shapeAppearance().uiRoundnessShape
 
 @Composable
 fun exactUiRoundnessShape(): Shape {
-    val appearance = LocalAppearance.current
-    val shape = appearance.uiRoundnessShape
+    val shape = uiRoundnessShape()
     return if (shape is RoundedCornerShape) {
         val size = shape.topStart
         if (size is BoundedCornerSize) {
@@ -48,8 +52,7 @@ fun exactUiRoundnessShape(): Shape {
 
 @Composable
 fun gridMenuShape(): Shape {
-    val appearance = LocalAppearance.current
-    val shape = appearance.uiRoundnessShape
+    val shape = uiRoundnessShape()
     return if (shape is RoundedCornerShape) {
         val size = shape.topStart
         if (size is BoundedCornerSize) {
@@ -64,8 +67,7 @@ fun gridMenuShape(): Shape {
 
 @Composable
 fun searchBubbleShape(): Shape {
-    val appearance = LocalAppearance.current
-    val shape = appearance.uiRoundnessShape
+    val shape = uiRoundnessShape()
     return if (shape is RoundedCornerShape) {
         val size = shape.topStart
         // 0.5f caps corners at 50% of the smallest dimension, so large global radii render as full circles
@@ -80,7 +82,7 @@ fun searchBubbleShape(): Shape {
 }
 
 @Composable
-fun topUiRoundnessShape(): Shape = straightBottomMenuShape(LocalAppearance.current.uiRoundnessShape)
+fun topUiRoundnessShape(): Shape = straightBottomMenuShape(shapeAppearance().uiRoundnessShape)
 
 /** Resolve native fills before Glass applies its own material and opacity. */
 internal fun nativeSurfaceColor(

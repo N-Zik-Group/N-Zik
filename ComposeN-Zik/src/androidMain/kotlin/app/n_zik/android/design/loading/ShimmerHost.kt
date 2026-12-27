@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,7 +40,8 @@ internal class ShimmerClock(val motion: Boolean = true) {
 }
 
 internal val LocalShimmerClock = staticCompositionLocalOf<ShimmerClock?> { null }
-internal val LocalShimmerPalette = staticCompositionLocalOf<ColorPalette?> { null }
+// Animated palette changes should invalidate only active shimmer readers.
+internal val LocalShimmerPalette = compositionLocalOf<ColorPalette?> { null }
 
 @Composable
 internal fun rememberShimmerClock(): ShimmerClock {
