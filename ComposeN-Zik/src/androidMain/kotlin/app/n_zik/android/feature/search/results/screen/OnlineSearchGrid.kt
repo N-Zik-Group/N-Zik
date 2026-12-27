@@ -52,6 +52,7 @@ import app.n_zik.android.design.items.ItemArtworkPlaceholder
 import app.n_zik.android.design.items.ItemContainer
 import app.n_zik.android.design.items.PlaylistItem
 import app.n_zik.android.design.items.SongItemPlaceholder
+import app.n_zik.android.design.theme.options.DisplayPreset
 import app.n_zik.android.design.items.VideoItemPlaceholder
 import app.n_zik.android.design.items.rememberSongRowArtistCredits
 import app.n_zik.android.design.styling.Dimensions
@@ -78,9 +79,10 @@ fun OnlineSearchGrid(
     filterContentType: ContentType,
     navController: NavController,
     disableScrollingText: Boolean,
+    preset: DisplayPreset,
     headerContent: @Composable (textButton: (@Composable () -> Unit)?) -> Unit,
 ) {
-    val thumbnailSizeDp = searchThumbnailSize(tabIndex)
+    val thumbnailSizeDp = preset.artworkSize
     val preview = LocalThemePreview.current != null
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current
@@ -141,7 +143,7 @@ fun OnlineSearchGrid(
                         onDownload = { if (!preview) startPlaylistRowDownload(context, item.asMediaItem) },
                         onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) }
                     ) {
-                        SearchSongResult(item, storedRows[item.key], linkedCredits[item.key].orEmpty(), navController)
+                        SearchSongResult(item, preset, storedRows[item.key], linkedCredits[item.key].orEmpty(), navController)
                     }
                 }
                 is Innertube.VideoItem -> {
@@ -151,7 +153,7 @@ fun OnlineSearchGrid(
                         onDownload = { Toaster.w(R.string.search_video_download_unsupported_message) },
                         onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) }
                     ) {
-                        SearchVideoResult(item, storedRows[item.key], linkedCredits, videoLikeStates[item.key], navController, disableScrollingText)
+                        SearchVideoResult(item, preset, storedRows[item.key], linkedCredits, videoLikeStates[item.key], navController, disableScrollingText)
                     }
                 }
                 is Innertube.AlbumItem -> {
@@ -230,11 +232,12 @@ fun OnlineSearchGrid(
                 when (tabIndex) {
                     0 -> {
                         val song = (item as? Innertube.SongItem)?.asMediaItem?.asSong
-                        SongItemPlaceholder(title = song?.cleanTitle(), artist = song?.cleanArtistsText())
+                        SongItemPlaceholder(display = preset.layout, title = song?.cleanTitle(), artist = song?.cleanArtistsText())
                     }
                     3 -> VideoItemPlaceholder(
-                        thumbnailWidthDp = 128.dp,
-                        thumbnailHeightDp = 72.dp,
+                        thumbnailWidthDp = preset.searchVideoWidth,
+                        thumbnailHeightDp = preset.searchVideoWidth * (9f / 16f),
+                        alternative = preset.layout.isGrid,
                         video = item as? Innertube.VideoItem,
                     )
                     else -> {

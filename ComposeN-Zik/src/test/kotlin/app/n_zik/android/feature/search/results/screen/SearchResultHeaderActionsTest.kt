@@ -27,6 +27,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import io.mockk.Runs
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockkObject
+import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -37,6 +42,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.tabs.controls.ItemDisplay
+import app.n_zik.android.design.menu.state.LocalMenuState
+import app.n_zik.android.design.menu.state.MenuState
+import app.n_zik.android.design.theme.options.DisplayPreset
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.design.glass.menu.LocalGlassMenuTrigger
 import app.n_zik.android.design.glass.overlay.GlassMenuHostState
@@ -60,6 +70,57 @@ import app.n_zik.android.data.settings.preferences
 class SearchResultHeaderActionsTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun `display opens all six options without cycling the current search layout`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val menu = MenuState()
+        val appearance = Appearance(colorPalette = DefaultDarkColorPalette,
+            typography = typographyOf(Color.White, true, false, FontType.Rubik),
+            thumbnailShape = CircleShape, uiRoundnessShape = CircleShape, artistThumbnailShape = CircleShape)
+        val current = mutableStateOf(DisplayPreset.GRID_MEDIUM)
+        val changes = mutableListOf<DisplayPreset>()
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalAppearance provides appearance,
+                LocalMenuState provides menu,
+                LocalGlassPreviewSettings provides GlassSettings(enabled = false),
+            ) {
+                if (menu.isDisplayed) {
+                    menu.contentState.second()
+                } else {
+                    val display = ItemDisplay(menu, current.value) {
+                        current.value = it
+                        changes.add(it)
+                    }
+                    SearchResultHeaderActions(
+                        onEditQuery = {},
+                        displayIcon = display.iconId,
+                        onDisplay = display::onShortClick,
+                    )
+                }
+            }
+        }
+        compose.onNodeWithContentDescription(context.getString(R.string.library_display_action)).performClick()
+        compose.runOnIdle {
+            assertTrue(menu.isDisplayed)
+            assertTrue(changes.isEmpty())
+        }
+        DisplayPreset.entries.forEach { preset ->
+            compose.onNodeWithText(context.getString(preset.label)).assertExists()
+        }
+        val label = context.getString(DisplayPreset.LIST_COMPACT.label)
+        val message = context.getString(R.string.common_setting_value_applied,
+            context.getString(R.string.library_display_action), label)
+        mockkObject(Toaster) {
+            every { Toaster.s(any<String>(), any()) } just Runs
+            compose.onNodeWithText(label).performClick()
+            compose.runOnIdle {
+                assertEquals(listOf(DisplayPreset.LIST_COMPACT), changes)
+                assertTrue(!menu.isDisplayed)
+            }
+            verify(exactly = 1) { Toaster.s(message) }
+        }
+    }
+
     @Test fun `native middle globe sends each neighbor to its own side and returns continuously`() {
         lateinit var trigger: GlassMenuTriggerState
         val owner = Any()
@@ -77,13 +138,13 @@ class SearchResultHeaderActionsTest {
                         filter = SearchResultFilterAction(onOpen = {}) {
                             trigger = requireNotNull(LocalGlassMenuTrigger.current)
                         },
-                        onToggleLayout = {},
+                        onDisplay = {},
                     )
                 }
             }
         }
         val pencil = compose.onNodeWithContentDescription(context.getString(R.string.search_action_edit_query))
-        val layout = compose.onNodeWithContentDescription(context.getString(R.string.accessibility_switch_mode))
+        val layout = compose.onNodeWithContentDescription(context.getString(R.string.library_display_action))
         pencil.assertWidthIsEqualTo(36.dp)
         compose.onNodeWithContentDescription(context.getString(R.string.accessibility_filter)).assertWidthIsEqualTo(36.dp)
         layout.assertWidthIsEqualTo(36.dp)
@@ -196,7 +257,7 @@ class SearchResultHeaderActionsTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val filterLabel = context.getString(R.string.accessibility_filter)
         val editLabel = context.getString(R.string.search_action_edit_query)
-        val layoutLabel = context.getString(R.string.accessibility_switch_mode)
+        val layoutLabel = context.getString(R.string.library_display_action)
         val previous = context.preferences.getBoolean(glassEnabledKey, false)
         context.preferences.edit().putBoolean(glassEnabledKey, true).commit()
         try {
@@ -225,7 +286,7 @@ class SearchResultHeaderActionsTest {
                                         })
                                     }
                                 },
-                                onToggleLayout = { clicks[1]++ },
+                                onDisplay = { clicks[1]++ },
                             )
                         }
                         GlassOverlayHost(host)
@@ -278,11 +339,11 @@ class SearchResultHeaderActionsTest {
                 SearchResultHeaderActions(
                     onEditQuery = { clicks[0]++ },
                     filter = SearchResultFilterAction(onOpen = { clicks[1]++ }) {},
-                    onToggleLayout = if (showToggle.value) ({ clicks[2]++ }) else null,
+                    onDisplay = if (showToggle.value) ({ clicks[2]++ }) else null,
                 )
             }
         }
-        val layout = compose.onNodeWithContentDescription(context.getString(R.string.accessibility_switch_mode))
+        val layout = compose.onNodeWithContentDescription(context.getString(R.string.library_display_action))
         val filter = compose.onNodeWithContentDescription(context.getString(R.string.accessibility_filter))
         layout.assertDoesNotExist()
         compose.onNodeWithContentDescription(context.getString(R.string.search_action_edit_query)).performTouchInput { click() }
@@ -309,14 +370,14 @@ class SearchResultHeaderActionsTest {
             ) {
                 SearchResultHeaderActions(
                     onEditQuery = {},
-                    onToggleLayout = if (showToggle.value) ({}) else null,
+                    onDisplay = if (showToggle.value) ({}) else null,
                     modifier = Modifier.testTag("search-result-actions"),
                 )
             }
         }
 
         val header = compose.onNodeWithTag("search-result-actions")
-        val layout = compose.onNodeWithContentDescription(context.getString(R.string.accessibility_switch_mode))
+        val layout = compose.onNodeWithContentDescription(context.getString(R.string.library_display_action))
         val edit = compose.onNodeWithContentDescription(context.getString(R.string.search_action_edit_query))
         listOf(false, true).forEach { glass ->
             compose.runOnIdle {

@@ -10,7 +10,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 
@@ -22,6 +21,7 @@ import app.n_zik.android.core.media.asSong
 import app.n_zik.android.core.media.fromSurface
 import app.n_zik.android.data.models.library.Info
 import app.n_zik.android.design.items.SongItem
+import app.n_zik.android.design.theme.options.DisplayPreset
 import app.n_zik.android.design.items.VideoItem
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.design.styling.colorPalette
@@ -38,12 +38,14 @@ import app.n_zik.innertube.Innertube
 @Composable
 internal fun SearchSongResult(
     item: Innertube.SongItem,
+    preset: DisplayPreset,
     stored: Song?,
     artistCredits: List<Info>,
     navController: NavController,
 ) {
     val binder = LocalPlayerServiceBinder.current
     SongItem(
+        display = preset.layout,
         song = resolveSongDisplayMetadata(item.asSong, stored),
         observeStoredMetadata = false,
         artistCredits = artistCredits,
@@ -61,6 +63,7 @@ internal fun SearchSongResult(
 @Composable
 internal fun SearchVideoResult(
     item: Innertube.VideoItem,
+    preset: DisplayPreset,
     stored: Song?,
     linkedCredits: Map<String, List<Info>>,
     likeState: Boolean?,
@@ -78,8 +81,9 @@ internal fun SearchVideoResult(
         likeState = likeState,
         titleOverride = videoSong.cleanTitle(),
         uploaderOverride = songArtistDisplayLabel(videoSong, linkedCredits[videoSong.id].orEmpty(), source),
-        thumbnailWidthDp = 128.dp,
-        thumbnailHeightDp = 72.dp,
+        thumbnailWidthDp = preset.searchVideoWidth,
+        thumbnailHeightDp = preset.searchVideoWidth * (9f / 16f),
+        alternative = preset.layout.isGrid,
         modifier = Modifier
             .background(colorPalette().background0)
             .clip(uiRoundnessShape()).combinedClickable(

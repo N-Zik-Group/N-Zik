@@ -45,6 +45,8 @@ import app.n_zik.android.design.header.Title
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.app.navigation.tabs.controls.ItemDisplay
+import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.data.settings.Preference
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.filterContentTypeKey
@@ -52,8 +54,6 @@ import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.searchResultScreenTabIndexKey
 
 
-fun String.toBooleanArray(): BooleanArray = this.map { it == '1' }.toBooleanArray()
-fun BooleanArray.toPrefString(): String = joinToString(separator = "") { if (it) "1" else "0" }
 
 @ExperimentalTextApi
 @SuppressLint("SuspiciousIndentation")
@@ -69,7 +69,7 @@ fun SearchResultScreen(
     val saveableStateHolder = rememberSaveableStateHolder()
     val (savedTab, saveTab) = rememberPreference(searchResultScreenTabIndexKey, 0)
     val routeTab = rememberSaveable(query, initialTab) { mutableStateOf(initialTab) }
-    val tabIndex = routeTab.value ?: savedTab
+    val tabIndex = (routeTab.value ?: savedTab).takeIf { it in searchResultDockTabs.indices } ?: 0
     val onTabIndexChanges: (Int) -> Unit = { tab ->
         if (initialTab == null) saveTab(tab) else routeTab.value = tab
     }
@@ -79,106 +79,11 @@ fun SearchResultScreen(
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
     val (filterContentType, onFilterContentTypeChanged) = rememberPreference(filterContentTypeKey, ContentType.All)
-    val showFilterMenu = remember { mutableStateOf(false) }
-
-    val (gridStatesPref, onGridStatesPrefChanged) = rememberPreference(Preference.SEARCH_RESULT_GRID_STATES.key, Preference.SEARCH_RESULT_GRID_STATES.default)
-    val gridStates = remember(gridStatesPref) { gridStatesPref.toBooleanArray() }
-    val useGrid = gridStates[tabIndex]
-    val setUseGrid: (Boolean) -> Unit = { newValue ->
-        val arr = gridStates.copyOf()
-        arr[tabIndex] = newValue
-        onGridStatesPrefChanged(arr.toPrefString())
-    }
-
+    val previous = Preference.SEARCH_RESULT_GRID_STATES
+    val legacyMask by rememberPreference(previous.key, previous.default)
     val editQuery: () -> Unit = {
         navController.navigate("${NavRoutes.search.name}?text=${Uri.encode(query)}")
     }
-    val showContentTypeFilter = tabIndex == 0 || tabIndex == 3
-    val showLayoutToggle = tabIndex in listOf(1, 4, 5, 6)
-
-    val headerContent: @Composable (textButton: (@Composable () -> Unit)?) -> Unit = {
-        Title(
-            title = stringResource(R.string.search_results_for),
-            verticalPadding = 4.dp
-        )
-        Title(
-            title = query,
-            icon = R.drawable.pencil,
-            onClick = editQuery,
-            enableClick = false,
-            verticalPadding = 4.dp,
-            trailingIcon = {
-                SearchResultHeaderActions(
-                    onEditQuery = editQuery,
-                    filter = if (showContentTypeFilter) SearchResultFilterAction(
-                        onOpen = { showFilterMenu.value = true },
-                        menu = {
-                            GlassDropdownMenu(
-                                expanded = showFilterMenu.value,
-                                containerColor = colorPalette().background0,
-                                onDismissRequest = { showFilterMenu.value = false },
-                                shape = uiRoundnessShape()
-                            ) {
-                                ContentType.entries.forEach { type ->
-                                    val selected = type == filterContentType
-                                    PageButtonFeedback(false, true, RectangleShape, null) { feedback, source ->
-                                        DropdownMenuItem(
-                                            modifier = feedback.then(menuSelectionSemantics(selected)),
-                                            interactionSource = source,
-                                            text = { Text(type.textName, color = colorPalette().text) },
-                                            leadingIcon = {
-                                                Icon(
-                                                    painter = painterResource(id = type.icon),
-                                                    contentDescription = null,
-                                                    tint = colorPalette().text
-                                                )
-                                            },
-                                            trailingIcon = {
-                                                RadioButton(
-                                                    selected = selected,
-                                                    onClick = null,
-                                                    modifier = Modifier.size(20.dp),
-                                                    colors = RadioButtonDefaults.colors(
-                                                        selectedColor = colorPalette().accent,
-                                                        unselectedColor = colorPalette().textSecondary,
-                                                    ),
-                                                )
-                                            },
-                                            onClick = {
-                                                onFilterContentTypeChanged(type)
-                                                showFilterMenu.value = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        },
-                    ) else null,
-                    useGrid = useGrid,
-                    onToggleLayout = if (showLayoutToggle) ({ setUseGrid(!useGrid) }) else null,
-                )
-            }
-        )
-        if (showContentTypeFilter) Row(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painter = painterResource(id = filterContentType.icon),
-                contentDescription = null,
-                tint = colorPalette().textSecondary,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            BasicText(
-                text = filterContentType.textName,
-                style = typography().xs.copy(color = colorPalette().textSecondary)
-            )
-        }
-        Spacer(modifier = Modifier.height(24.dp))
-    }
-
-
     val topContentInset = rememberTopContentInsetProvider(hasNavBar = !hideBarsInLandscapeMobile())
 
     Skeleton(
@@ -194,42 +99,118 @@ fun SearchResultScreen(
         }
     ) { currentTabIndex ->
         saveableStateHolder.SaveableStateProvider(currentTabIndex) {
-            when (currentTabIndex) {
-                0, 2, 3 -> {
-                    OnlineSearchList(
-                        topContentInsetProvider = topContentInset,
-                        query = query,
-                        tabIndex = currentTabIndex,
-                        filterContentType = if (showContentTypeFilter) filterContentType else ContentType.All,
-                        navController = navController,
-                        disableScrollingText = disableScrollingText,
-                        headerContent = headerContent,
-                    )
-                }
+            val key = Preference.SEARCH_DISPLAYS[currentTabIndex]
+            val preset = androidx.compose.runtime.key(key.key, legacyMask) {
+                rememberPreference(key.key, Preference.searchDisplayDefault(currentTabIndex, legacyMask))
+            }
+            val display = ItemDisplay(LocalMenuState.current, preset.value) { preset.value = it }
+            val showContentTypeFilter = currentTabIndex == 0 || currentTabIndex == 3
+            val showFilterMenu = remember { mutableStateOf(false) }
 
-                1, 4, 5, 6 -> {
-                    if (useGrid) {
-                        OnlineSearchGrid(
-                            topContentInsetProvider = topContentInset,
-                            query = query,
-                            tabIndex = currentTabIndex,
-                            filterContentType = if (showContentTypeFilter) filterContentType else ContentType.All,
-                            navController = navController,
-                            disableScrollingText = disableScrollingText,
-                            headerContent = headerContent,
-                        )
-                    } else {
-                        OnlineSearchList(
-                            topContentInsetProvider = topContentInset,
-                            query = query,
-                            tabIndex = currentTabIndex,
-                            filterContentType = if (showContentTypeFilter) filterContentType else ContentType.All,
-                            navController = navController,
-                            disableScrollingText = disableScrollingText,
-                            headerContent = headerContent,
+            val headerContent: @Composable (textButton: (@Composable () -> Unit)?) -> Unit = {
+                Title(
+                    title = stringResource(R.string.search_results_for),
+                    verticalPadding = 4.dp
+                )
+                Title(
+                    title = query,
+                    icon = R.drawable.pencil,
+                    onClick = editQuery,
+                    enableClick = false,
+                    verticalPadding = 4.dp,
+                    trailingIcon = {
+                        SearchResultHeaderActions(
+                            onEditQuery = editQuery,
+                            filter = if (showContentTypeFilter) SearchResultFilterAction(
+                                onOpen = { showFilterMenu.value = true },
+                                menu = {
+                                    GlassDropdownMenu(
+                                        expanded = showFilterMenu.value,
+                                        containerColor = colorPalette().background0,
+                                        onDismissRequest = { showFilterMenu.value = false },
+                                        shape = uiRoundnessShape()
+                                    ) {
+                                        ContentType.entries.forEach { type ->
+                                            val selected = type == filterContentType
+                                            PageButtonFeedback(false, true, RectangleShape, null) { feedback, source ->
+                                                DropdownMenuItem(
+                                                    modifier = feedback.then(menuSelectionSemantics(selected)),
+                                                    interactionSource = source,
+                                                    text = { Text(type.textName, color = colorPalette().text) },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            painter = painterResource(id = type.icon),
+                                                            contentDescription = null,
+                                                            tint = colorPalette().text
+                                                        )
+                                                    },
+                                                    trailingIcon = {
+                                                        RadioButton(
+                                                            selected = selected,
+                                                            onClick = null,
+                                                            modifier = Modifier.size(20.dp),
+                                                            colors = RadioButtonDefaults.colors(
+                                                                selectedColor = colorPalette().accent,
+                                                                unselectedColor = colorPalette().textSecondary,
+                                                            ),
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        onFilterContentTypeChanged(type)
+                                                        showFilterMenu.value = false
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                },
+                            ) else null,
+                            displayIcon = display.iconId,
+                            onDisplay = display::onShortClick,
                         )
                     }
+                )
+                if (showContentTypeFilter) Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(id = filterContentType.icon),
+                        contentDescription = null,
+                        tint = colorPalette().textSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    BasicText(
+                        text = filterContentType.textName,
+                        style = typography().xs.copy(color = colorPalette().textSecondary)
+                    )
                 }
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+            val filter = if (showContentTypeFilter) filterContentType else ContentType.All
+            if (preset.value.layout.isGrid) {
+                OnlineSearchGrid(
+                    topContentInsetProvider = topContentInset,
+                    query = query,
+                    tabIndex = currentTabIndex,
+                    filterContentType = filter,
+                    navController = navController,
+                    disableScrollingText = disableScrollingText,
+                    preset = preset.value,
+                    headerContent = headerContent,
+                )
+            } else {
+                OnlineSearchList(
+                    topContentInsetProvider = topContentInset,
+                    query = query,
+                    tabIndex = currentTabIndex,
+                    filterContentType = filter,
+                    navController = navController,
+                    disableScrollingText = disableScrollingText,
+                    preset = preset.value,
+                    headerContent = headerContent,
+                )
             }
         }
     }

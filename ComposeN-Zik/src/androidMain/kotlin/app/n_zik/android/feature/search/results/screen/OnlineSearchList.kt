@@ -58,6 +58,7 @@ import app.n_zik.android.feature.library.options.PlaylistSwipeAction
 import app.n_zik.android.design.buttons.icon.HeaderIconButton
 import app.n_zik.android.design.items.ItemArtworkPlaceholder
 import app.n_zik.android.design.items.SongItemPlaceholder
+import app.n_zik.android.design.theme.options.DisplayPreset
 import app.n_zik.android.design.items.VideoItemPlaceholder
 import app.n_zik.android.design.items.rememberSongRowArtistCredits
 import app.n_zik.android.design.styling.Dimensions
@@ -89,9 +90,10 @@ fun OnlineSearchList(
     filterContentType: ContentType,
     navController: NavController,
     disableScrollingText: Boolean,
+    preset: DisplayPreset,
     headerContent: @Composable (textButton: (@Composable () -> Unit)?) -> Unit,
 ) {
-    val thumbnailSizeDp = searchThumbnailSize(tabIndex)
+    val thumbnailSizeDp = preset.artworkSize
     val preview = LocalThemePreview.current != null
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current
@@ -176,9 +178,9 @@ fun OnlineSearchList(
                     swipeRightActionParam = playlistSwipeRightAction,
                 ) {
                     if (item is Innertube.SongItem) {
-                        SearchSongResult(item, storedRows[item.key], linkedCredits[item.key].orEmpty(), navController)
+                        SearchSongResult(item, preset, storedRows[item.key], linkedCredits[item.key].orEmpty(), navController)
                     } else if (item is Innertube.VideoItem) {
-                        SearchVideoResult(item, storedRows[item.key], linkedCredits, videoLikeStatesMap[item.key], navController, disableScrollingText)
+                        SearchVideoResult(item, preset, storedRows[item.key], linkedCredits, videoLikeStatesMap[item.key], navController, disableScrollingText)
                     }
                 }
             }
@@ -243,7 +245,7 @@ fun OnlineSearchList(
                             },
                             contentScale = if (tabIndex == 1 || tabIndex == 5 || tabIndex == 6) ContentScale.FillWidth else ContentScale.Crop,
                             modifier = Modifier
-                                .size(thumbnailSizeDp - 8.dp)
+                                .size(thumbnailSizeDp)
                                 .clip(if (item is Innertube.ArtistItem) artistThumbnailShape() else thumbnailShape())
                         )
                         if (item is Innertube.PlaylistItem) {
@@ -307,11 +309,12 @@ fun OnlineSearchList(
             when (tabIndex) {
                 0 -> {
                     val song = (item as? Innertube.SongItem)?.asMediaItem?.asSong
-                    SongItemPlaceholder(title = song?.cleanTitle(), artist = song?.cleanArtistsText())
+                    SongItemPlaceholder(display = preset.layout, title = song?.cleanTitle(), artist = song?.cleanArtistsText())
                 }
                 3 -> VideoItemPlaceholder(
-                    thumbnailWidthDp = 128.dp,
-                    thumbnailHeightDp = 72.dp,
+                    thumbnailWidthDp = preset.searchVideoWidth,
+                    thumbnailHeightDp = preset.searchVideoWidth * (9f / 16f),
+                    alternative = preset.layout.isGrid,
                     video = item as? Innertube.VideoItem,
                 )
                 else -> Row(
@@ -320,7 +323,7 @@ fun OnlineSearchList(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ItemArtworkPlaceholder(
-                        thumbnailSizeDp - 8.dp,
+                        thumbnailSizeDp,
                         card = false,
                         shape = if (tabIndex == 2) artistThumbnailShape() else thumbnailShape(),
                     )

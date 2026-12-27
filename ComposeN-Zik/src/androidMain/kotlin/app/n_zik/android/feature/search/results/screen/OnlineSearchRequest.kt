@@ -3,7 +3,7 @@ package app.n_zik.android.feature.search.results.screen
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.themePreviewSearchPage
-import app.n_zik.android.design.styling.Dimensions
+import app.n_zik.android.design.theme.options.DisplayPreset
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.renderers.MusicShelfRenderer
 import app.n_zik.innertube.requests.search.searchPage
@@ -40,11 +40,13 @@ private fun searchTabRenderer(tabIndex: Int): (MusicShelfRenderer.Content) -> In
     else -> Innertube.PlaylistItem.Companion::from
 }
 
-internal fun searchThumbnailSize(tabIndex: Int): Dp = when (tabIndex) {
-    1 -> Dimensions.thumbnails.album + 8.dp
-    2 -> 64.dp
-    else -> Dimensions.thumbnails.playlist + 8.dp
-}
+internal val DisplayPreset.searchVideoWidth: Dp
+    get() = when (this) {
+        DisplayPreset.LIST_COMPACT -> 88.dp
+        DisplayPreset.LIST_STANDARD -> 128.dp
+        DisplayPreset.LIST_DETAILED -> 160.dp
+        else -> artworkSize - 8.dp
+    }
 
 internal suspend fun onlineSearchPage(
     query: String,

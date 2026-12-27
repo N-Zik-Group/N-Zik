@@ -42,14 +42,14 @@ internal data class SearchResultFilterAction(
 internal fun SearchResultHeaderActions(
     onEditQuery: () -> Unit,
     filter: SearchResultFilterAction? = null,
-    useGrid: Boolean = false,
-    onToggleLayout: (() -> Unit)? = null,
+    @DrawableRes displayIcon: Int = R.drawable.sort_grid,
+    onDisplay: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val settings = rememberGlassSettings()
     val trigger = if (filter != null) remember { GlassMenuTriggerState() } else null
     val layoutIndex = if (filter == null) 1 else 2
-    val count = layoutIndex + if (onToggleLayout == null) 0 else 1
+    val count = layoutIndex + if (onDisplay == null) 0 else 1
     CompositionLocalProvider(LocalGlassActionCellSize provides HeaderActionCellSize) {
         val glass = settings.usesGlassMaterial(GlassArea.ActionButtons)
         GlassActionGroup(
@@ -80,12 +80,12 @@ internal fun SearchResultHeaderActions(
                     CompositionLocalProvider(LocalGlassMenuTrigger provides trigger) { filter.menu() }
                 }
             }
-            if (onToggleLayout != null) {
+            if (onDisplay != null) {
                 SearchResultHeaderIcon(
-                    icon = if (useGrid) R.drawable.sort_vertical else R.drawable.sort_grid,
-                    contentDescription = stringResource(R.string.accessibility_switch_mode),
+                    icon = displayIcon,
+                    contentDescription = stringResource(R.string.library_display_action),
                     index = layoutIndex,
-                    onClick = onToggleLayout,
+                    onClick = onDisplay,
                 )
             }
         }
