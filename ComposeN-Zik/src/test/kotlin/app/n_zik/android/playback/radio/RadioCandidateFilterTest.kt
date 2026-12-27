@@ -30,9 +30,9 @@ class RadioCandidateFilterTest {
         mockkObject(Database)
         every { Database.songTable } returns songs
         every { prefs.getString(any(), any()) } returns "invalid"
-        coEvery { songs.getAllDislikedIds() } returns listOf("song", "song")
-        coEvery { songs.getSongsByDislikedArtists() } returns listOf("artist", "song")
-        coEvery { songs.getSongsByDislikedAlbums() } returns listOf("album")
+        coEvery { songs.dislikedSongIdsAmong(any()) } returns listOf("song", "song")
+        coEvery { songs.songIdsByDislikedArtistsAmong(any()) } returns listOf("artist", "song")
+        coEvery { songs.songIdsByDislikedAlbumsAmong(any()) } returns listOf("album")
     }
 
     @AfterEach
@@ -53,14 +53,14 @@ class RadioCandidateFilterTest {
     fun `disabled artist exclusion never reads that table projection`() = runTest {
         every { prefs.getString(excludeDislikedArtistsKey, any()) } returns DislikeMode.Disabled.name
         assertEquals(listOf("artist", "artist"), filter("artist", "song", "album", "artist"))
-        coVerify(exactly = 0) { songs.getSongsByDislikedArtists() }
+        coVerify(exactly = 0) { songs.songIdsByDislikedArtistsAmong(any()) }
     }
 
     @Test
     fun `cancellation aborts filtering before album lookup`() = runTest {
         val cancellation = CancellationException("cancelled")
-        coEvery { songs.getSongsByDislikedArtists() } throws cancellation
+        coEvery { songs.songIdsByDislikedArtistsAmong(any()) } throws cancellation
         assertSame(cancellation, runCatching { filter("z") }.exceptionOrNull())
-        coVerify(exactly = 0) { songs.getSongsByDislikedAlbums() }
+        coVerify(exactly = 0) { songs.songIdsByDislikedAlbumsAmong(any()) }
     }
 }

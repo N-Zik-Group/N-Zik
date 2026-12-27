@@ -19,7 +19,6 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.core.formatting.durationTextToMillis
 import app.n_zik.android.R
-import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.data.settings.excludeDislikedArtistsKey
 import app.n_zik.android.data.settings.excludeDislikedSongsKey
@@ -33,6 +32,7 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.metadata.launchStoredDurationSelection
 import app.n_zik.android.playback.services.streaming.upsertSongInfo
 import app.n_zik.android.playback.utils.Shuffler
+import app.n_zik.android.playback.utils.collectDislikedIds
 import app.n_zik.android.playback.audio.restoreGlobalVolume
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.cleaned
@@ -327,15 +327,12 @@ fun Player.excludeMediaItems(
         val songs = preferences.getEnum(excludeDislikedSongsKey, DislikeMode.Enabled).isEnabled
         val artists = preferences.getEnum(excludeDislikedArtistsKey, DislikeMode.Enabled).isEnabled
         val albums = preferences.getEnum(excludeDislikedAlbumsKey, DislikeMode.Enabled).isEnabled
-        if (songs || artists || albums) {
+        if (filteredMediaItems.isNotEmpty() && (songs || artists || albums)) {
             val excluded = hashSetOf<String>()
             try {
                 // Synchronous player API (gh-606). Enter DATA once for all enabled Room reads.
                 runBlocking(NzikDispatchers.DATA) {
-                    val table = Database.songTable
-                    if (songs) excluded.addAll(table.getAllDislikedIds())
-                    if (artists) excluded.addAll(table.getSongsByDislikedArtists())
-                    if (albums) excluded.addAll(table.getSongsByDislikedAlbums())
+                    collectDislikedIds(filteredMediaItems, songs, artists, albums, excluded)
                 }
             } finally {
                 // A failed later query must not undo the exclusions already read.

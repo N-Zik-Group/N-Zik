@@ -55,13 +55,13 @@ class HomeShuffleSelectionTest {
             every { appContext() } returns app
             val table = mockk<SongTable>(relaxed = true)
             every { Database.songTable } returns table
-            coEvery { table.getAllDislikedIds() } coAnswers {
+            coEvery { table.dislikedSongIdsAmong(listOf("A")) } coAnswers {
                 filtering.complete(Unit)
                 release.await()
                 emptyList()
             }
-            coEvery { table.getSongsByDislikedArtists() } returns emptyList()
-            coEvery { table.getSongsByDislikedAlbums() } returns emptyList()
+            coEvery { table.songIdsByDislikedArtistsAmong(listOf("A")) } returns emptyList()
+            coEvery { table.songIdsByDislikedAlbumsAmong(listOf("A")) } returns emptyList()
             val claim = beginImmediateQueueSelection(player, awaitingTracks = true)
             Shuffler.playOwned(binder, listOf(item("A")), claim, { true }, onComplete = { completed.complete(Unit) })
             pumpUntil { filtering.isCompleted }

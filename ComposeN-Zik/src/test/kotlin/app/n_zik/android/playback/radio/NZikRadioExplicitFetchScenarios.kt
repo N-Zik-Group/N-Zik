@@ -56,7 +56,7 @@ internal fun NZikRadioTest.keepsTappedQueueAfterDislikeFiltering() {
     // The dislike filter removes every fetched song
     val songTable = mockk<SongTable>(relaxed = true)
     every { Database.songTable } returns songTable
-    coEvery { songTable.getAllDislikedIds() } returns listOf("r1", "r2")
+    coEvery { songTable.dislikedSongIdsAmong(any()) } returns listOf("r1", "r2")
 
     nZikRadio.startRadio(mediaItem("Z"), isExplicit = true)
 

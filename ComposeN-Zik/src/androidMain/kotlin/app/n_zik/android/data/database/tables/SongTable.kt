@@ -57,6 +57,22 @@ data class PlaybackTrackRow(
     ) val albums: List<Album>,
 )
 
+private const val DISLIKED_SONG_IDS = "SELECT S.id FROM Song S WHERE S.likedAt < 0"
+
+private const val DISLIKED_ARTIST_SONG_IDS = """
+    SELECT DISTINCT S.id FROM Song S
+    JOIN SongArtistMap SAM ON SAM.songId = S.id
+    JOIN Artist A ON A.id = SAM.artistId
+    WHERE A.dislikedAt IS NOT NULL
+"""
+
+private const val DISLIKED_ALBUM_SONG_IDS = """
+    SELECT DISTINCT S.id FROM Song S
+    JOIN SongAlbumMap SAM ON SAM.songId = S.id
+    JOIN Album AL ON AL.id = SAM.albumId
+    WHERE AL.dislikedAt IS NOT NULL
+"""
+
 @Dao
 @RewriteQueriesToDropUnusedColumns
 interface SongTable {
@@ -106,33 +122,23 @@ interface SongTable {
     """)
     fun allDisliked( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
 
-    /** all disliked song IDs */
-    @Query("""
-        SELECT DISTINCT id
-        FROM Song
-        WHERE likedAt IS NOT NULL AND likedAt < 0
-    """)
+    @Query(DISLIKED_SONG_IDS)
     suspend fun getAllDislikedIds(): List<String>
 
-    /** all song IDs from disliked artists */
-    @Query("""
-        SELECT DISTINCT S.id
-        FROM Song S
-        JOIN SongArtistMap SAM ON SAM.songId = S.id
-        JOIN Artist A ON A.id = SAM.artistId
-        WHERE A.dislikedAt IS NOT NULL
-    """)
+    @Query(DISLIKED_SONG_IDS + " AND S.id IN (:ids)")
+    suspend fun dislikedSongIdsAmong(ids: List<String>): List<String>
+
+    @Query(DISLIKED_ARTIST_SONG_IDS)
     suspend fun getSongsByDislikedArtists(): List<String>
 
-    /** all song IDs from disliked albums */
-    @Query("""
-        SELECT DISTINCT S.id
-        FROM Song S
-        JOIN SongAlbumMap SAM ON SAM.songId = S.id
-        JOIN Album AL ON AL.id = SAM.albumId
-        WHERE AL.dislikedAt IS NOT NULL
-    """)
+    @Query(DISLIKED_ARTIST_SONG_IDS + " AND S.id IN (:ids)")
+    suspend fun songIdsByDislikedArtistsAmong(ids: List<String>): List<String>
+
+    @Query(DISLIKED_ALBUM_SONG_IDS)
     suspend fun getSongsByDislikedAlbums(): List<String>
+
+    @Query(DISLIKED_ALBUM_SONG_IDS + " AND S.id IN (:ids)")
+    suspend fun songIdsByDislikedAlbumsAmong(ids: List<String>): List<String>
 
     /** Deletes songs with no play time and returns the affected row count. */
     @Query("DELETE FROM Song WHERE totalPlayTimeMs = 0")

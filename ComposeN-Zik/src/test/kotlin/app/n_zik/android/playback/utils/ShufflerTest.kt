@@ -238,7 +238,7 @@ internal class ShufflerTest : ShufflerTestBase() {
             mockkObject(Database)
             val songTable = mockk<SongTable>()
             every { Database.songTable } returns songTable
-            coEvery { songTable.getAllDislikedIds() } throws RuntimeException("DB unavailable")
+            coEvery { songTable.dislikedSongIdsAmong(any()) } throws RuntimeException("DB unavailable")
             var completed = false
 
             Shuffler.play(binder, mediaItems(5), onComplete = { completed = true })

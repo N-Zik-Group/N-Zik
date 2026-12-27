@@ -16,6 +16,7 @@ import app.n_zik.android.data.settings.excludeDislikedArtistsKey
 import app.n_zik.android.data.settings.excludeDislikedSongsKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.database.Database
+import app.n_zik.android.playback.utils.DISLIKE_CANDIDATE_LIMIT
 import app.n_zik.android.data.database.tables.SongTable
 import io.mockk.Called
 import io.mockk.coEvery
@@ -41,9 +42,8 @@ import org.robolectric.annotation.Config
 
 /**
  * Issue #606 (part 2, lot C) -- `Player.excludeMediaItems`
- * (`app.n_zik.android.utils.Player.kt`, legacy) runs up to three Room reads
- * (`getAllDislikedIds` / `getSongsByDislikedArtists` / `getSongsByDislikedAlbums`) inside
- * `runBlocking(NzikDispatchers.DATA)`: the DB work now runs on the named dispatcher instead of
+ * uses up to three candidate or library reads inside `runBlocking(NzikDispatchers.DATA)`.
+ * Database work runs on the named dispatcher instead of
  * the caller's thread, while the public API stays synchronous (the caller waits for the
  * filtered list).
  *
@@ -125,15 +125,15 @@ class ExcludeMediaItemsDislikedQueriesOffMainTest {
         var songsThread: String? = null
         var artistsThread: String? = null
         var albumsThread: String? = null
-        coEvery { songTable.getAllDislikedIds() } answers {
+        coEvery { songTable.dislikedSongIdsAmong(listOf("a", "b")) } answers {
             songsThread = Thread.currentThread().name
             emptyList<String>()
         }
-        coEvery { songTable.getSongsByDislikedArtists() } answers {
+        coEvery { songTable.songIdsByDislikedArtistsAmong(listOf("a", "b")) } answers {
             artistsThread = Thread.currentThread().name
             emptyList<String>()
         }
-        coEvery { songTable.getSongsByDislikedAlbums() } answers {
+        coEvery { songTable.songIdsByDislikedAlbumsAmong(listOf("a", "b")) } answers {
             albumsThread = Thread.currentThread().name
             emptyList<String>()
         }
@@ -147,9 +147,9 @@ class ExcludeMediaItemsDislikedQueriesOffMainTest {
         try {
             val result = caller.submit(Callable { player.excludeMediaItems(items, context) }).get()
 
-            assertNotNull("getAllDislikedIds was never executed", songsThread)
-            assertNotNull("getSongsByDislikedArtists was never executed", artistsThread)
-            assertNotNull("getSongsByDislikedAlbums was never executed", albumsThread)
+            assertNotNull("dislikedSongIdsAmong was never executed", songsThread)
+            assertNotNull("songIdsByDislikedArtistsAmong was never executed", artistsThread)
+            assertNotNull("songIdsByDislikedAlbumsAmong was never executed", albumsThread)
             assertNotEquals(
                 "disliked-songs query must not run on the caller's (UI-simulating) thread",
                 "fake-main",
@@ -169,9 +169,9 @@ class ExcludeMediaItemsDislikedQueriesOffMainTest {
             // Empty query results -> the list is unchanged; each query ran exactly once.
             assertEquals(items, result)
             coVerify(exactly = 1) {
-                songTable.getAllDislikedIds()
-                songTable.getSongsByDislikedArtists()
-                songTable.getSongsByDislikedAlbums()
+                songTable.dislikedSongIdsAmong(listOf("a", "b"))
+                songTable.songIdsByDislikedArtistsAmong(listOf("a", "b"))
+                songTable.songIdsByDislikedAlbumsAmong(listOf("a", "b"))
             }
         } finally {
             caller.shutdownNow()
@@ -193,9 +193,38 @@ class ExcludeMediaItemsDislikedQueriesOffMainTest {
         assertEquals(items, player.excludeMediaItems(items, context))
 
         coVerify(exactly = 0) {
+            songTable.dislikedSongIdsAmong(any())
+            songTable.songIdsByDislikedArtistsAmong(any())
+            songTable.songIdsByDislikedAlbumsAmong(any())
             songTable.getAllDislikedIds()
             songTable.getSongsByDislikedArtists()
             songTable.getSongsByDislikedAlbums()
+        }
+    }
+
+    @Test
+    fun largeSelectionsKeepOneGlobalReadPerCategoryAndEmptyOnesSkipRoom() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        setDislikeModes(context, DislikeMode.Enabled)
+        val table = mockk<SongTable>()
+        mockkObject(Database)
+        every { Database.songTable } returns table
+        coEvery { table.getAllDislikedIds() } returns listOf("0")
+        coEvery { table.getSongsByDislikedArtists() } returns listOf("1")
+        coEvery { table.getSongsByDislikedAlbums() } returns listOf("2")
+        val player = mockk<Player>(relaxed = true)
+        val input = List(DISLIKE_CANDIDATE_LIMIT + 1) { mediaItem(it.toString()) }
+        assertEquals(emptyList<MediaItem>(), player.excludeMediaItems(emptyList(), context))
+        assertEquals(input.drop(3), player.excludeMediaItems(input, context))
+        coVerify(exactly = 1) {
+            table.getAllDislikedIds()
+            table.getSongsByDislikedArtists()
+            table.getSongsByDislikedAlbums()
+        }
+        coVerify(exactly = 0) {
+            table.dislikedSongIdsAmong(any())
+            table.songIdsByDislikedArtistsAmong(any())
+            table.songIdsByDislikedAlbumsAmong(any())
         }
     }
 
@@ -206,13 +235,14 @@ class ExcludeMediaItemsDislikedQueriesOffMainTest {
         val table = mockk<SongTable>()
         mockkObject(Database)
         every { Database.songTable } returns table
-        coEvery { table.getAllDislikedIds() } returns listOf("a")
-        coEvery { table.getSongsByDislikedArtists() } returns listOf("a", "b")
-        coEvery { table.getSongsByDislikedAlbums() } returns listOf("c")
+        val ids = listOf("d", "a", "b", "c", "e")
+        coEvery { table.dislikedSongIdsAmong(ids) } returns listOf("a")
+        coEvery { table.songIdsByDislikedArtistsAmong(ids) } returns listOf("a", "b")
+        coEvery { table.songIdsByDislikedAlbumsAmong(ids) } returns listOf("c")
         val player = mockk<Player>(relaxed = true)
         val input = listOf("d", "a", "b", "c", "e", "d").map(::mediaItem)
         assertEquals(listOf("d", "e", "d"), player.excludeMediaItems(input, context).map { it.mediaId })
-        coEvery { table.getSongsByDislikedAlbums() } throws IllegalStateException("album read failed")
+        coEvery { table.songIdsByDislikedAlbumsAmong(ids) } throws IllegalStateException("album read failed")
         assertEquals(listOf("d", "c", "e", "d"), player.excludeMediaItems(input, context).map { it.mediaId })
     }
 }

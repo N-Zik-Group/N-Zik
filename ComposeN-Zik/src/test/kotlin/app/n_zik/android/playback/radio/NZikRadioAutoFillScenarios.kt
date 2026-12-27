@@ -93,7 +93,7 @@ internal fun NZikRadioTest.stopsAutomaticSeedLookaheadAfterFourFilteredContinuat
     every { mockPlayer.playWhenReady } returns true
     val songTable = mockk<SongTable>(relaxed = true)
     every { Database.songTable } returns songTable
-    coEvery { songTable.getAllDislikedIds() } returns listOf("disliked")
+    coEvery { songTable.dislikedSongIdsAmong(any()) } returns listOf("disliked")
     stubFiniteSeed(seed.mediaId, "RDgenerated", "page-1")
     for (number in 1..5) {
         stubRadioContinuation("page-$number", "disliked", continuation = "page-${number + 1}")
