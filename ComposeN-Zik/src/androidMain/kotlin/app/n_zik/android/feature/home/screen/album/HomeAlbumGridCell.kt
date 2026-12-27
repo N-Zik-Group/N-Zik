@@ -42,6 +42,7 @@ internal fun LazyGridItemScope.HomeAlbumGridCell(
             if (canReorder()) {
                 HomeAlbumReorderHandle(
                     isDraggingItem = isDraggingItem,
+                    title = album.title.orEmpty(),
                     modifier = Modifier
                         .draggableHandle(
                             onDragStarted = {
@@ -57,7 +58,8 @@ internal fun LazyGridItemScope.HomeAlbumGridCell(
 
             HomeAlbumGridCard(
                 album = album,
-                thumbnailSizeDp = itemSize.size.dp,
+                itemSize = itemSize,
+                reserveHandle = canReorder() && !itemSize.isGrid,
                 gridReady = gridReady,
                 itemSelector = itemSelector,
                 disableScrollingText = disableScrollingText,

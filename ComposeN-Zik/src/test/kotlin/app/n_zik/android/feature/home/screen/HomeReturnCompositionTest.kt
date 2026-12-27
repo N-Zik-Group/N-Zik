@@ -182,6 +182,20 @@ class HomeReturnCompositionTest {
     }
 
     @Test
+    fun deviceSearchRestoresSongsAndFoldersAfterThePathHeader() {
+        val leading = listOf("folder_paths", "folder:a", "folder:b")
+        for ((key, expected) in listOf("song" to 4, "folder:b" to 2, "gone" to 4)) {
+            val anchor = HomeFilterScrollAnchor()
+            anchor.update(true, emptyList<String>(), { it }, 9, 17, key) { _, _ -> error("empty") }
+            var restored: Pair<Int, Int>? = null
+            anchor.update(false, listOf("first", "song"), { it }, 0, 0, null, leading) { index, offset ->
+                restored = index to offset
+            }
+            assertEquals(expected to 17, restored)
+        }
+    }
+
+    @Test
     fun `generic carousel rows outside viewport do not compose`() {
         val page = HomePage(
             sections = List(40) { index ->

@@ -40,7 +40,7 @@ internal fun LazyGridItemScope.HomeArtistGridCell(
     ) { isDraggingItem ->
         Box {
             if (canReorder()) {
-                HomeArtistReorderHandle(isDraggingItem) { modifier ->
+                HomeArtistReorderHandle(isDraggingItem, artist.name.orEmpty()) { modifier ->
                     modifier.draggableHandle(
                         onDragStarted = {
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -55,7 +55,8 @@ internal fun LazyGridItemScope.HomeArtistGridCell(
 
             HomeArtistGridCard(
                 artist = artist,
-                thumbnailSizeDp = itemSize.size.dp,
+                itemSize = itemSize,
+                reserveHandle = canReorder() && !itemSize.isGrid,
                 gridReady = gridReady,
                 itemSelector = itemSelector,
                 disableScrollingText = disableScrollingText,

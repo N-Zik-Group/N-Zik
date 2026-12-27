@@ -30,7 +30,7 @@ object HomeLibraryToolbarSettingsDialog : HomeCollectionToolbarDialog(
     ),
     allButtonIds = listOf(
         "sort", "position_lock", "search", "shuffle", "smart_shuffle", "play_next", "enqueue", "item_selector",
-        "add_to_playlist", "sync", "import_menu", "export_dialog", "delete_playlists", "item_size"
+        "add_to_playlist", "sync", "import_menu", "export_dialog", "delete_playlists", "display"
     ),
     historyPositionLock = false,
 )

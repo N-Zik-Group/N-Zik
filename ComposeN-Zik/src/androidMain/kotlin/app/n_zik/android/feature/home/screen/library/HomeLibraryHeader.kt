@@ -7,6 +7,7 @@ import androidx.compose.runtime.MutableIntState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.feature.settings.dialog.home.HomeLibraryToolbarSettingsDialog
 import app.n_zik.android.feature.settings.dialog.home.visibleHomeToolbarIds
 import app.n_zik.android.design.glass.toolbar.GlassToolbarButtons
@@ -92,7 +93,7 @@ internal fun homeLibraryToolbarButtons(
     playNext: MenuIcon,
     enqueue: MenuIcon,
     deletePlaylistsButton: MenuIcon,
-    itemSize: Button,
+    itemSize: ItemSize,
     openExport: () -> Unit,
     importDialogOpen: Boolean,
     openImport: (() -> Unit) -> Unit,
@@ -141,7 +142,7 @@ internal fun homeLibraryToolbarButtons(
                 "enqueue" -> add(itemSelector.guard(enqueue) { hasPlayer && hasTracksToAdd })
                 playlistAnchor -> add(addPlaylistAction)
                 "delete_playlists" -> add(itemSelector.guard(deletePlaylistsButton, hasEligibleSelection))
-                "item_size" -> add(itemSize)
+                "display" -> itemSize.displayButton?.let { add(it) }
             }
         }
     }

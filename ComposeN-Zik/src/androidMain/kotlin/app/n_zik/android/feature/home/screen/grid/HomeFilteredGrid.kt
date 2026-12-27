@@ -24,7 +24,7 @@ internal fun <T> rememberHomeFilteredGrid(
             displayed?.isNotEmpty() == true, rows, key,
             index, state.firstVisibleItemScrollOffset,
             state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.key,
-            state::requestScrollToItem,
+            scrollTo = state::requestScrollToItem,
         )
         displayed = rows
     }
@@ -42,9 +42,10 @@ internal class HomeFilterScrollAnchor {
         index: Int,
         offset: Int,
         firstKey: Any?,
+        leadingKeys: List<Any> = emptyList(),
         scrollTo: (Int, Int) -> Unit,
     ) {
-        if (rows.isEmpty()) {
+        if (rows.isEmpty() && leadingKeys.isEmpty()) {
             if (hadRows) beforeEmpty = Position(index, offset, firstKey)
             return
         }
@@ -57,8 +58,10 @@ internal class HomeFilterScrollAnchor {
             return
         }
         val matchingIndex = if (previous.index == 0 && previous.offset == 0) 0 else {
-            rows.indexOfFirst { key(it) == previous.key }
+            leadingKeys.indexOfFirst { it == previous.key }.takeIf { it >= 0 }
+                ?: rows.indexOfFirst { key(it) == previous.key }.takeIf { it >= 0 }?.plus(leadingKeys.size)
         }
-        scrollTo(matchingIndex.takeIf { it >= 0 } ?: previous.index.coerceAtMost(rows.lastIndex), previous.offset)
+        val lastIndex = leadingKeys.size + rows.lastIndex
+        scrollTo(matchingIndex ?: previous.index.coerceAtMost(lastIndex), previous.offset)
     }
 }

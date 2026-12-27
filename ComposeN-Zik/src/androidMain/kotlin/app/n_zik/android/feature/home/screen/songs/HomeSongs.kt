@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -35,17 +35,19 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
-import sh.calvin.reorderable.rememberReorderableLazyListState
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.app.navigation.tabs.collection.HiddenSongs
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
+import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.state.PlaylistStateManager
+import app.n_zik.android.data.database.writes.updatePositions
 import app.n_zik.android.data.downloads.startPlaylistRowDownload
 import app.n_zik.android.data.settings.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.data.settings.MaxTopPlaylistItemsKey
@@ -124,7 +126,8 @@ import app.n_zik.innertube.Innertube
 fun HomeSongs(
     navController: NavController,
     builtInPlaylist: BuiltInPlaylist,
-    lazyListState: LazyListState,
+    lazyGridState: LazyGridState,
+    itemSize: ItemSize,
     itemSelector: ItemSelector<Song>,
     search: Search,
     itemsOnDisplay: SnapshotStateList<Song>,
@@ -285,12 +288,12 @@ fun HomeSongs(
             newItems.mapNotNullTo(HashSet<String>()) { it.id.takeIf(baseRecommendationIds::contains) }
         }
         if (itemsOnDisplay != newItems) {
-            val index = lazyListState.firstVisibleItemIndex
+            val index = lazyGridState.firstVisibleItemIndex
             filterScrollAnchor.update(
                 itemsOnDisplay.isNotEmpty(), newItems, Song::id,
-                index, lazyListState.firstVisibleItemScrollOffset,
-                lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.key,
-                lazyListState::requestScrollToItem,
+                index, lazyGridState.firstVisibleItemScrollOffset,
+                lazyGridState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.key,
+                scrollTo = lazyGridState::requestScrollToItem,
             )
         }
         androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
@@ -305,16 +308,10 @@ fun HomeSongs(
     }
 
     val hapticFeedback = LocalHapticFeedback.current
-    val reorderableLazyListState = rememberReorderableLazyListState(
-        lazyListState = lazyListState
+    val reorderableLazyGridState = rememberReorderableLazyGridState(
+        lazyGridState = lazyGridState
     ) { from, to ->
-        val fromIndex = itemsOnDisplay.indexOfFirst { it.id == from.key }
-        val toIndex = itemsOnDisplay.indexOfFirst { it.id == to.key }
-
-        if (fromIndex != -1 && toIndex != -1) {
-            val movedSong = itemsOnDisplay.removeAt(fromIndex)
-            itemsOnDisplay.add(toIndex, movedSong)
-        }
+        itemsOnDisplay.moveHomeSong(from.key, to.key)
     }
 
     val showNoItems by remember {
@@ -355,8 +352,9 @@ fun HomeSongs(
                 base = PaddingValues(bottom = Dimensions.bottomSpacer),
                 extraTopProvider = visibleHeaderPadding,
             )
-            LazyColumn(
-                state = lazyListState,
+            LazyVerticalGrid(
+                columns = itemSize.columns,
+                state = lazyGridState,
                 userScrollEnabled = !isLoading || itemsOnDisplay.isNotEmpty(),
                 contentPadding = songPadding,
                 modifier = Modifier.then(loadingTransition.contentModifier())
@@ -365,16 +363,18 @@ fun HomeSongs(
             ) {
                 itemsIndexed(
                     items = itemsOnDisplay.toList(),
-                    key = { _, song -> song.id }
+                    key = { _, song -> song.id },
+                    contentType = { _, _ -> "song" },
                 ) { index, song ->
                     if (forceShimmer) {
-                        HomeSongRowPlaceholder(song)
+                        HomeSongRowPlaceholder(song, itemSize.display)
                         return@itemsIndexed
                     }
                     HomeSongListRow(
                         song = song,
+                        display = itemSize.display,
                         index = index,
-                        reorderableLazyListState = reorderableLazyListState,
+                        reorderableLazyGridState = reorderableLazyGridState,
                         builtInPlaylist = builtInPlaylist,
                         sortBy = { songSort.sortBy },
                         showUnmatchedWarning = { preview == null && song.isUnmatched },
@@ -386,7 +386,7 @@ fun HomeSongs(
                         onReorderFinished = {
                             val currentItems = itemsOnDisplay.toList()
                             Database.asyncTransaction {
-                                currentItems.forEachIndexed { index, song ->
+                                updatePositions(currentItems) { song, index ->
                                     songTable.updatePosition(song.id, index)
                                 }
                             }
@@ -434,11 +434,12 @@ fun HomeSongs(
                 }
             }
             loadingTransition.Placeholder {
-                LazyColumn(
+                LazyVerticalGrid(
+                    columns = itemSize.columns,
                     contentPadding = songPadding,
                     userScrollEnabled = false,
                     modifier = Modifier.fillMaxSize(),
-                ) { initialHomeSongPlaceholders() }
+                ) { initialHomeSongPlaceholders(itemSize.display) }
             }
         }
 

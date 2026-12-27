@@ -46,7 +46,7 @@ internal fun LazyGridScope.homeLibraryPlaylistGridItems(
     items(displayedGrid.orEmpty(), key = { it.key }, contentType = { it is LibraryPlaylistRow.Stored }) { row ->
         if (forceShimmer) {
             PlaylistItemPlaceholder(
-                itemSize.size.dp, alternative = true, showChannel = false,
+                itemSize.artworkSize, alternative = itemSize.isGrid, showChannel = false,
                 title = playlistDisplayName(row.name),
             )
             return@items
@@ -64,8 +64,8 @@ internal fun LazyGridScope.homeLibraryPlaylistGridItems(
                 songCount = null,
                 name = row.name,
                 channelName = null,
-                thumbnailSizeDp = itemSize.size.dp,
-                alternative = true,
+                thumbnailSizeDp = itemSize.artworkSize,
+                alternative = itemSize.isGrid,
                 remoteSource = true,
                 disableScrollingText = disableScrollingText(),
                 modifier = Modifier.fillMaxSize().clip(uiRoundnessShape())

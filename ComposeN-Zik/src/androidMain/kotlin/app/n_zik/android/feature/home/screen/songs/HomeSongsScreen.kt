@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +46,7 @@ import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.app.navigation.tabs.collection.LikeComponent
 import app.n_zik.android.app.navigation.tabs.collection.SmartTrash
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
+import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.app.navigation.tabs.controls.Locator
 import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.app.navigation.tabs.playback.SmartShuffle
@@ -122,7 +123,8 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     val isThemePreview = LocalThemePreview.current != null
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current
-    val lazyListState = rememberLazyListState()
+    val lazyGridState = rememberLazyGridState()
+    val itemSize = ItemSize.init(Preference.HOME_SONGS_ITEM_SIZE, Preference.HOME_SONGS_DISPLAY)
 
     // Full offline mode (spec-full-offline-mode): network toolbar actions are
     // removed from the layout; local actions stay live.
@@ -190,7 +192,12 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     }
 
     val search = Search.forHome()
-    val locator = Locator( lazyListState, ::visibleSongs )
+    val locator = Locator.forList(lazyGridState) { id ->
+        val songs = visibleSongs()
+        val index = songs.indexOfFirst { it.id == id }
+        if (index < 0 || builtInPlaylist != BuiltInPlaylist.OnDevice) index
+        else index + (lazyGridState.layoutInfo.totalItemsCount - songs.size).coerceAtLeast(0)
+    }
 
     val exportDialog = ExportSongsToCSVDialog(
         playlistBrowseId = "",
@@ -369,6 +376,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     )
     val buttons = homeSongsToolbarButtons(
         toolbarOrder = toolbarOrder,
+        itemSize = itemSize,
         builtInPlaylist = builtInPlaylist,
         isOffline = { offlineMode },
         isThemePreview = isThemePreview,
@@ -437,7 +445,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     val headerOffset by headerOffsetState
 
     val nestedScrollConnection = rememberHomeHeaderConnection(
-        headerHeight, headerOffsetState, itemsOnDisplayState.isNotEmpty(), scrollState = lazyListState,
+        headerHeight, headerOffsetState, itemsOnDisplayState.isNotEmpty(), scrollState = lazyGridState,
     )
 
     val floatingBackdrop = rememberGlassFloatingActionBackdrop()
@@ -458,11 +466,14 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
             Column( Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop) ) {
                 val headerPadding = with(androidx.compose.ui.platform.LocalDensity.current) { headerHeight.toDp() }
                 when( builtInPlaylist ) {
-                    BuiltInPlaylist.OnDevice -> OnDeviceSong( navController, lazyListState, itemSelector, search, itemsOnDisplayState, headerPadding, scrollContentInsetProvider )
+                    BuiltInPlaylist.OnDevice -> OnDeviceSong(
+                        navController, lazyGridState, itemSelector, search, itemsOnDisplayState, itemSize,
+                        headerPadding, scrollContentInsetProvider,
+                    )
                     else -> {
                         val songsContent: @Composable () -> Unit = {
                             HomeSongs(
-                                navController, builtInPlaylist, lazyListState, itemSelector, search, itemsOnDisplayState,
+                                navController, builtInPlaylist, lazyGridState, itemSize, itemSelector, search, itemsOnDisplayState,
                                 recommendationsOnDisplay = recommendationsOnDisplay,
                                 onRecommendationsLoadingChange = { loading -> isRecommendationsLoading = loading },
                                 isRecommendationEnabled = showRecommendations,
@@ -487,7 +498,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         }
         GlassFloatingActions(floatingBackdrop) {
             HomeSongsFloatingActions(
-                lazyListState = lazyListState,
+                lazyGridState = lazyGridState,
                 onSearch = { navController.navigate(NavRoutes.search.name) },
                 onSettings = { navController.navigate(NavRoutes.settings.name) },
             )

@@ -6,6 +6,7 @@ import app.n_zik.android.app.navigation.tabs.collection.SmartTrash
 import app.n_zik.android.app.navigation.tabs.collection.canUseSmartTrash
 import app.n_zik.android.app.navigation.tabs.collection.isGlobalStreamingCleanup
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
+import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.app.navigation.tabs.toolbar.Button
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.data.sync.isYouTubeSyncEnabled
@@ -25,6 +26,7 @@ import app.n_zik.android.playback.services.isUnmatched
 @Composable
 internal fun homeSongsToolbarButtons(
     toolbarOrder: HomeSongsToolbarOrder,
+    itemSize: ItemSize,
     builtInPlaylist: BuiltInPlaylist,
     isOffline: () -> Boolean,
     isThemePreview: Boolean,
@@ -63,6 +65,7 @@ internal fun homeSongsToolbarButtons(
                 "position_lock" -> if (builtInPlaylist != BuiltInPlaylist.Top && isCustomSort()) add(positionLock)
                 "search" -> add(search)
                 "locator" -> add(locator)
+                "display" -> itemSize.displayButton?.let { add(it) }
                 "download_all" -> if (!isOffline() && builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(downloadAllDialog) { getRemoteSongs().isNotEmpty() })
                 "delete_downloads" -> if (builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(deleteDownloadsDialog) { getRemoteSongs().isNotEmpty() })
                 "update" -> if (!isOffline() && builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(updateSongsDialog) { getRemoteSongs().isNotEmpty() })

@@ -1,8 +1,6 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.feature.home.screen.artist
 
-import app.n_zik.android.feature.home.screen.HomeCollectionLayout
-import app.n_zik.android.feature.home.screen.moveCollectionItem
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -12,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -42,6 +39,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Semaphore
 import sh.calvin.reorderable.rememberReorderableLazyGridState
+
+import app.n_zik.android.data.settings.Preference.HOME_ARTIST_DISPLAY
+import app.n_zik.android.feature.home.screen.HomeCollectionLayout
+import app.n_zik.android.feature.home.screen.moveCollectionItem
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.feature.settings.dialog.home.HomeArtistsSettingsDialog
@@ -68,6 +69,7 @@ import app.n_zik.android.feature.home.screen.ondevice.DeviceLibraryPullRefresh
 import app.n_zik.android.feature.home.screen.HomePlaceholderCount
 import app.n_zik.android.design.state.persist.persistList
 import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.writes.updatePositions
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.ondevice.deviceLibraryEnabled
 import app.n_zik.android.feature.library.options.ArtistSortBy
@@ -135,7 +137,7 @@ fun HomeArtists(
     val sort = homeArtistSort(artistType)
     val positionLock = remember( sort.sortOrder ) { PositionLock(sort.sortOrder) }
 
-    val itemSize = ItemSize.init( HOME_ARTIST_ITEM_SIZE )
+    val itemSize = ItemSize.init(HOME_ARTIST_ITEM_SIZE, HOME_ARTIST_DISPLAY)
 
     fun actionTargets() = itemSelector.actionTargets(itemsOnDisplay, Artist::id, Artist::id, selectionOrder = true)
     val randomizer = object: Randomizer<Artist> {
@@ -274,7 +276,7 @@ fun HomeArtists(
                             "play_next" -> add(itemSelector.guard(playNext, hasPlaybackTargets))
                             "enqueue" -> add(itemSelector.guard(enqueue, hasPlaybackTargets))
                             playlistAnchor -> add(playlistActions)
-                            "item_size" -> add(itemSize)
+                            "display" -> itemSize.displayButton?.let { add(it) }
                         }
                     }
                 }
@@ -316,7 +318,7 @@ fun HomeArtists(
                     ) { gridPadding, headerHeight, headerOffset ->
                         LazyVerticalGrid(
                             state = lazyGridState,
-                            columns = GridCells.Adaptive( itemSize.size.dp ),
+                            columns = itemSize.columns,
                             modifier = Modifier.then(loadingTransition.contentModifier()).background( colorPalette().background0 ).fillMaxSize(),
                             contentPadding = gridPadding
                         ) {
@@ -340,7 +342,7 @@ fun HomeArtists(
                                 onReorderFinished = {
                                     val currentItems = itemsOnDisplay.toList()
                                     Database.asyncTransaction {
-                                        currentItems.forEachIndexed { index, artist ->
+                                        updatePositions(currentItems) { artist, index ->
                                             artistTable.updatePosition(artist.id, index)
                                         }
                                     }
@@ -364,13 +366,13 @@ fun HomeArtists(
                         }
                         loadingTransition.Placeholder {
                             LazyVerticalGrid(
-                                columns = GridCells.Adaptive(itemSize.size.dp),
+                                columns = itemSize.columns,
                                 contentPadding = gridPadding,
                                 userScrollEnabled = false,
                                 modifier = Modifier.fillMaxSize(),
                             ) {
                                 items(HomePlaceholderCount, key = { "loading_artist_$it" }, contentType = { "loading" }) {
-                                    ArtistItemPlaceholder(itemSize.size.dp, alternative = true)
+                                    ArtistItemPlaceholder(itemSize.artworkSize, alternative = itemSize.isGrid)
                                 }
                             }
                         }

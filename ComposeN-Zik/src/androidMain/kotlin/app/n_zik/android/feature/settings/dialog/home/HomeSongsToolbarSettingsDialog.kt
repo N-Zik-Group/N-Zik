@@ -1,7 +1,5 @@
 package app.n_zik.android.feature.settings.dialog.home
 
-import app.n_zik.android.feature.settings.dialog.shared.movedDialogOrder
-import app.n_zik.android.feature.settings.dialog.shared.dialogOrder
 import android.content.Context
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,11 +17,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import timber.log.Timber
+
+import app.n_zik.android.feature.settings.dialog.shared.movedDialogOrder
 import app.n_zik.android.feature.settings.dialog.shared.SettingsDialogTabRow
 import app.n_zik.android.feature.settings.dialog.shared.rememberSettingsDialogTabTransition
 import app.n_zik.android.feature.settings.components.appearance.preview.format.PortableControlList
 import app.n_zik.android.data.settings.preferences
-
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.frame.ContentFramedDialog
 import app.n_zik.android.design.dialog.common.selection.ToggleItem
@@ -69,6 +68,7 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
         "smart_trash" to R.string.library_cleanup_title,
         "sync_ytm_likes" to R.string.sync_likes,
         "sort" to R.string.library_sort_order_title,
+        "display" to R.string.library_display_action,
     )
 
 
@@ -77,7 +77,7 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
         "shuffle", "smart_shuffle", "play_next", "enqueue", "item_selector",
         "add_to_favorite", "add_to_playlist", "download_all", "delete_downloads",
         "match", "sync_ytm_likes",
-        "import_menu", "export_dialog", "export_cache", "update", "smart_trash"
+        "import_menu", "export_dialog", "export_cache", "update", "smart_trash", "display"
     )
 
     private val portableAllButtonIds = allButtonIds.filterNot { it == "export_cache" }
@@ -110,7 +110,7 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
     override var isActive: Boolean by mutableStateOf(false)
 
     private fun parseOrder(s: String, tab: BuiltInPlaylist): List<String> =
-        dialogOrder(s, tabPreferenceIds[tab] ?: allButtonIds)
+        songToolbarOrder(s, tabPreferenceIds[tab] ?: allButtonIds)
 
     private fun serializeOrder(order: List<String>): String { val a = JSONArray(); order.forEach { a.put(it) }; return a.toString() }
 
@@ -154,7 +154,8 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
                     val tp = getTabPrefix(tab)
                     val available = tabPreferenceIds[tab] ?: allButtonIds
                     tab to available.associateWith { id ->
-                        prefs.getBoolean("${tp}_ts_$id", true)
+                        val fallback = id != "display" || prefs.getBoolean("${tp}_ts_item_size", true)
+                        prefs.getBoolean("${tp}_ts_$id", fallback)
                     }.toMutableMap()
                 }.toMutableMap()
             )
@@ -173,6 +174,7 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
         val tabPrefix = getTabPrefix(currentTab)
 
         val sortLabel = stringResource(searchLabelResources.getValue("sort"))
+        val displayLabel = stringResource(searchLabelResources.getValue("display"))
         val topSortLabel = stringResource(R.string.statistics_title)
         val positionLockLabel = stringResource(searchLabelResources.getValue("position_lock"))
         val downloadAllLabel = stringResource(searchLabelResources.getValue("download_all"))
@@ -210,6 +212,7 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
             when (id) {
                 "sort" -> ToggleItem(uid, if (isTopTab) R.drawable.stat_today else R.drawable.arrow_up,
                     if (isTopTab) topSortLabel else sortLabel, pk, true)
+                "display" -> ToggleItem(uid, R.drawable.sort_grid, displayLabel, pk, true)
                 "position_lock" -> ToggleItem(uid, R.drawable.locked, positionLockLabel, pk, true)
                 "match" -> ToggleItem(uid, R.drawable.alert, matchLabel, pk, true)
                 "search" -> ToggleItem(uid, R.drawable.search_circle, searchLabel, pk, true)

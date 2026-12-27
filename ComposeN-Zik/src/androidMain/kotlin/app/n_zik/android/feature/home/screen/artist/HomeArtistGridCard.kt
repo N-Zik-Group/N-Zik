@@ -1,8 +1,6 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.feature.home.screen.artist
 
-import app.n_zik.android.feature.home.screen.CollectionSelection
-import app.n_zik.android.feature.home.screen.CollectionStatistic
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -15,10 +13,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 
+import app.n_zik.android.app.navigation.tabs.controls.ItemSize
+import app.n_zik.android.feature.home.screen.CollectionSelection
+import app.n_zik.android.feature.home.screen.CollectionStatistic
 import app.n_zik.android.R
 import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
@@ -33,7 +34,8 @@ import app.n_zik.android.core.formatting.formatAsTime
 @Composable
 internal fun BoxScope.HomeArtistGridCard(
     artist: Artist,
-    thumbnailSizeDp: Dp,
+    itemSize: ItemSize,
+    reserveHandle: Boolean,
     gridReady: Boolean,
     itemSelector: ItemSelector<Artist>,
     disableScrollingText: () -> Boolean,
@@ -47,15 +49,15 @@ internal fun BoxScope.HomeArtistGridCard(
 ) {
     ArtistItem(
         artist = artist,
-        thumbnailSizeDp = thumbnailSizeDp,
-        alternative = true,
+        thumbnailSizeDp = itemSize.artworkSize,
+        alternative = itemSize.isGrid,
         bookmarkState = when {
             artist.dislikedAt != null -> false
             artist.bookmarkedAt != null -> true
             else -> null
         },
         observeBookmarkState = false,
-        modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
+        modifier = Modifier.padding(end = if (reserveHandle) 48.dp else 0.dp).clip(uiRoundnessShape()).combinedClickable(
             enabled = gridReady,
             onClick = onClick,
             onLongClick = onLongClick
@@ -80,13 +82,13 @@ internal fun BoxScope.HomeArtistGridCard(
 @Composable
 internal fun BoxScope.HomeArtistReorderHandle(
     isDraggingItem: Boolean,
+    title: String,
     dragHandle: @Composable (Modifier) -> Modifier,
 ) {
     Box(
         modifier = dragHandle(
             Modifier
-                .padding(4.dp)
-                .size(32.dp)
+                .size(48.dp)
                 .align(Alignment.TopEnd)
                 .zIndex(2f)
         ),
@@ -94,7 +96,8 @@ internal fun BoxScope.HomeArtistReorderHandle(
     ) {
         Icon(
             painter = painterResource(R.drawable.reorder),
-            contentDescription = null,
+            contentDescription = stringResource(R.string.common_reorder_item_button, title),
+            modifier = Modifier.size(24.dp),
             tint = if (isDraggingItem) colorPalette().accent else colorPalette().textDisabled
         )
     }

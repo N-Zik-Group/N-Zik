@@ -38,7 +38,7 @@ sealed class HomeCollectionToolbarDialog(
     private val toolbarTabs: List<Triple<String, String, String>>,
     val allButtonIds: List<String> = listOf(
         "sort", "position_lock", "search", "randomizer", "shuffle", "smart_shuffle",
-        "play_next", "enqueue", "item_selector", "add_to_playlist", "sync", "export_dialog", "item_size"
+        "play_next", "enqueue", "item_selector", "add_to_playlist", "sync", "export_dialog", "display"
     ),
     private val historyPositionLock: Boolean = true,
 ) : ContentFramedDialog {
@@ -75,7 +75,7 @@ sealed class HomeCollectionToolbarDialog(
         "enqueue" to R.string.player_action_enqueue,
         "add_to_playlist" to R.string.playlist_actions_title,
         "export_dialog" to R.string.playlist_action_export,
-        "item_size" to R.string.common_size_label,
+        "display" to R.string.library_display_action,
     )
 
     internal val onDeviceButtonIds = allButtonIds.filterNot { it in setOf("sync", "export_dialog", "smart_shuffle", "import_menu") }
@@ -167,7 +167,7 @@ sealed class HomeCollectionToolbarDialog(
                 "enqueue" -> R.drawable.enqueue
                 "add_to_playlist" -> R.drawable.playlist
                 "export_dialog" -> R.drawable.export_playlist
-                "item_size" -> R.drawable.resize
+                "display" -> R.drawable.sort_grid
                 "import_menu" -> R.drawable.import_playlist_source
                 "delete_playlists" -> R.drawable.trash
                 else -> return@mapNotNull null

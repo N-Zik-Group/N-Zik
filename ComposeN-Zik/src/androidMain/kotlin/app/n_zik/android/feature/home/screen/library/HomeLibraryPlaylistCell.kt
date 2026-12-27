@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import sh.calvin.reorderable.ReorderableItem
@@ -55,8 +56,7 @@ internal fun LazyGridItemScope.HomeLibraryPlaylistCell(
             if ((gridReady || isDraggingItem) && canReorderPlaylists()) {
                 Box(
                     modifier = Modifier
-                        .padding(4.dp)
-                        .size(32.dp)
+                        .size(48.dp)
                         .align(Alignment.TopEnd)
                         .zIndex(2f)
                         .draggableHandle(
@@ -72,7 +72,8 @@ internal fun LazyGridItemScope.HomeLibraryPlaylistCell(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.reorder),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.common_reorder_item_button, preview.playlist.name),
+                        modifier = Modifier.size(24.dp),
                         tint = if (isDraggingItem) colorPalette().accent else colorPalette().textDisabled
                     )
                 }
@@ -83,10 +84,11 @@ internal fun LazyGridItemScope.HomeLibraryPlaylistCell(
             } else null
             PlaylistItem(
                 playlist = preview,
-                thumbnailSizeDp = itemSize.size.dp,
-                alternative = true,
+                thumbnailSizeDp = itemSize.artworkSize,
+                alternative = itemSize.isGrid,
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(end = if (!itemSize.isGrid && canReorderPlaylists()) 48.dp else 0.dp)
                     .clip(uiRoundnessShape())
                     .playlistSelectionSemantics(selected)
                     .combinedClickable(
@@ -102,8 +104,12 @@ internal fun LazyGridItemScope.HomeLibraryPlaylistCell(
                     ),
                 disableScrollingText = disableScrollingText(),
                 isYoutubePlaylist = preview.playlist.isYoutubePlaylist,
+                listDetails = if (itemSize.isGrid) null else ({
+                    HomeLibraryPlaylistDetails(showDeviceBadge(), sortBy(), listeningTotal)
+                }),
                 thumbnailOverlay = {
                     HomeLibraryPlaylistOverlay(
+                        isGrid = itemSize.isGrid,
                         showDeviceBadge = showDeviceBadge(),
                         selected = selected,
                         sortBy = sortBy(),

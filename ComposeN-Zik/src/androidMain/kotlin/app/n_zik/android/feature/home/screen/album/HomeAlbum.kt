@@ -1,9 +1,6 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.feature.home.screen.album
 
-import app.n_zik.android.feature.home.screen.HomeCollectionEmptyGrid
-import app.n_zik.android.feature.home.screen.HomeCollectionLayout
-import app.n_zik.android.feature.home.screen.moveCollectionItem
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -13,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -45,6 +41,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import timber.log.Timber
+
+import app.n_zik.android.data.settings.Preference.HOME_ALBUM_DISPLAY
+import app.n_zik.android.feature.home.screen.HomeCollectionEmptyGrid
+import app.n_zik.android.feature.home.screen.HomeCollectionLayout
+import app.n_zik.android.feature.home.screen.moveCollectionItem
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.feature.backup.exporting.dialog.ExportSongsToCSVDialog
@@ -71,6 +72,7 @@ import app.n_zik.android.feature.home.screen.HomePlaceholderCount
 import app.n_zik.android.feature.home.screen.queueHomeCollection
 import app.n_zik.android.design.state.persist.persistList
 import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.writes.updatePositions
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.ondevice.deviceLibraryEnabled
 import app.n_zik.android.data.ondevice.isDeviceAlbumId
@@ -142,7 +144,7 @@ fun HomeAlbums(
     val sort = homeAlbumSort(albumType)
     val positionLock = remember( sort.sortOrder ) { PositionLock(sort.sortOrder) }
 
-    val itemSize = ItemSize.init( HOME_ALBUM_ITEM_SIZE )
+    val itemSize = ItemSize.init(HOME_ALBUM_ITEM_SIZE, HOME_ALBUM_DISPLAY)
 
     fun actionTargets() = itemSelector.actionTargets(itemsOnDisplay, Album::id, Album::id, selectionOrder = true)
     val randomizer = object: Randomizer<Album> {
@@ -353,7 +355,7 @@ fun HomeAlbums(
                     ) { gridPadding, headerHeight, headerOffset ->
                         LazyVerticalGrid(
                             state = lazyGridState,
-                            columns = GridCells.Adaptive( itemSize.size.dp ),
+                            columns = itemSize.columns,
                             contentPadding = gridPadding,
                             modifier = Modifier.then(loadingTransition.contentModifier()).background( colorPalette().background0 ).fillMaxSize()
                         ) {
@@ -373,7 +375,7 @@ fun HomeAlbums(
                                 onReorderFinished = {
                                     val currentItems = itemsOnDisplay.toList()
                                     Database.asyncTransaction {
-                                        currentItems.forEachIndexed { index, album ->
+                                        updatePositions(currentItems) { album, index ->
                                             albumTable.updatePosition(album.id, index)
                                         }
                                     }
@@ -400,13 +402,13 @@ fun HomeAlbums(
                         }
                         loadingTransition.Placeholder {
                             LazyVerticalGrid(
-                                columns = GridCells.Adaptive(itemSize.size.dp),
+                                columns = itemSize.columns,
                                 contentPadding = gridPadding,
                                 userScrollEnabled = false,
                                 modifier = Modifier.fillMaxSize(),
                             ) {
                                 items(HomePlaceholderCount, key = { "loading_album_$it" }, contentType = { "loading" }) {
-                                    HomeAlbumGridPlaceholder(itemSize.size.dp)
+                                    HomeAlbumGridPlaceholder(itemSize)
                                 }
                             }
                         }

@@ -9,6 +9,7 @@ import sh.calvin.reorderable.ReorderableLazyGridState
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.data.database.tables.AlbumListening
 import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.feature.library.options.AlbumSortBy
 import app.n_zik.android.models.Album
 import app.n_zik.android.app.navigation.tabs.controls.ItemSize
@@ -33,12 +34,12 @@ internal fun LazyGridScope.homeAlbumGridItems(
     onOpenAlbum: (Album) -> Unit,
     onLongClick: (Album) -> Unit,
 ) {
-    items(displayedGrid.orEmpty(), key = { it.id }) { album ->
+    items(displayedGrid.orEmpty(), key = { it.id }, contentType = { "album" }) { album ->
         if (forceShimmer) {
-            HomeAlbumGridPlaceholder(itemSize.size.dp, album)
+            HomeAlbumGridPlaceholder(itemSize, album)
             return@items
         }
-        if (repairMissingCovers && album.thumbnailUrl == null) LaunchedEffect(album.id) {
+        if (!MediaVisibility.hidden && repairMissingCovers && album.thumbnailUrl == null) LaunchedEffect(album.id) {
             val id = album.id
             if (attemptedCovers.add(id)) Database.asyncTransaction {
                 songAlbumMapTable.mostCommonCover(id)?.let { url ->

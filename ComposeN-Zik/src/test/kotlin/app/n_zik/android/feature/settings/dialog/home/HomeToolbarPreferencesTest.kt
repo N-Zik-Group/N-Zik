@@ -166,4 +166,42 @@ class HomeToolbarPreferencesTest {
     }
 
     private fun PortableControlList.visibilityKey(id: String) = visibilityPrefix + id + visibilitySuffix
+
+    @Test
+    fun legacySizeBecomesDisplayAndPreservesAnExplicitPosition() {
+        for (list in lists) {
+            val saved = "[\"search\",\"item_size\",\"sort\"]"
+            val migrated = list.readHomeToolbar(mapOf(list.orderKey to saved))
+            assertEquals(listOf("search", "display", "sort"), migrated.order.take(3))
+            assertTrue("display" in migrated.visibleIds)
+            assertFalse("item_size" in migrated.order)
+            val legacy = mapOf(list.visibilityKey("item_size") to false)
+            assertFalse("display" in list.readHomeToolbar(legacy).visibleIds)
+            assertTrue("display" in list.readHomeToolbar(legacy + (list.visibilityKey("display") to true)).visibleIds)
+            val hidden = list.readHomeToolbar(mapOf(
+                list.orderKey to saved, list.visibilityKey("display") to false,
+            ))
+            assertFalse("display" in hidden.visibleIds)
+            assertEquals(migrated.order, hidden.order)
+            assertFalse("item_size" in hidden.order)
+            val both = """["item_size","sort","display","search"]"""
+            val upgraded = list.readHomeToolbar(mapOf(list.orderKey to both))
+            assertEquals(listOf("sort", "display", "search"), upgraded.order.take(3))
+            assertEquals(1, upgraded.order.count { it == "display" })
+        }
+    }
+
+    @Test
+    fun everySongTabOffersOneDisplayActionIncludingDeviceFolders() {
+        for (ids in HomeSongsToolbarSettingsDialog.tabAvailableIds.values) {
+            assertTrue("display" in ids)
+            assertFalse("item_size" in ids)
+            val upgraded = songToolbarOrder("""["item_size","search"]""", ids)
+            assertEquals(listOf("display", "search"), upgraded.take(2))
+            assertEquals(ids.toSet(), upgraded.toSet())
+            assertEquals(ids.size, upgraded.size)
+        }
+        assertEquals(BuiltInPlaylist.entries.toSet(), HomeSongsToolbarSettingsDialog.tabAvailableIds.keys)
+    }
+
 }

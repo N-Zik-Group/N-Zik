@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -26,20 +29,24 @@ import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.bold
 
 @Composable
-internal fun LazyItemScope.OnDevicePermissionDenied(onOpenSettings: () -> Unit) {
+internal fun OnDevicePermissionDenied(
+    modifier: Modifier = Modifier,
+    onOpenSettings: () -> Unit,
+) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.fillParentMaxSize()
+        modifier = modifier.fillMaxSize()
     ) {
         Column(
-            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
                 painter = painterResource(R.drawable.locked),
                 tint = colorPalette().textDisabled,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize( .4f )
+                modifier = Modifier.size(112.dp)
             )
 
             BasicText(

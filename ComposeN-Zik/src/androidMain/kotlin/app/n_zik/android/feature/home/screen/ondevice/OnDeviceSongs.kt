@@ -13,9 +13,12 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -53,6 +56,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.design.menu.sort.Sort
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.design.pullrefresh.AppPullToRefreshBox
@@ -111,10 +115,11 @@ import app.n_zik.android.data.ondevice.localSongRefreshRequests
 @Composable
 fun OnDeviceSong(
     navController: NavController,
-    lazyListState: LazyListState,
+    lazyGridState: LazyGridState,
     itemSelector: ItemSelector<Song>,
     search: Search,
     itemsOnDisplay: SnapshotStateList<Song>,
+    itemSize: ItemSize,
     headerPadding: androidx.compose.ui.unit.Dp = 0.dp,
     topContentInsetProvider: () -> androidx.compose.ui.unit.Dp = { 0.dp },
     visibleHeaderPadding: () -> androidx.compose.ui.unit.Dp = { headerPadding },
@@ -286,13 +291,21 @@ fun OnDeviceSong(
             else emptyList(),
             songs = visibleSongs,
         )
-        if (displayedSongs != visibleSongs) {
-            val index = lazyListState.firstVisibleItemIndex
+        if (displayedSongs != visibleSongs || displayed?.folders != projection.folders) {
+            val leadingKeys = buildList {
+                if (showFolder4LocalSongs && projection.hasDeviceSongs &&
+                    (projection.folders.isNotEmpty() || visibleSongs.isNotEmpty())
+                ) {
+                    add("folder_paths")
+                    projection.folders.forEach { add("folder:${PathUtils.childPath(currentPath, it)}") }
+                }
+            }
+            val index = lazyGridState.firstVisibleItemIndex
             filterScrollAnchor.update(
-                displayedSongs.isNotEmpty(), visibleSongs, Song::id,
-                index, lazyListState.firstVisibleItemScrollOffset,
-                lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.key,
-                lazyListState::requestScrollToItem,
+                displayedSongs.isNotEmpty() || !displayed?.folders.isNullOrEmpty(), visibleSongs, Song::id,
+                index, lazyGridState.firstVisibleItemScrollOffset,
+                lazyGridState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.key,
+                leadingKeys, lazyGridState::requestScrollToItem,
             )
         }
         Snapshot.withMutableSnapshot {
@@ -335,6 +348,26 @@ fun OnDeviceSong(
     val playbackScope = rememberCoroutineScope()
     val currentBinder by rememberUpdatedState(binder)
 
+    val pagePadding = rememberPageChromeContentPadding(
+        topInsetProvider = topContentInsetProvider,
+        base = PaddingValues(bottom = Dimensions.bottomSpacer),
+        extraTopProvider = visibleHeaderPadding,
+    )
+    if (!isPermissionGranted) {
+        OnDevicePermissionDenied(modifier = Modifier.padding(pagePadding)) {
+            try {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
+                }
+                settingsLauncher.launch(intent)
+            } catch (e: Exception) {
+                Timber.tag("OnDeviceSongs").w(e, "Could not open permission settings")
+                Toaster.e(R.string.library_on_device_permission_settings_failed)
+            }
+        }
+        return
+    }
+
     AppPullToRefreshBox(
         isRefreshing = pendingRefreshRevision != null,
         onRefresh = {
@@ -344,40 +377,20 @@ fun OnDeviceSong(
         },
         modifier = Modifier.fillMaxSize()
     ) {
-    // Hoisted swipe action preferences
-    val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
-    val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
+        // Hoisted swipe action preferences
+        val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
+        val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
 
-    val rowFade = rememberShimmerRows(initialScanPending, count = 0)
-    LazyColumn(
-        state = lazyListState,
-        userScrollEnabled = displayed?.hasDeviceSongs == true,
-        contentPadding = rememberPageChromeContentPadding(
-            topInsetProvider = topContentInsetProvider,
-            base = PaddingValues(bottom = Dimensions.bottomSpacer),
-            extraTopProvider = visibleHeaderPadding,
-        ),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        if( !isPermissionGranted ) {
-            item {
-                OnDevicePermissionDenied(
-                    onOpenSettings = {
-                        try {
-                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = Uri.fromParts("package", context.packageName, null )
-                            }
-                            settingsLauncher.launch( intent )
-                        } catch ( e: Exception ) {
-                            Timber.tag("OnDeviceSongs").w(e, "Could not open permission settings")
-                            Toaster.e(R.string.library_on_device_permission_settings_failed)
-                        }
-                    },
-                )
-            }
-        } else {
+        val rowFade = rememberShimmerRows(initialScanPending, count = 0)
+        LazyVerticalGrid(
+            columns = itemSize.columns,
+            state = lazyGridState,
+            userScrollEnabled = displayed?.hasDeviceSongs == true,
+            contentPadding = pagePadding,
+            modifier = Modifier.fillMaxSize()
+        ) {
             if (showFolder4LocalSongs && (displayed?.hasDeviceSongs == true || initialScanPending)) {
-                item( "folder_paths" ) {
+                item("folder_paths", span = { GridItemSpan(maxLineSpan) }, contentType = "path") {
                     PathUtils.AddressBar(
                         currentPath = displayedPath,
                         enabled = !initialScanPending,
@@ -385,83 +398,87 @@ fun OnDeviceSong(
                     )
                 }
 
+                items(
+                    items = folders,
+                    key = { "folder:${PathUtils.childPath(displayedPath, it)}" },
+                    contentType = { "folder" },
+                ) {
+                    Box(rowFade.modifier(0).animateItem(fadeInSpec = null)) {
+                        FolderItem(it, shimmer = forceShimmer, display = itemSize.display) { selectedFolder = PathUtils.childPath(displayedPath, it) }
+                    }
+                }
+            }
+
+            if (initialScanPending) {
+                if (showFolder4LocalSongs) {
+                    items(4, key = { "loading-device-folder:$it" }, contentType = { "loading-folder" }) {
+                        LazyShimmer(rowFade) { FolderItem(text = null, shimmer = true, display = itemSize.display) }
+                    }
+                } else {
+                    items(4, key = { "loading-device-song:$it" }, contentType = { "loading-song" }) {
+                        LazyShimmer(rowFade) { SongItemPlaceholder(onDevice = true, display = itemSize.display) }
+                    }
+                }
+            }
+
+            if (displayed != null && displayedSongs.isEmpty() && folders.isEmpty()) {
+                item("device-empty", span = { GridItemSpan(maxLineSpan) }, contentType = "empty") {
+                    Box(
+                        modifier = rowFade.modifier(0).fillMaxWidth().padding(vertical = 48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (search.filterQuery.isBlank()) SearchNoResults(text = stringResource(R.string.common_empty_items))
+                    }
+                }
+            }
+
             items(
-                items = folders,
-                key = { "folder:${PathUtils.childPath(displayedPath, it)}" }
-            ) {
+                items = displayedSongs,
+                key = { song -> song.id },
+                contentType = { "song" },
+            ) { song ->
+                if (forceShimmer) {
+                    SongItemPlaceholder(title = song.cleanTitle(), artist = song.cleanArtistsText(), onDevice = true, display = itemSize.display)
+                    return@items
+                }
+                val mediaItem = remember(song) { song.asMediaItem.fromSurface(PlaybackSurface.Device) }
+
                 Box(rowFade.modifier(0).animateItem(fadeInSpec = null)) {
-                    FolderItem(it, shimmer = forceShimmer) { selectedFolder = PathUtils.childPath(displayedPath, it) }
-                }
-            }
-        }
-
-        if (initialScanPending) {
-            if (showFolder4LocalSongs) {
-                items(4, key = { "loading-device-folder:$it" }) {
-                    LazyShimmer(rowFade) { FolderItem(text = null, shimmer = true) }
-                }
-            } else {
-                items(4, key = { "loading-device-song:$it" }) { LazyShimmer(rowFade) { SongItemPlaceholder(onDevice = true) } }
-            }
-        }
-
-        if (displayed != null && displayedSongs.isEmpty() && folders.isEmpty()) {
-            item {
-                Box(
-                    modifier = rowFade.modifier(0).fillParentMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (search.filterQuery.isBlank()) SearchNoResults(text = stringResource(R.string.common_empty_items))
-                }
-            }
-        }
-
-        items(
-            items = displayedSongs,
-            key = { song -> song.id }
-        ) { song ->
-            if (forceShimmer) {
-                SongItemPlaceholder(title = song.cleanTitle(), artist = song.cleanArtistsText(), onDevice = true)
-                return@items
-            }
-            val mediaItem = remember(song) { song.asMediaItem.fromSurface(PlaybackSurface.Device) }
-
-            Box(rowFade.modifier(0).animateItem(fadeInSpec = null)) {
-                SwipeablePlaylistItem(
-                    mediaItem = mediaItem,
-                    onPlayNext = { binder?.player.playNextFromSwipe( mediaItem ) },
-                    onEnqueue = {
-                        binder?.player?.enqueueFromSwipe(mediaItem)
-                    },
-                    downloadStateParam = Download.STATE_STOPPED,
-                    downloadedStateMediaParam = DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
-                    swipeLeftActionParam = playlistSwipeLeftAction,
-                    swipeRightActionParam = playlistSwipeRightAction
-                ) {
-                    SongItem(
-                        song = song,
-                        sourceMediaItem = { mediaItem },
-                        isLiked = song.rowLikeState(),
-                        observeLikeState = false,
-                        observeStoredMetadata = false,
-                        inPlaylist = playlistStatesMap[song.id] == true,
-                        itemSelector = itemSelector,
-                        navController = navController,
-                        onClick = {
-                            search.hideIfEmpty()
-                            if (!song.isLocal || (itemSelector.isActive && !itemSelector.isSelected(song, Song::id))) return@SongItem
-                            val targets = itemSelector.capturePlaybackTargets(displayedSongs, Song::id)
-                            playbackScope.launchMobileCollectionPlayback(
-                                context, { currentBinder }, song.asMediaItem.fromSurface(PlaybackSurface.Device),
-                            ) {
-                                targets().filter(Song::isLocal).map { it.asMediaItem.fromSurface(PlaybackSurface.Device) }
+                    SwipeablePlaylistItem(
+                        mediaItem = mediaItem,
+                        onPlayNext = { binder?.player.playNextFromSwipe( mediaItem ) },
+                        onEnqueue = {
+                            binder?.player?.enqueueFromSwipe(mediaItem)
+                        },
+                        downloadStateParam = Download.STATE_STOPPED,
+                        downloadedStateMediaParam = DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
+                        swipeLeftActionParam = playlistSwipeLeftAction,
+                        swipeRightActionParam = playlistSwipeRightAction
+                    ) {
+                        SongItem(
+                            song = song,
+                            display = itemSize.display,
+                            sourceMediaItem = { mediaItem },
+                            isLiked = song.rowLikeState(),
+                            observeLikeState = false,
+                            observeStoredMetadata = false,
+                            inPlaylist = playlistStatesMap[song.id] == true,
+                            itemSelector = itemSelector,
+                            navController = navController,
+                            onClick = {
+                                search.hideIfEmpty()
+                                if (!song.isLocal || (itemSelector.isActive && !itemSelector.isSelected(song, Song::id))) return@SongItem
+                                val targets = itemSelector.capturePlaybackTargets(displayedSongs, Song::id)
+                                playbackScope.launchMobileCollectionPlayback(
+                                    context, { currentBinder }, song.asMediaItem.fromSurface(PlaybackSurface.Device),
+                                ) {
+                                    targets().filter(Song::isLocal).map { it.asMediaItem.fromSurface(PlaybackSurface.Device) }
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
-        }
-    }
     }
 }

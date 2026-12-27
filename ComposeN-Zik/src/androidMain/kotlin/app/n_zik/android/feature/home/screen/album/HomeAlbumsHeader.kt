@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.feature.settings.dialog.home.HomeAlbumsToolbarSettingsDialog
 import app.n_zik.android.feature.settings.dialog.home.visibleHomeToolbarIds
 import app.n_zik.android.design.glass.toolbar.GlassToolbarButtons
@@ -112,7 +113,7 @@ internal fun homeAlbumToolbarButtons(
     smartShuffle: MenuIcon,
     playNext: MenuIcon,
     enqueue: MenuIcon,
-    itemSize: Button,
+    itemSize: ItemSize,
     openPicker: ((() -> Unit)?) -> Unit,
     openExport: () -> Unit,
 ): List<Button> {
@@ -153,7 +154,7 @@ internal fun homeAlbumToolbarButtons(
                 "play_next" -> add(itemSelector.guard(playNext, hasPlaybackTargets))
                 "enqueue" -> add(itemSelector.guard(enqueue, hasPlaybackTargets))
                 playlistAnchor -> add(playlistActions)
-                "item_size" -> add(itemSize)
+                "display" -> itemSize.displayButton?.let { add(it) }
             }
         }
     }

@@ -8,6 +8,7 @@ import sh.calvin.reorderable.ReorderableLazyGridState
 
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.data.database.tables.ArtistListening
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.feature.library.options.ArtistSortBy
 import app.n_zik.android.models.Artist
 import app.n_zik.android.app.navigation.tabs.controls.ItemSize
@@ -33,12 +34,12 @@ internal fun LazyGridScope.homeArtistGridItems(
     onOpenArtist: (Artist) -> Unit,
     onLongClick: (Artist) -> Unit,
 ) {
-    items(displayedGrid.orEmpty(), key = { it.id }) { artist ->
+    items(displayedGrid.orEmpty(), key = { it.id }, contentType = { "artist" }) { artist ->
         if (forceShimmer) {
-            ArtistItemPlaceholder(itemSize.size.dp, alternative = true, title = artist.name)
+            ArtistItemPlaceholder(itemSize.artworkSize, alternative = itemSize.isGrid, title = artist.name)
             return@items
         }
-        repairCover(artist)
+        if (!MediaVisibility.hidden) repairCover(artist)
         HomeArtistGridCell(
             artist = artist,
             reorderableLazyGridState = reorderableLazyGridState,

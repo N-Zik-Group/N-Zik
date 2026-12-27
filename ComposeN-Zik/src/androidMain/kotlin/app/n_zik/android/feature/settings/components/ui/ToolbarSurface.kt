@@ -22,6 +22,7 @@ internal enum class ToolbarAction(val id: String, val label: Int, val icon: Int)
     SHUFFLE("shuffle", R.string.player_action_shuffle_hint, R.drawable.shuffle),
     SMART_SHUFFLE("smartShuffle", R.string.recommendations_action_smart_shuffle, R.drawable.smart_shuffle),
     RADIO("radio", R.string.radio_action_start_hint, R.drawable.radio),
+    DISPLAY("display", R.string.library_display_action, R.drawable.sort_grid),
     LOCATE("locate", R.string.player_action_locate_current_song, R.drawable.locate),
     SELECT("select", R.string.common_action_select, R.drawable.checked_filled),
     CHANGE_TITLE("changeTitle", R.string.metadata_action_change_title, R.drawable.title_edit),
@@ -99,7 +100,7 @@ internal enum class ToolbarSurface(
         listOf(ToolbarAction.COLLAPSE_PLAYER, ToolbarAction.AUDIO_VIDEO, ToolbarAction.MENU),
         locked = setOf(ToolbarAction.COLLAPSE_PLAYER, ToolbarAction.MENU)),
     QUEUE("queue", R.string.settings_toolbar_queue_action_bar, listOf(
-        ToolbarAction.LOCATE, ToolbarAction.SEARCH, ToolbarAction.DISCOVER, ToolbarAction.POSITION_LOCK,
+        ToolbarAction.LOCATE, ToolbarAction.SEARCH, ToolbarAction.DISPLAY, ToolbarAction.DISCOVER, ToolbarAction.POSITION_LOCK,
         ToolbarAction.REPEAT, ToolbarAction.SHUFFLE, ToolbarAction.SMART_SHUFFLE, ToolbarAction.SELECT, ToolbarAction.FAVORITES,
         ToolbarAction.ADD_TO_PLAYLIST, ToolbarAction.DOWNLOAD, ToolbarAction.DELETE_DOWNLOADS,
         ToolbarAction.EXPORT, ToolbarAction.REMOVE, ToolbarAction.CLOSE_QUEUE,

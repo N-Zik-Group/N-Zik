@@ -4,8 +4,6 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.feature.home.screen.library
 
-import app.n_zik.android.feature.home.screen.HomeCollectionEmptyGrid
-import app.n_zik.android.feature.home.screen.HomeCollectionLayout
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -43,6 +40,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyGridState
+
+import app.n_zik.android.data.settings.Preference.HOME_LIBRARY_DISPLAY
+import app.n_zik.android.feature.home.screen.HomeCollectionEmptyGrid
+import app.n_zik.android.feature.home.screen.HomeCollectionLayout
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.feature.library.playlists.dialog.NewPlaylistDialog
@@ -67,6 +68,7 @@ import app.n_zik.android.feature.home.screen.ondevice.DeviceLibraryPullRefresh
 import app.n_zik.android.feature.home.screen.HomePlaceholderCount
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.isYouTubePlaylistSource
+import app.n_zik.android.data.database.writes.updatePositions
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
@@ -156,7 +158,7 @@ fun HomeLibrary(
     val positionLock = remember( sort.sortOrder ) { PositionLock(sort.sortOrder) }
     fun canReorderPlaylists() =
         canReorderHomePlaylists(search.filterQuery, sort.sortBy, sort.sortOrder, positionLock.isLocked())
-    val itemSize = ItemSize.init( HOME_LIBRARY_ITEM_SIZE )
+    val itemSize = ItemSize.init(HOME_LIBRARY_ITEM_SIZE, HOME_LIBRARY_DISPLAY)
 
     val importMenu = LocalLibraryPlaylistImport.current ?: rememberLibraryPlaylistImportMenu(offlineMode)
     val coroutineScope = rememberCoroutineScope()
@@ -357,7 +359,7 @@ fun HomeLibrary(
                     ) { gridPadding, headerHeight, headerOffset ->
                         LazyVerticalGrid(
                             state = lazyGridState,
-                            columns = GridCells.Adaptive( itemSize.size.dp ),
+                            columns = itemSize.columns,
                             modifier = Modifier.then(loadingTransition.contentModifier())
                                 .background(colorPalette().background0)
                                 .fillMaxSize(),
@@ -375,7 +377,7 @@ fun HomeLibrary(
                                 onReorderFinished = {
                                     val currentItems = itemsOnDisplay.toList()
                                     Database.asyncTransaction {
-                                        currentItems.forEachIndexed { index, preview ->
+                                        updatePositions(currentItems) { preview, index ->
                                             playlistTable.updatePosition(preview.playlist.id, index)
                                         }
                                     }
@@ -413,13 +415,13 @@ fun HomeLibrary(
                         }
                         loadingTransition.Placeholder {
                             LazyVerticalGrid(
-                                columns = GridCells.Adaptive(itemSize.size.dp),
+                                columns = itemSize.columns,
                                 contentPadding = gridPadding,
                                 userScrollEnabled = false,
                                 modifier = Modifier.fillMaxSize(),
                             ) {
                                 items(HomePlaceholderCount, key = { "loading_playlist_$it" }, contentType = { "loading" }) {
-                                    PlaylistItemPlaceholder(itemSize.size.dp, alternative = true, showChannel = false)
+                                    PlaylistItemPlaceholder(itemSize.artworkSize, alternative = itemSize.isGrid, showChannel = false)
                                 }
                             }
                         }
