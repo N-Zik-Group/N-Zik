@@ -44,6 +44,7 @@ import io.mockk.mockkStatic
 import io.mockk.spyk
 import io.mockk.unmockkAll
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -202,6 +203,63 @@ class AutoArtworkResumptionSourceTest {
         assertTrue(requireNotNull(item.mediaMetadata.extras).getBoolean(persistentQueueKey))
         assertFreshPixels(item, expired, Color.RED)
         coVerify(exactly = 1) { songs.findByIdDirect(source.id) }
+    }
+
+    @Test
+    fun aFailedArtworkReadDoesNotPoisonOtherOccurrencesInTheQueue() = runTest {
+        var calls = 0
+        val lookup = queueThumbnailLookup { id ->
+            calls++
+            if (calls == 1) throw IOException("temporary read failure")
+            "cover-$id"
+        }
+        assertTrue(runCatching { lookup("same") }.exceptionOrNull() is IOException)
+        assertEquals("cover-same", lookup("same"))
+        assertEquals("cover-same", lookup("same"))
+        assertEquals("cover-other", lookup("other"))
+        assertEquals(3, calls)
+    }
+
+    @Test
+    fun `missing artwork is queried once per id per resumption without merging duplicate tracks`() {
+        val source = song("local:93873", "First", Color.RED)
+        val mapped = SessionMediaItemMapper.mapSongToMediaItem(source)
+        fun saved(title: String): MediaItem {
+            val metadata = mapped.mediaMetadata
+            val extras = Bundle(metadata.extras).apply {
+                remove(SessionMediaItemMapper.ORIGINAL_ARTWORK_SOURCE_EXTRA)
+            }
+            return roundTrip(mapped.buildUpon().setMediaMetadata(
+                metadata.buildUpon().setTitle(title).setExtras(extras).build(),
+            ).build())
+        }
+        val first = saved("First")
+        val second = saved("Second")
+        coEvery { Database.readSavedQueue() } returns listOf(
+            QueuedMediaItem(mediaItem = first, position = null),
+            QueuedMediaItem(mediaItem = second, position = 1_750L),
+        )
+        coEvery { songs.findByIdDirect(source.id) } returns null
+        clearSourceRegistry()
+
+        // A metadata request must finish without leaving a pending playback selection.
+        val result = callback.onPlaybackResumption(
+            mockk<MediaSession>(), mockk<MediaSession.ControllerInfo>(), isForPlayback = false,
+        ).get(15, TimeUnit.SECONDS)
+        assertEquals(1, result.startIndex)
+        assertEquals(1_750L, result.startPositionMs)
+        assertEquals(listOf("First", "Second"), result.mediaItems.map { it.mediaMetadata.title.toString() })
+        coVerify(exactly = 1) { songs.findByIdDirect(source.id) }
+
+        coEvery { songs.findByIdDirect(source.id) } returns source
+        clearSourceRegistry()
+        val restored = resume()
+        coVerify(exactly = 2) { Database.readSavedQueue() }
+        assertEquals(1, restored.startIndex)
+        assertEquals(1_750L, restored.startPositionMs)
+        assertEquals(listOf("First", "Second"), restored.mediaItems.map { it.mediaMetadata.title.toString() })
+        restored.mediaItems.forEach { assertFreshPixels(it, requireNotNull(first.mediaMetadata.artworkUri), Color.RED) }
+        coVerify(exactly = 2) { songs.findByIdDirect(source.id) }
     }
 
     private fun resume(): MediaSession.MediaItemsWithStartPosition = callback.onPlaybackResumption(

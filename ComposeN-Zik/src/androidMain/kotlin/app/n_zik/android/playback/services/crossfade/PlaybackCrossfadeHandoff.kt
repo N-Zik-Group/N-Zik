@@ -11,6 +11,7 @@ import timber.log.Timber
 import app.n_zik.android.data.settings.isHandleAudioFocusEnabled
 import app.n_zik.android.data.settings.playbackVolumeKey
 import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.playback.audio.hasActiveVolumeFade
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 
@@ -63,6 +64,10 @@ internal class PlaybackCrossfadeHandoff(
 
     fun commitPreparedCrossfade(armedDuration: Int) {
         if (isCrossfading) return
+        // A transport fade owns the current facade and volume until its final callback.
+        if (service.players.hasGuestGuard && service.players.guestGuardPlayer.hasActiveVolumeFade()) {
+            return service.preparation.discardCrossfadePreparation()
+        }
         if (service.boundaries.sleepTimer.isArmedForTrackEnd || !service.preparation.crossfadeEnabled || service.preparation.crossfadeDuration != armedDuration || (service.preparation.crossfadeGapless && service.player.isNextItemGapless())) {
             return service.preparation.discardCrossfadePreparation()
         }

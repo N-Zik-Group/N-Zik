@@ -142,6 +142,7 @@ internal class PlaybackServiceRoutes(
     }
 
     fun cancelPendingResume() {
+        pausedByZeroVolume = false
         manualOutputSwitch?.cancelPendingResume()
     }
 
@@ -230,16 +231,24 @@ internal class PlaybackServiceRoutes(
 
     private var pausedByZeroVolume = false
     fun onAudioVolumeChanged(currentVolume: Int) {
-        if (service.preferences.getBoolean(isPauseOnVolumeZeroEnabledKey, false)) {
-            if (service.player.isPlaying && currentVolume < 1) {
+        if (!service.preferences.getBoolean(isPauseOnVolumeZeroEnabledKey, false)) {
+            pausedByZeroVolume = false
+            return
+        }
+        if (currentVolume < 1) {
+            if (!pausedByZeroVolume && service.player.isPlaying) {
                 service.binder.gracefulPause()
                 pausedByZeroVolume = true
-            } else if (pausedByZeroVolume && currentVolume >= 1) {
-                service.binder.gracefulPlay()
-                pausedByZeroVolume = false
             }
+        } else if (pausedByZeroVolume) {
+            pausedByZeroVolume = false
+            if (routeAllowsResume()) service.binder.gracefulPlay()
         }
     }
+
+    private fun routeAllowsResume(): Boolean =
+        !focusLost && !service.playbackLifecycle.isDestroying && !listenTogetherGuestLock.value &&
+            service.player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
 
     fun maybeResumePlaybackWhenDeviceConnected() {
         if (!service.preferences.getBoolean(resumePlaybackWhenDeviceConnectedKey, false)) {
@@ -248,11 +257,7 @@ internal class PlaybackServiceRoutes(
         }
         playbackDeviceResume.register(
             audioManager = ::manager,
-            canResume = {
-                !focusLost && !service.playbackLifecycle.isDestroying && !listenTogetherGuestLock.value &&
-                    !service.player.playWhenReady &&
-                    service.player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
-            },
+            canResume = { routeAllowsResume() && !service.player.playWhenReady },
             resume = { service.players.guestGuardPlayer.play() },
         )
     }

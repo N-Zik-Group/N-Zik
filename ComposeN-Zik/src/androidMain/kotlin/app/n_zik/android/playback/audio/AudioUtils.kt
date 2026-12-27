@@ -49,6 +49,9 @@ fun Player.getGlobalVolume(): Float {
 private val activeFades = IdentityHashMap<Player, ValueAnimator>()
 
 @MainThread
+internal fun Player.hasActiveVolumeFade(): Boolean = activeFades.containsKey(this)
+
+@MainThread
 private fun Player.cancelFade(): Boolean {
     val animator = activeFades.remove(this) ?: return false
     // ValueAnimator runs end listeners on cancel too. A superseded pause must never fire.

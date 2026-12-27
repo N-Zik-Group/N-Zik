@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.crossfade
 
 import android.app.Application
+import android.os.Looper
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -48,6 +49,7 @@ import app.n_zik.android.data.settings.encryptedPreferences
 import app.n_zik.android.data.settings.handleAudioFocusEnabledKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.models.Format
+import app.n_zik.android.playback.audio.hasActiveVolumeFade
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.audio.PlaybackAudioEffects
 import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.close
@@ -412,6 +414,25 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         assertSame(incoming.player, service.player)
         verify(exactly = 0) { incoming.player.setAudioAttributes(any(), true) }
         service.crossfade.cancelCrossfadeAndReset()
+    }
+
+    @Test
+    fun preparedCrossfadeCannotStealAnInFlightPause() {
+        val first = Target("one", 1)
+        val second = Target("two", 2)
+        prepareHandoff(first, second)
+        val guard = playbackPlayers.createGuestGuardPlayer(first.player)
+        playbackPlayers.guestGuardPlayer = guard
+        service.binder.gracefulPause()
+        assertTrue(guard.hasActiveVolumeFade())
+        startPreparedCrossfade()
+        assertSame(first.player, service.player)
+        assertFalse(service.crossfade.isCrossfading)
+        verify { second.player.release() }
+        verify(exactly = 0) { second.player.playWhenReady = true }
+        shadowOf(Looper.getMainLooper()).idleFor(1, java.util.concurrent.TimeUnit.SECONDS)
+        verify(exactly = 1) { first.player.pause() }
+        assertFalse(guard.hasActiveVolumeFade())
     }
 
     @Test

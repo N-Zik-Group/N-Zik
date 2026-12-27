@@ -16,6 +16,7 @@ import timber.log.Timber
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.data.settings.persistentQueueKey
@@ -23,6 +24,7 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.feature.library.options.MaxSongs
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
+import app.n_zik.android.playback.services.artwork.visibleSessionItem
 import app.n_zik.android.playback.services.automotive.access.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.access.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.mapping.CancellableAutoMediaItemMapper
@@ -34,6 +36,14 @@ import app.n_zik.android.core.media.asSong
 import app.n_zik.android.core.media.podcastBrowseId
 import app.n_zik.android.core.media.withPodcastSource
 
+/** One sequential restore owns this lookup. Cache misses too, but never a failed read. */
+internal fun queueThumbnailLookup(read: suspend (String) -> String?): suspend (String) -> String? {
+    val byId = mutableMapOf<String, String?>()
+    return { id ->
+        if (id in byId) byId[id] else read(id).also { byId[id] = it }
+    }
+}
+
 @UnstableApi
 internal fun loadAutoQueueResumption(
     context: Context,
@@ -43,6 +53,7 @@ internal fun loadAutoQueueResumption(
     accessEpoch: AtomicLong,
     accessPolicy: () -> AutoAccessPolicy,
     maxSongs: Int,
+    metadataOnly: Boolean,
 ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
     val defaultResult = MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0)
     return scope.future(NzikDispatchers.DATA) {
@@ -57,15 +68,15 @@ internal fun loadAutoQueueResumption(
             }
             val idx = queued.indexOfFirst { it.position != null }.coerceAtLeast(0)
             val startPos = queued.getOrNull(idx)?.position ?: 0L
+            // Keep each occurrence's metadata and playback position independent.
+            val thumbnail = queueThumbnailLookup { id -> database.songTable.findByIdDirect(id)?.thumbnailUrl }
             val mediaItems = queued.map { item ->
-                val restored = PersistentQueueArtwork.restore(context, requestProfile, item.mediaItem) {
-                    database.songTable.findByIdDirect(it)?.thumbnailUrl
-                }
+                val restored = PersistentQueueArtwork.restore(context, requestProfile, item.mediaItem) { thumbnail(it) }
                 val original = PersistentQueueArtwork.originalSource(restored)
                 val song = restored.asSong.let { song ->
                     val backedCustomCover = restored.mediaMetadata.artworkUri?.authority == ArtworkContentProvider.AUTHORITY
                     val modified = restored.mediaMetadata.extras?.getBoolean("isCoverModified") == true
-                    val coverFile = if (backedCustomCover && modified) {
+                    val coverFile = if (!MediaVisibility.hidden && backedCustomCover && modified) {
                         PersistentQueueArtwork.backingCoverFile(context, requestProfile, song.thumbnailUrl, song.id)
                     } else null
                     if (coverFile != null) {
@@ -94,7 +105,8 @@ internal fun loadAutoQueueResumption(
                 throw CancellationException("Automotive resumption publication invalidated")
             } else {
                 val retainedIndex = available.indexOfFirst { it.index == idx }
-                AutoParentalControl(context).permittedQueue(credited, retainedIndex, startPos).limitQueue(maxSongs)
+                val queue = AutoParentalControl(context).permittedQueue(credited, retainedIndex, startPos).limitQueue(maxSongs)
+                if (metadataOnly) queue.visibleResumptionMetadata() else queue
             }
         } catch (exception: CancellationException) {
             throw exception
@@ -104,6 +116,13 @@ internal fun loadAutoQueueResumption(
         }
     }
 }
+
+/** A metadata query bypasses the session player. Keep original sources on real playback restores. */
+@UnstableApi
+internal fun MediaSession.MediaItemsWithStartPosition.visibleResumptionMetadata(): MediaSession.MediaItemsWithStartPosition =
+    if (!MediaVisibility.hidden) this else MediaSession.MediaItemsWithStartPosition(
+        mediaItems.map { it.visibleSessionItem() }, startIndex, startPositionMs,
+    )
 
 internal fun Context.autoQueueLimit(): Int =
     preferences.getEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited)

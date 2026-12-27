@@ -141,7 +141,11 @@ internal class AutoQueueApplicationOwner(private val onOwnershipChanged: () -> U
         }
     }
 
-    fun wrap(player: Player, appendLimit: () -> Int = { Int.MAX_VALUE }): Player {
+    fun wrap(
+        player: Player,
+        onSessionTransport: () -> Unit = {},
+        appendLimit: () -> Int = { Int.MAX_VALUE },
+    ): Player {
         (observedPlayer as? ListenTogetherGuestGuardPlayer)?.onTransportIntent = null
         observedPlayer?.removeListener(timelineListener)
         observedPlayer = player
@@ -177,14 +181,21 @@ internal class AutoQueueApplicationOwner(private val onOwnershipChanged: () -> U
                 }
             }
             override fun prepare() { if (playbackAllowed()) super.prepare() }
+            // The route switch itself pauses the inner player. Only fresh controller commands
+            // supersede its resume, including a Pause that emits no new playWhenReady event.
+            private fun sessionIntent(play: Boolean) {
+                if (completion.get() == null) onSessionTransport()
+                if (sharedGuard == null) transportIntent(play)
+            }
+
             override fun play() {
-                if (sharedGuard == null) transportIntent(true)
+                sessionIntent(true)
                 if (playbackAllowed()) super.play()
             }
-            override fun pause() { if (sharedGuard == null) transportIntent(false); super.pause() }
-            override fun stop() { if (sharedGuard == null) transportIntent(false); super.stop() }
+            override fun pause() { sessionIntent(false); super.pause() }
+            override fun stop() { sessionIntent(false); super.stop() }
             override fun setPlayWhenReady(value: Boolean) {
-                if (sharedGuard == null) transportIntent(value)
+                sessionIntent(value)
                 if (playbackAllowed()) super.setPlayWhenReady(value)
             }
             override fun seekToDefaultPosition() { if (allowed()) super.seekToDefaultPosition() }

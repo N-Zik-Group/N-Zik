@@ -72,7 +72,11 @@ class AutoSessionCallback(
     private var pendingRequest: AutoQueueApplicationOwner.Request? = null
     private var activeSession: MediaSession? = null
 
-    internal fun wrapPlayer(player: Player): Player = queueApplicationOwner.wrap(player, ::appendQueueLimit)
+    internal fun wrapPlayer(player: Player): Player = queueApplicationOwner.wrap(
+        player,
+        onSessionTransport = { if (::binder.isInitialized) binder.service.routes.cancelPendingResume() },
+        appendLimit = ::appendQueueLimit,
+    )
 
     private fun appendQueueLimit(): Int {
         val configured = context.autoQueueLimit()
@@ -476,7 +480,7 @@ class AutoSessionCallback(
         val resumeLimit = if (configuredLimit != Int.MAX_VALUE && mediaSession.isAutoCompanionController(controller)) {
             configuredLimit
         } else Int.MAX_VALUE
-        if (!isForPlayback) return@synchronized loadPlaybackResumption(resumeLimit)
+        if (!isForPlayback) return@synchronized loadPlaybackResumption(resumeLimit, metadataOnly = true)
         if (pendingSelection?.isCancelled == false && pendingRequest?.let(queueApplicationOwner::pending) == true) {
             pendingRequest?.let(queueApplicationOwner::requestPlayback)
             pendingSelection?.let { return@synchronized it }
@@ -487,6 +491,10 @@ class AutoSessionCallback(
             .also { pendingSelection = it }
     }
 
-    private fun loadPlaybackResumption(maxSongs: Int): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
-        loadAutoQueueResumption(context, database, scope, playbackReady, accessEpoch, ::accessPolicy, maxSongs)
+    private fun loadPlaybackResumption(
+        maxSongs: Int,
+        metadataOnly: Boolean = false,
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = loadAutoQueueResumption(
+        context, database, scope, playbackReady, accessEpoch, ::accessPolicy, maxSongs, metadataOnly,
+    )
 }

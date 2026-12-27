@@ -35,6 +35,7 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.R
 import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.data.settings.isPauseOnVolumeZeroEnabledKey
 import app.n_zik.android.data.settings.pauseOnHeadphoneDisconnectKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.resumePlaybackWhenDeviceConnectedKey
@@ -195,6 +196,71 @@ class PlaybackServiceRoutesTest {
         shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
         val guard = service.players.guestGuardPlayer
         verify(exactly = 0) { guard.play() }
+    }
+
+    private fun sessionPlayer(): Player {
+        val guard = service.players.guestGuardPlayer
+        every { guard.applicationLooper } returns Looper.getMainLooper()
+        val callback = service.session.mediaLibrarySessionCallback
+        callback.binder = service.binder
+        return callback.wrapPlayer(guard)
+    }
+
+    private fun cancelFromController(command: (Player) -> Unit) {
+        val player = sessionPlayer()
+        beginManualSwitch()
+        command(player)
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
+        val guard = service.players.guestGuardPlayer
+        verify(exactly = 0) { guard.play() }
+    }
+
+    @Test fun sessionPauseCancelsAnAlreadyPausedSwitch() = cancelFromController { it.pause() }
+    @Test fun sessionStopCancelsAnAlreadyPausedSwitch() = cancelFromController { it.stop() }
+    @Test fun sessionReadinessCancelsAnAlreadyPausedSwitch() = cancelFromController { it.playWhenReady = false }
+
+    private fun withMutedPlayer(action: () -> Unit) {
+        val prefs = service.preferences
+        val previous = prefs.getBoolean(isPauseOnVolumeZeroEnabledKey, false)
+        val existed = prefs.contains(isPauseOnVolumeZeroEnabledKey)
+        val guard = service.players.guestGuardPlayer
+        every { first.isPlaying } returns true
+        every { first.playbackSuppressionReason } returns Player.PLAYBACK_SUPPRESSION_REASON_NONE
+        prefs.edit().putBoolean(isPauseOnVolumeZeroEnabledKey, true).commit()
+        try {
+            service.routes.onAudioVolumeChanged(0)
+            verify(exactly = 1) { guard.pause() }
+            every { first.isPlaying } returns false
+            action()
+            service.routes.onAudioVolumeChanged(1)
+            service.routes.onAudioVolumeChanged(2)
+            shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        } finally {
+            if (existed) prefs.edit().putBoolean(isPauseOnVolumeZeroEnabledKey, previous).commit()
+            else prefs.edit().remove(isPauseOnVolumeZeroEnabledKey).commit()
+        }
+    }
+
+    @Test fun focusLossRevokesVolumeResumeEvenAfterRecovery() {
+        withMutedPlayer {
+            service.routes.onAudioFocusLost()
+            service.routes.onPlayingChanged(true)
+        }
+        val guard = service.players.guestGuardPlayer
+        verify(exactly = 0) { guard.play() }
+    }
+
+    @Test fun sessionPauseRevokesVolumeResume() {
+        val player = sessionPlayer()
+        withMutedPlayer { player.pause() }
+        val guard = service.players.guestGuardPlayer
+        verify(exactly = 0) { guard.play() }
+    }
+
+    @Test fun aNormalVolumeIncreaseStillResumesOnce() {
+        withMutedPlayer {}
+        val guard = service.players.guestGuardPlayer
+        verify(exactly = 1) { guard.play() }
     }
 
     @Test
