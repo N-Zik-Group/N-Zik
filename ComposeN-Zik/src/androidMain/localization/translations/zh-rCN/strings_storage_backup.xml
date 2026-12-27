@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">限制用于缓存流歌曲的磁盘空间。回收站按钮将清除此回放缓存。</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">下载所有歌曲</string>
-    <string name="downloads_action_refresh_quality">更新下载</string>
+    <string name="downloads_action_improve_quality">改进下载</string>
     <string name="downloads_action_remove">删除下载</string>
     <string name="downloads_action_remove_all">删除所有已下载的歌曲</string>
     <string name="downloads_action_resume">恢复</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">下载质量</string>
     <string name="downloads_quality_format">下载质量</string>
-    <string name="downloads_refresh_quality_already_current">所有下载已经符合选定的质量</string>
-    <string name="downloads_refresh_quality_confirmation">重新下载 %d 下载吗？</string>
-    <string name="downloads_refresh_quality_description">重新下载以不同质量下载的歌曲</string>
-    <string name="downloads_refresh_quality_partial">Sent %1$d of %2$d re-download requests.</string>
-    <string name="downloads_refresh_quality_submitted">Re-download requests sent: %1$d</string>
+    <string name="downloads_improve_checking">正在检查可用的音频格式…</string>
+    <string name="downloads_improve_wifi">连接到 Wi-Fi 检查升级情况。</string>
+    <string name="downloads_improve_no_matches">未找到已验证的升级版本。已保存现有下载。</string>
+    <string name="downloads_improve_confirmation">是否改进 %d 下载？</string>
+    <string name="downloads_improve_description">无论您的下载设置如何，检查更高质量的版本。只有经过验证的改进才能替换现有的文件。</string>
+    <string name="downloads_improve_partial">已提交 %1$d 的 %2$d 升级请求。</string>
+    <string name="downloads_improve_submitted">升级请求已发送: %1$d</string>
     <string name="downloads_state_downloaded">已下载</string>
     <string name="downloads_state_downloading">正在下载</string>
     <string name="downloads_state_paused">下载已暂停</string>

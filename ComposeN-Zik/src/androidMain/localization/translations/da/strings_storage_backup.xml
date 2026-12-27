@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Begræns diskplads brugt til at cache streamede sange. Papirkurven knappen rydder denne afspilning cache.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Hent alle sange</string>
-    <string name="downloads_action_refresh_quality">Opdater downloads</string>
+    <string name="downloads_action_improve_quality">Forbedr downloads</string>
     <string name="downloads_action_remove">Fjern download</string>
     <string name="downloads_action_remove_all">Fjern alle hentede sange</string>
     <string name="downloads_action_resume">Genoptag</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Hent kvalitet</string>
     <string name="downloads_quality_format">Hent Kvalitet</string>
-    <string name="downloads_refresh_quality_already_current">Alle downloads matcher allerede den valgte kvalitet</string>
-    <string name="downloads_refresh_quality_confirmation">Gendownload %d downloads?</string>
-    <string name="downloads_refresh_quality_description">Gendownload de sange, der blev hentet med en anden kvalitet</string>
-    <string name="downloads_refresh_quality_partial">Sendt %1$d af %2$d re-download anmodninger.</string>
-    <string name="downloads_refresh_quality_submitted">Anmodninger om gendownload sendt: %1$d</string>
+    <string name="downloads_improve_checking">Kontrollerer tilgængelige lydformater…</string>
+    <string name="downloads_improve_wifi">Opret forbindelse til Wi-Fi for at søge efter opgraderinger.</string>
+    <string name="downloads_improve_no_matches">Ingen bekræftede opgraderinger fundet. Eksisterende downloads blev bibeholdt.</string>
+    <string name="downloads_improve_confirmation">Forbedr %d downloads?</string>
+    <string name="downloads_improve_description">Tjek for versioner af højere kvalitet uanset din download-indstilling. Kun bekræftede forbedringer erstatter eksisterende filer.</string>
+    <string name="downloads_improve_partial">Indsendt %1$d af %2$d opgraderingsanmodninger.</string>
+    <string name="downloads_improve_submitted">Opgraderingsanmodninger sendt: %1$d</string>
     <string name="downloads_state_downloaded">Hentet</string>
     <string name="downloads_state_downloading">Downloader</string>
     <string name="downloads_state_paused">Download sat på pause</string>

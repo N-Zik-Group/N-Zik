@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Begrens diskplass som brukes til hurtigbufferet på sanger. Papirkursknappen tømmer denne avspillingsbufferen.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Last ned alle sanger</string>
-    <string name="downloads_action_refresh_quality">Oppdater nedlastinger</string>
+    <string name="downloads_action_improve_quality">Forbedre nedlastinger</string>
     <string name="downloads_action_remove">Fjern nedlasting</string>
     <string name="downloads_action_remove_all">Fjern alle nedlastede sanger</string>
     <string name="downloads_action_resume">Fortsett</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Last ned kvalitet</string>
     <string name="downloads_quality_format">Last ned kvalitet</string>
-    <string name="downloads_refresh_quality_already_current">Alle nedlastinger stemmer allerede med den valgte kvaliteten</string>
-    <string name="downloads_refresh_quality_confirmation">Laster ned %d nedlastninger?</string>
-    <string name="downloads_refresh_quality_description">Last ned sangene som ble lastet ned på nytt med forskjellig kvalitet</string>
-    <string name="downloads_refresh_quality_partial">Sent %1$d of %2$d re-download requests.</string>
-    <string name="downloads_refresh_quality_submitted">Re-download requests sent: %1$d</string>
+    <string name="downloads_improve_checking">Kontrollerer de tilgjengelige lydformatene…</string>
+    <string name="downloads_improve_wifi">Koble til Wi-Fi for å se etter oppgraderinger.</string>
+    <string name="downloads_improve_no_matches">Ingen verifiserte oppgraderinger funnet. Eksisterende nedlastinger ble kassert.</string>
+    <string name="downloads_improve_confirmation">Improve %d downloads?</string>
+    <string name="downloads_improve_description">Se etter versjoner av høyere kvalitet uavhengig av din nedlastingsinnstilling. Bare bekreftede forbedringer erstatter eksisterende filer.</string>
+    <string name="downloads_improve_partial">Sendte %1$d av %2$d oppgraderingsforespørsler.</string>
+    <string name="downloads_improve_submitted">Forespørsler om oppgradering sendt: %1$d</string>
     <string name="downloads_state_downloaded">Nedlastet</string>
     <string name="downloads_state_downloading">Laster ned</string>
     <string name="downloads_state_paused">Nedlasting pauset</string>

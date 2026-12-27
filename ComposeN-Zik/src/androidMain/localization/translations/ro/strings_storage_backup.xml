@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Limita de spaţiu pe disc folosită pentru a cache-ul melodiilor transmisibile. Butonul de gunoi şterge această memorie cache de redare.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Descarcă toate melodiile</string>
-    <string name="downloads_action_refresh_quality">Actualizare descărcări</string>
+    <string name="downloads_action_improve_quality">Îmbunătățește descărcările</string>
     <string name="downloads_action_remove">Elimină descărcarea</string>
     <string name="downloads_action_remove_all">Șterge toate melodiile descărcate</string>
     <string name="downloads_action_resume">Reluare</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Calitate descărcare</string>
     <string name="downloads_quality_format">Calitate descărcare</string>
-    <string name="downloads_refresh_quality_already_current">Toate descărcările corespund deja calității selectate</string>
-    <string name="downloads_refresh_quality_confirmation">Redescărcați descărcările %d?</string>
-    <string name="downloads_refresh_quality_description">Redescărcați melodiile care au fost descărcate cu o calitate diferită</string>
-    <string name="downloads_refresh_quality_partial">A trimis %1$d din cererile de re-descărcare %2$d.</string>
-    <string name="downloads_refresh_quality_submitted">Cereri redescărcate trimise: %1$d</string>
+    <string name="downloads_improve_checking">Se verifică formatele audio disponibile…</string>
+    <string name="downloads_improve_wifi">Conectează-te la Wi-Fi pentru a verifica dacă există actualizări.</string>
+    <string name="downloads_improve_no_matches">Nu s-au găsit actualizări verificate. Descărcările existente au fost păstrate.</string>
+    <string name="downloads_improve_confirmation">Îmbunătățiți descărcările %d?</string>
+    <string name="downloads_improve_description">Verificați pentru versiuni de calitate superioară, indiferent de setările de descărcare. Numai îmbunătățiri verificate înlocuiesc fișierele existente.</string>
+    <string name="downloads_improve_partial">%1$d din cererile de actualizare %2$d au fost trimise.</string>
+    <string name="downloads_improve_submitted">Cereri de actualizare trimise: %1$d</string>
     <string name="downloads_state_downloaded">Descărcate</string>
     <string name="downloads_state_downloading">Descărcare</string>
     <string name="downloads_state_paused">Descărcare întreruptă</string>

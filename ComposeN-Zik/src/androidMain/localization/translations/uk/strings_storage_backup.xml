@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Обмежити дисковий простір, який використовується для кешування серій. Ця кнопка очистить кеш відтворення.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Завантажити всі пісні</string>
-    <string name="downloads_action_refresh_quality">Оновлення завантажень</string>
+    <string name="downloads_action_improve_quality">Покращити завантаження</string>
     <string name="downloads_action_remove">Видалити завантажене</string>
     <string name="downloads_action_remove_all">Видалити всі завантажені пісні</string>
     <string name="downloads_action_resume">Поновити</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Завантажити якість</string>
     <string name="downloads_quality_format">Якість завантаження</string>
-    <string name="downloads_refresh_quality_already_current">Усі завантаження вже відповідають обраній якості</string>
-    <string name="downloads_refresh_quality_confirmation">Повторно завантажити завантаження %d?</string>
-    <string name="downloads_refresh_quality_description">Повторно завантажити пісні, які були завантажені з іншою якістю</string>
-    <string name="downloads_refresh_quality_partial">Надіслано %1$d з %2$d повторно завантажити запити.</string>
-    <string name="downloads_refresh_quality_submitted">Повторно завантажити запити надіслано: %1$d</string>
+    <string name="downloads_improve_checking">Перевірка доступних аудіоформатів…</string>
+    <string name="downloads_improve_wifi">Підключіться до Wi-Fi, щоб перевірити наявність оновлень.</string>
+    <string name="downloads_improve_no_matches">Не знайдено перевірених оновлень. Існуючі завантаження зберігаються.</string>
+    <string name="downloads_improve_confirmation">Покращити завантаження %d?</string>
+    <string name="downloads_improve_description">Йде перевірка більш високої якості незалежно від вашого налаштування завантаження. Вдосконалення лише підтверджені файли замінюють наявні файли.</string>
+    <string name="downloads_improve_partial">Submitted %1$d of %2$d upgrade requests.</string>
+    <string name="downloads_improve_submitted">Upgrade requests sent: %1$d</string>
     <string name="downloads_state_downloaded">Завантажено</string>
     <string name="downloads_state_downloading">Завантажується</string>
     <string name="downloads_state_paused">Завантаження призупинено</string>

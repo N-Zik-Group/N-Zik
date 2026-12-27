@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Akışla çalınan şarkıları önbelleğe almak için kullanılan disk alanını sınırlayın.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Tüm şarkıları indir</string>
-    <string name="downloads_action_refresh_quality">İndirilenleri güncelle</string>
+    <string name="downloads_action_improve_quality">Improve downloads</string>
     <string name="downloads_action_remove">İndirmeyi kaldır</string>
     <string name="downloads_action_remove_all">Tüm indirilen şarkıları kaldır</string>
     <string name="downloads_action_resume">Devam</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">İndirme kalitesi</string>
     <string name="downloads_quality_format">İndirme Kalitesi</string>
-    <string name="downloads_refresh_quality_already_current">Tüm indirmeler zaten seçilen kaliteye uygun</string>
-    <string name="downloads_refresh_quality_confirmation">%d indirmeyi yeniden indirmek ister misiniz?</string>
-    <string name="downloads_refresh_quality_description">Farklı bir kalitede indirilmiş şarkıları yeniden indirin</string>
-    <string name="downloads_refresh_quality_partial">%2$d yeniden indirme isteğinden %1$d gönderildi.</string>
-    <string name="downloads_refresh_quality_submitted">Gönderilen yeniden indirme istekleri: %1$d</string>
+    <string name="downloads_improve_checking">Checking available audio formats…</string>
+    <string name="downloads_improve_wifi">Connect to Wi-Fi to check for upgrades.</string>
+    <string name="downloads_improve_no_matches">No verified upgrades found. Existing downloads were kept.</string>
+    <string name="downloads_improve_confirmation">Improve %d downloads?</string>
+    <string name="downloads_improve_description">Check for higher quality versions regardless of your download setting. Only verified improvements replace existing files.</string>
+    <string name="downloads_improve_partial">Submitted %1$d of %2$d upgrade requests.</string>
+    <string name="downloads_improve_submitted">Upgrade requests sent: %1$d</string>
     <string name="downloads_state_downloaded">İndirildi</string>
     <string name="downloads_state_downloading">İndiriliyor</string>
     <string name="downloads_state_paused">İndirme duraklatıldı</string>
