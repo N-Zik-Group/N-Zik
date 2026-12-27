@@ -109,7 +109,7 @@ class MaintenanceIncidentMappingTest {
         val content = crashBlock("2026-09-01T10:00:00.000", "java.lang.RuntimeException: First") +
             crashBlock("2026-09-26T14:30:45.123", "java.lang.IllegalStateException: Second")
 
-        assertEquals(2, countCrashBlocks(content))
+        assertEquals(2, countCrashBlocks(content.lineSequence()))
     }
 
     @Test
@@ -123,12 +123,30 @@ class MaintenanceIncidentMappingTest {
                 appendLine("N-Zik Crash Report")
             }
 
-        assertEquals(1, countCrashBlocks(content))
+        assertEquals(1, countCrashBlocks(content.lineSequence()))
+    }
+
+    @Test
+    fun countAtBootAcceptsASinglePassAndIgnoresTheIncompleteTail() {
+        val lines = sequence {
+            yield("Stacktrace:")
+            repeat(1_024) {
+                yield("2026-12-27T18:12:34.120Z")
+                yield("Stacktrace:")
+                yield("java.lang.IllegalArgumentException")
+            }
+            yield("2026-12-27T18:12:35")
+            yield("2026-12-27T18:12:36")
+            yield("  Stacktrace:  ")
+            yield("2026-12-27T18:12:37")
+            yield("Stacktrace: missing marker")
+        }
+        assertEquals(1_026, countCrashBlocks(lines.constrainOnce()))
     }
 
     @Test
     fun countCrashBlocksIsZeroForEmptyContent() {
-        assertEquals(0, countCrashBlocks(""))
+        assertEquals(0, countCrashBlocks("".lineSequence()))
     }
 
     // A trailing block cut off by a brutal process death must not hide the previous

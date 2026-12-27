@@ -29,7 +29,7 @@ internal fun Context.installStartupDiagnostics() {
     runCatching {
         val crashLogFile = crashLogFile(dir)
         val currentCrashCount =
-            if (crashLogFile.exists()) countCrashBlocks(crashLogFile.readText()) else 0
+            if (crashLogFile.exists()) crashLogFile.useLines { countCrashBlocks(it) } else 0
         val decision = crashLogWipeDecision(
             currentCrashCount = currentCrashCount,
             lastSeenCrashCount = diagnosticPrefs.getInt(CRASH_LAST_SEEN_COUNT_KEY, 0),

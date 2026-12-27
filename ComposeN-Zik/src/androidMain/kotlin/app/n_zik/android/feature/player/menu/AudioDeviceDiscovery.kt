@@ -10,8 +10,8 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import androidx.compose.runtime.Immutable
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.core.privacy.JournalPermission
@@ -43,6 +43,51 @@ enum class AudioDeviceType {
     PC,
 }
 
+/** Scope paired-device names to one scan and stop as soon as every output is matched. */
+internal fun <T> matchPairedOutputs(
+    outputs: Set<String>,
+    permitted: () -> Boolean,
+    paired: () -> Set<T>?,
+    nameOf: (T) -> String?,
+): Map<String, T> {
+    if (outputs.isEmpty() || !permitted()) return emptyMap()
+    return try {
+        val matches = mutableMapOf<String, T>()
+        for (device in paired() ?: return emptyMap()) {
+            val name = nameOf(device) ?: continue
+            if (name in outputs && name !in matches) matches[name] = device
+            if (matches.size == outputs.size) break
+        }
+        matches
+    } catch (_: SecurityException) {
+        Timber.tag("AudioDeviceMenu").w("Bluetooth device access revoked")
+        // Permission may be revoked between enumeration and the device name read.
+        emptyMap()
+    }
+}
+
+@SuppressLint("MissingPermission")
+private fun pairedOutputs(context: Context, outputs: Array<AudioDeviceInfo>): Map<String, BluetoothDevice> {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return emptyMap()
+    val names = mutableSetOf<String>()
+    for (device in outputs) {
+        if (isBluetoothAudioType(device.type)) device.productName?.toString()?.let { names.add(it) }
+    }
+    return matchPairedOutputs(
+        names,
+        permitted = { checkBluetoothPermission(context) },
+        paired = {
+            val manager = context.getSystemService(BluetoothManager::class.java)
+            manager?.adapter?.bondedDevices?.also {
+                PermissionUsageJournal.record(
+                    context, PermissionFeature.AUDIO_DEVICES, JournalPermission.BLUETOOTH, PermissionEventKind.USED,
+                )
+            }
+        },
+        nameOf = { it.name },
+    )
+}
+
 /** Enumerates outputs, including Bluetooth details. Call on a data dispatcher. */
 internal fun loadDevices(
     context: Context,
@@ -57,71 +102,48 @@ internal fun loadDevices(
 
         val audioDevices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
 
+        val paired = try {
+            pairedOutputs(context, audioDevices)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("AudioDeviceMenu").w("Bluetooth discovery unavailable: %s", error.javaClass.simpleName)
+            // A missing or unavailable Bluetooth service must not hide other outputs.
+            emptyMap()
+        }
         audioDevices.forEach { deviceInfo ->
             val device = if (isBluetoothAudioType(deviceInfo.type)) {
-                val btDevice = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val productName = deviceInfo.productName?.toString()
+                val btDevice = productName?.let { paired[it] }
+                val customName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && btDevice != null &&
+                    checkBluetoothPermission(context)
+                ) {
                     try {
-                        if (ActivityCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.BLUETOOTH_CONNECT
-                            ) == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            val bluetoothManager = context.getSystemService(
-                                Context.BLUETOOTH_SERVICE
-                            ) as BluetoothManager
-                            val bluetoothAdapter = bluetoothManager.adapter
-                            val pairedDevices = bluetoothAdapter?.bondedDevices
-                            if (pairedDevices != null) PermissionUsageJournal.record(context, PermissionFeature.AUDIO_DEVICES, JournalPermission.BLUETOOTH, PermissionEventKind.USED)
-                            pairedDevices?.find {
-                                it.name == deviceInfo.productName.toString()
-                            }
-                        } else null
-                    } catch (e: Exception) {
+                        @SuppressLint("MissingPermission")
+                        val alias = btDevice.alias
+                        alias?.takeIf(String::isNotBlank)
+                    } catch (_: SecurityException) {
+                        Timber.tag("AudioDeviceMenu").w("Bluetooth alias access revoked")
                         null
                     }
                 } else null
-
-                val customName = btDevice?.let { dev ->
-                    @SuppressLint("MissingPermission")
-                    val alias = dev.alias
-                    val btName = dev.name
-                    when {
-                        !alias.isNullOrBlank() -> alias
-                        !btName.isNullOrBlank() -> btName
-                        else -> null
-                    }
-                } ?: deviceInfo.productName?.toString()
-
-                val batteryLevel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val batteryLevel = if (btDevice != null && checkBluetoothPermission(context)) {
                     try {
-                        if (ActivityCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.BLUETOOTH_CONNECT
-                            ) == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            btDevice?.let { device ->
-                                try {
-                                    val method = BluetoothDevice::class.java.getMethod(
-                                        "getBatteryLevel"
-                                    )
-                                    val level = method.invoke(device) as? Int
-                                    level
-                                } catch (e: Exception) {
-                                    null
-                                }
-                            }
-                        } else null
-                    } catch (e: Exception) {
+                        BluetoothDevice::class.java.getMethod("getBatteryLevel").invoke(btDevice) as? Int
+                    } catch (error: Exception) {
+                        if (error is CancellationException) throw error
+                        Timber.tag("AudioDeviceMenu").w("Bluetooth battery unavailable: %s", error.javaClass.simpleName)
                         null
                     }
                 } else null
 
                 AudioDevice(
-                    name = customName?.takeIf(String::isNotBlank) ?: context.getString(R.string.audio_output_bluetooth_device_label),
+                    name = customName ?: productName?.takeIf(String::isNotBlank)
+                        ?: context.getString(R.string.audio_output_bluetooth_device_label),
                     type = AudioDeviceType.BLUETOOTH,
                     isConnected = true,
                     isActive = false,
-                    batteryLevel = if (batteryLevel != null && batteryLevel >= 0 && batteryLevel <= 100) batteryLevel else null,
+                    batteryLevel = batteryLevel?.takeIf { it in 0..100 },
                     deviceId = deviceInfo.id,
                     hardwareType = deviceInfo.type
                 )
@@ -213,8 +235,10 @@ internal fun loadDevices(
         )
 
         onSuccess(sortedDevices.distinctBy { it.deviceId })
+    } catch (cancelled: CancellationException) {
+        throw cancelled
     } catch (e: Exception) {
-        Timber.tag("AudioDeviceMenu").w(e, "Failed to load audio devices")
+        Timber.tag("AudioDeviceMenu").w("Failed to load audio devices: %s", e.javaClass.simpleName)
         onError(context.getString(R.string.audio_output_devices_unavailable))
     }
 }

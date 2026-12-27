@@ -79,7 +79,19 @@ private fun crashSummary(content: String): CrashSummary {
 
 internal fun parseLastCrashBlock(content: String): Pair<String, String>? = crashSummary(content).last
 
-internal fun countCrashBlocks(content: String): Int = crashSummary(content).count
+/** At boot only the count is needed. A timestamp counts if any later marker exists. */
+internal fun countCrashBlocks(lines: Sequence<String>): Int {
+    var timestamps = 0
+    var completed = 0
+    for (line in lines) {
+        if (line.length >= 19 && line[4] == '-' && CRASH_TIMESTAMP_REGEX.containsMatchIn(line)) {
+            timestamps++
+        } else if (timestamps != completed && line.trim() == CRASH_STACKTRACE_MARKER) {
+            completed = timestamps
+        }
+    }
+    return completed
+}
 
 /** Captured on refresh without observing live state. */
 internal data class ListenTogetherSnapshot(
