@@ -2,6 +2,7 @@ package app.n_zik.android.feature.rewind.data
 
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.writes.insertRankedPlaylistSongs
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 
@@ -77,11 +78,8 @@ internal suspend fun generateRewindPlaylist(
             playlistTable.delete(existing)
         }
         val playlistId = playlistTable.insert(Playlist(name = name, browseId = sourceId))
-        songs.forEach { song ->
-            songTable.insertIgnore(song)
-            // `map` appends at MAX(position)+1 -> positions 0..n-1 in top order
-            songPlaylistMapTable.map(song.id, playlistId)
-        }
+        // The new playlist is empty and the ranking groups events by song ID.
+        insertRankedPlaylistSongs(playlistId, songs, firstPosition = 0)
         written = songs.size
     }
     Timber.tag(TAG).i("Wrote $written songs into rewind playlist \"$name\" (mode=$mode)")

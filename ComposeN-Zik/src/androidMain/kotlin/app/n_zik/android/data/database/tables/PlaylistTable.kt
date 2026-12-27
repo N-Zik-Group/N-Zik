@@ -129,6 +129,10 @@ interface PlaylistTable {
     @Query("SELECT * FROM Playlist WHERE id = :playlistId")
     suspend fun findByIdDirect(playlistId: Long): Playlist?
 
+    /** Alias resolution only distinguishes zero, one and multiple live rows. */
+    @Query("SELECT * FROM Playlist WHERE id IN (:ids) LIMIT 2")
+    suspend fun findAliasCandidates(ids: List<Long>): List<Playlist>
+
     /**
      * Inserts [playlist]; a conflict throws [SQLException] (inside a
      * transaction, the entire transaction rolls back). Use when the insert

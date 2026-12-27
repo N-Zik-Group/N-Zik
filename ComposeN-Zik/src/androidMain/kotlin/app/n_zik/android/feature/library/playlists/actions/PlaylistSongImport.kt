@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.library.playlists.actions
 
 import android.content.SharedPreferences
-import kotlinx.coroutines.flow.first
 import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.core.database.ImportSong
@@ -92,14 +91,14 @@ internal suspend fun importServiceSongsToPlaylist(
 ) {
     Database.transaction {
         val destination = playlistId?.let { id ->
-            checkNotNull(playlistTable.findById(id).first()) { "Import target playlist no longer exists" }
+            checkNotNull(playlistTable.findByIdDirect(id)) { "Import target playlist no longer exists" }
         }
         check(destination == null || canAddTracksToPlaylist(destination, songs.any(Song::isLocal))) {
             "Playlist destination cannot accept the CSV tracks"
         }
         if (likeImported) mergeCsvImportSongs(songs, replaceDislikesWithFavorites = true)
         if (destination != null) mapIgnore(destination, *songs.toTypedArray())
-        else songs.forEach { songTable.insertIgnore(it) }
+        else if (songs.isNotEmpty()) songTable.insertMissingSongs(songs)
         recordServiceImportPositions(destination?.id, songs, onImported)
     }
 }

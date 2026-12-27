@@ -21,6 +21,14 @@ import app.n_zik.innertube.transport.innerTubeX
 
 class InnertubeMutationCommandsTest {
     @Test
+    fun emptyBatchesAreRejectedBeforeContactingYouTube() = runTest {
+        val removal = runCatching { Innertube.removeFromPlaylist(YouTubeClient.WEB, "p", "v", listOf(null, " ")) }
+        val append = runCatching { Innertube.addToPlaylist(YouTubeClient.WEB, "p", emptyList()) }
+        assertInstanceOf(IllegalArgumentException::class.java, removal.exceptionOrNull())
+        assertInstanceOf(IllegalArgumentException::class.java, append.exceptionOrNull())
+    }
+
+    @Test
     fun `removal sends non-null occurrence IDs in order and returns the last response`() = runTest {
         val shared = mockk<InnerTube>()
         val ok = mockk<HttpResponse> { every { status } returns HttpStatusCode.OK }

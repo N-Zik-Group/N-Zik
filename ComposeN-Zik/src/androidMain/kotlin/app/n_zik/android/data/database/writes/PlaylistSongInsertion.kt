@@ -6,6 +6,7 @@ import app.n_zik.android.data.database.mappings.podcastSourceBrowseId
 import app.n_zik.android.data.database.history.recordPlaylistAdditions
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
+import app.n_zik.android.models.SongPlaylistMap
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.feature.library.playlists.actions.PlaylistInsertionPosition
 
@@ -39,10 +40,23 @@ internal suspend fun Database.insertMissingPlaylistMappings(
     }
     val firstPosition = if (position == PlaylistInsertionPosition.Beginning) 0
         else songPlaylistMapTable.getMaxPosition(pId) + 1
-    newSongs.forEachIndexed { index, song ->
-        songTable.insertIgnore(song)
-        songPlaylistMapTable.mapAtPosition(song.id, pId, firstPosition + index)
-    }
+    insertRankedPlaylistSongs(pId, newSongs, firstPosition)
     if (recordAddition) recordPlaylistAdditions(pId, playlist.cleanName(), newSongs)
     return newSongs.size
+}
+
+/** Caller owns the transaction and supplies unique songs in final rank order. */
+internal suspend fun Database.insertRankedPlaylistSongs(
+    playlistId: Long,
+    songs: List<Song>,
+    firstPosition: Int,
+) {
+    // Limit temporary mapping objects while reusing Room's statement for each batch.
+    var position = firstPosition
+    for (batch in songs.asSequence().chunked(256)) {
+        songTable.insertMissingSongs(batch)
+        songPlaylistMapTable.insertMissingMappings(batch.map { song ->
+            SongPlaylistMap(song.id, playlistId, position++)
+        })
+    }
 }

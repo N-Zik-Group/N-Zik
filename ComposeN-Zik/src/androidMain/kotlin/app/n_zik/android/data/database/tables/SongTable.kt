@@ -190,6 +190,9 @@ interface SongTable {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore( song: Song )
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissingSongs(songs: List<Song>)
+
     /** Replaces the row with [song] (onConflict REPLACE); returns the number of rows affected. */
     @Update(onConflict = OnConflictStrategy.REPLACE)
     suspend fun updateReplace( song: Song )

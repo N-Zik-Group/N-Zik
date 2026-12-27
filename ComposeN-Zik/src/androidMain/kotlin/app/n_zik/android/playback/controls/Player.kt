@@ -241,7 +241,10 @@ private fun Player.removeNextOccurrences(items: List<MediaItem>) {
     val requested = items.map { it.mediaId.substringAfterLast('/') }
     val size = mediaItemCount
     if (size == 0) return
-    val positions = requested.toSet().associateWith { ArrayDeque<Int>() }
+    val required = requested.groupingBy { it }.eachCount()
+    val positions = mutableMapOf<String, ArrayDeque<Int>>()
+    var remaining = requested.size
+    var lastMatch = -1
     for (index in 0 until size) {
         val id =
             try {
@@ -250,14 +253,20 @@ private fun Player.removeNextOccurrences(items: List<MediaItem>) {
                 Timber.tag("Player").e(error, "Error accessing media item at index $index")
                 continue
             }
-        positions[id]?.addLast(index)
+        val count = required[id] ?: continue
+        val matches = positions.getOrPut(id) { ArrayDeque() }
+        if (matches.size == count) continue
+        matches.addLast(index)
+        lastMatch = index
+        if (--remaining == 0) break
     }
 
     // A Fenwick tree counts earlier removals so Media3 sees the original request order,
     // including the same transitions when a removal targets the current item.
-    val removed = IntArray(size + 1)
+    if (lastMatch < 0) return
+    val removed = IntArray(lastMatch + 2)
     for (id in requested) {
-        val original = positions.getValue(id).removeFirstOrNull() ?: continue
+        val original = positions[id]?.removeFirstOrNull() ?: continue
         var live = original
         var index = original
         while (index > 0) {
@@ -266,7 +275,7 @@ private fun Player.removeNextOccurrences(items: List<MediaItem>) {
         }
         removeMediaItem(live)
         index = original + 1
-        while (index <= size) {
+        while (index < removed.size) {
             removed[index]++
             index += index and -index
         }
@@ -315,57 +324,24 @@ fun Player.excludeMediaItems(
             excludedByDuration = mediaItems.size - filteredMediaItems.size
         }
 
-        // Filter disliked songs if setting is enabled
-        val excludeDislikedSongs = preferences.getString(excludeDislikedSongsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() } ?: DislikeMode.Enabled
-        if (excludeDislikedSongs.isEnabled) {
-            // runBlocking justified: excludeMediaItems is a public non-suspend API with 11+ callers; the Room query runs on the named dispatcher while the caller thread waits (gh-606)
-            val dislikedSongIds = runBlocking(NzikDispatchers.DATA) {
-                Database.songTable.getAllDislikedIds()
-            }
-            if (dislikedSongIds.isNotEmpty()) {
-                val beforeCount = filteredMediaItems.size
-                filteredMediaItems = filteredMediaItems.filter {
-                    !dislikedSongIds.contains(it.mediaId)
+        val songs = preferences.getEnum(excludeDislikedSongsKey, DislikeMode.Enabled).isEnabled
+        val artists = preferences.getEnum(excludeDislikedArtistsKey, DislikeMode.Enabled).isEnabled
+        val albums = preferences.getEnum(excludeDislikedAlbumsKey, DislikeMode.Enabled).isEnabled
+        if (songs || artists || albums) {
+            val excluded = hashSetOf<String>()
+            try {
+                // Synchronous player API (gh-606). Enter DATA once for all enabled Room reads.
+                runBlocking(NzikDispatchers.DATA) {
+                    val table = Database.songTable
+                    if (songs) excluded.addAll(table.getAllDislikedIds())
+                    if (artists) excluded.addAll(table.getSongsByDislikedArtists())
+                    if (albums) excluded.addAll(table.getSongsByDislikedAlbums())
                 }
-                val excludedDisliked = beforeCount - filteredMediaItems.size
-                if (excludedDisliked > 0)
-                    Timber.tag("Player").d("Excluded $excludedDisliked disliked songs")
-            }
-        }
-
-        // Filter songs from disliked artists if setting is enabled
-        val excludeDislikedArtists = preferences.getString(excludeDislikedArtistsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() } ?: DislikeMode.Enabled
-        if (excludeDislikedArtists.isEnabled) {
-            // runBlocking justified: excludeMediaItems is a public non-suspend API with 11+ callers; the Room query runs on the named dispatcher while the caller thread waits (gh-606)
-            val dislikedArtistSongIds = runBlocking(NzikDispatchers.DATA) {
-                Database.songTable.getSongsByDislikedArtists()
-            }
-            if (dislikedArtistSongIds.isNotEmpty()) {
-                val beforeCount = filteredMediaItems.size
-                filteredMediaItems = filteredMediaItems.filter {
-                    !dislikedArtistSongIds.contains(it.mediaId)
+            } finally {
+                // A failed later query must not undo the exclusions already read.
+                if (excluded.isNotEmpty()) {
+                    filteredMediaItems = filteredMediaItems.filterNot { it.mediaId in excluded }
                 }
-                val excludedDisliked = beforeCount - filteredMediaItems.size
-                if (excludedDisliked > 0)
-                    Timber.tag("Player").d("Excluded $excludedDisliked songs from disliked artists")
-            }
-        }
-
-        // Filter songs from disliked albums if setting is enabled
-        val excludeDislikedAlbums = preferences.getString(excludeDislikedAlbumsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() } ?: DislikeMode.Enabled
-        if (excludeDislikedAlbums.isEnabled) {
-            // runBlocking justified: excludeMediaItems is a public non-suspend API with 11+ callers; the Room query runs on the named dispatcher while the caller thread waits (gh-606)
-            val dislikedAlbumSongIds = runBlocking(NzikDispatchers.DATA) {
-                Database.songTable.getSongsByDislikedAlbums()
-            }
-            if (dislikedAlbumSongIds.isNotEmpty()) {
-                val beforeCount = filteredMediaItems.size
-                filteredMediaItems = filteredMediaItems.filter {
-                    !dislikedAlbumSongIds.contains(it.mediaId)
-                }
-                val excludedDisliked = beforeCount - filteredMediaItems.size
-                if (excludedDisliked > 0)
-                    Timber.tag("Player").d("Excluded $excludedDisliked songs from disliked albums")
             }
         }
     }.onFailure {

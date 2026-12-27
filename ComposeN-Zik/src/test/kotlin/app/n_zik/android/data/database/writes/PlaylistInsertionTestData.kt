@@ -16,5 +16,5 @@ internal object PlaylistInsertionTestData {
     // Query the committed rows from synchronous JUnit assertions.
     fun ids(db: DatabaseInitializer, playlist: Playlist) = runBlocking { db.songPlaylistMapTable.songsByPositionDirect(playlist.id).map { it.id } }
     // Query persisted positions through Room before returning to JUnit.
-    fun positions(db: DatabaseInitializer, playlist: Playlist) = runBlocking { ids(db, playlist).map { db.songPlaylistMapTable.findPositionOf(it, playlist.id) } }
+    fun positions(db: DatabaseInitializer, playlist: Playlist) = runBlocking { db.songPlaylistMapTable.mappingsByPosition(playlist.id).map { it.position } }
 }

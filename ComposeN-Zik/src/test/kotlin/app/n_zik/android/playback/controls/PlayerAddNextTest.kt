@@ -15,9 +15,28 @@ class PlayerAddNextTest {
     private fun item(id: String) = MediaItem.Builder().setMediaId(id).build()
 
     @Test
-    fun `requests consume first occurrences in order from one queue scan`() {
+    fun `twenty requests at the front of a large queue read only those twenty items`() {
         val player = mockk<Player>(relaxed = true)
-        val queue = mutableListOf("first/a", "b", "second/a", "playing", "third/a", "c")
+        val requested = List(20) { item("song/$it") }
+        every { player.playbackState } returns Player.STATE_READY
+        every { player.mediaItemCount } returns 5000
+        every { player.getMediaItemAt(any()) } answers { item("queue/${firstArg<Int>()}") }
+
+        player.addNext(requested)
+
+        verify(exactly = 20) { player.getMediaItemAt(any()) }
+        verify(exactly = 20) { player.removeMediaItem(0) }
+    }
+
+    private fun verifyRemovals(
+        initial: List<String>,
+        requested: List<String>,
+        expectedReads: Int,
+        expectedRemovals: List<Int>,
+        expectedQueue: List<String>,
+    ) {
+        val player = mockk<Player>(relaxed = true)
+        val queue = initial.toMutableList()
         val removed = mutableListOf<Int>()
         every { player.playbackState } returns Player.STATE_READY
         every { player.mediaItemCount } answers { queue.size }
@@ -29,14 +48,36 @@ class PlayerAddNextTest {
             queue.removeAt(index)
             Unit
         }
-        val requested = listOf("c", "prefix/a", "a", "missing", "b")
 
         player.addNext(requested.map(::item))
 
-        assertEquals(listOf(5, 0, 1, 0), removed)
-        assertEquals(listOf("playing", "third/a"), queue)
-        verify(exactly = 6) { player.getMediaItemAt(any()) }
-        verify(exactly = 1) { player.addMediaItems(1, match { it.map(MediaItem::mediaId) == requested }) }
+        assertEquals(expectedRemovals, removed)
+        assertEquals(expectedQueue, queue)
+        verify(exactly = expectedReads) { player.getMediaItemAt(any()) }
+        val insertion = expectedQueue.indexOf("playing") + 1
+        verify(exactly = 1) { player.addMediaItems(insertion, match { it.map(MediaItem::mediaId) == requested }) }
+    }
+
+    @Test
+    fun `surplus copies cannot satisfy another id or hide a requested duplicate`() {
+        verifyRemovals(
+            initial = listOf("a", "a", "a", "b", "c", "playing"),
+            requested = listOf("c", "a", "prefix/a", "b"),
+            expectedReads = 5,
+            expectedRemovals = listOf(4, 0, 0, 1),
+            expectedQueue = listOf("a", "playing"),
+        )
+    }
+
+    @Test
+    fun `requests consume first occurrences in order from one queue scan`() {
+        verifyRemovals(
+            initial = listOf("first/a", "b", "second/a", "playing", "third/a", "c"),
+            requested = listOf("c", "prefix/a", "a", "missing", "b"),
+            expectedReads = 6,
+            expectedRemovals = listOf(5, 0, 1, 0),
+            expectedQueue = listOf("playing", "third/a"),
+        )
     }
 
     @Test

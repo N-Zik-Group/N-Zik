@@ -63,18 +63,27 @@ internal class InnertubeMutationCommands(private val innertube: Innertube) {
         client: YouTubeClient,
         playlistId: String,
         videoIds: List<String>,
-    ) = videoIds.map { videoId ->
-        addVideo(shared, client, playlistId, videoId)
-    }.last()
+    ): HttpResponse {
+        require(videoIds.isNotEmpty()) { "No videos to add" }
+        var last: HttpResponse? = null
+        for (videoId in videoIds) last = addVideo(shared, client, playlistId, videoId)
+        return checkNotNull(last)
+    }
 
     suspend fun removeFromPlaylist(
         client: YouTubeClient,
         playlistId: String,
         videoId: String,
         setVideoIds: List<String?>,
-    ) = setVideoIds.filterNotNull().map { setVideoId ->
-        shared.removePlaylistSong(client, playlistId, setVideoId, videoId).requireSuccess("removeFromPlaylist")
-    }.last()
+    ): HttpResponse {
+        var last: HttpResponse? = null
+        for (setVideoId in setVideoIds) {
+            if (setVideoId.isNullOrBlank()) continue
+            last = shared.removePlaylistSong(client, playlistId, setVideoId, videoId)
+                .requireSuccess("removeFromPlaylist")
+        }
+        return requireNotNull(last) { "A playlist occurrence ID is required for removal" }
+    }
 
     suspend fun addPlaylistToPlaylist(
         client: YouTubeClient,

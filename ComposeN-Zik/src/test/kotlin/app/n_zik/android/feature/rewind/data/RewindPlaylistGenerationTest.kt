@@ -120,7 +120,7 @@ internal class RewindPlaylistGenerationTest : RewindPlaylistGenerationTestBase()
         assertEquals("My Playlist", app.rewindDisplayName("My Playlist"))
     }
 
-    // generateRewindPlaylist against the real database
+    // JUnit 4 needs runBlocking to await the real Room transactions before each test returns.
 
     @Test
     fun creationWritesTheWindowTopSongsToPositionsInTopOrder() = runBlocking {
@@ -142,9 +142,26 @@ internal class RewindPlaylistGenerationTest : RewindPlaylistGenerationTestBase()
                 Database.songPlaylistMapTable.findPositionOf(songId, id)
             }
         }
-        // `map` appends at MAX(position)+1 -> 0,1,2 in the window's top order:
-        // this IS the "Rewind Top" snapshot read back by sortSongsByPosition
+        // The ranked snapshot is read back by sortSongsByPosition.
         assertEquals(listOf(0, 1, 2), mapped)
+    }
+
+    @Test
+    fun repeatedEventsProduceOneRankedRowPerSongWithoutGaps() = runBlocking {
+        val from = 1_755_000_000_000L
+        val name = "rewind-repeat-order"
+        insertSong("repeat_a")
+        insertSong("repeat_b")
+        insertEvent("repeat_a", from + 1_000, 40_000)
+        insertEvent("repeat_b", from + 2_000, 60_000)
+        insertEvent("repeat_a", from + 3_000, 40_000)
+
+        assertEquals(2, generateRewindPlaylist(name, from, from + 4_000, GenerateMode.CreateIfMissing))
+        val id = awaitPlaylistContent(name, listOf("repeat_a", "repeat_b"))
+        withContext(NzikDispatchers.DATA) {
+            assertEquals(0, Database.songPlaylistMapTable.findPositionOf("repeat_a", id))
+            assertEquals(1, Database.songPlaylistMapTable.findPositionOf("repeat_b", id))
+        }
     }
 
     @Test

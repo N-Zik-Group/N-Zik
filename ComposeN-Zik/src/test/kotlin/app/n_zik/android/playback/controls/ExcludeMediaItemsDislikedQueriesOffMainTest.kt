@@ -198,4 +198,21 @@ class ExcludeMediaItemsDislikedQueriesOffMainTest {
             songTable.getSongsByDislikedAlbums()
         }
     }
+
+    @Test
+    fun overlappingExclusionsPreserveOrderAndRepeatedTracks() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        setDislikeModes(context, DislikeMode.Enabled)
+        val table = mockk<SongTable>()
+        mockkObject(Database)
+        every { Database.songTable } returns table
+        coEvery { table.getAllDislikedIds() } returns listOf("a")
+        coEvery { table.getSongsByDislikedArtists() } returns listOf("a", "b")
+        coEvery { table.getSongsByDislikedAlbums() } returns listOf("c")
+        val player = mockk<Player>(relaxed = true)
+        val input = listOf("d", "a", "b", "c", "e", "d").map(::mediaItem)
+        assertEquals(listOf("d", "e", "d"), player.excludeMediaItems(input, context).map { it.mediaId })
+        coEvery { table.getSongsByDislikedAlbums() } throws IllegalStateException("album read failed")
+        assertEquals(listOf("d", "c", "e", "d"), player.excludeMediaItems(input, context).map { it.mediaId })
+    }
 }

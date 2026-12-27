@@ -194,19 +194,26 @@ internal fun playlistMove(ids: List<String?>, from: Int, to: Int): Pair<String, 
 internal fun playlistMoves(ids: List<String?>, indices: Set<Int>, to: Int): List<Pair<String, String?>> {
     require(validOrder(ids, null) && indices.isNotEmpty() && indices.all { it in ids.indices })
     require(to in 0..(ids.size - indices.size))
-    val order = ids.mapTo(ArrayList(ids.size)) { requireNotNull(it) }
-    val selected = indices.sorted().map { order[it] }
-    var successor = order.filterIndexed { index, _ -> index !in indices }.getOrNull(to)
+    if (indices.size == 1) {
+        val from = indices.single()
+        return if (from == to) emptyList() else listOf(playlistMove(ids, from, to))
+    }
+    val selected = BooleanArray(ids.size)
+    indices.forEach { selected[it] = true }
+    var remaining = to
+    var successor = ids.indices.firstOrNull { !selected[it] && remaining-- == 0 } ?: ids.size
+    // Build the block backwards. Inserting before its head preserves the predecessor.
+    // Consuming an already adjacent item exposes its original left neighbour.
+    var predecessor = successor - 1
     return buildList {
-        for (item in selected.asReversed()) {
-            val from = order.indexOf(item)
-            val target = successor?.let(order::indexOf) ?: order.size
-            if (from + 1 != target) {
-                val position = if (from < target) target - 1 else target
-                add(playlistMove(order, from, position))
-                order.add(position, order.removeAt(from))
+        for (index in ids.indices.reversed()) {
+            if (!selected[index]) continue
+            if (index == predecessor) {
+                predecessor--
+            } else {
+                add(requireNotNull(ids[index]) to ids.getOrNull(successor))
             }
-            successor = item
+            successor = index
         }
     }
 }

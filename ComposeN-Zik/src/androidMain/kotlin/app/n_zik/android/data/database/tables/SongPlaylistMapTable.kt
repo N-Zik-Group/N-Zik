@@ -3,6 +3,7 @@ package app.n_zik.android.data.database.tables
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.room.Dao
+import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RewriteQueriesToDropUnusedColumns
@@ -245,6 +246,9 @@ interface SongPlaylistMapTable {
         VALUES (:songId, :playlistId, :position, :setVideoId)
     """)
     suspend fun mapAtPosition(songId: String, playlistId: Long, position: Int, setVideoId: String? = null)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissingMappings(mappings: List<SongPlaylistMap>)
 
     /** Membership snapshot for a deduplicated batch inside its write transaction. */
     @Query("SELECT songId FROM SongPlaylistMap WHERE playlistId = :playlistId")

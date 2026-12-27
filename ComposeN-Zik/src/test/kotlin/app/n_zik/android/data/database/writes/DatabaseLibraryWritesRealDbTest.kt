@@ -48,6 +48,20 @@ import app.n_zik.android.core.database.DatabaseInitializer
 @Config(sdk = [33])
 class DatabaseLibraryWritesRealDbTest {
 
+    @Test
+    fun artistCoverResponsePreservesConcurrentEdits() = runBlocking {
+        val table = Database.artistTable
+        val row = Artist(id = "artist", name = "First")
+        table.insertIgnore(row)
+        table.fillMissingCover(row.id, "remote")
+        assertEquals("remote", table.findByIdDirect(row.id)?.thumbnailUrl)
+        val edited = row.copy(name = "Updated", thumbnailUrl = "local")
+        table.update(edited)
+        table.fillMissingCover(row.id, "late response")
+        assertEquals(edited, table.findByIdDirect(row.id))
+    }
+
+
     private lateinit var db: DatabaseInitializer
 
     @Before

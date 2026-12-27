@@ -92,6 +92,32 @@ internal class YouTubePlaylistEditorTest : CatalogueRequestFixture() {
     }
 
     @Test
+    fun `every small selection produces the exact moves of a sequential reorder`() {
+        for (size in 1..8) {
+            val ids = List(size) { "occurrence-$it" }
+            for (mask in 1 until (1 shl size)) {
+                val selected = ids.indices.filter { (mask and (1 shl it)) != 0 }
+                val unselected = ids.filterIndexed { index, _ -> index !in selected }
+                for (target in 0..unselected.size) {
+                    val current = ids.toMutableList()
+                    val expected = mutableListOf<Pair<String, String?>>()
+                    var successor = unselected.getOrNull(target)
+                    for (index in selected.asReversed()) {
+                        val item = ids[index]
+                        if (current.getOrNull(current.indexOf(item) + 1) != successor) {
+                            expected.add(item to successor)
+                            current.remove(item)
+                            current.add(successor?.let(current::indexOf) ?: current.size, item)
+                        }
+                        successor = item
+                    }
+                    assertEquals(expected, playlistMoves(ids, selected.reversed().toSet(), target))
+                }
+            }
+        }
+    }
+
+    @Test
     fun `noncontiguous selections keep source order at the start middle and end`() {
         val ids = listOf("first", "copy-a", "middle", "copy-b", "last")
         for (target in 0..3) {

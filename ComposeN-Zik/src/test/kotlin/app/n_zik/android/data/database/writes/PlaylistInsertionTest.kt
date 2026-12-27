@@ -48,6 +48,50 @@ import app.n_zik.android.data.database.mappings.canRefreshPlaylist
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 internal class PlaylistInsertionTest : PlaylistInsertionTestBase() {
+    // JUnit 4 waits for the real Room queries and rollback before inspecting the result.
+    @Test
+    fun `alias lookups distinguish missing single and ambiguous playlist IDs`() = runBlocking<Unit> {
+        val table = db.playlistTable
+        table.insert(playlist)
+        assertTrue(table.findAliasCandidates(listOf(999L)).isEmpty())
+        assertEquals(listOf(playlist), table.findAliasCandidates(listOf(playlist.id, playlist.id, 999L)))
+        table.insert(playlist.copy(id = 902))
+        table.insert(playlist.copy(id = 903))
+        assertEquals(2, table.findAliasCandidates(listOf(901L, 902L, 903L)).size)
+    }
+
+    @Test
+    fun `ranked mappings preserve an existing row and positions across chunk boundaries`() {
+        add("original")
+        val incoming = List(513) { "new-$it" }
+        add(*(incoming + "original" + incoming.first()).toTypedArray())
+        assertEquals(listOf("original") + incoming, ids())
+        begin()
+        add("front")
+        assertEquals(listOf("front", "original") + incoming, ids())
+    }
+
+    // Wait for a failure in the second Room batch and inspect both tables after rollback.
+    @Test
+    fun `rejecting a later mapping rolls back earlier chunks and shifted positions`() = runBlocking<Unit> {
+        add("kept")
+        begin()
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER reject_late BEFORE INSERT ON SongPlaylistMap " +
+                "WHEN NEW.songId = 'late-257' BEGIN SELECT RAISE(ABORT, 'late mapping'); END"
+        )
+        val songs = List(260) { Song.makePlaceholder("late-$it") }
+        val error = runCatching {
+            Database.transaction {
+                insertMissingPlaylistMappings(playlist, songs, PlaylistInsertionPosition.Beginning)
+            }
+        }.exceptionOrNull()
+        assertTrue(generateSequence(error) { it.cause }.any { it.message?.contains("late mapping") == true })
+        assertEquals(listOf("kept"), ids())
+        assertEquals(listOf(0), positions())
+        assertEquals(null, db.songTable.findByIdDirect("late-0"))
+    }
+
     @Test
     fun `paused history retains new memberships without logging additions`() {
         // JUnit awaits the complete transaction before checking the two independent tables.

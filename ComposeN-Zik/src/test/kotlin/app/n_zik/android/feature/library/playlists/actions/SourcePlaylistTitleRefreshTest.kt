@@ -1,14 +1,8 @@
 package app.n_zik.android.feature.library.playlists.actions
 
 import android.app.Application
-import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
-import io.mockk.every
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -19,31 +13,23 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
+@Config(sdk = [33], application = Application::class, shadows = [app.n_zik.android.design.image.PosixAtomicFileShadow::class])
 // runBlocking bridges JUnit's synchronous entrypoints to Room's suspend transaction API.
 class SourcePlaylistTitleRefreshTest {
-    private lateinit var db: DatabaseInitializer
+    private val fixture = PlaylistSourceRefreshFixture()
+    private val db get() = fixture.db
     private lateinit var playlist: Playlist
 
-    @Before fun setup() = runBlocking<Unit> {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        db = Room.inMemoryDatabaseBuilder(context, DatabaseInitializer::class.java)
-            .allowMainThreadQueries().build()
-        mockkObject(DatabaseInitializer.Companion)
-        every { DatabaseInitializer.Instance } returns db
-        val row = Playlist(name = "Saved", browseId = "MPSPPLpodcast", isEditable = false)
-        playlist = row.copy(id = db.playlistTable.insert(row))
+    @Before fun setup() {
+        fixture.setup()
+        playlist = fixture.saved(id = "MPSPPLpodcast")
     }
 
-    @After fun cleanup() {
-        unmockkObject(DatabaseInitializer.Companion)
-        db.close()
-    }
+    @After fun cleanup() = fixture.cleanup()
 
     private fun media(id: String, title: String?): MediaItem = MediaItem.Builder().setMediaId(id)
         .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build()).build()
@@ -73,8 +59,9 @@ class SourcePlaylistTitleRefreshTest {
         assertTrue(refreshPlaylistSource(playlist) { listOf(media("custom", "Remote replacement"),
             media("upper", "Remote replacement"), media("blank", "  "), media("missing", null)) })
         titles.forEach { (id, title) ->
-            assertEquals(title, db.songTable.findByIdDirect(id)?.title)
-            assertEquals(17, db.songTable.findByIdDirect(id)?.playCount)
+            val stored = requireNotNull(db.songTable.findByIdDirect(id))
+            assertEquals(title, stored.title)
+            assertEquals(17, stored.playCount)
         }
     }
 
