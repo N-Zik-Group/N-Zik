@@ -3090,7 +3090,7 @@ Fixed:
   - Vehicle confirmation is still pending for the reported silent second track.
 - fix(settings): restore Fade on pause and resume in Playback
   - GeneralPlaybackCard reuses playbackFadeAudioDuration and offers Disabled or 100 to 1000 ms in 100 ms steps under Track transitions.
-  - The selector is searchable and independent of Crossfade. Playback reset restores Disabled.
+  - The selector is searchable and independent of Crossfade. Playback reset restores the 300 ms default.
 
 Improved:
 - perf(library): batch artist lookups and read individual playlist destinations
@@ -3147,3 +3147,46 @@ Fixed:
 Other:
 - chore(maintenance): separate open reviews from measurements
   - Record decisions by fingerprint in the optimization and organization inventories. Keep runtime questions visible until a representative measurement answers them.
+
+Added:
+- feat(media): hide artwork and videos per profile (issue https://github.com/N-Zik-Group/N-Zik/issues/1061)
+  - OnboardingScreen and AppearanceCoverCard share MediaVisibilityToggle. Artwork and videos stay enabled by default. Applying a theme does not change this profile preference.
+  - MediaVisibilitySnapshot rejects late image results after a profile or visibility change. ArtworkPresentation shows a neutral music symbol while playback, search and navigation remain available.
+  - Hide video controls and prevent video resolution and picture-in-picture in this mode. Filter artwork in media sessions, widgets, Android Auto and Bridge without deleting library or queue artwork references.
+- feat(library): choose grid and list layouts from Display (issue https://github.com/N-Zik-Group/N-Zik/issues/1049)
+  - LibraryDisplay offers small, medium and large grids plus compact, standard and detailed lists in Songs, Artists, Albums and Playlists. The Home feed keeps its existing layout.
+  - HomeToolbarPreferences keeps the position of the former Size action when migrating a toolbar. An explicit Display position takes precedence.
+  - LibrarySongLayout centers the song title and artist in a grid, keeps the explicit marker beside the title and insets the duration and download action from the card edges.
+  - Give the queue and each online search category a separate Display menu and preference. Keep queue actions, current-item location and list gestures available when the layout changes.
+- feat(themes): include Display settings in Stock and V3 themes
+  - ThemePreviewFormat and PortableThemeToolbars handle library, queue and search layouts. Retain defaults when reading older themes and preserve user navigation when a theme only changes the player.
+  - BundledTheme uses the updated Stock preview checksums. Existing V2 imports stay supported.
+
+Improved:
+- perf(library): narrow repeated database work during playback and library updates
+  - PlaybackDislikeFilter checks only the selected IDs in SongTable for up to 500 items. Larger queues keep one broad query per enabled category. Preserve queue order and duplicates.
+  - LibraryPositions writes a reorder in one transaction. Notify Bridge once after a successful change and skip notifications for empty updates or a rollback.
+  - PlaylistTable limits Rewind regeneration checks to generated playlist names.
+- perf(auto): expire old browse entries and reuse artwork lookups
+  - AutoBrowseCache removes expired entries using elapsed time. AutoQueueResumption shares artwork results, including misses, for the duration of a request.
+- perf(player): suspend idle wave animation and reuse waveform results
+  - SeekBarWaved stops requesting frames once the paused bar is flat. Resume the animation when playback starts again.
+  - SeekBarStaticAudioWaves observes waveform availability after the initial cache lookup so a late extraction can update the player.
+- perf(ui): reuse stable derived lists while their inputs are unchanged
+  - Reuse mood ordering, album favorite items, podcast data, downloaded theme groups and Glass settings search results. Refresh the results when the relevant content or configuration changes.
+- perf(system): avoid repeated device scans and startup work
+  - AudioDeviceDiscovery reads paired Bluetooth devices once per scan. StartupDiagnostics counts reported incidents without retaining the entire log.
+
+Fixed:
+- fix(login): offer manual completion on YouTube Music (issue https://github.com/N-Zik-Group/N-Zik/issues/1044)
+  - YouTubeLogin keeps automatic completion and offers Complete sign-in on a trusted YouTube Music page when the final callback is missing.
+  - YouTubeLoginSelection rejects stale page and profile results. The manual action uses the same session and channel checks as automatic completion.
+- fix(playback): cancel delayed resume on an explicit pause (issue https://github.com/N-Zik-Group/N-Zik/issues/1059)
+  - AutoQueueApplicationOwner and PlaybackServiceRoutes cancel a pending resume even when the current player is already paused. Guard resume against focus loss and service teardown.
+  - PlaybackCrossfadeHandoff discards a prepared handoff while a manual pause still owns the active volume fade.
+- fix(downloads): distinguish failed format checks from no available upgrade
+  - DownloadQualityRefresh reports unresolved lookups when it cannot identify any valid upgrades. Keep existing downloads intact.
+
+Other:
+- chore(maintenance): reconcile organization and optimization decisions with the reviewed code
+  - Update the recorded fingerprints for the measured paths and their tests. Keep the results tied to the workloads that were exercised.
