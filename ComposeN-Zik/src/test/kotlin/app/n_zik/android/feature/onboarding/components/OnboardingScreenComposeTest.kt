@@ -20,6 +20,18 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.hideMediaKey
 import app.n_zik.android.design.theme.options.FontType
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
@@ -30,17 +42,8 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.glass.policy.GlassScope
 import app.n_zik.android.design.glass.policy.LocalGlassScope
 import app.n_zik.android.design.glass.policy.glassEnabledKey
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.app.navigation.options.OnboardingStep
-import org.junit.Assert.assertEquals
-import org.junit.After
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Layout test for the onboarding permissions step ([OnboardingScreen]) - the
@@ -83,6 +86,7 @@ class OnboardingScreenComposeTest {
 
     @After
     fun tearDown() {
+        app.preferences.edit().remove(hideMediaKey).commit()
         app.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
             .edit()
             .remove(DataStoreUtils.KEY_ONBOARDING_PERMISSIONS_REQUESTED)
@@ -184,4 +188,21 @@ class OnboardingScreenComposeTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText(app.getString(R.string.onboarding_start)).assertIsDisplayed()
     }
+
+    @Test
+    fun `artwork can be hidden on the first permissions screen without advancing`() {
+        MediaVisibility.bind(app)
+        var finished = false
+        content { OnboardingScreen(onComplete = { finished = true }) }
+        val toggle = composeRule.onNodeWithText(app.getString(R.string.settings_hide_media_label))
+        toggle.performScrollTo().assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        assertTrue(app.preferences.getBoolean(hideMediaKey, false))
+        assertTrue(MediaVisibility.hidden)
+        assertFalse(finished)
+        toggle.performClick()
+        composeRule.waitForIdle()
+        assertFalse(MediaVisibility.hidden)
+    }
+
 }

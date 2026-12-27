@@ -32,6 +32,7 @@ import app.n_zik.android.LocalIsShowingVisualizer
 import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.feature.player.screen.stats.LocalQualitySession
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.LocalTopBarOffset
@@ -142,7 +143,7 @@ internal fun MainActivity.MainActivityScene(
                 LocalSettingsPlayerRestartState provides settingsPlayerRestartState,
                 LocalPlaybackPositionClock provides positionClock,
                 LocalPlayerArtworkObservation provides playerArtwork,
-                LocalPlayerMusicVideo provides videoSession.takeUnless { pipState.value },
+                LocalPlayerMusicVideo provides videoSession.takeUnless { pipState.value || MediaVisibility.hidden },
                 LocalFloatingDock provides pageDock,
                 LocalSideRailScrollOrigin provides scaffoldScroll.sideRailScrollOrigin,
                 LocalHomeTopMiniPlayerAnchor provides topMiniPlayer.homeAnchor,
@@ -206,7 +207,7 @@ internal fun MainActivity.MainActivityScene(
                             playerQueue(miniQueueVisible, { miniQueueMounted = it }, sheetPlayer, currentMediaId)
 
                             // Keep the fullscreen clip below the shared menu and dialog overlays.
-                            if (!pipState.value && !offlineMode) {
+                            if (!pipState.value && !offlineMode && !MediaVisibility.hidden) {
                                 if (videoSession.selected && videoSession.fullscreen) {
                                     MusicVideoPresentation(videoSession, binder?.player, inPip = false)
                                 }
@@ -214,7 +215,7 @@ internal fun MainActivity.MainActivityScene(
                             }
 
                             ManualVideoSearchSheet(
-                                query = videoSession.manualSearchQuery.takeUnless { pipState.value },
+                                query = videoSession.manualSearchQuery.takeUnless { pipState.value || MediaVisibility.hidden },
                                 onDismiss = { videoSession.manualSearchQuery = null },
                                 onVideoMenu = { video ->
                                     menuState.display {

@@ -2,6 +2,7 @@ package app.n_zik.android.feature.settings.components.appearance.defaults
 
 import android.content.Context
 import androidx.core.content.edit
+import app.n_zik.android.data.settings.hideMediaKey
 import app.n_zik.android.nextvisualizer.options.VisualizerWhiteColorOption
 import app.n_zik.android.feature.settings.dialog.player.MiniPlayerButtonsSettingsDialog
 import app.n_zik.android.feature.settings.dialog.player.PlayerActionBarSettingsDialog
@@ -249,6 +250,7 @@ internal fun applyAppearanceDefaults(context: Context) {
         putBoolean(buttonzoomoutKey, true)
         putBoolean(thumbnailpauseKey, true)
         putBoolean(cropVideoThumbnailsKey, true)
+        putBoolean(hideMediaKey, false)
         putEnum(showsongsKey, SongsNumber.`2`)
         putBoolean(showalbumcoverKey, true)
         putEnum(prevNextSongsKey, PrevNextSongs.twosongs)

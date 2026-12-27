@@ -83,6 +83,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassScope
@@ -122,6 +123,7 @@ private fun VideoTexture(
     cropToFill: Boolean = false,
     backdrop: LayerBackdrop? = null,
 ) {
+    if (MediaVisibility.hidden) return
     val player = session.player ?: return
     val ratio = session.ratio
     var viewport by remember { mutableStateOf(IntSize.Zero) }
@@ -290,6 +292,7 @@ internal fun FullscreenControlsTimer(autoHide: Boolean, active: Boolean, onHide:
 @Composable
 @OptIn(UnstableApi::class)
 internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, inPip: Boolean) {
+    if (MediaVisibility.hidden) return
     val context = LocalContext.current
     val activity = context.findActivityNullable()
     var showControls by remember { mutableStateOf(true) }

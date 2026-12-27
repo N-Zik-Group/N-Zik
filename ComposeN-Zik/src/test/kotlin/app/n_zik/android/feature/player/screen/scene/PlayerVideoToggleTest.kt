@@ -27,6 +27,21 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.hideMediaKey
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.actions.GlassActionCellHeight
 import app.n_zik.android.design.glass.policy.LocalGlassPreviewSettings
@@ -38,14 +53,6 @@ import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.Typography
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "en-rUS")
@@ -202,4 +209,39 @@ class PlayerVideoToggleTest {
         assertEquals(false, PlayerOpeningMode.RememberLast.opensInVideo(lastModeWasVideo = false))
         assertEquals(true, PlayerOpeningMode.RememberLast.opensInVideo(lastModeWasVideo = true))
     }
+
+    @Test
+    fun `hidden media invalidates fullscreen search and saved video without changing the saved choice`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        MediaVisibility.bind(app)
+        val choices = mutableListOf<Boolean>()
+        val video = PlayerMusicVideo { choices += it }
+        try {
+            video.chooseMode(true)
+            video.fullscreen = true
+            video.manualSearchQuery = "Artist"
+            assertTrue(video.selected && video.fullscreen)
+            app.preferences.edit().putBoolean(hideMediaKey, true).commit()
+            assertFalse(video.selected)
+            assertFalse(video.fullscreen)
+            assertNull(video.manualSearchQuery)
+            video.applyOpeningMode(true)
+            video.chooseMode(true)
+            video.fullscreen = true
+            video.manualSearchQuery = "Late search"
+            assertFalse(video.selected)
+            assertFalse(video.fullscreen)
+            assertNull(video.manualSearchQuery)
+            assertEquals(listOf(true), choices)
+            app.preferences.edit().putBoolean(hideMediaKey, false).commit()
+            assertFalse(video.selected)
+            assertFalse(video.fullscreen)
+            assertNull(video.manualSearchQuery)
+            video.chooseMode(true)
+            assertTrue(video.selected)
+        } finally {
+            app.preferences.edit().remove(hideMediaKey).commit()
+        }
+    }
+
 }

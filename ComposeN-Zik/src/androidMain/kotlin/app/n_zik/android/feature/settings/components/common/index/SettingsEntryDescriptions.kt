@@ -66,6 +66,7 @@ internal val SettingsEntryDescriptions = mapOf(
     "appearance.cover_and_thumbnail.carousel" to R.string.player_artwork_carousel_description,
     "appearance.cover_and_thumbnail.carouselsize" to R.string.player_artwork_carousel_size_description,
     "appearance.cover_and_thumbnail.cover_thumbnail_animation_type" to R.string.player_artwork_animation_style_description,
+    "appearance.cover_and_thumbnail.hide_media" to R.string.settings_hide_media_description,
     "appearance.cover_and_thumbnail.crop_video_thumbnails" to R.string.player_artwork_crop_video_thumbnails_description,
     "appearance.cover_and_thumbnail.fadingedge" to R.string.player_artwork_edge_fade_description,
     "appearance.cover_and_thumbnail.hold_to_speed_up" to R.string.player_artwork_hold_to_speed_up_description,

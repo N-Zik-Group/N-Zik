@@ -32,6 +32,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.MediaVisibilitySnapshot
 import app.n_zik.android.feature.player.options.PlayerOpeningMode
 import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
 import app.n_zik.android.playback.services.video.canResolvePlayerVideo
@@ -64,13 +66,20 @@ internal val LocalPlayerMusicVideo = staticCompositionLocalOf<PlayerMusicVideo?>
 internal class PlayerMusicVideo(
     private val onModeChosen: (Boolean) -> Unit = {},
 ) {
-    var selected by mutableStateOf(false)
+    private var videoRequest by mutableStateOf<MediaVisibilitySnapshot?>(null)
+    val selected: Boolean get() = videoRequest?.permitsMedia() == true
     var openingSelection by mutableIntStateOf(0)
         private set
-    var fullscreen by mutableStateOf(false)
+    private var fullscreenRequest by mutableStateOf<MediaVisibilitySnapshot?>(null)
+    var fullscreen: Boolean
+        get() = fullscreenRequest?.permitsMedia() == true
+        set(value) { fullscreenRequest = MediaVisibility.current.takeIf { value && !it.hidden } }
     var failed by mutableStateOf(false)
     var controlArtworkAccent by mutableStateOf<State<Color>?>(null)
-    var manualSearchQuery by mutableStateOf<String?>(null)
+    private var searchRequest by mutableStateOf<Pair<MediaVisibilitySnapshot, String>?>(null)
+    var manualSearchQuery: String?
+        get() = searchRequest?.takeIf { it.first.permitsMedia() }?.second
+        set(value) { searchRequest = value?.takeUnless { MediaVisibility.hidden }?.let { MediaVisibility.current to it } }
     var ready by mutableStateOf(false)
     var player by mutableStateOf<ExoPlayer?>(null)
     var videoSize by mutableStateOf(VideoSize.UNKNOWN)
@@ -122,9 +131,11 @@ internal class PlayerMusicVideo(
         }
 
     fun selectVideo(value: Boolean) {
-        selected = value
+        videoRequest = MediaVisibility.current.takeIf { value && !it.hidden }
         failed = false
-        if (!value) {
+        if (!selected) {
+            manualSearchQuery = null
+            sourceRect = null
             fullscreen = false
             clearClip()
         }
@@ -136,6 +147,7 @@ internal class PlayerMusicVideo(
     }
 
     fun chooseMode(video: Boolean) {
+        if (video && MediaVisibility.hidden) return
         selectVideo(video)
         onModeChosen(video)
     }
@@ -155,6 +167,7 @@ internal fun rememberPlayerMusicVideo(
     enabled: Boolean,
 ): PlayerMusicVideo {
     val context = LocalContext.current
+    val visibility = MediaVisibility.current
     val quality by rememberPreference(videoQualityKey, DEFAULT_VIDEO_QUALITY)
     val openingMode by rememberPreference(playerOpeningModeKey, PlayerOpeningMode.Audio)
     var lastModeWasVideo by rememberPreference(playerLastModeWasVideoKey, false)
@@ -186,8 +199,12 @@ internal fun rememberPlayerMusicVideo(
         onDispose { audio?.removeListener(listener) }
     }
 
-    LaunchedEffect(enabled, audio, revision, collapsed, inPip) {
-        if (!enabled || collapsed && !inPip) {
+    LaunchedEffect(enabled, audio, revision, collapsed, inPip, visibility) {
+        if (visibility.hidden) {
+            // Restoring visibility during this playback must not automatically reopen the clip.
+            openingModeApplied = !collapsed
+            session.selectVideo(false)
+        } else if (!enabled || collapsed && !inPip) {
             openingModeApplied = false
             session.selectVideo(false)
             session.manualSearchQuery = null
@@ -203,8 +220,8 @@ internal fun rememberPlayerMusicVideo(
         }
     }
 
-    val active = enabled && started && (!collapsed || inPip) && session.selected
-    LaunchedEffect(audio, item, revision, active) {
+    val active = !visibility.hidden && enabled && started && (!collapsed || inPip) && session.selected
+    LaunchedEffect(audio, item, revision, active, visibility) {
         val current = item ?: return@LaunchedEffect
         if (!active || audio == null) return@LaunchedEffect
         if (!canResolvePlayerVideo(current)) {
@@ -223,14 +240,14 @@ internal fun rememberPlayerMusicVideo(
             videoQualityForNetwork(initialQuality(videoId), metered)
         }
         val owned = stream?.ownsSession() == true
-        if (!started || !session.selected || current.mediaId != audio.currentMediaItem?.mediaId) return@LaunchedEffect
+        if (!visibility.permitsMedia() || !started || !session.selected || current.mediaId != audio.currentMediaItem?.mediaId) return@LaunchedEffect
         if (stream == null || !owned) {
             session.unavailable()
             return@LaunchedEffect
         }
         val clip = ClipSession(current.mediaId, stream, initialQuality(stream.videoId), metered)
         val video = ExoPlayer.Builder(context.applicationContext).build()
-        fun currentClip() = started && session.selected && session.clip === clip &&
+        fun currentClip() = visibility.permitsMedia() && started && session.selected && session.clip === clip &&
             session.player === video && audio.currentMediaItem?.mediaId == clip.mediaId
 
         val listener = object : Player.Listener {
@@ -360,7 +377,7 @@ internal fun rememberPlayerMusicVideo(
             video.release()
         }
     }
-    session.clip?.let { clip ->
+    session.clip?.takeIf { active }?.let { clip ->
         key(clip) {
             ClipEffects(clip, session, audio, quality)
         }

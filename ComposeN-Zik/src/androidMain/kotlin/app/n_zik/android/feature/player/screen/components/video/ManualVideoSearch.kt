@@ -41,6 +41,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.design.glass.feedback.GlassRippleProvider
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.menu.sheet.MenuSheetDragHandle
@@ -107,6 +108,8 @@ internal fun ManualVideoSearch(
     onVideoMenu: ((MediaItem) -> Unit)? = null,
     loadPage: suspend (String, String?) -> Result<Innertube.ItemsPage<Innertube.VideoItem>?>? = ::loadManualVideoPage,
 ) {
+    val visibility = MediaVisibility.current
+    if (visibility.hidden) return
     val binder = LocalPlayerServiceBinder.current
     val videoSession = LocalPlayerMusicVideo.current
     val guestLocked = rememberListenTogetherGuestLock()
@@ -142,7 +145,7 @@ internal fun ManualVideoSearch(
         val term = query
         try {
             val result = withContext(NzikDispatchers.DATA) {
-                if (requestScope.isCurrent(context)) loadPage(term, pageToken) else null
+                if (visibility.permitsMedia() && requestScope.isCurrent(context)) loadPage(term, pageToken) else null
             }
             if (!requestScope.isCurrent(context)) return@LaunchedEffect
             if (result == null) error("Video search did not return a result")
@@ -182,7 +185,7 @@ internal fun ManualVideoSearch(
         val submitted = submission
         val term = query
         actions.launch {
-            fun current() = submitted == submission && query == term && !locked &&
+            fun current() = visibility.permitsMedia() && submitted == submission && query == term && !locked &&
                 requestScope.isCurrent(context) && video in latestResults
             if (!current()) return@launch
             if (context.preferences.getBoolean(parentalControlEnabledKey, false)) {

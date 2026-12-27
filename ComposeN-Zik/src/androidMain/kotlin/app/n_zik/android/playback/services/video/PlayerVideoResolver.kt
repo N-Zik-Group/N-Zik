@@ -12,6 +12,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.playback.services.sabr.SabrAttestationRejectedException
 import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
 import app.n_zik.android.playback.services.streaming.CommittedExplicitMarker
@@ -72,6 +73,7 @@ internal class PlayerVideoStream(
     private val allowed: suspend (PlayerVideoCandidate) -> Boolean = { it.isAllowed() },
 ) {
     val videoId get() = candidate.videoId
+    private val visibility = MediaVisibility.current
     private val profile = boundProcessStorageIdentity()
     val availableHeights = source.availableHeights
     val selectedHeight = source.selectedHeight
@@ -80,7 +82,7 @@ internal class PlayerVideoStream(
         withContext(NzikDispatchers.DATA) { tryVideoLookup("video policy") { canOpen() } == true } && ownsTransport()
 
     private fun ownsTransport(): Boolean =
-        source.owner == capturePlaybackTransportSession() && profile == boundProcessStorageIdentity()
+        visibility.permitsMedia() && source.owner == capturePlaybackTransportSession() && profile == boundProcessStorageIdentity()
 
     private fun isCurrentProfile(): Boolean =
         ownsTransport() && (profile == null || isCurrentProcessStorageProfile(appContext(), profile))
@@ -146,7 +148,7 @@ internal class PlayerVideoStream(
 }
 
 internal fun canResolvePlayerVideo(mediaItem: MediaItem): Boolean =
-    youtubeVideoId.matches(mediaItem.mediaId)
+    !MediaVisibility.hidden && youtubeVideoId.matches(mediaItem.mediaId)
 
 /** Finds a clip that can be rendered against the current audio playback clock. */
 internal suspend fun resolvePlayerVideo(
@@ -181,11 +183,13 @@ private suspend fun resolvePlayableVideo(
     audioDurationMs: Long,
     heightForCandidate: (String) -> Int,
 ): PlayerVideoStream? {
+    val visibility = MediaVisibility.current
+    if (visibility.hidden) return null
     val sourceId = mediaItem.mediaId
     val attemptedIds = mutableSetOf<String>()
     val owner = capturePlaybackTransportSession()
     val profile = boundProcessStorageIdentity()
-    fun isCurrent() = owner == capturePlaybackTransportSession() && profile == boundProcessStorageIdentity() &&
+    fun isCurrent() = visibility.permitsMedia() && owner == capturePlaybackTransportSession() && profile == boundProcessStorageIdentity() &&
         (profile == null || isCurrentProcessStorageProfile(appContext(), profile))
 
     suspend fun resolveCandidate(

@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.media3.common.Player
 
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.feature.player.components.artwork.M3ECoverColors
 import app.n_zik.android.feature.player.components.background.PlayerArtworkPaint
 import app.n_zik.android.feature.player.components.artwork.PlayerCoverIdentity
@@ -74,7 +75,8 @@ internal fun rememberPlayerArtworkBackground(
     colorPaletteMode: ColorPaletteMode,
     m3eOccurrences: PlayerM3EOccurrences,
 ): PreparedPlayerArtwork {
-    if (visiblePlayerArtwork) ImageCacheFactory.ObserveDisplayedArtwork()
+    val visibility = MediaVisibility.current
+    if (visiblePlayerArtwork && !visibility.hidden) ImageCacheFactory.ObserveDisplayedArtwork()
     val coverDisplayResult = rememberArtworkDisplayResult(
         colorArtworkUrl, !lightTheme, awaitArtworkMetadata = colorArtworkId == mediaId,
     )
@@ -87,8 +89,10 @@ internal fun rememberPlayerArtworkBackground(
     val coverOccurrence = m3eOccurrences.current
     val paletteCover = if (colorArtworkId == mediaId) targetCover
         else rememberPlayerCoverIdentity(colorArtworkId, colorArtworkUrl.orEmpty())
-    val presentedCover = remember(player, playerUpdateTrigger, isLandscape) { mutableStateOf<PlayerCoverIdentity?>(null) }
-    var presentedCoverOccurrence by remember(m3eOccurrences, isLandscape) { mutableStateOf<Long?>(null) }
+    val presentedCover = remember(player, playerUpdateTrigger, isLandscape, visibility) {
+        mutableStateOf<PlayerCoverIdentity?>(null)
+    }
+    var presentedCoverOccurrence by remember(m3eOccurrences, isLandscape, visibility) { mutableStateOf<Long?>(null) }
     fun onCoverSettled(occurrence: Long, identity: PlayerCoverIdentity) {
         if (occurrence != m3eOccurrences.current || identity != targetCover) return
         presentedCover.value = identity
@@ -103,7 +107,7 @@ internal fun rememberPlayerArtworkBackground(
     val holdBackgroundArtwork = waitingForCover || (visiblePlayerArtwork && !coverDisplayResult.resolved)
     val nextBackgroundArtwork = PlayerBackgroundArtwork(paletteCover.mediaId, paletteCover.artworkUri,
         paletteCover.sourceRevision, coverDisplay, dynamicColorPalette)
-    val retainedBackgroundArtwork = remember(playerUpdateTrigger) { mutableStateOf(nextBackgroundArtwork) }
+    val retainedBackgroundArtwork = remember(playerUpdateTrigger, visibility) { mutableStateOf(nextBackgroundArtwork) }
     val backgroundArtwork = if (holdBackgroundArtwork) retainedBackgroundArtwork.value else nextBackgroundArtwork
     if (!holdBackgroundArtwork) SideEffect { retainedBackgroundArtwork.value = nextBackgroundArtwork }
 

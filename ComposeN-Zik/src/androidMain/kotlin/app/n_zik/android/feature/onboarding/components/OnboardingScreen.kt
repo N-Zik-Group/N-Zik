@@ -1,8 +1,5 @@
 package app.n_zik.android.feature.onboarding.components
 
-import app.n_zik.android.core.privacy.PermissionUsageJournal
-import app.n_zik.android.core.privacy.PermissionFeature
-
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -47,22 +44,19 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.util.UnstableApi
+import timber.log.Timber
+
+import app.n_zik.android.core.privacy.PermissionUsageJournal
+import app.n_zik.android.core.privacy.PermissionFeature
 import app.n_zik.android.core.permissions.hasPermission
 import app.n_zik.android.core.permissions.isIgnoringBatteryOptimizations
 import app.n_zik.android.R
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.data.settings.DataStoreUtils
-import timber.log.Timber
+import app.n_zik.android.feature.settings.components.appearance.cards.MediaVisibilityToggle
 
-/**
- * First-launch onboarding screen (RiPlay port): app icon, greeting, one card per
- * optional permission and an un-gated start button.
- *
- * Every permission stays optional â€” the start button only advances the flow, it never
- * checks the statuses (spec: onboarding + username choice). Card states refresh on
- * launcher results and on `ON_RESUME` (system settings are a common detour).
- */
+/** Collects optional permissions and media visibility before the first visit to the library. */
 @OptIn(ExperimentalMaterial3Api::class, UnstableApi::class)
 @Composable
 fun OnboardingScreen(
@@ -71,13 +65,7 @@ fun OnboardingScreen(
 ) {
     val context = LocalContext.current
     var refreshTrigger by remember { mutableStateOf(0) }
-    // System dialogs the user has already seen, so a denial without a remaining
-    // rationale maps to PERMANENTLY_DENIED (feed for [permissionStatus]).
-//
-    // Persisted (comma-joined names) so the mapping survives activity recreation â€”
-    // a rotation right after a denial must keep the "Settings" path, not degrade
-//
-    // to a re-askable "Grant".
+    // A previous denial must still lead to Settings after activity recreation.
     var requestedPermissions by remember {
         mutableStateOf(
             DataStoreUtils.getString(context, DataStoreUtils.KEY_ONBOARDING_PERMISSIONS_REQUESTED)
@@ -300,15 +288,16 @@ fun OnboardingScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        MediaVisibilityToggle()
+        Spacer(modifier = Modifier.height(12.dp))
+
         OnboardingSectionCard(
             title = stringResource(R.string.onboarding_permissions_section)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Plain Column: five cards at most, no recycling needed â€” and the screen
-        // column scrolls, so a nested lazy list would fight it for the gesture
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             cards.forEach { card ->
                 OnboardingActionCard(
                     icon = card.icon,

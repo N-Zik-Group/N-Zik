@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.playback.services.video.canResolvePlayerVideo
 import app.n_zik.android.feature.player.screen.components.video.LocalPlayerMusicVideo
@@ -35,10 +36,11 @@ internal fun rememberPlayerVideoState(
     var isShowingLyrics by overlays.showLyrics
     var isShowingVisualizer by overlays.showVisualizer
 
-    val videoSession = LocalPlayerMusicVideo.current
+    val visibility = MediaVisibility.current
+    val videoSession = LocalPlayerMusicVideo.current.takeUnless { visibility.hidden }
     val offlineMode by OfflineMode.rememberEnabled()
     val toggleSession = if (preview) remember { PlayerMusicVideo() } else videoSession
-    val showVideoMode = toggleSession != null &&
+    val showVideoMode = !visibility.hidden && toggleSession != null &&
         (preview || !offlineMode && canResolvePlayerVideo(mediaItem))
     LaunchedEffect(videoSession?.selected) {
         if (videoSession?.selected == true) {
@@ -53,7 +55,7 @@ internal fun rememberPlayerVideoState(
         if (showVideoUnavailable) Toaster.w(R.string.player_video_unavailable_search_hint)
     }
     val openManualVideoSearch: () -> Unit = {
-        videoSession?.manualSearchQuery = listOfNotNull(
+        if (visibility.permitsMedia()) videoSession?.manualSearchQuery = listOfNotNull(
             mediaItem.mediaMetadata.title?.toString()?.let(::cleanPrefix),
             mediaItem.mediaMetadata.artist?.toString()?.let(::cleanPrefix),
         ).joinToString(" ")

@@ -319,6 +319,7 @@ val SettingsEntryTargets: List<SettingsEntryTarget> = listOf(
     SettingsEntryTarget("appearance.cover_and_thumbnail.section.layout", 2, R.string.settings_player_artwork_section_title, R.string.settings_group_artwork_layout),
     SettingsEntryTarget("appearance.cover_and_thumbnail.show_thumbnail", 2, R.string.settings_player_artwork_section_title, R.string.settings_player_artwork_visible_label, groupTitleRes = R.string.settings_group_artwork_layout),
     SettingsEntryTarget("appearance.cover_and_thumbnail.swipe_Animation_No_Thumbnail", 2, R.string.settings_player_artwork_section_title, R.string.player_artwork_hidden_swipe_animation, groupTitleRes = R.string.settings_group_artwork_layout),
+    SettingsEntryTarget("appearance.cover_and_thumbnail.hide_media", 2, R.string.settings_player_artwork_section_title, R.string.settings_hide_media_label, groupTitleRes = R.string.settings_group_artwork_layout),
     SettingsEntryTarget("appearance.cover_and_thumbnail.crop_video_thumbnails", 2, R.string.settings_player_artwork_section_title, R.string.settings_player_crop_video_artwork_label, groupTitleRes = R.string.settings_group_artwork_layout),
     SettingsEntryTarget("appearance.cover_and_thumbnail.player_thumbnail_size", 2, R.string.settings_player_artwork_section_title, R.string.player_thumbnail_size, groupTitleRes = R.string.settings_group_artwork_layout),
     SettingsEntryTarget("appearance.cover_and_thumbnail.section.motion", 2, R.string.settings_player_artwork_section_title, R.string.settings_group_artwork_motion),

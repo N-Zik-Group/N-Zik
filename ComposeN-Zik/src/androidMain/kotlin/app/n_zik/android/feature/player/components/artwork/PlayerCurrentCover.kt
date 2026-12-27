@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.player.components.artwork
 
+import kotlin.math.sqrt
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.ExitTransition
@@ -37,8 +39,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import coil3.BitmapImage
+import coil3.compose.asPainter
+import kotlinx.coroutines.delay
+
 import app.n_zik.android.R
 import app.n_zik.android.data.metadata.cleanPrefix
+import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.feature.player.components.background.BlurAdjuster
 import app.n_zik.android.feature.player.components.background.rememberCoverSpin
 import app.n_zik.android.data.settings.cropVideoThumbnailsKey
@@ -46,10 +53,6 @@ import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.painter.isVideoArtwork
 import app.n_zik.android.core.coil.artwork.rememberDisplayArtworkSource
-import coil3.BitmapImage
-import coil3.compose.asPainter
-import kotlin.math.sqrt
-import kotlinx.coroutines.delay
 
 /** A cover frame acknowledges the pixels for its media item, URI and source revision. */
 internal data class PlayerCoverIdentity(val mediaId: String, val artworkUri: String, val sourceRevision: Long = 0L)
@@ -68,6 +71,7 @@ internal fun shouldWaitForPlayerBackdrop(
 
 @Composable
 internal fun rememberPlayerCoverIdentity(mediaId: String, artworkUri: String): PlayerCoverIdentity {
+    if (MediaVisibility.hidden) return remember(mediaId) { PlayerCoverIdentity(mediaId, "") }
     val source = rememberDisplayArtworkSource(artworkUri)
     val revision = ImageCacheFactory.rememberArtworkRevision(source)
     return remember(mediaId, artworkUri, revision) { PlayerCoverIdentity(mediaId, artworkUri, revision) }
@@ -183,12 +187,13 @@ internal fun PlayerCurrentCover(
     val context = LocalContext.current
     val identity = rememberPlayerCoverIdentity(mediaId, artworkUri)
     val canRequest = committedRevision == null || committedRevision == identity.sourceRevision
-    val frames = remember { PlayerCoverFrameState<Painter>() }
+    val frames = remember(MediaVisibility.current) { PlayerCoverFrameState<Painter>() }
     frames.request(identity)
     val fallback = ImageCacheFactory.rememberArtworkResourcePainter()
-    val artworkSource = rememberDisplayArtworkSource(artworkUri)?.let(::cleanPrefix)
-    if (canRequest && (artworkSource.isNullOrBlank() || artworkSource == "null")) {
-        LaunchedEffect(identity) {
+    val hidden = MediaVisibility.hidden
+    val artworkSource = if (hidden) null else rememberDisplayArtworkSource(artworkUri)?.let(::cleanPrefix)
+    if (hidden || (canRequest && (artworkSource.isNullOrBlank() || artworkSource == "null"))) {
+        LaunchedEffect(frames, identity) {
             // Revisions supplied by the player have already passed the metadata grace.
             if (committedRevision == null && frames.displayed != null) delay(ARTWORK_METADATA_GRACE_MS)
             frames.complete(identity, fallback)
@@ -207,7 +212,7 @@ internal fun PlayerCurrentCover(
         )
     }
     val frame = frames.displayed
-    var drawnIdentity by remember { mutableStateOf<PlayerCoverIdentity?>(null) }
+    var drawnIdentity by remember(frames) { mutableStateOf<PlayerCoverIdentity?>(null) }
     if (presentationMediaId != null && onArtworkPresented != null) {
         val presentation = identity.copy(mediaId = presentationMediaId)
         ReportPresentedPlayerCover(presentation, ready = drawnIdentity == identity, active = true) {

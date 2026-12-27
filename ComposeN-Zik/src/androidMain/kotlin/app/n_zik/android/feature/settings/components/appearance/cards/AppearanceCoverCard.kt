@@ -1,8 +1,8 @@
 package app.n_zik.android.feature.settings.components.appearance.cards
 
+import kotlin.math.round
+
 import androidx.compose.runtime.key
-import app.n_zik.android.feature.settings.components.common.search.SearchableSettingsSectionHeading
-import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
@@ -20,6 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.testTag
+
+import app.n_zik.android.feature.settings.components.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.R
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.theme.options.AnimatedGradient
@@ -52,22 +59,17 @@ import app.n_zik.android.data.settings.thumbnailpauseKey
 import app.n_zik.android.data.settings.cropVideoThumbnailsKey
 import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.design.styling.BoundedCornerSize
-import androidx.compose.foundation.shape.CircleShape
 import app.n_zik.android.feature.player.components.layout.rememberPlayerLandscapeArtworkSize
-import androidx.compose.foundation.layout.Row
 import app.n_zik.android.data.settings.thumbnailSizeDpKey
 import app.n_zik.android.data.settings.thumbnailRoundnessDpKey
-import androidx.compose.foundation.shape.RoundedCornerShape
 import app.n_zik.android.feature.settings.components.common.controls.SettingsEntryVisibility
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.feature.settings.components.common.controls.OtherEnumValueSelectorSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SliderSettingsEntry
-import androidx.compose.ui.platform.testTag
 import app.n_zik.android.feature.settings.components.common.controls.settingsCardEnter
 import app.n_zik.android.feature.settings.components.common.controls.settingsCardExit
 import app.n_zik.android.data.settings.DEFAULT_THUMBNAIL_SIZE_DP
-import kotlin.math.round
 
 @OptIn(ExperimentalAnimationApi::class)
 @UnstableApi
@@ -99,6 +101,8 @@ internal fun AppearanceCoverCard(search: Search) {
     var coverThumbnailAnimation by rememberPreference(coverThumbnailAnimationKey, ThumbnailCoverType.Vinyl)
     var swipeAnimationNoThumbnail by rememberPreference(swipeAnimationsNoThumbnailKey, SwipeAnimationNoThumbnail.Sliding)
     val searchCtx_0_2 = search.inputValue.isBlank() || stringResource(R.string.settings_player_artwork_section_title).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_visible_label).contains(search.inputValue, true) || stringResource(R.string.player_artwork_hidden_swipe_animation).contains(search.inputValue, true) || stringResource(R.string.settings_transition_slide_vertical).contains(search.inputValue, true) || stringResource(R.string.settings_transition_fade).contains(search.inputValue, true) || stringResource(R.string.settings_transition_scale).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_carousel_label).contains(search.inputValue, true) || stringResource(R.string.player_artwork_transition_circular).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_fading_edge_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_expanded_artwork_size_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_shrink_when_paused_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_animation_enabled_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_animation_style_label).contains(search.inputValue, true) || stringResource(R.string.player_thumbnail_size).contains(search.inputValue, true) || stringResource(R.string.settings_player_background_blur_disabled_without_lyrics_label).contains(search.inputValue, true)
+    val matchesVisibility = stringResource(R.string.settings_hide_media_label).contains(search.inputValue, true) ||
+        stringResource(R.string.settings_hide_media_description).contains(search.inputValue, true)
     val matchesVideoCrop = search.inputValue.isBlank() ||
         stringResource(R.string.settings_player_crop_video_artwork_label).contains(search.inputValue, true)
     val holdToSpeedUpTitle = stringResource(R.string.player_artwork_hold_to_speed_up_title)
@@ -106,7 +110,7 @@ internal fun AppearanceCoverCard(search: Search) {
     val matchesSpeedBoost = holdToSpeedUpTitle.contains(search.inputValue, ignoreCase = true) ||
         boostSpeedTitle.contains(search.inputValue, ignoreCase = true)
     AnimatedVisibility(
-                visible = searchCtx_0_2 || matchesVideoCrop || matchesSpeedBoost,
+                visible = matchesVisibility || searchCtx_0_2 || matchesVideoCrop || matchesSpeedBoost,
                 enter = settingsCardEnter,
                 exit = settingsCardExit
             ) {
@@ -116,6 +120,9 @@ internal fun AppearanceCoverCard(search: Search) {
             icon = R.drawable.album,
             content = {
                 if (search.inputValue.isBlank()) SearchableSettingsSectionHeading(R.string.settings_group_artwork_layout, "appearance.cover_and_thumbnail.section.layout", showDivider = false)
+            if (matchesVisibility) {
+                MediaVisibilityToggle(Modifier.settingsSearchTarget("appearance.cover_and_thumbnail.hide_media"))
+            }
             SettingsEntryVisibility(visible = playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) {
                 if (search.inputValue.isBlank() || stringResource(R.string.settings_player_artwork_visible_label).contains(search.inputValue, true)) {
                     OtherSwitchSettingEntry(
