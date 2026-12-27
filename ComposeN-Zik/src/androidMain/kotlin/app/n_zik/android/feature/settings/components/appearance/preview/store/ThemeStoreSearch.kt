@@ -41,11 +41,16 @@ internal fun storeExploreSearchTerm(query: String): String = storeSearchTerm(que
 internal fun String.matchesStoreSearchTerm(term: String): Boolean =
     Normalizer.normalize(this, Normalizer.Form.NFC).contains(term, ignoreCase = true)
 
-internal fun List<StoreTheme>.filterStoreThemes(query: String, tag: String?): List<StoreTheme> {
+internal fun List<StoreTheme>.filterStoreThemes(
+    query: String,
+    tag: String?,
+    selectedTags: List<String> = emptyList(),
+): List<StoreTheme> {
+    val requiredTags = selectedTags + listOfNotNull(tag?.let(::canonicalStoreTag))
     val term = storeExploreSearchTerm(query)
     val authorTerm = storeAuthorSearchTerm(term)
     return filter { theme ->
-        (tag == null || canonicalStoreTag(tag) in theme.tags.canonicalStoreTags()) &&
+        (requiredTags.isEmpty() || theme.tags.canonicalStoreTags().containsAll(requiredTags)) &&
             (theme.title.matchesStoreSearchTerm(term) ||
                 (authorTerm.isNotEmpty() && theme.author.login.matchesStoreSearchTerm(authorTerm)))
     }

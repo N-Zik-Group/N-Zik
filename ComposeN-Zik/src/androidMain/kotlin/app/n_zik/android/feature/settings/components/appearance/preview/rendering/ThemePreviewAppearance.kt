@@ -1,5 +1,9 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.rendering
 
+import app.n_zik.android.data.settings.chromeCollapseDistanceKey
+import app.n_zik.android.data.settings.miniPlayerQualityKey
+import app.n_zik.android.data.settings.playerMenuQualityKey
+import app.n_zik.android.data.settings.playerTimelineQualityKey
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +39,8 @@ import app.n_zik.android.design.styling.typographyOf
 import app.n_zik.android.data.settings.applyFontPaddingKey
 import app.n_zik.android.data.settings.artistThumbnailRoundnessDpKey
 import app.n_zik.android.data.settings.colorPaletteModeKey
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
+import app.n_zik.android.data.settings.options.DefaultPlaybackFadeDuration
 import app.n_zik.android.data.settings.colorPaletteNameKey
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.fontTypeKey
@@ -60,7 +66,14 @@ internal data class ThemePreviewAppearance(
 
 private val themePreviewDefaultPreferences by lazy {
     parseThemeAppearance(defaultThemeAppearanceDocument()).values
-        .flatMap { it.plain.entries }.associate { it.toPair() }
+        .flatMap { it.plain.entries }.associate { it.toPair() } +
+        mapOf(
+            playbackFadeAudioDurationKey to DefaultPlaybackFadeDuration.name,
+            chromeCollapseDistanceKey to app.n_zik.android.app.navigation.header.DefaultChromeCollapseDp,
+            miniPlayerQualityKey to true,
+            playerMenuQualityKey to true,
+            playerTimelineQualityKey to true,
+        )
 }
 
 internal fun themePreviewPreferences(document: String?, glass: Boolean): ThemeSettings {

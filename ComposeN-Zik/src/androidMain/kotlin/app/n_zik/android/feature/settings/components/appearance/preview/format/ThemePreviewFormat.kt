@@ -3,6 +3,10 @@
 
 package app.n_zik.android.feature.settings.components.appearance.preview.format
 
+import app.n_zik.android.data.settings.chromeCollapseDistanceKey
+import app.n_zik.android.data.settings.miniPlayerQualityKey
+import app.n_zik.android.data.settings.playerMenuQualityKey
+import app.n_zik.android.data.settings.playerTimelineQualityKey
 import java.util.Locale
 
 import kotlinx.serialization.json.Json
@@ -19,6 +23,7 @@ import app.n_zik.android.feature.settings.components.ui.ToolbarAction
 import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
 import app.n_zik.android.design.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.data.settings.DefaultColorPaletteMode
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.feature.library.options.AlbumSwipeAction
 import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.design.theme.options.ColorPaletteName
@@ -128,6 +133,10 @@ internal data object UseThemeDefault
 internal data class ThemeSettings(val plain: Map<String, Any>, val glass: Map<String, Any> = emptyMap())
 
 internal const val ThemeAppearanceV2 = 2
+internal val qualityAndScrollKeys = setOf(
+    chromeCollapseDistanceKey, miniPlayerQualityKey, playerMenuQualityKey, playerTimelineQualityKey,
+)
+
 internal const val ThemeAppearanceV3 = 3
 internal const val ThemeAppearanceV3MinimumVersionCode = 101
 internal const val ThemeAppearanceV2MinimumVersionCode = 99
@@ -195,6 +204,12 @@ internal fun encodeThemeAppearance(
 ): String =
     buildJsonObject {
         require(schemaVersion in 1..ThemeAppearanceV3)
+        require(schemaVersion >= ThemeAppearanceV3 || qualityAndScrollKeys.none(plain::containsKey)) {
+            "Audio quality display and scroll distance require theme appearance V3"
+        }
+        require(schemaVersion >= ThemeAppearanceV3 || playbackFadeAudioDurationKey !in plain) {
+            "Pause and resume fade requires theme appearance V3"
+        }
         require(schemaVersion >= ThemeAppearanceV3 || !usesSystemBarGlass(glass)) {
             "System bar glass requires theme appearance V3"
         }
@@ -332,6 +347,9 @@ private fun ThemeFields.fields(category: ThemeCategory, schemaVersion: Int) {
         }
         ThemeCategory.PLAYER_AND_QUEUE -> player(schemaVersion)
         ThemeCategory.NAVIGATION -> {
+            if (schemaVersion >= ThemeAppearanceV3) optional("collapseDistanceDp") {
+                integer("collapseDistanceDp", chromeCollapseDistanceKey, app.n_zik.android.app.navigation.header.DefaultChromeCollapseDp)
+            }
             option<NavigationBarPosition>("position", navigationBarPositionKey, NavigationBarPosition.BottomFloating)
             option<NavigationBarType>("labels", navigationBarTypeKey, NavigationBarType.IconOnly)
             optional("disableBackStack") { flag("disableBackStack", disableNavigationBackStackKey, false) }

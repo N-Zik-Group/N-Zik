@@ -23,6 +23,8 @@ import app.n_zik.android.feature.settings.components.ui.ToolbarAction
 import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
 import app.n_zik.android.data.settings.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
 import app.n_zik.android.data.settings.actionspacedevenlyKey
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
+import app.n_zik.android.data.settings.options.DefaultPlaybackFadeDuration
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.m3eAlwaysShowShapesKey
 import app.n_zik.android.data.settings.miniPlayerButtonOrderKey
@@ -36,6 +38,33 @@ import app.n_zik.android.feature.player.options.PlayerActionBarWidth
 @Config(sdk = [33], application = Application::class)
 class ThemeStoreStockPreferenceTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun onlyStockPlayerResetReplacesTheFadeAndUndoRestoresDisabled() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("stock-fade", Context.MODE_PRIVATE)
+        val glass = GlassProfilePreferences.preferences(context, "stock-fade")
+        for (version in listOf(100, 101)) {
+            val saved = bundledDefaultTheme(context, versionCode = version)
+            val theme = requireNotNull(saved.theme)
+            val doc = saved.document
+            val stock = StoreAppearance(doc, doc.length, parseThemeAppearance(doc).toStoreGroups())
+            prefs.edit().putString(playbackFadeAudioDurationKey, "Disabled").commit()
+            val colors = requireNotNull(stock.selectedSettings(theme, version, setOf(StoreGroup.Colors), bundled = true))
+            colors.applyTo(prefs, glass)
+            assertEquals("Disabled", prefs.getString(playbackFadeAudioDurationKey, null))
+            val player = setOf(StoreGroup.PlayerAndQueue)
+            if (version == 100) {
+                requireNotNull(stock.selectedSettings(theme, version, player)).applyTo(prefs, glass)
+                assertEquals("Disabled", prefs.getString(playbackFadeAudioDurationKey, null))
+            }
+            val reset = requireNotNull(stock.selectedSettings(theme, version, player, bundled = true))
+            val undo = reset.applyTo(prefs, glass)
+            assertEquals("300ms", prefs.getEnum(playbackFadeAudioDurationKey, DefaultPlaybackFadeDuration).name)
+            undo()
+            assertEquals("Disabled", prefs.getString(playbackFadeAudioDurationKey, null))
+        }
+    }
 
     @Test
     fun mountedShapePreferenceFollowsStockResetAndUndo() {

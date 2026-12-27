@@ -198,21 +198,25 @@ internal fun ThemeStoreLanding(
     val glass = rememberGlassSettings().enabled
     ObserveThemeStoreCatalogRefresh(catalogRefresh, context, profileId, owner, library, catalog, retry, offline)
 
-    val tags = themes.orEmpty().flatMap { it.tags }.canonicalStoreTags()
+    val tags = remember(themes) { themes.orEmpty().flatMap { it.tags }.canonicalStoreTags() }
     val effectiveTag = tag?.takeIf { it in tags }
     val selectedTags = advancedTags.filter { it in tags }
     val newestFirst = remember(themes) { themes.orEmpty().mostRecentlyPublishedFirst() }
-    val filtered = newestFirst.filterStoreThemes(query.text, effectiveTag)
-        .filter { it.tags.canonicalStoreTags().containsAll(selectedTags) && (section?.includes(it, verifiedIds) ?: true) }
-    val downloadedTags = (listOf(builtIn) + downloads).flatMap { it.theme?.tags.orEmpty() }.canonicalStoreTags()
+    val filtered = remember(newestFirst, query.text, effectiveTag, selectedTags, section, verifiedIds) {
+        newestFirst.filterStoreThemes(query.text, effectiveTag, selectedTags)
+            .filter { section?.includes(it, verifiedIds) ?: true }
+    }
+    val downloadedTags = remember(builtIn, downloads) {
+        (listOf(builtIn) + downloads).flatMap { it.theme?.tags.orEmpty() }.canonicalStoreTags()
+    }
     val effectiveDownloadedTag = downloadedTag?.takeIf { it in downloadedTags }
     val selectedDownloadedTags = downloadedAdvancedTags.filter { it in downloadedTags }
-    val byAuthor = themes.orEmpty().groupBy { it.author.githubId }
+    val byAuthor = remember(themes) { themes.orEmpty().groupBy { it.author.githubId } }
     val creatorsById = remember(creators) { creators.asReversed().associateBy { it.githubId } }
     val creatorDisplayNames = remember(creators) { creators.associate { it.githubId to it.displayName } }
     val locale = LocalConfiguration.current.locales[0]
     val creatorNameCollator = remember(locale) { java.text.Collator.getInstance(locale) }
-    val authorIds = (creators.map { it.githubId } + byAuthor.keys).distinct()
+    val authorIds = remember(creators, byAuthor) { (creators.map { it.githubId } + byAuthor.keys).distinct() }
     val searchTerm = storeAuthorSearchTerm(query.text)
     val matchingCreators = if ((section == null || section == ThemeStoreSection.Authors) && searchTerm.isNotBlank()) authorIds.filter { id ->
         val profile = creatorsById[id]

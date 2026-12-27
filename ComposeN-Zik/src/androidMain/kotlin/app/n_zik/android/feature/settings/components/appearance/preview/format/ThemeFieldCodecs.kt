@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.format
 
+import app.n_zik.android.data.settings.chromeCollapseDistanceKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -48,7 +49,10 @@ internal class ExportThemeFields(private val preferences: Map<String, *>) : Them
     }
 
     override fun integer(field: String, key: String, default: Int) {
-        values[field] = JsonPrimitive(preferences[key] as? Int ?: default)
+        val value = preferences[key] as? Int ?: default
+        values[field] = JsonPrimitive(if (key == chromeCollapseDistanceKey) {
+            app.n_zik.android.app.navigation.header.chromeDistanceDp(value)
+        } else value)
     }
 
     override fun order(field: String, key: String, allowedIds: Set<String>?, repeats: Map<String, Int>) {
@@ -119,7 +123,9 @@ internal class ImportThemeFields(content: JsonElement, private val schemaVersion
     override fun integer(field: String, key: String, default: Int) {
         val value = primitive(field)
         require(!value.isString) { "Invalid integer for $field" }
-        values[key] = requireNotNull(runCatching { value.content.toBigDecimalOrNull()?.intValueExact() }.getOrNull())
+        val parsed = requireNotNull(runCatching { value.content.toBigDecimalOrNull()?.intValueExact() }.getOrNull())
+        if (key == chromeCollapseDistanceKey) require(parsed in app.n_zik.android.app.navigation.header.ChromeCollapseChoices)
+        values[key] = parsed
     }
 
     override fun order(field: String, key: String, allowedIds: Set<String>?, repeats: Map<String, Int>) {

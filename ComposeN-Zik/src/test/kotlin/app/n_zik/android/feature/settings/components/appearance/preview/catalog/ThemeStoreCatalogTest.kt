@@ -105,6 +105,16 @@ class ThemeStoreCatalogTest {
     }
 
     @Test
+    fun combinedTagsKeepTheAuthorFilterAndRequireEverySelection() {
+        val both = waves.copy(tags = listOf("Dark mode", "Glass effect"))
+        val entries = listOf(both, night, blur)
+        assertEquals(listOf(both), entries.filterStoreThemes("", "DARK", listOf("glass")))
+        assertEquals(listOf(both), entries.filterStoreThemes("", null, listOf("glass", "dark")))
+        assertTrue(entries.filterStoreThemes("@Indigo", "dark", listOf("glass")).isEmpty())
+        assertEquals(entries, entries.filterStoreThemes("", null))
+    }
+
+    @Test
     fun displayedAuthorHandleFindsItsThemesAndRespectsOtherFilters() {
         assertEquals("Indigo", storeAuthorSearchTerm(" @Indigo "))
         assertEquals(listOf(night), catalog.filterStoreThemes(" @INDIGO ", "dark"))

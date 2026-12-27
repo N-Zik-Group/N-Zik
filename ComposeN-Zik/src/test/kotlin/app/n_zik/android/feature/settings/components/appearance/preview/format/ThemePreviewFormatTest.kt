@@ -33,6 +33,11 @@ import app.n_zik.android.data.settings.miniPlayerButtonOrderKey
 import app.n_zik.android.feature.player.options.PlayerOpeningMode
 import app.n_zik.android.data.settings.holdToSpeedUpKey
 import app.n_zik.android.data.settings.holdToSpeedUpRateKey
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
+import app.n_zik.android.data.settings.chromeCollapseDistanceKey
+import app.n_zik.android.data.settings.miniPlayerQualityKey
+import app.n_zik.android.data.settings.playerMenuQualityKey
+import app.n_zik.android.data.settings.playerTimelineQualityKey
 import app.n_zik.android.data.settings.playerOpeningModeKey
 import app.n_zik.android.data.settings.playerLastModeWasVideoKey
 import app.n_zik.android.data.settings.nowPlayingIndicatorKey
@@ -250,8 +255,17 @@ class ThemePreviewFormatTest {
         val glass = themePreviewPreferences(document, glass = true)
 
         assertEquals(true, normal.plain[hideStatusBarKey])
-        assertEquals(plain + (glassEnabledKey to false), normal.plain)
-        assertEquals(plain + (glassEnabledKey to true), glass.plain)
+        assertFalse(playbackFadeAudioDurationKey in plain)
+        assertTrue(qualityAndScrollKeys.none(plain::containsKey))
+        val preview = plain + mapOf(
+            playbackFadeAudioDurationKey to "300ms",
+            chromeCollapseDistanceKey to 320,
+            miniPlayerQualityKey to true,
+            playerMenuQualityKey to true,
+            playerTimelineQualityKey to true,
+        )
+        assertEquals(preview + (glassEnabledKey to false), normal.plain)
+        assertEquals(preview + (glassEnabledKey to true), glass.plain)
         assertEquals(optics, normal.glass)
         assertEquals(optics, glass.glass)
     }

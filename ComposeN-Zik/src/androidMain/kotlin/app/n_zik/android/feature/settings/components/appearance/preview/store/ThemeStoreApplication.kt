@@ -1,5 +1,9 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.store
 
+import app.n_zik.android.data.settings.chromeCollapseDistanceKey
+import app.n_zik.android.data.settings.miniPlayerQualityKey
+import app.n_zik.android.data.settings.playerMenuQualityKey
+import app.n_zik.android.data.settings.playerTimelineQualityKey
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.n_zik.android.feature.settings.dialog.player.MiniPlayerButtonsSettingsDialog
@@ -24,6 +28,7 @@ import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.data.settings.Preference
 import app.n_zik.android.data.settings.actionExpandedKey
 import app.n_zik.android.data.settings.actionspacedevenlyKey
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.data.settings.albumCoverRotationKey
 import app.n_zik.android.data.settings.animatedGradientKey
 import app.n_zik.android.data.settings.applyFontPaddingKey
@@ -166,6 +171,7 @@ internal fun StoreAppearance.selectedSettings(
     val defaults = buildList {
         if (StoreGroup.Animations in selection) add(m3eAlwaysShowShapesKey)
         if (StoreGroup.Navigation in selection) {
+            add(chromeCollapseDistanceKey)
             addAll(stockLibraryToolbarKeys())
             addAll(stockDeviceSortVisibilityKeys())
             addAll(DataStoreUtils.OPTIONAL_BURGER_MENU_SHORTCUTS.map(DataStoreUtils::burgerMenuToggleKey))
@@ -174,6 +180,10 @@ internal fun StoreAppearance.selectedSettings(
             addAll(MiniPlayerButtonsSettingsDialog.preferenceKeys())
             add(playerActionBarButtonOrderKey)
             add(actionspacedevenlyKey)
+            add(playbackFadeAudioDurationKey)
+            add(miniPlayerQualityKey)
+            add(playerMenuQualityKey)
+            add(playerTimelineQualityKey)
             add(playerActionBarWidthKey)
             add(playerActionBarFollowsTimelineKey)
             add(playerActionBarTopSlotsKey)

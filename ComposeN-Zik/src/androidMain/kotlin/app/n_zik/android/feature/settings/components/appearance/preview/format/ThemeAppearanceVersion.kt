@@ -24,6 +24,7 @@ import app.n_zik.android.design.glass.policy.GlassAreaMode
 import app.n_zik.android.app.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.feature.player.options.BackgroundProgress
 import app.n_zik.android.data.settings.backgroundProgressKey
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.data.settings.actionspacedevenlyKey
 import app.n_zik.android.data.settings.m3eAlwaysShowShapesKey
@@ -95,6 +96,7 @@ internal fun themeAppearanceSchemaFor(
 ): Int = when {
     versionCode >= ThemeAppearanceV3MinimumVersionCode || usesSystemBarGlass(glass) ||
         preferences[backgroundProgressKey] == BackgroundProgress.MiniPlayerLine.name ||
+        playbackFadeAudioDurationKey in preferences || qualityAndScrollKeys.any(preferences::containsKey) ||
         playerActionBarTopSlotsKey in preferences ||
         preferences[playerActionBarBottomAudioVideoKey] == true ||
         preferences[actionspacedevenlyKey] is Boolean ||

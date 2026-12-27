@@ -1,5 +1,8 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.format
 
+import app.n_zik.android.data.settings.miniPlayerQualityKey
+import app.n_zik.android.data.settings.playerMenuQualityKey
+import app.n_zik.android.data.settings.playerTimelineQualityKey
 import app.n_zik.android.nextvisualizer.options.VisualizerWhiteColorOption
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -79,6 +82,8 @@ import app.n_zik.android.data.settings.expandedplayertoggleKey
 import app.n_zik.android.data.settings.fadingedgeKey
 import app.n_zik.android.data.settings.holdToSpeedUpKey
 import app.n_zik.android.data.settings.holdToSpeedUpRateKey
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
+import app.n_zik.android.data.settings.options.DefaultPlaybackFadeDuration
 import app.n_zik.android.data.settings.iconLikeTypeKey
 import app.n_zik.android.data.settings.karaokeRespectAgentPositionKey
 import app.n_zik.android.data.settings.keepPlayerMinimizedKey
@@ -220,6 +225,12 @@ internal fun ThemeFields.player(schemaVersion: Int) {
         }
     }
     if (schemaVersion >= ThemeAppearanceV3) {
+        optional("showMiniPlayerQuality") { flag("showMiniPlayerQuality", miniPlayerQualityKey, true) }
+        optional("showPlayerMenuQuality") { flag("showPlayerMenuQuality", playerMenuQualityKey, true) }
+        optional("showPlayerQuality") { flag("showPlayerQuality", playerTimelineQualityKey, true) }
+        optional("pauseResumeFade") {
+            option("pauseResumeFade", playbackFadeAudioDurationKey, DefaultPlaybackFadeDuration)
+        }
         for (key in listOf(autoHideVideoButtonsKey, autoHideLyricsButtonsKey)) {
             if (acceptsPortableKey(key)) optional(key) { flag(key, key, true) }
         }
