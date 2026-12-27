@@ -13,6 +13,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -94,15 +95,19 @@ class MaintenanceSnapshotLoaderTest {
         val job = scope.launch {
             result = withTimeout(60_000) { loadMaintenanceSnapshot(context) }
         }
-        val deadline = System.currentTimeMillis() + 65_000
-        while (job.isActive) {
-            check(System.currentTimeMillis() < deadline) { "loadMaintenanceSnapshot did not finish in time" }
-            // The scheduled-jobs chunk awaits WorkManager futures, which may complete on the
-            // main looper: keep it idle while the DATA-pool work runs.
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(25)
+        try {
+            val deadline = System.currentTimeMillis() + 65_000
+            while (job.isActive) {
+                check(System.currentTimeMillis() < deadline) { "loadMaintenanceSnapshot did not finish in time" }
+                // The scheduled-jobs chunk awaits WorkManager futures, which may complete on the
+                // main looper: keep it idle while the DATA-pool work runs.
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(25)
+            }
+            return result ?: error("the snapshot was not produced")
+        } finally {
+            scope.cancel()
         }
-        return result ?: error("the snapshot was not produced")
     }
 
     private fun seedCrashLog() {

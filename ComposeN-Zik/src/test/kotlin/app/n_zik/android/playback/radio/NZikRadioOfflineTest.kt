@@ -15,6 +15,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -43,6 +44,8 @@ class NZikRadioOfflineTest {
     private lateinit var mockPlayer: ExoPlayer
     private lateinit var nZikRadio: NZikRadio
 
+    private lateinit var radioScope: CoroutineScope
+
     @BeforeEach
     fun setup() {
         // Drive UI dispatch synchronously for deterministic assertions.
@@ -66,13 +69,15 @@ class NZikRadioOfflineTest {
         mockkStatic("app.n_zik.android.core.network.connectivity.NetworkStatusKt")
         every { isNetworkConnected(context) } returns false
 
-        nZikRadio = NZikRadio(context, binder, CoroutineScope(Dispatchers.Unconfined)) { }
+        radioScope = CoroutineScope(Dispatchers.Unconfined)
+        nZikRadio = NZikRadio(context, binder, radioScope) { }
         nZikRadio.fetchDispatcher = UnconfinedTestDispatcher()
         mockkStatic("app.n_zik.innertube.requests.playback.NextPageKt")
     }
 
     @AfterEach
     fun teardown() {
+        if (::radioScope.isInitialized) radioScope.cancel()
         unmockkAll()
         Dispatchers.resetMain()
     }

@@ -16,6 +16,7 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -46,6 +47,8 @@ internal class NZikRadioTestFixture {
         private set
     var shuffleOrder: IntArray? = null
         private set
+
+    private lateinit var radioScope: CoroutineScope
 
     fun setup() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -92,13 +95,15 @@ internal class NZikRadioTestFixture {
         every { Toaster.i(any<String>()) } just Runs
         every { Toaster.e(any<Int>()) } just Runs
 
-        nZikRadio = NZikRadio(context, binder, CoroutineScope(Dispatchers.Unconfined)) { order ->
+        radioScope = CoroutineScope(Dispatchers.Unconfined)
+        nZikRadio = NZikRadio(context, binder, radioScope) { order ->
             shuffleOrder = order
         }
     }
 
     fun teardown() {
         nZikRadio.stopRadio()
+        radioScope.cancel()
         Dispatchers.resetMain()
         unmockkAll()
     }
