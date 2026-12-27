@@ -47,12 +47,16 @@ def valid_hash(value):
     return isinstance(value, str) and HASH.fullmatch(value)
 
 
+ORDER = {"fix": 0, "pending": 1, "measure": 2, "justified": 3}
+
+
 def decisions(rows):
     if not isinstance(rows, list):
         raise ValueError("Expected a list of decisions")
     entries = {}
     for entry in rows:
-        if (not isinstance(entry, dict) or set(entry) != {"rule", "fingerprint", "reason"}
+        if (not isinstance(entry, dict) or set(entry) - {"status"} != {"rule", "fingerprint", "reason"}
+                or entry.get("status", "justified") not in ("justified", "measure", "fix")
                 or not all(isinstance(s, str) and s.strip() for s in entry.values())
                 or entry["rule"] not in RULES or not valid_hash(entry["fingerprint"])
                 or entry["fingerprint"] in entries):
@@ -123,10 +127,12 @@ def compare(findings, files, registry, previous=None):
         row["fingerprint"] = key
         row["change"] = "continuing" if earlier.pop(key, None) else "new"
         row["status"] = "pending"
+        row.pop("reason", None)
         if key in known and known[key]["rule"] == row["rule"]:
-            row.update(status="justified", reason=known.pop(key)["reason"])
+            entry = known.pop(key)
+            row.update(status=entry.get("status", "justified"), reason=entry["reason"])
         row["priority"] = ("test" if row["locations"][0]["test"] else
                            "high" if row["rule"] in optimization_rules.HIGH else "normal")
         groups.append(row)
-    groups.sort(key=lambda r: (r["status"] != "pending", r["priority"], r["rule"], r["id"]))
+    groups.sort(key=lambda r: (ORDER[r["status"]], r["priority"], r["rule"], r["id"]))
     return dict(groups=groups, stale=list(known.values()), resolved=list(earlier.values()))

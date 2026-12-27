@@ -357,7 +357,23 @@ A separate runtime cost can still warrant measurement in the same component.
   behavior separately. No finding is automatically marked confirmed.
 
 After individual review, append an object to optimization-decisions.json using
-the exact rule, fingerprint and a nonempty reason. The ID covers the rule,
+the exact rule, fingerprint and a nonempty reason. Use status `fix` for
+a confirmed defect, `measure` when runtime evidence is missing, and
+`justified` for an intentional pattern. Older entries without status count
+as justified. Unreviewed and changed evidence remains `pending`. The explorer
+opens on fixes first, then pending reviews, then measurements, or all entries
+when only justified rows remain. Test observations stay separate from
+production through the source filter. A measurement request is not a result.
+
+Search for "Static test triage" to isolate the original fixture classifications.
+The probes refer to the file and can include other functions. Review repeated
+test helpers against their owners, resource lifetimes and independent assertions.
+A deliberate fixture may be justified without making a timing claim. Keep
+production latency, allocation and device rendering questions under `measure`
+until a representative trace or benchmark answers the recorded question.
+A clean review queue can therefore coexist with outstanding measurements.
+
+The ID covers the rule,
 evidence and participant paths, owners and token positions. The fingerprint
 also covers every participant file normalized for CRLF. Changed membership,
 moves or edits reopen evidence. Review stale records manually. The previous

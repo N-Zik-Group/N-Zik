@@ -42,8 +42,15 @@ function element(parent,tag,text){
   return node;
 }
 byId("overview").textContent=stats.production+" production files / "+stats.tests+" tests / "+
-  stats.excluded+" excluded / "+(stats.status.pending||0)+" to review / "+
+  stats.excluded+" excluded / "+(stats.status.fix||0)+" to fix / "+
+  (stats.status.measure||0)+" to measure / "+(stats.status.pending||0)+" to review / "+
   (stats.status.justified||0)+" justified / Measurements: "+data.metrics.status;
+for(const [label,isTest] of [["Production",false],["Tests",true]]){
+  const counts={pending:0,measure:0,fix:0,justified:0};
+  for(const g of data.groups)if(g.locations[0].test===isTest)counts[g.status]++;
+  element(byId("overview"),"div",label+" / "+counts.fix+" to fix / "+counts.pending+" to review / "+
+    counts.measure+" to measure / "+counts.justified+" justified");
+}
 function panel(title,content){
   const box=element(byId("context"),"details","");
   element(box,"summary",title);
@@ -66,9 +73,10 @@ const category=filter("All categories",[...new Set(data.groups.map(g=>g.category
 const moduleFilter=filter("All modules",Object.keys(stats.modules));
 const scope=filter("All sources",["production","test"]);
 const priority=filter("All priorities",["high","normal","test"]);
-const statusFilter=filter("All reviews",["pending","justified"]);
+const statusFilter=filter("All reviews",["fix","pending","measure","justified"]);
 const change=filter("All changes",["new","continuing"]);
-statusFilter.options[1].defaultSelected=true;
+const initial=stats.status.fix?1:stats.status.pending?2:stats.status.measure?3:0;
+statusFilter.options[initial].defaultSelected=true;
 const rows=byId("rows"), more=byId("more");
 const searchText=data.groups.map(g=>JSON.stringify(g).toLowerCase());
 let visible=[],shown=0;
@@ -79,7 +87,7 @@ function append(){
     element(card,"small",[g.priority,g.category,g.status,g.change].join(" / "));
     element(card,"strong",g.rule+" | "+g.pattern);
     element(card,"p",g.trigger+". "+g.verify);
-    if(g.reason)element(card,"p","Justified: "+g.reason);
+    if(g.reason)element(card,"p",({fix:"To fix",measure:"To measure",justified:"Justified"}[g.status])+": "+g.reason);
     for(const site of g.locations)element(card,"code",site.module+" / "+site.sourceSet+" / "+
       site.path+":"+site.line+" · "+site.owner);
     element(card,"small","Fingerprint "+g.fingerprint);

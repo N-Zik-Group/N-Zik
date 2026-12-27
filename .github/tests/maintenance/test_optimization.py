@@ -258,19 +258,44 @@ function Option(t,v){this.value=v}
         snapshot = re.search('id="snapshot">(.*?)</script>', page)[1]
         assertions = """
 assert.equal(shown,80);
+assert.ok(document.getElementById("overview").children[0].textContent.includes("82 to review"));
+assert.ok(document.getElementById("overview").children[1].textContent.includes("0 to review"));
 more.onclick(); assert.equal(shown,82); assert.ok(more.hidden);
 priority.value='high'; refresh(); assert.equal(visible.length,81);
 search.value='UNIQUE'; refresh(); assert.equal(shown,0);
 priority.value=''; refresh(); assert.equal(shown,1);
 scope.value='test'; refresh(); assert.equal(visible.length,0);
+scope.value=''; search.value='';
+for(const choice of ['fix','measure','justified']){
+  data.groups[0].status=choice; data.groups[0].reason='safe reason';
+  statusFilter.value=choice; refresh();
+  assert.equal(visible.length,1); assert.equal(shown,1);
+  assert.ok(rows.children[0].children.some(c=>c.textContent.includes('safe reason')));
+}
 """
         source = setup + "document.getElementById('snapshot').textContent=" + json.dumps(snapshot) + ";"
         subprocess.run(["node", "-"], input=source+script+assertions, text=True, check=True, timeout=15)
 
+    def test_dispositions_reopen_when_source_changes(self):
+        files = [dict(path="A.kt", sha256="a"*64)]
+        loc = dict(path="A.kt", owner="load", token=1, test=False)
+        def rows():
+            return [dict(rule="cache", evidence=c*64, locations=[loc]) for c in "abcd"]
+
+        fresh = review.compare(rows(), files, [])["groups"]
+        registry = [dict(rule="cache", fingerprint=r["fingerprint"], status=status, reason="Named owner")
+                    for r, status in zip(fresh, ["justified", "measure", "fix"])]
+        result = review.compare(rows(), files, registry)
+        self.assertEqual(["fix", "pending", "measure", "justified"], [r["status"] for r in result["groups"]])
+        files[0]["sha256"] = "b"*64
+        changed = review.compare(result["groups"], files, registry)
+        self.assertEqual(len(changed["stale"]), 3)
+        self.assertTrue(all(r["status"] == "pending" and "reason" not in r for r in changed["groups"]))
+
     def test_invalid_decisions(self):
         row = dict(rule="cache", fingerprint="a"*64, reason="bounded elsewhere")
         for bad in [None, {}, [row, row], [dict(row, reason=" ")], [dict(row, fingerprint="*")],
-                    [dict(row, rule="unknown")], [dict(row, status="confirmed")]]:
+                    [dict(row, rule="unknown")], [dict(row, status="confirmed")], [dict(row, status="pending")], [dict(row, status=[])]]:
             with self.assertRaises(ValueError):
                 review.decisions(bad)
 
