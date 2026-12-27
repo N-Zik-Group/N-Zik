@@ -3108,3 +3108,35 @@ Improved:
   - Move contributor cards and their tests out of models. Keep the Gson fields and package names of Developer and Translator unchanged.
   - Test shared swipe icons under core/media/options for both playlists and the queue.
   - Recheck organization decisions against current files and remove obsolete entries. The inventory reports 314 reviewed findings and no pending findings.
+
+Added:
+- feat(player): show audio quality in the mini-player, track menu and timeline
+  - PlaybackQualityLine uses the selected source and only shows available measurements. StoredQuality checks the current media before using offline metadata.
+  - Configure the three locations independently in Playback. Keep badges and text in sync with the current session, including Glass layouts.
+- feat(settings): configure the distance before controls collapse
+  - ScaffoldScrollConnection applies the selected threshold to the header, floating navigation and mini-player. Start on the first gesture by default or disable automatic hiding.
+  - ThemeFieldCodecs and ThemePreviewAppearance support optional V3 controls and preserve existing preferences for missing fields.
+
+Improved:
+- perf(player): prepare sheet insets and reuse artwork requests
+  - PlayerSheetState reserves space before the first visible frame. PlayerArtworkPainter reuses requests while keeping profile and artwork revisions distinct.
+  - Separate palette updates from the hidden player. Opening and dismissing the mini-player still showed slow frames in the Sony measurements.
+- perf(library): batch ranked playlist inserts and preserve queue occurrences
+  - RewindPlaylistGeneration writes known positions in batches. Player.removeNextOccurrences tracks requested duplicates and stops once enough matches are found.
+  - Check remote playlist moves against a sequential reference across small selections.
+
+Fixed:
+- fix(audio): handle interrupted fades and failed output changes
+  - AudioUtils cancels superseded animations per player so an old pause cannot override a new play request. New profiles and Stock previews use a 300 ms fade.
+  - PlaybackServiceRoutes retries a preferred output on handoff and retains a pending resume only when the previous route is restored after a rejected switch.
+- fix(downloads): check the saved audio format before an upgrade
+  - DownloadQualityRefresh compares compatible streams and skips unknown or insufficient metadata. Preserve the existing download until the replacement succeeds.
+  - Keep the requested network preference separate from the source quality shown during playback.
+- fix(auto): check playable collection actions once per publication
+  - AutoBrowseTree shares one availability check for Play all and Shuffle on a collection and reevaluates it on the next publication.
+- fix(metadata): keep explicit badges consistent and close recognition responses
+  - DisplayTitle and the player and widget views avoid duplicating the explicit indicator. ShazamRepository closes successful and unsuccessful responses.
+
+Other:
+- chore(maintenance): separate open reviews from measurements
+  - Record decisions by fingerprint in the optimization and organization inventories. Keep runtime questions visible until a representative measurement answers them.
