@@ -259,7 +259,8 @@ class ThemePreviewFormatTest {
         assertTrue(qualityAndScrollKeys.none(plain::containsKey))
         val preview = plain + mapOf(
             playbackFadeAudioDurationKey to "300ms",
-            chromeCollapseDistanceKey to 320,
+            // V2 omits this setting. Both previews inherit Stock's first-scroll threshold.
+            chromeCollapseDistanceKey to 1,
             miniPlayerQualityKey to true,
             playerMenuQualityKey to true,
             playerTimelineQualityKey to true,

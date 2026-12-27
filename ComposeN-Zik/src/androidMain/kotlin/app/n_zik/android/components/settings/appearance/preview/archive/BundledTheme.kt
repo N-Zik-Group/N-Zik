@@ -39,6 +39,7 @@ import app.n_zik.android.feature.settings.components.appearance.preview.format.T
 import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV3
 import app.n_zik.android.feature.settings.components.appearance.preview.format.encodeThemeAppearance
 import app.n_zik.android.feature.settings.components.appearance.preview.format.themeAppearanceSchemaFor
+import app.n_zik.android.feature.settings.components.appearance.preview.format.themeSubmissionCapability
 import app.n_zik.android.feature.settings.components.appearance.preview.format.themeSchemaMinimumVersionCode
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.components.settings.appearance.preview.submissions.automaticPreviews
@@ -52,7 +53,15 @@ internal const val StockPreviewIndexFileName = "stock-previews.json"
 private const val StockPreviewIndexLimit = 64 * 1024
 private val stockPreviewIndexLock = Mutex()
 
-internal fun defaultThemeAppearanceDocument(): String = encodeThemeAppearance(emptyMap<String, Any>(), emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV2)
+internal fun defaultThemeAppearanceDocument(schemaVersion: Int = ThemeAppearanceV2): String =
+    encodeThemeAppearance(emptyMap<String, Any>(), emptyMap<String, Any>(), schemaVersion = schemaVersion)
+
+internal fun automatedStockPreviewDocument(
+    versionCode: Int = BuildConfig.VERSION_CODE,
+    debug: Boolean = BuildConfig.DEBUG,
+): String = defaultThemeAppearanceDocument(
+    themeAppearanceSchemaFor(themeSubmissionCapability(versionCode, localOnly = true, debug = debug)),
+)
 
 internal fun bundledDefaultTheme(
     context: Context,

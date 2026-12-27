@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 import app.n_zik.android.feature.settings.dialog.home.readHomeToolbar
+import app.n_zik.android.feature.settings.dialog.home.mergeDisplayAction
 import app.n_zik.android.feature.player.components.actions.defaultPlayerActionBarTopSlots
 import app.n_zik.android.feature.player.components.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.data.settings.miniPlayerButtonOrderKey
@@ -57,9 +58,12 @@ internal class ExportThemeFields(private val preferences: Map<String, *>) : Them
 
     override fun order(field: String, key: String, allowedIds: Set<String>?, repeats: Map<String, Int>) {
         val stored = (preferences[key] as? String).orEmpty()
-        val order = runCatching { Json.parseToJsonElement(stored) as JsonArray }.getOrNull()
+        val saved = runCatching { Json.parseToJsonElement(stored) as JsonArray }.getOrNull()
             .orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
-            .filter { allowedIds?.contains(it) ?: dockPreferenceId.matches(it) }
+        val migrated = if (allowedIds?.contains("display") == true && "item_size" !in allowedIds) {
+            saved.mergeDisplayAction()
+        } else saved
+        val order = migrated.filter { allowedIds?.contains(it) ?: dockPreferenceId.matches(it) }
         val counts = mutableMapOf<String, Int>()
         val validOrder = order.filter { id ->
             val count = counts.getOrDefault(id, 0) + 1

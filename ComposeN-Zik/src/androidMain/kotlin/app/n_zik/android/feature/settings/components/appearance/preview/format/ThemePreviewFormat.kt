@@ -3,10 +3,6 @@
 
 package app.n_zik.android.feature.settings.components.appearance.preview.format
 
-import app.n_zik.android.data.settings.chromeCollapseDistanceKey
-import app.n_zik.android.data.settings.miniPlayerQualityKey
-import app.n_zik.android.data.settings.playerMenuQualityKey
-import app.n_zik.android.data.settings.playerTimelineQualityKey
 import java.util.Locale
 
 import kotlinx.serialization.json.Json
@@ -16,6 +12,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+import app.n_zik.android.data.settings.chromeCollapseDistanceKey
+import app.n_zik.android.data.settings.miniPlayerQualityKey
+import app.n_zik.android.data.settings.playerMenuQualityKey
+import app.n_zik.android.data.settings.playerTimelineQualityKey
 import app.n_zik.android.feature.settings.dialog.home.defaultHomeTabsOrder
 import app.n_zik.android.design.glass.policy.GlassQuality
 import app.n_zik.android.design.glass.policy.glassEnabledKey
@@ -378,6 +378,18 @@ private fun ThemeFields.fields(category: ThemeCategory, schemaVersion: Int) {
             optional("homeArtistItemSize") { option("homeArtistItemSize", Preference.HOME_ARTIST_ITEM_SIZE) }
             optional("homeAlbumItemSize") { option("homeAlbumItemSize", Preference.HOME_ALBUM_ITEM_SIZE) }
             optional("homeLibraryItemSize") { option("homeLibraryItemSize", Preference.HOME_LIBRARY_ITEM_SIZE) }
+            if (schemaVersion >= ThemeAppearanceV3) {
+                optional("homeSongsItemSize") { option("homeSongsItemSize", Preference.HOME_SONGS_ITEM_SIZE) }
+                optional("homeSongsDisplay") { option("homeSongsDisplay", Preference.HOME_SONGS_DISPLAY) }
+                optional("homeArtistDisplay") { option("homeArtistDisplay", Preference.HOME_ARTIST_DISPLAY) }
+                optional("homeAlbumDisplay") { option("homeAlbumDisplay", Preference.HOME_ALBUM_DISPLAY) }
+                optional("homeLibraryDisplay") { option("homeLibraryDisplay", Preference.HOME_LIBRARY_DISPLAY) }
+                optional("queueDisplay") { option("queueDisplay", Preference.QUEUE_DISPLAY) }
+                for (key in Preference.SEARCH_DISPLAYS) {
+                    // Without a saved preset the legacy grid mask is authoritative.
+                    if (acceptsPortableKey(key.key)) optional(key.key) { option(key.key, key) }
+                }
+            }
             optional("searchGridLayouts") {
                 val layout = Preference.SEARCH_RESULT_GRID_STATES
                 layoutMask("searchGridLayouts", layout.key, layout.default)

@@ -17,6 +17,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.profile.GlassProfilePreferences
 import app.n_zik.android.design.glass.policy.glassEnabledKey
+import app.n_zik.android.data.settings.Preference
 import app.n_zik.android.data.settings.animatedGradientKey
 import app.n_zik.android.data.settings.autoHideLyricsButtonsKey
 import app.n_zik.android.data.settings.autoHideVideoButtonsKey
@@ -123,8 +124,10 @@ class ThemeStoreApplicationTest {
     fun customizeCanLabelEveryPortableSettingIncludingGlass() {
         val v1 = appearance.groups.values.flatMap { it.plain.keys + it.glass.keys }
         val v2 = parseThemeAppearance(defaultThemeAppearanceDocument()).values.flatMap { it.plain.keys + it.glass.keys }
+        // Search presets are optional so old documents can retain their tab layout mask.
+        val searchDisplays = Preference.SEARCH_DISPLAYS.associate { it.key to it.default.name }
         val v3Document = encodeThemeAppearance(
-            mapOf(
+            searchDisplays + mapOf(
                 actionspacedevenlyKey to true,
                 playerActionBarWidthKey to PlayerActionBarWidth.Big.name,
                 playerActionBarFollowsTimelineKey to true,
@@ -137,6 +140,7 @@ class ThemeStoreApplicationTest {
             schemaVersion = ThemeAppearanceV3,
         )
         val v3 = parseThemeAppearance(v3Document).values.flatMap { it.plain.keys + it.glass.keys }
+        assertEquals(searchDisplays.keys, v3.intersect(searchDisplays.keys))
         val keys = (v1 + v2 + v3 + setOf(
             m3eAlwaysShowShapesKey, "playerActionBarTopSlots", "playerActionBarBottomAudioVideo",
             lyricsCoverDimmingEnabledKey, lyricsCoverDimmingOpacityKey, visualizerCoverDimmingOpacityKey,

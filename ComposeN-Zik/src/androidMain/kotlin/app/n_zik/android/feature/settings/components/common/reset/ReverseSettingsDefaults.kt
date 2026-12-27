@@ -64,7 +64,7 @@ private val interfaceReaderSettingKeys = setOf(
     floatActionIconOffsetYkey,
     multiFloatActionIconOffsetXkey,
     multiFloatActionIconOffsetYkey,
-)
+) + Preference.libraryPresentationKeys
 
 private val playlistPresentationKeys = listOf(
     Regex("^PlaylistSongsSortBy_-?[0-9]+$"),

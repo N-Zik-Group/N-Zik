@@ -29,6 +29,7 @@ import app.n_zik.android.feature.settings.components.appearance.preview.format.e
 import app.n_zik.android.feature.settings.components.appearance.preview.format.parseThemeAppearance
 import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
 import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemePreviewIndex
+import app.n_zik.android.components.settings.appearance.preview.archive.automatedStockPreviewDocument
 import app.n_zik.android.components.settings.appearance.preview.archive.bundledDefaultTheme
 
 @RunWith(RobolectricTestRunner::class)
@@ -148,6 +149,17 @@ class BundledThemePreviewTest {
         assertEquals(file, online.preview(theme, preview))
         assertTrue(bytes.contentEquals(file.readBytes()))
         assertEquals(file, offline.preview(theme, preview))
+    }
+
+    @Test
+    fun automaticStockCaptureUsesTheLocalSchemaWithoutRaisingTheReleaseVersion() {
+        val v3 = bundledDefaultTheme(context, versionCode = 101).document
+        assertEquals(v3, automatedStockPreviewDocument(versionCode = 100, debug = true))
+        assertEquals(v3, automatedStockPreviewDocument(versionCode = 101, debug = false))
+        assertEquals(
+            bundledDefaultTheme(context, versionCode = 100).document,
+            automatedStockPreviewDocument(versionCode = 100, debug = false),
+        )
     }
 
     @Test

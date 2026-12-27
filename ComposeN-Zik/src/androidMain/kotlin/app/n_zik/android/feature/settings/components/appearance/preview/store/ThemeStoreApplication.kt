@@ -1,11 +1,12 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.store
 
+import android.content.SharedPreferences
+import androidx.core.content.edit
+
 import app.n_zik.android.data.settings.chromeCollapseDistanceKey
 import app.n_zik.android.data.settings.miniPlayerQualityKey
 import app.n_zik.android.data.settings.playerMenuQualityKey
 import app.n_zik.android.data.settings.playerTimelineQualityKey
-import android.content.SharedPreferences
-import androidx.core.content.edit
 import app.n_zik.android.feature.settings.dialog.player.MiniPlayerButtonsSettingsDialog
 import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
@@ -135,7 +136,7 @@ private fun storeGroup(category: ThemeCategory, key: String): StoreGroup = when 
         fontTypeKey, useSystemFontKey, applyFontPaddingKey -> StoreGroup.Font
         hideStatusBarKey, showFloatingIconKey, uiRoundnessDpKey, artistThumbnailRoundnessDpKey,
         Preference.HOME_ARTIST_ITEM_SIZE.key, Preference.HOME_ALBUM_ITEM_SIZE.key, Preference.HOME_LIBRARY_ITEM_SIZE.key,
-        Preference.SEARCH_RESULT_GRID_STATES.key, showFoldersOnDeviceKey, showStatsListeningTimeKey,
+        in Preference.libraryPresentationKeys, Preference.SEARCH_RESULT_GRID_STATES.key, showFoldersOnDeviceKey, showStatsListeningTimeKey,
         floatActionIconOffsetXkey, floatActionIconOffsetYkey, multiFloatActionIconOffsetXkey,
         multiFloatActionIconOffsetYkey -> StoreGroup.PageLayout
         else -> StoreGroup.Navigation
@@ -170,6 +171,7 @@ internal fun StoreAppearance.selectedSettings(
     // Stock resets local defaults without requiring optional fields in its portable document.
     val defaults = buildList {
         if (StoreGroup.Animations in selection) add(m3eAlwaysShowShapesKey)
+        if (StoreGroup.PageLayout in selection) addAll(Preference.libraryPresentationKeys)
         if (StoreGroup.Navigation in selection) {
             add(chromeCollapseDistanceKey)
             addAll(stockLibraryToolbarKeys())

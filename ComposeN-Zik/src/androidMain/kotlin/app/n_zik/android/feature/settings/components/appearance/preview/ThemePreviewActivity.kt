@@ -94,7 +94,7 @@ import app.n_zik.android.feature.player.components.miniplayer.TOP_NAV_BAR_HEIGHT
 import app.n_zik.android.feature.player.components.miniplayer.miniPlayerSideInset
 import app.n_zik.android.feature.player.components.miniplayer.miniPlayerTopInset
 import app.n_zik.android.feature.player.components.sheet.CustomBottomSheet
-import app.n_zik.android.components.settings.appearance.preview.archive.defaultThemeAppearanceDocument
+import app.n_zik.android.components.settings.appearance.preview.archive.automatedStockPreviewDocument
 import app.n_zik.android.feature.settings.components.appearance.preview.capture.CaptureGallery
 import app.n_zik.android.feature.settings.components.appearance.preview.capture.ThemePreviewProgressDialog
 import app.n_zik.android.feature.settings.components.appearance.preview.capture.ThemePreviewProgressNotification
@@ -156,7 +156,7 @@ open class ThemePreviewActivity : ComponentActivity() {
         progressNotification = ThemePreviewProgressNotification(this)
         val document = intent.getStringExtra(Document)
             ?: if (automation) {
-                if (intent.getBooleanExtra("useDefaultTheme", false)) defaultThemeAppearanceDocument()
+                if (intent.getBooleanExtra("useDefaultTheme", false)) automatedStockPreviewDocument()
                 else intent.getStringExtra(EncodedDocument)?.let { String(Base64.decode(it, Base64.DEFAULT), Charsets.UTF_8) }
             } else null
         val insetFrame = ThemePreviewInsetFrame(this)

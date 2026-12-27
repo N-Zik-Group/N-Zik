@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.format
 
+import app.n_zik.android.data.settings.Preference
 import app.n_zik.android.feature.settings.dialog.collection.HistorySortSettingsDialog
 import app.n_zik.android.feature.settings.dialog.collection.LocalPlaylistSortSettingsDialog
 import app.n_zik.android.feature.settings.dialog.collection.LocalPlaylistToolbarSettingsDialog
@@ -59,6 +60,15 @@ internal fun hasV3ToolbarSettings(preferences: Map<String, *>): Boolean {
     fun hasOrderEntry(key: String, id: String): Boolean =
         (preferences[key] as? String)?.let(DockToolbarPreferences::parseOrder)?.contains(id) == true
 
+    if (Preference.libraryPresentationKeys.any(preferences::containsKey)) return true
+    if (libraryToolbarLists().any { (field, tabs) ->
+        tabs.values.any { list ->
+            libraryPresentationActions(field).any { id ->
+                list.visibilityPrefix + id + list.visibilitySuffix in preferences || hasOrderEntry(list.orderKey, id)
+            }
+        }
+    }) return true
+
     val historyLists = libraryToolbarLists().values.mapNotNull { it["history"] } +
         librarySortMenuLists().values.flatMap { it.filterKeys(historySortKeys::contains).values }
     if (historyLists.any { list ->
@@ -80,16 +90,24 @@ internal fun hasV3ToolbarSettings(preferences: Map<String, *>): Boolean {
     }
 }
 
+private fun libraryPresentationActions(field: String) =
+    if (field == "songs") setOf("display", "item_size") else setOf("display")
+
 internal fun ThemeFields.toolbars(schemaVersion: Int) {
     optional("toolbars") {
         group("toolbars") {
             libraryToolbarLists().forEach { (field, lists) ->
-                val compatibleLists = when {
-                    schemaVersion >= ThemeAppearanceV3 -> lists
-                    field == "songs" -> lists - "history"
-                    else -> (lists - "history").mapValues { (_, list) -> list.copy(ids = list.ids - "smart_shuffle") }
+                val compatibleLists = if (schemaVersion >= ThemeAppearanceV3) lists else {
+                    val excluded = libraryPresentationActions(field) +
+                        if (field == "songs") emptySet() else setOf("smart_shuffle")
+                    (lists - "history").mapValues { (_, list) -> list.copy(ids = list.ids - excluded) }
                 }
-                controlLists(field, compatibleLists, legacyHomeToolbar = field != "songs")
+                // Old themes may contain Size. Accept it on import, but export one Display action in V3.
+                val withLegacySize = if (schemaVersion >= ThemeAppearanceV3) this is ImportThemeFields else field != "songs"
+                val wireLists = if (withLegacySize) compatibleLists.mapValues { (_, list) ->
+                    list.copy(ids = list.ids + "item_size")
+                } else compatibleLists
+                controlLists(field, wireLists, legacyHomeToolbar = field != "songs")
             }
             val localPlaylist = LocalPlaylistToolbarSettingsDialog.portableList()
             controlList("localPlaylist", if (schemaVersion >= ThemeAppearanceV3) localPlaylist
@@ -115,7 +133,7 @@ internal fun ThemeFields.toolbars(schemaVersion: Int) {
 private fun PortableControlList.withoutDeviceSort() = copy(ids = ids.filterNot { it == "OnDevice" })
 
 private fun ToolbarSurface.requiresV3(action: ToolbarAction): Boolean =
-    action == ToolbarAction.SMART_SHUFFLE || action == ToolbarAction.CLOSE_QUEUE || when (this) {
+    action == ToolbarAction.SMART_SHUFFLE || action == ToolbarAction.CLOSE_QUEUE || action == ToolbarAction.DISPLAY || when (this) {
         ToolbarSurface.ARTIST_OVERVIEW, ToolbarSurface.ARTIST_LIBRARY ->
             action == ToolbarAction.LOCATE || action == ToolbarAction.FAVORITES
         ToolbarSurface.ONLINE_PLAYLIST -> action in listOf(
@@ -127,7 +145,8 @@ private fun ToolbarSurface.requiresV3(action: ToolbarAction): Boolean =
 private fun ThemeFields.customToolbars(schemaVersion: Int) {
     fun acceptsAction(surface: ToolbarSurface, action: ToolbarAction): Boolean =
         schemaVersion >= ThemeAppearanceV3 || !surface.requiresV3(action) ||
-            (this is ImportThemeFields && action != ToolbarAction.SMART_SHUFFLE && action != ToolbarAction.CLOSE_QUEUE)
+            (this is ImportThemeFields && action != ToolbarAction.SMART_SHUFFLE && action != ToolbarAction.CLOSE_QUEUE &&
+                action != ToolbarAction.DISPLAY)
 
     fun acceptsVisibility(surface: ToolbarSurface, action: ToolbarAction): Boolean =
         acceptsAction(surface, action) &&
@@ -186,7 +205,11 @@ private fun ThemeFields.controlLists(
 }
 
 private fun ThemeFields.controlList(field: String, list: PortableControlList, legacyHomeToolbar: Boolean = false) {
-    val visibilityDefaults = if (legacyHomeToolbar) legacyHomeToolbarVisibility(list) else emptyMap()
+    val visibilityDefaults = when {
+        legacyHomeToolbar -> legacyHomeToolbarVisibility(list)
+        "display" in list.ids -> legacyHomeToolbarVisibility(list).filterKeys { it == "display" }
+        else -> emptyMap()
+    }
     optional(field) {
         group(field) {
             optional("order") {

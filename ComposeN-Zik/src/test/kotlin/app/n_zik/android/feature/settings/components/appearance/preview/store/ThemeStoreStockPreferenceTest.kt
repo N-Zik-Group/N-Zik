@@ -14,8 +14,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.data.settings.Preference
+import app.n_zik.android.data.settings.hideMediaKey
 import app.n_zik.android.design.glass.profile.GlassProfilePreferences
 import app.n_zik.android.components.settings.appearance.preview.archive.bundledDefaultTheme
+import app.n_zik.android.design.theme.options.DisplayPreset
+import app.n_zik.android.design.theme.options.HomeItemSize
+import app.n_zik.android.design.theme.options.LibraryDisplay
 import app.n_zik.android.feature.settings.components.appearance.preview.format.parseThemeAppearance
 import app.n_zik.android.feature.settings.components.appearance.preview.format.stockLibraryToolbarKeys
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewContext
@@ -173,4 +178,42 @@ class ThemeStoreStockPreferenceTest {
         assertEquals("""["lyrics"]""", prefs.getString(playerActionBarButtonOrderKey, null))
         assertEquals("""["queue"]""", prefs.getString(miniPlayerButtonOrderKey, null))
     }
+
+    @Test
+    fun stockRestoresEveryLayoutWithoutChangingTheUsersMediaVisibility() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("stock-library", Context.MODE_PRIVATE)
+        val glass = GlassProfilePreferences.preferences(context, "stock-library")
+        val displays = listOf(
+            Preference.HOME_SONGS_DISPLAY, Preference.HOME_ARTIST_DISPLAY,
+            Preference.HOME_ALBUM_DISPLAY, Preference.HOME_LIBRARY_DISPLAY,
+        )
+        val presets = Preference.SEARCH_DISPLAYS + Preference.QUEUE_DISPLAY
+        val songsSize = Preference.HOME_SONGS_ITEM_SIZE
+        for (version in listOf(100, 101)) {
+            val saved = bundledDefaultTheme(context, versionCode = version)
+            val doc = saved.document
+            val stock = StoreAppearance(doc, doc.length, parseThemeAppearance(doc).toStoreGroups())
+            prefs.edit().apply {
+                displays.forEach { putString(it.key, LibraryDisplay.DETAILED.name) }
+                presets.forEach { putString(it.key, DisplayPreset.GRID_LARGE.name) }
+                putString(songsSize.key, HomeItemSize.BIG.name)
+                putBoolean(hideMediaKey, true)
+            }.commit()
+            val reset = requireNotNull(stock.selectedSettings(
+                requireNotNull(saved.theme), version, setOf(StoreGroup.PageLayout), bundled = true,
+            ))
+            val undo = reset.applyTo(prefs, glass)
+            displays.forEach { assertEquals(it.default, prefs.getEnum(it.key, it.default)) }
+            presets.forEach { assertEquals(it.default, prefs.getEnum(it.key, it.default)) }
+            assertEquals(HomeItemSize.SMALL, prefs.getEnum(songsSize.key, songsSize.default))
+            assertTrue(prefs.getBoolean(hideMediaKey, false))
+            undo()
+            displays.forEach { assertEquals(LibraryDisplay.DETAILED, prefs.getEnum(it.key, it.default)) }
+            presets.forEach { assertEquals(DisplayPreset.GRID_LARGE, prefs.getEnum(it.key, it.default)) }
+            assertEquals(HomeItemSize.BIG, prefs.getEnum(songsSize.key, songsSize.default))
+            assertTrue(prefs.getBoolean(hideMediaKey, false))
+        }
+    }
+
 }
