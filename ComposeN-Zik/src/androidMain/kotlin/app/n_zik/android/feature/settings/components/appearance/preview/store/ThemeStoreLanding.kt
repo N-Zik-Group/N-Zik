@@ -74,7 +74,9 @@ import app.n_zik.android.feature.settings.components.appearance.preview.creators
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.rememberThemeStoreCreators
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.signedInCreatorId
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.themeStoreFollowing
+import app.n_zik.android.feature.settings.components.appearance.preview.downloads.DownloadedThemeSections
 import app.n_zik.android.feature.settings.components.appearance.preview.downloads.downloadedThemeItems
+import app.n_zik.android.feature.settings.components.appearance.preview.downloads.rememberDownloadedThemeSections
 import app.n_zik.android.feature.settings.components.appearance.preview.rememberThemeStoreDownloadQueue
 import app.n_zik.android.feature.settings.components.appearance.preview.submissions.ThemeWithdrawalDialog
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsScrollToTop
@@ -156,6 +158,7 @@ internal fun ThemeStoreLanding(
     val loading by catalogRefresh.loading
     val themes by catalogRefresh.themes
     val lastSync by catalogRefresh.lastSync
+    var savedOrderVersion by remember(library) { mutableIntStateOf(0) }
     var downloads by remember(library) { mutableStateOf(library.downloads()) }
     val downloadQueue = rememberThemeStoreDownloadQueue(profileId)
     val pendingDownloads by remember(downloadQueue) { downloadQueue?.activeDownloads ?: kotlinx.coroutines.flow.flowOf(emptySet<String>()) }
@@ -174,6 +177,7 @@ internal fun ThemeStoreLanding(
             if (key == null || key.startsWith("themeStore.publications.")) publicationSettingVersion++
             follows = library.follows()
             if (key == null || key.startsWith("themeStore.download.")) downloads = library.downloads()
+            if (key == null || ThemeStoreLibrary.isDownloadPreference(key)) savedOrderVersion++
         }
         preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -206,11 +210,13 @@ internal fun ThemeStoreLanding(
         newestFirst.filterStoreThemes(query.text, effectiveTag, selectedTags)
             .filter { section?.includes(it, verifiedIds) ?: true }
     }
-    val downloadedTags = remember(builtIn, downloads) {
-        (listOf(builtIn) + downloads).flatMap { it.theme?.tags.orEmpty() }.canonicalStoreTags()
-    }
-    val effectiveDownloadedTag = downloadedTag?.takeIf { it in downloadedTags }
-    val selectedDownloadedTags = downloadedAdvancedTags.filter { it in downloadedTags }
+    val showingDownloads = section?.downloaded == true || shownTab == StoreTab.Downloaded
+    val downloadSections = if (showingDownloads && creatorId == null) {
+        rememberDownloadedThemeSections(
+            library, builtIn, downloads, themes.orEmpty(), verifiedIds, section,
+            downloadQuery.text, downloadedTag, downloadedAdvancedTags, savedOrderVersion,
+        )
+    } else remember { DownloadedThemeSections() }
     val byAuthor = remember(themes) { themes.orEmpty().groupBy { it.author.githubId } }
     val creatorsById = remember(creators) { creators.asReversed().associateBy { it.githubId } }
     val creatorDisplayNames = remember(creators) { creators.associate { it.githubId to it.displayName } }
@@ -384,14 +390,14 @@ internal fun ThemeStoreLanding(
             if (section?.downloaded == true ||
                 (section == null && (shownTab == StoreTab.Downloaded || shownTab == StoreTab.Following))
             ) {
-                val downloaded = section?.downloaded == true || shownTab == StoreTab.Downloaded
+                val downloaded = showingDownloads
                 themeStoreLibrarySearch(
                     downloaded = downloaded,
                     query = { if (downloaded) downloadQuery else followingQuery },
                     onQueryChange = { if (downloaded) downloadQuery = it else followingQuery = it },
                     tabContentModifier = tabContentModifier,
                 ) {
-                    StoreTagFilters(downloadedTags, effectiveDownloadedTag, selectedDownloadedTags, { downloadedTag = it }) {
+                    StoreTagFilters(downloadSections.tags, downloadSections.tag, downloadSections.selectedTags, { downloadedTag = it }) {
                         downloadedAdvancedTags = it
                         downloadedTag = null
                     }
@@ -454,14 +460,10 @@ internal fun ThemeStoreLanding(
                 }
                 StoreTab.Downloaded -> downloadedThemeItems(
                     builtIn = builtIn,
-                    downloads = downloads,
+                    downloadedGroups = downloadSections.groups,
                     query = { downloadQuery.text },
-                    effectiveDownloadedTag = effectiveDownloadedTag,
-                    selectedDownloadedTags = selectedDownloadedTags,
                     verifiedIds = verifiedIds,
                     section = section,
-                    library = library,
-                    themes = { themes },
                     emptyContentHeight = { emptyContentHeight },
                     tabContentModifier = tabContentModifier,
                     catalog = catalog,

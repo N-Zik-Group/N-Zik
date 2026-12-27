@@ -4,7 +4,12 @@ import java.time.Duration
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Looper
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -31,6 +36,8 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -51,6 +58,7 @@ import app.n_zik.android.design.glass.policy.glassJellyEnabledKey
 import app.n_zik.android.design.glass.policy.glassRippleEnabledKey
 import app.n_zik.android.design.glass.policy.mode
 import app.n_zik.android.feature.search.components.history.SearchHistoryStore
+import app.n_zik.android.feature.settings.components.common.index.SettingsEntryTarget
 import app.n_zik.android.feature.settings.components.common.search.SettingsTargetHighlighted
 import app.n_zik.android.feature.settings.components.common.search.SettingsTargetId
 import app.n_zik.android.feature.settings.components.common.search.locationDescription
@@ -66,6 +74,33 @@ class GlassSettingsSearchTest {
 
     @Before fun setUp() {
         resetGlassSettingsPageTestPreferences(context, store)
+    }
+
+    @Test fun `Glass results are reused only while the query and configuration match`() {
+        val label = context.getString(R.string.glass_effect_ripple_enabled)
+        val query = mutableStateOf(label, neverEqualPolicy())
+        val config = mutableStateOf(Configuration(context.resources.configuration))
+        lateinit var matches: List<SettingsEntryTarget>
+        composeRule.setContent {
+            CompositionLocalProvider(LocalConfiguration provides config.value) {
+                matches = rememberGlassSearchResults(query.value)
+            }
+        }
+        val original = composeRule.runOnIdle {
+            assertTrue(matches.any { it.labelRes == R.string.glass_effect_ripple_enabled })
+            assertTrue(matches.all { it.cardTitleRes == R.string.glass_effect_title })
+            query.value = String(label.toCharArray())
+            matches
+        }
+        composeRule.runOnIdle {
+            assertSame(original, matches)
+            config.value = Configuration(config.value).also { it.fontScale += 0.1f }
+        }
+        composeRule.runOnIdle {
+            assertNotSame(original, matches)
+            query.value = "nzik_unknown_glass_entry_47"
+        }
+        composeRule.runOnIdle { assertTrue(matches.isEmpty()) }
     }
 
     @Test fun `scrolling up from distant Glass controls offers a return to search`() {

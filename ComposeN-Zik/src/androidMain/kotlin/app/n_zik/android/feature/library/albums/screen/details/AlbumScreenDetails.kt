@@ -121,6 +121,11 @@ import app.n_zik.android.feature.library.albums.screen.versions.AlbumAlternative
 
 private const val ALBUM_SONGS_FIXED_HEADER_ITEMS = 5
 
+@UnstableApi
+@Composable
+internal fun rememberAlbumFavoriteItems(targets: List<Song>) =
+    remember(targets) { targets.map(Song::asMediaItem) }
+
 /** Renders album contents as track pages arrive for the active profile. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalTextApi::class)
 @ExperimentalAnimationApi
@@ -210,7 +215,8 @@ fun AlbumDetails(
     val likeStatesMap by remember(albumSongIds, preview) {
         if (preview != null) kotlinx.coroutines.flow.flowOf(emptyMap()) else LikeStateManager.getLikeStates(albumSongIds)
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-    val favoriteMediaItems = itemSelector.actionTargets(visibleSongs, Song::id, Song::id).map(Song::asMediaItem)
+    val favoriteTargets = itemSelector.actionTargets(visibleSongs, Song::id, Song::id)
+    val favoriteMediaItems = rememberAlbumFavoriteItems(favoriteTargets)
     val favorites = rememberCollectionFavoritesButton(
         mediaItems = favoriteMediaItems,
         kind = CollectionFavoritesKind.Album,

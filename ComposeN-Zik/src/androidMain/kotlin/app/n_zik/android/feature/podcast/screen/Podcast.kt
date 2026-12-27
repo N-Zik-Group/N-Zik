@@ -107,6 +107,16 @@ import app.n_zik.android.core.media.withHistorySource
 import app.n_zik.innertube.Innertube
 
 
+@UnstableApi
+@Composable
+internal fun rememberPodcastItems(
+    browseId: String,
+    title: String?,
+    episodes: List<Innertube.Podcast.EpisodeItem>,
+) = remember(browseId, title, episodes) {
+    episodes.map { it.asPodcastMediaItem(browseId).withHistorySource("podcast", browseId, title) }
+}
+
 @ExperimentalTextApi
 @SuppressLint("SuspiciousIndentation")
 @ExperimentalFoundationApi
@@ -211,7 +221,7 @@ fun Podcast(
     val radioActive = binder?.isRadioActive == true
     val ltGuestLocked = rememberListenTogetherGuestLock()
     val canUseRadio = binder != null && !ltGuestLocked && (hasEpisodeTargets || radioActive)
-    val targetItems = remember(browseId, episodes) { episodes.map { it.asPodcastMediaItem(browseId).withHistorySource("podcast", browseId, podcastMetadata?.title) } }
+    val targetItems = rememberPodcastItems(browseId, podcastMetadata?.title, episodes)
     val downloadTargets = remember(targetItems) { targetItems.map { it.asSong } }
     val downloadDialog = key(browseId) { DownloadAllSongsDialog { downloadTargets } }
     val removeDownloadsDialog = key(browseId) { DeleteAllDownloadedSongsDialog { downloadTargets } }
@@ -422,10 +432,16 @@ fun Podcast(
                     enabledWhileLoading = addAction.takeIf { importStatus.canOpenImport },
                     search = search,
                 ) {
+                    val fullEpisodes = podcastPage?.listEpisode.orEmpty()
+                    val bookmarkItems = if (fullEpisodes == episodes) {
+                        targetItems
+                    } else {
+                        rememberPodcastItems(browseId, podcastMetadata?.title, fullEpisodes)
+                    }
                     PodcastBookmarkAction(
                         browseId = browseId,
                         title = podcastPage?.title.orEmpty(),
-                        episodes = podcastPage?.listEpisode.orEmpty().map { it.asPodcastMediaItem(browseId).withHistorySource("podcast", browseId, podcastMetadata?.title) },
+                        episodes = bookmarkItems,
                         owner = podcastPage?.owner,
                         enabled = podcastPage != null && !forceShimmer,
                         onExistingImport = importDialog::onShortClick,

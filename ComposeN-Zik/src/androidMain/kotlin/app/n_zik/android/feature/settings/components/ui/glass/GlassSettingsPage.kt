@@ -31,6 +31,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -93,12 +94,21 @@ import app.n_zik.android.feature.settings.components.common.search.SettingsSearc
 import app.n_zik.android.feature.settings.components.common.search.SettingsTargetRegistry
 import app.n_zik.android.feature.settings.components.common.search.filterSettingsSearchHistory
 import app.n_zik.android.feature.settings.components.common.search.rememberSettingsSearchFocus
+import app.n_zik.android.feature.settings.components.common.index.SettingsEntryTarget
 import app.n_zik.android.feature.settings.components.common.search.searchSettingsEntries
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchContentVisibility
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 
 // Effect controls adapted from Square GlassSettings (Convx Project, GPL-3.0); see NOTICE-square.txt.
 /** Dedicated native settings page with a live preview independent of the master switch. */
+@Composable
+internal fun rememberGlassSearchResults(query: String): List<SettingsEntryTarget> {
+    val context = LocalContext.current
+    return remember(context, LocalConfiguration.current, query) {
+        searchSettingsEntries(context, query).filter { it.cardTitleRes == R.string.glass_effect_title }
+    }
+}
+
 @Composable
 fun GlassSettingsPage(target: String = "", onSearchTarget: ((String) -> Unit)? = null) {
     val host = LocalGlassMenuHost.current
@@ -142,9 +152,7 @@ internal fun GlassSettingsContent(
             Column(Modifier.animateItem().settingsSearchContentVisibility(searchFocus.contentAlpha)) { content() }
         }
     }
-    val results = if (searching) {
-        searchSettingsEntries(context, query).filter { it.cardTitleRes == R.string.glass_effect_title }
-    } else emptyList()
+    val results = if (searching) rememberGlassSearchResults(query) else emptyList()
     if (searchEnabled) SettingsSearchEmptyFeedback(query, results.isEmpty())
 
     val registry = remember { SettingsTargetRegistry() }

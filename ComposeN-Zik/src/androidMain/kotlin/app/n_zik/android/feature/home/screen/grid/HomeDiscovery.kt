@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +31,10 @@ import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.design.loading.TextPlaceholder
 import app.n_zik.android.design.layout.modifiers.shimmerEffect
+
+@Composable
+internal fun rememberSortedMoods(moods: List<Innertube.Mood.Item>) =
+    remember(moods) { moods.sortedBy { it.title } }
 
 @Composable
 fun MoodGridItemColored(

@@ -25,22 +25,14 @@ import app.n_zik.android.feature.settings.components.appearance.preview.store.St
 import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreText
 import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeCardSurface
 import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreCard
-import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreSection
-import app.n_zik.android.feature.settings.components.appearance.preview.store.canonicalStoreTags
-import app.n_zik.android.feature.settings.components.appearance.preview.store.matchesStoreSearchTerm
-import app.n_zik.android.feature.settings.components.appearance.preview.store.storeSearchTerm
 
 internal fun LazyGridScope.downloadedThemeItems(
     builtIn: SavedTheme,
-    downloads: List<SavedTheme>,
+    downloadedGroups: Map<ThemeStoreSection, List<SavedTheme>>,
     query: () -> String,
-    effectiveDownloadedTag: String?,
-    selectedDownloadedTags: List<String>,
     verifiedIds: Set<Long>?,
     section: ThemeStoreSection?,
-    library: ThemeStoreLibrary,
-    themes: () -> List<StoreTheme>?,
     emptyContentHeight: () -> Dp,
     tabContentModifier: Modifier,
     catalog: ThemeStoreCatalog,
@@ -49,21 +41,6 @@ internal fun LazyGridScope.downloadedThemeItems(
     onSeeAll: (ThemeStoreSection) -> Unit,
     onOpenTheme: (StoreTheme) -> Unit,
 ) {
-    val term = storeSearchTerm(query())
-    val groups = (listOf(builtIn) + downloads).filter { saved ->
-        val themeTags = saved.theme?.tags.orEmpty().canonicalStoreTags()
-        saved.name.matchesStoreSearchTerm(term) &&
-            (effectiveDownloadedTag == null || effectiveDownloadedTag in themeTags) &&
-            themeTags.containsAll(selectedDownloadedTags)
-    }.groupBy { saved ->
-        when {
-            saved.id == builtIn.id -> ThemeStoreSection.Stock
-            saved.imported || saved.theme == null -> ThemeStoreSection.Imported
-            saved.theme.author.githubId in verifiedIds.orEmpty() -> ThemeStoreSection.DownloadedOfficial
-            else -> ThemeStoreSection.DownloadedStore
-        }
-    }
-    val downloadedGroups = groups
     val categories = ThemeStoreSection.entries.filter {
         it.downloaded && (section == null || section == it) && !downloadedGroups[it].isNullOrEmpty()
     }
@@ -80,7 +57,7 @@ internal fun LazyGridScope.downloadedThemeItems(
         }
     }
     categories.forEach { category ->
-        val group = library.recentlySavedFirst(downloadedGroups.getValue(category).distinctBy { it.id }, themes().orEmpty())
+        val group = downloadedGroups.getValue(category)
         if (section == null) {
             item(key = "download-section-${category.routeKey}", span = { GridItemSpan(maxLineSpan) }) {
                 Box(tabContentModifier.animateItem().fillMaxWidth()) {

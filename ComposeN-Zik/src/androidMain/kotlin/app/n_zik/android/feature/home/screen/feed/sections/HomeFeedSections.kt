@@ -43,6 +43,7 @@ import app.n_zik.android.feature.home.screen.online.YtmShelfCard
 import app.n_zik.android.feature.home.screen.online.YtmShelfCardPlaceholder
 import app.n_zik.android.feature.home.screen.online.YtmShelfPlaceholderKind
 import app.n_zik.android.feature.home.screen.online.ytmShelfCards
+import app.n_zik.android.feature.home.screen.grid.rememberSortedMoods
 import app.n_zik.android.feature.home.screen.playback.moodTracks
 import app.n_zik.android.feature.home.screen.playback.shortcutTracks
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
@@ -302,7 +303,7 @@ fun MoodsAndGenresSection(
             onClick = { navController.navigate(NavRoutes.moodsPage.name) },
             verticalPadding = 12.dp,
         )
-        val sorted = moods.sortedBy { it.title }
+        val sorted = rememberSortedMoods(moods)
         MoodGrid(slots, gridsContentPadding, { sorted.getOrNull(it)?.title }) { index ->
             val mood = sorted.getOrNull(index)
             if (mood != null) key(mood) {

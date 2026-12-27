@@ -33,6 +33,7 @@ import app.n_zik.android.design.loading.LazyShimmer
 import app.n_zik.android.design.loading.forceLoadingShimmerPreview
 import app.n_zik.android.design.loading.rememberShimmerRows
 import app.n_zik.android.feature.home.screen.grid.MoodGridItemColored
+import app.n_zik.android.feature.home.screen.grid.rememberSortedMoods
 import app.n_zik.android.design.state.persist.persist
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.data.models.library.toUiMood
@@ -62,6 +63,7 @@ fun MoodsPage(
         if (generation != Innertube.browseSessionGeneration.value) return@LaunchedEffect
         discoverPage = retainLastDiscoveryResult(discoverPage, result)
     }
+    val moods = rememberSortedMoods(discoverPage?.getOrNull()?.moods.orEmpty())
     val thumbnailSizeDp = Dimensions.thumbnails.album + 24.dp
 
     val moodAngGenresLazyGridState = rememberLazyGridState()
@@ -95,7 +97,6 @@ fun MoodsPage(
                     onClick = {},
                 )
             }
-            val moods = discoverPage?.getOrNull()?.moods.orEmpty().sortedBy { it.title }
             if (showShimmer && moods.isEmpty()) {
                 items(8, key = { "mood_loading_$it" }) {
                     LazyShimmer(rowFade) {
