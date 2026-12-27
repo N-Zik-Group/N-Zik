@@ -200,7 +200,7 @@
     <string name="cache_streaming_limit_description">Beperk schijfruimte die gebruikt wordt voor het cachen van gestreamde nummers. De prullenbak wist deze afspeelcache.</string>
     <!-- Downloads -->
     <string name="downloads_action_download_all">Alle nummers downloaden</string>
-    <string name="downloads_action_refresh_quality">Downloads bijwerken</string>
+    <string name="downloads_action_improve_quality">Downloads verbeteren</string>
     <string name="downloads_action_remove">Verwijder download</string>
     <string name="downloads_action_remove_all">Wis alle gedownloade nummers</string>
     <string name="downloads_action_resume">Hervatten</string>
@@ -226,11 +226,13 @@
     <string name="downloads_progress">%1$d / %2$d</string>
     <string name="downloads_quality">Kwaliteit downloaden</string>
     <string name="downloads_quality_format">Kwaliteit downloaden</string>
-    <string name="downloads_refresh_quality_already_current">Alle downloads komen al overeen met de geselecteerde kwaliteit</string>
-    <string name="downloads_refresh_quality_confirmation">Opnieuw downloaden %d downloads?</string>
-    <string name="downloads_refresh_quality_description">Herdownload de nummers die zijn gedownload met een andere kwaliteit</string>
-    <string name="downloads_refresh_quality_partial">Verzonden %1$d van %2$d herdownload verzoeken.</string>
-    <string name="downloads_refresh_quality_submitted">Verzonden verzoeken herdownloaden: %1$d</string>
+    <string name="downloads_improve_checking">Controleer beschikbare audio-formaten…</string>
+    <string name="downloads_improve_wifi">Maak verbinding met Wi-Fi om te controleren op upgrades.</string>
+    <string name="downloads_improve_no_matches">Geen geverifieerde upgrades gevonden. Bestaande downloads werden bewaard.</string>
+    <string name="downloads_improve_confirmation">Verbeter %d downloads?</string>
+    <string name="downloads_improve_description">Controleer op versies van hogere kwaliteit, ongeacht uw downloadinstelling. Alleen geverifieerde verbeteringen vervangen bestaande bestanden.</string>
+    <string name="downloads_improve_partial">Ingezonden %1$d van %2$d upgrade verzoeken.</string>
+    <string name="downloads_improve_submitted">Upgrade verzoeken verzonden: %1$d</string>
     <string name="downloads_state_downloaded">Gedownload</string>
     <string name="downloads_state_downloading">Downloaden</string>
     <string name="downloads_state_paused">Download gepauzeerd</string>
