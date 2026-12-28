@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -51,25 +50,10 @@ internal fun StatsForNerdsOverlay(
     val decoded = LocalPlayerMusicVideo.current?.takeIf {
         it.ready && it.clip?.mediaId == snapshot.mediaId
     }?.videoSize?.takeIf { it.width > 0 && it.height > 0 }
-    val scrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                return if (source == NestedScrollSource.UserInput) available.copy(x = 0f) else Offset.Zero
-            }
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                return if (source == NestedScrollSource.UserInput) available.copy(x = 0f) else Offset.Zero
-            }
-        }
-    }
+    val remote = !snapshot.formatIsLocal
     Box(
         modifier = modifier
-            .pointerInput(Unit) {
-            detectTapGestures(
-                onTap = {
-                    onDismiss()
-                }
-            )
-        }
+            .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) }
             .background(colorPalette().overlay)
             .clipToBounds()
             .fillMaxSize()
@@ -77,7 +61,7 @@ internal fun StatsForNerdsOverlay(
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
-                .nestedScroll(scrollConnection)
+                .nestedScroll(statsScrollConnection)
                 .verticalScroll(rememberScrollState())
         ) {
             if (decoded != null) {
@@ -102,7 +86,7 @@ internal fun StatsForNerdsOverlay(
                     modifier = Modifier.weight(1f)
                 ) {
                     MarqueeFormatValue(false, stringResource(R.string.player_statistics_media_id_label))
-                    if (snapshot.formatIsLocal == false) {
+                    if (remote) {
                         MarqueeFormatValue(false, stringResource(R.string.player_statistics_itag_label))
                     }
                     MarqueeFormatValue(false, stringResource(
@@ -111,12 +95,8 @@ internal fun StatsForNerdsOverlay(
                     MarqueeFormatValue(false, stringResource(R.string.player_statistics_bitrate_label))
                     MarqueeFormatValue(false, stringResource(R.string.common_size_label))
 
-                    if (snapshot.formatIsLocal == true)
                     MarqueeFormatValue(false, stringResource(R.string.player_statistics_source_label))
-
-                    if (snapshot.formatIsLocal == false) {
-                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_source_label))
-
+                    if (remote) {
                         MarqueeFormatValue(false, stringResource(R.string.player_statistics_loudness_label))
                         MarqueeFormatValue(false, stringResource(R.string.player_statistics_perceptual_loudness_label))
                     }
@@ -133,7 +113,7 @@ internal fun StatsForNerdsOverlay(
                     if (snapshot.streamClient != null) {
                         MarqueeFormatValue(false, stringResource(R.string.network_stream_client))
                     }
-                    if (snapshot.formatIsLocal == false) {
+                    if (remote) {
                         MarqueeFormatValue(false, stringResource(R.string.player_statistics_volume_label))
                     }
                 }
@@ -142,15 +122,9 @@ internal fun StatsForNerdsOverlay(
                     horizontalAlignment = Alignment.Start,
                     modifier = Modifier.weight(1f)
                 ) {
-                    BasicText(
-                        text = snapshot.mediaId,
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
+                    StatsText(snapshot.mediaId)
 
-                    if (snapshot.formatIsLocal == false) {
+                    if (remote) {
                         MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.itag?.toString()
                                 ?: stringResource(R.string.audio_quality_format_unknown))
                     }
@@ -161,17 +135,9 @@ internal fun StatsForNerdsOverlay(
                             else stringResource(R.string.audio_quality_format_unknown)
                         } ?: stringResource(R.string.audio_quality_format_unknown))
 
-                    if (snapshot.formatIsLocal == true) {
-                        BasicText(
-                            text = snapshot.sourceLabel,
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
-                    }
-
-                    if (snapshot.formatIsLocal == false) {
+                    if (snapshot.formatIsLocal) {
+                        StatsText(snapshot.sourceLabel)
+                    } else {
                         MarqueeFormatValue(snapshot.showFormatShimmer, if (snapshot.sourceType == PlaybackSourceType.Cached || snapshot.isDownloaded) {
                                 stringResource(R.string.player_statistics_cache_status, snapshot.sourceLabel, snapshot.sourceSize)
                             } else snapshot.sourceDetail)
@@ -182,53 +148,42 @@ internal fun StatsForNerdsOverlay(
                     MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.let { getContainer(it) } ?: stringResource(R.string.audio_quality_format_unknown))
                     MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.let { getCodec(it) } ?: stringResource(R.string.audio_quality_format_unknown))
                     MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.sampleRate)
-                    BasicText(
-                        text = snapshot.channels,
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        overflow = TextOverflow.Visible,
-                        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                    )
+                    StatsText(snapshot.channels)
                     if (snapshot.bitDepth != null) {
-                        BasicText(
-                            text = snapshot.bitDepth,
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                        StatsText(snapshot.bitDepth)
                     }
                     if (snapshot.cachedSize != null) {
-                        BasicText(
-                            text = snapshot.cachedSize,
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                        StatsText(snapshot.cachedSize)
                     }
                     if (snapshot.streamClient != null) {
-                        BasicText(
-                            text = snapshot.streamClient,
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                        StatsText(snapshot.streamClient)
                     }
-                    if (snapshot.formatIsLocal == false) {
-                        BasicText(
-                            text = snapshot.volume,
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                            overflow = TextOverflow.Visible,
-                            style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
-                        )
+                    if (remote) {
+                        StatsText(snapshot.volume)
                     }
                 }
             }
         }
     }
+}
+
+private val statsScrollConnection = object : NestedScrollConnection {
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+        if (source == NestedScrollSource.UserInput) available.copy(x = 0f) else Offset.Zero
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+        onPreScroll(available, source)
+}
+
+@Composable
+private fun StatsText(text: String) {
+    BasicText(
+        text = text,
+        maxLines = 1,
+        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+        overflow = TextOverflow.Visible,
+        style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start),
+    )
 }
 
 @Composable

@@ -57,7 +57,7 @@ internal fun BoxScope.ModernRibbedPlayContent(
             painter = painterResource(R.drawable.a13shape),
             contentDescription = null,
             modifier = Modifier
-                .offset(x = (0).dp, y = (0).dp)
+                .offset(x = 0.dp, y = 0.dp)
                 .blur(7.dp)
                 .size(115.dp)
                 .rotate(rotationAngle()),

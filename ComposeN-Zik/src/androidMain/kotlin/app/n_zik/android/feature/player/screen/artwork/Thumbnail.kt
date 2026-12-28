@@ -298,41 +298,29 @@ internal fun Thumbnail(
         val overlayArtworkBackdrop = if ((captureLyricsArtwork && lyricsFade.hasOverlayContent) ||
             (captureVisualizerArtwork && visualizerFade.hasOverlayContent))
             rememberLayerBackdrop() else null
-        var modifierUiType = modifier
-
-        if (showthumbnail)
-            if ((!isShowingLyrics && !isShowingVisualizer) || (isShowingVisualizer && showvisthumbnail) || (isShowingLyrics && showlyricsthumbnail))
-                if (thumbnailType == ThumbnailType.Modern)
-                    modifierUiType = modifier
-                        .padding(vertical = verticalPadding)
-                        .aspectRatio(1f)
-                        //.size(thumbnailSizeDp)
-                        .fillMaxSize()
-                        //.dropShadow(thumbnailShape(), colorPalette().overlay.copy(0.1f), 6.dp, 2.dp, 2.dp)
-                        //.dropShadow(thumbnailShape(), colorPalette().overlay.copy(0.1f), 6.dp, (-2).dp, (-2).dp)
-                        .doubleShadowDrop(if (showCoverThumbnailAnimation) CircleShape else thumbnailShape(), 4.dp, 8.dp)
-                        //.clip(thumbnailShape())
-                        .clip(if (showCoverThumbnailAnimation) CircleShape else thumbnailShape())
-                //.padding(14.dp)
-                else modifierUiType = modifier
+        val displayCover = showthumbnail && showCoverBehindOverlays(
+            isShowingLyrics, showlyricsthumbnail, isShowingVisualizer, showvisthumbnail,
+        )
+        val artworkModifier = if (displayCover) {
+            val shape = if (showCoverThumbnailAnimation) CircleShape else thumbnailShape()
+            if (thumbnailType == ThumbnailType.Modern) {
+                modifier.padding(vertical = verticalPadding)
                     .aspectRatio(1f)
-                    //.size(thumbnailSizeDp)
-                    //.padding(14.dp)
                     .fillMaxSize()
-                    //.clip(thumbnailShape())
-                    .clip(if (showCoverThumbnailAnimation) CircleShape else thumbnailShape())
+                    .doubleShadowDrop(shape, 4.dp, 8.dp)
+                    .clip(shape)
+            } else {
+                modifier.aspectRatio(1f).fillMaxSize().clip(shape)
+            }
+        } else modifier
 
-
-
-        Box(
-            modifier = modifierUiType
-        ) {
+        Box(modifier = artworkModifier) {
             if (showthumbnail) {
                 // Export the artwork sibling only; lyrics/visualizer utilities never enter this source.
                 Box(Modifier.matchParentSize().then(
                     if (overlayArtworkBackdrop != null) Modifier.layerBackdrop(overlayArtworkBackdrop) else Modifier
                 )) {
-                if ((!isShowingLyrics && !isShowingVisualizer) || (isShowingVisualizer && showvisthumbnail) || (isShowingLyrics && showlyricsthumbnail)) {
+                    if (displayCover) {
                         val viewportPainter = rememberImageLoadingViewportPainter(coverPainter)
                         if (showCoverThumbnailAnimation)
                             RotateThumbnailCoverAnimation(
@@ -356,9 +344,7 @@ internal fun Thumbnail(
                                     .glassImageRim(thumbnailShape())
                                     .imageLoadingViewport(viewportPainter)
                             )
-
-                }
-
+                    }
                 }
 
                 CompositionLocalProvider(LocalGlassOverlayArtworkBackdrop provides overlayArtworkBackdrop) {
@@ -433,7 +419,7 @@ fun Modifier.thumbnailpause(
     shouldBePlaying: Boolean
 ) = composed {
     var thumbnailpause by rememberPreference(thumbnailpauseKey, true)
-    val scale by animateFloatAsState(if ((thumbnailpause) && (!shouldBePlaying)) 0.9f else 1f)
+    val scale by animateFloatAsState(if (thumbnailpause && !shouldBePlaying) 0.9f else 1f)
 
     this
         .graphicsLayer {
@@ -442,3 +428,11 @@ fun Modifier.thumbnailpause(
         }
 
 }
+
+internal fun showCoverBehindOverlays(
+    lyricsShowing: Boolean,
+    lyricsOnCover: Boolean,
+    visualizerShowing: Boolean,
+    visualizerOnCover: Boolean,
+): Boolean = (!lyricsShowing && !visualizerShowing) ||
+    (lyricsShowing && lyricsOnCover) || (visualizerShowing && visualizerOnCover)

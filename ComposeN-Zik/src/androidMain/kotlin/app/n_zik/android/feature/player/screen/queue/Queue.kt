@@ -91,7 +91,6 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.playback.controls.currentMediaItemIdAsState
 import app.n_zik.android.playback.controls.currentWindow
 import app.n_zik.android.core.media.normalizedSongId
-import app.n_zik.android.playback.controls.QueueEditResult
 import app.n_zik.android.playback.controls.enqueueFromSwipe
 import app.n_zik.android.playback.controls.reportQueueEdit
 import app.n_zik.android.data.settings.queueSwipeLeftActionKey
@@ -99,7 +98,6 @@ import app.n_zik.android.data.settings.queueSwipeRightActionKey
 import app.n_zik.android.data.settings.queueTypeKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.rememberQueueScrollPositionKey
-import app.n_zik.android.playback.controls.shouldBePlaying
 import app.n_zik.android.data.downloads.startPlaylistRowDownload
 import app.n_zik.android.playback.controls.windows
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock as roomGuestLock
@@ -296,19 +294,11 @@ fun Queue(
         )
         val rowActions = QueueRowActions(
             playNext = { uid ->
-                val index = currentQueueIndex(uid)
-                val currentIndex = player.currentMediaItemIndex
                 if (listenTogetherGuestLock) {
                     ListenTogetherGuestGuardPlayer.reportUiBlockedOp(context)
-                } else if (index !in 0 until player.mediaItemCount ||
-                    currentIndex !in 0 until player.mediaItemCount || index == currentIndex
-                ) {
-                    reportQueueEdit(playNext = true)
                 } else {
-                    val item = player.getMediaItemAt(index)
-                    val targetIndex = if (index < currentIndex) currentIndex else currentIndex + 1
-                    if (index != targetIndex) player.moveMediaItem(index, targetIndex)
-                    reportQueueEdit(playNext = true, edit = QueueEditResult(1, item))
+                    val edit = player.moveQueueOccurrenceNext(currentQueueIndex(uid))
+                    reportQueueEdit(playNext = true, edit = edit)
                 }
             },
             download = { startPlaylistRowDownload(context, it) },
@@ -331,13 +321,7 @@ fun Queue(
             play = play@{ uid ->
                 val index = currentQueueIndex(uid)
                 if (index < 0) return@play
-                if (player.currentMediaItemIndex == index) {
-                    if (player.shouldBePlaying) player.pause() else player.play()
-                } else {
-                    player.seekToDefaultPosition(index)
-                    player.prepare()
-                    player.playWhenReady = true
-                }
+                player.playQueueOccurrence(index)
                 search.hideIfEmpty()
             },
             onMenuDestinationOpened = actions.onMenuDestinationOpened,

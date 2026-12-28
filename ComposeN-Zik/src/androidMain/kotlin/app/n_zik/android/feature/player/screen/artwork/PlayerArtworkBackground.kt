@@ -58,6 +58,17 @@ internal class PreparedPlayerArtwork(
         else m3eSaturate(swatch, lightTheme).m3eDarkenBy(lightTheme)
 }
 
+internal fun PlayerBackgroundArtwork.playerCoverSwatches(): M3ECoverColors =
+    display?.colors ?: palette.accent.toArgb().let { accent ->
+        M3ECoverColors(accent, accent, accent, accent, accent, accent, accent)
+    }
+
+internal fun PlayerBackgroundArtwork.playerCoverBackground(): Color {
+    val artwork = display ?: return palette.background1
+    if (artwork.colors == null && !artwork.forceDark) return palette.background1
+    return artwork.background ?: palette.background1
+}
+
 @Composable
 internal fun rememberPlayerArtworkBackground(
     player: Player,
@@ -112,7 +123,6 @@ internal fun rememberPlayerArtworkBackground(
     if (!holdBackgroundArtwork) SideEffect { retainedBackgroundArtwork.value = nextBackgroundArtwork }
 
     val backgroundDisplay = backgroundArtwork.display
-    val backgroundPalette = backgroundArtwork.palette
     val artworkThemePalette = if (useArtworkTheme) remember(backgroundDisplay?.palette, artworkFallback, colorPaletteMode) {
         val palette = backgroundDisplay?.palette ?: artworkFallback
         when (colorPaletteMode) {
@@ -121,13 +131,6 @@ internal fun rememberPlayerArtworkBackground(
         }
     } else null
     val targetPalette = artworkThemePalette ?: globalTargetPalette
-    val coverColors = backgroundDisplay?.colors
-    val coverSwatches = coverColors ?: backgroundPalette.accent.toArgb().let { accent ->
-        M3ECoverColors(accent, accent, accent, accent, accent, accent, accent)
-    }
-    val coverBackground = if (coverColors != null || backgroundDisplay?.forceDark == true)
-        backgroundDisplay?.background ?: backgroundPalette.background1 else backgroundPalette.background1
-
     return PreparedPlayerArtwork(
         targetCover = targetCover,
         coverOccurrence = coverOccurrence,
@@ -135,8 +138,8 @@ internal fun rememberPlayerArtworkBackground(
         holdBackgroundArtwork = holdBackgroundArtwork,
         backgroundArtwork = backgroundArtwork,
         targetPalette = targetPalette,
-        coverSwatches = coverSwatches,
-        coverBackground = coverBackground,
+        coverSwatches = backgroundArtwork.playerCoverSwatches(),
+        coverBackground = backgroundArtwork.playerCoverBackground(),
         presentedCover = presentedCover,
         onCoverSettled = ::onCoverSettled,
         lightTheme = lightTheme,
@@ -172,7 +175,7 @@ internal fun Modifier.playerStaticArtworkBackground(
             val cover = if (usesCoverGradient) artworkPaint.value.surface else null
             val brush = Brush.verticalGradient(
                 0.5f to (cover ?: themeStart),
-                1.0f to (if (blackGradient()) Color.Black else cover ?: themeEnd),
+                1.0f to if (blackGradient()) Color.Black else cover ?: themeEnd,
                 startY = 0.0f,
                 endY = 1500.0f,
             )

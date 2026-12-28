@@ -361,7 +361,7 @@ internal fun ClipEffects(clip: ClipSession, session: PlayerMusicVideo, audio: Pl
     val enabled by rememberPreference(videoSubtitlesEnabledKey, false)
     val preference by rememberPreference(videoSubtitleLanguageKey, "")
     val language = preference.ifBlank { Locale.getDefault().toLanguageTag() }
-    val needed = (clip.subtitles ?: enabled) || clip.menu.isDisplayed && clip.transcriptVisible
+    val needed = clip.subtitles ?: enabled || clip.menu.isDisplayed && clip.transcriptVisible
     val selection = Triple(language, clip.trackId, clip.translation)
     var loaded by remember(clip) { mutableStateOf<Triple<String, String?, String?>?>(null) }
     LaunchedEffect(clip, needed, selection, clip.retry) {

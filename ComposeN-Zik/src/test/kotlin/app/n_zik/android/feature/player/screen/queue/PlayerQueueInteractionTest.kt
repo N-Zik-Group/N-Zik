@@ -377,4 +377,31 @@ class PlayerQueueInteractionTest {
             MediaMetadata.Builder().setTitle(title).setArtist("Artist").build()
         ).build()
     }
+
+    @Test fun `play next handles both sides of the current item and avoids a redundant move`() {
+        val session = mockk<Player>(relaxed = true)
+        val repeated = MediaItem.Builder().setMediaId("repeat").build()
+        every { session.mediaItemCount } returns 6
+        every { session.currentMediaItemIndex } returns 2
+        every { session.getMediaItemAt(any()) } returns repeated
+        for (index in listOf(-1, 2, 6)) assertEquals(null, session.moveQueueOccurrenceNext(index))
+        for (index in listOf(0, 3, 5)) assertEquals(repeated, session.moveQueueOccurrenceNext(index)?.singleItem)
+        verify(exactly = 1) { session.moveMediaItem(0, 2) }
+        verify(exactly = 1) { session.moveMediaItem(5, 3) }
+        verify(exactly = 2) { session.moveMediaItem(any(), any()) }
+        verify(exactly = 3) { session.getMediaItemAt(any()) }
+    }
+
+    @Test fun `playing the current queue occurrence toggles playback without seeking`() {
+        val session = mockk<Player>(relaxed = true)
+        every { session.currentMediaItemIndex } returns 3
+        every { session.playbackState } returns Player.STATE_READY
+        every { session.playWhenReady } returns true
+        session.playQueueOccurrence(3)
+        every { session.playWhenReady } returns false
+        session.playQueueOccurrence(3)
+        verify(exactly = 1) { session.pause() }
+        verify(exactly = 1) { session.play() }
+        verify(exactly = 0) { session.seekToDefaultPosition(any()) }
+    }
 }

@@ -43,6 +43,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+
 import app.n_zik.android.R
 import app.n_zik.android.design.glass.material.surfaces.TextContrast
 import app.n_zik.android.design.glass.material.surfaces.playerControlGlyphColor
@@ -78,8 +79,6 @@ import app.n_zik.android.feature.player.options.PlayerControlsColors
 import app.n_zik.android.feature.player.options.PlayerPlayButtonType
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.utils.handleTransportPrevious
-import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.design.buttons.text.CustomElevatedButton
 import app.n_zik.android.design.state.saveable.TolerantBoolStateSaver
 import app.n_zik.android.design.styling.ColorPalette
@@ -94,6 +93,7 @@ import app.n_zik.android.data.settings.jumpPreviousKey
 import app.n_zik.android.data.settings.playerControlsColorsKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.feature.player.components.controls.trySkip
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class)
@@ -162,6 +162,13 @@ fun ControlsModern(
     )
     val nextLabel = stringResource(R.string.player_action_next)
 
+    fun skip(forward: Boolean) {
+        val accepted = skipAvailability.trySkip(player, forward, listenTogetherGuestLock, carouselNavigation) {
+            jumpPrevious
+        }
+        if (accepted && effectRotationEnabled) isRotated = !isRotated
+    }
+
     val togglePlayback: () -> Unit = {
         if (shouldBePlaying) {
             if (binder == null) player.pause() else binder.gracefulPause()
@@ -182,11 +189,7 @@ fun ControlsModern(
           enabled = previousEnabled,
           onLongClick = toolbarInformation(previousLabel),
           backgroundColor = playerTransportNativeFill(transportFilm, transportSettings),
-          onClick = {
-              if (previousEnabled && player.handleTransportPrevious(jumpPrevious, carouselNavigation)) {
-                  if (effectRotationEnabled) isRotated = !isRotated
-              }
-          },
+          onClick = { skip(forward = false) },
           modifier = Modifier
               .size(55.dp)
               .then(if (transportGlass) Modifier.playerTransportOuterShadow() else Modifier.doubleShadowDrop(uiRoundnessShape(), 4.dp, 8.dp))
@@ -271,11 +274,7 @@ fun ControlsModern(
         enabled = nextEnabled,
         onLongClick = toolbarInformation(nextLabel),
         backgroundColor = playerTransportNativeFill(transportFilm, transportSettings),
-        onClick = {
-            if (nextEnabled && (carouselNavigation?.invoke(true) == true || player.playNextIfAvailable())) {
-                if (effectRotationEnabled) isRotated = !isRotated
-            }
-        },
+        onClick = { skip(forward = true) },
         modifier = Modifier
             .size(55.dp)
             .then(if (transportGlass) Modifier.playerTransportOuterShadow() else Modifier.doubleShadowDrop(uiRoundnessShape(), 4.dp, 8.dp))
@@ -288,7 +287,7 @@ fun ControlsModern(
           Image(
               painter = painterResource(R.drawable.play_skip_forward),
               contentDescription = null,
-              colorFilter = ColorFilter.tint(playerTransportGlyph(controlsColorText, transportSettings, transportFilm, enabled = nextEnabled)),  //ColorFilter.tint(colorPalette().collapsedPlayerProgressBar),
+              colorFilter = ColorFilter.tint(playerTransportGlyph(controlsColorText, transportSettings, transportFilm, enabled = nextEnabled)),
               modifier = Modifier
                   .padding(10.dp)
                   .size(26.dp)
@@ -311,7 +310,7 @@ fun ControlsModern(
                   painter = painterResource(R.drawable.play_skip_back),
                   contentDescription = null,
                   modifier = Modifier
-                      .offset(x = (8).dp, y = (8).dp)
+                      .offset(x = 8.dp, y = 8.dp)
                       .blur(4.dp)
                       .size(38.dp)
                       .rotate(rotationAngle),
@@ -331,11 +330,7 @@ fun ControlsModern(
                           interactionSource = previousInteraction,
                           indication = null,
                           enabled = previousEnabled,
-                          onClick = {
-                              if (previousEnabled && player.handleTransportPrevious(jumpPrevious, carouselNavigation)) {
-                                  if (effectRotationEnabled) isRotated = !isRotated
-                              }
-                          },
+                          onClick = { skip(forward = false) },
                           onLongClick = toolbarInformation(previousLabel),
                           onLongClickLabel = previousLabel,
                       )
@@ -348,7 +343,7 @@ fun ControlsModern(
                   painter = painterResource(if (shouldBePlaying) R.drawable.pause else R.drawable.play),
                   contentDescription = null,
                   modifier = Modifier
-                      .offset(x = (0).dp, y = (0).dp)
+                      .offset(x = 0.dp, y = 0.dp)
                       .blur(7.dp)
                       .size(54.dp)
                       .rotate(rotationAngle),
@@ -380,7 +375,7 @@ fun ControlsModern(
                   painter = painterResource(R.drawable.play_skip_forward),
                   contentDescription = null,
                   modifier = Modifier
-                      .offset(x = (8).dp, y = (8).dp)
+                      .offset(x = 8.dp, y = 8.dp)
                       .blur(4.dp)
                       .size(38.dp)
                       .rotate(rotationAngle),
@@ -400,11 +395,7 @@ fun ControlsModern(
                           interactionSource = nextInteraction,
                           indication = null,
                           enabled = nextEnabled,
-                          onClick = {
-                              if (nextEnabled && (carouselNavigation?.invoke(true) == true || player.playNextIfAvailable())) {
-                                  if (effectRotationEnabled) isRotated = !isRotated
-                              }
-                          },
+                          onClick = { skip(forward = true) },
                           onLongClick = toolbarInformation(nextLabel),
                           onLongClickLabel = nextLabel,
                       )

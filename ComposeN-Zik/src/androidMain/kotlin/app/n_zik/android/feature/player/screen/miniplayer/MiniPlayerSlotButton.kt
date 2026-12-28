@@ -58,8 +58,10 @@ import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.feature.player.options.PendingMiniPlayerAction
 import app.n_zik.android.feature.player.options.QueueLoopType
 import app.n_zik.android.feature.listentogether.session.guest.guestLockedAlpha
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock as guestLockState
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.audio.AudioOutputManager
+import app.n_zik.android.playback.services.audio.AudioOutputManager.AudioDevice
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.playback.utils.seekPreviousIfAvailable
@@ -112,47 +114,33 @@ internal fun MiniPlayerSlotButton(
     val controlsColorText = controlsColorTextState.value
     val requestQueue = LocalMiniPlayerQueueRequest.current
 
-    // Listen Together guest lock (spec-listen-together): guests in a room cannot
-    // skip tracks or shuffle; play/pause stays available
-    val listenTogetherGuestLock by app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
-    // Locked controls are also visibly disabled (spec-listen-together-guest-lock-hardening)
+    // The guest lock leaves play and pause available.
+    val listenTogetherGuestLock by guestLockState
     val guestLockAlpha = guestLockedAlpha(listenTogetherGuestLock)
     val skipAvailability by rememberPlayerSkipAvailability(player)
-
 
     fun rotateIfEnabled() {
         if (effectRotationEnabled) onRotatedChange(!isRotated)
     }
 
     when (button) {
-        MiniPlayerButton.SkipBack -> {
+        MiniPlayerButton.SkipBack, MiniPlayerButton.SkipForward -> {
+            val previous = button == MiniPlayerButton.SkipBack
+            val available = if (previous) skipAvailability.previous else skipAvailability.next
+            val enabled = !listenTogetherGuestLock && available
             GlassMiniPlayerIconButton(
-                icon = R.drawable.play_skip_back,
+                icon = button.iconRes,
                 color = controlsColorText,
                 contentDescription = stringResource(button.labelRes),
-                enabled = !listenTogetherGuestLock && skipAvailability.previous,
+                enabled = enabled,
                 onClick = {
-                    if (!listenTogetherGuestLock && player.seekPreviousIfAvailable()) {
-                        rotateIfEnabled()
+                    if (!listenTogetherGuestLock) {
+                        val moved = if (previous) player.seekPreviousIfAvailable() else player.playNextIfAvailable()
+                        if (moved) rotateIfEnabled()
                     }
                 },
                 rotationAngle = rotationAngle,
-                alpha = if (!listenTogetherGuestLock && skipAvailability.previous) 1f else 0.38f,
-            )
-        }
-        MiniPlayerButton.SkipForward -> {
-            GlassMiniPlayerIconButton(
-                icon = R.drawable.play_skip_forward,
-                color = controlsColorText,
-                contentDescription = stringResource(button.labelRes),
-                enabled = !listenTogetherGuestLock && skipAvailability.next,
-                onClick = {
-                    if (!listenTogetherGuestLock && player.playNextIfAvailable()) {
-                        rotateIfEnabled()
-                    }
-                },
-                rotationAngle = rotationAngle,
-                alpha = if (!listenTogetherGuestLock && skipAvailability.next) 1f else 0.38f,
+                alpha = if (enabled) 1f else 0.38f,
             )
         }
         MiniPlayerButton.Shuffle -> {
@@ -160,7 +148,6 @@ internal fun MiniPlayerSlotButton(
             GlassMiniPlayerIconButton(
                 contentDescription = stringResource(button.labelRes),
                 preserveNativeGeometry = true,
-                // Issue #866 (gh-866): app-wide shuffle confirmation flash (shuffle_ok ~1 s).
                 icon = shuffleButtonIcon(),
                 color = controlsColorText,
                 enabled = enabled,
@@ -317,12 +304,8 @@ internal fun MiniPlayerSlotButton(
             GlassMiniPlayerIconButton(
                 contentDescription = stringResource(if (isRadioActive) R.string.radio_action_stop else R.string.radio_action_start),
                 preserveNativeGeometry = true,
-                // Issue #866 (gh-866): state icon — radio_stop while the radio is active
-                // (the state change is the press feedback).
                 icon = radioButtonIcon(),
                 color = if (isRadioActive) controlsColorText else colorPalette().textDisabled,
-                // Guest lock: Radio is a stateful ON/OFF control owned by the host
-                // (blocked centrally in NZikRadio.startRadio + grayed here).
                 enabled = !listenTogetherGuestLock && radioAvailable,
                 onClick = {
                     if (binder?.toggleExplicitRadio { radioSeed } == true && effectRotationEnabled) {
@@ -333,53 +316,14 @@ internal fun MiniPlayerSlotButton(
                 alpha = guestLockAlpha
             )
         }
-        MiniPlayerButton.AudioOutput -> {
-            val context = LocalContext.current
-            val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
-            val audioOutputManager = remember { AudioOutputManager(context, audioManager) }
-            var activeDevice by remember { mutableStateOf(audioOutputManager.getAvailableDevices().firstOrNull { it.isCurrentlyActive }) }
-
-            DisposableEffect(Unit) {
-                audioOutputManager.registerDeviceChanges { devices ->
-                    activeDevice = devices.firstOrNull { it.isCurrentlyActive }
-                }
-                onDispose {
-                    audioOutputManager.unregisterDeviceChanges()
-                }
-            }
-
-            val isExternal = (activeDevice != null && activeDevice?.type != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER && activeDevice?.type != AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) || activeDevice?.isCar == true
-
-            val isAudioOutputEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-            val finalColor = if (!isAudioOutputEnabled) {
-                controlsColorText.copy(alpha = 0.3f)
-            } else if (isExternal) {
-                colorPalette().accent
-            } else {
-                controlsColorText
-            }
-
-            val outputIcon = when (val icon = activeDevice?.icon.takeIf { isExternal }) {
-                is ImageVector -> rememberVectorPainter(icon)
-                is Int -> painterResource(icon)
-                else -> painterResource(R.drawable.devices)
-            }
-            GlassMiniPlayerIconButton(
-                icon = outputIcon,
-                color = finalColor,
-                contentDescription = stringResource(button.labelRes),
-                onClick = onAudioOutputClick,
-                rotationAngle = rotationAngle,
-            )
-        }
+        MiniPlayerButton.AudioOutput -> MiniPlayerAudioOutput(controlsColorText, rotationAngle, onAudioOutputClick)
         MiniPlayerButton.SleepTimer -> {
             GlassMiniPlayerIconButton(
                 contentDescription = stringResource(button.labelRes),
                 preserveNativeGeometry = true,
                 icon = R.drawable.sleep,
                 color = if (listenTogetherGuestLock) colorPalette().textDisabled else controlsColorText,
-                // Guest lock: the sleep timer auto-stops the app — a session-level control,
-                // grayed + disabled for a guest (spec-listen-together-guest-lock-hardening).
+                // A sleep timer stops playback for the whole room.
                 enabled = !listenTogetherGuestLock,
                 onClick = {
                     if (listenTogetherGuestLock) return@GlassMiniPlayerIconButton
@@ -464,12 +408,8 @@ internal fun MiniPlayerSlotButton(
             GlassMiniPlayerIconButton(
                 contentDescription = stringResource(button.labelRes),
                 preserveNativeGeometry = true,
-                // Issue #866 (gh-866): state icon — discover_stop while discover mode is ON
-                // (the state change is the feedback).
                 icon = discoverButtonIconRes(discoverIsEnabled),
                 color = if (discoverIsEnabled && isDiscoverClickable) controlsColorText else colorPalette().textDisabled,
-                // Guest lock: Discover is a stateful ON/OFF control owned by the host
-                // (blocked centrally in NZikRadio.toggleDiscover + grayed here).
                 enabled = !listenTogetherGuestLock && isDiscoverClickable,
                 onClick = {
                     binder?.service?.toggleDiscover()
@@ -482,4 +422,48 @@ internal fun MiniPlayerSlotButton(
         }
         else -> {}
     }
+}
+
+/** A car can use a built-in endpoint. Only the first active route drives the button. */
+internal fun List<AudioDevice>.miniPlayerExternalOutput(): AudioDevice? {
+    val active = firstOrNull { it.isCurrentlyActive } ?: return null
+    return active.takeIf {
+        it.isCar || it.type != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER && it.type != AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+    }
+}
+
+@Composable
+private fun MiniPlayerAudioOutput(
+    controlsColor: Color,
+    rotationAngle: Float,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val manager = remember(context) {
+        AudioOutputManager(context, context.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+    }
+    var external by remember(manager) { mutableStateOf(manager.getAvailableDevices().miniPlayerExternalOutput()) }
+    DisposableEffect(manager) {
+        manager.registerDeviceChanges { external = it.miniPlayerExternalOutput() }
+        onDispose { manager.unregisterDeviceChanges() }
+    }
+
+    val device = external
+    val color = when {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q -> controlsColor.copy(alpha = 0.3f)
+        device != null -> colorPalette().accent
+        else -> controlsColor
+    }
+    val painter = when (val icon = device?.icon) {
+        is ImageVector -> rememberVectorPainter(icon)
+        is Int -> painterResource(icon)
+        else -> painterResource(R.drawable.devices)
+    }
+    GlassMiniPlayerIconButton(
+        icon = painter,
+        color = color,
+        contentDescription = stringResource(MiniPlayerButton.AudioOutput.labelRes),
+        onClick = onClick,
+        rotationAngle = rotationAngle,
+    )
 }

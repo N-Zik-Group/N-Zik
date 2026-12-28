@@ -52,6 +52,11 @@ internal class PlayerCarouselArtworkState(
     val page: @Composable (Int, PlayerCarouselGeometry, () -> Boolean) -> Unit,
 )
 
+private fun carouselPageSpacing(percent: Int, height: Dp, carousel: Boolean, size: Dp): Dp {
+    val inset = if (carousel) 3 * size else 2 * size
+    return percent * 0.01 * height - inset
+}
+
 @UnstableApi
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -91,13 +96,12 @@ internal fun BoxWithConstraintsScope.PlayerLandscapeArtworkCarousel(
     val queueTimeline by carouselArtwork.timeline
 
     val fling = flingBehaviorFor(pagerState, sensitivity = playerSwipeSensitivity, snapDurationMillis = CAROUSEL_SETTLE_DURATION_MS)
-     val animatePageSpacing by animatePlayerCarouselDp(
-         if (expandedplayer) (thumbnailSpacingL.toInt() * 0.01 * maxHeight -
-             if (carousel) 3 * carouselSize.size.dp else 2 * carouselSize.size.dp)
-         else 10.dp,
-         viewportWidth = maxWidth,
-         label = "landscapeCarouselSpacing",
-     )
+    val animatePageSpacing by animatePlayerCarouselDp(
+        if (expandedplayer) carouselPageSpacing(thumbnailSpacingL.toInt(), maxHeight, carousel, carouselSize.size.dp)
+        else 10.dp,
+        viewportWidth = maxWidth,
+        label = "landscapeCarouselSpacing",
+    )
      val animatePadding by animatePlayerCarouselDp(
          if (expandedplayer) carouselSize.size.dp else playerThumbnailPadding(thumbnailSizeLDp, landscape = true),
          viewportWidth = maxWidth,
@@ -206,9 +210,10 @@ internal fun BoxWithConstraintsScope.PlayerPortraitArtworkCarousel(
     )
 
     val animatePageSpacing by animatePlayerCarouselDp(
-      if (expandedplayer) (thumbnailSpacing.toInt()*0.01*(screenHeight) - if (carousel) (3*carouselSize.size.dp) else (2*carouselSize.size.dp)) else 10.dp,
-       viewportWidth = maxWidth,
-       label = "portraitCarouselSpacing",
+        if (expandedplayer) carouselPageSpacing(thumbnailSpacing.toInt(), screenHeight, carousel, carouselSize.size.dp)
+        else 10.dp,
+        viewportWidth = maxWidth,
+        label = "portraitCarouselSpacing",
     )
 
     val animatePadding by animatePlayerCarouselDp(

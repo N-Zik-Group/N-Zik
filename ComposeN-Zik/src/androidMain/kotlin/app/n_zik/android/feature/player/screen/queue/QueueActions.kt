@@ -31,6 +31,8 @@ import app.n_zik.android.design.collection.rememberCollectionFavoritesButton
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.feature.player.options.QueueLoopType
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.controls.QueueEditResult
+import app.n_zik.android.playback.controls.shouldBePlaying
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.feature.library.playlists.components.PositionLock
 import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
@@ -167,4 +169,25 @@ internal fun QueueActions(
         onClose = closeQueue,
         onMenuDestinationOpened = revealMenuDestination,
     )
+}
+
+/** Moving an earlier occurrence past the current one shifts the current index back by one. */
+internal fun Player.moveQueueOccurrenceNext(index: Int): QueueEditResult? {
+    val current = currentMediaItemIndex
+    val indices = 0 until mediaItemCount
+    if (index !in indices || current !in indices || index == current) return null
+    val item = getMediaItemAt(index)
+    val next = if (index < current) current else current + 1
+    if (index != next) moveMediaItem(index, next)
+    return QueueEditResult(1, item)
+}
+
+internal fun Player.playQueueOccurrence(index: Int) {
+    if (currentMediaItemIndex == index) {
+        if (shouldBePlaying) pause() else play()
+    } else {
+        seekToDefaultPosition(index)
+        prepare()
+        playWhenReady = true
+    }
 }

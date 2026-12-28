@@ -17,6 +17,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class ThumbnailPrefetchTest {
+    @Test
+    fun overlaySettingsDriveBothCoverLayoutAndPainting() {
+        assertEquals(true, showCoverBehindOverlays(false, false, false, false))
+        assertEquals(false, showCoverBehindOverlays(true, false, false, true))
+        assertEquals(false, showCoverBehindOverlays(false, true, true, false))
+        assertEquals(false, showCoverBehindOverlays(true, false, true, false))
+        assertEquals(true, showCoverBehindOverlays(true, true, true, false))
+        assertEquals(true, showCoverBehindOverlays(true, false, true, true))
+    }
+
     private val player = mockk<Player> {
         every { currentMediaItemIndex } returns 1
         every { mediaItemCount } returns 5

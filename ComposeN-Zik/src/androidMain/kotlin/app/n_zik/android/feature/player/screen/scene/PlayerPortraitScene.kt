@@ -165,8 +165,8 @@ internal fun PlayerPortraitScene(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     // Use weight alone when expanded to keep the artwork slot size predictable.
-                    .conditional((screenWidth <= (screenHeight / 2)) && (!expandedplayer && !isShowingStandaloneLyrics)) {height(screenWidth)}
-                    .conditional((screenWidth > (screenHeight / 2)) || expandedplayer || isShowingStandaloneLyrics) {weight(1f)}
+                    .conditional(screenWidth <= screenHeight / 2 && (!expandedplayer && !isShowingStandaloneLyrics)) {height(screenWidth)}
+                    .conditional(screenWidth > screenHeight / 2 || expandedplayer || isShowingStandaloneLyrics) {weight(1f)}
                     .playerArtworkOverflowViewport(artworkShadowOverflow)
             ) {
 

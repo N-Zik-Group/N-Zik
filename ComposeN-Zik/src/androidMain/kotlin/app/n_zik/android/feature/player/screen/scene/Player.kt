@@ -149,7 +149,7 @@ fun Player(
         label = "playerGradientStartY",
     )
 
-    val playerUpdateTrigger by (binder?.playerUpdateTrigger?.collectAsStateWithLifecycle(0, context = NzikDispatchers.DATA) ?: remember { mutableStateOf(0) })
+    val playerUpdateTrigger by binder?.playerUpdateTrigger?.collectAsStateWithLifecycle(0, context = NzikDispatchers.DATA) ?: remember { mutableStateOf(0) }
 
     val track = rememberPlayerTrackState(player, playerUpdateTrigger)
 

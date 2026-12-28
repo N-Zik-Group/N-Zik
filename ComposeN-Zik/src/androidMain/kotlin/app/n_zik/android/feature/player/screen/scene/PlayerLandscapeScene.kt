@@ -135,7 +135,7 @@ internal fun PlayerLandscapeScene(
                         }
                     }
                 } else {
-                if (showthumbnail && (playerType == PlayerType.Essential)) {
+                if (showthumbnail && playerType == PlayerType.Essential) {
                     PlayerLandscapeThumbnailFrame(
                         contentPadding = playerThumbnailPadding(thumbnailSizeLDp, landscape = true),
                         artworkVisible = playerCoverArtworkVisible(showthumbnail, isShowingLyrics,

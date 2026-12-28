@@ -150,7 +150,7 @@ fun MiniPlayer(
     val pendingMiniPlayerAction = LocalPendingMiniPlayerAction.current
     val requestQueue = LocalMiniPlayerQueueRequest.current
 
-    val playerUpdateTrigger by (binder?.playerUpdateTrigger?.collectAsStateWithLifecycle(0, context = NzikDispatchers.DATA) ?: remember { mutableStateOf(0) })
+    val playerUpdateTrigger by binder?.playerUpdateTrigger?.collectAsStateWithLifecycle(0, context = NzikDispatchers.DATA) ?: remember { mutableStateOf(0) }
 
     val playback = rememberMiniPlayerPlayback(player, playerUpdateTrigger)
     val hapticFeedback = LocalHapticFeedback.current
@@ -191,7 +191,7 @@ fun MiniPlayer(
     val color = colorPalette()
     val colorPaletteName by rememberPreference(colorPaletteNameKey, ColorPaletteName.Dynamic)
     val colorPaletteMode by rememberPreference(colorPaletteModeKey, ColorPaletteMode.Dark)
-    val lightTheme = colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && (!isSystemInDarkTheme()))
+    val lightTheme = colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && !isSystemInDarkTheme())
 
     val playerControlsColors by rememberPreference(playerControlsColorsKey, PlayerControlsColors.Monochrome)
     val controlsColorTextState = when (playerControlsColors) {

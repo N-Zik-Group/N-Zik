@@ -214,7 +214,7 @@ internal fun Controls(
         modifier = Modifier
             .playerInfoAwareContentSize(modernInfo = playerInfoType == PlayerInfoType.Modern)
     ) {
-        if ((!isLandscape) and ((expandedplayer || isShowingLyrics) && !showlyricsthumbnail))
+        if (!isLandscape and ((expandedplayer || isShowingLyrics) && !showlyricsthumbnail))
             Column(
                 horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.Bottom,
@@ -262,7 +262,7 @@ internal fun Controls(
                         Spacer(Modifier.height(5.dp))
                     }
                 }
-                if (((playerControlsType == PlayerControlsType.Modern) || (!transparentBackgroundActionBarPlayer)) && (playerPlayButtonType != PlayerPlayButtonType.Disabled)) {
+                if ((playerControlsType == PlayerControlsType.Modern || !transparentBackgroundActionBarPlayer) && playerPlayButtonType != PlayerPlayButtonType.Disabled) {
                     Spacer(
                         modifier = Modifier
                             .height(10.dp)

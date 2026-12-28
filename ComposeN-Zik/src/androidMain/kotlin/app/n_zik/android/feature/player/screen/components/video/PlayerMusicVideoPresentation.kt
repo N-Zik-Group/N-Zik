@@ -302,6 +302,7 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
     var media by remember(audio) { mutableStateOf(audio?.currentMediaItem) }
     val statsMediaId = if (!inPip && LocalPlayerServiceBinder.current != null) media?.mediaId else null
     var showStats by remember(statsMediaId) { mutableStateOf(false) }
+    val openStats: (() -> Unit)? = if (statsMediaId != null) ({ showStats = true }) else null
     val positionClock = if (inPip) null else audio?.playbackPositionClock()
     var scrubbing by remember(audio) { mutableStateOf(false) }
 
@@ -370,7 +371,7 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
             Box(
                 Modifier.fillMaxSize().combinedClickable(
                     onLongClickLabel = stringResource(R.string.player_action_show_stats_for_nerds),
-                    onLongClick = if (statsMediaId != null) ({ showStats = true }) else null,
+                    onLongClick = openStats,
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = { showControls = !showControls },
@@ -397,7 +398,7 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
                             maxLines = 1,
                             overflow = if (scrollingDisabled) TextOverflow.Ellipsis else TextOverflow.Clip,
                         )
-                        VideoWindowButtons(session, Modifier, if (statsMediaId != null) ({ showStats = true }) else null)
+                        VideoWindowButtons(session, Modifier, openStats)
                     }
                     val currentMedia = media
                     if (audio != null && currentMedia != null) {

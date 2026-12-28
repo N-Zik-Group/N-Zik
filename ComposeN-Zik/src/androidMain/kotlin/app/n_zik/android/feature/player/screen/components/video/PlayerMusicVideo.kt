@@ -285,8 +285,7 @@ internal fun rememberPlayerMusicVideo(
                 }
             }
         }
-        var lastVideoSeekMs = 0L
-        var autoSeekUsed = false
+        val driftPolicy = VideoDriftPolicy()
         var heldPosition: Long? = null
         fun synchronize(forceSeek: Boolean) {
             val audioPosition = audio.currentPosition.coerceAtLeast(0)
@@ -298,23 +297,15 @@ internal fun rememberPlayerMusicVideo(
             val driftMs = position - video.currentPosition
             val audioPlaying = audio.isPlaying && !hold
             val canCatchUp = audioPlaying && video.playbackState == Player.STATE_READY
-            val elapsedSinceSeek = nowMs - lastVideoSeekMs
-            if (forceSeek || alignBoundary || canCatchUp && abs(driftMs) <= 180L && elapsedSinceSeek >= 3_000L) {
-                autoSeekUsed = false
-            }
-            // A seek flushes the decoder. Allow one per drift episode before relying on rate correction.
-            val needsSeek = canCatchUp && !autoSeekUsed && abs(driftMs) > 800L && elapsedSinceSeek >= 2_000L
+            val seek = driftPolicy.seekFor(nowMs, driftMs, canCatchUp, forceSeek, alignBoundary)
             val audioParameters = audio.playbackParameters
-            if (forceSeek || needsSeek || alignBoundary && driftMs != 0L) {
+            if (seek != VideoSeek.None) {
                 clip.onSeek(nowMs)
                 video.seekTo(position)
-                lastVideoSeekMs = nowMs
-                autoSeekUsed = !forceSeek && needsSeek
+                driftPolicy.didSeek(nowMs, seek)
                 video.playbackParameters = audioParameters
             } else {
-                val correction = if (canCatchUp && abs(driftMs) > 80L) {
-                    (driftMs / 2_500f).coerceIn(-0.15f, 0.15f)
-                } else 0f
+                val correction = videoSpeedCorrection(driftMs, canCatchUp)
                 video.playbackParameters = audioParameters.withSpeed(audioParameters.speed * (1f + correction))
             }
             video.playWhenReady = audioPlaying
@@ -384,3 +375,31 @@ internal fun rememberPlayerMusicVideo(
     }
     return session
 }
+
+internal enum class VideoSeek { None, Align, Automatic }
+
+/** A seek flushes the decoder. Allow one automatic seek per drift episode before using rate correction. */
+internal class VideoDriftPolicy {
+    private var lastSeekMs = 0L
+    private var autoSeekUsed = false
+
+    fun seekFor(nowMs: Long, driftMs: Long, canCatchUp: Boolean, force: Boolean, boundary: Boolean): VideoSeek {
+        val elapsedMs = nowMs - lastSeekMs
+        val distanceMs = abs(driftMs)
+        if (force || boundary || canCatchUp && distanceMs <= 180L && elapsedMs >= 3_000L) autoSeekUsed = false
+        return when {
+            force -> VideoSeek.Align
+            canCatchUp && !autoSeekUsed && distanceMs > 800L && elapsedMs >= 2_000L -> VideoSeek.Automatic
+            boundary && driftMs != 0L -> VideoSeek.Align
+            else -> VideoSeek.None
+        }
+    }
+
+    fun didSeek(nowMs: Long, seek: VideoSeek) {
+        lastSeekMs = nowMs
+        autoSeekUsed = seek == VideoSeek.Automatic
+    }
+}
+
+internal fun videoSpeedCorrection(driftMs: Long, canCatchUp: Boolean): Float =
+    if (canCatchUp && abs(driftMs) > 80L) (driftMs / 2_500f).coerceIn(-0.15f, 0.15f) else 0f

@@ -38,7 +38,7 @@ internal fun Modifier.playerFullscreenArtworkMotion(
         graphicsLayer {
             scaleX = if (shouldRotate()) rotatingCoverScale else 1f
             scaleY = if (shouldRotate()) rotatingCoverScale else 1f
-            rotationZ = if ((page == pagerState.settledPage) && (shouldRotate())) rotation.value else 0f
+            rotationZ = if (page == pagerState.settledPage && shouldRotate()) rotation.value else 0f
         }
     }
     .conditional(swipeAnimation == SwipeAnimationNoThumbnail.Fade && !showThumbnail) {
@@ -93,7 +93,7 @@ internal fun Modifier.playerFullscreenArtworkMotion(
     }
 }
 
-private fun PagerState.offsetForPage(page: Int) = (currentPage - page) + currentPageOffsetFraction
+private fun PagerState.offsetForPage(page: Int) = currentPage - page + currentPageOffsetFraction
 
 private fun PagerState.startOffsetForPage(page: Int): Float {
     return offsetForPage(page).coerceAtLeast(0f)
@@ -112,9 +112,9 @@ private class CirclePath(private val progress: Float, private val origin: Offset
             x = size.center.x - ((size.center.x - origin.x) * (1f - progress)),
             y = size.center.y - ((size.center.y - origin.y) * (1f - progress)),
         )
-        val radius = (sqrt(
+        val radius = sqrt(
             size.height * size.height + size.width * size.width
-        ) * .5f) * progress
+        ) * .5f * progress
 
         return Outline.Generic(Path().apply {
             addOval(

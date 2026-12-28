@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.launch
+
 import app.n_zik.android.R
 import app.n_zik.android.design.glass.material.surfaces.playerControlGlyphColor
 import app.n_zik.android.design.glass.material.surfaces.surfaceSourcePalette
@@ -74,8 +75,6 @@ import app.n_zik.android.feature.player.options.QueueLoopType
 import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.feature.listentogether.session.guest.guestLockedAlpha
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.utils.handleTransportPrevious
-import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.design.state.saveable.TolerantBoolStateSaver
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.colorPalette
@@ -91,6 +90,7 @@ import app.n_zik.android.data.settings.playerBackgroundColorsKey
 import app.n_zik.android.data.settings.playerControlsColorsKey
 import app.n_zik.android.data.settings.queueLoopTypeKey
 import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.feature.player.components.controls.trySkip
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class)
@@ -170,6 +170,13 @@ fun ControlsEssential(
     val playGlyph = playerControlGlyphColor(playColor, playPlate, measuredBackdrop = playBackdrop)
     val playerBackgroundColors by rememberPreference(playerBackgroundColorsKey,PlayerBackgroundColors.AnimatedGradient)
     val jumpPrevious by rememberPreference(jumpPreviousKey, "3")
+    fun skip(forward: Boolean) {
+        val accepted = skipAvailability.trySkip(player, forward, listenTogetherGuestLock, carouselNavigation) {
+            jumpPrevious
+        }
+        if (accepted && effectRotationEnabled) isRotated = !isRotated
+    }
+
     val currentMediaItem = player.currentMediaItem
 
     val likeInteraction = remember { MutableInteractionSource() }
@@ -222,11 +229,7 @@ fun ControlsEssential(
                 indication = playerTransportIndication(nativeControlIndication()),
                 interactionSource = previousInteraction,
                 enabled = previousEnabled,
-                onClick = {
-                    if (previousEnabled && player.handleTransportPrevious(jumpPrevious, carouselNavigation)) {
-                        if (effectRotationEnabled) isRotated = !isRotated
-                    }
-                },
+                onClick = { skip(forward = false) },
                 onLongClick = toolbarInformation(previousLabel),
                 onLongClickLabel = previousLabel,
             )
@@ -314,13 +317,7 @@ fun ControlsEssential(
                 indication = playerTransportIndication(nativeControlIndication()),
                 interactionSource = nextInteraction,
                 enabled = nextEnabled,
-                onClick = {
-                    if (nextEnabled) {
-                        if ((carouselNavigation?.invoke(true) == true || player.playNextIfAvailable()) && effectRotationEnabled) {
-                            isRotated = !isRotated
-                        }
-                    }
-                },
+                onClick = { skip(forward = true) },
                 onLongClick = toolbarInformation(nextLabel),
                 onLongClickLabel = nextLabel,
             )
