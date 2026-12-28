@@ -85,6 +85,13 @@
     <string name="history_activity_artist">アーティスト</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">履歴</string>
+    <string name="library_display_action">表示</string>
+    <string name="library_display_grid_small">グリッド・小</string>
+    <string name="library_display_grid_medium">グリッド・ミディアム</string>
+    <string name="library_display_grid_large">グリッド・大</string>
+    <string name="library_display_list_compact">リスト・コンパクト化</string>
+    <string name="library_display_list_standard">リスト・標準</string>
+    <string name="library_display_list_detailed">リスト・詳細</string>
     <string name="library_layout_grid_label">グリッド</string>
     <string name="library_layout_list_label">リスト</string>
     <string name="library_local_media_permission_message">メディアへのアクセス権限が必要です。許可してください。</string>
