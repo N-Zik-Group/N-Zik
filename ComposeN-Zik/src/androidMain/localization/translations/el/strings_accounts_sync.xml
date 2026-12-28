@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">Να επιτρέπεται η είσοδος στο λογαριασμό YouTube για εξατομικευμένη περιήγηση και συγχρονισμό.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Έλεγχος της εγγραφής σας στο YouTube Music…</string>
+    <string name="account_youtube_complete_sign_in">Ολοκλήρωση σύνδεσης</string>
     <string name="account_youtube_choose_channel">Επιλέξτε ένα κανάλι μουσικής YouTube</string>
     <string name="account_youtube_add_google_account">Προσθήκη λογαριασμού Google</string>
     <string name="account_youtube_google_account">Λογαριασμός Google</string>
