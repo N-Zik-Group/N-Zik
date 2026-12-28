@@ -27,7 +27,7 @@
     <string name="account_youtube_login_enabled_description">Kişiselleştirilmiş gezinme ve senkronizasyon için YouTube hesabıyla oturum açmaya izin verin.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">YouTube Music oturum açma bilgileriniz kontrol ediliyor…</string>
-    <string name="account_youtube_complete_sign_in">Complete sign-in</string>
+    <string name="account_youtube_complete_sign_in">Giriş işlemini tamamla</string>
     <string name="account_youtube_choose_channel">Bir YouTube Music kanalı seçin</string>
     <string name="account_youtube_add_google_account">Google hesabı ekle</string>
     <string name="account_youtube_google_account">Google hesabı</string>
