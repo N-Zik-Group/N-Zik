@@ -85,6 +85,13 @@
     <string name="history_activity_artist">Künstler</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Verlauf</string>
+    <string name="library_display_action">Anzeige</string>
+    <string name="library_display_grid_small">Gitter · Klein</string>
+    <string name="library_display_grid_medium">Raster · Medium</string>
+    <string name="library_display_grid_large">Raster · Groß</string>
+    <string name="library_display_list_compact">Liste · Kompakt</string>
+    <string name="library_display_list_standard">Liste · Standard</string>
+    <string name="library_display_list_detailed">Liste · Detailliert</string>
     <string name="library_layout_grid_label">Raster</string>
     <string name="library_layout_list_label">Liste</string>
     <string name="library_local_media_permission_message">Medienberechtigung erforderlich, bitte erteilen.</string>
