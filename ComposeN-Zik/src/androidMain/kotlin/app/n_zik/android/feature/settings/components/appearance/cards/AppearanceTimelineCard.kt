@@ -22,6 +22,7 @@ import app.n_zik.android.feature.settings.components.common.controls.settingsCar
 import app.n_zik.android.feature.settings.components.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.design.theme.options.IconLikeType
 import app.n_zik.android.feature.player.options.PlayerControlsColors
 import app.n_zik.android.feature.player.options.PlayerPlayButtonType
@@ -40,6 +41,20 @@ import app.n_zik.android.data.settings.showRemainingSongTimeKey
 import app.n_zik.android.data.settings.showSkipTimeButtonsKey
 import app.n_zik.android.data.settings.showTotalTimeQueueKey
 import app.n_zik.android.data.settings.transparentbarKey
+
+private val TimelineLabels = intArrayOf(
+    R.string.settings_player_favorite_button_style_label,
+    R.string.settings_player_timeline_controls_section_title,
+    R.string.settings_player_timeline_size_label,
+    R.string.player_swap_controls_with_timeline,
+    R.string.settings_player_timeline_label,
+    R.string.settings_player_timeline_transparent_label,
+    R.string.settings_player_play_button_label,
+    R.string.settings_player_button_zoom_out_animation_label,
+    R.string.settings_player_queue_duration_visible_label,
+    R.string.settings_player_remaining_duration_visible_label,
+    R.string.settings_player_seek_time_buttons_label,
+)
 
 @OptIn(ExperimentalAnimationApi::class)
 @UnstableApi
@@ -69,9 +84,9 @@ internal fun AppearanceTimelineCard(search: Search) {
         false
     )
     var buttonzoomout by rememberPreference(buttonzoomoutKey, true)
-    val searchCtx_0_3 = search.inputValue.isBlank() || stringResource(R.string.settings_player_favorite_button_style_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_timeline_controls_section_title).contains(search.inputValue, true) || stringResource(R.string.settings_player_timeline_size_label).contains(search.inputValue, true) || stringResource(R.string.player_swap_controls_with_timeline).contains(search.inputValue, true) || stringResource(R.string.settings_player_timeline_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_timeline_transparent_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_play_button_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_button_zoom_out_animation_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_queue_duration_visible_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_remaining_duration_visible_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_seek_time_buttons_label).contains(search.inputValue, true)
+    val matchesTimeline = search.matchesSetting(TimelineLabels)
     AnimatedVisibility(
-                visible = searchCtx_0_3,
+                visible = matchesTimeline,
                 enter = settingsCardEnter,
                 exit = settingsCardExit
             ) {
@@ -81,7 +96,7 @@ internal fun AppearanceTimelineCard(search: Search) {
             icon = R.drawable.horizontal_straight_line,
             content = {
                 if (search.inputValue.isBlank()) SearchableSettingsSectionHeading(R.string.settings_group_timeline, "appearance.timeline_and_controls.section.timeline", showDivider = false)
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_timeline_label).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.settings_player_timeline_label)) {
                 OtherEnumValueSelectorSettingsEntry(
                     text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_timeline_style_description), stringResource(playerTimelineType.textId)),
                     modifier = Modifier.settingsSearchTarget("appearance.timeline_and_controls.timeline"),
@@ -96,7 +111,7 @@ internal fun AppearanceTimelineCard(search: Search) {
                 }
             }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_timeline_size_label).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.settings_player_timeline_size_label)) {
                 OtherEnumValueSelectorSettingsEntry(
                     text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_controls_timeline_size_description), playerTimelineSize.text),
                     modifier = Modifier.settingsSearchTarget("appearance.timeline_and_controls.timelinesize"),
@@ -108,7 +123,7 @@ internal fun AppearanceTimelineCard(search: Search) {
                 )
             }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_timeline_transparent_label).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.settings_player_timeline_transparent_label)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.timeline_and_controls.transparentbar"),
                     icon = R.drawable.eye_off,
@@ -119,7 +134,7 @@ internal fun AppearanceTimelineCard(search: Search) {
                 )
             }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_queue_duration_visible_label).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.settings_player_queue_duration_visible_label)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.colors_and_background.show_total_time_of_queue"),
                     icon = R.drawable.time,
@@ -130,7 +145,7 @@ internal fun AppearanceTimelineCard(search: Search) {
                 )
             }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_remaining_duration_visible_label).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.settings_player_remaining_duration_visible_label)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.colors_and_background.show_remaining_song_time"),
                     icon = R.drawable.time,
@@ -145,7 +160,7 @@ internal fun AppearanceTimelineCard(search: Search) {
                 SearchableSettingsSectionHeading(R.string.player_controls, "appearance.timeline_and_controls.section.controls")
             }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.player_swap_controls_with_timeline).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.player_swap_controls_with_timeline)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.timeline_and_controls.player_swap_controls_with_timeline"),
                     icon = R.drawable.sync,
@@ -156,7 +171,7 @@ internal fun AppearanceTimelineCard(search: Search) {
                 )
             }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.player_controls_colors).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.player_controls_colors)) {
                 OtherEnumValueSelectorSettingsEntry(
                     text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_controls_color_style_description), playerControlsColors.text),
                     modifier = Modifier.settingsSearchTarget("appearance.timeline_and_controls.player_controls_colors"),
@@ -171,7 +186,7 @@ internal fun AppearanceTimelineCard(search: Search) {
             }
 
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_play_button_label).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.settings_player_play_button_label)) {
                 OtherEnumValueSelectorSettingsEntry(
                     text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_controls_play_pause_style_description), playerPlayButtonType.text),
                     modifier = Modifier.settingsSearchTarget("appearance.timeline_and_controls.play_button"),
@@ -186,7 +201,7 @@ internal fun AppearanceTimelineCard(search: Search) {
                 )
             }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_button_zoom_out_animation_label).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.settings_player_button_zoom_out_animation_label)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.timeline_and_controls.buttonzoomout"),
                     icon = R.drawable.resize,
@@ -198,7 +213,7 @@ internal fun AppearanceTimelineCard(search: Search) {
             }
 
 
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_favorite_button_style_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_player_favorite_button_style_label)) {
                     OtherEnumValueSelectorSettingsEntry(
                         text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_controls_like_icon_description), iconLikeType.text),
                         modifier = Modifier.settingsSearchTarget("appearance.timeline_and_controls.icon_like_button"),
@@ -212,7 +227,7 @@ internal fun AppearanceTimelineCard(search: Search) {
                     )
                 }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_seek_time_buttons_label).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.settings_player_seek_time_buttons_label)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.colors_and_background.skip_time_buttons"),
                     title = stringResource(R.string.settings_player_seek_time_buttons_label),
@@ -225,7 +240,7 @@ internal fun AppearanceTimelineCard(search: Search) {
 
             if (search.inputValue.isBlank()) SearchableSettingsSectionHeading(R.string.settings_group_miniplayer, "appearance.timeline_and_controls.section.miniplayer")
 
-            if (search.inputValue.isBlank() || stringResource(R.string.player_mini_buttons_config).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.player_mini_buttons_config)) {
                 OtherSettingsEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.timeline_and_controls.miniplayer_buttons_config"),
                     icon = R.drawable.ui,

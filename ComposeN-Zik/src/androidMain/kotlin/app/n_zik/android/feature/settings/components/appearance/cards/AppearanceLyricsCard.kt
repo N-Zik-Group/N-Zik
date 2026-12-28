@@ -33,6 +33,7 @@ import app.n_zik.android.feature.settings.components.common.controls.settingsCar
 import app.n_zik.android.feature.settings.components.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.lyrics.options.LyricsColor
 import app.n_zik.android.data.settings.clickOnLyricsTextKey
@@ -48,6 +49,15 @@ import app.n_zik.android.data.settings.showLyricsStateKey
 import app.n_zik.android.data.settings.showlyricsthumbnailKey
 import app.n_zik.android.data.settings.showthumbnailKey
 import app.n_zik.android.data.settings.thumbnailTapEnabledKey
+
+private val LyricsLabels = intArrayOf(
+    R.string.settings_player_tap_artwork_toggle_lyrics_label,
+    R.string.settings_lyrics_seek_on_line_press_label,
+    R.string.lyrics_color,
+    R.string.settings_lyrics_remember_state_label,
+    R.string.settings_lyrics_match_player_background_label,
+    R.string.player_enable_lyrics_popup_message,
+)
 
 @OptIn(ExperimentalAnimationApi::class)
 @UnstableApi
@@ -67,13 +77,11 @@ internal fun AppearanceLyricsCard(search: Search) {
         true
     )
     var showLyricsStateKey by rememberPreference(showLyricsStateKey, false)
-    val showDimmingToggle = search.inputValue.isBlank() ||
-        stringResource(R.string.lyrics_cover_dimming_title).contains(search.inputValue, true)
-    val showDimmingSlider = search.inputValue.isBlank() ||
-        stringResource(R.string.lyrics_cover_dimming_opacity).contains(search.inputValue, true)
-    val searchCtx_lyrics = showDimmingToggle || showDimmingSlider || search.inputValue.isBlank() || stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_label).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_seek_on_line_press_label).contains(search.inputValue, true) || stringResource(R.string.lyrics_color).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_remember_state_label).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_match_player_background_label).contains(search.inputValue, true) || stringResource(R.string.player_enable_lyrics_popup_message).contains(search.inputValue, true)
+    val showDimmingToggle = search.matchesSetting(R.string.lyrics_cover_dimming_title)
+    val showDimmingSlider = search.matchesSetting(R.string.lyrics_cover_dimming_opacity)
+    val matchesLyrics = showDimmingToggle || showDimmingSlider || search.matchesSetting(LyricsLabels)
     AnimatedVisibility(
-                visible = searchCtx_lyrics,
+                visible = matchesLyrics,
                 enter = settingsCardEnter,
                 exit = settingsCardExit
             ) {
@@ -83,12 +91,12 @@ internal fun AppearanceLyricsCard(search: Search) {
                     icon = R.drawable.song_lyrics,
                     content = {
                         if (search.inputValue.isBlank()) SearchableSettingsSectionHeading(R.string.settings_group_lyrics_interaction, "appearance.txt_lyrics.section.interaction", showDivider = false)
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_label).contains(
-                    search.inputValue,
-                    true
-                )
+            if (search.matchesSetting(R.string.settings_player_tap_artwork_toggle_lyrics_label)
             )
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_label).contains(search.inputValue, true) || (stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_description)).contains(search.inputValue, true)) {
+                if (search.matchesSetting(
+                    R.string.settings_player_tap_artwork_toggle_lyrics_label,
+                    R.string.settings_player_tap_artwork_toggle_lyrics_description,
+                )) {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("appearance.txt_lyrics.toggle_lyrics"),
                         icon = R.drawable.song_lyrics,
@@ -99,7 +107,7 @@ internal fun AppearanceLyricsCard(search: Search) {
                     )
                 }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_seek_on_line_press_label).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.settings_lyrics_seek_on_line_press_label)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.txt_lyrics.click_lyrics_text"),
                     icon = R.drawable.arrow_down,
@@ -110,12 +118,12 @@ internal fun AppearanceLyricsCard(search: Search) {
                 )
             }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_remember_state_label).contains(
-                    search.inputValue,
-                    true
-                )
+            if (search.matchesSetting(R.string.settings_lyrics_remember_state_label)
             )
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_remember_state_label).contains(search.inputValue, true) || (stringResource(R.string.settings_lyrics_remember_state_description)).contains(search.inputValue, true)) {
+                if (search.matchesSetting(
+                    R.string.settings_lyrics_remember_state_label,
+                    R.string.settings_lyrics_remember_state_description,
+                )) {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("appearance.txt_lyrics.save_lyrics_state"),
                         icon = R.drawable.bookmark,
@@ -126,7 +134,7 @@ internal fun AppearanceLyricsCard(search: Search) {
                     )
                 }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.player_enable_lyrics_popup_message).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.player_enable_lyrics_popup_message)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.txt_lyrics.player_enable_lyrics_popup_message"),
                     icon = R.drawable.alert,
@@ -139,21 +147,16 @@ internal fun AppearanceLyricsCard(search: Search) {
 
             if (search.inputValue.isBlank()) SearchableSettingsSectionHeading(R.string.settings_group_lyrics_appearance, "appearance.txt_lyrics.section.appearance")
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_artwork_visible_label).contains(
-                    search.inputValue,
-                    true
+            if (showthumbnail && search.matchesSetting(R.string.settings_lyrics_artwork_visible_label)) {
+                OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("appearance.txt_lyrics.show_lyrics_thumbnail"),
+                    icon = R.drawable.image,
+                    title = stringResource(R.string.settings_lyrics_artwork_visible_label),
+                    text = stringResource(R.string.lyrics_artwork_overlay_description),
+                    isChecked = showlyricsthumbnail,
+                    onCheckedChange = { showlyricsthumbnail = it }
                 )
-            )
-                if (showthumbnail && (showDimmingToggle || showDimmingSlider || search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_artwork_visible_label).contains(search.inputValue, true))) {
-                    OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.txt_lyrics.show_lyrics_thumbnail"),
-                        icon = R.drawable.image,
-                        title = stringResource(R.string.settings_lyrics_artwork_visible_label),
-                        text = stringResource(R.string.lyrics_artwork_overlay_description),
-                        isChecked = showlyricsthumbnail,
-                        onCheckedChange = { showlyricsthumbnail = it }
-                    )
-                }
+            }
 
             SettingsEntryVisibility(visible = showthumbnail && showlyricsthumbnail && (showDimmingToggle || showDimmingSlider && !coverDimmingEnabled)) {
                 OtherSwitchSettingEntry(
@@ -192,7 +195,7 @@ internal fun AppearanceLyricsCard(search: Search) {
                 )
             }
 
-                if (search.inputValue.isBlank() || stringResource(R.string.lyrics_color).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.lyrics_color)) {
                     OtherEnumValueSelectorSettingsEntry(
                         text = stringResource(R.string.settings_description_with_value, stringResource(R.string.lyrics_color_source_description), stringResource(when(lyricsColor) { LyricsColor.White -> R.string.common_color_white; LyricsColor.Thememode -> R.string.common_color_source_theme; LyricsColor.Cover -> R.string.common_color_source_artwork; LyricsColor.Custom -> R.string.common_color_custom })),
                         modifier = Modifier.settingsSearchTarget("appearance.txt_lyrics.lyricscolor"),
@@ -213,7 +216,7 @@ internal fun AppearanceLyricsCard(search: Search) {
                             text = stringResource(R.string.lyrics_custom_color_description),
                             icon = R.drawable.color_palette,
                             onClick = { showColorPicker = true },
-                            modifier = (Modifier.padding(start = 25.dp)).settingsSearchTarget("appearance.txt_lyrics.color_custom"),
+                            modifier = Modifier.padding(start = 25.dp).settingsSearchTarget("appearance.txt_lyrics.color_custom"),
                             trailingContent = {
                                 Box(
                                     modifier = Modifier

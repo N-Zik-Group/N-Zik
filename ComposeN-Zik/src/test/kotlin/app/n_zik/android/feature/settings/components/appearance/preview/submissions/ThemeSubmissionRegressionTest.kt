@@ -1,36 +1,9 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.submissions
 
-import app.n_zik.android.data.settings.customColorKey
-import android.app.Application
-import app.n_zik.android.design.glass.policy.GlassTintSource
-import app.n_zik.android.design.glass.policy.glassTintSourceKey
-import app.n_zik.android.components.settings.appearance.preview.archive.defaultThemeAppearanceDocument
-import app.n_zik.android.feature.settings.components.appearance.preview.archive.themeArchivePaths
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
-import app.n_zik.android.components.settings.appearance.preview.catalog.StorePreview
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
-import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV2
-import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV3
-import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeCategory
-import app.n_zik.android.feature.settings.components.appearance.preview.format.encodeThemeAppearance
-import app.n_zik.android.feature.settings.components.appearance.preview.format.localThemeAppearanceForVersion
-import app.n_zik.android.feature.settings.components.appearance.preview.format.parseThemeAppearance
-import app.n_zik.android.feature.settings.components.appearance.preview.format.selectThemeAppearanceCategories
-import app.n_zik.android.feature.settings.components.appearance.preview.format.themeAppearanceForPublication
-import app.n_zik.android.feature.settings.components.appearance.preview.format.themeAppearancePublicationMinimumVersionCode
-import app.n_zik.android.feature.settings.components.ui.ToolbarAction
-import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
-import app.n_zik.android.design.theme.options.ColorPaletteName
-import app.n_zik.android.feature.player.components.actions.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.feature.player.components.actions.playerActionBarTopSlotsKey
-import app.n_zik.android.data.settings.colorPaletteNameKey
-import app.n_zik.android.data.settings.playerActionBarButtonOrderKey
-import app.n_zik.android.data.settings.showButtonPlayerMenuKey
-import app.n_zik.android.data.settings.showTopActionsBarKey
 import java.io.File
 import java.util.Base64
+
+import android.app.Application
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -48,6 +21,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+import app.n_zik.android.components.settings.appearance.preview.archive.defaultThemeAppearanceDocument
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
+import app.n_zik.android.components.settings.appearance.preview.catalog.StorePreview
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.submissions.SubmissionPreviewLimit
 import app.n_zik.android.components.settings.appearance.preview.submissions.SubmissionPreviewSelection
 import app.n_zik.android.components.settings.appearance.preview.submissions.automaticPreviews
@@ -58,6 +37,28 @@ import app.n_zik.android.components.settings.appearance.preview.submissions.read
 import app.n_zik.android.components.settings.appearance.preview.submissions.requireDecodableSubmissionGif
 import app.n_zik.android.components.settings.appearance.preview.submissions.requiredPreviews
 import app.n_zik.android.components.settings.appearance.preview.submissions.submissionPreviewVariantSlots
+import app.n_zik.android.data.settings.colorPaletteNameKey
+import app.n_zik.android.data.settings.customColorKey
+import app.n_zik.android.data.settings.playerActionBarButtonOrderKey
+import app.n_zik.android.data.settings.showButtonPlayerMenuKey
+import app.n_zik.android.data.settings.showTopActionsBarKey
+import app.n_zik.android.design.glass.policy.GlassTintSource
+import app.n_zik.android.design.glass.policy.glassTintSourceKey
+import app.n_zik.android.design.theme.options.ColorPaletteName
+import app.n_zik.android.feature.player.components.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.feature.player.components.actions.playerActionBarTopSlotsKey
+import app.n_zik.android.feature.settings.components.appearance.preview.archive.themeArchivePaths
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV2
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV3
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeCategory
+import app.n_zik.android.feature.settings.components.appearance.preview.format.encodeThemeAppearance
+import app.n_zik.android.feature.settings.components.appearance.preview.format.localThemeAppearanceForVersion
+import app.n_zik.android.feature.settings.components.appearance.preview.format.parseThemeAppearance
+import app.n_zik.android.feature.settings.components.appearance.preview.format.selectThemeAppearanceCategories
+import app.n_zik.android.feature.settings.components.appearance.preview.format.themeAppearanceForPublication
+import app.n_zik.android.feature.settings.components.appearance.preview.format.themeAppearancePublicationMinimumVersionCode
+import app.n_zik.android.feature.settings.components.ui.ToolbarAction
+import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
 
 class ThemeSubmissionRegressionTest {
     @get:Rule val folder = TemporaryFolder()
@@ -139,6 +140,38 @@ class ThemeSubmissionRegressionTest {
         )
         assertEquals(setOf("manifest.json", "appearance.json", "reviews.json"), themeArchivePaths(theme))
         assertThrows(IllegalArgumentException::class.java) { themeArchivePaths(theme.copy(localCreatorName = null)) }
+    }
+
+    @Test
+    fun tagValidationAndSuggestionsUseTheSameCanonicalNames() {
+        val catalog = listOf("built-in", "dark", "glass", "glow", "stock")
+        val duplicate = ThemeSubmissionTags("Dárk mode, DARK, Gl", catalog, localOnly = false, canUseReservedTags = false)
+        assertEquals(listOf("dark", "gl"), duplicate.values)
+        assertEquals(listOf("dark"), duplicate.entered)
+        assertEquals(listOf("glass", "glow"), duplicate.suggestions)
+        assertTrue(duplicate.hasDuplicates)
+        assertFalse(duplicate.valid)
+
+        val local = ThemeSubmissionTags("Built in,", catalog, localOnly = true, canUseReservedTags = false)
+        assertTrue(local.valid)
+        assertEquals(listOf("dark", "glass", "glow"), local.suggestions)
+        val blocked = ThemeSubmissionTags("Built in,", catalog, localOnly = false, canUseReservedTags = false)
+        assertTrue(blocked.hasReserved)
+        assertFalse(blocked.valid)
+        val verified = ThemeSubmissionTags("Built in,", catalog, localOnly = false, canUseReservedTags = true)
+        assertTrue(verified.valid)
+        assertEquals(listOf("dark", "glass", "glow", "stock"), verified.suggestions)
+        assertFalse(ThemeSubmissionTags((1..9).joinToString(), catalog, false, true).valid)
+        assertFalse(ThemeSubmissionTags("a".repeat(31), catalog, false, true).valid)
+    }
+
+    @Test
+    fun localLegacyAppearanceKeepsTheVersionFloorOnlyOnCapableBuilds() {
+        val legacy = """{"schemaVersion":1,"categories":{"colors":{"palette":"dynamic","mode":"dark"}}}"""
+        assertEquals(97, submissionSchemaMinimum(97, 1, legacy, localOnly = true, currentVersionCode = 98))
+        assertEquals(99, submissionSchemaMinimum(97, 1, legacy, localOnly = true, currentVersionCode = 99))
+        assertEquals(97, submissionSchemaMinimum(97, 1, legacy, localOnly = false, currentVersionCode = 99))
+        assertEquals(101, submissionSchemaMinimum(101, 1, legacy, localOnly = false, currentVersionCode = 101))
     }
 
     @Test

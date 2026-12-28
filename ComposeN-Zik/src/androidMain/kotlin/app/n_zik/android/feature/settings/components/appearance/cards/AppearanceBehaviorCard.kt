@@ -39,6 +39,7 @@ import app.n_zik.android.data.settings.defaultVisualizerCoverDimmingOpacity
 import app.n_zik.android.data.settings.visualizerCoverDimmingOpacityKey
 import app.n_zik.android.data.settings.visualizerEnabledKey
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.data.settings.visualizerWhiteColorOptionKey
 import app.n_zik.android.data.settings.visualizerLineThicknessKey
 import app.n_zik.android.data.settings.currentVisualizerKey
@@ -62,6 +63,26 @@ import app.n_zik.android.feature.settings.components.common.controls.AutoHideVid
 import app.n_zik.android.feature.settings.components.common.controls.VideoSubtitlesHeading
 import app.n_zik.android.feature.settings.components.common.controls.VideoSubtitlesTarget
 import app.n_zik.android.feature.settings.components.common.search.settingsEntrySearchIndex
+
+private val BehaviorLabels = intArrayOf(
+    R.string.player_behavior_and_visuals,
+    R.string.settings_player_disable_text_marquee_label,
+    R.string.settings_player_disable_text_marquee_description,
+    R.string.player_rotating_buttons,
+    R.string.player_enable_rotation_buttons,
+    R.string.settings_player_tap_artwork_toggle_lyrics_label,
+    R.string.settings_player_tap_artwork_toggle_lyrics_description,
+    R.string.settings_lyrics_seek_on_line_press_label,
+    R.string.settings_lyrics_remember_state_label,
+    R.string.settings_lyrics_remember_state_description,
+    R.string.settings_lyrics_match_player_background_label,
+    R.string.player_enable_lyrics_popup_message,
+    R.string.settings_player_background_progress_label,
+    R.string.visualizer_title,
+    R.string.settings_visualizer_remember_state_label,
+    R.string.settings_visualizer_remember_state_description,
+    R.string.visualizer_microphone_permission_message,
+)
 
 private const val PlayerBehaviorTarget = "appearance.player_behavior_and_visuals"
 private const val BackgroundProgressTarget = "$PlayerBehaviorTarget.background_progress_bar"
@@ -138,10 +159,8 @@ internal fun AppearanceBehaviorCard(search: Search) {
     val playerType by rememberPreference(playerTypeKey, PlayerType.Essential)
     val swipeSetting = PlayerSongSwipeSetting.forLayout(playerType, isLandscape)
     var showVisualizerStateKey by rememberPreference(showVisualizerStateKey, false)
-    val showDimmingToggle = search.inputValue.isBlank() ||
-        stringResource(R.string.visualizer_dark_background_title).contains(search.inputValue, true)
-    val showDimmingSlider = search.inputValue.isBlank() ||
-        stringResource(R.string.visualizer_cover_dimming_opacity).contains(search.inputValue, true)
+    val showDimmingToggle = search.matchesSetting(R.string.visualizer_dark_background_title)
+    val showDimmingSlider = search.matchesSetting(R.string.visualizer_cover_dimming_opacity)
     var autoHideVideoButtons by rememberPreference(autoHideVideoButtonsKey, true)
     var autoHideLyricsButtons by rememberPreference(autoHideLyricsButtonsKey, true)
     val controlMatches = if (search.inputValue.isBlank()) null else {
@@ -153,9 +172,9 @@ internal fun AppearanceBehaviorCard(search: Search) {
             }
             .toSet()
     }
-    val searchCtx_0_5 = showDimmingToggle || showDimmingSlider || search.inputValue.isBlank() || stringResource(R.string.player_behavior_and_visuals).contains(search.inputValue, true) || stringResource(R.string.settings_player_disable_text_marquee_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_disable_text_marquee_description).contains(search.inputValue, true) || stringResource(R.string.player_rotating_buttons).contains(search.inputValue, true) || stringResource(R.string.player_enable_rotation_buttons).contains(search.inputValue, true) || stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_description).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_seek_on_line_press_label).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_remember_state_label).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_remember_state_description).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_match_player_background_label).contains(search.inputValue, true) || stringResource(R.string.player_enable_lyrics_popup_message).contains(search.inputValue, true) || stringResource(R.string.settings_player_background_progress_label).contains(search.inputValue, true) || stringResource(R.string.visualizer_title).contains(search.inputValue, true) || stringResource(R.string.settings_visualizer_remember_state_label).contains(search.inputValue, true) || stringResource(R.string.settings_visualizer_remember_state_description).contains(search.inputValue, true) || stringResource(R.string.visualizer_microphone_permission_message).contains(search.inputValue, true)
+    val matchesBehavior = showDimmingToggle || showDimmingSlider || search.matchesSetting(BehaviorLabels)
     AnimatedVisibility(
-                visible = searchCtx_0_5 || !controlMatches.isNullOrEmpty(),
+                visible = matchesBehavior || !controlMatches.isNullOrEmpty(),
                 enter = settingsCardEnter,
                 exit = settingsCardExit
             ) {
@@ -177,7 +196,7 @@ internal fun AppearanceBehaviorCard(search: Search) {
                 }
 
             SettingsEntryVisibility(visible = !disablePlayerHorizontalSwipe) {
-                if (search.inputValue.isBlank() || stringResource(R.string.player_swipe_sensitivity).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.player_swipe_sensitivity)) {
                     OtherEnumValueSelectorSettingsEntry(
                         text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_track_swipe_sensitivity_description), playerSwipeSensitivity.text),
                         icon = R.drawable.gesture,
@@ -185,19 +204,19 @@ internal fun AppearanceBehaviorCard(search: Search) {
                         selectedValue = playerSwipeSensitivity,
                         onValueSelected = { playerSwipeSensitivity = it },
                         valueText = { it.text },
-                        modifier = (Modifier.padding(start = 25.dp)).settingsSearchTarget("appearance.player_behavior_and_visuals.player_swipe_sensitivity")
+                        modifier = Modifier.padding(start = 25.dp).settingsSearchTarget("appearance.player_behavior_and_visuals.player_swipe_sensitivity")
                     )
                 }
             }
 
             if (search.inputValue.isBlank()) SearchableSettingsSectionHeading(R.string.settings_group_text_and_visualizer, "appearance.player_behavior_and_visuals.section.visualizer")
 
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_disable_text_marquee_label).contains(
-                    search.inputValue,
-                    true
-                )
+            if (search.matchesSetting(R.string.settings_player_disable_text_marquee_label)
             )
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_disable_text_marquee_label).contains(search.inputValue, true) || (stringResource(R.string.settings_player_disable_text_marquee_description)).contains(search.inputValue, true)) {
+                if (search.matchesSetting(
+                    R.string.settings_player_disable_text_marquee_label,
+                    R.string.settings_player_disable_text_marquee_description,
+                )) {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("appearance.player_behavior_and_visuals.disable_scrolling_text"),
                         icon = R.drawable.text,
@@ -208,12 +227,9 @@ internal fun AppearanceBehaviorCard(search: Search) {
                     )
                 }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.player_rotating_buttons).contains(
-                    search.inputValue,
-                    true
-                )
+            if (search.matchesSetting(R.string.player_rotating_buttons)
             )
-                if (search.inputValue.isBlank() || stringResource(R.string.player_rotating_buttons).contains(search.inputValue, true) || (stringResource(R.string.player_enable_rotation_buttons)).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.player_rotating_buttons, R.string.player_enable_rotation_buttons)) {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("appearance.player_behavior_and_visuals.player_rotating_buttons"),
                         icon = R.drawable.refresh,
@@ -238,10 +254,7 @@ internal fun AppearanceBehaviorCard(search: Search) {
                 )
             }
 
-            if (showDimmingToggle || showDimmingSlider || search.inputValue.isBlank() || stringResource(R.string.visualizer_title).contains(
-                    search.inputValue,
-                    true
-                )
+            if (showDimmingToggle || showDimmingSlider || search.matchesSetting(R.string.visualizer_title)
             ) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.player_behavior_and_visuals.visualizer"),
@@ -255,30 +268,33 @@ internal fun AppearanceBehaviorCard(search: Search) {
 
                 SettingsEntryVisibility(visible = visualizerEnabled) {
                     Column {
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_visualizer_remember_state_label).contains(search.inputValue, true) || (stringResource(R.string.settings_visualizer_remember_state_description)).contains(search.inputValue, true)) {
+                        if (search.matchesSetting(
+                            R.string.settings_visualizer_remember_state_label,
+                            R.string.settings_visualizer_remember_state_description,
+                        )) {
                             OtherSwitchSettingEntry(
                         icon = R.drawable.bookmark,
                                 title = stringResource(R.string.settings_visualizer_remember_state_label),
                                 text = stringResource(R.string.settings_visualizer_remember_state_description),
                                 isChecked = showVisualizerStateKey,
                                 onCheckedChange = { showVisualizerStateKey = it },
-                                modifier = (Modifier.padding(start = 25.dp)).settingsSearchTarget("appearance.player_behavior_and_visuals.save_visualizer_state")
+                                modifier = Modifier.padding(start = 25.dp).settingsSearchTarget("appearance.player_behavior_and_visuals.save_visualizer_state")
                             )
                         }
 
-                        if (search.inputValue.isBlank() || stringResource(R.string.visualizer_color_source).contains(search.inputValue, true)) {
+                        if (search.matchesSetting(R.string.visualizer_color_source)) {
                             OtherEnumValueSelectorSettingsEntry(
                                 text = stringResource(R.string.settings_description_with_value, stringResource(R.string.visualizer_color_source_description), stringResource(when(visualizerWhiteColorOption) { VisualizerWhiteColorOption.White -> R.string.common_color_white; VisualizerWhiteColorOption.Theme -> R.string.common_color_source_theme; VisualizerWhiteColorOption.Cover -> R.string.common_color_source_artwork; VisualizerWhiteColorOption.Custom -> R.string.common_color_custom })),
                                 title = stringResource(R.string.visualizer_color_source),
                                 selectedValue = visualizerWhiteColorOption,
                                 onValueSelected = { visualizerWhiteColorOption = it },
                                 valueText = { stringResource(when(it) { VisualizerWhiteColorOption.White -> R.string.common_color_white; VisualizerWhiteColorOption.Theme -> R.string.common_color_source_theme; VisualizerWhiteColorOption.Cover -> R.string.common_color_source_artwork; VisualizerWhiteColorOption.Custom -> R.string.common_color_custom }) },
-                                modifier = (Modifier.padding(start = 25.dp)).settingsSearchTarget("appearance.player_behavior_and_visuals.visualizer_white_color_option"),
+                                modifier = Modifier.padding(start = 25.dp).settingsSearchTarget("appearance.player_behavior_and_visuals.visualizer_white_color_option"),
                                 icon = R.drawable.color_palette
                             )
                         }
 
-                        if (search.inputValue.isBlank() || stringResource(R.string.visualizer_line_thickness).contains(search.inputValue, true)) {
+                        if (search.matchesSetting(R.string.visualizer_line_thickness)) {
                             SliderSettingsEntry(
                                 icon = R.drawable.settings,
                                 title = stringResource(R.string.visualizer_line_thickness),
@@ -295,7 +311,7 @@ internal fun AppearanceBehaviorCard(search: Search) {
                                 isEnabled = visualizerSupportsLineThickness(currentVisualizer),
                                 isIntegerOnly = true,
                                 toDisplay = { it.toInt().toString() },
-                                modifier = (Modifier.padding(start = 25.dp)).settingsSearchTarget("appearance.player_behavior_and_visuals.visualizer_line_thickness")
+                                modifier = Modifier.padding(start = 25.dp).settingsSearchTarget("appearance.player_behavior_and_visuals.visualizer_line_thickness")
                             )
                         }
 
@@ -310,24 +326,24 @@ internal fun AppearanceBehaviorCard(search: Search) {
                             )
                         }
 
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_visualizer_artwork_visible_label).contains(search.inputValue, true)) {
+                        if (search.matchesSetting(R.string.settings_visualizer_artwork_visible_label)) {
                             OtherSwitchSettingEntry(
                                 icon = R.drawable.equalizer,
                                 title = stringResource(R.string.settings_visualizer_artwork_visible_label),
                                 text = stringResource(R.string.visualizer_artwork_visible_description),
                                 isChecked = showvisthumbnail,
                                 onCheckedChange = { showvisthumbnail = it },
-                                modifier = (Modifier.padding(start = 25.dp)).settingsSearchTarget("appearance.player_behavior_and_visuals.showvisthumbnail")
+                                modifier = Modifier.padding(start = 25.dp).settingsSearchTarget("appearance.player_behavior_and_visuals.showvisthumbnail")
                             )
                         }
-                        if (search.inputValue.isBlank() || stringResource(R.string.visualizer_auto_hide_buttons_title).contains(search.inputValue, true)) {
+                        if (search.matchesSetting(R.string.visualizer_auto_hide_buttons_title)) {
                             OtherSwitchSettingEntry(
                                 icon = R.drawable.menu,
                                 title = stringResource(R.string.visualizer_auto_hide_buttons_title),
                                 text = stringResource(R.string.visualizer_auto_hide_buttons_description),
                                 isChecked = showVisualizerButtons,
                                 onCheckedChange = { showVisualizerButtons = it },
-                                modifier = (Modifier.padding(start = 25.dp)).settingsSearchTarget("appearance.player_behavior_and_visuals.show_visualizer_buttons")
+                                modifier = Modifier.padding(start = 25.dp).settingsSearchTarget("appearance.player_behavior_and_visuals.show_visualizer_buttons")
                             )
                         }
                     }

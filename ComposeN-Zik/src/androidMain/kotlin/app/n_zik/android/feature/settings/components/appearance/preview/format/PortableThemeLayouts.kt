@@ -27,30 +27,16 @@ internal fun ThemeFields.homeLayouts(schemaVersion: Int) {
     optional("homeSections") {
         group("homeSections") {
             val historySupported = schemaVersion >= ThemeAppearanceV3
-            layout(
-                "songs", homeSongsOrderKey,
-                if (historySupported) songsDefaultOrder else songsDefaultOrder - "history",
-                if (historySupported) songsThemeToggleKeys else songsThemeToggleKeys - "history",
-                excludeDislikedSongsKey,
-            )
-            layout(
-                "albums", homeAlbumsOrderKey,
-                if (historySupported) albumsDefaultOrder else albumsDefaultOrder - "history",
-                if (historySupported) albumsThemeToggleKeys else albumsThemeToggleKeys - "history", excludeDislikedAlbumsKey,
-            )
-            layout(
-                "artists", homeArtistsOrderKey,
-                if (historySupported) artistsDefaultOrder else artistsDefaultOrder - "history",
-                if (historySupported) artistsThemeToggleKeys else artistsThemeToggleKeys - "history", excludeDislikedArtistsKey,
-            )
-            layout(
-                "playlists", homePlaylistsOrderKey,
-                if (historySupported) playlistsDefaultOrder else playlistsDefaultOrder - "history",
-                if (historySupported) playlistsThemeToggleKeys else playlistsThemeToggleKeys - "history",
-            )
-            val quickPicks = if (schemaVersion >= ThemeAppearanceV3) buildSectionDefs()
+            layout("songs", homeSongsOrderKey, songsDefaultOrder, songsThemeToggleKeys, historySupported, excludeDislikedSongsKey)
+            layout("albums", homeAlbumsOrderKey, albumsDefaultOrder, albumsThemeToggleKeys, historySupported, excludeDislikedAlbumsKey)
+            layout("artists", homeArtistsOrderKey, artistsDefaultOrder, artistsThemeToggleKeys, historySupported, excludeDislikedArtistsKey)
+            layout("playlists", homePlaylistsOrderKey, playlistsDefaultOrder, playlistsThemeToggleKeys, historySupported)
+            val quickPicks = if (historySupported) buildSectionDefs()
                 else buildSectionDefs() - setOf("quick_access", "history")
-            layout("quickPicks", quickPicksSectionOrderKey, quickPicks.keys, quickPicks.mapValues { it.value.preferenceKey })
+            layout(
+                "quickPicks", quickPicksSectionOrderKey, quickPicks.keys,
+                quickPicks.mapValues { it.value.preferenceKey }, historySupported,
+            )
         }
     }
 }
@@ -60,15 +46,20 @@ private fun ThemeFields.layout(
     orderKey: String,
     ids: Collection<String>,
     toggleKeys: Map<String, String>,
+    historySupported: Boolean,
     dislikedKey: String? = null,
 ) {
     optional(field) {
         group(field) {
-            optional("order") { order("order", orderKey, ids.toSet()) }
+            optional("order") {
+                val orderIds = if (historySupported) ids else ids - "history"
+                order("order", orderKey, orderIds.toSet())
+            }
             if (dislikedKey != null) {
                 optional("disliked") { option<DislikeMode>("disliked", dislikedKey, DislikeMode.Enabled) }
             }
             toggleKeys.forEach { (id, key) ->
+                if (!historySupported && id == "history") return@forEach
                 val name = id.replace('_', '-')
                 optional(name) { flag(name, key, true) }
             }

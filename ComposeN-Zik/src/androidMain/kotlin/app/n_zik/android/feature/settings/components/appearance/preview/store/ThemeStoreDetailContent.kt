@@ -160,18 +160,15 @@ internal fun ThemeStoreDetailContent(
     val publicationCatalog by produceState<List<StoreTheme>?>(null, catalog, retry) {
         if (!localPackage) value = catalog.cached() ?: if (offline) null else loadDetail("catalog for publication alerts") { catalog.refresh() }
     }
-    val canWithdraw = ownsPublishedTheme && !offline && publicationCatalog?.any { it.themeId == theme.themeId } == true
+    val history = remember(theme, publicationCatalog) { ThemeRevisionHistory(theme, publicationCatalog.orEmpty()) }
+    val canWithdraw = ownsPublishedTheme && !offline && history.latest != null
     val firstPublication by produceState(theme.publishedOn.takeIf { theme.revision == 1 }, theme, catalog, retry) {
         if (theme.revision > 1 && !localPackage) {
             value = library.download("${theme.themeId}:1")?.theme?.publishedOn
                 ?: if (offline) null else loadDetail("first publication date") { catalog.firstPublicationDate(theme) }
         }
     }
-    val revisions by produceState(listOf(theme), catalog, theme, retry, publicationCatalog, downloads) {
-        val indexed = if (offline) emptyList() else publicationCatalog.orEmpty().filter { it.themeId == theme.themeId }
-        val saved = downloads.mapNotNull { it.theme?.takeIf { savedTheme -> savedTheme.themeId == theme.themeId } }
-        value = (listOf(theme) + indexed + saved).distinctBy { it.revision }.sortedByDescending { it.revision }
-    }
+    val revisions = remember(history, offline, downloads) { history.available(downloads, offline) }
     var selectedTag by rememberSaveable { mutableStateOf<String?>(null) }
     val onOpenTag: (String?) -> Unit = { selectedTag = it }
     DialogPresence(target = selectedTag) { tag ->
@@ -419,7 +416,7 @@ internal fun ThemeStoreDetailContent(
                         icon = R.drawable.information,
                         shimmerText = shimmer,
                     )
-                    if (!offline && verifiedIds != null && !official && publicationCatalog.orEmpty().any { it.themeId == theme.themeId }) {
+                    if (!offline && verifiedIds != null && !official && history.latest != null) {
                         DetailRow(stringResource(R.string.theme_store_report_theme), R.drawable.information) {
                             reportTheme = true
                         }
@@ -429,8 +426,7 @@ internal fun ThemeStoreDetailContent(
         }
         item {
             val hasGroups = appearance?.groups?.isNotEmpty() == true
-            val latestTheme = publicationCatalog.orEmpty().asSequence().filter { it.themeId == theme.themeId }
-                .maxByOrNull { it.revision }
+            val latestTheme = history.latest
             val updateTarget = latestTheme?.takeIf {
                 !offline && !localPackage && downloaded != null && it.revision > theme.revision &&
                     it.supportAt(BuildConfig.VERSION_CODE) == StoreSupport.Supported &&
@@ -501,4 +497,16 @@ private fun compatibilityLabel(support: StoreSupport): String = when (support) {
 @Composable
 private fun DetailCloseButton(dismiss: () -> Unit) {
     ButtonRow(listOf(DialogButton(stringResource(R.string.common_action_close), dismiss, danger = true)))
+}
+
+/** Keep the viewed revision first on collisions, then the catalog, then local downloads. */
+internal class ThemeRevisionHistory(private val current: StoreTheme, catalog: List<StoreTheme>) {
+    private val published = catalog.filter { it.themeId == current.themeId }
+    val latest = published.maxByOrNull { it.revision }
+
+    fun available(downloads: List<SavedTheme>, offline: Boolean): List<StoreTheme> {
+        val saved = downloads.mapNotNull { it.theme?.takeIf { theme -> theme.themeId == current.themeId } }
+        val visible = if (offline) emptyList() else published
+        return (listOf(current) + visible + saved).distinctBy { it.revision }.sortedByDescending { it.revision }
+    }
 }

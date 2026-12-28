@@ -343,7 +343,7 @@ internal fun ThemeReportDialog(theme: StoreTheme, review: StoreReview?, allRevie
                     }
                     val reports = pendingReportsByAccount.value
                     pendingReportsByAccount.value = reports +
-                        (id to (reports[id].orEmpty() + "${theme.themeId}:$target"))
+                        (id to reports[id].orEmpty() + "${theme.themeId}:$target")
                 }
                 dismiss()
             } catch (cancelled: CancellationException) {

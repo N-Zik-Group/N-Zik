@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.submissions
 
 import java.util.UUID
+
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -37,8 +38,22 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.json.JSONObject
 import timber.log.Timber
+
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.header.rememberHeaderProfileFace
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
+import app.n_zik.android.components.settings.appearance.preview.catalog.takeThemeText
+import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.catalog.themeTextLength
+import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
+import app.n_zik.android.components.settings.appearance.preview.submissions.draftPreviewUris
+import app.n_zik.android.components.settings.appearance.preview.submissions.removeUnusedSubmissionPreviews
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.cleanup.withPreviewWrites
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
@@ -50,16 +65,11 @@ import app.n_zik.android.design.glass.policy.GlassRenderer
 import app.n_zik.android.design.glass.policy.glassRenderer
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.app.navigation.header.rememberHeaderProfileFace
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
 import app.n_zik.android.feature.settings.components.accounts.github.rememberGitHubPublicationAuthorization
 import app.n_zik.android.feature.settings.components.appearance.preview.archive.cacheThemeArchivePreviews
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
-import app.n_zik.android.components.settings.appearance.preview.catalog.takeThemeText
-import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
-import app.n_zik.android.components.settings.appearance.preview.catalog.themeTextLength
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorPublicationBlocked
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorPublicationProfileRequired
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorPublicationSessionExpired
@@ -78,19 +88,11 @@ import app.n_zik.android.feature.settings.components.appearance.preview.format.t
 import app.n_zik.android.feature.settings.components.appearance.preview.format.themeAppearanceSchemaFor
 import app.n_zik.android.feature.settings.components.appearance.preview.format.themeSchemaMinimumVersionCode
 import app.n_zik.android.feature.settings.components.appearance.preview.format.themeSubmissionCapability
-import app.n_zik.android.data.profiles.cleanup.withPreviewWrites
 import app.n_zik.android.feature.settings.components.appearance.preview.store.FirstThemeStoreVersionCode
-import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.feature.settings.components.appearance.preview.store.canonicalStoreTag
 import app.n_zik.android.feature.settings.components.appearance.preview.store.canonicalStoreTags
 import app.n_zik.android.feature.settings.components.appearance.preview.store.reservedStoreTags
 import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.components.settings.appearance.preview.submissions.draftPreviewUris
-import app.n_zik.android.components.settings.appearance.preview.submissions.removeUnusedSubmissionPreviews
 
 internal fun submissionMinimumVersionCode(input: String, current: Int, previous: Int?, requiredMinimum: Int = FirstThemeStoreVersionCode): Int? =
     input.trim().toIntOrNull()?.takeIf { code ->
@@ -108,6 +110,48 @@ internal fun submissionMinimumVersionInput(
 
 internal fun submissionDefaultMinimumVersionCode(previous: Int?): Int =
     maxOf(FirstThemeStoreVersionCode, previous ?: FirstThemeStoreVersionCode)
+
+internal class ThemeSubmissionTags(input: String, catalog: List<String>, localOnly: Boolean, canUseReservedTags: Boolean) {
+    val values: List<String>
+    val hasDuplicates: Boolean
+    val hasReserved: Boolean
+    val valid: Boolean
+    val entered: List<String>
+    val suggestions: List<String>
+
+    init {
+        val raw = input.split(',').map(String::trim).filter(String::isNotEmpty)
+        values = raw.canonicalStoreTags()
+        hasDuplicates = values.size != raw.size
+        hasReserved = !localOnly && !canUseReservedTags && values.any { it in reservedStoreTags }
+        valid = !hasDuplicates && !hasReserved && values.size <= 8 && values.all { it.themeTextLength <= 30 }
+        val query = canonicalStoreTag(input.substringAfterLast(','))
+        entered = (if (',' in input) input.substringBeforeLast(',').split(',') else emptyList()).canonicalStoreTags()
+        suggestions = catalog.filter { tag ->
+            tag !in entered && (canUseReservedTags || tag !in reservedStoreTags) && tag.contains(query)
+        }
+    }
+}
+
+private fun submissionAppearance(draft: JSONObject?, initial: String?, current: () -> String): String =
+    draft?.optString("fullAppearance")?.takeIf(String::isNotBlank)
+        ?: draft?.optString("appearance") ?: initial ?: current()
+
+internal fun submissionSchemaMinimum(
+    archiveMinimum: Int,
+    appearanceSchema: Int,
+    appearance: String,
+    localOnly: Boolean,
+    currentVersionCode: Int,
+): Int {
+    val localLegacyMinimum = if (localOnly && appearanceSchema == 1 &&
+        currentVersionCode >= ThemeAppearanceV2MinimumVersionCode
+    ) ThemeAppearanceV2MinimumVersionCode else 0
+    return maxOf(archiveMinimum, localLegacyMinimum, themeAppearancePublicationMinimumVersionCode(appearance))
+}
+
+private val ThemeSubmissionPreviewState.withinPreviewLimit: Boolean
+    get() = previewLimit?.let { packagedSlots.size <= it } == true
 
 @Composable
 internal fun ThemeSubmissionForm(
@@ -178,23 +222,9 @@ internal fun ThemeSubmissionForm(
         }
     }
     val catalogTags = remember(published) { published.flatMap { it.tags }.canonicalStoreTags().sorted() }
-    val rawTags = tags.split(',').map(String::trim).filter(String::isNotEmpty)
-    val submissionTags = rawTags.canonicalStoreTags()
-    val hasDuplicateTags = submissionTags.size != rawTags.size
-    val hasReservedTags = !localOnly && !canUseReservedTags && submissionTags.any { it in reservedStoreTags }
-    val validTags = !hasDuplicateTags && !hasReservedTags && submissionTags.size <= 8 &&
-        submissionTags.all { it.themeTextLength <= 30 }
-    val tagQuery = canonicalStoreTag(tags.substringAfterLast(','))
-    val enteredTags = (if (',' in tags) tags.substringBeforeLast(',').split(',') else emptyList()).canonicalStoreTags()
-    val suggestedTags = catalogTags.filter { tag ->
-        tag !in enteredTags && (canUseReservedTags || tag !in reservedStoreTags) && tag.contains(tagQuery)
-    }
-
+    val submissionTags = ThemeSubmissionTags(tags, catalogTags, localOnly, canUseReservedTags)
     var storedAppearance by rememberSaveable(key) {
-        mutableStateOf(
-            draft?.optString("fullAppearance")?.takeIf(String::isNotBlank)
-                ?: draft?.optString("appearance") ?: initialAppearance ?: currentAppearance(),
-        )
+        mutableStateOf(submissionAppearance(draft, initialAppearance, currentAppearance))
     }
     val compatibleAppearance = remember(storedAppearance) {
         compatibleThemeSubmissionDraftAppearance(storedAppearance)
@@ -204,7 +234,7 @@ internal fun ThemeSubmissionForm(
     }
     var usingCurrentAppearance by rememberSaveable(key) {
         mutableStateOf(compatibleAppearance == null ||
-            (draft?.optBoolean("usingCurrentAppearance") ?: (initialAppearance == null)))
+            draft?.optBoolean("usingCurrentAppearance") ?: (initialAppearance == null))
     }
     val availableSettings = remember(fullAppearance) { parseThemeAppearance(fullAppearance, allowEmptyCategories = true) }
     val availableCategories = availableSettings.keys
@@ -230,10 +260,7 @@ internal fun ThemeSubmissionForm(
     val manifestSchema = if (localOnly) appearanceSchema else themeAppearanceSchemaFor(currentVersionCode)
     val archiveMinimum = themeSchemaMinimumVersionCode(manifestSchema)
     val schemaMinimum = remember(archiveMinimum, appearance, localOnly, currentVersionCode) {
-        val localLegacyMinimum = if (localOnly && appearanceSchema == 1 &&
-            currentVersionCode >= ThemeAppearanceV2MinimumVersionCode
-        ) ThemeAppearanceV2MinimumVersionCode else 0
-        maxOf(archiveMinimum, localLegacyMinimum, themeAppearancePublicationMinimumVersionCode(appearance))
+        submissionSchemaMinimum(archiveMinimum, appearanceSchema, appearance, localOnly, currentVersionCode)
     }
     var minimumVersionManualInput by rememberSaveable(key) {
         mutableStateOf(draft?.takeIf { it.has("minVersionCode") }?.optString("minVersionCode")
@@ -276,7 +303,7 @@ internal fun ThemeSubmissionForm(
         removeUnusedSubmissionPreviews(context, drafts, previous)
     }
     suspend fun packageTheme(): Pair<StoreTheme, Map<String, ByteArray>> = withContext(NzikDispatchers.DATA) {
-        require(validTags)
+        require(submissionTags.valid)
         require(compatibleAppearance != null && appearanceForSave != null) { "Unsupported theme draft appearance" }
         require(currentVersionCode >= schemaMinimum) {
             "This theme requires Android version code $schemaMinimum"
@@ -287,7 +314,7 @@ internal fun ThemeSubmissionForm(
             existing, catalog, preview.previewLimit, preview.captionFor,
         ) { appearanceFile, gallery ->
             StoreTheme(manifestSchema, themeId, revision, title.trim(), description.trim(),
-                if (login == "local") StoreAuthor(0, login) else StoreAuthor(id, login), submissionTags,
+                if (login == "local") StoreAuthor(0, login) else StoreAuthor(id, login), submissionTags.values,
                 compatibility, appearanceFile, gallery,
                 localCreatorName = localCreator)
         }
@@ -361,7 +388,7 @@ internal fun ThemeSubmissionForm(
         if (GitHubAccount.tokenFor(context, id) != null) submit()
         else authorizePublication(id)
     }
-    val informationValid = title.isNotBlank() && description.isNotBlank() && included.isNotEmpty() && validTags &&
+    val informationValid = title.isNotBlank() && description.isNotBlank() && included.isNotEmpty() && submissionTags.valid &&
         compatibleAppearance != null && appearanceForSave != null && minimumVersionCode != null
     val footerGlass = rememberGlassSettings()
     val footerBackdrop = rememberLayerBackdrop()
@@ -401,8 +428,8 @@ internal fun ThemeSubmissionForm(
                 continueEnabled = when (step) {
                     0 -> informationValid
                     1 -> !importingPreview && (localOnly || preview.readyPreviews.containsAll(preview.requiredSlots)) &&
-                        preview.previewLimit?.let { preview.packagedSlots.size <= it } == true
-                    else -> informationValid && !busy && preview.previewLimit?.let { preview.packagedSlots.size <= it } == true &&
+                        preview.withinPreviewLimit
+                    else -> informationValid && !busy && preview.withinPreviewLimit &&
                         (localOnly || (!awaiting && rights && canPublish))
                 },
             )
@@ -431,10 +458,10 @@ internal fun ThemeSubmissionForm(
                                 title = title,
                                 description = description,
                                 tags = tags,
-                                hasDuplicateTags = hasDuplicateTags,
-                                hasReservedTags = hasReservedTags,
-                                suggestedTags = suggestedTags,
-                                enteredTags = enteredTags,
+                                hasDuplicateTags = submissionTags.hasDuplicates,
+                                hasReservedTags = submissionTags.hasReserved,
+                                suggestedTags = submissionTags.suggestions,
+                                enteredTags = submissionTags.entered,
                                 localOnly = localOnly,
                                 login = login,
                                 minimumVersionInput = minimumVersionInput,

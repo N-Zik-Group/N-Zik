@@ -224,12 +224,9 @@ internal fun ThemeStoreLanding(
     val creatorNameCollator = remember(locale) { java.text.Collator.getInstance(locale) }
     val authorIds = remember(creators, byAuthor) { (creators.map { it.githubId } + byAuthor.keys).distinct() }
     val searchTerm = storeAuthorSearchTerm(query.text)
-    val matchingCreators = if ((section == null || section == ThemeStoreSection.Authors) && searchTerm.isNotBlank()) authorIds.filter { id ->
-        val profile = creatorsById[id]
-        val login = profile?.login ?: byAuthor[id]?.firstOrNull()?.author?.login
-        profile?.displayName?.matchesStoreSearchTerm(searchTerm) == true ||
-            login?.matchesStoreSearchTerm(searchTerm) == true
-    } else emptyList()
+    val matchingCreators = remember(authorIds, creatorsById, byAuthor, section, searchTerm) {
+        matchingCreatorIds(searchTerm, section, authorIds, creatorsById, byAuthor)
+    }
     val hasExploreQuery = storeExploreSearchTerm(query.text).isNotEmpty()
     val isPreviewSection = !hasExploreQuery && effectiveTag == null && selectedTags.isEmpty() && section == null
     val labels = availableTabs.map { stringResource(it.label) }

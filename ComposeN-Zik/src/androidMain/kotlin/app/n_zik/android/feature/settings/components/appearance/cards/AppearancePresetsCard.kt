@@ -102,7 +102,7 @@ internal fun AppearancePresetsCard(search: Search) {
                         thumbnailType = it
                     },
                     valueText = { it.text },
-                    modifier = (Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp)).settingsSearchTarget("appearance.player_presets_and_layout.thumbnailtype")
+                    modifier = Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp).settingsSearchTarget("appearance.player_presets_and_layout.thumbnailtype")
                 )
             }
 
@@ -133,8 +133,8 @@ internal fun AppearancePresetsCard(search: Search) {
                                 text = stringResource(R.string.player_layout_information_icons_description),
                                 isChecked = playerInfoShowIcons,
                                 onCheckedChange = { playerInfoShowIcons = it },
-                                modifier = (Modifier
-                                    .padding(start = 25.dp)).settingsSearchTarget("appearance.player_presets_and_layout.pinfo_show_icons")
+                                modifier = Modifier
+                                    .padding(start = 25.dp).settingsSearchTarget("appearance.player_presets_and_layout.pinfo_show_icons")
                             )
                         }
                     }

@@ -247,24 +247,26 @@ internal fun SubmissionStepper(step: Int) {
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         sections.forEachIndexed { index, section ->
             val active = index <= step
+            val completed = index < step
+            val tone = if (active) palette.accent else palette.background1
+            val line = Modifier.weight(1f).height(2.dp)
             Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                 Row(Modifier.fillMaxWidth().padding(top = 13.dp)) {
-                    Spacer(Modifier.weight(1f).height(2.dp).background(
-                        if (index == 0) Color.Transparent
-                        else if (active) palette.accent else palette.background1))
-                    Spacer(Modifier.weight(1f).height(2.dp).background(
-                        if (index == sections.lastIndex) Color.Transparent
-                        else if (index < step) palette.accent else palette.background1))
+                    Spacer(line.background(if (index == 0) Color.Transparent else tone))
+                    Spacer(line.background(when {
+                        index == sections.lastIndex -> Color.Transparent
+                        completed -> palette.accent
+                        else -> palette.background1
+                    }))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val tone = if (active) palette.accent else palette.background1
                     val marker = if (glass.usesGlassMaterial(area)) {
                         Modifier.glassMaterial(glass.forArea(area), shape, filmColor = tone, drawShadow = false)
                     } else {
                         Modifier.background(tone, shape).glassAreaContour(glass, area, shape)
                     }
                     Box(Modifier.size(28.dp).then(marker), contentAlignment = Alignment.Center) {
-                        if (index < step) {
+                        if (completed) {
                             Icon(painterResource(R.drawable.checkmark), contentDescription = null,
                                 modifier = Modifier.size(16.dp), tint = palette.onAccent)
                         } else {

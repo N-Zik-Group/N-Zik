@@ -146,55 +146,35 @@ internal fun AppearanceSettingsContent(
     appearanceToolbarSettingsDialogs.forEach { it.Render() }
     MiniPlayerButtonsSettingsDialog.Render()
     cardsContainer {
-        if (selectedCards == null || R.string.player_presets_and_layout in selectedCards) {
-            SettingsCardSlot(R.string.player_presets_and_layout, modifier = { cardModifier(R.string.player_presets_and_layout) }) {
-                AppearancePresetsCard(search)
-            }
+        SettingsCardSlot(R.string.player_presets_and_layout, selectedCards, cardModifier) {
+            AppearancePresetsCard(search)
         }
-        if (selectedCards == null || R.string.settings_player_artwork_section_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_player_artwork_section_title, modifier = { cardModifier(R.string.settings_player_artwork_section_title) }) {
-                AppearanceCoverCard(search)
-            }
+        SettingsCardSlot(R.string.settings_player_artwork_section_title, selectedCards, cardModifier) {
+            AppearanceCoverCard(search)
         }
-        if (selectedCards == null || R.string.settings_player_background_section_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_player_background_section_title, modifier = { cardModifier(R.string.settings_player_background_section_title) }) {
-                AppearanceColorsCard(search)
-            }
+        SettingsCardSlot(R.string.settings_player_background_section_title, selectedCards, cardModifier) {
+            AppearanceColorsCard(search)
         }
-        if (selectedCards == null || R.string.settings_player_timeline_controls_section_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_player_timeline_controls_section_title, modifier = { cardModifier(R.string.settings_player_timeline_controls_section_title) }) {
-                AppearanceTimelineCard(search)
-            }
+        SettingsCardSlot(R.string.settings_player_timeline_controls_section_title, selectedCards, cardModifier) {
+            AppearanceTimelineCard(search)
         }
-        if (selectedCards == null || R.string.settings_section_player_action_bar_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_section_player_action_bar_title, modifier = { cardModifier(R.string.settings_section_player_action_bar_title) }) {
-                AppearanceActionBarCard(search)
-            }
+        SettingsCardSlot(R.string.settings_section_player_action_bar_title, selectedCards, cardModifier) {
+            AppearanceActionBarCard(search)
         }
-        if (selectedCards == null || R.string.player_behavior_and_visuals in selectedCards) {
-            SettingsCardSlot(R.string.player_behavior_and_visuals, modifier = { cardModifier(R.string.player_behavior_and_visuals) }) {
-                AppearanceBehaviorCard(search)
-            }
+        SettingsCardSlot(R.string.player_behavior_and_visuals, selectedCards, cardModifier) {
+            AppearanceBehaviorCard(search)
         }
-        if (selectedCards == null || R.string.lyrics_title in selectedCards) {
-            SettingsCardSlot(R.string.lyrics_title, modifier = { cardModifier(R.string.lyrics_title) }) {
-                AppearanceLyricsCard(search)
-            }
+        SettingsCardSlot(R.string.lyrics_title, selectedCards, cardModifier) {
+            AppearanceLyricsCard(search)
         }
-        if (selectedCards == null || R.string.settings_section_fullscreen_lyrics_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_section_fullscreen_lyrics_title, modifier = { cardModifier(R.string.settings_section_fullscreen_lyrics_title) }) {
-                AppearanceFullscreenLyricsCard(search)
-            }
+        SettingsCardSlot(R.string.settings_section_fullscreen_lyrics_title, selectedCards, cardModifier) {
+            AppearanceFullscreenLyricsCard(search)
         }
-        if (selectedCards == null || R.string.settings_section_notification_player_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_section_notification_player_title, modifier = { cardModifier(R.string.settings_section_notification_player_title) }) {
-                AppearanceNotificationCard(search)
-            }
+        SettingsCardSlot(R.string.settings_section_notification_player_title, selectedCards, cardModifier) {
+            AppearanceNotificationCard(search)
         }
-        if (selectedCards == null || R.string.settings_reset in selectedCards) {
-            SettingsCardSlot(R.string.settings_reset, modifier = { cardModifier(R.string.settings_reset) }) {
-                AppearanceResetCard(search, onResetRestartRequired)
-            }
+        SettingsCardSlot(R.string.settings_reset, selectedCards, cardModifier) {
+            AppearanceResetCard(search, onResetRestartRequired)
         }
     }
     if (selectedCards == null) RestartPlayerService()

@@ -58,6 +58,7 @@ import app.n_zik.android.data.settings.swipeAnimationsNoThumbnailKey
 import app.n_zik.android.data.settings.thumbnailpauseKey
 import app.n_zik.android.data.settings.cropVideoThumbnailsKey
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.design.styling.BoundedCornerSize
 import app.n_zik.android.feature.player.components.layout.rememberPlayerLandscapeArtworkSize
 import app.n_zik.android.data.settings.thumbnailSizeDpKey
@@ -70,6 +71,24 @@ import app.n_zik.android.feature.settings.components.common.controls.SliderSetti
 import app.n_zik.android.feature.settings.components.common.controls.settingsCardEnter
 import app.n_zik.android.feature.settings.components.common.controls.settingsCardExit
 import app.n_zik.android.data.settings.DEFAULT_THUMBNAIL_SIZE_DP
+
+private val ArtworkLabels = intArrayOf(
+    R.string.settings_player_artwork_section_title,
+    R.string.settings_player_artwork_visible_label,
+    R.string.player_artwork_hidden_swipe_animation,
+    R.string.settings_transition_slide_vertical,
+    R.string.settings_transition_fade,
+    R.string.settings_transition_scale,
+    R.string.settings_player_artwork_carousel_label,
+    R.string.player_artwork_transition_circular,
+    R.string.settings_player_artwork_fading_edge_label,
+    R.string.settings_player_expanded_artwork_size_label,
+    R.string.settings_player_artwork_shrink_when_paused_label,
+    R.string.settings_player_artwork_animation_enabled_label,
+    R.string.settings_player_artwork_animation_style_label,
+    R.string.player_thumbnail_size,
+    R.string.settings_player_background_blur_disabled_without_lyrics_label,
+)
 
 @OptIn(ExperimentalAnimationApi::class)
 @UnstableApi
@@ -100,17 +119,16 @@ internal fun AppearanceCoverCard(search: Search) {
     var showCoverThumbnailAnimation by rememberPreference(showCoverThumbnailAnimationKey, false)
     var coverThumbnailAnimation by rememberPreference(coverThumbnailAnimationKey, ThumbnailCoverType.Vinyl)
     var swipeAnimationNoThumbnail by rememberPreference(swipeAnimationsNoThumbnailKey, SwipeAnimationNoThumbnail.Sliding)
-    val searchCtx_0_2 = search.inputValue.isBlank() || stringResource(R.string.settings_player_artwork_section_title).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_visible_label).contains(search.inputValue, true) || stringResource(R.string.player_artwork_hidden_swipe_animation).contains(search.inputValue, true) || stringResource(R.string.settings_transition_slide_vertical).contains(search.inputValue, true) || stringResource(R.string.settings_transition_fade).contains(search.inputValue, true) || stringResource(R.string.settings_transition_scale).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_carousel_label).contains(search.inputValue, true) || stringResource(R.string.player_artwork_transition_circular).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_fading_edge_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_expanded_artwork_size_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_shrink_when_paused_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_animation_enabled_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_animation_style_label).contains(search.inputValue, true) || stringResource(R.string.player_thumbnail_size).contains(search.inputValue, true) || stringResource(R.string.settings_player_background_blur_disabled_without_lyrics_label).contains(search.inputValue, true)
+    val matchesArtwork = search.matchesSetting(ArtworkLabels)
     val matchesVisibility = stringResource(R.string.settings_hide_media_label).contains(search.inputValue, true) ||
         stringResource(R.string.settings_hide_media_description).contains(search.inputValue, true)
-    val matchesVideoCrop = search.inputValue.isBlank() ||
-        stringResource(R.string.settings_player_crop_video_artwork_label).contains(search.inputValue, true)
+    val matchesVideoCrop = search.matchesSetting(R.string.settings_player_crop_video_artwork_label)
     val holdToSpeedUpTitle = stringResource(R.string.player_artwork_hold_to_speed_up_title)
     val boostSpeedTitle = stringResource(R.string.player_artwork_hold_to_speed_up_rate_title)
     val matchesSpeedBoost = holdToSpeedUpTitle.contains(search.inputValue, ignoreCase = true) ||
         boostSpeedTitle.contains(search.inputValue, ignoreCase = true)
     AnimatedVisibility(
-                visible = matchesVisibility || searchCtx_0_2 || matchesVideoCrop || matchesSpeedBoost,
+                visible = matchesVisibility || matchesArtwork || matchesVideoCrop || matchesSpeedBoost,
                 enter = settingsCardEnter,
                 exit = settingsCardExit
             ) {
@@ -124,7 +142,7 @@ internal fun AppearanceCoverCard(search: Search) {
                 MediaVisibilityToggle(Modifier.settingsSearchTarget("appearance.cover_and_thumbnail.hide_media"))
             }
             SettingsEntryVisibility(visible = playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) {
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_artwork_visible_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_player_artwork_visible_label)) {
                     OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.cover_and_thumbnail.show_thumbnail"),
                     icon = R.drawable.image,
@@ -137,7 +155,7 @@ internal fun AppearanceCoverCard(search: Search) {
             }
             SettingsEntryVisibility(visible = !showthumbnail && playerType == PlayerType.Modern && !isLandscape) {
 
-                if (search.inputValue.isBlank() || stringResource(R.string.player_artwork_hidden_swipe_animation).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.player_artwork_hidden_swipe_animation)) {
                     OtherEnumValueSelectorSettingsEntry(
                     text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_artwork_hidden_swipe_animation_description), hiddenArtworkTransitionLabel(swipeAnimationNoThumbnail)),
                     icon = R.drawable.gesture,
@@ -147,7 +165,7 @@ internal fun AppearanceCoverCard(search: Search) {
                         valueText = {
                             hiddenArtworkTransitionLabel(it)
                         },
-                        modifier = (Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp)).settingsSearchTarget("appearance.cover_and_thumbnail.swipe_Animation_No_Thumbnail")
+                        modifier = Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp).settingsSearchTarget("appearance.cover_and_thumbnail.swipe_Animation_No_Thumbnail")
                     )
                 }
             }
@@ -170,7 +188,7 @@ internal fun AppearanceCoverCard(search: Search) {
                     val landscape = isLandscape
                     key(landscape) {
                         val size = if (landscape) thumbnailSizeLDp else thumbnailSizeDp
-                        if (search.inputValue.isBlank() || stringResource(R.string.player_thumbnail_size).contains(search.inputValue, true)) {
+                        if (search.matchesSetting(R.string.player_thumbnail_size)) {
                             Column(modifier = Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp)) {
                                 SliderSettingsEntry(
                                     modifier = Modifier.settingsSearchTarget("appearance.cover_and_thumbnail.player_thumbnail_size"),
@@ -200,18 +218,18 @@ internal fun AppearanceCoverCard(search: Search) {
                     if (search.inputValue.isBlank()) SearchableSettingsSectionHeading(R.string.settings_group_artwork_motion, "appearance.cover_and_thumbnail.section.motion")
 
                     if (showthumbnail && playerType == PlayerType.Modern && !isLandscape && canExpandPlayer) {
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_player_artwork_carousel_label).contains(search.inputValue, true)) {
+                        if (search.matchesSetting(R.string.settings_player_artwork_carousel_label)) {
                             OtherSwitchSettingEntry(
                     icon = R.drawable.images_sharp,
                                 title = stringResource(R.string.settings_player_artwork_carousel_label),
                                 text = stringResource(R.string.player_artwork_carousel_description),
                                 isChecked = carousel,
                                 onCheckedChange = { carousel = it },
-                                modifier = (Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp)).settingsSearchTarget("appearance.cover_and_thumbnail.carousel")
+                                modifier = Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp).settingsSearchTarget("appearance.cover_and_thumbnail.carousel")
                             )
                         }
 
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_player_expanded_artwork_size_label).contains(search.inputValue, true)) {
+                        if (search.matchesSetting(R.string.settings_player_expanded_artwork_size_label)) {
                             OtherEnumValueSelectorSettingsEntry(
                     text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_artwork_carousel_size_description), carouselSize.text),
                     icon = R.drawable.resize,
@@ -219,57 +237,51 @@ internal fun AppearanceCoverCard(search: Search) {
                                 selectedValue = carouselSize,
                                 onValueSelected = { carouselSize = it },
                                 valueText = { it.text },
-                                modifier = (Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp)).settingsSearchTarget("appearance.cover_and_thumbnail.carouselsize")
+                                modifier = Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp).settingsSearchTarget("appearance.cover_and_thumbnail.carouselsize")
                             )
                         }
                     }
 
                     if (showthumbnail && playerType == PlayerType.Modern) {
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_player_artwork_fading_edge_label).contains(search.inputValue, true)) {
+                        if (search.matchesSetting(R.string.settings_player_artwork_fading_edge_label)) {
                             OtherSwitchSettingEntry(
                     icon = R.drawable.drop_blur,
                                 title = stringResource(R.string.settings_player_artwork_fading_edge_label),
                                 text = stringResource(R.string.player_artwork_edge_fade_description),
                                 isChecked = fadingedge,
                                 onCheckedChange = { fadingedge = it },
-                                modifier = (Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp)).settingsSearchTarget("appearance.cover_and_thumbnail.fadingedge")
+                                modifier = Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp).settingsSearchTarget("appearance.cover_and_thumbnail.fadingedge")
                             )
                         }
                     }
 
                     if (showthumbnail && playerType == PlayerType.Essential) {
 
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_player_artwork_shrink_when_paused_label).contains(search.inputValue, true)) {
+                        if (search.matchesSetting(R.string.settings_player_artwork_shrink_when_paused_label)) {
                             OtherSwitchSettingEntry(
                     icon = R.drawable.pause,
                                 title = stringResource(R.string.settings_player_artwork_shrink_when_paused_label),
                                 text = stringResource(R.string.player_artwork_shrink_when_paused_description),
                                 isChecked = thumbnailpause,
                                 onCheckedChange = { thumbnailpause = it },
-                                modifier = (Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp)).settingsSearchTarget("appearance.cover_and_thumbnail.thumbnailpause")
+                                modifier = Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp).settingsSearchTarget("appearance.cover_and_thumbnail.thumbnailpause")
                             )
                         }
 
                     }
 
-                    if (showthumbnail && (search.inputValue.isBlank() || stringResource(R.string.settings_player_artwork_animation_enabled_label).contains(
-                            search.inputValue,
-                            true
-                        ))
-                    ) {
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_player_artwork_animation_enabled_label).contains(search.inputValue, true)) {
-                            OtherSwitchSettingEntry(
-                        icon = R.drawable.images_sharp,
-                                title = stringResource(R.string.settings_player_artwork_animation_enabled_label),
-                                text = stringResource(R.string.player_artwork_animation_enabled_description),
-                                isChecked = showCoverThumbnailAnimation,
-                                onCheckedChange = { showCoverThumbnailAnimation = it },
-                                modifier = (Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp)).settingsSearchTarget("appearance.cover_and_thumbnail.show_cover_thumbnail_animation")
-                            )
-                        }
+                    if (showthumbnail && search.matchesSetting(R.string.settings_player_artwork_animation_enabled_label)) {
+                        OtherSwitchSettingEntry(
+                            icon = R.drawable.images_sharp,
+                            title = stringResource(R.string.settings_player_artwork_animation_enabled_label),
+                            text = stringResource(R.string.player_artwork_animation_enabled_description),
+                            isChecked = showCoverThumbnailAnimation,
+                            onCheckedChange = { showCoverThumbnailAnimation = it },
+                            modifier = Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 25.dp else 0.dp).settingsSearchTarget("appearance.cover_and_thumbnail.show_cover_thumbnail_animation")
+                        )
                         SettingsEntryVisibility(visible = showCoverThumbnailAnimation) {
                             Column {
-                                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_artwork_animation_style_label).contains(search.inputValue, true)) {
+                                if (search.matchesSetting(R.string.settings_player_artwork_animation_style_label)) {
                                     OtherEnumValueSelectorSettingsEntry(
                         text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_artwork_animation_style_description), coverThumbnailAnimation.text),
                         icon = R.drawable.images_sharp,
@@ -277,7 +289,7 @@ internal fun AppearanceCoverCard(search: Search) {
                                         selectedValue = coverThumbnailAnimation,
                                         onValueSelected = { coverThumbnailAnimation = it },
                                         valueText = { it.text },
-                                        modifier = (Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 50.dp else 25.dp)).settingsSearchTarget("appearance.cover_and_thumbnail.cover_thumbnail_animation_type")
+                                        modifier = Modifier.padding(start = if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor) 50.dp else 25.dp).settingsSearchTarget("appearance.cover_and_thumbnail.cover_thumbnail_animation_type")
                                     )
                                 }
                             }
@@ -285,7 +297,7 @@ internal fun AppearanceCoverCard(search: Search) {
                     }
 
             SettingsEntryVisibility(visible = !showthumbnail) {
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_background_blur_disabled_without_lyrics_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_player_background_blur_disabled_without_lyrics_label)) {
                     OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.cover_and_thumbnail.noblur"),
                     icon = R.drawable.eye_off,

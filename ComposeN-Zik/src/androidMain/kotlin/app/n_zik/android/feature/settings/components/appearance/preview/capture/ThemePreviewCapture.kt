@@ -230,7 +230,7 @@ internal fun CaptureGallery(
                     theme.preferences + mapOf(
                         transitionEffectKey to "None",
                         pauseSearchHistoryKey to true,
-                    ) + (frame.scene.searchTab?.let { mapOf(searchResultScreenTabIndexKey to it) }.orEmpty()),
+                    ) + frame.scene.searchTab?.let { mapOf(searchResultScreenTabIndexKey to it) }.orEmpty(),
                     frame.scene,
                 )
             }

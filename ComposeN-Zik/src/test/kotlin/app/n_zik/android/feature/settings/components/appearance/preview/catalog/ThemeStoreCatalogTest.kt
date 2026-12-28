@@ -10,6 +10,12 @@ import app.n_zik.android.feature.settings.components.appearance.preview.format.e
 import app.n_zik.android.feature.settings.components.appearance.preview.format.parseThemeAppearance
 import app.n_zik.android.feature.settings.components.appearance.preview.format.selectThemeAppearanceCategories
 import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreSupport
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeRevisionHistory
+import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeStoreSection
+import app.n_zik.android.feature.settings.components.appearance.preview.store.matchingCreatorIds
+import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
+import app.n_zik.android.components.settings.appearance.preview.creators.CreatorMedia
+import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfile
 import app.n_zik.android.feature.settings.components.appearance.preview.store.canonicalStoreTags
 import app.n_zik.android.feature.settings.components.appearance.preview.store.filterStoreThemes
 import app.n_zik.android.feature.settings.components.appearance.preview.store.matchesStoreSearchTerm
@@ -231,6 +237,34 @@ class ThemeStoreCatalogTest {
         assertThrows(IllegalArgumentException::class.java) {
             parseCatalogThemeAppearance(v3.copy(schemaVersion = 2), v3Appearance)
         }
+    }
+
+    @Test
+    fun `creator search keeps directory order and falls back to theme credits only for missing profiles`() {
+        val media = CreatorMedia("placeholder")
+        val author = CreatorProfile(1, 2L, "handle", "Créateur", "", media, media)
+        val themes = mapOf(1L to listOf(theme("A", "other-handle", "tag")), 2L to listOf(theme("B", "old", "tag")))
+        fun matches(query: String, section: ThemeStoreSection? = null) =
+            matchingCreatorIds(storeAuthorSearchTerm(query), section, listOf(2L, 1L), mapOf(2L to author), themes)
+        assertEquals(listOf(2L, 1L), matches("@HANDLE"))
+        assertEquals(listOf(2L), matches("cré", ThemeStoreSection.Authors))
+        assertTrue(matches("old").isEmpty())
+        assertTrue(matches("handle", ThemeStoreSection.New).isEmpty())
+        assertTrue(matches("  @").isEmpty())
+    }
+
+    @Test
+    fun `revision selection isolates theme ids and preserves local history offline`() {
+        val viewed = theme("Selected", "artist", "tag")
+        val remote = viewed.copy(title = "Remote", revision = 3)
+        val unrelated = remote.copy(themeId = "other", revision = 10)
+        val local = viewed.copy(revision = 2)
+        val history = ThemeRevisionHistory(viewed, listOf(unrelated, remote, viewed.copy(title = "Earlier")))
+        val saved = listOf(local, remote.copy(title = "Downloaded"), unrelated).map { SavedTheme("copy", "", it) }
+        assertEquals(remote, history.latest)
+        assertEquals(listOf(remote, local, viewed), history.available(saved, offline = false))
+        assertEquals(listOf(remote.copy(title = "Downloaded"), local, viewed), history.available(saved, offline = true))
+        assertEquals(null, ThemeRevisionHistory(viewed, listOf(unrelated)).latest)
     }
 
     private fun theme(title: String, author: String, tag: String) = StoreTheme(

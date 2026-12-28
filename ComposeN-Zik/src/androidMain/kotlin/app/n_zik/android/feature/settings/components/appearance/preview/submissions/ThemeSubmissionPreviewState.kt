@@ -163,7 +163,7 @@ internal fun rememberThemeSubmissionPreviewState(
         val previous = submissionPreviewUris(JSONObject(previewState))
         previewState = updated.toString()
         val retained = submissionPreviewUris(updated)
-        removeUnusedSubmissionPreviews(context, drafts, (previous + unused) - retained, retained)
+        removeUnusedSubmissionPreviews(context, drafts, previous + unused - retained, retained)
     }
     fun invalidateGeneratedPreviews() {
         reusePublishedPreviews = false

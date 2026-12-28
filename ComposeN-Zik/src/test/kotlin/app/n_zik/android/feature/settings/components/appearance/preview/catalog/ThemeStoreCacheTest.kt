@@ -234,7 +234,7 @@ class ThemeStoreCacheTest {
             revision = 1,
             compatibility = StoreCompatibility(101),
         )
-        val manifests = (listOf(legacy, v2, future, v3)).associateWith { Json.encodeToString(it).encodeToByteArray() }
+        val manifests = listOf(legacy, v2, future, v3).associateWith { Json.encodeToString(it).encodeToByteArray() }
         fun index(themes: List<StoreTheme>, modern: Boolean): ByteArray {
             val entries = themes.joinToString(",") { theme ->
                 """{"themeId":"${theme.themeId}","revision":${theme.revision},"manifestSha256":"${manifests.getValue(theme).sha256()}"}"""

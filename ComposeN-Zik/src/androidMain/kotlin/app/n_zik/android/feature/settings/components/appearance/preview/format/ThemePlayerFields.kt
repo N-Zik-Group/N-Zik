@@ -216,6 +216,8 @@ import app.n_zik.android.data.settings.visualizerWhiteColorOptionKey
 private val miniPlayerButtons by lazy { MiniPlayerButton.entries.map { wireName(it.name).replace('-', '_') }.toSet() }
 
 internal fun ThemeFields.player(schemaVersion: Int) {
+    fun ThemeFields.acceptsV3Key(key: String) = schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(key)
+
     if (schemaVersion >= ThemeAppearanceV2) {
         optional("openingMode") { option<PlayerOpeningMode>("openingMode", playerOpeningModeKey, PlayerOpeningMode.Audio) }
         optional("holdToSpeedUp") { flag("holdToSpeedUp", holdToSpeedUpKey, false) }
@@ -235,10 +237,10 @@ internal fun ThemeFields.player(schemaVersion: Int) {
             if (acceptsPortableKey(key)) optional(key) { flag(key, key, true) }
         }
     }
-    if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(videoSubtitleSizeKey)) {
+    if (acceptsV3Key(videoSubtitleSizeKey)) {
         optional("videoSubtitleSize") { integer("videoSubtitleSize", videoSubtitleSizeKey, DEFAULT_VIDEO_SUBTITLE_SIZE) }
     }
-    if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(videoSubtitleBackgroundKey)) {
+    if (acceptsV3Key(videoSubtitleBackgroundKey)) {
         optional("videoSubtitleBackground") { flag("videoSubtitleBackground", videoSubtitleBackgroundKey, true) }
     }
     optional("coverBackdrop") { number("coverBackdrop", playerBackdropKey, 0.0..100.0, 0f) }
@@ -282,7 +284,7 @@ internal fun ThemeFields.player(schemaVersion: Int) {
     optional("playerSwapControlsWithTimeline") { flag("playerSwapControlsWithTimeline", playerSwapControlsWithTimelineKey, false) }
     optional("showvisthumbnail") { flag("showvisthumbnail", showvisthumbnailKey, true) }
     optional("blackBackgroundForVisThumbnail") { flag("blackBackgroundForVisThumbnail", blackBackgroundForVisThumbnailKey, true) }
-    if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(visualizerCoverDimmingOpacityKey)) {
+    if (acceptsV3Key(visualizerCoverDimmingOpacityKey)) {
         optional("visualizerCoverDimmingOpacity") {
             number("visualizerCoverDimmingOpacity", visualizerCoverDimmingOpacityKey, 0.0..1.0, defaultVisualizerCoverDimmingOpacity)
         }
@@ -324,10 +326,10 @@ internal fun ThemeFields.player(schemaVersion: Int) {
             option<LyricsType>("mode", lyricsTypeKey, LyricsType.Auto)
             flag("animateSize", lyricsSizeAnimateKey, false)
             flag("showBackground", showBackgroundLyricsKey, false)
-            if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(lyricsCoverDimmingEnabledKey)) {
+            if (acceptsV3Key(lyricsCoverDimmingEnabledKey)) {
                 optional("coverDimmingEnabled") { flag("coverDimmingEnabled", lyricsCoverDimmingEnabledKey, true) }
             }
-            if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(lyricsCoverDimmingOpacityKey)) {
+            if (acceptsV3Key(lyricsCoverDimmingOpacityKey)) {
                 optional("coverDimmingOpacity") {
                     number("coverDimmingOpacity", lyricsCoverDimmingOpacityKey, 0.0..1.0, defaultLyricsCoverDimmingOpacity)
                 }
@@ -402,17 +404,17 @@ internal fun ThemeFields.player(schemaVersion: Int) {
             readBoolean(LEGACY_ACTION_SPACING_FIELD)
         }
     }
-    if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(actionspacedevenlyKey)) {
+    if (acceptsV3Key(actionspacedevenlyKey)) {
         optional("sparseBottomActionsSpacedEvenly") {
             flag("sparseBottomActionsSpacedEvenly", actionspacedevenlyKey, SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT)
         }
     }
-    if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(playerActionBarWidthKey)) {
+    if (acceptsV3Key(playerActionBarWidthKey)) {
         optional("actionBarWidth") {
             option<PlayerActionBarWidth>("actionBarWidth", playerActionBarWidthKey, PlayerActionBarWidth.Medium)
         }
     }
-    if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(playerActionBarFollowsTimelineKey)) {
+    if (acceptsV3Key(playerActionBarFollowsTimelineKey)) {
         optional("actionBarWidthFollowsTimeline") {
             flag("actionBarWidthFollowsTimeline", playerActionBarFollowsTimelineKey, false)
         }
@@ -441,7 +443,7 @@ internal fun ThemeFields.player(schemaVersion: Int) {
         )
     }
     group("actionButtons") {
-        if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(playerActionBarBottomAudioVideoKey)) {
+        if (acceptsV3Key(playerActionBarBottomAudioVideoKey)) {
             optional("audioVideo") { flag("audioVideo", playerActionBarBottomAudioVideoKey, false) }
         }
         flag("addToPlaylist", showButtonPlayerAddToPlaylistKey, true)

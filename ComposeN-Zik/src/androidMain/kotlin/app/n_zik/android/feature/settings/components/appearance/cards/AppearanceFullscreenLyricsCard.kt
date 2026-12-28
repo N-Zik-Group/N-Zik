@@ -32,10 +32,21 @@ import app.n_zik.android.data.settings.showthumbnailKey
 import app.n_zik.android.data.settings.timelineExpandedKey
 import app.n_zik.android.data.settings.titleExpandedKey
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
 import androidx.compose.ui.platform.testTag
 import app.n_zik.android.feature.settings.components.common.controls.SettingsEntryVisibility
+
+private val FullscreenLyricsLabels = intArrayOf(
+    R.string.settings_section_fullscreen_lyrics_title,
+    R.string.settings_player_queue_duration_visible_label,
+    R.string.settings_lyrics_title_artist_visible_label,
+    R.string.settings_player_timeline_label,
+    R.string.settings_lyrics_controls_visible_label,
+    R.string.settings_lyrics_action_bar_visible_label,
+    R.string.settings_lyrics_next_queue_visible_label,
+)
 
 @UnstableApi
 @Composable
@@ -65,8 +76,8 @@ internal fun AppearanceFullscreenLyricsCard(search: Search) {
     var miniQueueExpanded by rememberPreference(miniQueueExpandedKey, true)
     var actionExpanded by rememberPreference(actionExpandedKey, true)
     var showlyricsthumbnail by rememberPreference(showlyricsthumbnailKey, true)
-    val searchCtx_2 = search.inputValue.isBlank() || stringResource(R.string.settings_section_fullscreen_lyrics_title).contains(search.inputValue, true) || stringResource(R.string.settings_player_queue_duration_visible_label).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_title_artist_visible_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_timeline_label).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_controls_visible_label).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_action_bar_visible_label).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_next_queue_visible_label).contains(search.inputValue, true)
-    SettingsEntryVisibility(visible = searchCtx_2 && (!showthumbnail || !showlyricsthumbnail)) {
+    val matchesFullscreenLyrics = search.matchesSetting(FullscreenLyricsLabels)
+    SettingsEntryVisibility(visible = matchesFullscreenLyrics && (!showthumbnail || !showlyricsthumbnail)) {
                     SettingsSectionCard(
                     modifier = Modifier.testTag("appearance.card.fullscreenLyrics"),
                         title = stringResource(R.string.settings_section_fullscreen_lyrics_title),
@@ -74,7 +85,7 @@ internal fun AppearanceFullscreenLyricsCard(search: Search) {
                         content = {
 
                 if (showTotalTimeQueue) {
-                    if (search.inputValue.isBlank() || stringResource(R.string.settings_player_queue_duration_visible_label).contains(search.inputValue, true)) {
+                    if (search.matchesSetting(R.string.settings_player_queue_duration_visible_label)) {
                         OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.show_total_time_of_queue"),
                     icon = R.drawable.time,
@@ -86,7 +97,7 @@ internal fun AppearanceFullscreenLyricsCard(search: Search) {
                     }
                 }
 
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_title_artist_visible_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_lyrics_title_artist_visible_label)) {
                     OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.titleartist"),
                     icon = R.drawable.title_edit,
@@ -97,7 +108,7 @@ internal fun AppearanceFullscreenLyricsCard(search: Search) {
                     )
                 }
 
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_timeline_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_player_timeline_label)) {
                     OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.timeline"),
                     icon = R.drawable.ellipsis_horizontal,
@@ -108,7 +119,7 @@ internal fun AppearanceFullscreenLyricsCard(search: Search) {
                     )
                 }
 
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_controls_visible_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_lyrics_controls_visible_label)) {
                     OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.controls"),
                     icon = R.drawable.ellipsis_horizontal,
@@ -134,7 +145,7 @@ internal fun AppearanceFullscreenLyricsCard(search: Search) {
                     expandedplayertoggle ||
                     showButtonPlayerDiscover
                 ){
-                    if (search.inputValue.isBlank() || stringResource(R.string.settings_lyrics_action_bar_visible_label).contains(search.inputValue, true)) {
+                    if (search.matchesSetting(R.string.settings_lyrics_action_bar_visible_label)) {
                         OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("appearance.full_screen_lyrics_components.actionbar"),
                     icon = R.drawable.menu,

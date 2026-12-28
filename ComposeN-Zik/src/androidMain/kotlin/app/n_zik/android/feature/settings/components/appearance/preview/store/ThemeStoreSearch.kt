@@ -2,6 +2,7 @@ package app.n_zik.android.feature.settings.components.appearance.preview.store
 
 import java.text.Normalizer
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
+import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfile
 
 private val tagMarks = Regex("\\p{M}+")
 private val tagPunctuation = Regex("[^\\p{L}\\p{N}]+")
@@ -53,5 +54,20 @@ internal fun List<StoreTheme>.filterStoreThemes(
         (requiredTags.isEmpty() || theme.tags.canonicalStoreTags().containsAll(requiredTags)) &&
             (theme.title.matchesStoreSearchTerm(term) ||
                 (authorTerm.isNotEmpty() && theme.author.login.matchesStoreSearchTerm(authorTerm)))
+    }
+}
+
+internal fun matchingCreatorIds(
+    term: String,
+    section: ThemeStoreSection?,
+    ids: List<Long>,
+    profiles: Map<Long, CreatorProfile>,
+    themes: Map<Long, List<StoreTheme>>,
+): List<Long> {
+    if (term.isBlank() || (section != null && section != ThemeStoreSection.Authors)) return emptyList()
+    return ids.filter { id ->
+        val profile = profiles[id]
+        val login = profile?.login ?: themes[id]?.firstOrNull()?.author?.login
+        profile?.displayName?.matchesStoreSearchTerm(term) == true || login?.matchesStoreSearchTerm(term) == true
     }
 }
