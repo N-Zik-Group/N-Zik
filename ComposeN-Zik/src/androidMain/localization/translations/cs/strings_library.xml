@@ -85,6 +85,13 @@
     <string name="history_activity_artist">Interpret</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Historie</string>
+    <string name="library_display_action">Zobrazení</string>
+    <string name="library_display_grid_small">Mřížka · Malá</string>
+    <string name="library_display_grid_medium">Mřížka · Střední</string>
+    <string name="library_display_grid_large">Mřížka · Velká</string>
+    <string name="library_display_list_compact">Seznam · Kompaktní</string>
+    <string name="library_display_list_standard">Seznam · Standardní</string>
+    <string name="library_display_list_detailed">Seznam · Detaily</string>
     <string name="library_layout_grid_label">Mřížka</string>
     <string name="library_layout_list_label">Seznam</string>
     <string name="library_local_media_permission_message">Je vyžadováno oprávnění k médiím, prosím udělte je.</string>
