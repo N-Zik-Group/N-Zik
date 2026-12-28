@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Nascondi grafica e video</string>
+    <string name="settings_hide_media_description">Sostituisci copertine e foto d\'artista con simboli e mantieni solo la riproduzione audio. Ciò vale anche per notifiche, widget e Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Riproduci tutti</string>
     <string name="home_action_shuffle">Casuale</string>
