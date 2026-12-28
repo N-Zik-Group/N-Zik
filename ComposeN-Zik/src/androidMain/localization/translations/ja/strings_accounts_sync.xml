@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">パーソナライズされたブラウジングと同期のためのYouTubeアカウントのサインインを許可します。</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Checking your YouTube Music sign-in…</string>
+    <string name="account_youtube_complete_sign_in">サインインを完了</string>
     <string name="account_youtube_choose_channel">YouTube音楽チャンネルを選択</string>
     <string name="account_youtube_add_google_account">Googleアカウントを追加</string>
     <string name="account_youtube_google_account">Google アカウント</string>
