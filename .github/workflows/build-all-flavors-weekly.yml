@@ -9,6 +9,8 @@ concurrency:
   group: 'weekly-deploy'
   cancel-in-progress: false
 
+permissions: {}
+
 jobs:
   build_time:
     name: Capture current time
@@ -21,20 +23,26 @@ jobs:
         run: echo "date=$(date -u +'%Y%m%d')" >> $GITHUB_OUTPUT
 
   versioning:
+    if: github.repository == 'N-Zik-Group/N-Zik' && github.ref == 'refs/heads/main'
     name: Extract version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       downstream: ${{ steps.downstream.outputs.version }}
       code: ${{ steps.downstream.outputs.code }}
       upstream: ${{ steps.upstream.outputs.version }}
       sha: ${{ steps.source.outputs.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: true
+          persist-credentials: false
+          ref: ${{ github.sha }}
       - name: Capture canonical source revision
         id: source
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - name: Get downstream (local) version
         id: downstream
         run: |
@@ -50,11 +58,13 @@ jobs:
     needs: [versioning]
     name: Verify versions
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.versioning.outputs.sha }}
-          submodules: true
 
       - name: Check if version changed
         run: |
@@ -104,14 +114,20 @@ jobs:
     needs: [versioning, verify-version]
     name: Build release64 version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 60
+    outputs:
+      artifact-id: ${{ steps.flavor.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.versioning.outputs.sha }}
           submodules: true
 
       - uses: ./.github/actions/build-stable-flavor
+        id: flavor
         with:
           variant: release64
           gradle-task: assembleRelease64
@@ -122,14 +138,20 @@ jobs:
     needs: [versioning, verify-version]
     name: Build release32 version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 60
+    outputs:
+      artifact-id: ${{ steps.flavor.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.versioning.outputs.sha }}
           submodules: true
 
       - uses: ./.github/actions/build-stable-flavor
+        id: flavor
         with:
           variant: release32
           gradle-task: assembleRelease32
@@ -140,14 +162,20 @@ jobs:
     needs: [versioning, verify-version]
     name: Build minified64 version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 60
+    outputs:
+      artifact-id: ${{ steps.flavor.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.versioning.outputs.sha }}
           submodules: true
 
       - uses: ./.github/actions/build-stable-flavor
+        id: flavor
         with:
           variant: minified64
           gradle-task: assembleMinified64
@@ -158,14 +186,20 @@ jobs:
     needs: [versioning, verify-version]
     name: Build minified32 version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 60
+    outputs:
+      artifact-id: ${{ steps.flavor.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.versioning.outputs.sha }}
           submodules: true
 
       - uses: ./.github/actions/build-stable-flavor
+        id: flavor
         with:
           variant: minified32
           gradle-task: assembleMinified32
@@ -176,14 +210,20 @@ jobs:
     needs: [versioning, verify-version]
     name: Build foss version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 60
+    outputs:
+      artifact-id: ${{ steps.flavor.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.versioning.outputs.sha }}
           submodules: true
 
       - uses: ./.github/actions/build-stable-flavor
+        id: flavor
         with:
           variant: foss
           gradle-task: assembleFoss
@@ -203,8 +243,23 @@ jobs:
       - name: Download artifacts
         uses: actions/download-artifact@v8.0.2
         with:
+          artifact-ids: >-
+            ${{ needs.build-release64.outputs.artifact-id }},
+            ${{ needs.build-release32.outputs.artifact-id }},
+            ${{ needs.build-minified64.outputs.artifact-id }},
+            ${{ needs.build-minified32.outputs.artifact-id }},
+            ${{ needs.build-foss.outputs.artifact-id }}
           path: upstream/unsigned
           merge-multiple: true
+
+      - name: Require all five verified APKs
+        run: |
+          cd upstream/unsigned
+          files=(*)
+          [[ ${#files[@]} -eq 5 ]]
+          for variant in release64 release32 minified64 minified32 foss; do
+            test -s "N-Zik-$variant.apk"
+          done
 
       - name: Sign APKs
         uses: Tlaster/android-sign@1c5bf4b2fa309acb0c0ae0bf9379ab458f14d5b1 # v1.2.2
@@ -226,16 +281,18 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: signed-apks
+          if-no-files-found: error
           path: signed/*.apk
 
   upload-to-release:
     needs: [build_time, versioning, sign-apks]
     runs-on: ubuntu-latest
     permissions:
-      contents: write  
+      contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.versioning.outputs.sha }}
       - name: Reject an existing release tag at a different revision
         env:

@@ -5,17 +5,25 @@ on:
     - cron: '0 4 * * 1'  # Every Monday at 4 AM
   workflow_dispatch:
   pull_request:
+    branches: [main]
     types: [closed]
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   sync-proto:
+    if: >-
+      github.repository == 'N-Zik-Group/N-Zik' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: write
+      pull-requests: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download canonical schema and apply N-Zik options
         run: |
@@ -52,7 +60,10 @@ jobs:
           git checkout -B chore/metroproto-sync
           git add ComposeN-Zik/src/main/proto/listentogether.proto
           git commit -m "chore: sync listentogether.proto from MetrolistGroup/metroproto"
-          git push -f origin chore/metroproto-sync
+          ref=refs/heads/chore/metroproto-sync
+          git config --local credential.helper '!gh auth git-credential'
+          previous=$(git ls-remote --refs origin "$ref" | cut -f1)
+          git push --force-with-lease="$ref:$previous" origin "HEAD:$ref"
           {
             echo "Automatic proto sync detected drift between the canonical schema (MetrolistGroup/metroproto) and the in-tree copy."
             echo ""
@@ -72,22 +83,33 @@ jobs:
               --body-file /tmp/pr-body.md
           fi
 
-  # Delete the sync branch once its PR has been merged (the weekly run recreates it on drift)
   cleanup-branch:
     if: >-
       github.event_name == 'pull_request' &&
+      github.repository == 'N-Zik-Group/N-Zik' &&
       github.event.pull_request.merged &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'chore/metroproto-sync'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
-      - name: Delete merged sync branch
+      - name: Delete only the merged sync revision
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          if gh api repos/${GITHUB_REPOSITORY}/branches/chore/metroproto-sync >/dev/null 2>&1; then
-            gh api -X DELETE repos/${GITHUB_REPOSITORY}/branches/chore/metroproto-sync
-            echo "Deleted chore/metroproto-sync"
-          else
-            echo "chore/metroproto-sync no longer exists - nothing to do"
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          ref=refs/heads/chore/metroproto-sync
+          git init --quiet --bare "$RUNNER_TEMP/cleanup.git"
+          cd "$RUNNER_TEMP/cleanup.git"
+          git config --local credential.helper '!gh auth git-credential'
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          current=$(git ls-remote --refs origin "$ref" | cut -f1)
+          if [[ "$current" != "$EXPECTED_SHA" ]]; then
+            echo "Sync branch no longer matches the merged revision. Leaving it unchanged."
+            exit 0
           fi
+          git push --force-with-lease="$ref:$EXPECTED_SHA" origin ":$ref"

@@ -7,7 +7,13 @@ on:
       - '.github/maintenance/**'
       - '.github/scripts/**'
       - '.github/tests/**'
+      - '.github/actions/build-stable-flavor/action.yml'
       - '.github/workflows/android-checks.yml'
+      - '.github/workflows/build-*.y*ml'
+      - '.github/workflows/cache-builder.yaml'
+      - '.github/workflows/house-keeper.yaml'
+      - '.github/workflows/mobile-roadmap.yml'
+      - '.github/workflows/sync-metroproto.yml'
       - '.github/workflows/roadmap-reconcile.yml'
       - 'ComposeN-Zik/**'
       - 'extensions/**'
@@ -37,6 +43,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B -m unittest discover -s .github/tests -v
+      - run: node --test --test-concurrency=1 .github/tests/workflow-ci.test.cjs
       - run: python3 -B -m unittest discover -s .github/tests/maintenance -v
 
   android:

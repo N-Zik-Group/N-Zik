@@ -19,6 +19,8 @@ on:
   # Allows manual triggering
   workflow_dispatch:
 
+permissions:
+  contents: read
 
 jobs:
   #
@@ -39,8 +41,9 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # Always have a hard-coded limit of how many commits to fetch.
           # Better idea to fetch the whole thing but fetch time goes BRRRRRR.
           fetch-depth: 300
@@ -82,12 +85,13 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           submodules: true
 
       - name: Set up JDK
-        uses: actions/setup-java@v6.3.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           # Do NOT add `cache: 'gradle'` here
           distribution: 'corretto'

@@ -72,6 +72,15 @@ class PolicyTests(unittest.TestCase):
             self.assertTrue(guard.qualifying_path(path, "desktop"), path)
         self.assertFalse(guard.qualifying_path("ComposeN-Zik/packaging/windows/localization/source/installer.nsh", "desktop"))
 
+    def test_exclusions_precede_gradle_and_source_paths(self):
+        for profile in ("mobile", "desktop"):
+            for path in ("extensions/client/Tests/build.gradle.kts", "buildSrc/src/testFixtures/Tool.kt",
+                         "ComposeN-Zik/src/main/res/values-fr/Strings.xml", "gradle/wrapper/README.MD"):
+                with self.subTest(profile=profile, path=path):
+                    self.assertFalse(guard.qualifying_path(path, profile))
+            self.assertTrue(guard.qualifying_path("extensions/client/build.gradle.kts", profile))
+            self.assertFalse(guard.qualifying_path("tools/build.gradle.kts", profile))
+
     def test_paginated_api_checks_all_pages(self):
         with patch.object(guard, "command", side_effect=[json.dumps([{}] * 100).encode(), b'[{"sha":"last"}]']) as call:
             self.assertEqual(len(list(guard.api_pages("repos/example/repo/commits", {"author": guard.MAINTAINER}))), 101)

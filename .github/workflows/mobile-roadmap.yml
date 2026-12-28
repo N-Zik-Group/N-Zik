@@ -3,6 +3,7 @@ name: N-Zik Roadmap
 on:
   issues:
     types: [opened, closed, reopened]
+  # The shared job routes fork metadata using only the Workspace scripts.
   pull_request_target:
     types: [opened, closed, reopened]
   workflow_dispatch:
@@ -15,13 +16,14 @@ on:
         type: boolean
         default: true
 
-permissions:
-  contents: read
-  issues: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   roadmap:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     uses: N-Zik-Group/N-Zik-Workspace/.github/workflows/roadmap-shared.yml@main
     with:
       number: ${{ inputs.number || '' }}

@@ -55,34 +55,44 @@ def personal_commit(commit):
     )
 
 
+def _excluded_path(lower):
+    path = PurePosixPath(lower)
+    excluded = {"localization", "translations", "test", "tests", "androidtest", "commontest",
+                "androidunittest", "testfixtures", "build"}
+    if excluded.intersection(path.parts):
+        return True
+    if lower.endswith(".md") or path.name in {"contributors.json", "translators.json", "release_notes.txt"}:
+        return True
+    return "/res/values" in lower and path.name.startswith(("strings", "plurals"))
+
+
+def _mobile_input(path):
+    if path in {"modules/betterlyrics", "modules/discordrpc", "modules/nextvisualizer",
+                "ComposeN-Zik/proguard-rules.pro"}:
+        return True
+    if path.startswith("extensions/") and "/src/" in path:
+        return True
+    if not path.startswith("ComposeN-Zik/src/"):
+        return False
+    markers = ("/kotlin/", "/java/", "/jni/", "/res/", "/resources/", "/assets/", "/proto/")
+    return any(marker in path for marker in markers) or path.endswith("/AndroidManifest.xml")
+
+
 def qualifying_path(path, profile):
-    parts = PurePosixPath(path).parts
     lower = path.casefold()
-    if any(part.casefold() in {"localization", "translations", "test", "tests", "androidtest", "commontest", "androidunittest", "testfixtures", "build"} for part in parts):
-        return False
-    if lower.endswith(".md") or PurePosixPath(lower).name in {"contributors.json", "translators.json", "release_notes.txt"}:
-        return False
-    if "/res/values" in lower and PurePosixPath(lower).name.startswith(("strings", "plurals")):
+    if _excluded_path(lower):
         return False
     if lower.endswith((".gradle.kts", ".gradle")):
         return path.startswith(("ComposeN-Zik/", "extensions/", "buildSrc/")) or "/" not in path
-    if path in {CATALOG, "gradle.properties", "gradle/gradle-daemon-jvm.properties", "gradlew", "gradlew.bat", "settings.gradle.kts", ".gitmodules"}:
+    if path in {CATALOG, "gradle.properties", "gradle/gradle-daemon-jvm.properties", "gradlew",
+                "gradlew.bat", "settings.gradle.kts", ".gitmodules"}:
         return True
     if path.startswith(("gradle/wrapper/", "buildSrc/src/")):
         return True
     if profile == "mobile":
-        if path in {"modules/betterlyrics", "modules/discordrpc", "modules/nextvisualizer", "ComposeN-Zik/proguard-rules.pro"}:
-            return True
-        if path.startswith("extensions/") and "/src/" in path:
-            return True
-        if path.startswith("ComposeN-Zik/src/"):
-            return any(marker in path for marker in ("/kotlin/", "/java/", "/jni/", "/res/", "/resources/", "/assets/", "/proto/")) or path.endswith("/AndroidManifest.xml")
-    else:
-        if path.startswith(("packaging/", "ComposeN-Zik/packaging/", "tools/nsis/", "assets/design/", "ComposeN-Zik/src/main/")):
-            return True
-        if path in {"build.sh", "scripts/build-vlc-linux-tarball.sh"}:
-            return True
-    return False
+        return _mobile_input(path)
+    return path.startswith(("packaging/", "ComposeN-Zik/packaging/", "tools/nsis/", "assets/design/",
+                            "ComposeN-Zik/src/main/")) or path in {"build.sh", "scripts/build-vlc-linux-tarball.sh"}
 
 
 def catalog_value(revision):

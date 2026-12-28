@@ -1,4 +1,4 @@
-"""Fail closed when stable APK provenance or an existing release tag disagrees."""
+"""Fail closed when APK provenance or an existing release tag disagrees."""
 
 import argparse
 import json
@@ -14,6 +14,10 @@ from zipfile import ZipFile
 
 VCS_PATH = "META-INF/version-control-info.textproto"
 ABIS = {
+    "dev64": {"arm64-v8a", "x86_64"},
+    "dev32": {"armeabi-v7a", "x86"},
+    "beta64": {"arm64-v8a", "x86_64"},
+    "beta32": {"armeabi-v7a", "x86"},
     "release64": {"arm64-v8a", "x86_64"},
     "minified64": {"arm64-v8a", "x86_64"},
     "release32": {"armeabi-v7a", "x86"},
@@ -70,9 +74,10 @@ def verify_tag(repository, tag, sha, get=github_get):
     try:
         obj = get(prefix + "ref/tags/" + quote(tag, safe=""))["object"]
     except HTTPError as error:
-        if error.code == 404:
-            return  # A missing tag will be created at target_commitish by the release action.
-        raise
+        with error:
+            if error.code == 404:
+                return  # The release action creates missing tags at target_commitish.
+            raise
     seen = set()
     while obj["type"] == "tag":
         tag_sha = full_sha(obj["sha"])

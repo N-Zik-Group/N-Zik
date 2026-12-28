@@ -12,8 +12,12 @@ concurrency:
   group: 'house-keeping'
   cancel-in-progress: false  # Don't cancel any in-progress runs in this group
 
+permissions:
+  contents: read
+
 jobs:
   remove-success-workflows:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       # Repo's path in format {OWNER}/{REPO}
@@ -24,7 +28,9 @@ jobs:
     # Inspired by this article https://devblog.jpcaparas.com/bulk-delete-github-actions-workflow-runs-with-a-simple-bash-function-b9105009a579
     # Each command is run on separated step for debug purpose
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Run script
         env:

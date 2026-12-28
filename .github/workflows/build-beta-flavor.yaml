@@ -7,6 +7,8 @@ concurrency:
   group: 'beta-deploy'
   cancel-in-progress: false
 
+permissions: {}
+
 jobs:
   build_time:
     name: Capture current time
@@ -19,22 +21,28 @@ jobs:
         run: echo "date=$(date -u +'%Y%m%d')" >> $GITHUB_OUTPUT
 
   versioning:
+    if: github.repository == 'N-Zik-Group/N-Zik' && github.ref == 'refs/heads/main'
     name: Extract version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       downstream: ${{ steps.downstream.outputs.version }}
+      sha: ${{ steps.downstream.outputs.sha }}
       code: ${{ steps.downstream.outputs.code }}
       upstream: ${{ steps.upstream.outputs.version }}
     env:
       GITHUB_REPOSITORY: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: true
+          persist-credentials: false
 
       - name: Get downstream (local) version
         id: downstream
         run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           echo "Contents of build.gradle.kts:"
           cat ComposeN-Zik/build.gradle.kts
 
@@ -54,6 +62,8 @@ jobs:
     needs: [versioning]
     name: Verify versions
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Check if build can proceed
         run: |
@@ -61,9 +71,9 @@ jobs:
             echo "Versions are equal. Skipping build."
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: true
+          persist-credentials: false
       - name: Check if changelog exists
         run: |
           if [ ! -f "Updater/changelogs/${{ needs.versioning.outputs.code }}.txt" ]; then
@@ -75,93 +85,75 @@ jobs:
     needs: [versioning, verify-version]
     name: Build Beta64
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 60
+    outputs:
+      artifact-id: ${{ steps.flavor.outputs.artifact-id }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+          ref: ${{ needs.versioning.outputs.sha }}
           submodules: true
-
-      - name: Copy changelogs into res/raw
-        run: cp "Updater/changelogs/${{ needs.versioning.outputs.code }}.txt" "ComposeN-Zik/src/androidMain/res/raw/release_notes.txt"
-
-      - name: Setup Java 21
-        uses: actions/setup-java@v6.3.0
+      - uses: ./.github/actions/build-stable-flavor
+        id: flavor
         with:
-          java-version: '21'
-          distribution: 'corretto'
-
-      - name: Restore Gradle dependencies & build cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ./build
-            ./ComposeN-Zik/build
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      - name: Build with Gradle
-        run: ./gradlew assembleBeta64
-
-      - name: Upload artifacts for signing
-        uses: actions/upload-artifact@v7
-        with:
-          name: unsigned-beta64
-          path: ComposeN-Zik/build/outputs/apk/beta64/*.apk
+          variant: beta64
+          gradle-task: assembleBeta64
+          version-code: ${{ needs.versioning.outputs.code }}
+          source-sha: ${{ needs.versioning.outputs.sha }}
 
   build-beta32:
     needs: [versioning, verify-version]
     name: Build Beta32
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 60
+    outputs:
+      artifact-id: ${{ steps.flavor.outputs.artifact-id }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+          ref: ${{ needs.versioning.outputs.sha }}
           submodules: true
-
-      - name: Copy changelogs into res/raw
-        run: cp "Updater/changelogs/${{ needs.versioning.outputs.code }}.txt" "ComposeN-Zik/src/androidMain/res/raw/release_notes.txt"
-
-      - name: Setup Java 21
-        uses: actions/setup-java@v6.3.0
+      - uses: ./.github/actions/build-stable-flavor
+        id: flavor
         with:
-          java-version: '21'
-          distribution: 'corretto'
-
-      - name: Restore Gradle dependencies & build cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ./build
-            ./ComposeN-Zik/build
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      - name: Build with Gradle
-        run: ./gradlew assembleBeta32
-
-      - name: Upload artifacts for signing
-        uses: actions/upload-artifact@v7
-        with:
-          name: unsigned-beta32
-          path: ComposeN-Zik/build/outputs/apk/beta32/*.apk
+          variant: beta32
+          gradle-task: assembleBeta32
+          version-code: ${{ needs.versioning.outputs.code }}
+          source-sha: ${{ needs.versioning.outputs.sha }}
 
   sign-apks:
     name: Sign APK
     needs: [build-beta64, build-beta32]
+    outputs:
+      artifact-id: ${{ steps.signed.outputs.artifact-id }}
     runs-on: ubuntu-latest
 
     steps:
       - name: Download artifacts
         uses: actions/download-artifact@v8.0.2
         with:
+          artifact-ids: >-
+            ${{ needs.build-beta64.outputs.artifact-id }},
+            ${{ needs.build-beta32.outputs.artifact-id }}
           path: upstream/unsigned
           merge-multiple: true
+
+      - name: Require both verified APKs
+        run: |
+          cd upstream/unsigned
+          shopt -s dotglob nullglob
+          files=(*)
+          [[ ${#files[@]} -eq 2 ]]
+          test -s "N-Zik-beta64.apk"
+          test -s "N-Zik-beta32.apk"
 
       - name: Sign APK
         uses: Tlaster/android-sign@1c5bf4b2fa309acb0c0ae0bf9379ab458f14d5b1 # v1.2.2
@@ -175,37 +167,57 @@ jobs:
         env:
           BUILD_TOOLS_VERSION: '34.0.0'
 
-      - name: Remove trails
+      - name: Normalize and check signed APK filenames
         run: |
           for filename in signed/*.apk; do mv "$filename" "${filename//-signed}"; done
+          test -s "signed/N-Zik-beta64.apk"
+          test -s "signed/N-Zik-beta32.apk"
 
       - name: Upload for release
+        id: signed
         uses: actions/upload-artifact@v7
         with:
           name: signed-apk
-          path: signed/*.apk
+          if-no-files-found: error
+          path: |
+            signed/N-Zik-beta64.apk
+            signed/N-Zik-beta32.apk
 
   upload-to-release:
     needs: [build_time, versioning, sign-apks]
     runs-on: ubuntu-latest
     permissions:
-      contents: write  
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          ref: ${{ needs.versioning.outputs.sha }}
           sparse-checkout: .github/scripts
+      - name: Reject an existing release tag at a different revision
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: v${{ needs.versioning.outputs.downstream }}-beta
+          SOURCE_SHA: ${{ needs.versioning.outputs.sha }}
+        run: python3 .github/scripts/verify_release.py tag --repository "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --sha "$SOURCE_SHA"
       - name: Download signed APK
         uses: actions/download-artifact@v8.0.2
         with:
-          name: signed-apk
+          artifact-ids: ${{ needs.sign-apks.outputs.artifact-id }}
+          merge-multiple: true
+          path: release-artifacts
+
       - name: Upload built APK to pre-release
         id: release
         uses: softprops/action-gh-release@v3
         with:
-          files: '*.apk'
+          fail_on_unmatched_files: true
+          files: |
+            release-artifacts/N-Zik-beta64.apk
+            release-artifacts/N-Zik-beta32.apk
           name: v${{ needs.versioning.outputs.downstream }}-beta-${{ needs.build_time.outputs.date }} | 🚀 BETA Build
           tag_name: v${{ needs.versioning.outputs.downstream }}-beta
+          target_commitish: ${{ needs.versioning.outputs.sha }}
           prerelease: true
           make_latest: false
           body: |
