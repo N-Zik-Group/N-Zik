@@ -68,7 +68,7 @@ private fun commentTokens(surface: JsonElement?, state: JsonElement?, old: JsonE
         val name = if (like) "like" else "dislike"
         val toggle = buttons.field(name + "Button", "toggleButtonRenderer")
         val active = toggle.string("isToggled") == "true" ||
-            state.string("likeState") == (if (like) "TOOLBAR_LIKE_STATE_LIKED" else "TOOLBAR_LIKE_STATE_DISLIKED")
+            state.string("likeState") == if (like) "TOOLBAR_LIKE_STATE_LIKED" else "TOOLBAR_LIKE_STATE_DISLIKED"
         val command = if (active) "un${name}Command" else "${name}Command"
         val endpoint = if (active) "toggledServiceEndpoint" else "defaultServiceEndpoint"
         val token = surface.field(command, "innertubeCommand").reaction() ?: toggle.field(endpoint).reaction()

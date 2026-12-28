@@ -1,6 +1,7 @@
 package app.n_zik.innertube.requests.clips
 
 import com.metrolist.innertubex.models.YouTubeClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -30,6 +31,39 @@ class ClipDetailsTest {
         assertEquals("English", captions.tracks.last().label)
         assertEquals(mapOf("de" to "Deutsch"), captions.translations)
         assertEquals(listOf(ClipCue(321, 80, "Hallo")), captions.cues)
+    }
+
+    @Test
+    fun `exact locale wins over a base language and duplicate track ids keep the first valid URL`() = runTest {
+        val response = Json.parseToJsonElement("""
+            {"captions":{"playerCaptionsTracklistRenderer":{"captionTracks":[
+                {"languageCode":"en-US","baseUrl":"https://example.org/us"},
+                {"languageCode":"en-GB","vssId":"uk"},
+                {"languageCode":"en-GB","vssId":"uk","kind":"asr","baseUrl":"https://example.org/uk?sig=a%2Bb"},
+                {"languageCode":"en-GB","vssId":"uk","baseUrl":"https://example.org/duplicate"}
+            ]}}}
+        """).jsonObject
+        val captions = resolveClipCues("abcdefghijk", "EN-gb", { response }, { url ->
+            assertEquals("https://example.org/uk?sig=a%2Bb&fmt=json3", url)
+            """{"events":[{"tStartMs":1,"dDurationMs":20,"segs":[{"utf8":"line"}]}]}"""
+        }, { error("Unexpected transcript request") })
+        assertEquals("uk", captions.selected)
+        assertEquals(listOf(":en-US", "uk"), captions.tracks.map { it.id })
+        assertEquals(listOf(ClipCue(1, 20, "line")), captions.cues)
+    }
+
+    @Test
+    fun `cancellation stops caption retries and transcript fallback`() = runTest {
+        val cancelled = CancellationException("Cancelled")
+        val clients = mutableListOf<YouTubeClient>()
+        val result = runCatching {
+            resolveClipCues("abcdefghijk", "en", { client ->
+                clients += client
+                throw cancelled
+            }, { error("No timed text") }, { error("No transcript") })
+        }
+        assertTrue(result.exceptionOrNull() === cancelled)
+        assertEquals(listOf(YouTubeClient.WEB), clients)
     }
 
     @Test

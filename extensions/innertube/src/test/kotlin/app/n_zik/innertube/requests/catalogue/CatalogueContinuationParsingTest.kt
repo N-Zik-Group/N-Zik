@@ -7,18 +7,17 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.transport.innertubeResponseJson
-import app.n_zik.innertube.models.renderers.getContinuation
 import app.n_zik.innertube.models.renderers.MusicShelfRenderer
+import app.n_zik.innertube.models.renderers.getContinuation
 import app.n_zik.innertube.models.responses.NextResponse
 import app.n_zik.innertube.models.responses.SearchResponse
-import app.n_zik.innertube.utils.from
-import app.n_zik.innertube.requests.clips.items
 import app.n_zik.innertube.requests.playback.continuationSongsPage
 import app.n_zik.innertube.requests.playback.initialQueue
 import app.n_zik.innertube.requests.playback.radioFilters
 import app.n_zik.innertube.requests.search.SearchContinuationResponse
 import app.n_zik.innertube.requests.search.toSearchPage
+import app.n_zik.innertube.transport.innertubeResponseJson
+import app.n_zik.innertube.utils.from
 
 class CatalogueContinuationParsingTest {
     @Test
@@ -308,6 +307,24 @@ class CatalogueContinuationParsingTest {
         assertThrows(IllegalStateException::class.java) { more(unrelated) }
         assertEquals(listOf("right"), more("$unlabelled,$matching").items.map { it.key })
         assertEquals(emptyList<String>(), more("").tokens)
+    }
+
+    @Test
+    fun `encoded search category preserves repeated songs and ordered unique cursors for the matching target`() {
+        val slice = innertubeResponseJson.decodeFromString<SearchContinuationResponse>(
+            """{"continuationContents":{"sectionListContinuation":{"targetId":"songs","contents":[
+                {"musicShelfRenderer":{"targetId":"other","contents":[{}]}},
+                {"musicShelfRenderer":{"targetId":"songs","contents":[${searchSong("same")},${token("first")},${searchSong("same")}],
+                    "bottomEndpoint":{"searchEndpoint":{"query":"q","params":"songs%3d"}},
+                    "continuations":[{"nextContinuationData":{"continuation":"second"}}]}},
+                {"musicShelfRenderer":{"targetId":"songs","contents":[{}],
+                    "bottomEndpoint":{"searchEndpoint":{"query":"q","params":"videos"}}}}
+            ],"continuations":[{"nextContinuationData":{"continuation":"first"}},
+                               {"nextContinuationData":{"continuation":"last"}}]}}}""",
+        ).toSearchPage(Innertube.SongItem::from, "songs=", target = "songs")
+        assertEquals(listOf("same", "same"), slice.items.map { it.key })
+        assertEquals(listOf("first", "second", "last"), slice.tokens)
+        assertEquals(mapOf("first" to "songs", "second" to "songs", "last" to "songs"), slice.targets)
     }
 
     @Test

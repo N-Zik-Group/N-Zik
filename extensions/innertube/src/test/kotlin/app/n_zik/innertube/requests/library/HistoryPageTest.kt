@@ -10,8 +10,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-import app.n_zik.innertube.requests.playback.song
-
 class HistoryPageTest {
     private fun payload(json: String) = Json.parseToJsonElement(json).jsonObject
 
@@ -45,6 +43,22 @@ class HistoryPageTest {
             assertFalse(page.complete)
             assertFalse(page.canRemove(page.sections.single().events.single()))
         }
+    }
+
+    @Test
+    fun `nested shelves inherit dates and preserve each play position`() = runTest {
+        val page = collectHistory({ true }, { error("Unexpected feedback") }) {
+            first(
+                row("first"),
+                """{"musicShelfRenderer":{"title":{"runs":[{"text":"Yesterday"}]},"contents":[${row("second")}]}}""",
+                """{"musicShelfRenderer":{"contents":[${row("third")}]}}""",
+            )
+        }
+        assertTrue(page.complete)
+        assertEquals(listOf("Today", "Yesterday"), page.sections.map { it.title })
+        assertEquals(listOf(0, 2), page.sections.first().events.map { it.position })
+        assertEquals(1, page.sections.last().events.single().position)
+        assertTrue(page.sections.flatMap { it.events }.all(page::canRemove))
     }
 
     @Test

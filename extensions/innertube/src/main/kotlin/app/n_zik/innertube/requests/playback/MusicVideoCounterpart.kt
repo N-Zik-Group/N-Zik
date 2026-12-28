@@ -1,7 +1,6 @@
 package app.n_zik.innertube.requests.playback
 
 import com.metrolist.innertubex.models.YouTubeClient
-import app.n_zik.innertube.browse.readCatalogueSession
 import io.ktor.client.call.body
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.JsonArray
@@ -10,12 +9,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
+
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.transport.innertubeBody
+import app.n_zik.innertube.browse.readCatalogueSession
 import app.n_zik.innertube.models.responses.BrowseResponse
-import app.n_zik.innertube.utils.from
-import app.n_zik.innertube.requests.clips.string
 import app.n_zik.innertube.requests.playlist.PlaylistPage
+import app.n_zik.innertube.transport.innertubeBody
+import app.n_zik.innertube.utils.from
 
 /** Maps the original track's clock to the official counterpart's clock. */
 class MusicVideoPositionMap internal constructor(private val segments: List<MusicVideoSegment>) {
@@ -102,32 +102,41 @@ internal fun parseMusicVideoCounterpart(response: JsonObject, videoId: String): 
         val primaryId = primary.string("videoId") ?: continue
         for (entry in wrapper.array("counterpart")) {
             val counterpart = entry as? JsonObject ?: continue
-            val counterpartRenderer = counterpart.renderer("counterpartRenderer") ?: continue
-            val counterpartId = counterpartRenderer.string("videoId") ?: continue
-            val forward = primaryId == videoId
-            if (!forward && counterpartId != videoId) continue
-            val targetId = if (forward) counterpartId else primaryId
-            if (targetId == videoId) continue
-            val target = if (forward) counterpart else primary
-            val videoType = target.findString("musicVideoType")
-            val segments = counterpart.objectValue("segmentMap")?.array("segment").orEmpty()
-                .mapNotNull { element ->
-                    val segment = element as? JsonObject ?: return@mapNotNull null
-                    val primaryStart = segment.timestamp("primaryVideoStartTimeMilliseconds") ?: return@mapNotNull null
-                    val counterpartStart = segment.timestamp("counterpartVideoStartTimeMilliseconds") ?: return@mapNotNull null
-                    val duration = segment.timestamp("durationMilliseconds")?.takeIf { it > 0 } ?: return@mapNotNull null
-                    if (forward) MusicVideoSegment(primaryStart, counterpartStart, duration)
-                    else MusicVideoSegment(counterpartStart, primaryStart, duration)
-                }.sortedBy(MusicVideoSegment::sourceStartMs)
-            val positionMap = segments.takeIf { it.isNotEmpty() }?.let(::MusicVideoPositionMap)
-            val targetRenderer = if (forward) counterpartRenderer else primary
-            val explicit = targetRenderer.array("badges").any {
-                it.findString("iconType") == "MUSIC_EXPLICIT_BADGE"
-            }
-            return MusicVideoDestination(MusicVideoCounterpart(targetId, videoType, positionMap), explicit)
+            counterpart.destinationFor(primary, primaryId, videoId)?.let { return it }
         }
     }
     return null
+}
+
+private fun JsonObject.destinationFor(primary: JsonObject, primaryId: String, videoId: String): MusicVideoDestination? {
+    val counterpartRenderer = renderer("counterpartRenderer") ?: return null
+    val counterpartId = counterpartRenderer.string("videoId") ?: return null
+    val forward = primaryId == videoId
+    if (!forward && counterpartId != videoId) return null
+    val targetId = if (forward) counterpartId else primaryId
+    if (targetId == videoId) return null
+
+    val target = if (forward) this else primary
+    val videoType = target.findString("musicVideoType")
+    val positionMap = positionMap(forward)
+    val targetRenderer = if (forward) counterpartRenderer else primary
+    val explicit = targetRenderer.array("badges").any {
+        it.findString("iconType") == "MUSIC_EXPLICIT_BADGE"
+    }
+    return MusicVideoDestination(MusicVideoCounterpart(targetId, videoType, positionMap), explicit)
+}
+
+private fun JsonObject.positionMap(forward: Boolean): MusicVideoPositionMap? {
+    val segments = objectValue("segmentMap")?.array("segment").orEmpty()
+        .mapNotNull { element ->
+            val segment = element as? JsonObject ?: return@mapNotNull null
+            val primaryStart = segment.timestamp("primaryVideoStartTimeMilliseconds") ?: return@mapNotNull null
+            val counterpartStart = segment.timestamp("counterpartVideoStartTimeMilliseconds") ?: return@mapNotNull null
+            val duration = segment.timestamp("durationMilliseconds")?.takeIf { it > 0 } ?: return@mapNotNull null
+            if (forward) MusicVideoSegment(primaryStart, counterpartStart, duration)
+            else MusicVideoSegment(counterpartStart, primaryStart, duration)
+        }.sortedBy(MusicVideoSegment::sourceStartMs)
+    return segments.takeIf { it.isNotEmpty() }?.let(::MusicVideoPositionMap)
 }
 
 private fun JsonObject.renderer(name: String): JsonObject? =

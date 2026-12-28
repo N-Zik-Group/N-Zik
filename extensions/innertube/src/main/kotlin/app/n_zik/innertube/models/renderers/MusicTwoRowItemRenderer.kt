@@ -31,17 +31,10 @@ data class MusicTwoRowItemRenderer(
     val isSong: Boolean
         get() =
             navigationEndpoint?.watchEndpoint != null &&
-                    (
-                            if (aspectRatio != null) {
-                                aspectRatio != "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_RECTANGLE_16_9"
-                            } else {
-                                val thumbnail =
-                                    thumbnailRenderer?.musicThumbnailRenderer
-                                        ?.thumbnail
-                                        ?.thumbnails
-                                        ?.firstOrNull()
-                                thumbnail != null && thumbnail.height == thumbnail.width
-                            }
-                            )
-
+                if (aspectRatio != null) {
+                    aspectRatio != "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_RECTANGLE_16_9"
+                } else {
+                    val thumbnail = thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.firstOrNull()
+                    thumbnail != null && thumbnail.height == thumbnail.width
+                }
 }

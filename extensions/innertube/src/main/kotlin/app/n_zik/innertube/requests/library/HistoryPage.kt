@@ -13,13 +13,12 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.transport.innertubeResponseJson
+import app.n_zik.innertube.models.common.oddElements
 import app.n_zik.innertube.models.renderers.MusicResponsiveListItemRenderer
 import app.n_zik.innertube.models.renderers.MusicTwoRowItemRenderer
-import app.n_zik.innertube.models.common.oddElements
-import app.n_zik.innertube.requests.clips.items
-import app.n_zik.innertube.requests.playback.song
 import app.n_zik.innertube.requests.playlist.PlaylistPage
+import app.n_zik.innertube.transport.innertubeResponseJson
+import app.n_zik.innertube.utils.InnertubeLogger
 
 /** A channel-bound result. Feedback stays in memory and never enters a playable item. */
 class HistoryPage internal constructor(
@@ -102,59 +101,68 @@ private class HistoryResults {
     var complete = true
     private var position = 0
 
+    private fun appendEvent(row: JsonObject, title: String) {
+        val renderer = row.obj("musicResponsiveListItemRenderer") ?: row.obj("musicTwoRowItemRenderer") ?: row
+        val song = try {
+            renderer.song()
+        } catch (_: IllegalArgumentException) {
+            InnertubeLogger.d("HistoryPage", "Malformed history row")
+            null
+        }
+        if (song == null || song.key.isBlank() || song.title.isNullOrBlank()) {
+            if ("musicResponsiveListItemRenderer" in row || "musicTwoRowItemRenderer" in row ||
+                "flexColumns" in renderer || "navigationEndpoint" in renderer
+            ) complete = false
+            return
+        }
+        sections.getOrPut(title) { mutableListOf() }
+            .add(HistoryPage.Event(position++, song, renderer.removalTokens()))
+    }
+
+    private fun appendContinuations(item: JsonObject, title: String, branches: MutableList<Branch>) {
+        val cursors = item.array("continuations") + listOfNotNull(item["continuationItemRenderer"])
+        for (cursor in cursors) {
+            val tokens = cursor.objects().flatMap { node ->
+                listOfNotNull(
+                    node.obj("nextContinuationData")?.text("continuation"),
+                    node.obj("continuationCommand")?.text("token"),
+                )
+            }.distinct().toList()
+            if (tokens.isEmpty()) complete = false
+            for (token in tokens) branches.add(Branch(token, title))
+        }
+    }
+
+    private fun appendRows(items: JsonArray, initialTitle: String, branches: MutableList<Branch>) {
+        var title = initialTitle
+        for (element in items) {
+            val row = element as? JsonObject ?: continue
+            val shelf = row.obj("musicShelfRenderer")
+            if (shelf != null) {
+                title = shelf.title() ?: initialTitle
+                appendContinuations(shelf, title, branches)
+                val contents = shelf["contents"] as? JsonArray
+                if (contents == null) complete = false else appendRows(contents, title, branches)
+            } else {
+                appendContinuations(row, title, branches)
+                if ("continuationItemRenderer" !in row) appendEvent(row, title)
+            }
+        }
+    }
+
     fun parse(response: JsonObject, inherited: String): List<Branch> {
         val branches = mutableListOf<Branch>()
         var recognized = false
 
-        fun continuations(item: JsonObject, title: String) {
-            val cursors = item.array("continuations") + listOfNotNull(item["continuationItemRenderer"])
-            for (cursor in cursors) {
-                val tokens = cursor.objects().flatMap { node ->
-                    listOfNotNull(
-                        node.obj("nextContinuationData")?.text("continuation"),
-                        node.obj("continuationCommand")?.text("token"),
-                    )
-                }.distinct().toList()
-                if (tokens.isEmpty()) complete = false
-                for (token in tokens) branches.add(Branch(token, title))
-            }
-        }
-
-        fun rows(items: JsonArray, initialTitle: String) {
-            recognized = true
-            var title = initialTitle
-            for (element in items) {
-                val row = element as? JsonObject ?: continue
-                val shelf = row.obj("musicShelfRenderer")
-                if (shelf != null) {
-                    title = shelf.title() ?: initialTitle
-                    continuations(shelf, title)
-                    val contents = shelf["contents"] as? JsonArray
-                    if (contents == null) complete = false else rows(contents, title)
-                } else {
-                    continuations(row, title)
-                    if ("continuationItemRenderer" in row) continue
-                    val renderer = row.obj("musicResponsiveListItemRenderer") ?: row.obj("musicTwoRowItemRenderer") ?: row
-                    val song = try {
-                        renderer.song()
-                    } catch (_: IllegalArgumentException) {
-                        null
-                    }
-                    if (song == null || song.key.isBlank() || song.title.isNullOrBlank()) {
-                        if ("musicResponsiveListItemRenderer" in row || "musicTwoRowItemRenderer" in row ||
-                            "flexColumns" in renderer || "navigationEndpoint" in renderer
-                        ) complete = false
-                        continue
-                    }
-                    sections.getOrPut(title) { mutableListOf() }
-                        .add(HistoryPage.Event(position++, song, renderer.removalTokens()))
-                }
-            }
-        }
-
         fun section(section: JsonObject, title: String) {
-            continuations(section, title)
-            (section["contents"] as? JsonArray)?.let { rows(it, title) } ?: run { complete = false }
+            appendContinuations(section, title, branches)
+            val contents = section["contents"] as? JsonArray
+            if (contents == null) {
+                complete = false
+                return
+            }
+            recognized = true
+            appendRows(contents, title, branches)
         }
 
         response.obj("contents")?.objects()?.mapNotNull { it.obj("sectionListRenderer") }
@@ -168,7 +176,8 @@ private class HistoryResults {
             for (action in response.array(key).filterIsInstance<JsonObject>()) {
                 for (command in commands) {
                     val items = action.obj(command)?.get("continuationItems") as? JsonArray ?: continue
-                    rows(items, inherited)
+                    recognized = true
+                    appendRows(items, inherited, branches)
                 }
             }
         }

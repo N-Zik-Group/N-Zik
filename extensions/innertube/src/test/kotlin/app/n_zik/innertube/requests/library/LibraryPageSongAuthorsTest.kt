@@ -91,7 +91,7 @@ class LibraryPageSongAuthorsTest {
         )
 
     private fun parse(byline: List<Runs.Run>, durationText: String? = "51:03"): Innertube.SongItem =
-        (LibraryPage.fromMusicResponsiveListItemRenderer(songRenderer(byline, durationText)) as? Innertube.SongItem)
+        LibraryPage.fromMusicResponsiveListItemRenderer(songRenderer(byline, durationText)) as? Innertube.SongItem
             ?: error("the renderer must parse as a SongItem")
 
     @Test

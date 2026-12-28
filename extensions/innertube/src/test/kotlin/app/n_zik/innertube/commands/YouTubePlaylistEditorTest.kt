@@ -96,7 +96,7 @@ internal class YouTubePlaylistEditorTest : CatalogueRequestFixture() {
         for (size in 1..8) {
             val ids = List(size) { "occurrence-$it" }
             for (mask in 1 until (1 shl size)) {
-                val selected = ids.indices.filter { (mask and (1 shl it)) != 0 }
+                val selected = ids.indices.filter { mask and (1 shl it) != 0 }
                 val unselected = ids.filterIndexed { index, _ -> index !in selected }
                 for (target in 0..unselected.size) {
                     val current = ids.toMutableList()

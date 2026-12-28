@@ -53,7 +53,7 @@ internal fun Innertube.VideoItem.Companion.convert(content: MusicShelfRenderer.C
     val views = otherRuns.flatten()
         .find {
             val text = it.text ?: ""
-            (text.any { it.isDigit() } && !text.contains(":")) && !text.matches(Regex("\\d{4}"))
+            text.any { it.isDigit() } && !text.contains(":") && !text.matches(Regex("\\d{4}"))
         }?.text
 
     val fallbackAuthor = if (linkedAuthors.isEmpty()) {

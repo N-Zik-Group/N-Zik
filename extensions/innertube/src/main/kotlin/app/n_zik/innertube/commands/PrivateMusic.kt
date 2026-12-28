@@ -157,7 +157,7 @@ internal suspend fun awaitPrivateTracks(
     }
     val known = ids(previous)
     repeat(4) { attempt ->
-        if (attempt > 0) delay(500L shl (attempt - 1))
+        if (attempt > 0) delay(500L shl attempt - 1)
         currentCoroutineContext().ensureActive()
         check(current())
         val rows = read()

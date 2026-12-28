@@ -4,16 +4,15 @@ import io.ktor.http.isSuccess
 import kotlinx.serialization.Serializable
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.transport.innertubeBody
-import app.n_zik.innertube.models.responses.BrowseResponse
 import app.n_zik.innertube.models.common.Continuation
 import app.n_zik.innertube.models.renderers.MusicShelfRenderer
-import app.n_zik.innertube.models.responses.SearchResponse
 import app.n_zik.innertube.models.renderers.SectionListRenderer
-import app.n_zik.innertube.utils.runCatchingNonCancellable
+import app.n_zik.innertube.models.responses.BrowseResponse
+import app.n_zik.innertube.models.responses.SearchResponse
 import app.n_zik.innertube.requests.catalogue.CatalogueCursor
 import app.n_zik.innertube.requests.catalogue.CatalogueSlice
-import app.n_zik.innertube.requests.clips.items
+import app.n_zik.innertube.transport.innertubeBody
+import app.n_zik.innertube.utils.runCatchingNonCancellable
 
 /** Automatic lookups never return a continuation that could later be sent with login. */
 suspend fun <T : Innertube.Item> Innertube.guestSearchItems(
@@ -152,45 +151,65 @@ private fun <T : Innertube.Item> searchShelves(
     var skipped = false
     val filter = params?.replace("%3D", "=", ignoreCase = true)
     for (shelf in shelves) {
-        val category = shelf.bottomEndpoint?.searchEndpoint?.params?.replace("%3D", "=", ignoreCase = true)
         val id = shelf.targetId?.takeIf(String::isNotBlank)
         val effectiveTarget = id ?: outer
-        if ((filter != null && !category.isNullOrBlank() && category != filter) ||
-            (target != null && effectiveTarget != null && effectiveTarget != target)
-        ) {
+        if (!shelf.matchesSearch(filter, effectiveTarget, target)) {
             skipped = true
             continue
         }
         accepted += id
-        check(shelf.contents != null || !shelf.continuations.isNullOrEmpty()) { "Missing search shelf contents" }
-        val rows = shelf.contents.orEmpty()
-        check(rows.all {
-            it.musicResponsiveListItemRenderer != null || it.musicMultiRowListItemRenderer != null ||
-                it.continuationItemRenderer != null
-        }) { "Unrecognized search continuation items" }
+        val rows = shelf.searchRows()
         items += rows.mapNotNull(mapper)
-        val inline = rows.mapNotNull { it.continuationItemRenderer }
-        val usable = inline.mapNotNull {
-            it.continuationEndpoint?.continuationCommand?.token?.takeIf(String::isNotBlank)
-        } + shelf.continuations.usableTokens()
-        check(usable.isNotEmpty() || inline.isEmpty() && shelf.continuations.isNullOrEmpty()) {
-            "Missing search continuation token"
-        }
-        for (token in usable) tokens[token] = effectiveTarget ?: target
+        for (token in shelf.searchTokens(rows)) tokens[token] = effectiveTarget ?: target
     }
     check(target == null || shelves.isEmpty() || accepted.isNotEmpty()) { "Unrelated search continuation" }
     val fallback = accepted.singleOrNull()?.takeIf { shelves.size == 1 && tokens.isEmpty() && outer == null }
-    val compatible = when {
-        target != null && outer != null && target != outer -> false
-        skipped -> outer != null && outer in accepted
-        outer == null -> fallback != null || accepted.all { it == null }
-        else -> accepted.isEmpty() || outer in accepted || accepted.all { it == null }
+    if (accepted.acceptsSection(outer, target, skipped, fallback)) {
+        val sectionTokens = sectionContinuations.usableTokens()
+        check(sectionTokens.isNotEmpty() || sectionContinuations.isNullOrEmpty()) { "Missing search section token" }
+        for (token in sectionTokens) tokens.putIfAbsent(token, outer ?: target ?: fallback)
     }
-    val sectionTokens = if (compatible) sectionContinuations.usableTokens() else emptyList()
-    check(!compatible || sectionTokens.isNotEmpty() || sectionContinuations.isNullOrEmpty()) { "Missing search section token" }
-    for (token in sectionTokens) tokens.putIfAbsent(token, outer ?: target ?: fallback)
     val targets = tokens.mapNotNull { (token, id) -> id?.let { token to it } }.toMap()
     return CatalogueSlice(items, tokens.keys.toList(), params, targets)
+}
+
+private fun MusicShelfRenderer.matchesSearch(filter: String?, effectiveTarget: String?, target: String?): Boolean {
+    val category = bottomEndpoint?.searchEndpoint?.params?.replace("%3D", "=", ignoreCase = true)
+    return (filter == null || category.isNullOrBlank() || category == filter) &&
+        (target == null || effectiveTarget == null || effectiveTarget == target)
+}
+
+private fun MusicShelfRenderer.searchRows(): List<MusicShelfRenderer.Content> {
+    check(contents != null || !continuations.isNullOrEmpty()) { "Missing search shelf contents" }
+    val rows = contents.orEmpty()
+    check(rows.all {
+        it.musicResponsiveListItemRenderer != null || it.musicMultiRowListItemRenderer != null ||
+            it.continuationItemRenderer != null
+    }) { "Unrecognized search continuation items" }
+    return rows
+}
+
+private fun MusicShelfRenderer.searchTokens(rows: List<MusicShelfRenderer.Content>): List<String> {
+    val inline = rows.mapNotNull { it.continuationItemRenderer }
+    val usable = inline.mapNotNull {
+        it.continuationEndpoint?.continuationCommand?.token?.takeIf(String::isNotBlank)
+    } + continuations.usableTokens()
+    check(usable.isNotEmpty() || inline.isEmpty() && continuations.isNullOrEmpty()) {
+        "Missing search continuation token"
+    }
+    return usable
+}
+
+private fun Set<String?>.acceptsSection(
+    outer: String?,
+    target: String?,
+    skipped: Boolean,
+    fallback: String?,
+): Boolean = when {
+    target != null && outer != null && target != outer -> false
+    skipped -> outer != null && outer in this
+    outer == null -> fallback != null || all { it == null }
+    else -> outer in this || all { it == null }
 }
 
 private fun List<Continuation>?.usableTokens() =

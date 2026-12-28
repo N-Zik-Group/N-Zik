@@ -86,46 +86,23 @@ internal suspend fun resolveClipCues(
     trackId: String? = null,
     translation: String? = null,
 ): ClipCaptions {
+    val explicitSelection = trackId != null || translation != null
     var failure: Exception? = null
     for (client in listOf(YouTubeClient.WEB, YouTubeClient.IOS)) {
         try {
             val response = loadPlayer(client)
             check(response.string("videoDetails", "videoId")?.let { it == videoId } != false)
             val renderer = response.field("captions", "playerCaptionsTracklistRenderer")
-            val tracks = renderer.items("captionTracks").mapNotNull { item ->
-                val code = item.string("languageCode") ?: return@mapNotNull null
-                val id = item.string("vssId") ?: "${item.string("kind").orEmpty()}:$code"
-                if (item.string("baseUrl") == null) return@mapNotNull null
-                ClipCaptionTrack(id, item.field("name").label() ?: code, code) to item
-            }.distinctBy { it.first.id }
-            val chosen = if (trackId != null) tracks.firstOrNull { it.first.id == trackId }
-            else tracks.firstOrNull { it.first.code.equals(language, true) }
-                ?: tracks.firstOrNull { it.first.code.substringBefore('-').equals(language.substringBefore('-'), true) }
-                ?: tracks.firstOrNull { it.second.string("kind") != "asr" } ?: tracks.firstOrNull()
-            val (track, item) = chosen ?: continue
-            val translations = if (item.string("isTranslatable") == "true") {
-                renderer.items("translationLanguages").mapNotNull { target ->
-                    val code = target.string("languageCode") ?: return@mapNotNull null
-                    if (code.equals(track.code, true) || !code.matches(Regex("[a-zA-Z0-9-]+"))) return@mapNotNull null
-                    code to (target.field("languageName").label() ?: code)
-                }.toMap()
-            } else emptyMap()
+            val tracks = renderer.captionSources()
+            val selected = tracks.selectSource(language, trackId) ?: continue
+            val translations = renderer.availableTranslations(selected)
             if (translation != null && translation !in translations) continue
-            val url = item.string("baseUrl") ?: continue
-            val format = Regex("([?&])fmt=[^&]*")
-            val jsonUrl = if (format.containsMatchIn(url)) format.replace(url) { it.groupValues[1] + "fmt=json3" }
-                else url + (if ('?' in url) "&" else "?") + "fmt=json3"
-            val targetUrl = if (translation == null) jsonUrl else {
-                val parameter = Regex("([?&])tlang=[^&]*")
-                if (parameter.containsMatchIn(jsonUrl)) parameter.replace(jsonUrl) { it.groupValues[1] + "tlang=" + translation }
-                else "$jsonUrl&tlang=$translation"
-            }
-            val body = loadText(targetUrl)
+            val body = loadText(captionUrl(selected.url, translation))
             if (body.isNotBlank()) {
                 val cues = parseTimedText(Json.parseToJsonElement(body))
-                if (cues.isNotEmpty()) return ClipCaptions(cues, tracks.map { it.first }, track.id, translations)
+                if (cues.isNotEmpty()) return ClipCaptions(cues, tracks.map { it.track }, selected.track.id, translations)
             }
-            if (trackId != null || translation != null) failure = IllegalStateException("Empty caption response")
+            if (explicitSelection) failure = IllegalStateException("Empty caption response")
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -133,10 +110,65 @@ internal suspend fun resolveClipCues(
             InnertubeLogger.d("ClipDetails", "Caption track unavailable")
         }
     }
-    if (trackId != null || translation != null) throw failure ?: CaptionSelectionUnavailable()
+    if (explicitSelection) throw failure ?: CaptionSelectionUnavailable()
     val cues = loadTranscript(YouTubeClient.WEB)
     if (cues.isEmpty() && failure != null) throw failure
     return ClipCaptions(cues.sortedBy(ClipCue::startMs))
+}
+
+private class CaptionSource(
+    val track: ClipCaptionTrack,
+    val url: String,
+    val automatic: Boolean,
+    val translatable: Boolean,
+)
+
+private fun JsonElement?.captionSources(): List<CaptionSource> =
+    items("captionTracks").mapNotNull { item ->
+        val code = item.string("languageCode") ?: return@mapNotNull null
+        val kind = item.string("kind")
+        val id = item.string("vssId") ?: "${kind.orEmpty()}:$code"
+        val url = item.string("baseUrl") ?: return@mapNotNull null
+        CaptionSource(
+            track = ClipCaptionTrack(id, item.field("name").label() ?: code, code),
+            url = url,
+            automatic = kind == "asr",
+            translatable = item.string("isTranslatable") == "true",
+        )
+    }.distinctBy { it.track.id }
+
+private fun List<CaptionSource>.selectSource(language: String, trackId: String?): CaptionSource? {
+    if (trackId != null) return firstOrNull { it.track.id == trackId }
+    val baseLanguage = language.substringBefore('-')
+    return firstOrNull { it.track.code.equals(language, true) }
+        ?: firstOrNull { it.track.code.substringBefore('-').equals(baseLanguage, true) }
+        ?: firstOrNull { !it.automatic }
+        ?: firstOrNull()
+}
+
+private fun JsonElement?.availableTranslations(selected: CaptionSource): Map<String, String> {
+    if (!selected.translatable) return emptyMap()
+    return items("translationLanguages").mapNotNull { target ->
+        val code = target.string("languageCode") ?: return@mapNotNull null
+        if (code.equals(selected.track.code, true) || !code.matches(Regex("[a-zA-Z0-9-]+"))) return@mapNotNull null
+        code to (target.field("languageName").label() ?: code)
+    }.toMap()
+}
+
+private fun captionUrl(url: String, translation: String?): String {
+    val format = Regex("([?&])fmt=[^&]*")
+    val jsonUrl = if (format.containsMatchIn(url)) {
+        format.replace(url) { it.groupValues[1] + "fmt=json3" }
+    } else {
+        url + (if ('?' in url) "&" else "?") + "fmt=json3"
+    }
+    if (translation == null) return jsonUrl
+    val parameter = Regex("([?&])tlang=[^&]*")
+    return if (parameter.containsMatchIn(jsonUrl)) {
+        parameter.replace(jsonUrl) { it.groupValues[1] + "tlang=" + translation }
+    } else {
+        "$jsonUrl&tlang=$translation"
+    }
 }
 
 internal fun parseTimedText(json: JsonElement): List<ClipCue> =

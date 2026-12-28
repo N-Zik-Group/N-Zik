@@ -96,6 +96,22 @@ class MusicVideoCounterpartTest {
         assertNull(parseMusicVideoCounterpart(response, "unrelatedId"))
     }
 
+    @Test
+    fun `each direction sorts valid segments by its own clock`() {
+        val response = response("""
+            {"primaryVideoStartTimeMilliseconds":2000,"counterpartVideoStartTimeMilliseconds":2000,"durationMilliseconds":200},
+            {"primaryVideoStartTimeMilliseconds":0,"counterpartVideoStartTimeMilliseconds":5000,"durationMilliseconds":200},
+            {"primaryVideoStartTimeMilliseconds":300,"counterpartVideoStartTimeMilliseconds":7500,"durationMilliseconds":0},
+            {"primaryVideoStartTimeMilliseconds":500,"counterpartVideoStartTimeMilliseconds":1000,"durationMilliseconds":200}
+        """)
+        val forward = parseMusicVideoCounterpart(response, "studioTrack")?.counterpart?.positionMap
+        val reverse = parseMusicVideoCounterpart(response, "officialClip")?.counterpart?.positionMap
+        assertEquals(5_100L, forward?.mapPosition(100))
+        assertEquals(1_000L, forward?.mapPosition(250))
+        assertEquals(550L, reverse?.mapPosition(1_050))
+        assertEquals(100L, reverse?.mapPosition(5_100))
+    }
+
     private fun response(segment: String) = Json.parseToJsonElement(
         """{"contents":[
             {"playlistPanelVideoRenderer":{"videoId":"unrelatedId"}},

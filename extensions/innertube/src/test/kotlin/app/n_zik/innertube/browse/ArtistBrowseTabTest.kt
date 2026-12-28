@@ -9,10 +9,11 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-import app.n_zik.innertube.requests.catalogue.CatalogueRequestFixture
+
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.endpoints.BrowseEndpoint
+import app.n_zik.innertube.requests.catalogue.CatalogueRequestFixture
 
 internal class ArtistBrowseTabTest : CatalogueRequestFixture() {
     @Test
@@ -177,6 +178,33 @@ internal class ArtistBrowseTabTest : CatalogueRequestFixture() {
             val last = YtMusic.getArtistItemsContinuation(requireNotNull(start.continuation)).getOrThrow()
             assertNull(last?.continuation)
             assertEquals(listOf(null, "right"), observed.map { it.cursor })
+        }
+    }
+
+    @Test
+    fun `music precedes an unrelated playlist and matching actions precede distinct commands`() = runTest {
+        val first = """{"contents":{"sectionListRenderer":{"contents":[
+            {"musicPlaylistShelfRenderer":{"targetId":"playlist","contents":[],
+                "continuations":[{"nextContinuationData":{"continuation":"wrong"}}]}},
+            {"musicShelfRenderer":{"targetId":"music","contents":[],
+                "continuations":[{"nextContinuationData":{"continuation":"music"}}]}}
+        ]}}}"""
+        fun batch(key: String) = """{"appendContinuationItemsAction":{"targetId":"music","continuationItems":[
+            {"musicTwoRowItemRenderer":{"navigationEndpoint":{"browseEndpoint":{"browseId":"MPRE$key"}},
+                "title":{"runs":[{"text":"Album"}]}}},
+            {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"$key"}}}}
+        ]}}"""
+        val more = """{"onResponseReceivedActions":[${batch("a")},{"appendContinuationItemsAction":{"targetId":"other"}}],
+            "onResponseReceivedCommands":[${batch("a")},${batch("b")}]}"""
+        val end = """{"continuationContents":{"musicShelfContinuation":{"contents":[]}}}"""
+        withArtistCatalogue(false, listOf(first, more, end, end)) { observed ->
+            val start = YtMusic.getArtistItemsPage(BrowseEndpoint("UCartist", null)).getOrThrow()
+            val next = YtMusic.getArtistItemsContinuation(requireNotNull(start.continuation)).getOrThrow()
+            assertEquals(listOf("MPREa", "MPREb"), next?.items?.map { it.key })
+            val second = YtMusic.getArtistItemsContinuation(requireNotNull(next?.continuation)).getOrThrow()
+            val last = YtMusic.getArtistItemsContinuation(requireNotNull(second?.continuation)).getOrThrow()
+            assertNull(last?.continuation)
+            assertEquals(listOf(null, "music", "a", "b"), observed.map { it.cursor })
         }
     }
 
