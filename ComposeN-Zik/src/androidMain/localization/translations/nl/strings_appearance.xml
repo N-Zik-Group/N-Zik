@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Verberg artwork en video\'s</string>
+    <string name="settings_hide_media_description">Vervang foto\'s en artiest door symbolen en houd alleen audio af. Dit geldt ook voor meldingen, widgets en Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Alles afspelen</string>
     <string name="home_action_shuffle">Shuffle</string>
