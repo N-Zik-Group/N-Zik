@@ -85,6 +85,13 @@
     <string name="history_activity_artist">Καλλιτέχνης</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Ιστορικό</string>
+    <string name="library_display_action">Εμφάνιση</string>
+    <string name="library_display_grid_small">Πλέγμα · Μικρό</string>
+    <string name="library_display_grid_medium">Πλέγμα · Μεσαίο</string>
+    <string name="library_display_grid_large">Πλέγμα · Μεγάλο</string>
+    <string name="library_display_list_compact">Λίστα · Συμπαγής</string>
+    <string name="library_display_list_standard">Λίστα · Πρότυπο</string>
+    <string name="library_display_list_detailed">Λίστα · Λεπτομερής</string>
     <string name="library_layout_grid_label">Πλέγμα</string>
     <string name="library_layout_list_label">Λίστα</string>
     <string name="library_local_media_permission_message">Απαιτείται άδεια πολυμέσων, παρακαλώ χορηγήστε.</string>
