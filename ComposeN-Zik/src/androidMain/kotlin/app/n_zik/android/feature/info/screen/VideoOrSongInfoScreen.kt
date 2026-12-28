@@ -119,29 +119,43 @@ internal suspend fun loadVideoOrSongInfo(
         val preferences = appContext().preferences
         source.artistLinksWithStoredFallback(stored) { preferences.trackBrowseIdOrigin(videoId, it) }
     }
-    val linked = credits.mapNotNull { credit ->
-        val name = (if (local) localTrackTag(credit.name)?.let(::cleanPrefix) else credit.name?.takeIf(String::isNotBlank))
-            ?: return@mapNotNull null
-        if (!isArtistIdForSong(credit.id, local)) return@mapNotNull null
-        credit.id to name
-    }.distinctBy { it.first }
-    val embeddedNames = source?.mediaMetadata?.extras?.getStringArrayList("artistNames").orEmpty()
+    val linked = linkedArtistCredits(credits, local)
+    val extras = source?.mediaMetadata?.extras
+    val embeddedNames = extras?.getStringArrayList("artistNames").orEmpty()
     val sourceNames = if (local) embeddedNames.mapNotNull(::localTrackTag) else embeddedNames
-    val sourceLinkedNames = source?.mediaMetadata?.extras?.getStringArrayList(ARTIST_LINKED_NAMES_EXTRA).orEmpty()
+    val linkedNames = if (editedArtist || linked.isEmpty()) emptyList() else {
+        extras?.getStringArrayList(ARTIST_LINKED_NAMES_EXTRA).orEmpty()
+    }
     val names = when {
         !editedArtist && sourceNames.isNotEmpty() -> sourceNames
         songArtist.isNotBlank() -> cleanPrefix(songArtist).splitArtistNames()
         linked.isEmpty() -> listOfNotNull(info?.author?.takeIf(String::isNotBlank))
         else -> emptyList()
     }
-    val unlinked = (if (local) names.mapNotNull(::localTrackTag) else names)
-        .distinctBy { it.lowercase() }
+    val candidates = if (local) names.mapNotNull(::localTrackTag) else names
+    return VideoOrSongInfoResult(info, linked + unlinkedArtistCredits(candidates, linked, linkedNames))
+}
+
+private fun linkedArtistCredits(credits: List<Info>, local: Boolean): List<Pair<String, String>> =
+    credits.mapNotNull { credit ->
+        val name = (if (local) localTrackTag(credit.name)?.let(::cleanPrefix) else credit.name?.takeIf(String::isNotBlank))
+            ?: return@mapNotNull null
+        if (!isArtistIdForSong(credit.id, local)) return@mapNotNull null
+        credit.id to name
+    }.distinctBy { it.first }
+
+private fun unlinkedArtistCredits(
+    candidates: List<String>,
+    linked: List<Pair<String, String>>,
+    linkedNames: List<String>,
+): List<Pair<String, String>> {
+    val displayNames = linked.map { (_, name) -> cleanPrefix(name) }
+    return candidates.distinctBy { it.lowercase() }
         .filterNot { name ->
-            (!editedArtist && linked.isNotEmpty() && sourceLinkedNames.any { it.equals(name, ignoreCase = true) }) ||
-                linked.any { (_, linkedName) -> cleanPrefix(linkedName).equals(name, ignoreCase = true) }
+            linkedNames.any { it.equals(name, ignoreCase = true) } ||
+                displayNames.any { it.equals(name, ignoreCase = true) }
         }
         .map { "" to it }
-    return VideoOrSongInfoResult(info, linked + unlinked)
 }
 
 @Composable

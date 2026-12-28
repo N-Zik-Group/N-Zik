@@ -94,6 +94,36 @@ class ListenTogetherConnectionSettingsTest {
     }
 
     @Test
+    fun staleSocketCallbacksCannotMutateTheReplacementConnection() {
+        val stale = mockk<WebSocket>(relaxed = true)
+        every { factory.newWebSocket(capture(request), capture(listener)) } returnsMany listOf(stale, socket)
+        DataStoreUtils.saveString(context, ListenTogetherClient.PREF_SERVER_URL, roomServer.toString())
+        startClient()
+        client.connect()
+        val previous = listener.captured
+        client.disconnect()
+        client.connect()
+        assertEquals(ConnectionState.CONNECTING, client.connectionState.value)
+
+        val response = Response.Builder()
+            .request(request.captured)
+            .protocol(Protocol.HTTP_1_1)
+            .code(101)
+            .message("Switching Protocols")
+            .build()
+        previous.onOpen(stale, response)
+        assertEquals(ConnectionState.CONNECTING, client.connectionState.value)
+        openHandshake(roomServer)
+        previous.onMessage(stale, ByteString.EMPTY)
+        previous.onClosing(stale, 1000, "old")
+        previous.onClosed(stale, 1000, "old")
+        previous.onFailure(stale, IllegalStateException("old"), null)
+        assertEquals(ConnectionState.CONNECTED, client.connectionState.value)
+        verify(exactly = 0) { stale.close(1000, null) }
+        verify(exactly = 0) { socket.close(any(), any()) }
+    }
+
+    @Test
     fun `room settings reset preserves the original recovery endpoint and credential`() {
         saveSession()
         DataStoreUtils.saveString(context, ListenTogetherClient.PREF_SERVER_URL, otherServer.toString())

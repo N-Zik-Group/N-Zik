@@ -9,10 +9,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+
 import app.n_zik.android.R
 import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherEvent
 import app.n_zik.android.feature.listentogether.session.ListenTogetherManager
+import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherEvent
+
+/** Mark the manual request pending before connecting so immediate events reach the right form. */
+internal fun ListenTogetherManager.submitRoomRequest(
+    username: String,
+    roomCode: String?,
+    onPending: (joining: Boolean) -> Unit,
+) {
+    if (roomCode == null) Toaster.i(R.string.listen_together_creating_room)
+    else Toaster.i(R.string.listen_together_joining_room, roomCode)
+    onPending(roomCode != null)
+    connect()
+    if (roomCode == null) createRoom(username) else joinRoom(roomCode, username)
+}
 
 @Composable
 internal fun ObserveListenTogetherFormEvents(

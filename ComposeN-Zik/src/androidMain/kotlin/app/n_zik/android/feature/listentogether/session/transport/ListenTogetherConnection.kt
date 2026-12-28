@@ -135,18 +135,24 @@ internal class ListenTogetherConnection(
         }
     }
 
+    /** Hold the room monitor across both the ownership check and the event update. */
+    private inline fun withCurrentSocket(socket: WebSocket, action: () -> Unit) {
+        synchronized(monitor) {
+            if (webSocket === socket) action()
+        }
+    }
+
     private fun createSocketListener(): WebSocketListener = object : WebSocketListener() {
         override fun onOpen(
             webSocket: WebSocket,
             response: Response,
-        ): Unit = synchronized(monitor) {
-            if (webSocket !== this@ListenTogetherConnection.webSocket) return@synchronized
+        ): Unit = withCurrentSocket(webSocket) {
             val serverUrl = response.request.url
             val credential = room.sessionCredential
             val resumeToken = credential?.tokenFor(serverUrl)
             if (credential != null && resumeToken == null) {
                 reportConnectionError(R.string.listen_together_session_server_changed)
-                return@synchronized
+                return@withCurrentSocket
             }
             connectedServerUrl = serverUrl
             eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_connected_to_server)
@@ -161,7 +167,6 @@ internal class ListenTogetherConnection(
                 eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_attempting_to_reconnect_to_previous_session, eventLog.logDetail(R.string.listen_together_log_detail_room, room.storedRoomCode))
                 sendMessage(MessageTypes.RECONNECT, ReconnectPayload(resumeToken), webSocket)
             } else {
-                // Execute any pending action
                 room.executePendingAction()
             }
         }
@@ -169,29 +174,24 @@ internal class ListenTogetherConnection(
         override fun onMessage(
             webSocket: WebSocket,
             bytes: ByteString,
-        ) = synchronized(monitor) {
-            if (webSocket !== this@ListenTogetherConnection.webSocket) return@synchronized
-            // Handle binary protobuf messages
-            receiveMessage(bytes.toByteArray(), connectedServerUrl ?: return@synchronized, this@ListenTogetherConnection)
+        ) = withCurrentSocket(webSocket) {
+            receiveMessage(bytes.toByteArray(), connectedServerUrl ?: return@withCurrentSocket, this@ListenTogetherConnection)
         }
 
         override fun onClosing(
             webSocket: WebSocket,
             code: Int,
             reason: String,
-        ) = synchronized(monitor) {
-            if (webSocket !== this@ListenTogetherConnection.webSocket) return@synchronized
+        ) = withCurrentSocket(webSocket) {
             eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_server_closing_connection, eventLog.logDetail(R.string.listen_together_log_detail_close_code_reason, code, reason))
             webSocket.close(1000, null)
-            Unit
         }
 
         override fun onClosed(
             webSocket: WebSocket,
             code: Int,
             reason: String,
-        ) = synchronized(monitor) {
-            if (webSocket !== this@ListenTogetherConnection.webSocket) return@synchronized
+        ) = withCurrentSocket(webSocket) {
             clearConnection()
             eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_connection_closed, eventLog.logDetail(R.string.listen_together_log_detail_close_code_reason, code, reason))
             handleDisconnect()
@@ -201,8 +201,7 @@ internal class ListenTogetherConnection(
             webSocket: WebSocket,
             t: Throwable,
             response: Response?,
-        ) = synchronized(monitor) {
-            if (webSocket !== this@ListenTogetherConnection.webSocket) return@synchronized
+        ) = withCurrentSocket(webSocket) {
             clearConnection()
             eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_connection_failure, t.message)
             handleConnectionFailure(t)

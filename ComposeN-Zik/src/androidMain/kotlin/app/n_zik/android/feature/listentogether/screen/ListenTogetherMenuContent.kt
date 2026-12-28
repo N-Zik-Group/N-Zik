@@ -19,8 +19,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
+import app.n_zik.android.design.menu.GridMenu
 import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.entries.MenuSectionTitle
 import app.n_zik.android.design.menu.entries.menuToggleSemantics
@@ -31,6 +33,7 @@ import app.n_zik.android.feature.listentogether.session.transport.JoinRequestPay
 import app.n_zik.android.feature.listentogether.session.transport.SuggestionReceivedPayload
 import app.n_zik.android.feature.listentogether.session.transport.UserInfo
 import app.n_zik.android.design.buttons.icon.IconButton as ThemeIconButton
+import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
@@ -78,6 +81,44 @@ internal class LtMenuContent(
     val onToggleSyncVolume: () -> Unit,
     val onToggleHistory: () -> Unit,
 )
+
+@Composable
+internal fun RoomMemberEntry(
+    user: UserInfo,
+    currentUserId: String,
+    isHost: Boolean,
+    grid: Boolean,
+    palette: ColorPalette,
+    onUserClick: (String, String) -> Unit,
+) {
+    val isSelf = user.userId == currentUserId
+    val subtitle = when {
+        user.isHost -> stringResource(R.string.listen_together_host_label)
+        isSelf -> stringResource(R.string.listen_together_you_label)
+        else -> null
+    }
+    val icon = if (user.isHost) R.drawable.star_brilliant else R.drawable.person
+    val color = if (user.isHost) palette.accent else palette.textSecondary
+    val onClick: (() -> Unit)? = if (isHost && !isSelf) {
+        { onUserClick(user.userId, user.username) }
+    } else null
+
+    if (grid) {
+        GridMenu.Entry(
+            text = user.username,
+            subtitle = subtitle,
+            icon = { GridEntryIcon(icon, color) },
+            onClick = onClick,
+        )
+    } else {
+        ListMenu.Entry(
+            text = user.username,
+            subtitle = subtitle,
+            icon = { SettingIcon(icon, color) },
+            onClick = onClick,
+        )
+    }
+}
 
 @Composable
 internal fun ListLtMenuContent(content: LtMenuContent) {
@@ -131,24 +172,9 @@ internal fun ListLtMenuContent(content: LtMenuContent) {
             "${stringResource(R.string.listen_together_connected_users)} (${content.connectedUsers.size})",
         )
         content.connectedUsers.forEach { user ->
-            ListMenu.Entry(
-                text = user.username,
-                subtitle =
-                    when {
-                        user.isHost -> stringResource(R.string.listen_together_host_label)
-                        user.userId == content.currentUserId ->
-                            stringResource(R.string.listen_together_you_label)
-                        else -> null
-                    },
-                icon = {
-                    SettingIcon(
-                        if (user.isHost) R.drawable.star_brilliant else R.drawable.person,
-                        if (user.isHost) palette.accent else palette.textSecondary,
-                    )
-                },
-                onClick = if (content.isHost && user.userId != content.currentUserId) {
-                    { content.onUserClick(user.userId, user.username) }
-                } else null,
+            RoomMemberEntry(
+                user, content.currentUserId, content.isHost,
+                grid = false, palette = palette, onUserClick = content.onUserClick,
             )
         }
 
@@ -370,7 +396,7 @@ internal fun WaitingApprovalRow(waitingText: String) {
 }
 
 @Composable
-internal fun JoinErrorBox(message: String, topPadding: androidx.compose.ui.unit.Dp = 8.dp, spacer: Modifier = Modifier.size(12.dp)) {
+internal fun JoinErrorBox(message: String, topPadding: Dp = 8.dp, spacer: Modifier = Modifier.size(12.dp)) {
     val palette = colorPalette()
     Box(
         modifier =

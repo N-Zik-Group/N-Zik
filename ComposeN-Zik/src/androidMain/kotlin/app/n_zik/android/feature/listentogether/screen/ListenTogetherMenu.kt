@@ -20,6 +20,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.design.menu.GridMenu
 import app.n_zik.android.design.menu.ListMenu
@@ -79,6 +80,13 @@ fun ListenTogetherMenu() {
     var isCreatingRoom by rememberSaveable { mutableStateOf(false) }
     var isJoiningRoom by rememberSaveable { mutableStateOf(false) }
     var joinErrorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun markPending(joining: Boolean) {
+        isCreatingRoom = !joining
+        isJoiningRoom = joining
+        joinErrorMessage = null
+    }
+
     var page by rememberSaveable { mutableStateOf(RoomMenuPage.Room) }
 
     var showCreateRoomSheet by rememberSaveable { mutableStateOf(false) }
@@ -272,12 +280,7 @@ fun ListenTogetherMenu() {
                 DataStoreUtils.saveString(context, PREF_USERNAME, finalUsername)
                 settingsVersion.value++
                 showCreateRoomSheet = false
-                Toaster.i(R.string.listen_together_creating_room)
-                isCreatingRoom = true
-                isJoiningRoom = false
-                joinErrorMessage = null
-                listenTogetherManager.connect()
-                listenTogetherManager.createRoom(finalUsername)
+                listenTogetherManager.submitRoomRequest(finalUsername, null, ::markPending)
             },
             onDismiss = { showCreateRoomSheet = false },
         )
@@ -289,12 +292,7 @@ fun ListenTogetherMenu() {
                 DataStoreUtils.saveString(context, PREF_USERNAME, finalUsername)
                 settingsVersion.value++
                 showJoinRoomSheet = false
-                Toaster.i(R.string.listen_together_joining_room, roomCodeInput)
-                isJoiningRoom = true
-                isCreatingRoom = false
-                joinErrorMessage = null
-                listenTogetherManager.connect()
-                listenTogetherManager.joinRoom(roomCodeInput, finalUsername)
+                listenTogetherManager.submitRoomRequest(finalUsername, roomCodeInput, ::markPending)
             },
             onDismiss = { showJoinRoomSheet = false },
         )

@@ -92,7 +92,7 @@ internal class ListenTogetherHostPlayback(
                         Timber.tag(TAG).d("Host sending PLAY at position $position (track: $currentTrackId)")
                         client.sendPlaybackAction(PlaybackActions.PLAY, trackId = currentTrackId, position = position)
                         lastSyncedIsPlaying = true
-                    } else if (!playWhenReady && (lastSyncedIsPlaying == true)) {
+                    } else if (!playWhenReady && lastSyncedIsPlaying == true) {
                         Timber.tag(TAG).d("Host sending PAUSE at position $position (track: $currentTrackId)")
                         client.sendPlaybackAction(PlaybackActions.PAUSE, trackId = currentTrackId, position = position)
                         lastSyncedIsPlaying = false

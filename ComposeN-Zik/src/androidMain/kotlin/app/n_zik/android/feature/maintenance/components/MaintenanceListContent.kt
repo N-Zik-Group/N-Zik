@@ -3,6 +3,7 @@ package app.n_zik.android.feature.maintenance.components
 import app.n_zik.android.design.buttons.UiTextButton as TextButton
 import app.n_zik.android.design.icons.MenuSettingBadge
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -64,10 +65,10 @@ internal class MaintenanceMenuContent(
     val downloadsCacheStatus: String,
     val downloadsLiveStatus: String,
     val downloadsLiveColor: Color,
-    val downloadDetails: @Composable () -> List<DownloadDetail>,
+    val downloadDetails: @Composable () -> List<MaintenanceDetail>,
     val jobsStatus: String,
     val jobsColor: Color,
-    val jobDetails: @Composable () -> List<JobDetail>,
+    val jobDetails: @Composable () -> List<MaintenanceDetail>,
     val backupStatus: String,
     val backupColor: Color,
     val mbStatus: String,
@@ -97,19 +98,83 @@ internal class MaintenanceMenuContent(
     val onExportLogs: () -> Unit,
 )
 
-/** Status displayed when a job row is expanded. */
-internal data class JobDetail(
+/** Jobs without a state label and downloads share the same expanded row. */
+internal data class MaintenanceDetail(
     val name: String,
     val stateLabel: String?,
     val color: Color,
 )
 
-/** Status displayed when a download row is expanded. */
-internal data class DownloadDetail(
-    val name: String,
-    val stateLabel: String,
-    val color: Color,
-)
+@Composable
+private fun MaintenanceStatusRow(
+    @StringRes label: Int,
+    @DrawableRes icon: Int,
+    status: String,
+    color: Color,
+    width: Dp,
+    phase: MaintenanceReadPhase = MaintenanceReadPhase.Ready,
+) {
+    val accent = colorPalette().accent
+    ListMenu.Entry(
+        text = stringResource(label),
+        icon = { SettingIcon(icon, accent) },
+        trailingContent = { StatusTrailing(status, color, width, phase) },
+    )
+}
+
+@Composable
+private fun ColumnScope.ExpandableMaintenanceRow(
+    @StringRes label: Int,
+    @DrawableRes icon: Int,
+    @StringRes emptyLabel: Int,
+    status: String,
+    color: Color,
+    width: Dp,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    details: @Composable () -> List<MaintenanceDetail>,
+    phase: MaintenanceReadPhase = MaintenanceReadPhase.Ready,
+) {
+    val palette = colorPalette()
+    ListMenu.Entry(
+        text = stringResource(label),
+        icon = { SettingIcon(icon, palette.accent) },
+        modifier = maintenanceExpansionSemantics(expanded),
+        trailingContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                StatusTrailing(status, color, width, phase)
+                Icon(
+                    painter = painterResource(if (expanded) R.drawable.chevron_up else R.drawable.chevron_down),
+                    contentDescription = null,
+                    tint = palette.textSecondary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        },
+        enabled = phase == MaintenanceReadPhase.Ready,
+        onClick = onToggle,
+    )
+    AnimatedVisibility(visible = expanded, enter = settingsEntryEnter, exit = settingsEntryExit) {
+        val lines = details()
+        if (lines.isEmpty()) {
+            Text(
+                text = stringResource(emptyLabel),
+                style = typography().xs,
+                color = palette.textSecondary,
+                modifier = Modifier.fillMaxWidth()
+                    .padding(start = detailListIndent)
+                    .padding(vertical = 6.dp),
+            )
+        } else {
+            Column {
+                for (line in lines) MaintenanceDetailRow(line.name, line.stateLabel, line.color)
+            }
+        }
+    }
+}
 
 @Composable
 internal fun ColumnScope.MaintenanceListContent(
@@ -131,175 +196,85 @@ internal fun ColumnScope.MaintenanceListContent(
     databaseSection(statusColumnWidth)
 
     MenuSectionTitle(stringResource(R.string.maintenance_section_library_sync))
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_sync_ytm),
-        icon = { SettingIcon(R.drawable.sync, palette.accent) },
-        trailingContent = { StatusTrailing(content.syncStatus, content.syncColor, statusColumnWidth, if (content.syncColor == palette.accent) MaintenanceReadPhase.Ready else content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.maintenance_sync_ytm, R.drawable.sync,
+        content.syncStatus, content.syncColor, statusColumnWidth,
+        if (content.syncColor == palette.accent) MaintenanceReadPhase.Ready else content.readPhase,
     )
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_library),
-        icon = { SettingIcon(R.drawable.library, palette.accent) },
-        trailingContent = { StatusTrailing(content.libraryStatus, palette.textSecondary, statusColumnWidth, content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.maintenance_library, R.drawable.library,
+        content.libraryStatus, palette.textSecondary, statusColumnWidth, content.readPhase,
     )
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_settings_size),
-        icon = { SettingIcon(R.drawable.settings, palette.accent) },
-        trailingContent = { StatusTrailing(content.settingsStatus, palette.textSecondary, statusColumnWidth, content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.maintenance_settings_size, R.drawable.settings,
+        content.settingsStatus, palette.textSecondary, statusColumnWidth, content.readPhase,
     )
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_db_size),
-        icon = { SettingIcon(R.drawable.data_migration, palette.accent) },
-        trailingContent = { StatusTrailing(content.dbSizeStatus, palette.textSecondary, statusColumnWidth, content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.maintenance_db_size, R.drawable.data_migration,
+        content.dbSizeStatus, palette.textSecondary, statusColumnWidth, content.readPhase,
     )
-    ListMenu.Entry(
-        text = stringResource(R.string.metadata_musicbrainz_title),
-        icon = { SettingIcon(R.drawable.globe, palette.accent) },
-        trailingContent = { StatusTrailing(content.mbStatus, content.mbColor, statusColumnWidth, content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.metadata_musicbrainz_title, R.drawable.globe,
+        content.mbStatus, content.mbColor, statusColumnWidth, content.readPhase,
     )
 
     MenuSectionTitle(stringResource(R.string.maintenance_section_caches_downloads))
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_image_cache),
-        icon = { SettingIcon(R.drawable.image, palette.accent) },
-        trailingContent = { StatusTrailing(content.imagesStatus, palette.textSecondary, statusColumnWidth, content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.maintenance_image_cache, R.drawable.image,
+        content.imagesStatus, palette.textSecondary, statusColumnWidth, content.readPhase,
     )
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_song_cache),
-        icon = { SettingIcon(R.drawable.music_file, palette.accent) },
-        trailingContent = { StatusTrailing(content.songCacheStatus, palette.textSecondary, statusColumnWidth, content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.maintenance_song_cache, R.drawable.music_file,
+        content.songCacheStatus, palette.textSecondary, statusColumnWidth, content.readPhase,
     )
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_song_download_cache),
-        icon = { SettingIcon(R.drawable.download, palette.accent) },
-        trailingContent = { StatusTrailing(content.downloadsCacheStatus, palette.textSecondary, statusColumnWidth, content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.maintenance_song_download_cache, R.drawable.download,
+        content.downloadsCacheStatus, palette.textSecondary, statusColumnWidth, content.readPhase,
     )
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_downloads),
-        icon = { SettingIcon(R.drawable.download, palette.accent) },
-        modifier = maintenanceExpansionSemantics(downloadsExpanded),
-        trailingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                StatusTrailing(content.downloadsLiveStatus, content.downloadsLiveColor, statusColumnWidth)
-                Icon(
-                    painter = painterResource(if (downloadsExpanded) R.drawable.chevron_up else R.drawable.chevron_down),
-                    contentDescription = null,
-                    tint = palette.textSecondary,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        },
-        onClick = onToggleDownloads,
+    ExpandableMaintenanceRow(
+        R.string.maintenance_downloads, R.drawable.download, R.string.maintenance_downloads_none,
+        content.downloadsLiveStatus, content.downloadsLiveColor, statusColumnWidth,
+        downloadsExpanded, onToggleDownloads, content.downloadDetails,
     )
-    AnimatedVisibility(
-        visible = downloadsExpanded,
-        enter = settingsEntryEnter,
-        exit = settingsEntryExit,
-    ) {
-        val details = content.downloadDetails()
-        if (details.isEmpty()) {
-            Text(
-                text = stringResource(R.string.maintenance_downloads_none),
-                style = typography().xs,
-                color = palette.textSecondary,
-                modifier = Modifier.fillMaxWidth()
-                    .padding(start = detailListIndent)
-                    .padding(vertical = 6.dp),
-            )
-        } else {
-            Column {
-                for (line in details) {
-                    MaintenanceDetailRow(line.name, line.stateLabel, line.color)
-                }
-            }
-        }
-    }
 
     MenuSectionTitle(stringResource(R.string.maintenance_section_jobs))
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_jobs),
-        icon = { SettingIcon(R.drawable.calendar, palette.accent) },
-        modifier = maintenanceExpansionSemantics(jobsExpanded),
-        trailingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                StatusTrailing(content.jobsStatus, content.jobsColor, statusColumnWidth, content.readPhase)
-                Icon(
-                    painter = painterResource(if (jobsExpanded) R.drawable.chevron_up else R.drawable.chevron_down),
-                    contentDescription = null,
-                    tint = palette.textSecondary,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        },
-        enabled = content.readPhase == MaintenanceReadPhase.Ready,
-        onClick = onToggleJobs,
+    ExpandableMaintenanceRow(
+        R.string.maintenance_jobs, R.drawable.calendar, R.string.maintenance_jobs_none,
+        content.jobsStatus, content.jobsColor, statusColumnWidth,
+        jobsExpanded, onToggleJobs, content.jobDetails, content.readPhase,
     )
-    AnimatedVisibility(
-        visible = jobsExpanded,
-        enter = settingsEntryEnter,
-        exit = settingsEntryExit,
-    ) {
-        val details = content.jobDetails()
-        if (details.isEmpty()) {
-            Text(
-                text = stringResource(R.string.maintenance_jobs_none),
-                style = typography().xs,
-                color = palette.textSecondary,
-                modifier = Modifier.fillMaxWidth()
-                    .padding(start = detailListIndent)
-                    .padding(vertical = 6.dp),
-            )
-        } else {
-            Column {
-                for (line in details) {
-                    MaintenanceDetailRow(line.name, line.stateLabel, line.color)
-                }
-            }
-        }
-    }
 
     MenuSectionTitle(stringResource(R.string.maintenance_section_services))
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_yt_session),
-        icon = { SettingIcon(R.drawable.logo_youtube, palette.accent) },
-        trailingContent = { StatusTrailing(content.ytStatus, content.ytColor, statusColumnWidth, content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.maintenance_yt_session, R.drawable.logo_youtube,
+        content.ytStatus, content.ytColor, statusColumnWidth, content.readPhase,
     )
-    ListMenu.Entry(
-        text = stringResource(R.string.listen_together_title),
-        icon = { SettingIcon(R.drawable.people, palette.accent) },
-        trailingContent = { StatusTrailing(content.ltStatus, content.ltColor, statusColumnWidth, content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.listen_together_title, R.drawable.people,
+        content.ltStatus, content.ltColor, statusColumnWidth, content.readPhase,
     )
-    ListMenu.Entry(
-        text = stringResource(R.string.settings_discord_title),
-        icon = { SettingIcon(R.drawable.logo_discord, palette.accent) },
-        trailingContent = { StatusTrailing(content.discordStatus, content.discordColor, statusColumnWidth, if (content.discordColor == palette.red) MaintenanceReadPhase.Ready else content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.settings_discord_title, R.drawable.logo_discord,
+        content.discordStatus, content.discordColor, statusColumnWidth,
+        if (content.discordColor == palette.red) MaintenanceReadPhase.Ready else content.readPhase,
     )
-    ListMenu.Entry(
-        text = stringResource(R.string.settings_lastfm_title),
-        icon = { SettingIcon(R.drawable.logo_lastfm, palette.accent) },
-        trailingContent = { StatusTrailing(content.lastfmStatus, content.lastfmColor, statusColumnWidth, content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.settings_lastfm_title, R.drawable.logo_lastfm,
+        content.lastfmStatus, content.lastfmColor, statusColumnWidth, content.readPhase,
     )
 
     MenuSectionTitle(stringResource(R.string.maintenance_section_system))
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_backup),
-        icon = { SettingIcon(R.drawable.backup, palette.accent) },
-        trailingContent = { StatusTrailing(content.backupStatus, content.backupColor, statusColumnWidth, content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.maintenance_backup, R.drawable.backup,
+        content.backupStatus, content.backupColor, statusColumnWidth, content.readPhase,
     )
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_auto_update),
-        icon = { SettingIcon(R.drawable.update, palette.accent) },
-        trailingContent = { StatusTrailing(content.updateStatus, content.updateColor, statusColumnWidth) },
+    MaintenanceStatusRow(
+        R.string.maintenance_auto_update, R.drawable.update,
+        content.updateStatus, content.updateColor, statusColumnWidth,
     )
-    ListMenu.Entry(
-        text = stringResource(R.string.maintenance_battery),
-        icon = { SettingIcon(R.drawable.battery_opti, palette.accent) },
-        trailingContent = { StatusTrailing(content.batteryStatus, content.batteryColor, statusColumnWidth, content.readPhase) },
+    MaintenanceStatusRow(
+        R.string.maintenance_battery, R.drawable.battery_opti,
+        content.batteryStatus, content.batteryColor, statusColumnWidth, content.readPhase,
     )
     ListMenu.Entry(
         text = stringResource(R.string.maintenance_last_crash),

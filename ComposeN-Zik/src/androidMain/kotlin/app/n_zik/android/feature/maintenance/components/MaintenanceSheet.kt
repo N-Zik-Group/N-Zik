@@ -20,12 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import androidx.work.WorkInfo
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
@@ -38,7 +38,6 @@ import app.n_zik.android.feature.maintenance.logs.dialog.CrashLogDialog
 import app.n_zik.android.feature.maintenance.logs.dialog.DebugLogDialog
 import app.n_zik.android.design.glass.menu.SampledMenuSheet
 import app.n_zik.android.design.menu.ListMenu
-import app.n_zik.android.data.backup.BackupManager
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.downloads.metadata.downloadDisplayName
 import app.n_zik.android.data.settings.options.ExoPlayerDiskCacheMaxSize
@@ -132,22 +131,8 @@ fun MaintenanceSheet(
     val syncRow = syncRow(syncStatus.isRunning, System.currentTimeMillis(), snap?.lastSyncTime ?: 0L)
     val syncStatusText = syncRow.arg?.let { stringResource(syncRow.resId, it) } ?: stringResource(syncRow.resId)
     val syncRowColor = palette.rowColor(syncRow.color)
-    val counts = snap?.libraryCounts
-    val listened = snap?.listenedSongs
-    // The DB file size has its own row (content.dbSizeStatus); the library row carries
-    // only the counts, the listened subset right after the songs
-    val libraryStatus = buildString {
-        val parts = ArrayList<String>()
-        if (counts != null) {
-            parts.add(stringResource(R.string.maintenance_library_songs, counts[0]))
-            if (listened != null) parts.add(stringResource(R.string.maintenance_library_listened, listened))
-            parts.add(stringResource(R.string.maintenance_library_artists, counts[1]))
-            parts.add(stringResource(R.string.maintenance_library_albums, counts[2]))
-            parts.add(stringResource(R.string.maintenance_library_playlists, counts[3]))
-        }
-        if (parts.isEmpty()) parts.add(stringResource(R.string.maintenance_no_data))
-        append(parts.joinToString(" · "))
-    }
+    val resources = LocalResources.current
+    val libraryStatus = librarySummary(resources, snap?.libraryCounts, snap?.listenedSongs)
     val dbSizeStatus = snap?.dbSizeBytes?.let { formatBytes(it) }
         ?: stringResource(R.string.maintenance_no_data)
     // The active profile's settings size, the profile sheet's Settings row value
@@ -182,44 +167,15 @@ fun MaintenanceSheet(
         songCacheSize == null -> stringResource(R.string.maintenance_no_data)
         else -> cacheUsedStatusText(context, songCacheSize, songCacheMax)
     }
-    // Downloads (session map - empty at process start; the pause flag comes from the persisted state)
-    var downloadsInProgress = 0
-    var downloadsCompleted = 0
-    var downloadsFailed = 0
-    for (download in downloads.values) {
-        when (download.state) {
-            Download.STATE_QUEUED, Download.STATE_DOWNLOADING, Download.STATE_RESTARTING -> downloadsInProgress++
-            Download.STATE_COMPLETED -> downloadsCompleted++
-            Download.STATE_FAILED -> downloadsFailed++
-        }
-    }
-    val downloadsPaused = snap?.downloadsPaused == true
-    val downloadsLiveStatus = when {
-        downloads.isEmpty() -> stringResource(emptyDownloadSessionStatusRes(downloadsPaused))
-        downloadsInProgress > 0 || downloadsCompleted > 0 || downloadsFailed > 0 || downloadsPaused -> buildString {
-            val parts = ArrayList<String>()
-            if (downloadsInProgress > 0) parts.add(stringResource(R.string.maintenance_downloads_in_progress, downloadsInProgress))
-            if (downloadsCompleted > 0) parts.add(stringResource(R.string.maintenance_downloads_completed, downloadsCompleted))
-            if (downloadsFailed > 0) parts.add(stringResource(R.string.maintenance_downloads_failed, downloadsFailed))
-            if (downloadsPaused) parts.add(stringResource(R.string.maintenance_downloads_paused))
-            append(parts.joinToString(" · "))
-        }
-        else -> stringResource(R.string.maintenance_no_data)
-    }
-    val downloadsLiveColor = when {
-        downloadsFailed > 0 -> palette.red
-        downloadsPaused -> palette.blue
-        downloadsInProgress > 0 -> palette.accent
-        else -> palette.textSecondary
-    }
+    val session = downloadSessionRow(resources, downloads.values, snap?.downloadsPaused == true)
     // Expanded downloads detail: one line per download (title + state), alphabetical -
     // failed in RED, waiting/in-progress in accent, paused in blue, completed neutral
-    val downloadDetails: @Composable () -> List<DownloadDetail> = {
+    val downloadDetails: @Composable () -> List<MaintenanceDetail> = {
         downloads.values.map { download ->
             val title = downloadDisplayName(download.request.data.decodeToString())
             val line = downloadDetailLine(title, download.state)
-            DownloadDetail(
-                name = line.titleResId?.let { stringResource(it) } ?: (title.orEmpty()),
+            MaintenanceDetail(
+                name = line.titleResId?.let { stringResource(it) } ?: title.orEmpty(),
                 stateLabel = stringResource(line.stateResId),
                 color = palette.rowColor(line.color),
             )
@@ -239,44 +195,17 @@ fun MaintenanceSheet(
         else -> palette.textSecondary
     }
     // Expanded jobs detail: ALL the jobs alphabetically; the abnormal ones in RED, the rest neutral
-    val jobDetails: @Composable () -> List<JobDetail> = {
+    val jobDetails: @Composable () -> List<MaintenanceDetail> = {
         jobDetailLines(jobs).map { line ->
             val stateLabel = line.stateResId?.let { stringResource(it) }
-            JobDetail(
+            MaintenanceDetail(
                 name = line.name,
                 stateLabel = stateLabel,
                 color = if (line.abnormal) palette.red else palette.textSecondary,
             )
         }
     }
-    val backupJob = snap?.backupJob
-    val backupInterval = snap?.backupInterval ?: BackupManager.INTERVAL_NONE
-    val backupStatus = buildString {
-        val parts = ArrayList<String>()
-        parts.add(
-            stringResource(
-                when (backupInterval) {
-                    BackupManager.INTERVAL_HOURLY -> R.string.backup_auto_interval_hourly
-                    BackupManager.INTERVAL_DAILY -> R.string.backup_auto_interval_daily
-                    BackupManager.INTERVAL_WEEKLY -> R.string.backup_auto_interval_weekly
-                    BackupManager.INTERVAL_MONTHLY -> R.string.backup_auto_interval_monthly
-                    BackupManager.INTERVAL_CUSTOM -> R.string.backup_auto_interval_custom
-                    else -> R.string.maintenance_backup_disabled
-                },
-            ),
-        )
-        val backupRunAt = backupJob?.runAtStartTime ?: 0L
-        if (backupRunAt > 0L) parts.add(stringResource(R.string.maintenance_backup_next, formatTimestamp(backupRunAt, locale)))
-        val backupState = backupJob?.state
-        if (backupState != null) parts.add(stringResource(R.string.maintenance_backup_last, stringResource(workStateResId(backupState))))
-        append(parts.joinToString(" · "))
-    }
-    val backupColor = when {
-        backupJob?.state == WorkInfo.State.FAILED -> palette.red
-        backupJob?.state == WorkInfo.State.RUNNING -> palette.accent
-        backupInterval == BackupManager.INTERVAL_NONE -> palette.blue
-        else -> palette.textSecondary
-    }
+    val backup = backupSummaryRow(resources, snap, locale)
     val mbSeconds = snap?.mbRateLimitedSeconds ?: 0L
     // The app card shows the cooldown in minutes: round the seconds up to whole minutes
     val mbStatus = if (mbSeconds > 0L) {
@@ -340,7 +269,7 @@ fun MaintenanceSheet(
     val crashStatus = if (crash == null) {
         stringResource(R.string.maintenance_crash_none)
     } else {
-        stringResource(R.string.maintenance_crash_occurred_count, snap?.crashCount ?: 0)
+        stringResource(R.string.maintenance_crash_occurred_count, snap.crashCount)
     }
     val crashColor = if (crash == null) palette.textSecondary else palette.red
     // The View + Export buttons show only when a crash block exists (no empty slot)
@@ -378,14 +307,14 @@ fun MaintenanceSheet(
         imagesStatus = imagesStatus,
         songCacheStatus = songCacheStatus,
         downloadsCacheStatus = downloadsCacheStatus,
-        downloadsLiveStatus = downloadsLiveStatus,
-        downloadsLiveColor = downloadsLiveColor,
+        downloadsLiveStatus = session.text,
+        downloadsLiveColor = palette.rowColor(session.color),
         downloadDetails = downloadDetails,
         jobsStatus = jobsStatus,
         jobsColor = jobsColor,
         jobDetails = jobDetails,
-        backupStatus = backupStatus,
-        backupColor = backupColor,
+        backupStatus = backup.text,
+        backupColor = palette.rowColor(backup.color),
         mbStatus = mbStatus,
         mbColor = mbColor,
         ytStatus = ytStatus,

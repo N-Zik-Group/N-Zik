@@ -47,7 +47,7 @@ internal class ListenTogetherGuestQueueTest : GuestLocalPauseSyncTestBase() {
             queue.clear()
             testScheduler.runCurrent()
 
-            val remove = index in 0 until (size - 1)
+            val remove = index in 0 until size - 1
             assertEquals(if (remove) original.take(index + 1) else original, tracks)
             assertEquals(current, tracks.getOrNull(mockPlayer.currentMediaItemIndex))
             verify(exactly = if (remove) 1 else 0) { mockPlayer.removeMediaItems(any(), any()) }

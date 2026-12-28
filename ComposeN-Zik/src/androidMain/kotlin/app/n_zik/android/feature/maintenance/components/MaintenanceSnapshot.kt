@@ -190,7 +190,7 @@ internal suspend fun loadMaintenanceSnapshot(context: Context): MaintenanceSnaps
             val otherCoil = allDataDirs(app) { coilImageCacheDir(app, it) }
                 .filterNot { it.absolutePath == activeCoilDir.absolutePath }
                 .sumOf { totalDirectorySize(it) }
-            (activeCoil + otherCoil) to max
+            activeCoil + otherCoil to max
         }.getOrNull()
         val downloadLimit = runCatching {
             val owner = settingsProfileFor(app, activeProfileId, ProfileDataItem.DOWNLOADS)
@@ -210,7 +210,7 @@ internal suspend fun loadMaintenanceSnapshot(context: Context): MaintenanceSnaps
             val otherDownloads = allDataDirs(app) { downloadsDir(app, it) }
                 .filterNot { activeDownloadsDir != null && it.absolutePath == activeDownloadsDir.absolutePath }
                 .sumOf { totalDirectorySize(it) }
-            (activeDownloads + otherDownloads) to (limit.persistentMaxBytes ?: 0L)
+            activeDownloads + otherDownloads to (limit.persistentMaxBytes ?: 0L)
         }.getOrNull()
         val downloadsPaused = runCatching {
             ProfileDownloadCommands.capture(app)?.isPaused(app) == true

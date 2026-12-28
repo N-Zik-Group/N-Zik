@@ -2,12 +2,14 @@ package app.n_zik.android.feature.maintenance.components
 
 import java.util.Locale
 
+import android.content.res.Resources
 import androidx.compose.ui.graphics.Color
 import androidx.media3.exoplayer.offline.Download
 import androidx.work.WorkInfo
 
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
+import app.n_zik.android.data.backup.BackupManager
 import app.n_zik.android.integration.discord.settings.DiscordRpcError
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.updater.services.UpdateDownloadManager
@@ -244,4 +246,83 @@ internal fun debugLogsRow(debugEnabled: Boolean, logFileAvailable: Boolean): Deb
     !debugEnabled -> DebugLogsRow(R.string.maintenance_debug_off)
     logFileAvailable -> DebugLogsRow(R.string.maintenance_debug_on)
     else -> DebugLogsRow(R.string.maintenance_debug_on, restartNeeded = true)
+}
+
+internal data class MaintenanceSummaryRow(val text: String, val color: RowColorKey)
+
+internal fun librarySummary(resources: Resources, counts: IntArray?, listened: Int?): String {
+    if (counts == null) return resources.getString(R.string.maintenance_no_data)
+    return buildList {
+        add(resources.getString(R.string.maintenance_library_songs, counts[0]))
+        if (listened != null) add(resources.getString(R.string.maintenance_library_listened, listened))
+        add(resources.getString(R.string.maintenance_library_artists, counts[1]))
+        add(resources.getString(R.string.maintenance_library_albums, counts[2]))
+        add(resources.getString(R.string.maintenance_library_playlists, counts[3]))
+    }.joinToString(" · ")
+}
+
+/** The live session can be empty after startup while the persisted pause flag remains set. */
+internal fun downloadSessionRow(
+    resources: Resources,
+    downloads: Collection<Download>,
+    paused: Boolean,
+): MaintenanceSummaryRow {
+    var running = 0
+    var completed = 0
+    var failed = 0
+    for (download in downloads) {
+        when (download.state) {
+            Download.STATE_QUEUED, Download.STATE_DOWNLOADING, Download.STATE_RESTARTING -> running++
+            Download.STATE_COMPLETED -> completed++
+            Download.STATE_FAILED -> failed++
+        }
+    }
+    val parts = buildList {
+        if (running > 0) add(resources.getString(R.string.maintenance_downloads_in_progress, running))
+        if (completed > 0) add(resources.getString(R.string.maintenance_downloads_completed, completed))
+        if (failed > 0) add(resources.getString(R.string.maintenance_downloads_failed, failed))
+        if (paused) add(resources.getString(R.string.maintenance_downloads_paused))
+    }
+    val label = when {
+        downloads.isEmpty() -> resources.getString(emptyDownloadSessionStatusRes(paused))
+        parts.isEmpty() -> resources.getString(R.string.maintenance_no_data)
+        else -> parts.joinToString(" · ")
+    }
+    val color = when {
+        failed > 0 -> RowColorKey.Red
+        paused -> RowColorKey.Blue
+        running > 0 -> RowColorKey.Accent
+        else -> RowColorKey.Secondary
+    }
+    return MaintenanceSummaryRow(label, color)
+}
+
+internal fun backupSummaryRow(
+    resources: Resources,
+    snapshot: MaintenanceSnapshot?,
+    locale: Locale,
+): MaintenanceSummaryRow {
+    val interval = snapshot?.backupInterval ?: BackupManager.INTERVAL_NONE
+    val job = snapshot?.backupJob
+    val label = when (interval) {
+        BackupManager.INTERVAL_HOURLY -> R.string.backup_auto_interval_hourly
+        BackupManager.INTERVAL_DAILY -> R.string.backup_auto_interval_daily
+        BackupManager.INTERVAL_WEEKLY -> R.string.backup_auto_interval_weekly
+        BackupManager.INTERVAL_MONTHLY -> R.string.backup_auto_interval_monthly
+        BackupManager.INTERVAL_CUSTOM -> R.string.backup_auto_interval_custom
+        else -> R.string.maintenance_backup_disabled
+    }
+    val parts = buildList {
+        add(resources.getString(label))
+        val next = job?.runAtStartTime ?: 0L
+        if (next > 0L) add(resources.getString(R.string.maintenance_backup_next, formatTimestamp(next, locale)))
+        job?.state?.let { add(resources.getString(R.string.maintenance_backup_last, resources.getString(workStateResId(it)))) }
+    }
+    val color = when {
+        job?.state == WorkInfo.State.FAILED -> RowColorKey.Red
+        job?.state == WorkInfo.State.RUNNING -> RowColorKey.Accent
+        interval == BackupManager.INTERVAL_NONE -> RowColorKey.Blue
+        else -> RowColorKey.Secondary
+    }
+    return MaintenanceSummaryRow(parts.joinToString(" · "), color)
 }

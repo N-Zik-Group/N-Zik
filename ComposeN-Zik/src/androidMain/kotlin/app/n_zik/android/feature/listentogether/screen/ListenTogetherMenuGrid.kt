@@ -91,24 +91,9 @@ internal fun LazyGridScope.GridLtMenuContent(content: LtMenuContent, palette: Co
         }
         content.connectedUsers.forEach { user ->
             item {
-                GridMenu.Entry(
-                    text = user.username,
-                    subtitle =
-                        when {
-                            user.isHost -> stringResource(R.string.listen_together_host_label)
-                            user.userId == content.currentUserId ->
-                                stringResource(R.string.listen_together_you_label)
-                            else -> null
-                        },
-                    icon = {
-                        GridEntryIcon(
-                            if (user.isHost) R.drawable.star_brilliant else R.drawable.person,
-                            if (user.isHost) palette.accent else palette.textSecondary,
-                        )
-                    },
-                    onClick = if (content.isHost && user.userId != content.currentUserId) {
-                        { content.onUserClick(user.userId, user.username) }
-                    } else null,
+                RoomMemberEntry(
+                    user, content.currentUserId, content.isHost,
+                    grid = true, palette = palette, onUserClick = content.onUserClick,
                 )
             }
         }
@@ -305,7 +290,7 @@ internal fun LazyGridScope.GridLtMenuContent(content: LtMenuContent, palette: Co
 }
 
 @Composable
-private fun GridEntryIcon(@DrawableRes icon: Int, color: Color) {
+internal fun GridEntryIcon(@DrawableRes icon: Int, color: Color) {
     Icon(
         painter = painterResource(icon),
         contentDescription = null,

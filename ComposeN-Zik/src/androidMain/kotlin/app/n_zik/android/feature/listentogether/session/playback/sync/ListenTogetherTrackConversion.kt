@@ -92,7 +92,7 @@ internal fun Player.upcomingListenTogetherTracks(): List<TrackInfo> {
     val window = Timeline.Window()
     val timeline = currentTimeline
     return buildList {
-        for (i in (currentMediaItemIndex + 1) until minOf(mediaItemCount, timeline.windowCount)) {
+        for (i in currentMediaItemIndex + 1 until minOf(mediaItemCount, timeline.windowCount)) {
             val track = timeline.getWindow(i, window).toListenTogetherTrackInfo()
             if (track.id.isNotEmpty()) add(track)
         }

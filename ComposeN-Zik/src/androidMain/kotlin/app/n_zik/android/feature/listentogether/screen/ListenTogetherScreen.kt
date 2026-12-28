@@ -32,6 +32,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.glass.controls.PageButton as Button
@@ -144,6 +145,13 @@ fun ListenTogetherScreen(
     var isCreatingRoom by rememberSaveable { mutableStateOf(false) }
     var isJoiningRoom by rememberSaveable { mutableStateOf(false) }
     var joinErrorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun markPending(joining: Boolean) {
+        isCreatingRoom = !joining
+        isJoiningRoom = joining
+        joinErrorMessage = null
+    }
+
     var roomSwitchCode by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun joinInvitation(code: String) {
@@ -358,22 +366,12 @@ fun ListenTogetherScreen(
                             bringIntoViewRequester = bringIntoViewRequester,
                             onCreateRoom = {
                                 withUsername { finalUsername ->
-                                    Toaster.i(R.string.listen_together_creating_room)
-                                    isCreatingRoom = true
-                                    isJoiningRoom = false
-                                    joinErrorMessage = null
-                                    listenTogetherManager.connect()
-                                    listenTogetherManager.createRoom(finalUsername)
+                                    listenTogetherManager.submitRoomRequest(finalUsername, null, ::markPending)
                                 }
                             },
                             onJoinRoom = {
                                 withUsername { finalUsername ->
-                                    Toaster.i(R.string.listen_together_joining_room, roomCodeInput)
-                                    isJoiningRoom = true
-                                    isCreatingRoom = false
-                                    joinErrorMessage = null
-                                    listenTogetherManager.connect()
-                                    listenTogetherManager.joinRoom(roomCodeInput, finalUsername)
+                                    listenTogetherManager.submitRoomRequest(finalUsername, roomCodeInput, ::markPending)
                                 }
                             },
                             onCancel = {

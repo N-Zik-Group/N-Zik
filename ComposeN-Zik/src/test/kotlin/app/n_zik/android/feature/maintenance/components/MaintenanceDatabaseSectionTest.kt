@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -291,6 +293,45 @@ class MaintenanceDatabaseSectionTest {
             composeRule.onNodeWithText("First song").assertDoesNotExist()
             composeRule.onNodeWithText(retry).assertDoesNotExist()
             coVerify(exactly = 3) { loadMaintenanceSnapshot(any()) }
+        } finally {
+            unmockkStatic(::loadMaintenanceSnapshot)
+        }
+    }
+
+    @Test
+    fun `the downloads and jobs panels expand and collapse independently`() {
+        val downloads = context.getString(R.string.maintenance_downloads)
+        val jobs = context.getString(R.string.maintenance_jobs)
+        val noDownloads = context.getString(R.string.maintenance_downloads_none)
+        val noJobs = context.getString(R.string.maintenance_jobs_none)
+        mockkStatic(::loadMaintenanceSnapshot)
+        try {
+            coEvery { loadMaintenanceSnapshot(any()) } returns MaintenanceSnapshot()
+            composeRule.setContent {
+                CompositionLocalProvider(LocalAppearance provides appearance) {
+                    MaintenanceSheet(showSheet = true, onDismissRequest = {})
+                }
+            }
+
+            // The closed Downloads button already includes the empty summary.
+            val downloadDetail = composeRule.onNode(hasText(noDownloads) and !hasClickAction())
+            val jobDetail = composeRule.onNode(hasText(noJobs) and !hasClickAction())
+            val downloadsRow = composeRule.onNodeWithText(downloads).assertIsEnabled()
+            val jobsRow = composeRule.onNodeWithText(jobs).assertIsEnabled()
+            downloadDetail.assertDoesNotExist()
+            jobDetail.assertDoesNotExist()
+            downloadsRow.performSemanticsAction(SemanticsActions.OnClick)
+            downloadDetail.assertExists()
+            jobDetail.assertDoesNotExist()
+            jobsRow.performSemanticsAction(SemanticsActions.OnClick)
+            downloadDetail.assertExists()
+            jobDetail.assertExists()
+            downloadsRow.performSemanticsAction(SemanticsActions.OnClick)
+            downloadDetail.assertDoesNotExist()
+            jobDetail.assertExists()
+            jobsRow.performSemanticsAction(SemanticsActions.OnClick)
+            downloadDetail.assertDoesNotExist()
+            jobDetail.assertDoesNotExist()
         } finally {
             unmockkStatic(::loadMaintenanceSnapshot)
         }

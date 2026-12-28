@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
@@ -36,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.R
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.design.menu.state.MenuState
@@ -49,6 +51,7 @@ import app.n_zik.android.feature.listentogether.session.transport.ListenTogether
 import app.n_zik.android.feature.listentogether.session.ListenTogetherManager
 import app.n_zik.android.feature.listentogether.session.transport.RoomRole
 import app.n_zik.android.feature.listentogether.session.transport.RoomState
+import app.n_zik.android.feature.listentogether.session.transport.UserInfo
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
@@ -85,6 +88,23 @@ class ListenTogetherMenuTest {
     @After
     fun tearDown() {
         unmockkObject(ListenTogetherManager.Companion, Toaster)
+    }
+
+    @Test
+    fun `manual requests mark the correct form pending before connecting and send exactly one command`() {
+        val manager = mockk<ListenTogetherManager>()
+        val events = mutableListOf<String>()
+        every { manager.connect() } answers { events += "connect" }
+        every { manager.createRoom("listener") } answers { events += "create" }
+        every { manager.joinRoom("ABC", "visitor") } answers { events += "join" }
+        justRun { Toaster.i(R.string.listen_together_creating_room, duration = any()) }
+        justRun { Toaster.i(R.string.listen_together_joining_room, "ABC", duration = any()) }
+        val markPending: (Boolean) -> Unit = { events += if (it) "joining" else "creating" }
+
+        manager.submitRoomRequest("listener", null, markPending)
+        manager.submitRoomRequest("visitor", "ABC", markPending)
+
+        assertEquals(listOf("creating", "connect", "create", "joining", "connect", "join"), events)
     }
 
     @Test
@@ -203,6 +223,39 @@ class ListenTogetherMenuTest {
         verify(exactly = 1) { Toaster.i(R.string.listen_together_cannot_edit_username_in_room, any<Int>()) }
         composeRule.onNodeWithContentDescription(back).performClick()
         composeRule.runOnIdle { assertEquals(1, dismissals) }
+    }
+
+    @Test
+    fun `list and grid allow hosts to act on other room members only`() {
+        var grid by mutableStateOf(false)
+        var host by mutableStateOf(false)
+        var self by mutableStateOf(false)
+        val calls = mutableListOf<Pair<String, String>>()
+        showWithAppearance {
+            RoomMemberEntry(
+                user = UserInfo("target", "Listener", self),
+                currentUserId = if (self) "target" else "other",
+                isHost = host,
+                grid = grid,
+                palette = ColorPalette.fallback,
+                onUserClick = { id, username -> calls.add(id to username) },
+            )
+        }
+
+        for (inGrid in listOf(false, true)) {
+            composeRule.runOnIdle {
+                grid = inGrid
+                host = false
+                self = false
+            }
+            composeRule.onNodeWithText("Listener").assertHasNoClickAction()
+            composeRule.runOnIdle { host = true }
+            composeRule.onNodeWithText("Listener").performClick()
+            composeRule.runOnIdle { self = true }
+            composeRule.onNodeWithText("Listener").assertHasNoClickAction()
+            composeRule.onNodeWithText(composeRule.activity.getString(R.string.listen_together_host_label)).assertExists()
+        }
+        composeRule.runOnIdle { assertEquals(List(2) { "target" to "Listener" }, calls) }
     }
 
     private fun showRoomMenu() {
