@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Skjul illustrationer og videoer</string>
+    <string name="settings_hide_media_description">Erstat omslag og kunstnerbilleder med symboler og behold kun afspilning lyd. Dette gælder også for meddelelser, widgets og Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Afspil alle</string>
     <string name="home_action_shuffle">Bland</string>
