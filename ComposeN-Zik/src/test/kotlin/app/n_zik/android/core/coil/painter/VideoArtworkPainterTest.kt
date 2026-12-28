@@ -271,7 +271,7 @@ class VideoArtworkPainterTest {
         }
         compose.waitUntil(10_000) {
             snapshot.get()?.let { artwork ->
-                displayed.get() == (artwork.lightPalette to artwork.darkPalette)
+                displayed.get() == artwork.lightPalette to artwork.darkPalette
             } == true
         }
         assertEquals(listOf(atlasUri), requestedModels.toList())

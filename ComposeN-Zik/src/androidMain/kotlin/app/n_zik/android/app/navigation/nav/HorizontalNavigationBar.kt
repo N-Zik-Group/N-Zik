@@ -347,7 +347,7 @@ class HorizontalNavigationBar(
                 verticalArrangement = Arrangement.SpaceAround,
                 modifier = Modifier
                     .then(if (isFloating) Modifier.fillMaxWidth(widthFraction) else Modifier.fillMaxWidth())
-                    .height(if (useGlass) GlassNavigationBarHeight else if (isFloating) floatingHeight else (Dimensions.navigationBarHeight - 10.dp) + bottomPadding())
+                    .height(if (useGlass) GlassNavigationBarHeight else if (isFloating) floatingHeight else Dimensions.navigationBarHeight - 10.dp + bottomPadding())
             ) {
 
                 val scrollState = rememberScrollState()

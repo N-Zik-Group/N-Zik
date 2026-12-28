@@ -49,14 +49,14 @@ internal fun rememberMainActivityDockPresence(
         ).size
     }
     val hasNavBar = !areBarsHidden &&
-        (floatingDock.state.registeredPresence(floatingDock.pageKey)
+        floatingDock.state.registeredPresence(floatingDock.pageKey)
             ?: appNavBarPresentForRoute(
                 playerRoute,
                 activeHomeTabCount,
                 destinationId = if (playerRoute == "${NavRoutes.artist.name}/{id}") {
                     playerEntry?.arguments?.getString("id")
                 } else null,
-            ))
+            )
     val pageDock = floatingDock.copy(pagePresence = hasNavBar)
     val dockPresence = animateFloatAsState(
         targetValue = if (hasNavBar) 1f else 0f,

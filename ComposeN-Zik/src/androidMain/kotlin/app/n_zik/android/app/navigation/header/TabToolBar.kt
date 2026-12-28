@@ -197,30 +197,15 @@ object TabToolBar {
         onLongClick: () -> Unit
     ) {
         if (GlassToolbarIcon(painterResource(iconId), tint, size, enabled, modifier, onShortClick, onLongClick, modifierOnContainer = true, glyphKey = iconId)) return
-        val interactionSource = remember { MutableInteractionSource() }
-        Box(
-            modifier = modifier
-                .minimumInteractiveComponentSize()
-                .reservedIconActionCanvas(
-                    shape = uiRoundnessShape(),
-                    interactionSource = interactionSource,
-                    indication = glassGlobalIndication(nativeControlIndication()),
-                    enabled = enabled,
-                    onClick = onShortClick,
-                    onLongClick = onLongClick
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            ToolbarGlyph(
-                painter = painterResource(iconId),
-                contentDescription = null,
-                modifier = Modifier
-                    .then(Modifier.testTag("toolbar.native.glyph"))
-                    .size(size)
-                    .padding(horizontal = 4.dp),
-                tint = if (enabled) tint else tint.copy(alpha = 0.5f)
-            )
-        }
+        NativeLongPressIcon(
+            iconId = iconId,
+            tint = if (enabled) tint else tint.copy(alpha = 0.5f),
+            size = size,
+            modifier = modifier,
+            enabled = enabled,
+            onShortClick = onShortClick,
+            onLongClick = onLongClick,
+        )
     }
 
     @Composable
@@ -254,31 +239,17 @@ object TabToolBar {
         onShortClick: () -> Unit,
         onLongClick: () -> Unit
     ) {
-        val interactionSource = remember { MutableInteractionSource() }
-        Box(
-            modifier = modifier
-                .minimumInteractiveComponentSize()
-                .reservedIconActionCanvas(
-                    shape = uiRoundnessShape(),
-                    interactionSource = interactionSource,
-                    indication = glassGlobalIndication(nativeControlIndication()),
-                    enabled = true,
-                    onClick = onShortClick,
-                    onLongClick = onLongClick
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            ToolbarGlyph(
-                painter = painterResource(if (toggleCondition) onIconId else offIconId),
-                glyphKey = if (toggleCondition) onIconId else offIconId,
-                contentDescription = null,
-                modifier = Modifier
-                    .then(Modifier.testTag("toolbar.native.glyph"))
-                    .size(size)
-                    .padding(horizontal = 4.dp),
-                tint = tint
-            )
-        }
+        val iconId = if (toggleCondition) onIconId else offIconId
+        NativeLongPressIcon(
+            iconId = iconId,
+            tint = tint,
+            size = size,
+            modifier = modifier,
+            enabled = true,
+            onShortClick = onShortClick,
+            onLongClick = onLongClick,
+            glyphKey = iconId,
+        )
     }
 
     @Composable
@@ -315,6 +286,32 @@ object TabToolBar {
         onShortClick: () -> Unit,
         onLongClick: () -> Unit
     ) {
+        NativeLongPressIcon(
+            iconId = iconId,
+            tint = when {
+                !enabled -> colorPalette().textDisabled
+                toggleCondition -> tintOn
+                else -> tintOff
+            },
+            size = size,
+            modifier = modifier,
+            enabled = enabled,
+            onShortClick = onShortClick,
+            onLongClick = onLongClick,
+        )
+    }
+
+    @Composable
+    private fun NativeLongPressIcon(
+        @DrawableRes iconId: Int,
+        tint: Color,
+        size: Dp,
+        modifier: Modifier,
+        enabled: Boolean,
+        onShortClick: () -> Unit,
+        onLongClick: () -> Unit,
+        glyphKey: Int? = null,
+    ) {
         val interactionSource = remember { MutableInteractionSource() }
         Box(
             modifier = modifier
@@ -333,10 +330,11 @@ object TabToolBar {
                 painter = painterResource(iconId),
                 contentDescription = null,
                 modifier = Modifier
-                    .then(Modifier.testTag("toolbar.native.glyph"))
+                    .testTag("toolbar.native.glyph")
                     .size(size)
                     .padding(horizontal = 4.dp),
-                tint = if (enabled) (if (toggleCondition) tintOn else tintOff) else colorPalette().textDisabled
+                tint = tint,
+                glyphKey = glyphKey,
             )
         }
     }

@@ -119,7 +119,7 @@ fun floatingDockGeometry(
         nav + mix(mini + spacing, (mini - nav) / 2f, p) - mini else 0f
     return FloatingDockGeometry(mini, side, bottom, nav,
         mix(w, minOf(w, (if (hasSearch) 2f else 1f) * compact), navProgress),
-        (nav + if (hasBottomMini) (mini + spacing) * (1f - p) else 0f), end)
+        nav + if (hasBottomMini) (mini + spacing) * (1f - p) else 0f, end)
 }
 
 /** Classic bars retain their full control row while the mini settles beside Home. */
@@ -157,7 +157,7 @@ data class FloatingDockEnvironment(
     val attachedMini: Boolean? = null,
     val floating: Boolean = false,
 ) {
-    val present: Boolean get() = enabled && (pagePresence ?: state.hasDock(pageKey))
+    val present: Boolean get() = enabled && pagePresence ?: state.hasDock(pageKey)
     val hasAttachedMini: Boolean get() = attachedMini ?: hasBottomMini
     val navigationProgress: Float get() = if (floating || hasAttachedMini) progress.value else 0f
     val navigationFolded: Boolean get() = (floating || hasAttachedMini) && state.foldTarget > 0f

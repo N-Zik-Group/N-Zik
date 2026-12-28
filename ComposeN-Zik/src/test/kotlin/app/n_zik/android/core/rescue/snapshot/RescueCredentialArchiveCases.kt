@@ -147,7 +147,7 @@ internal object RescueCredentialArchiveCases {
                             (if (ytb) SettingsArchiveCredentials.YTB_KEYS else emptyList()) +
                             (if (discord) SettingsArchiveCredentials.DISCORD_KEYS else emptyList()) +
                             (if (lastfm) SettingsArchiveCredentials.LASTFM_KEYS else emptyList()) +
-                            (if (proxy) SettingsArchiveCredentials.PROXY_KEYS else emptyList())
+                            if (proxy) SettingsArchiveCredentials.PROXY_KEYS else emptyList()
                             ).toSet()
                         val got = SettingsArchiveCredentials.buildCredentialExport(allKeys, ytb, discord, lastfm, proxy).map { it.second }.toSet()
                         assertEquals(expected, got, "selection ytb=$ytb discord=$discord lastfm=$lastfm proxy=$proxy")

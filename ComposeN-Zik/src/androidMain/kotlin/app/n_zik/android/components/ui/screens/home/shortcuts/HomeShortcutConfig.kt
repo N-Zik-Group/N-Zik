@@ -130,7 +130,7 @@ internal data class ShortcutConfig(
         }
         return copy(
             pins = pins.filterNot { it.key == key },
-            hidden = (hidden - key) + key,
+            hidden = hidden - key + key,
             hiddenPinPositions = if (position < 0) hiddenPinPositions else hiddenPinPositions + (key to position),
         )
     }

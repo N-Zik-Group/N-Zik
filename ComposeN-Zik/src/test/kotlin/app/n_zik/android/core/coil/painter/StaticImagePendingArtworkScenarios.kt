@@ -348,7 +348,7 @@ internal class StaticImagePendingArtworkScenarios(
             assertTrue("$tag keeps vertical margins", top > 0 && bottom < bitmap.height - 1)
             assertTrue("$tag fits the short edge", maxOf(right - left + 1, bottom - top + 1) <= shortEdge * .9f)
             assertTrue("$tag remains proportionally visible", minOf(right - left + 1, bottom - top + 1) >= shortEdge * .3f)
-            return (right - left + 1) to (bottom - top + 1)
+            return right - left + 1 to bottom - top + 1
         }
         for (direct in listOf(false, true)) for (mode in listOf(ContentScale.Fit, ContentScale.Crop, ContentScale.FillBounds)) {
             compose.runOnIdle { scale.value = mode; viewportOnly.value = direct }

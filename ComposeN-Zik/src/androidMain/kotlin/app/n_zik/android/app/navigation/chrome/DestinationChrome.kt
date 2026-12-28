@@ -77,15 +77,7 @@ private fun DestinationChromeInsets(route: String?, content: @Composable () -> U
     val headerOverlayInset = LocalAppHeaderOverlayInset.current
     val inheritedPlayerInsets = LocalPlayerAwareWindowInsets.current
     val destination = route?.substringBefore('?')
-    val topSettingsPlayer = if (destination == NavRoutes.settings.name) {
-        val position by rememberPreference(playerPositionKey, PlayerPosition.Bottom)
-        position == PlayerPosition.Top
-    } else false
-    // Neither a hidden updater player nor a top-anchored settings player occupies the bottom edge.
-    val playerInsets = if (destination == NavRoutes.updater.name || topSettingsPlayer) {
-        inheritedPlayerInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
-            .add(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom))
-    } else inheritedPlayerInsets
+    val playerInsets = destinationPlayerInsets(destination, inheritedPlayerInsets)
     val density = LocalDensity.current
     val left = if (hasSideHeader && position == NavigationBarPosition.Left) Dimensions.navigationRailWidth else 0.dp
     val right = if (hasSideHeader && position == NavigationBarPosition.Right) Dimensions.navigationRailWidth else 0.dp
@@ -105,4 +97,17 @@ private fun DestinationChromeInsets(route: String?, content: @Composable () -> U
                 })
         ) { content() }
     }
+}
+
+@Composable
+private fun destinationPlayerInsets(destination: String?, inheritedPlayerInsets: WindowInsets): WindowInsets {
+    val topSettingsPlayer = if (destination == NavRoutes.settings.name) {
+        val position by rememberPreference(playerPositionKey, PlayerPosition.Bottom)
+        position == PlayerPosition.Top
+    } else false
+    // Neither a hidden updater player nor a top-anchored settings player occupies the bottom edge.
+    return if (destination == NavRoutes.updater.name || topSettingsPlayer) {
+        inheritedPlayerInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+            .add(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom))
+    } else inheritedPlayerInsets
 }

@@ -235,7 +235,7 @@ internal class MainActivityLibraryIntentCoordinator(private val activity: MainAc
             ?: (intent.data ?: intent.getStringExtra(Intent.EXTRA_TEXT)?.toUri())
                 ?.takeUnless { parseListenTogetherInvite(it) != null }
         shortcutIntentAction = inviteAwareShortcutAction(intent)?.takeUnless { isSelfConsumedShortcutAction(it) }
-        openProfilesShortcut = openProfilesShortcut || (intent.action == action_profiles)
+        openProfilesShortcut = openProfilesShortcut || intent.action == action_profiles
         openUpdaterShortcut = openUpdaterShortcut ||
             intent.opensUpdater()
         consumeProfileShortcutWarm(intent)

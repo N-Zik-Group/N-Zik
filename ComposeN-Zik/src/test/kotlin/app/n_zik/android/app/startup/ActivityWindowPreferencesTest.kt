@@ -90,5 +90,5 @@ class ActivityWindowPreferencesTest {
     }
 
     private fun ComponentActivity.keepsScreenOn(): Boolean =
-        (window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0
+        window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
 }

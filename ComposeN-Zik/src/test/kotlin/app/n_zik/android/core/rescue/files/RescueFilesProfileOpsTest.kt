@@ -101,8 +101,8 @@ class RescueFilesProfileOpsTest {
             every { edit() } answers { editor }
             // Reads go through the same in-memory map the editor writes to.
             every { getString(any(), any()) } answers { store[firstArg<String>()] as String? }
-            every { getLong(any(), any()) } answers { (store[firstArg<String>()] as? Long) ?: secondArg() }
-            every { getBoolean(any(), any()) } answers { (store[firstArg<String>()] as? Boolean) ?: secondArg() }
+            every { getLong(any(), any()) } answers { store[firstArg<String>()] as? Long ?: secondArg() }
+            every { getBoolean(any(), any()) } answers { store[firstArg<String>()] as? Boolean ?: secondArg() }
         }
         context = mockk()
         every { context.applicationContext } returns context

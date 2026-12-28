@@ -94,7 +94,7 @@ internal fun rememberTopContentInsetProvider(
     val glass = rememberGlassSettings().usesGlassMaterial(GlassArea.Nav)
     val position by rememberPreference(playerPositionKey, PlayerPosition.Bottom)
     val player = LocalThemePreview.current?.player ?: LocalPlayerServiceBinder.current?.player
-    val mediaId by (player?.currentMediaItemIdAsState() ?: remember { mutableStateOf<String?>(null) })
+    val mediaId by player?.currentMediaItemIdAsState() ?: remember { mutableStateOf<String?>(null) }
     val density = LocalDensity.current
     val hideNavBar = if (stableHomeScroll) {
         LocalHomeLandscapeTopCover.current

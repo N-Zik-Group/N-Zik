@@ -78,7 +78,7 @@ class RandomStaticImagePlaceholderTest {
         compose.setContent {
             val tick = unrelated.intValue
             val vector = rememberStaticImagePlaceholderVector(listOf(source.value, revision.intValue)) { count ->
-                (draws++ % count)
+                draws++ % count
             }
             SideEffect { latest = vector; observedTick = tick }
         }
