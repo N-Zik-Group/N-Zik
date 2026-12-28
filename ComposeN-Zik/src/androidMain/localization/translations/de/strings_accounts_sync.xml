@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">YouTube-Account-Anmeldung für personalisiertes Surfen und Synchronisieren erlauben.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Überprüfe deine YouTube-Musik-Anmeldung…</string>
+    <string name="account_youtube_complete_sign_in">Abschließen</string>
     <string name="account_youtube_choose_channel">Wähle einen YouTube-Musikkanal</string>
     <string name="account_youtube_add_google_account">Google-Konto hinzufügen</string>
     <string name="account_youtube_google_account">Google-Konto</string>
