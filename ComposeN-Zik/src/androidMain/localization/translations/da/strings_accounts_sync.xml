@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">Tillad YouTube-konto login til personlig browsing og synkronisering.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Kontrollerer dit YouTube-Musik-login…</string>
+    <string name="account_youtube_complete_sign_in">Komplet log-in</string>
     <string name="account_youtube_choose_channel">Vælg en YouTube-musikkanal</string>
     <string name="account_youtube_add_google_account">Tilføj Google-konto</string>
     <string name="account_youtube_google_account">Google konto</string>

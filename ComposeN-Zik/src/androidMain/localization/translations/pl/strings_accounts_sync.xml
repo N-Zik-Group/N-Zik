@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">Zezwalaj na logowanie do konta YouTube dla spersonalizowanego przeglądania i synchronizacji.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Sprawdzanie logowania muzyki na YouTube…</string>
+    <string name="account_youtube_complete_sign_in">Zakończ logowanie</string>
     <string name="account_youtube_choose_channel">Wybierz kanał muzyczny YouTube</string>
     <string name="account_youtube_add_google_account">Dodaj konto Google</string>
     <string name="account_youtube_google_account">Konto Google</string>

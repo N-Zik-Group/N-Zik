@@ -227,11 +227,11 @@
     <string name="downloads_quality">Qualité du téléchargement</string>
     <string name="downloads_quality_format">Qualité du Téléchargement</string>
     <string name="downloads_improve_checking">Vérification des formats audio disponibles…</string>
-    <string name="downloads_improve_wifi">Connectez-vous au Wi-Fi pour vérifier les mises à jour.</string>
-    <string name="downloads_improve_no_matches">Aucune mise à jour vérifiée trouvée. Les téléchargements existants ont été conservés.</string>
-    <string name="downloads_improve_confirmation">Améliorer les téléchargements %d?</string>
-    <string name="downloads_improve_description">Vérifier les versions de meilleure qualité, quel que soit votre réglage de téléchargement. Seules les améliorations vérifiées remplacent les fichiers existants.</string>
-    <string name="downloads_improve_partial">Submitted %1$d of %2$d upgrade requests.</string>
+    <string name="downloads_improve_wifi">Connectez-vous au Wi-Fi pour vérifier si des mises à jour sont disponibles.</string>
+    <string name="downloads_improve_no_matches">Aucune mise à jour vérifiée n\'a été trouvée. Les téléchargements existants ont été conservés.</string>
+    <string name="downloads_improve_confirmation">Améliorer %d téléchargements ?</string>
+    <string name="downloads_improve_description">Recherchez les versions de meilleure qualité, quels que soient vos paramètres de téléchargement. Seules les améliorations validées remplacent les fichiers existants.</string>
+    <string name="downloads_improve_partial">%1$d demandes de mise à niveau sur %2$d ont été envoyées.</string>
     <string name="downloads_improve_submitted">Demandes de mise à jour envoyées : %1$d</string>
     <string name="downloads_state_downloaded">Téléchargés</string>
     <string name="downloads_state_downloading">Téléchargement en cours</string>

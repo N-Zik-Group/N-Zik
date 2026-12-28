@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">Дозволити YouTube-акаунті використовувати для персоналізованого перегляду та синхронізації.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Checking your YouTube Music sign-in…</string>
+    <string name="account_youtube_complete_sign_in">Завершити вхід</string>
     <string name="account_youtube_choose_channel">Виберіть канал із YouTube Music</string>
     <string name="account_youtube_add_google_account">Підключити обліковий запис Google</string>
     <string name="account_youtube_google_account">Обліковий запис Google</string>

@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">允许 YouTube 帐户登录以进行个性化浏览和同步。</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">正在检查您的 YouTube 音乐登录…</string>
+    <string name="account_youtube_complete_sign_in">完成登录</string>
     <string name="account_youtube_choose_channel">选择 YouTube 音乐频道</string>
     <string name="account_youtube_add_google_account">添加Google账户</string>
     <string name="account_youtube_google_account">Google账户</string>

@@ -85,6 +85,13 @@
     <string name="history_activity_artist">Kunstner</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Historik</string>
+    <string name="library_display_action">Vis</string>
+    <string name="library_display_grid_small">Gitter · Lille</string>
+    <string name="library_display_grid_medium">Gitter · Mellem</string>
+    <string name="library_display_grid_large">Gitter · Stor</string>
+    <string name="library_display_list_compact">Liste · Kompakt</string>
+    <string name="library_display_list_standard">Liste · Standard</string>
+    <string name="library_display_list_detailed">Liste · Detaljeret</string>
     <string name="library_layout_grid_label">Gitter</string>
     <string name="library_layout_list_label">Liste</string>
     <string name="library_local_media_permission_message">Medietilladelse påkrævet. Tillad venligst.</string>

@@ -85,6 +85,13 @@
     <string name="history_activity_artist">Wykonawca</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Historia</string>
+    <string name="library_display_action">Wyświetlanie</string>
+    <string name="library_display_grid_small">Siatka · Mała</string>
+    <string name="library_display_grid_medium">Siatka · Średnia</string>
+    <string name="library_display_grid_large">Siatka · Duża</string>
+    <string name="library_display_list_compact">Lista · kompaktowa</string>
+    <string name="library_display_list_standard">Lista · Standardowy</string>
+    <string name="library_display_list_detailed">Lista · Szczegółowe</string>
     <string name="library_layout_grid_label">Siatka</string>
     <string name="library_layout_list_label">Lista</string>
     <string name="library_local_media_permission_message">Wymagane jest uprawnienie mediów, proszę przyznać.</string>

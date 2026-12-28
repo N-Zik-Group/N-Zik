@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">Povolit přihlášení k účtu YouTube pro osobní prohlížení a synchronizaci.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Kontrola přihlášení k YouTube Music…</string>
+    <string name="account_youtube_complete_sign_in">Dokončit přihlášení</string>
     <string name="account_youtube_choose_channel">Vyberte si YouTube Music kanál</string>
     <string name="account_youtube_add_google_account">Přidat účet Google</string>
     <string name="account_youtube_google_account">Účet Google</string>

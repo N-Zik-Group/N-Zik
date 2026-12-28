@@ -85,6 +85,13 @@
     <string name="history_activity_artist">아티스트</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">기록</string>
+    <string name="library_display_action">Display</string>
+    <string name="library_display_grid_small">Grid · Small</string>
+    <string name="library_display_grid_medium">Grid · Medium</string>
+    <string name="library_display_grid_large">Grid · Large</string>
+    <string name="library_display_list_compact">List · Compact</string>
+    <string name="library_display_list_standard">List · Standard</string>
+    <string name="library_display_list_detailed">List · Detailed</string>
     <string name="library_layout_grid_label">그리드</string>
     <string name="library_layout_list_label">목록</string>
     <string name="library_local_media_permission_message">미디어 접근 권한이 필요하니, 허용해주세요.</string>

@@ -85,6 +85,13 @@
     <string name="history_activity_artist">Artiest</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Geschiedenis</string>
+    <string name="library_display_action">Weergeven</string>
+    <string name="library_display_grid_small">Raster · Klein</string>
+    <string name="library_display_grid_medium">Raster · Gemiddeld</string>
+    <string name="library_display_grid_large">Raster · Groot</string>
+    <string name="library_display_list_compact">Lijst · Compact</string>
+    <string name="library_display_list_standard">Lijst · Standaard</string>
+    <string name="library_display_list_detailed">Lijst · Gedetailleerd</string>
     <string name="library_layout_grid_label">Raster</string>
     <string name="library_layout_list_label">Lijst</string>
     <string name="library_local_media_permission_message">Mediamachtiging vereist, geef toestemming.</string>

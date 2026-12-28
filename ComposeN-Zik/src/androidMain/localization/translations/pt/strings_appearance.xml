@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Ocultar arte e vídeos</string>
+    <string name="settings_hide_media_description">Substituir capas e fotos do artista por símbolos e manter a reprodução apenas de áudio. Isso também se aplica a notificações, widgets e Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Reproduzir todas</string>
     <string name="home_action_shuffle">Aleatorizar</string>

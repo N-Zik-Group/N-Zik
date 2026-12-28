@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Dölj tryckfil och videor</string>
+    <string name="settings_hide_media_description">Ersätt omslag och artist bilder med symboler och hålla uppspelning ljud endast. Detta gäller även aviseringar, widgets och Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Spela alla</string>
     <string name="home_action_shuffle">Blanda</string>

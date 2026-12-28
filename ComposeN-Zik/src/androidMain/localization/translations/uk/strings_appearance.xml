@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Приховати графіки та відео</string>
+    <string name="settings_hide_media_description">Замініть обкладинки і фотографії виконавця символами й продовжуйте звук. Це стосується не тільки сповіщень, віджетів та авто Android.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Відтворити усі</string>
     <string name="home_action_shuffle">Перемішати</string>

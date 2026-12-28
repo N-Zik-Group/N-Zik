@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">Разрешить вход в аккаунт YouTube для персонализированного просмотра и синхронизации.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Проверка входа в YouTube Music…</string>
+    <string name="account_youtube_complete_sign_in">Завершить вход</string>
     <string name="account_youtube_choose_channel">Выберите канал YouTube Music</string>
     <string name="account_youtube_add_google_account">Добавить аккаунт Google</string>
     <string name="account_youtube_google_account">Аккаунт Google</string>

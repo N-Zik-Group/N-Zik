@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">Allow YouTube account sign-in for personalized browsing and synchronization.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Checking your YouTube Music sign-in…</string>
+    <string name="account_youtube_complete_sign_in">Complete sign-in</string>
     <string name="account_youtube_choose_channel">Choose a YouTube Music channel</string>
     <string name="account_youtube_add_google_account">Add Google account</string>
     <string name="account_youtube_google_account">Google account</string>

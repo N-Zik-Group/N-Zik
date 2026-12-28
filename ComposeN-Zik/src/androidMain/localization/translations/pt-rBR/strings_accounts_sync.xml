@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">Permitir login da conta do YouTube para navegação e sincronização personalizada.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Verificando seu login na Música do YouTube…</string>
+    <string name="account_youtube_complete_sign_in">Iniciar sessão</string>
     <string name="account_youtube_choose_channel">Escolha um canal de música do YouTube</string>
     <string name="account_youtube_add_google_account">Adicionar conta do Google</string>
     <string name="account_youtube_google_account">Conta Google</string>

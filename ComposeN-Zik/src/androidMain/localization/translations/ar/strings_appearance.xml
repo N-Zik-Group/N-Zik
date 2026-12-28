@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">إخفاء الأعمال الفنية ومقاطع الفيديو</string>
+    <string name="settings_hide_media_description">استبدال الأغلفة والصور الفنان بالرموز والحفاظ على صوت التشغيل فقط. وينطبق هذا أيضا على الإشعارات والأدوات وأندرويد التلقائية.</string>
     <!-- Glass -->
     <string name="home_action_play_all">تشغيل الكل</string>
     <string name="home_action_shuffle">ترتيب عشوائي</string>

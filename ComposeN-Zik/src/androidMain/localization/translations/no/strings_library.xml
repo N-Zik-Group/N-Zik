@@ -85,6 +85,13 @@
     <string name="history_activity_artist">Kunstner</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Historikk</string>
+    <string name="library_display_action">Skjerm</string>
+    <string name="library_display_grid_small">Rutenett · Liten</string>
+    <string name="library_display_grid_medium">Rutenett · Medium</string>
+    <string name="library_display_grid_large">Rutenett · Stor</string>
+    <string name="library_display_list_compact">Liste · Kompakt</string>
+    <string name="library_display_list_standard">Liste · Standard</string>
+    <string name="library_display_list_detailed">Liste · Detaljert</string>
     <string name="library_layout_grid_label">Rutenett</string>
     <string name="library_layout_list_label">Liste</string>
     <string name="library_local_media_permission_message">Mediatillatelse kreves, vennligst gi det.</string>

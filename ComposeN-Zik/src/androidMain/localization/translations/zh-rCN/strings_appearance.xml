@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">隐藏艺术品和视频</string>
+    <string name="settings_hide_media_description">用符号替换封面和艺术家照片并保持播放音频。这也适用于通知、小部件和安卓Auto。</string>
     <!-- Glass -->
     <string name="home_action_play_all">播放全部</string>
     <string name="home_action_shuffle">随机播放</string>

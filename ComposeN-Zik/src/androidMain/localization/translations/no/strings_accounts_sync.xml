@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">La YouTube-konto logge inn for personlig surfing og synkronisering.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Kontrollerer YouTube-innlogging…</string>
+    <string name="account_youtube_complete_sign_in">Fullfør påloggingen</string>
     <string name="account_youtube_choose_channel">Velg en YouTube musikkkanal</string>
     <string name="account_youtube_add_google_account">Legg til Google-konto</string>
     <string name="account_youtube_google_account">Google konto</string>

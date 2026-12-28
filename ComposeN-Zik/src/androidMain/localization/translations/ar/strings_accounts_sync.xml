@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">السماح بتسجيل الدخول لحساب اليوتيوب للتصفح والمزامنة الشخصية.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">التحقق من تسجيل دخول موسيقى اليوتيوب الخاصة بك…</string>
+    <string name="account_youtube_complete_sign_in">تسجيل الدخول الكامل</string>
     <string name="account_youtube_choose_channel">اختر قناة موسيقى يوتيوب</string>
     <string name="account_youtube_add_google_account">إضافة حساب جوجل</string>
     <string name="account_youtube_google_account">حساب جوجل</string>

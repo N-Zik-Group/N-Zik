@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Masquer les illustrations et les vidéos</string>
+    <string name="settings_hide_media_description">Remplacez les pochettes et les photos d\'artistes par des symboles et ne conservez que la lecture audio. Cela s\'applique également aux notifications, aux widgets et à Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Tout lire</string>
     <string name="home_action_shuffle">Aléatoire</string>

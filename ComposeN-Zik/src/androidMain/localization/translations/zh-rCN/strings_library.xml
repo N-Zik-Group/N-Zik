@@ -85,6 +85,13 @@
     <string name="history_activity_artist">艺术家</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">历史记录</string>
+    <string name="library_display_action">显示</string>
+    <string name="library_display_grid_small">网格大小</string>
+    <string name="library_display_grid_medium">网格 · 中</string>
+    <string name="library_display_grid_large">网格大小</string>
+    <string name="library_display_list_compact">列表 · 紧凑的</string>
+    <string name="library_display_list_standard">邮件列表· 标准</string>
+    <string name="library_display_list_detailed">列表 · 详细信息</string>
     <string name="library_layout_grid_label">网格</string>
     <string name="library_layout_list_label">列表</string>
     <string name="library_local_media_permission_message">需要媒体许可，请批准。</string>

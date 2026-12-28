@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Skrýt obrázky a videa</string>
+    <string name="settings_hide_media_description">Nahradit obálky a fotky umělce symboly a ponechat pouze přehrávaný zvuk. To platí i pro oznámení, widgety a Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Přehrát vše</string>
     <string name="home_action_shuffle">Náhodně</string>

@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">Salli YouTube-tilin kirjautuminen henkilökohtaiseen selaamiseen ja synkronointiin.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Tarkistetaan YouTube Music kirjautumisesi…</string>
+    <string name="account_youtube_complete_sign_in">Suorita sisäänkirjautuminen</string>
     <string name="account_youtube_choose_channel">Valitse YouTube-musiikkikanava</string>
     <string name="account_youtube_add_google_account">Lisää Google-tili</string>
     <string name="account_youtube_google_account">Google-tili</string>

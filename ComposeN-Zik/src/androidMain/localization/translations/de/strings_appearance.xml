@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Grafik und Videos ausblenden</string>
+    <string name="settings_hide_media_description">Ersetzen Sie Titel- und Interpretenfotos mit Symbolen und behalten Sie nur die Wiedergabe von Audiodateien. Dies gilt auch für Benachrichtigungen, Widgets und Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Alle spielen</string>
     <string name="home_action_shuffle">Zufallswiedergabe</string>
