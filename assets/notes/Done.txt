@@ -3190,3 +3190,36 @@ Fixed:
 Other:
 - chore(maintenance): reconcile organization and optimization decisions with the reviewed code
   - Update the recorded fingerprints for the measured paths and their tests. Keep the results tied to the workloads that were exercised.
+
+Fixed:
+- fix(notifications): keep submission and module actions inside the app
+  - CreatorSubmissionActivity opens the repository pull request associated with each creator notification. Reject invalid request numbers and handle devices with no browser.
+  - ModuleDownloadNotification targets the private download receiver with a distinct immutable action for each known module.
+- fix(discord): cancel obsolete artwork requests when presence changes
+  - DiscordRpcConnection cancels the original upload and any waiting refreshes when the artwork changes or the activity is cleared. A delayed result cannot replace a newer track.
+  - ArtworkCache detaches pending callers on account changes and prevents a late response from writing into the next account's cache.
+- fix(lyrics): preserve valid TTML input with a leading byte order mark
+  - Better-Lyrics strips the leading marker before parsing text. Regression tests cover valid marked lyrics, comments and rejected document type declarations.
+- fix(catalog): match approval checks to the exact theme submission
+  - Theme Store moderation verifies the pull request, source repository, branch, revision and latest matching validation suite. Another submission using the same commit cannot satisfy the approval check.
+  - Stock preview validation checks file limits, dimensions and format. The index reader rejects duplicate keys.
+- fix(website): decode catalog escapes once and validate XML fixtures safely
+  - The multilingual reader preserves literal escapes during decoding. Website tests use defusedxml and reject malformed or oversized XML and document type declarations.
+
+Refactor:
+- refactor(playback): separate session, queue and rendering decisions
+  - Isolate Android Auto collection folders, player actions, audio device discovery and queue handling. Cover artwork, karaoke alignment, video timing and mini player output selection in focused tests.
+  - Simplify the Next-Visualizer spectrum and waveform painters. FftPainterTest checks circular seams, mirrored samples and quiet strokes.
+- refactor(library): separate browsing, import and presentation logic
+  - Extract artist browse sections, history parsing and video counterpart selection in the YouTube extension. Exercise continuation, clip and import cases without enabling account synchronization.
+  - Share Home filtering, Rewind slide sizing and settings label matching. Keep playlist actions, profile boundaries and user preferences covered by regression tests.
+
+Other:
+- chore(deps): constrain existing Android build and runtime dependencies
+  - Keep Android Gradle plugin constraints separate from application dependencies. Align the Wire runtime used by the extractor and check generated message round trips.
+  - Verify Debug, Release64, test and standalone submodule dependency graphs. No application version change.
+- chore(ci): verify release inputs and restrict workflow permissions
+  - Stable, beta and dev builds verify embedded revisions and native architectures before signing. Signing jobs select the expected artifacts by ID. Publishing refuses an existing tag at a different commit.
+  - Scope token permissions to the jobs that use them. Roadmap automation runs trusted workflow code for fork submissions and checks the event before acting.
+- chore(maintenance): simplify the repository inspection scripts
+  - Compare organization and optimization inventories on identical source trees. Preserve existing decisions and the protected Android resource list.
