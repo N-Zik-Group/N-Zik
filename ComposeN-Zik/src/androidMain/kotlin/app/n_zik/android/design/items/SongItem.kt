@@ -140,7 +140,7 @@ fun SongItem(
         ?: remember { mutableStateOf(0) }
     // Crossfade swaps the player without replacing the binder. Reset the remembered ID too.
     val player = remember(binder, playerGeneration, preview) { preview?.player ?: binder?.player }
-    val currentMediaId by (player?.currentMediaItemIdAsState(player) ?: remember { mutableStateOf<String?>(null) })
+    val currentMediaId by player?.currentMediaItemIdAsState(player) ?: remember { mutableStateOf<String?>(null) }
     val isPlaying = currentMediaId == song.id
     val rowShape = uiRoundnessShape()
 

@@ -149,11 +149,11 @@ internal fun GlassSongRowSurface(
         Modifier.glassNowPlayingRow(backgroundColor, highlightColor, highlightShape, settings,
             paintBase = paintBackground, insetBackground = insetBackground)
     } else {
-        (when {
+        when {
             !paintBackground -> Modifier
             insetBackground -> Modifier.background(backgroundColor, highlightShape)
             else -> Modifier.background(backgroundColor)
-        })
+        }
             .then(if (highlightColor != null) Modifier.background(highlightColor, highlightShape) else Modifier)
     }
     val materialSource = if (sceneBackdrop != null) {

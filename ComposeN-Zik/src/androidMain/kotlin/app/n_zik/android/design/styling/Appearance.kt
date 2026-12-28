@@ -51,9 +51,9 @@ data class Appearance(
             // A valid appearance payload always has 5 elements — a shorter List is a truncated
             // (corrupted) save: report it, then parse what is present (missing elements fall back).
             if (list.size < 5) reportTruncatedSaveable("appearance.truncated", list.size, 5)
-            val thumbRadius = (list.getOrNull(2) as? Float) ?: (list.getOrNull(2) as? Int)?.toFloat() ?: 12f
-            val uiRadius = (list.getOrNull(3) as? Float) ?: (list.getOrNull(3) as? Int)?.toFloat() ?: 20f
-            val artistThumbRadius = (list.getOrNull(4) as? Float) ?: (list.getOrNull(4) as? Int)?.toFloat() ?: 48f
+            val thumbRadius = list.getOrNull(2) as? Float ?: (list.getOrNull(2) as? Int)?.toFloat() ?: 12f
+            val uiRadius = list.getOrNull(3) as? Float ?: (list.getOrNull(3) as? Int)?.toFloat() ?: 20f
+            val artistThumbRadius = list.getOrNull(4) as? Float ?: (list.getOrNull(4) as? Int)?.toFloat() ?: 48f
             return Appearance(
                 // A null element (truncated list) means "missing" → the element fallback; a present
                 // foreign element is logged + fallen back to by the element saver itself.

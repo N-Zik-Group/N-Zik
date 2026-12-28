@@ -165,20 +165,18 @@ fun GlassSuggestionChip(
     border: BorderStroke? = SuggestionChipDefaults.suggestionChipBorder(enabled),
     settings: GlassSettings = rememberGlassSettings(),
 ) {
-    val nativeShape = shape ?: uiRoundnessShape()
+    val chipShape = shape ?: uiRoundnessShape()
     val material = settings.usesGlassMaterial(GlassArea.ActionButtons)
-    val glassShape = if (material) shape ?: uiRoundnessShape() else nativeShape
-    val surface = if (material) chipForegroundSurface(settings,
-        if (enabled) colors.containerColor else colors.disabledContainerColor) else null
+    val container = if (enabled) colors.containerColor else colors.disabledContainerColor
+    val surface = if (material) chipForegroundSurface(settings, container) else null
     val inkDarkness = if (material) glassSurfaceDarkness(settings) else 0f
-    GlassChipFeedback(material, enabled, glassShape, settings) { feedback, source ->
+    GlassChipFeedback(material, enabled, chipShape, settings) { feedback, source ->
         Box(Modifier.minimumInteractiveComponentSize().then(modifier), contentAlignment = Alignment.Center) {
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
                 SuggestionChip(onClick, label,
-                    modifier = if (material) feedback.glassChipBackground(
-                        if (enabled) colors.containerColor else colors.disabledContainerColor, glassShape, settings)
-                        else feedback.glassAreaContour(settings, GlassArea.ActionButtons, nativeShape),
-                    enabled = enabled, shape = glassShape,
+                    modifier = if (material) feedback.glassChipBackground(container, chipShape, settings)
+                        else feedback.glassAreaContour(settings, GlassArea.ActionButtons, chipShape),
+                    enabled = enabled, shape = chipShape,
                     colors = if (surface != null) colors.copy(containerColor = Color.Transparent,
                         disabledContainerColor = Color.Transparent,
                         labelColor = glassPaneForeground(colors.labelColor, surface, TextContrast, inkDarkness),

@@ -165,7 +165,7 @@ private suspend fun PointerInputScope.detectTaps(
     if (maximumValue < minimumValue) return
 
     detectTapGestures(onPress = { offset ->
-        val updatedOffset = (offset.x / size.width * (maximumValue - minimumValue) + minimumValue)
+        val updatedOffset = offset.x / size.width * (maximumValue - minimumValue) + minimumValue
         onSeekStarted(updatedOffset)
     }, onTap = {
         onSeekFinished()

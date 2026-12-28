@@ -72,7 +72,7 @@ object ListMenu {
             ) {
                 CompositionLocalProvider(
                     LocalListMenuRowOutset provides
-                        (MenuConstants.LIST_CONTENT_HORIZONTAL_PADDING.dp - PressFeedbackHorizontalInset),
+                        MenuConstants.LIST_CONTENT_HORIZONTAL_PADDING.dp - PressFeedbackHorizontalInset,
                     content = { content() },
                 )
                 Spacer(Modifier.height(MenuConstants.CONTENT_BOTTOM_PADDING.dp))

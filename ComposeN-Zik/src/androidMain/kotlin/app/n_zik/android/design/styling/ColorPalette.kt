@@ -160,66 +160,25 @@ fun colorPaletteOf(
     }
 }
 
-fun dynamicColorPaletteOf(hsl: FloatArray, isDark: Boolean): ColorPalette {
-    return colorPaletteOf(ColorPaletteName.Dynamic, if (isDark) ColorPaletteMode.Dark else ColorPaletteMode.Light, false).copy(
+fun dynamicColorPaletteOf(hsl: FloatArray, isDark: Boolean): ColorPalette =
+    dynamicTones(hsl[0], hsl[1], isDark, accentLimit = 0.5f)
 
-        background0 = Color.hsl(hsl[0], hsl[1].coerceAtMost(0.1f), if (isDark) 0.10f else 0.925f),
-        background1 = Color.hsl(hsl[0], hsl[1].coerceAtMost(0.3f), if (isDark) 0.15f else 0.90f),
-        background2 = Color.hsl(hsl[0], hsl[1].coerceAtMost(0.4f), if (isDark) 0.2f else 0.85f),
+fun dynamicColorPaletteOf(hsl: Hsl, isDark: Boolean): ColorPalette =
+    dynamicTones(hsl.hue, hsl.saturation, isDark, accentLimit = if (isDark) 0.4f else 0.5f)
 
-        accent = Color.hsl(hsl[0], hsl[1].coerceAtMost(0.5f), 0.5f),
+private fun dynamicTones(hue: Float, saturation: Float, dark: Boolean, accentLimit: Float): ColorPalette {
+    fun tone(limit: Float, darkLevel: Float, lightLevel: Float): Color =
+        Color.hsl(hue, saturation.coerceAtMost(limit), if (dark) darkLevel else lightLevel)
 
-        text = Color.hsl(hsl[0], hsl[1].coerceAtMost(0.02f), if (isDark) 0.88f else 0.12f),
-        textSecondary = Color.hsl(hsl[0], hsl[1].coerceAtMost(0.1f), if (isDark) 0.65f else 0.40f),
-        textDisabled = Color.hsl(hsl[0], hsl[1].coerceAtMost(0.2f), if (isDark) 0.40f else 0.65f),
-
-    )
-}
-
-
-fun dynamicColorPaletteOf(hsl: Hsl, isDark: Boolean) = hsl.let { (hue, saturation) ->
-    val accentColor = Color.hsl(
-        hue = hue,
-        saturation = saturation.coerceAtMost(if (isDark) 0.4f else 0.5f),
-        lightness = 0.5f
-    )
-
-    colorPaletteOf(
-        ColorPaletteName.Dynamic,
-        if (isDark) ColorPaletteMode.Dark else ColorPaletteMode.Light,
-        isDark
-    ).copy(
-        background0 = Color.hsl(
-            hue = hue,
-            saturation = saturation.coerceAtMost(0.1f),
-            lightness = if (isDark) 0.10f else 0.925f
-        ),
-        background1 = Color.hsl(
-            hue = hue,
-            saturation = saturation.coerceAtMost(0.3f),
-            lightness = if (isDark) 0.15f else 0.90f
-        ),
-        background2 = Color.hsl(
-            hue = hue,
-            saturation = saturation.coerceAtMost(0.4f),
-            lightness = if (isDark) 0.2f else 0.85f
-        ),
-        accent = accentColor,
-        text = Color.hsl(
-            hue = hue,
-            saturation = saturation.coerceAtMost(0.02f),
-            lightness = if (isDark) 0.88f else 0.12f
-        ),
-        textSecondary = Color.hsl(
-            hue = hue,
-            saturation = saturation.coerceAtMost(0.1f),
-            lightness = if (isDark) 0.65f else 0.40f
-        ),
-        textDisabled = Color.hsl(
-            hue = hue,
-            saturation = saturation.coerceAtMost(0.2f),
-            lightness = if (isDark) 0.40f else 0.65f
-        )
+    val mode = if (dark) ColorPaletteMode.Dark else ColorPaletteMode.Light
+    return colorPaletteOf(ColorPaletteName.Dynamic, mode, dark).copy(
+        background0 = tone(0.1f, 0.10f, 0.925f),
+        background1 = tone(0.3f, 0.15f, 0.90f),
+        background2 = tone(0.4f, 0.20f, 0.85f),
+        accent = Color.hsl(hue, saturation.coerceAtMost(accentLimit), 0.5f),
+        text = tone(0.02f, 0.88f, 0.12f),
+        textSecondary = tone(0.1f, 0.65f, 0.40f),
+        textDisabled = tone(0.2f, 0.40f, 0.65f),
     )
 }
 

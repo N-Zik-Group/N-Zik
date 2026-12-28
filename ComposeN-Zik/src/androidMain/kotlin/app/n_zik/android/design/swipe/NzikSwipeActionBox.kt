@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.design.glass.backdrop.Backdrop
@@ -87,13 +88,7 @@ internal fun NzikSwipeActionBox(
                             settings = settings, area = area, backdrop = backdrop,
                             baseColor = restingColor, revealOpacity = opacity,
                         )
-                        .drawWithContent {
-                            if (direction == 0) return@drawWithContent
-                            val exposed = exposedSwipeWidth(offset, inset.roundToPx(), size.width)
-                            val left = (direction > 0) == (layoutDirection == LayoutDirection.Ltr)
-                            val start = if (left) 0f else size.width - exposed
-                            clipRect(left = start, right = start + exposed) { this@drawWithContent.drawContent() }
-                        }
+                        .clipSwipeReveal(direction, offset, inset)
                         .padding(horizontal = 16.dp - inset),
                     horizontalArrangement = if (direction > 0) Arrangement.Start else Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
@@ -104,4 +99,13 @@ internal fun NzikSwipeActionBox(
             content = content,
         )
     }
+}
+
+private fun Modifier.clipSwipeReveal(direction: Int, offset: Float, inset: Dp): Modifier = drawWithContent {
+    if (direction == 0) return@drawWithContent
+    val exposed = exposedSwipeWidth(offset, inset.roundToPx(), size.width)
+    val revealStart = direction > 0
+    val left = revealStart == (layoutDirection == LayoutDirection.Ltr)
+    val start = if (left) 0f else size.width - exposed
+    clipRect(left = start, right = start + exposed) { this@drawWithContent.drawContent() }
 }

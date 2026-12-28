@@ -319,7 +319,7 @@ private fun HueBar(
         val bitmap = Bitmap.createBitmap(size.width.toInt(), size.height.toInt(), Bitmap.Config.ARGB_8888)
         val hueCanvas = Canvas(bitmap)
         val huePanel = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
-        val hueColors = IntArray((huePanel.width()).toInt())
+        val hueColors = IntArray(huePanel.width().toInt())
         var hue = 0f
         for (i in hueColors.indices) {
             hueColors[i] = AndroidColor.HSVToColor(floatArrayOf(hue, 1f, 1f))

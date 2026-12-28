@@ -1,10 +1,12 @@
 package app.n_zik.android.design.icons
 
 import java.util.concurrent.TimeUnit
+import kotlin.math.sqrt
 import android.app.Application
 import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material3.IconButton as MaterialIconButton
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.ripple
@@ -34,13 +37,17 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
@@ -118,10 +125,11 @@ class ReservedIconActionCanvasTest {
         assertEquals(5, compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().size)
     }
 
-    @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+    @OptIn(ExperimentalFoundationApi::class)
     @Test fun `native short and long toolbar variants use equal full canvases and automatic corner radii`() {
         var rootView: View? = null
         val clicks = IntArray(6)
+        val longClicks = mutableListOf<Int>()
         var parentClicks = 0
         compose.setContent {
             val view = LocalView.current
@@ -130,13 +138,15 @@ class ReservedIconActionCanvasTest {
                 LocalGlassPreviewSettings provides GlassSettings(enabled = false)) {
                 Row(Modifier.size(320.dp, 80.dp).clickable { parentClicks++ }) {
                     TabToolBar.Icon(painterResource(R.drawable.play), modifier = Modifier.testTag("toolbar.0"),
-                        onClick = { clicks[0]++ }, onLongClick = {})
+                        onClick = { clicks[0]++ }, onLongClick = { longClicks += 0 })
                     TabToolBar.Icon(R.drawable.play, modifier = Modifier.testTag("toolbar.1"),
-                        onShortClick = { clicks[1]++ }, onLongClick = {})
+                        onShortClick = { clicks[1]++ }, onLongClick = { longClicks += 1 })
                     TabToolBar.Toggleable(R.drawable.play, R.drawable.pause, true,
-                        modifier = Modifier.testTag("toolbar.2"), onShortClick = { clicks[2]++ }, onLongClick = {})
+                        modifier = Modifier.testTag("toolbar.2"),
+                        onShortClick = { clicks[2]++ }, onLongClick = { longClicks += 2 })
                     TabToolBar.Toggleable(R.drawable.play, toggleCondition = true, enabled = true,
-                        modifier = Modifier.testTag("toolbar.3"), onShortClick = { clicks[3]++ }, onLongClick = {})
+                        modifier = Modifier.testTag("toolbar.3"),
+                        onShortClick = { clicks[3]++ }, onLongClick = { longClicks += 3 })
                     TabToolBar.Icon(painterResource(R.drawable.play), modifier = Modifier.testTag("toolbar.short.painter"),
                         onClick = { clicks[4]++ })
                     TabToolBar.Icon(iconId = R.drawable.play, modifier = Modifier.testTag("toolbar.short.resource"),
@@ -145,13 +155,13 @@ class ReservedIconActionCanvasTest {
             }
         }
         fun ripples(view: View): List<RippleDrawable> = listOfNotNull(view.background as? RippleDrawable) +
-            (if (view is ViewGroup) (0 until view.childCount).flatMap { ripples(view.getChildAt(it)) } else emptyList())
+            if (view is ViewGroup) (0 until view.childCount).flatMap { ripples(view.getChildAt(it)) } else emptyList()
         val geometry = (0..5).map { index ->
             val action = if (index < 4) compose.onNodeWithTag("toolbar.$index") else
-                compose.onNode(androidx.compose.ui.test.hasClickAction() and
-                    androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasTestTag(
+                compose.onNode(hasClickAction() and
+                    hasAnyDescendant(hasTestTag(
                         if (index == 4) "toolbar.short.painter" else "toolbar.short.resource")) and
-                    !androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasClickAction()), useUnmergedTree = true)
+                    !hasAnyDescendant(hasClickAction()), useUnmergedTree = true)
             action.assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp)
             action.performTouchInput { down(Offset(1f, center.y)) }
             ShadowLooper.idleMainLooper(160, TimeUnit.MILLISECONDS)
@@ -163,7 +173,7 @@ class ReservedIconActionCanvasTest {
                 val drawable = pressed.single()
                 assertEquals(pixels, drawable.bounds.width())
                 assertEquals(pixels, drawable.bounds.height())
-                val cornerDistance = kotlin.math.sqrt(2f) * pixels / 2f
+                val cornerDistance = sqrt(2f) * pixels / 2f
                 assertTrue("Automatic radius must reach the UI-clipped canvas corners, not a fixed20dp circle",
                     drawable.radius >= cornerDistance - .5f)
             }
@@ -175,9 +185,12 @@ class ReservedIconActionCanvasTest {
                     else -> Offset(center.x, height - 1f)
                 })
             }
+            if (index < 4) action.performSemanticsAction(SemanticsActions.OnLongClick)
             compose.runOnIdle { assertEquals(4, clicks[index]); assertEquals(0, parentClicks) }
             action.fetchSemanticsNode().boundsInRoot
         }
+        assertEquals(listOf(0, 1, 2, 3), longClicks)
+        assertEquals(List(6) { 4 }, clicks.toList())
         geometry.zipWithNext().forEach { (left, right) -> assertTrue(left.right <= right.left) }
     }
 
@@ -208,7 +221,7 @@ class ReservedIconActionCanvasTest {
                         }
                         Box(Modifier.size(80.dp).background(Color.Black).testTag("baseline.host"), contentAlignment = Alignment.Center) {
                             // Independent bare Material control: no project canvas helper or indication replacement.
-                            androidx.compose.material3.IconButton(onClick = {}, interactionSource = baselineSource,
+                            MaterialIconButton(onClick = {}, interactionSource = baselineSource,
                                 modifier = Modifier.size(40.dp).testTag("baseline.control")) {
                                 Image(painterResource(R.drawable.play_skip_back), null,
                                     colorFilter = ColorFilter.tint(Color.Blue), modifier = Modifier.size(24.dp))
@@ -234,7 +247,7 @@ class ReservedIconActionCanvasTest {
         }
         fun ripples(view: View): List<RippleDrawable> =
             listOfNotNull(view.background as? RippleDrawable) +
-                (if (view is ViewGroup) (0 until view.childCount).flatMap { ripples(view.getChildAt(it)) } else emptyList())
+                if (view is ViewGroup) (0 until view.childCount).flatMap { ripples(view.getChildAt(it)) } else emptyList()
         val platformRipples = requireNotNull(rootView).let(::ripples)
         val expectedPixels = action.fetchSemanticsNode().boundsInRoot.width.toInt()
         val pressed = platformRipples.filter { android.R.attr.state_pressed in it.state }

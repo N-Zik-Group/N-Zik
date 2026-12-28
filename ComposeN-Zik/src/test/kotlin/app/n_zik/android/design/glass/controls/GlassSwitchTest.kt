@@ -246,8 +246,8 @@ class GlassSwitchTest {
                     if (color.red > .98f && color.green > .98f && color.blue > .98f) add(x to y)
                 }
             }
-            return (points.maxOf { it.first } - points.minOf { it.first }) to
-                (points.maxOf { it.second } - points.minOf { it.second })
+            return points.maxOf { it.first } - points.minOf { it.first } to
+                points.maxOf { it.second } - points.minOf { it.second }
         }
         val white = whiteBounds()
         assertEquals("The official thumb is 40 by 24", 40f / 24f, white.first.toFloat() / white.second, .1f)

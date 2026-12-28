@@ -227,7 +227,7 @@ fun SmallFloatingActionButtonRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .alpha(animateFloatAsState((alpha), label = "").value)
+            .alpha(animateFloatAsState(alpha, label = "").value)
             .scale(animateFloatAsState(targetValue = scale, label = "").value)
     ) {
         if (showLabel) {

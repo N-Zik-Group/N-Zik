@@ -210,11 +210,11 @@ fun GlassQueueToolbar(
         GlassMaterialContainerScope(
             modifier = Modifier.matchParentSize(),
             sectionFilm = if (material) null else nativeColor,
-            material = if (material) ({ exported ->
+            material = if (material) { exported ->
                 Modifier.glassMaterial(settings.forArea(GlassArea.Menus), shape,
                     ownBackdrop = source, separateWindow = source == null, menu = true,
                     filmColor = nativeColor, exportedBackdrop = exported)
-            }) else null,
+            } else null,
         ) { surface ->
             val panel = if (material) surface else surface.background(nativeColor, shape)
                 .glassAreaContour(settings, GlassArea.Menus, shape)

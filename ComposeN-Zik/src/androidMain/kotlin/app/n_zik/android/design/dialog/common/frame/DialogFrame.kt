@@ -186,12 +186,12 @@ fun DialogFrame(
                         sectionFilm = if (useGlass) null else surface,
                         foregroundFill = if (useGlass) glassFilmColor(glass.forArea(GlassArea.Dialogs), surface) else surface,
                         materialSource = if (useGlass) materialSource else null,
-                        material = if (useGlass) ({ exported -> Modifier.glassMaterial(
+                        material = if (useGlass) { exported -> Modifier.glassMaterial(
                             glass.forArea(GlassArea.Dialogs), shape, menu = true, filmColor = surface,
                             ownBackdrop = materialSource, separateWindow = !useSharedHost,
                             excludeBottomRim = false,
                             exportedBackdrop = exported,
-                        ) }) else null,
+                        ) } else null,
                     ) { plate ->
                         // The plate owns its clip; the footer can stretch past it during Jelly.
                         Box(Modifier.matchParentSize()

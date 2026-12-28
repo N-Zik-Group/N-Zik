@@ -124,7 +124,7 @@ class SongThumbnailOverlayTest {
             val referenceBounds = compose.onNodeWithTag("reference.cover", useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot
             val referenceRoot = compose.onNodeWithTag("reference").fetchSemanticsNode().boundsInRoot
-            val margin = ((coverBounds.width / Dimensions.thumbnails.song.value) * 10).roundToInt()
+            val margin = (coverBounds.width / Dimensions.thumbnails.song.value * 10).roundToInt()
             val actualX = (coverBounds.left - rowBounds.left).roundToInt()
             val actualY = (coverBounds.top - rowBounds.top).roundToInt()
             val expectedX = (referenceBounds.left - referenceRoot.left).roundToInt()

@@ -2,10 +2,12 @@ package app.n_zik.android.design.state.saveable
 
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
+import app.n_zik.android.design.styling.Hsl
 import app.n_zik.android.design.styling.dynamicColorPaletteOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,6 +26,20 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class ColorPaletteDynamicRoundTripTest {
+    @Test
+    fun legacyAndTypedPalettesKeepTheirOwnDarkAccentLimits() {
+        val raw = floatArrayOf(60f, 0.95f, 0.2f)
+        for (dark in listOf(false, true)) {
+            val saved = dynamicColorPaletteOf(raw, dark)
+            val typed = dynamicColorPaletteOf(Hsl(raw), dark)
+            assertEquals(Color.hsl(60f, 0.5f, 0.5f), saved.accent)
+            assertEquals(Color.hsl(60f, if (dark) 0.4f else 0.5f, 0.5f), typed.accent)
+            assertEquals(saved.copy(accent = typed.accent), typed)
+            assertEquals(Color.hsl(60f, 0.1f, if (dark) 0.10f else 0.925f), typed.background0)
+            assertEquals(Color.hsl(60f, 0.02f, if (dark) 0.88f else 0.12f), typed.text)
+        }
+    }
+
 
     private val scope = object : SaverScope {
         override fun canBeSaved(value: Any): Boolean = true

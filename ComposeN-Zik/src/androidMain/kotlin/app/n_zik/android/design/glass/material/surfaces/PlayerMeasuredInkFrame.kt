@@ -40,17 +40,7 @@ internal class PlayerMeasuredInkFrame {
         if (!native && (frame == null || frame.progress >= 1f) && correctionProgress < 1f &&
             (corrected || lastCorrected || correctionOwner === glyphCorrection) &&
             displayed.isSpecified && isNeutralForeground(original) && isNeutralForeground(endpoint) && original.alpha > 0f) {
-            if (correctionOwner !== glyphCorrection) {
-                correctionOwner = glyphCorrection
-                correctionOrigin = displayed
-            }
-            val color = if (correctionProgress == 0f || correctionOrigin == endpoint) correctionOrigin
-                else lerp(correctionOrigin, endpoint, correctionProgress)
-            displayed = color.copy(alpha = endpoint.alpha)
-            displayedSurface = surface
-            lastEndpoint = endpoint
-            lastCorrected = original != displayed
-            return displayed
+            return continueCorrection(original, endpoint, surface, glyphCorrection, correctionProgress)
         }
         correctionOwner = null
         if (native || frame == null || frame.progress >= 1f || !displayed.isSpecified || !isNeutralForeground(original) ||
@@ -88,7 +78,7 @@ internal class PlayerMeasuredInkFrame {
             else preserveInkDirection(correctedInk, endpoint.alpha, previousSurface, surface, minimum, darkInk)
         }
         if (surface != null && darkInk != null && readable != candidate &&
-            (readable.luminance() < surface.luminance()) != darkInk && contrastAgainst(readable, surface) >= minimum) {
+            darkInk != (readable.luminance() < surface.luminance()) && contrastAgainst(readable, surface) >= minimum) {
             // Continue from the forced polarity change if the next sample relaxes the contrast constraint.
             origin = readable
             startProgress = frame.progress
@@ -97,6 +87,26 @@ internal class PlayerMeasuredInkFrame {
         displayed = readable
         displayedSurface = surface
         return readable
+    }
+
+    private fun continueCorrection(
+        original: Color,
+        endpoint: Color,
+        surface: Color?,
+        glyphCorrection: State<Float>?,
+        progress: Float,
+    ): Color {
+        if (correctionOwner !== glyphCorrection) {
+            correctionOwner = glyphCorrection
+            correctionOrigin = displayed
+        }
+        val color = if (progress == 0f || correctionOrigin == endpoint) correctionOrigin
+            else lerp(correctionOrigin, endpoint, progress)
+        displayed = color.copy(alpha = endpoint.alpha)
+        displayedSurface = surface
+        lastEndpoint = endpoint
+        lastCorrected = original != displayed
+        return displayed
     }
 
     private fun readableCandidate(candidate: Color, endpoint: Color, surface: Color, minimum: Float,

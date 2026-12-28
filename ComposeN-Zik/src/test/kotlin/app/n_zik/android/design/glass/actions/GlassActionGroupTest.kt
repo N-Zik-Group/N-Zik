@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.toPixelMap
@@ -58,6 +59,18 @@ import app.n_zik.android.design.styling.DefaultDarkColorPalette
 // API 32 exercises native geometry without Robolectric's unsupported API 33 AGSL color layout.
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class GlassActionGroupTest {
+    @Test
+    fun menuNeighborShiftsMirrorAndStayWithinTheScreen() {
+        val anchor = Rect(43f, 0f, 83f, 40f)
+        val menu = Rect(0f, 0f, 180f, 90f)
+        assertEquals(-3f, leadingMenuShift(anchor, menu, 180, false, 3, 1, true), 0f)
+        assertEquals(10f, trailingMenuShift(anchor, menu, 180, false, 3, 1), 0f)
+        assertEquals(-10f, leadingMenuShift(anchor, menu, 180, true, 3, 1, true), 0f)
+        assertEquals(3f, trailingMenuShift(anchor, menu, 180, true, 3, 1), 0f)
+        assertEquals(0f, leadingMenuShift(anchor, null, 180, false, 2, 1, false), 0f)
+        assertEquals(0f, trailingMenuShift(anchor, null, 180, false, 3, 1), 0f)
+    }
+
     private val glassActionNeighborScenarios by lazy { GlassActionNeighborScenarios(compose) }
 
     @Test fun leftToRightAndMirroredMenuMotionUseOppositePhysicalOffsets() =

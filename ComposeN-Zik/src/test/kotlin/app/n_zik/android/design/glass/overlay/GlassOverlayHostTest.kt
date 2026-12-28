@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
@@ -34,6 +35,23 @@ import app.n_zik.android.design.glass.menu.glassMenuNeighbor
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
 class GlassOverlayHostTest {
+    @Test
+    fun overlayPaintAndPaneShareOneReadinessGate() {
+        assertEquals(0f, overlayPaneAlpha(false, true, 1f), 0f)
+        assertEquals(1f, overlayPaneAlpha(true, true, 0f), 0f)
+        assertEquals(0f, overlayPaneAlpha(true, false, -0.1f), 0f)
+        assertEquals(0.5f, overlayPaneAlpha(true, false, 0.1f), 0f)
+        assertEquals(1f, overlayPaneAlpha(true, false, 0.5f), 0f)
+    }
+
+    @Test
+    fun sideRailsMirrorTheAnchor() {
+        assertEquals(0f, railAnchorFraction(true, LayoutDirection.Ltr), 0f)
+        assertEquals(1f, railAnchorFraction(true, LayoutDirection.Rtl), 0f)
+        assertEquals(1f, railAnchorFraction(false, LayoutDirection.Ltr), 0f)
+        assertEquals(0f, railAnchorFraction(false, LayoutDirection.Rtl), 0f)
+    }
+
     private val glassOverlayDropdownScenarios by lazy { GlassOverlayDropdownScenarios(compose) }
 
     @Test fun `middle trigger centers its menu while left rail trigger leaves a small gap`() =

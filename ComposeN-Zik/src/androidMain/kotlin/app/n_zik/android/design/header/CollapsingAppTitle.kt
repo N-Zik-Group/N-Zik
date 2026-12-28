@@ -167,7 +167,7 @@ fun CollapsingAppTitle(
             // the badge is a layout child of this row while present — its slot counts
             // in the row's full width need (when it collapses it retracts next to the
             // logo instead of sliding behind it)
-            (if (offlineMode || badgePresent) with(density) { OFFLINE_BADGE_TOTAL_WIDTH_DP.toPx().toInt() } else 0),
+            if (offlineMode || badgePresent) with(density) { OFFLINE_BADGE_TOTAL_WIDTH_DP.toPx().toInt() } else 0,
         tolerancePx = with(density) { APP_TITLE_COLLAPSE_TOLERANCE.toPx().toInt() }
     )
 

@@ -32,6 +32,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -146,29 +147,13 @@ fun GlassActionGroup(
     val joining = joinProgress < 1f
     var rootWidth by remember { mutableIntStateOf(0) }
     val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val count = menuActionCount ?: 2
     val targetShift = trailingTrigger?.let { trigger ->
-        val anchor = trigger.bounds
-        val count = menuActionCount ?: 2
-        val anchorStart = if (mirrored) rootWidth - anchor.right else anchor.left
-        val groupLeft = anchorStart - menuTriggerIndex * anchor.width
-        val packedRight = groupLeft + (count - 1) * anchor.width
-        trigger.menuBounds?.let { menu ->
-            val menuStart = if (mirrored) rootWidth - menu.right else menu.left
-            val requested = if (middleTrigger) menuStart - anchorStart else menuStart - packedRight
-            // A neighbor acknowledges the opening; it must not travel around the whole menu.
-            requested.coerceIn(-minOf(anchor.width / 4f, groupLeft.coerceAtLeast(0f)), 0f)
-        } ?: 0f
+        leadingMenuShift(trigger.bounds, trigger.menuBounds, rootWidth, mirrored, count, menuTriggerIndex, middleTrigger)
     } ?: 0f
-    val targetRightShift = if (middleTrigger) trailingTrigger?.let { trigger ->
-        trigger.menuBounds?.let { menu ->
-            val anchor = trigger.bounds
-            val anchorEnd = if (mirrored) rootWidth - anchor.left else anchor.right
-            val menuEnd = if (mirrored) rootWidth - menu.left else menu.right
-            val groupRight = anchorEnd + ((menuActionCount ?: 2) - menuTriggerIndex - 1) * anchor.width
-            (menuEnd - anchorEnd).coerceIn(0f,
-                minOf(anchor.width / 4f, (rootWidth - groupRight).coerceAtLeast(0f)))
-        }
-    } ?: 0f else 0f
+    val targetRightShift = if (middleTrigger && trailingTrigger != null) {
+        trailingMenuShift(trailingTrigger.bounds, trailingTrigger.menuBounds, rootWidth, mirrored, count, menuTriggerIndex)
+    } else 0f
     val neighborShift = remember { Animatable(0f) }
     val rightShift = remember { Animatable(0f) }
     LaunchedEffect(targetShift, targetRightShift, transferred, motion, singleMenuAction) {
@@ -227,8 +212,7 @@ fun GlassActionGroup(
         }.layout { measurable, constraints ->
             val cellWidth = cellSize.width.roundToPx()
             val restingWidth = if (menuActionCount != null) constraints.maxWidth - cellWidth else cellWidth
-            val width = if (singleMenuAction) constraints.maxWidth
-                else if (returning) constraints.maxWidth
+            val width = if (singleMenuAction || returning) constraints.maxWidth
                 else glassActionGroupSurfaceWidth(constraints.maxWidth, restingWidth, progress, transferred)
             val pane = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
             // Only the drawn pane changes width; the action row and source anchor stay fixed.
@@ -378,4 +362,38 @@ internal fun glassGroupFusionShape(base: Shape, cell: Float, progress: Float, ve
             return Outline.Generic(path)
         }
     })
+}
+
+internal fun leadingMenuShift(
+    anchor: Rect,
+    menu: Rect?,
+    rootWidth: Int,
+    mirrored: Boolean,
+    count: Int,
+    index: Int,
+    middle: Boolean,
+): Float {
+    if (menu == null) return 0f
+    val anchorStart = if (mirrored) rootWidth - anchor.right else anchor.left
+    val groupLeft = anchorStart - index * anchor.width
+    val menuStart = if (mirrored) rootWidth - menu.right else menu.left
+    val packedRight = groupLeft + (count - 1) * anchor.width
+    val requested = if (middle) menuStart - anchorStart else menuStart - packedRight
+    // Keep the neighbor on screen and within a quarter cell of its resting position.
+    return requested.coerceIn(-minOf(anchor.width / 4f, groupLeft.coerceAtLeast(0f)), 0f)
+}
+
+internal fun trailingMenuShift(
+    anchor: Rect,
+    menu: Rect?,
+    rootWidth: Int,
+    mirrored: Boolean,
+    count: Int,
+    index: Int,
+): Float {
+    if (menu == null) return 0f
+    val anchorEnd = if (mirrored) rootWidth - anchor.left else anchor.right
+    val menuEnd = if (mirrored) rootWidth - menu.left else menu.right
+    val groupRight = anchorEnd + (count - index - 1) * anchor.width
+    return (menuEnd - anchorEnd).coerceIn(0f, minOf(anchor.width / 4f, (rootWidth - groupRight).coerceAtLeast(0f)))
 }

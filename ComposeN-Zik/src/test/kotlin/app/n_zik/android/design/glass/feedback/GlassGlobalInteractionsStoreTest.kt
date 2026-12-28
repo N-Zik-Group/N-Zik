@@ -51,8 +51,8 @@ class GlassGlobalInteractionsStoreTest {
 
     @Test fun `invalid numeric preferences are bounded on write and on cold read`() {
         val store = GlassStore(context)
-        val ranges = mapOf(glassRippleIntensityKey to (0f..1f), glassRippleSizeKey to (.5f..2f),
-            glassJellyIntensityKey to (0f..1f))
+        val ranges = mapOf(glassRippleIntensityKey to 0f..1f, glassRippleSizeKey to .5f..2f,
+            glassJellyIntensityKey to 0f..1f)
         ranges.forEach { (key, range) ->
             listOf(-100f, 100f, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY).forEach { input ->
                 val expected = if (input.isFinite()) input.coerceIn(range) else range.start

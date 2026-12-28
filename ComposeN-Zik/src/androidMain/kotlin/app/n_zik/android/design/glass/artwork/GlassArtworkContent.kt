@@ -30,7 +30,8 @@ internal fun GlassArtworkContent(
     content: @Composable () -> Unit,
 ) {
     val appearance = LocalAppearance.current
-    val paneDarkness = if (active && settings.enabled) glassSurfaceDarkness(settings) else null
+    val enabled = active && settings.enabled
+    val paneDarkness = if (enabled) glassSurfaceDarkness(settings) else null
     if (surface != null) {
         // A concrete plate owns its ink independently of a surrounding player transition.
         CompositionLocalProvider(
@@ -43,7 +44,7 @@ internal fun GlassArtworkContent(
         }
         return
     }
-    val darkness = if (active && settings.enabled) glassArtworkDarkness(settings) else 0f
+    val darkness = if (enabled) glassArtworkDarkness(settings) else 0f
     val forced = darkness > 0f
     val palette = appearance.colorPalette
     val artworkSurface = if (forced) glassSurfaceTint(settings) else Color.Transparent
@@ -52,16 +53,18 @@ internal fun GlassArtworkContent(
         return if (darkness == 1f || original == corrected || !original.isSpecified) corrected
             else lerp(original, corrected, darkness)
     }
-    val foregroundPalette = if (forced) palette.copy(
-        text = neutralRole(palette.text),
-        textSecondary = neutralRole(palette.textSecondary),
-        textDisabled = neutralRole(palette.textDisabled),
-        iconButtonPlayer = neutralRole(palette.iconButtonPlayer),
-    ) else palette
-    val effective = if (forced) appearance.copy(
-        colorPalette = foregroundPalette,
-        typography = appearance.typography.withColor(foregroundPalette.text),
-    ) else appearance
+    val effective = if (forced) {
+        val foregroundPalette = palette.copy(
+            text = neutralRole(palette.text),
+            textSecondary = neutralRole(palette.textSecondary),
+            textDisabled = neutralRole(palette.textDisabled),
+            iconButtonPlayer = neutralRole(palette.iconButtonPlayer),
+        )
+        appearance.copy(
+            colorPalette = foregroundPalette,
+            typography = appearance.typography.withColor(foregroundPalette.text),
+        )
+    } else appearance
     val inheritedContent = LocalContentColor.current
     val contentColor = if (forced) neutralRole(inheritedContent) else inheritedContent
     CompositionLocalProvider(

@@ -67,9 +67,9 @@ internal fun MenuSheetSurface(
                 .glassAreaContour(settings, GlassArea.Menus, topUiRoundnessShape())
         ),
         sectionFilm = if (useGlass) null else recessedSurfaceColor(colorPalette().background0),
-        material = if (useGlass) ({ exported -> Modifier.menuSheetMaterial(
+        material = if (useGlass) { exported -> Modifier.menuSheetMaterial(
             settings, topUiRoundnessShape(), drawFilm = false, exportedBackdrop = exported,
-        ) }) else null,
+        ) } else null,
     ) {
         CompositionLocalProvider(LocalMenuSheetSurface provides (useGlass || settings.usesGlassContour(GlassArea.Menus))) {
             content()

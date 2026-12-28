@@ -105,7 +105,7 @@ internal class DownloadConfirmationScenarios(
             composeRule.onNodeWithText(
                 context.getString(R.string.downloads_download_all_count_confirmation, 1)
             ).assertIsDisplayed()
-            MyDownloadHelper.downloads.value += (failed.id to download(failed.id, Download.STATE_QUEUED))
+            MyDownloadHelper.downloads.value += failed.id to download(failed.id, Download.STATE_QUEUED)
             assertTrue(!dialog.isEnabled)
             composeRule.runOnIdle { dialog.onConfirm() }
             assertEquals(null, pendingSongs.value)

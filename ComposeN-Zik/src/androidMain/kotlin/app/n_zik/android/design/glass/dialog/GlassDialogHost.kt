@@ -151,7 +151,9 @@ internal fun GlassDialogWindow(
     val host = LocalGlassMenuHost.current
     val presentation = LocalDialogPresentation.current
     val settings = rememberGlassSettings()
-    if (!useSharedHost || host == null || properties.securePolicy != SecureFlagPolicy.Inherit) {
+    val needsSecureWindow = properties.securePolicy != SecureFlagPolicy.Inherit
+    val areaDimming = if (area == GlassArea.Menus) settings.menuDimming else settings.dialogDimming
+    if (!useSharedHost || host == null || needsSecureWindow) {
         val id = remember { Any() }
         NativeGlassOverlayCoverage(host, id)
         Dialog(onDismissRequest, properties = properties) {
@@ -171,11 +173,14 @@ internal fun GlassDialogWindow(
                     presentation?.motion?.value?.let(::dialogFadeAlpha) ?: 1f
                 } },
             ) {
-                if (presentation == null || (useSharedHost && host != null && properties.securePolicy != SecureFlagPolicy.Inherit)) {
+                if (presentation == null || (useSharedHost && host != null && needsSecureWindow)) {
                     NativeDialogDimming(presentation, area, scrimColor, scrimVisible)
                 }
-                val nativeScrim = if (!scrimVisible) 0f else if (scrimColor.isSpecified) scrimColor.alpha
-                    else if (area == GlassArea.Menus) settings.menuDimming else settings.dialogDimming
+                val nativeScrim = when {
+                    !scrimVisible -> 0f
+                    scrimColor.isSpecified -> scrimColor.alpha
+                    else -> areaDimming
+                }
                 val backdrop = effectiveSurfaceColor(surfaceBackdropColor(), Color.Transparent,
                     Color.Black.copy(alpha = nativeScrim * (presentation?.motion?.value?.let(::dialogFadeAlpha) ?: 1f)))
                 CompositionLocalProvider(LocalSurfaceBackdropColor provides backdrop) {
@@ -186,8 +191,7 @@ internal fun GlassDialogWindow(
         return
     }
     val id = remember { Any() }
-    val currentDimming = rememberUpdatedState(if (scrimColor.isSpecified) 1f
-        else if (area == GlassArea.Menus) settings.menuDimming else settings.dialogDimming)
+    val currentDimming = rememberUpdatedState(if (scrimColor.isSpecified) 1f else areaDimming)
     val currentScrimColor = rememberUpdatedState(if (scrimColor.isSpecified) scrimColor else Color.Black)
     val scrimMotion = scrimAnimation ?: remember { Animatable(0f) }
     val motionAllowed = isGlassMotionAllowed()

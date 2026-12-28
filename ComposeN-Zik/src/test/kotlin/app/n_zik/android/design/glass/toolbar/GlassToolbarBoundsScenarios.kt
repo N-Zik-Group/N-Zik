@@ -181,7 +181,7 @@ internal class GlassToolbarBoundsScenarios(
                 val row = compose.onNodeWithTag("long.row").fetchSemanticsNode().boundsInRoot
                 val bounds = action.fetchSemanticsNode().boundsInRoot
                 val density = bounds.width / targetSize.value
-                assertEquals("Bottom alignment must preserve the original row seat", row.bottom - (if (enabled) 2f * density else 0f), bounds.bottom, .5f)
+                assertEquals("Bottom alignment must preserve the original row seat", row.bottom - if (enabled) 2f * density else 0f, bounds.bottom, .5f)
                 if (!enabled) {
                     compose.onNode(hasTestTag("toolbar.native.glyph") and hasAnyAncestor(hasTestTag(tag)),
                         useUnmergedTree = true).assertWidthIsEqualTo(32.dp).assertHeightIsEqualTo(32.dp)

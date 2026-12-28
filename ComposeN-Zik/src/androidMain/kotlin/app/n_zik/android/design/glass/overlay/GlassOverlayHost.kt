@@ -302,11 +302,9 @@ private fun GlassOverlayEntry(host: GlassMenuHostState, entry: GlassMenuEntry) {
             val direction = LocalLayoutDirection.current
             val placement = placeGlassMenu(
                 localAnchor, menuSize, window, margin, direction, sharedTrigger,
-                anchorFraction = when {
-                    isLeftRailTrigger -> if (direction == LayoutDirection.Rtl) 1f else 0f
-                    isRightRailTrigger -> if (direction == LayoutDirection.Rtl) 0f else 1f
-                    else -> entry.trigger?.menuAnchorFraction ?: 1f
-                },
+                anchorFraction = if (isLeftRailTrigger || isRightRailTrigger) {
+                    railAnchorFraction(isLeftRailTrigger, direction)
+                } else entry.trigger?.menuAnchorFraction ?: 1f,
                 anchorOffsetX = when {
                     isLeftRailTrigger -> railOffset
                     isRightRailTrigger -> -railOffset
@@ -345,16 +343,16 @@ private fun GlassOverlayEntry(host: GlassMenuHostState, entry: GlassMenuEntry) {
                     GlassDropdownBackdropOwner(host, entry.id, source)
                 },
             ) {
+                val paneAlpha = overlayPaneAlpha(ready, sharedTrigger, fraction)
                 key(entry.id) {
                     GlassMenuPane(
                         progress = fraction,
                         anchor = returnAnchor,
                         modifier = Modifier
                             .absoluteOffset { IntOffset(frame.bounds.left.roundToInt(), frame.bounds.top.roundToInt()) }
-                            .graphicsLayer { alpha = if (!ready) 0f else if (sharedTrigger) 1f else (fraction * 5f).coerceIn(0f, 1f) }
+                            .graphicsLayer { alpha = paneAlpha }
                             .layerBackdrop(visibleMenu)
-                            .glassOverlayPaint((if (glassEnabled) entry.settings.film else nativeColor.alpha) *
-                                (if (!ready) 0f else if (sharedTrigger) 1f else (fraction * 5f).coerceIn(0f, 1f)))
+                            .glassOverlayPaint((if (glassEnabled) entry.settings.film else nativeColor.alpha) * paneAlpha)
                             .semantics { paneTitle = menuPaneTitle }
                             .pointerInput(entry.id) {
                                 // Keep taps in the pane's padding away from the outside-dismiss sibling.
@@ -372,7 +370,7 @@ private fun GlassOverlayEntry(host: GlassMenuHostState, entry: GlassMenuEntry) {
                                 settings, shape, menu = true, highlightAlpha = .3f, excludeBottomRim = false,
                                 filmColor = entry.containerColor,
                                 menuFilmProgress = if (sharedTrigger) fraction else 1f,
-                                blurRadiusDp = settings.blur * if (sharedTrigger) (.5f + .5f * fraction) else 1f,
+                                blurRadiusDp = settings.blur * if (sharedTrigger) .5f + .5f * fraction else 1f,
                                 backdropScale = if (sharedTrigger) lerp(.4f, glassResolutionScale(settings.blur), fraction) else null,
                                 exportedBackdrop = menuMaterial,
                             ) else Modifier.clip(shape)
@@ -481,3 +479,12 @@ internal fun GlassMenuPane(
         }
     }
 }
+
+internal fun overlayPaneAlpha(ready: Boolean, sharedTrigger: Boolean, fraction: Float): Float = when {
+    !ready -> 0f
+    sharedTrigger -> 1f
+    else -> (fraction * 5f).coerceIn(0f, 1f)
+}
+
+internal fun railAnchorFraction(leftRail: Boolean, direction: LayoutDirection): Float =
+    if (leftRail == (direction == LayoutDirection.Ltr)) 0f else 1f

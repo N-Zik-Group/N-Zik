@@ -60,7 +60,7 @@ internal fun rememberPullRefreshOverlayInsetProvider(viewportTopPx: () -> Float 
     val dock = LocalFloatingDock.current
     val position by rememberPreference(playerPositionKey, PlayerPosition.Bottom)
     val player = LocalPlayerServiceBinder.current?.player
-    val mediaId by (player?.currentMediaItemIdAsState() ?: remember { mutableStateOf<String?>(null) })
+    val mediaId by player?.currentMediaItemIdAsState() ?: remember { mutableStateOf<String?>(null) }
     val headerOffset = LocalTopBarOffset.current
     val collapsedHeight = with(density) { Dimensions.collapsedPlayer.toPx() }
     val barsHidden = hidePageBarsInLandscapeMobile()

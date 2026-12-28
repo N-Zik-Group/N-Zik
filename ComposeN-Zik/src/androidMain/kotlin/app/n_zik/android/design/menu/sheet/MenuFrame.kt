@@ -73,9 +73,9 @@ internal fun MenuFrame(
         includeParent = useGlass && !ownsSurface,
         sectionFilm = if (useGlass) null else nativeBodyColor,
         materialSource = if (useGlass && ownsSurface) LocalGlassBackdrop.current else null,
-        material = if (useGlass && ownsSurface) ({ exported -> Modifier.menuSheetMaterial(
+        material = if (useGlass && ownsSurface) { exported -> Modifier.menuSheetMaterial(
             glass, menuShape, drawFilm = false, exportedBackdrop = exported,
-        ) }) else null,
+        ) } else null,
         content = {
             if (hasHeader) {
                 // Header with handle bar

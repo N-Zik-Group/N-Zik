@@ -116,7 +116,7 @@ class MissingIconFeedbackPathsTest {
             }
         }
         fun ripples(view: View): List<RippleDrawable> = listOfNotNull(view.background as? RippleDrawable) +
-            (if (view is ViewGroup) (0 until view.childCount).flatMap { ripples(view.getChildAt(it)) } else emptyList())
+            if (view is ViewGroup) (0 until view.childCount).flatMap { ripples(view.getChildAt(it)) } else emptyList()
         listOf("resource.action", "vector.action").forEachIndexed { index, tag ->
             val action = compose.onNodeWithTag(tag)
             action.assertWidthIsEqualTo(42.dp).assertHeightIsEqualTo(42.dp)

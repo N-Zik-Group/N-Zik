@@ -52,8 +52,10 @@ internal fun navigateToMenuEntity(
     val arguments = current?.arguments?.takeIf { currentRoute?.startsWith("${destination.name}/") == true }
     val isLocalPlaylist = destination == NavRoutes.localPlaylist
     val currentId = if (isLocalPlaylist) arguments?.getLong("id")?.toString() else arguments?.getString("id")
-    val sameSource = !isLocalPlaylist ||
-        (arguments?.getBoolean("onDevice") == true) == Uri.parse(route).getBooleanQueryParameter("onDevice", false)
+    val sameSource = if (isLocalPlaylist) {
+        val currentOnDevice = arguments?.getBoolean("onDevice") == true
+        currentOnDevice == Uri.parse(route).getBooleanQueryParameter("onDevice", false)
+    } else true
     val shouldNavigate = (reopenCurrent && arguments?.getBoolean(COLLECTION_SOURCE_ONLY_ARGUMENT) != true) ||
         !sameSource || !isCurrentMenuEntity(destination, entityId, currentRoute, currentId)
     if (!menuState.openDestination { if (shouldNavigate) navController.navigate(route) }) return false
