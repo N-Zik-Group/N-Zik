@@ -17,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFile
@@ -24,11 +25,12 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.StoreThe
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeCatalogV1Path
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeCatalogV2Path
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeCatalogV3Path
+import app.n_zik.android.components.settings.appearance.preview.catalog.parseStoreReviews
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeCatalogIndexPath
-import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV2
 import app.n_zik.android.components.settings.appearance.preview.creators.CreatorMedia
 import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfile
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV2
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
@@ -259,6 +261,28 @@ class CreatorGitHubPublisherTest {
     }
 
     @Test
+    fun updatingAReviewKeepsItsKindAndPreservesTheOtherAuthors() = runTest {
+        val fork = OutdatedFork(publishedReviews = """{"schemaVersion":1,"reviews":[
+            {"author":{"githubId":123,"login":"old"},"kind":"maintainer","rating":3,"comment":"Before"},
+            {"author":{"githubId":456,"login":"other"},"kind":"community","rating":2,"comment":"Other"}
+        ]}""")
+        val theme = StoreTheme(
+            1, themeId, 1, "Preview", "A test theme", StoreAuthor(456, "other"), emptyList(),
+            StoreCompatibility(null), StoreFile("appearance.json", "a".repeat(64)), emptyList(),
+        )
+        submitCreatorProfile("test-token", 123, emptyMap(), review = ThemeReviewSubmission(theme, 5, "  After  "),
+            requestClient = fork.client, contributionBlock = { null })
+        val reviews = parseStoreReviews(fork.blobs.values.single().decodeToString()).comments
+        assertEquals(listOf(456L, 123L), reviews.map { it.author.githubId })
+        assertEquals(listOf("Other", "After"), reviews.map { it.comment })
+        assertEquals("maintainer", reviews.last().kind)
+        assertEquals("creator", reviews.last().author.login)
+        assertEquals("Review: Preview · revision 1", fork.pull?.getString("title"))
+        assertEquals("Review submitted from N-Zik for revision 1.", fork.pull?.getString("body"))
+        assertEquals("Submit theme review", fork.commit?.getString("message"))
+    }
+
+    @Test
     fun submissionOpensNewPullWhenExistingPullClosesDuringUpdate() = runTest {
         val fork = OutdatedFork(alreadyPublished = false, closingPull = true)
         val files = mapOf(
@@ -403,6 +427,7 @@ class CreatorGitHubPublisherTest {
         private val refStatus: Int = 201,
         private val closingPull: Boolean = false,
         private val publishedProfile: String? = null,
+        private val publishedReviews: String? = null,
         private val hasV2Index: Boolean = false,
         private val v2Revision: Int? = null,
         private val hasV3Index: Boolean = false,
@@ -452,7 +477,7 @@ class CreatorGitHubPublisherTest {
                     404 to "{}"
                 }
                 path.endsWith("/manifest.json") -> 200 to contents(publishedManifest(path.substringBeforeLast('/').substringAfterLast('/').toInt()))
-                path.endsWith("/reviews.json") -> 404 to "{}"
+                path.endsWith("/reviews.json") -> publishedReviews?.let { 200 to contents(it) } ?: (404 to "{}")
                 path.contains("/git/ref/heads/") -> 404 to "{}"
                 path.endsWith("/git/blobs") -> {
                     val sha = "blob-${blobs.size}"

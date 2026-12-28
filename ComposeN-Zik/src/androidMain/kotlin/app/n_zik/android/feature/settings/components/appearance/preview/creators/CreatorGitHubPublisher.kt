@@ -213,6 +213,83 @@ private class CreatorPublicationHttpError(val status: Int, operation: String) :
 
 internal data class ThemeReviewSubmission(val theme: StoreTheme, val rating: Int, val comment: String)
 
+private class CreatorPublicationDetails(
+    val branch: String,
+    val title: String,
+    val message: String,
+    val body: String? = null,
+)
+
+private fun publicationDetails(
+    id: Long,
+    login: String,
+    theme: StoreTheme?,
+    review: ThemeReviewSubmission?,
+    withdrawal: StoreTheme?,
+): CreatorPublicationDetails = when {
+    withdrawal != null -> {
+        val title = "Withdraw theme: ${withdrawal.title}"
+        CreatorPublicationDetails(
+            branch = "nzik/withdraw-${withdrawal.themeId}",
+            title = title,
+            message = title,
+            body = "The creator requested removal of this theme and all its published revisions from the Theme Store catalog.",
+        )
+    }
+    review != null -> CreatorPublicationDetails(
+        branch = "nzik/review-${review.theme.themeId}-${review.theme.revision}-$id",
+        title = "Review: ${review.theme.title} · revision ${review.theme.revision}",
+        message = "Submit theme review",
+        body = "Review submitted from N-Zik for revision ${review.theme.revision}.",
+    )
+    theme != null -> CreatorPublicationDetails(
+        branch = "nzik/theme-${theme.themeId}",
+        title = "Theme: ${theme.title}",
+        message = "Submit theme ${theme.themeId}",
+        body = "Theme submission from N-Zik. Revision ${theme.revision}.",
+    )
+    else -> CreatorPublicationDetails(
+        branch = "nzik/creator-profile-$id",
+        title = "Creator profile: @$login",
+        message = "Update creator profile for @$login",
+    )
+}
+
+private fun ThemeReviewSubmission.reviewDocument(
+    published: ByteArray?,
+    id: Long,
+    login: String,
+    hasOpenPull: Boolean,
+): ByteArray {
+    val before = published?.let { parseStoreReviews(it.decodeToString()).comments }.orEmpty()
+    val previous = before.firstOrNull { it.author.githubId == id }
+    val entry = StoreReview(StoreAuthor(id, login), previous?.kind ?: "community", rating, comment.trim())
+    if (entry == previous && !hasOpenPull) throw CreatorPublicationUnchanged()
+    val updated = before.filterNot { it.author.githubId == id } + entry
+    val source = Json.encodeToString(StoreReviewDocument.serializer(), StoreReviewDocument(1, updated))
+    parseStoreReviews(source)
+    return (source + "\n").encodeToByteArray()
+}
+
+private fun JSONObject.updatedCreatorIndex(id: Long, profile: ByteArray): ByteArray {
+    val original = getJSONArray("creators")
+    val creators = JSONArray()
+    val updatedEntry = JSONObject().put("githubId", id).put("profileSha256", profile.sha256())
+    var indexed = false
+    for (position in 0 until original.length()) {
+        val entry = original.getJSONObject(position)
+        if (entry.getLong("githubId") == id) {
+            creators.put(updatedEntry)
+            indexed = true
+        } else {
+            creators.put(entry)
+        }
+    }
+    if (!indexed) creators.put(updatedEntry)
+    put("creators", creators)
+    return toDocumentBytes()
+}
+
 internal suspend fun submitCreatorProfile(
     token: String,
     id: Long,
@@ -271,12 +348,8 @@ internal suspend fun submitCreatorProfile(
         val submittedFiles = if (review == null && withdrawal == null) {
             authenticatedCreatorFiles(files, theme, id, login)
         } else files
-        val branch = when {
-            withdrawal != null -> "nzik/withdraw-${withdrawal.themeId}"
-            review != null -> "nzik/review-${review.theme.themeId}-${review.theme.revision}-$id"
-            theme != null -> "nzik/theme-${theme.themeId}"
-            else -> "nzik/creator-profile-$id"
-        }
+        val details = publicationDetails(id, login, theme, review, withdrawal)
+        val branch = details.branch
         val head = "$login:$branch"
         fun findOpen(): JSONObject? = JSONArray(checkNotNull(api(
             "$upstream/pulls?state=open&base=main&head=$login%3A${branch.replace("/", "%2F")}"
@@ -298,23 +371,22 @@ internal suspend fun submitCreatorProfile(
         check(baseAvailable) {
             "The current Theme Store commit is not yet available in the fork"
         }
-        val profilePath = "catalog/creators/$id/profile.json"
-        val published = if (theme == null && review == null && withdrawal == null) api("$upstream/contents/$profilePath?ref=$baseSha", missing = true)?.let {
-            JSONObject(Base64.decode(JSONObject(it).getString("content"), Base64.DEFAULT).decodeToString())
-        } else null
-        val withdrawalTitle = withdrawal?.let { "Withdraw theme: ${it.title}" }
-        val body = if (withdrawal != null) {
-            "The creator requested removal of this theme and all its published revisions from the Theme Store catalog."
-        } else if (review != null) "Review submitted from N-Zik for revision ${review.theme.revision}." else if (theme != null) "Theme submission from N-Zik. Revision ${theme.revision}." else creatorProfilePullBody(published, JSONObject(submittedFiles.getValue(profilePath).decodeToString()))
-            ?: if (existing == null) throw CreatorPublicationUnchanged()
-            else "## Creator profile update\n\nThe profile fields match the currently published version."
         fun readContents(path: String, optional: Boolean = false): ByteArray? =
             api("$upstream/contents/$path?ref=$baseSha", missing = optional)?.let {
                 Base64.decode(JSONObject(it).getString("content"), Base64.DEFAULT)
             }
 
-        fun readIndex(path: String, optional: Boolean = false): JSONObject? =
+        fun readDocument(path: String, optional: Boolean = false): JSONObject? =
             readContents(path, optional)?.let { JSONObject(it.decodeToString()) }
+
+        val profilePath = "catalog/creators/$id/profile.json"
+        val published = if (theme == null && review == null && withdrawal == null) {
+            readDocument(profilePath, optional = true)
+        } else null
+        val body = details.body
+            ?: creatorProfilePullBody(published, JSONObject(submittedFiles.getValue(profilePath).decodeToString()))
+            ?: if (existing == null) throw CreatorPublicationUnchanged()
+            else "## Creator profile update\n\nThe profile fields match the currently published version."
 
         fun verifyPublishedTheme(entry: JSONObject, themeId: String) {
             val revision = entry.getInt("revision")
@@ -330,7 +402,7 @@ internal suspend fun submitCreatorProfile(
         val contributionFiles = if (withdrawal != null) {
             val changes = buildMap {
                 for (path in listOf(ThemeCatalogV1Path, ThemeCatalogV2Path, ThemeCatalogV3Path)) {
-                    val index = readIndex(path, optional = path != ThemeCatalogV1Path) ?: continue
+                    val index = readDocument(path, optional = path != ThemeCatalogV1Path) ?: continue
                     val entry = index.themeEntry(withdrawal.themeId) ?: continue
                     verifyPublishedTheme(entry, withdrawal.themeId)
                     index.put("themes", index.themesWithout(withdrawal.themeId))
@@ -343,21 +415,12 @@ internal suspend fun submitCreatorProfile(
             val manifestPath = review.theme.directory + "manifest.json"
             obj("$upstream/contents/$manifestPath?ref=$baseSha")
             val path = review.theme.directory + "reviews.json"
-            val before = api("$upstream/contents/$path?ref=$baseSha", missing = true)?.let {
-                val bytes = Base64.decode(JSONObject(it).getString("content"), Base64.DEFAULT)
-                parseStoreReviews(bytes.decodeToString()).comments
-            }.orEmpty()
-            val previous = before.firstOrNull { it.author.githubId == id }
-            val entry = StoreReview(StoreAuthor(id, login), previous?.kind ?: "community", review.rating, review.comment.trim())
-            if (entry == previous && existing == null) throw CreatorPublicationUnchanged()
-            val updated = before.filterNot { it.author.githubId == id } + entry
-            val source = Json.encodeToString(StoreReviewDocument.serializer(), StoreReviewDocument(1, updated))
-            parseStoreReviews(source)
-            mapOf(path to (source + "\n").encodeToByteArray())
+            val publishedReviews = readContents(path, optional = true)
+            mapOf(path to review.reviewDocument(publishedReviews, id, login, hasOpenPull = existing != null))
         } else if (theme != null) {
             val path = themeCatalogIndexPath(theme.schemaVersion)
             val indexes = listOf(ThemeCatalogV1Path, ThemeCatalogV2Path, ThemeCatalogV3Path).associateWith { indexPath ->
-                readIndex(indexPath, optional = indexPath != ThemeCatalogV1Path && indexPath != path)
+                readDocument(indexPath, optional = indexPath != ThemeCatalogV1Path && indexPath != path)
             }
             val index = checkNotNull(indexes[path])
             val priorRevisions = indexes.values.mapNotNull { it?.themeEntry(theme.themeId) }
@@ -371,24 +434,8 @@ internal suspend fun submitCreatorProfile(
             submittedFiles + (path to index.toDocumentBytes())
         } else {
             val path = "catalog/creators/index.json"
-            val index = checkNotNull(readIndex(path))
-            val original = index.getJSONArray("creators")
-            val creators = JSONArray()
-            val updatedEntry = JSONObject().put("githubId", id)
-                .put("profileSha256", submittedFiles.getValue(profilePath).sha256())
-            var indexed = false
-            for (position in 0 until original.length()) {
-                val entry = original.getJSONObject(position)
-                if (entry.getLong("githubId") == id) {
-                    creators.put(updatedEntry)
-                    indexed = true
-                } else {
-                    creators.put(entry)
-                }
-            }
-            if (!indexed) creators.put(updatedEntry)
-            index.put("creators", creators)
-            submittedFiles + (path to index.toDocumentBytes())
+            val index = checkNotNull(readDocument(path))
+            submittedFiles + (path to index.updatedCreatorIndex(id, submittedFiles.getValue(profilePath)))
         }
         // Each submission replaces the generated branch with one commit on current main.
         val baseTree = latest.getJSONObject("commit").getJSONObject("tree").getString("sha")
@@ -405,12 +452,7 @@ internal suspend fun submitCreatorProfile(
         val tree = obj("$fork/git/trees", JSONObject().put("base_tree", baseTree).put("tree", entries)).getString("sha")
         val ref = api("$fork/git/ref/heads/$branch", missing = true)
         if (tree == baseTree && ref == null) throw CreatorPublicationUnchanged()
-        val message = withdrawalTitle ?: when {
-            review != null -> "Submit theme review"
-            theme != null -> "Submit theme ${theme.themeId}"
-            else -> "Update creator profile for @$login"
-        }
-        val commit = obj("$fork/git/commits", JSONObject().put("message", message)
+        val commit = obj("$fork/git/commits", JSONObject().put("message", details.message)
             .put("tree", tree).put("parents", JSONArray().put(baseSha))).getString("sha")
         fun updateGeneratedRef() {
             api("$fork/git/refs/heads/$branch", JSONObject().put("sha", commit).put("force", true), patch = true)
@@ -426,12 +468,7 @@ internal suspend fun submitCreatorProfile(
                 updateGeneratedRef()
             }
         }
-        val title = when {
-            withdrawalTitle != null -> withdrawalTitle
-            review != null -> "Review: ${review.theme.title} · revision ${review.theme.revision}"
-            theme != null -> "Theme: ${theme.title}"
-            else -> "Creator profile: @$login"
-        }
+        val title = details.title
         fun updatePull(open: JSONObject): JSONObject = JSONObject(checkNotNull(api(
             "$upstream/pulls/${open.getInt("number")}",
             JSONObject().put("body", body).put("title", title),

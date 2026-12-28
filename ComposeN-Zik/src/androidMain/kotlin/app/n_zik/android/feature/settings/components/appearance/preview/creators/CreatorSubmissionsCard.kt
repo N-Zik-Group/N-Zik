@@ -1,10 +1,7 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.creators
 
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,23 +29,24 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
+
 import app.n_zik.android.R
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.core.notifications.THEME_STORE_CREATOR_SUBMISSIONS_CHANNEL_ID
+import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
+import app.n_zik.android.design.loading.ShimmerSlot
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.typography
 import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
 import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreLoadingLine
 import app.n_zik.android.feature.settings.components.appearance.preview.store.StoreLoadingShape
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
-import app.n_zik.android.design.loading.ShimmerSlot
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.notifications.THEME_STORE_CREATOR_SUBMISSIONS_CHANNEL_ID
-import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.design.styling.semiBold
 
 @Composable
 internal fun CreatorSubmissionsCard(refreshVersion: Int) {
@@ -108,7 +106,10 @@ internal fun CreatorSubmissionsCard(refreshVersion: Int) {
                 })
             },
         ) {
-            val entries = submissions?.filter { (it.state != "open") == history }
+            val entries = submissions?.filter { submission ->
+                val isPastSubmission = submission.state != "open"
+                isPastSubmission == history
+            }
             ShimmerSlot(loading && entries == null, placeholder = {
                 Column {
                     repeat(3) {
@@ -135,7 +136,7 @@ internal fun CreatorSubmissionsCard(refreshVersion: Int) {
                         entries.forEach { submission ->
                             val status = stringResource(submissionStatus(submission))
                             OtherSettingsEntry(submission.title, listOfNotNull(status, submission.reason).joinToString("\n"), R.drawable.github_icon,
-                                onClick = { runCatching { context.startActivity(openSubmission(submission.number)) } })
+                                onClick = { context.openCreatorSubmission(submission.number) })
                         }
                     }
                 }
@@ -152,13 +153,11 @@ private fun submissionStatus(submission: CreatorSubmission) = when (submission.s
     else -> R.string.theme_store_creator_submission_closed
 }
 
-private fun openSubmission(number: Int) = Intent(Intent.ACTION_VIEW, Uri.parse(creatorPullUrl(number)))
-
 internal fun notifyCreatorSubmissionSent(context: Context, id: Long, number: Int, titleRes: Int = R.string.theme_store_creator_pr_submitted) {
-    if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+    if (number <= 0 || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
     val channel = ensureStartupNotificationChannel(context, THEME_STORE_CREATOR_SUBMISSIONS_CHANNEL_ID, getActiveProfile(context))
-    val open = PendingIntent.getActivity(context, number, openSubmission(number), PendingIntent.FLAG_IMMUTABLE)
+    val open = creatorSubmissionIntent(context, number)
     val notification = NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.notification2)
         .setContentTitle(context.getString(titleRes))
@@ -169,7 +168,7 @@ internal fun notifyCreatorSubmissionSent(context: Context, id: Long, number: Int
     try {
         manager.notify("creator-submission:$id", number, notification)
     } catch (_: SecurityException) {
-        // Notification permission may change between the check and the post.
+        Timber.tag("ThemeStore").w("Creator notification permission revoked")
     }
 }
 
@@ -223,12 +222,12 @@ internal fun notifyCreatorDecisions(
 private fun postCreatorDecisions(context: Context, id: Long, submissions: List<CreatorSubmission>, profileId: String) {
     val preferences = context.getSharedPreferences("theme_creator_submissions", Context.MODE_PRIVATE)
     val notifications = context.getSystemService(NotificationManager::class.java) ?: return
-    var available = NotificationManagerCompat.from(context).areNotificationsEnabled()
+    val enabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
     val channel = ensureStartupNotificationChannel(context, THEME_STORE_CREATOR_SUBMISSIONS_CHANNEL_ID, profileId)
-    if (available && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        available = notifications.getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE
-    }
+    val available = enabled &&
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || notifications.getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE)
     for (submission in submissions) {
+        if (submission.number <= 0) continue
         val key = "$id:${submission.number}"
         val old = preferences.getString(key, null)
         val timestampKey = "date:$key"
@@ -236,24 +235,8 @@ private fun postCreatorDecisions(context: Context, id: Long, submissions: List<C
         if (submission.stateDate.isNotEmpty() && submission.stateDate < recordedDate) continue
         if (old in terminalSubmissionStates) continue
         val terminalDecision = submission.state in terminalSubmissionStates
-        if (old != submission.state && ((old == "open" && submission.state != "open") || (old == "closed" && terminalDecision))) {
-            if (!available) continue
-            val open = PendingIntent.getActivity(context, submission.number, openSubmission(submission.number), PendingIntent.FLAG_IMMUTABLE)
-            val description = listOfNotNull(submission.title, submission.reason).joinToString("\n")
-            val notification = NotificationCompat.Builder(context, channel)
-                .setSmallIcon(R.drawable.notification2)
-                .setContentTitle(context.getString(submissionStatus(submission)))
-                .setContentText(description)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(description))
-                .setContentIntent(open)
-                .setAutoCancel(true)
-                .build()
-            try {
-                notifications.notify("creator-submission:$id", submission.number, notification)
-            } catch (_: SecurityException) {
-                continue
-            }
-        }
+        val notify = (old == "open" && submission.state != "open") || (old == "closed" && terminalDecision)
+        if (notify && (!available || !postCreatorDecision(context, id, notifications, channel, submission))) continue
         if (old != submission.state || submission.stateDate > recordedDate) {
             preferences.edit().putString(key, submission.state).apply {
                 if (terminalDecision || (old != "open" && submission.state == "open")) {
@@ -263,6 +246,31 @@ private fun postCreatorDecisions(context: Context, id: Long, submissions: List<C
                 if (submission.stateDate.isNotEmpty()) putString(timestampKey, submission.stateDate)
             }.apply()
         }
+    }
+}
+
+private fun postCreatorDecision(
+    context: Context,
+    id: Long,
+    notifications: NotificationManager,
+    channel: String,
+    submission: CreatorSubmission,
+): Boolean {
+    val description = listOfNotNull(submission.title, submission.reason).joinToString("\n")
+    val notification = NotificationCompat.Builder(context, channel)
+        .setSmallIcon(R.drawable.notification2)
+        .setContentTitle(context.getString(submissionStatus(submission)))
+        .setContentText(description)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(description))
+        .setContentIntent(creatorSubmissionIntent(context, submission.number))
+        .setAutoCancel(true)
+        .build()
+    return try {
+        notifications.notify("creator-submission:$id", submission.number, notification)
+        true
+    } catch (_: SecurityException) {
+        Timber.tag("ThemeStore").w("Creator notification permission revoked")
+        false
     }
 }
 

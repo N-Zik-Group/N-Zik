@@ -1,35 +1,28 @@
 package app.n_zik.android.integration.downloadable.download
 
-import app.n_zik.android.core.privacy.PermissionUsageJournal
-import app.n_zik.android.core.privacy.PermissionFeature
-import app.n_zik.android.core.privacy.JournalPermission
-import app.n_zik.android.core.privacy.PermissionEventKind
-
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import app.n_zik.android.R
-import app.n_zik.android.core.notifications.ensureAppNotificationChannel
-import app.n_zik.android.app.runtime.appContext
 import timber.log.Timber
 
+import app.n_zik.android.R
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.notifications.ensureAppNotificationChannel
+import app.n_zik.android.core.privacy.JournalPermission
+import app.n_zik.android.core.privacy.PermissionEventKind
+import app.n_zik.android.core.privacy.PermissionFeature
+import app.n_zik.android.core.privacy.PermissionUsageJournal
+import app.n_zik.android.integration.downloadable.catalog.ModuleCatalog
 import app.n_zik.android.integration.downloadable.catalog.ModuleDefinition
 import app.n_zik.android.integration.downloadable.native.FfmpegModule
 
-/**
- * Persistent notification for module downloads - mirrors the in-app update
- * download (`UpdateDownloadManager`): ongoing progress notification with the
- * same 2%-step throttle, a Cancel action, and terminal completed/failed
- * states. Injected into [ModuleManager] so the state machine stays testable.
- *
- * Callbacks arrive on the download coroutine's dispatcher; the per-module
- * throttle state is synchronized.
- */
+/** Synchronizes the per-module progress throttle across download callbacks. */
 object AndroidModuleDownloadListener : ModuleDownloadListener {
 
     private const val TAG = "ModuleDownloadNotification"
@@ -138,9 +131,10 @@ object AndroidModuleDownloadListener : ModuleDownloadListener {
         )
     }
 
-    private fun cancelPendingIntent(context: Context, def: ModuleDefinition): PendingIntent {
-        val intent = Intent(ModuleDownloadCancelReceiver.CANCEL_ACTION).apply {
-            setPackage(context.packageName)
+    internal fun cancelPendingIntent(context: Context, def: ModuleDefinition): PendingIntent {
+        val intent = Intent(context, ModuleDownloadCancelReceiver::class.java).apply {
+            action = ModuleDownloadCancelReceiver.CANCEL_ACTION
+            data = Uri.fromParts("nzik-module", def.id, null)
             putExtra(ModuleDownloadCancelReceiver.EXTRA_MODULE_ID, def.id)
         }
         return PendingIntent.getBroadcast(
@@ -164,24 +158,22 @@ object AndroidModuleDownloadListener : ModuleDownloadListener {
     }
 }
 
-/**
- * Handles the Cancel action of a module download notification by cancelling
- * the in-flight download of the module named in the intent.
- */
+/** Cancels only a catalog download requested by the app's notification. */
 class ModuleDownloadCancelReceiver : BroadcastReceiver() {
-
     companion object {
-        private const val TAG = "ModuleDownloadCancel"
         const val CANCEL_ACTION = "app.n_zik.android.modules.CANCEL_DOWNLOAD"
         const val EXTRA_MODULE_ID = "module_id"
+
+        internal fun moduleToCancel(intent: Intent): String? {
+            if (intent.action != CANCEL_ACTION) return null
+            val id = intent.getStringExtra(EXTRA_MODULE_ID) ?: return null
+            if (intent.data != Uri.fromParts("nzik-module", id, null)) return null
+            return ModuleCatalog.all.firstOrNull { it.id == id }?.id
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        val moduleId = intent.getStringExtra(EXTRA_MODULE_ID)
-        if (moduleId == null) {
-            Timber.tag(TAG).w("Cancel broadcast without a module id")
-            return
-        }
+        val moduleId = moduleToCancel(intent) ?: return
         FfmpegModule.manager.cancelDownload(moduleId)
     }
 }

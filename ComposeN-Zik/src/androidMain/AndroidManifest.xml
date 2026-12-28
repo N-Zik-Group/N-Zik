@@ -67,6 +67,15 @@
         android:largeHeap="true"
         tools:targetApi="tiramisu">
 
+        <receiver
+            android:name="app.n_zik.android.integration.downloadable.download.ModuleDownloadCancelReceiver"
+            android:exported="false" />
+
+        <activity
+            android:name="app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorSubmissionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <activity android:name="app.n_zik.android.feature.settings.components.appearance.preview.ThemePreviewActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity
