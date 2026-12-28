@@ -88,8 +88,7 @@ internal suspend fun enrichPlaybackCatalogue(videoId: String, preferredAlbumId: 
         var storedAlbums = emptyList<Album>()
         for (attempt in 1..3) {
             delay(3000L * attempt)
-            artistIdsFromDb = Database.songArtistMapTable.findArtistsOf(videoId).firstOrNull().orEmpty()
-                .filterNot { isGenericReleaseChannel(it.name) }
+            artistIdsFromDb = storedPlaybackArtists(videoId)
             storedAlbums = Database.songAlbumMapTable.findAlbumsOf(videoId).firstOrNull().orEmpty()
             val needsAlbum = preferredAlbumId == null && exactTrackAlbum == null && storedAlbums.isEmpty()
             if (attempt == 1 && (artistIdsFromDb.isEmpty() || needsAlbum) &&
@@ -154,8 +153,7 @@ internal suspend fun enrichPlaybackCatalogue(videoId: String, preferredAlbumId: 
                         }
                     }
                 }
-                artistIdsFromDb = Database.songArtistMapTable.findArtistsOf(videoId).firstOrNull().orEmpty()
-                    .filterNot { isGenericReleaseChannel(it.name) }
+                artistIdsFromDb = storedPlaybackArtists(videoId)
                 storedAlbums = Database.songAlbumMapTable.findAlbumsOf(videoId).firstOrNull().orEmpty()
                 if (artistIdsFromDb.isEmpty() && boundProcessStorageIdentity() == owner) {
                     resolveVideoArtistFallback(
@@ -164,8 +162,7 @@ internal suspend fun enrichPlaybackCatalogue(videoId: String, preferredAlbumId: 
                         dbTitle = storedSong?.title,
                         stillCurrent = { boundProcessStorageIdentity() == owner },
                     )
-                    artistIdsFromDb = Database.songArtistMapTable.findArtistsOf(videoId).firstOrNull().orEmpty()
-                        .filterNot { isGenericReleaseChannel(it.name) }
+                    artistIdsFromDb = storedPlaybackArtists(videoId)
                 }
             }
             if (artistIdsFromDb.isNotEmpty() || storedAlbums.isNotEmpty()) break
@@ -177,82 +174,14 @@ internal suspend fun enrichPlaybackCatalogue(videoId: String, preferredAlbumId: 
 
         artistIdsFromDb.forEach { artist ->
             val artistId = artist.id
-            if (!artistId.isNullOrBlank()) {
-                val dbArtist = Database.artistTable.findByIdDirect(artistId)
-                val currentTime = System.currentTimeMillis()
-                val lastFetchTime = dbArtist?.lastFetch
-                val isArtistRecentlyFetched = lastFetchTime?.let { currentTime - it < 2592000000L } == true
-
-                if (isArtistRecentlyFetched) {
-                    val msAgo = currentTime - (lastFetchTime ?: currentTime)
-                    val daysAgo = msAgo / 86400000L
-                    Timber.tag(STREAM_RESOLVER_TAG).d("[Artist Cache] $artistId was fetched $daysAgo days ago ($msAgo ms), skipping.")
-                } else if (fetchingArtists.add(artistId)) {
-                    Timber.tag(STREAM_RESOLVER_TAG).d("[Artist Cache] $artistId outdated, fetching in background.")
-                    scope.launch(NzikDispatchers.PLAYBACK) {
-                        try {
-                            Timber.tag(STREAM_RESOLVER_TAG).d("upsertSongInfo: fetching artist page for $artistId")
-                            val artistPage = Innertube.artistPage(browseId = artistId)?.getOrNull()
-                            if (artistPage != null) {
-                                Timber.tag(STREAM_RESOLVER_TAG).d("upsertSongInfo: got artist page '${artistPage.name}' for $artistId")
-                                Database.asyncTransaction {
-                                    transaction {
-                                        if (boundProcessStorageIdentity() != owner) return@transaction
-                                        val existing = artistTable.findByIdDirect(artistId)
-                                        if (existing != null) {
-                                            if (artistPage.name.isNullOrBlank()) {
-                                                // Advance the TTL even for channel pages without a music header.
-                                                Timber.tag(STREAM_RESOLVER_TAG).d("[Artist Cache] $artistId page empty \u2014 keeping stored name/thumbnail, lastFetch updated")
-                                            }
-                                            val name = mergePageValue(existing.name, artistPage.name)
-                                            artistTable.upsert(existing.copy(
-                                                name = name,
-                                                thumbnailUrl = mergePageValue(existing.thumbnailUrl, artistPage.thumbnail?.url),
-                                                lastFetch = System.currentTimeMillis()
-                                            ))
-                                            if (name != null && existing.name != null && name != existing.name) {
-                                                NameConvergence.propagateRename(this, artistId, existing.name, name)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        } catch (e: Exception) {
-                            Timber.tag(STREAM_RESOLVER_TAG).w(e, "Failed to fetch artist $artistId")
-                        } finally {
-                            fetchingArtists.remove(artistId)
-                        }
-                    }
-                }
-            }
+            if (!artistId.isNullOrBlank()) refreshPlaybackArtist(artistId, owner)
         }
 
         val albumId = selectOnlinePlaybackAlbumId(preferredAlbumId, exactTrackAlbum?.id, storedAlbums.map(Album::id))
             ?.takeUnless { it.startsWith("LOCAL_ALBUM_") }
 
         if (!albumId.isNullOrBlank()) {
-            val dbAlbum = Database.albumTable.findByIdDirect(albumId)
-            val currentTime = System.currentTimeMillis()
-            val lastFetchTime = dbAlbum?.lastFetch
-            val isRecentlyFetched = lastFetchTime?.let { currentTime - it < 2592000000L } == true
-
-            if (isRecentlyFetched) {
-                val msAgo = currentTime - (lastFetchTime ?: currentTime)
-                val daysAgo = msAgo / 86400000L
-                Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] $albumId fetched $daysAgo days ago ($msAgo ms), skipping.")
-            } else if (fetchingAlbums.add(albumId)) {
-                Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] $albumId outdated, fetching songs.")
-                scope.launch(NzikDispatchers.PLAYBACK) {
-                    try {
-                        val savedCount = fetchAndSaveAlbumSongs(albumId, owner)
-                        if (savedCount < 2) {
-                            Timber.tag(STREAM_RESOLVER_TAG).w("[Album Cache] $albumId: only $savedCount songs saved")
-                        }
-                    } finally {
-                        fetchingAlbums.remove(albumId)
-                    }
-                }
-            }
+            refreshPlaybackAlbum(albumId, owner)
         } else {
             Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] No album found for $videoId, skipping album fetch")
         }
@@ -260,6 +189,84 @@ internal suspend fun enrichPlaybackCatalogue(videoId: String, preferredAlbumId: 
         fetchingSongInfos.remove(videoId)
     }
     return exactTrackAlbum
+}
+
+private suspend fun storedPlaybackArtists(videoId: String): List<Artist> =
+    Database.songArtistMapTable.findArtistsOf(videoId).firstOrNull().orEmpty()
+        .filterNot { isGenericReleaseChannel(it.name) }
+
+private suspend fun refreshPlaybackArtist(artistId: String, owner: ProfileStorageIdentity?) {
+    val dbArtist = Database.artistTable.findByIdDirect(artistId)
+    val currentTime = System.currentTimeMillis()
+    val lastFetchTime = dbArtist?.lastFetch
+    val isArtistRecentlyFetched = lastFetchTime?.let { currentTime - it < 2592000000L } == true
+
+    if (isArtistRecentlyFetched) {
+        val msAgo = currentTime - (lastFetchTime ?: currentTime)
+        val daysAgo = msAgo / 86400000L
+        Timber.tag(STREAM_RESOLVER_TAG).d("[Artist Cache] $artistId was fetched $daysAgo days ago ($msAgo ms), skipping.")
+    } else if (fetchingArtists.add(artistId)) {
+        Timber.tag(STREAM_RESOLVER_TAG).d("[Artist Cache] $artistId outdated, fetching in background.")
+        scope.launch(NzikDispatchers.PLAYBACK) {
+            try {
+                Timber.tag(STREAM_RESOLVER_TAG).d("upsertSongInfo: fetching artist page for $artistId")
+                val artistPage = Innertube.artistPage(browseId = artistId)?.getOrNull()
+                if (artistPage != null) {
+                    Timber.tag(STREAM_RESOLVER_TAG).d("upsertSongInfo: got artist page '${artistPage.name}' for $artistId")
+                    Database.asyncTransaction {
+                        transaction {
+                            if (boundProcessStorageIdentity() != owner) return@transaction
+                            val existing = artistTable.findByIdDirect(artistId)
+                            if (existing != null) {
+                                if (artistPage.name.isNullOrBlank()) {
+                                    // Advance the TTL even for channel pages without a music header.
+                                    Timber.tag(STREAM_RESOLVER_TAG).d("[Artist Cache] $artistId page empty \u2014 keeping stored name/thumbnail, lastFetch updated")
+                                }
+                                val name = mergePageValue(existing.name, artistPage.name)
+                                artistTable.upsert(existing.copy(
+                                    name = name,
+                                    thumbnailUrl = mergePageValue(existing.thumbnailUrl, artistPage.thumbnail?.url),
+                                    lastFetch = System.currentTimeMillis()
+                                ))
+                                if (name != null && existing.name != null && name != existing.name) {
+                                    NameConvergence.propagateRename(this, artistId, existing.name, name)
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Timber.tag(STREAM_RESOLVER_TAG).w(e, "Failed to fetch artist $artistId")
+            } finally {
+                fetchingArtists.remove(artistId)
+            }
+        }
+    }
+}
+
+private suspend fun refreshPlaybackAlbum(albumId: String, owner: ProfileStorageIdentity?) {
+    val dbAlbum = Database.albumTable.findByIdDirect(albumId)
+    val currentTime = System.currentTimeMillis()
+    val lastFetchTime = dbAlbum?.lastFetch
+    val isRecentlyFetched = lastFetchTime?.let { currentTime - it < 2592000000L } == true
+
+    if (isRecentlyFetched) {
+        val msAgo = currentTime - (lastFetchTime ?: currentTime)
+        val daysAgo = msAgo / 86400000L
+        Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] $albumId fetched $daysAgo days ago ($msAgo ms), skipping.")
+    } else if (fetchingAlbums.add(albumId)) {
+        Timber.tag(STREAM_RESOLVER_TAG).d("[Album Cache] $albumId outdated, fetching songs.")
+        scope.launch(NzikDispatchers.PLAYBACK) {
+            try {
+                val savedCount = fetchAndSaveAlbumSongs(albumId, owner)
+                if (savedCount < 2) {
+                    Timber.tag(STREAM_RESOLVER_TAG).w("[Album Cache] $albumId: only $savedCount songs saved")
+                }
+            } finally {
+                fetchingAlbums.remove(albumId)
+            }
+        }
+    }
 }
 
 internal fun matchingPlaybackArtists(

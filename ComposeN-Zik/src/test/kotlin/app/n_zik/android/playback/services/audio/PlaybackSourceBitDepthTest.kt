@@ -21,7 +21,7 @@ class PlaybackSourceBitDepthTest {
         byteArrayOf(0x66, 0x4c, 0x61, 0x43, 0, 0, 0, 34).copyInto(info)
         val sampleRate = 44_100
         val packed = (sampleRate shl 12) or (1 shl 9) or (23 shl 4)
-        repeat(4) { offset -> info[18 + offset] = (packed shr (24 - offset * 8)).toByte() }
+        repeat(4) { offset -> info[18 + offset] = (packed shr 24 - offset * 8).toByte() }
         val track = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_FLAC)
             .setSampleRate(sampleRate).setChannelCount(2).setInitializationData(listOf(info)).build()
 

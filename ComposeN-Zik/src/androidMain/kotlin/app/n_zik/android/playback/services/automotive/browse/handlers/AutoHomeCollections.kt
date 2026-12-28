@@ -82,11 +82,17 @@ internal fun <T> autoOriginFolders(
     isYouTube: (T) -> Boolean,
 ): List<MediaItem> {
     val selected = context.preferences.getEnum(filterByKey, FilterBy.All)
+    val youtubeCount = items.count(isYouTube)
     return libraryOriginFilters.sortedByDescending { it == selected }.map { filter ->
+        val count = when (filter) {
+            FilterBy.All -> items.size
+            FilterBy.YoutubeLibrary -> youtubeCount
+            FilterBy.Local -> items.size - youtubeCount
+        }
         AutoMediaItemMapper.browsableMediaItem(
             "$category$ORIGIN_SEPARATOR${filter.name}",
             context.getString(filter.originLabelRes),
-            items.count { filter.matchesOrigin(isYouTube(it)) }.toString(),
+            count.toString(),
             AutoMediaItemMapper.drawableUri(context, filter.originIconRes),
             MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
         )
@@ -108,6 +114,13 @@ internal suspend fun countAutoFolder(id: String, count: suspend () -> Int): Stri
     null
 }
 
+private fun Context.visibleCollectionOrigin(category: String, base: String): FilterBy? {
+    if (!autoHomeCollectionVisible(this, base)) return null
+    if (base == category) return FilterBy.All
+    val selected = autoOriginSelection(category) ?: return null
+    return selected.takeIf { autoOriginAvailable(base) }
+}
+
 internal suspend fun loadAutoHomeAlbums(
     context: Context,
     database: Database,
@@ -116,10 +129,7 @@ internal suspend fun loadAutoHomeAlbums(
 ): List<Album> {
     val prefs = context.preferences
     val base = autoOriginParent(category)
-    if (!autoHomeCollectionVisible(context, base)) return emptyList()
-    val explicitOrigin = autoOriginSelection(category)
-    if (base != category && (explicitOrigin == null || !autoOriginAvailable(base))) return emptyList()
-    val source = explicitOrigin ?: FilterBy.All
+    val source = context.visibleCollectionOrigin(category, base) ?: return emptyList()
     val localIds = if (source != FilterBy.YoutubeLibrary && context.isDeviceLibraryEnabled()) {
         context.scanDeviceLibrary().albumIds
     } else emptySet()
@@ -168,10 +178,7 @@ internal suspend fun loadAutoHomeArtists(
 ): List<Artist> {
     val prefs = context.preferences
     val base = autoOriginParent(category)
-    if (!autoHomeCollectionVisible(context, base)) return emptyList()
-    val explicitOrigin = autoOriginSelection(category)
-    if (base != category && (explicitOrigin == null || !autoOriginAvailable(base))) return emptyList()
-    val source = explicitOrigin ?: FilterBy.All
+    val source = context.visibleCollectionOrigin(category, base) ?: return emptyList()
     val localIds = if (source != FilterBy.YoutubeLibrary && context.isDeviceLibraryEnabled()) {
         context.scanDeviceLibrary().artistIds
     } else emptySet()

@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.audio
 
 import java.time.Duration
+
 import android.app.Application
 import android.content.Context
 import android.media.AudioDeviceCallback
@@ -33,6 +34,29 @@ class AudioOutputManagerLifecycleTest {
     fun tearDown() {
         manager?.unregisterDeviceChanges()
         unmockkAll()
+    }
+
+    @Test
+    fun fallbackRequiresEnabledTransportAndPreservesHardwareOrder() {
+        fun output(id: Int, type: Int): AudioDeviceInfo {
+            val device = mockk<AudioDeviceInfo>()
+            every { device.id } returns id
+            every { device.type } returns type
+            return device
+        }
+        val speaker = output(1, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        val bus = output(2, AudioDeviceInfo.TYPE_BUS)
+        val usb = output(3, AudioDeviceInfo.TYPE_USB_DEVICE)
+        val headset = output(4, AudioDeviceInfo.TYPE_USB_HEADSET)
+        val bluetooth = output(5, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+        val outputs = listOf(speaker, bus, usb, headset, bluetooth)
+        assertEquals(AudioRouteFallback(5, "Fallback(isA2dpOn)"), selectAudioRouteFallback(outputs, true, true))
+        assertEquals(AudioRouteFallback(4, "Fallback(isWiredOn)"), selectAudioRouteFallback(outputs, false, true))
+        assertEquals(AudioRouteFallback(2, "Fallback(Bus/USB)"), selectAudioRouteFallback(outputs, false, false))
+        assertEquals(AudioRouteFallback(3, "Fallback(Bus/USB)"), selectAudioRouteFallback(listOf(usb, bus), true, true))
+        assertEquals(AudioRouteFallback(1, "Fallback(Speaker)"), selectAudioRouteFallback(listOf(speaker), true, true))
+        assertEquals(AudioRouteFallback(-1, "none"), selectAudioRouteFallback(listOf(headset, bluetooth), false, false))
+        assertEquals(AudioRouteFallback(-1, "none"), selectAudioRouteFallback(emptyList(), true, true))
     }
 
     @Test

@@ -121,6 +121,18 @@ internal class PlaybackServiceEvents(
         lastFmScrobbling.onTrackMetadataChanged(item)
     }
 
+    private fun updateMediaAccess(mediaItem: MediaItem?) {
+        val wasLocal = service.recovery.currentMediaIsLocal
+        service.recovery.currentMediaIsLocal = mediaItem?.isLocal == true
+        val hasMedia = mediaItem != null
+        if ((wasLocal != service.recovery.currentMediaIsLocal || hasMedia != (service.currentMediaItem.value != null)) &&
+            service.session.hasSession
+        ) {
+            service.session.refreshAccessCommands()
+            service.notifications.updateDefaultNotification()
+        }
+    }
+
     fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         service.routes.markRoute("MEDIA_TRANSITION_$reason")
         service.recovery.offlinePlaybackRecovery.resetOnlineRetry()
@@ -132,14 +144,7 @@ internal class PlaybackServiceEvents(
         service.recovery.offlinePlaybackRecovery.cancel()
         service.recovery.playbackRetry.cancel()
         service.boundaries.refreshTrackBoundaryPause()
-        val wasLocal = service.recovery.currentMediaIsLocal
-        service.recovery.currentMediaIsLocal = mediaItem?.isLocal == true
-        if ((wasLocal != service.recovery.currentMediaIsLocal || (mediaItem == null) != (service.currentMediaItem.value == null)) &&
-            service.session.hasSession
-        ) {
-            service.session.refreshAccessCommands()
-            service.notifications.updateDefaultNotification()
-        }
+        updateMediaAccess(mediaItem)
         if (!service.crossfade.isInternalCrossfadeSeek && (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK || reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)) {
             service.crossfade.cancelCrossfadeAndReset()
         }

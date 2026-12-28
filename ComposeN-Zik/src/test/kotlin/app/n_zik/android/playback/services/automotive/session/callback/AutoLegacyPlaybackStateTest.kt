@@ -281,7 +281,7 @@ class AutoLegacyPlaybackStateTest {
             "toString" -> "PublishingExoPlayer"
             else -> try {
                 Player::class.java.getMethod(method.name, *method.parameterTypes)
-                    .invoke(player, *(args ?: emptyArray()))
+                    .invoke(player, *args ?: emptyArray())
             } catch (error: InvocationTargetException) {
                 throw error.targetException
             }

@@ -174,7 +174,7 @@ internal fun MediaItem.blocksPreparedPlayback(
     committed: Map<String, CommittedExplicitMarker>,
     preparedWithPolicy: Boolean,
 ): Boolean =
-    playbackPolicyKey() != null && (playbackExplicitMarker(committed) ?: !preparedWithPolicy)
+    playbackPolicyKey() != null && playbackExplicitMarker(committed) ?: !preparedWithPolicy
 
 internal fun Throwable.isExplicitPlaybackRefusal(): Boolean =
     generateSequence(this) { it.cause }.take(16).any { it is ExplicitContentException }

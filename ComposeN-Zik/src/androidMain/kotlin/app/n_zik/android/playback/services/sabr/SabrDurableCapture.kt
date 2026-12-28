@@ -290,7 +290,7 @@ internal class SabrDurableCapture private constructor(
                 knownLength != null && formatLength != null && knownLength != formatLength ||
                 format.songId != bootstrap.videoId || format.itag != audioFormat.itag ||
                 audioFormat.itag <= 0 || audioFormat.lastModified <= 0L || bootstrap.durationMs <= 0L ||
-                (format.lastModified?.let { it > 0L && it != audioFormat.lastModified } == true) ||
+                format.lastModified?.let { it > 0L && it != audioFormat.lastModified } == true ||
                 format.mimeType?.substringBefore(';')?.trim() != bootstrap.mimeType.substringBefore(';').trim()
             ) return null
             val stage = if (downloadKey == null) ScopedTemporaryFiles.createSabrStage(directory)

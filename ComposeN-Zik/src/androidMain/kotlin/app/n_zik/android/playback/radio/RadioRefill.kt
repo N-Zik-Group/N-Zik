@@ -301,10 +301,7 @@ internal class RadioRefill(
             if (!ownsUnchangedQueue()) return@launchRadioRequest
             val playlistId = batch.playlistId
             stoppedOnCycle = batch.cursor?.stoppedOnCycle == true
-            val previousTokenCount = (resume as? RadioPageCursor)?.completedTokens?.size ?: 0
-            val advancedGeneratedPage = resume !is BufferedRadioPage && batch.generated &&
-                (batch.cursor?.completedTokens?.size ?: 0) > previousTokenCount
-            val seedPagesRemaining = generatedSeedPagesRemaining - if (advancedGeneratedPage) 1 else 0
+            val seedPagesRemaining = batch.remainingSeedPages(resume, generatedSeedPagesRemaining)
             fun saveContinuation(needsSeedRetry: Boolean = true, remaining: List<MediaItem> = emptyList()) {
                 if (filter != null && needsSeedRetry) return
                 val filters = when {
@@ -320,13 +317,9 @@ internal class RadioRefill(
                     BufferedRadioPage(playlistId, batch.generated, remaining, batch.cursor?.takeIf { it.canResume })
                 }
                 pendingPage = next?.let {
-                    val retryInitialFailure = resume == null &&
-                        (it is RadioInitialRetry || batch.continuationFailed || !it.generated)
-                    val advanceGeneratedFeed = it is RadioPageCursor && it.generated &&
-                        !batch.continuationFailed && needsSeedRetry && seedPagesRemaining > 0
                     PendingRadioPage(
                         profile, session, currentRadioTail(binder.player), seedId, it, append || remaining.isNotEmpty(),
-                        retrySeed = remaining.isEmpty() && (retryInitialFailure || advanceGeneratedFeed),
+                        retrySeed = it.shouldRetrySeed(resume, batch.continuationFailed, needsSeedRetry, seedPagesRemaining),
                         generatedSeedPagesRemaining = seedPagesRemaining,
                     )
                 }
@@ -487,4 +480,21 @@ internal class RadioRefill(
         const val AUTO_FILL_REMAINING_TRACKS = 10
         const val GENERATED_SEED_CONTINUATION_LIMIT = 4
     }
+}
+
+internal fun RadioPageBatch.remainingSeedPages(previous: RadioPageResume?, budget: Int): Int {
+    if (!generated || previous is BufferedRadioPage) return budget
+    val before = (previous as? RadioPageCursor)?.completedTokens?.size ?: 0
+    return if ((cursor?.completedTokens?.size ?: 0) > before) budget - 1 else budget
+}
+
+internal fun RadioPageResume.shouldRetrySeed(
+    previous: RadioPageResume?,
+    continuationFailed: Boolean,
+    needsSeedRetry: Boolean,
+    pagesRemaining: Int,
+): Boolean {
+    if (this is BufferedRadioPage) return false
+    if (previous == null && (this is RadioInitialRetry || continuationFailed || !generated)) return true
+    return this is RadioPageCursor && generated && !continuationFailed && needsSeedRetry && pagesRemaining > 0
 }

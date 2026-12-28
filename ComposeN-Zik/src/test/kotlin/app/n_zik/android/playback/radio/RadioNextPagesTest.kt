@@ -2,6 +2,7 @@ package app.n_zik.android.playback.radio
 
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -9,6 +10,25 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 
 class RadioNextPagesTest {
+    @Test
+    fun onlyAdvancedGeneratedPagesUseSeedBudgetAndBufferedMediaNeverRetry() {
+        val cursor = RadioPageCursor(null, "next", setOf("first"), generated = true)
+        val buffered = BufferedRadioPage(null, true, emptyList(), cursor)
+        val batch = RadioPageBatch(null, emptyList(), cursor, generated = true)
+        assertEquals(2, batch.remainingSeedPages(null, 3))
+        assertEquals(3, batch.remainingSeedPages(cursor, 3))
+        assertEquals(3, batch.remainingSeedPages(buffered, 3))
+        assertEquals(3, batch.copy(generated = false).remainingSeedPages(null, 3))
+        assertFalse(buffered.shouldRetrySeed(null, true, true, 3))
+        assertFalse(cursor.shouldRetrySeed(cursor, true, true, 3))
+        assertFalse(cursor.shouldRetrySeed(cursor, false, true, 0))
+        assertFalse(cursor.shouldRetrySeed(cursor, false, false, 1))
+        assertTrue(cursor.shouldRetrySeed(cursor, false, true, 1))
+        assertTrue(cursor.shouldRetrySeed(null, true, false, 0))
+        assertTrue(RadioInitialRetry(null).shouldRetrySeed(null, false, false, 0))
+        assertTrue(cursor.copy(generated = false).shouldRetrySeed(null, false, false, 0))
+    }
+
     @Test
     fun `only implicit seed panels try a mix and keep the seed once`() = runTest {
         val calls = mutableListOf<String?>()

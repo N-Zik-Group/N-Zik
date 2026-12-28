@@ -37,7 +37,7 @@ private fun Format.nativeFlacBitDepth(): Int? {
     val headerSize = FlacConstants.METADATA_BLOCK_HEADER_SIZE
     if (data.size < markerSize + blockSize) return null
     val header = ParsableByteArray(data)
-    if (header.readInt() != FLAC_STREAM_MARKER || (header.readInt() and Int.MAX_VALUE) != blockSize - headerSize) {
+    if (header.readInt() != FLAC_STREAM_MARKER || header.readInt() and Int.MAX_VALUE != blockSize - headerSize) {
         return null
     }
     val streamInfo = FlacStreamMetadata(data, markerSize + headerSize)

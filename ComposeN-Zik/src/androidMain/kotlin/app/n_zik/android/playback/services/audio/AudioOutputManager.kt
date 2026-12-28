@@ -1,18 +1,17 @@
 package app.n_zik.android.playback.services.audio
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
+import android.media.MediaRoute2Info
+import android.media.MediaRouter
+import android.media.MediaRouter2
+import android.media.RouteDiscoveryPreference
 import android.os.Build
 import android.view.Choreographer
-import android.content.Context
-import android.media.MediaRouter2
-import timber.log.Timber
-import android.media.MediaRoute2Info
-import android.media.AudioPlaybackConfiguration
-import android.media.RouteDiscoveryPreference
-import android.media.MediaRouter
 import androidx.car.app.connection.CarConnection
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
@@ -21,14 +20,46 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import app.n_zik.android.playback.audio.isBluetoothAudioType
-import app.n_zik.android.playback.audio.getAudioDeviceIcon
+import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.bridge.ActiveDevice
 import app.n_zik.android.bridge.AudioOutput
-import app.n_zik.android.integration.bridge.server.BridgeServerController
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.integration.bridge.server.BridgeServerController
+import app.n_zik.android.playback.audio.getAudioDeviceIcon
+import app.n_zik.android.playback.audio.isBluetoothAudioType
 
+internal data class AudioRouteFallback(val id: Int, val source: String)
+
+/** Used only when neither playback nor the legacy router has identified an active output. */
+internal fun selectAudioRouteFallback(
+    devices: List<AudioDeviceInfo>,
+    isA2dpOn: Boolean,
+    isWiredOn: Boolean,
+): AudioRouteFallback {
+    if (isA2dpOn) {
+        devices.firstOrNull { isBluetoothAudioType(it.type) }?.let {
+            return AudioRouteFallback(it.id, "Fallback(isA2dpOn)")
+        }
+    }
+    if (isWiredOn) {
+        devices.firstOrNull {
+            it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                it.type == AudioDeviceInfo.TYPE_USB_HEADSET
+        }?.let { return AudioRouteFallback(it.id, "Fallback(isWiredOn)") }
+    }
+    devices.firstOrNull {
+        it.type == AudioDeviceInfo.TYPE_BUS || it.type == AudioDeviceInfo.TYPE_USB_DEVICE
+    }?.let { return AudioRouteFallback(it.id, "Fallback(Bus/USB)") }
+    devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }?.let {
+        return AudioRouteFallback(it.id, "Fallback(Speaker)")
+    }
+    return AudioRouteFallback(-1, "none")
+}
+
+/** Reports playback outputs and observes hardware, car and Bridge route changes. */
 class AudioOutputManager internal constructor(
     context: Context,
     private val audioManager: AudioManager,
@@ -101,6 +132,7 @@ class AudioOutputManager internal constructor(
         CarConnection.CONNECTION_TYPE_NOT_CONNECTED
     }
 
+    /** Keeps framework routing authoritative and falls back when no route has been reported. */
     @SuppressLint("NewApi", "deprecation")
     fun getAvailableDevices(): List<AudioDevice> {
         val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
@@ -108,7 +140,7 @@ class AudioOutputManager internal constructor(
 
         val isA2dpOn = audioManager.isBluetoothA2dpOn
         val isWiredOn = audioManager.isWiredHeadsetOn
-        
+
         var activeRouteId: Int? = null
         var routeSource = "none"
 
@@ -117,8 +149,8 @@ class AudioOutputManager internal constructor(
             val configs = audioManager.activePlaybackConfigurations
             val activeConfig = configs.firstOrNull()
             if (activeConfig != null) {
-                val deviceInfo = runCatching { 
-                    activeConfig.audioDeviceInfo 
+                val deviceInfo = runCatching {
+                    activeConfig.audioDeviceInfo
                 }.onFailure { e ->
                     Timber.tag("AudioOutputManager").e(e, "Failed to get audioDeviceInfo (vendor framework anomaly)")
                 }.getOrNull()
@@ -138,7 +170,7 @@ class AudioOutputManager internal constructor(
         if (activeRouteId == null) {
             when (mediaRouterDeviceType) {
                 MediaRouter.RouteInfo.DEVICE_TYPE_BLUETOOTH -> {
-                    activeRouteId = devices.firstOrNull { 
+                    activeRouteId = devices.firstOrNull {
                         isBluetoothAudioType(it.type)
                     }?.id
                     if (activeRouteId != null) routeSource = "MediaRouterLegacy(BT)"
@@ -151,43 +183,9 @@ class AudioOutputManager internal constructor(
         }
 
         if (activeRouteId == null) {
-            val a2dpId = if (isA2dpOn) devices.firstOrNull { 
-                isBluetoothAudioType(it.type)
-            }?.id else null
-            
-            if (a2dpId != null) {
-                activeRouteId = a2dpId
-                routeSource = "Fallback(isA2dpOn)"
-            } else {
-                val wiredId = if (isWiredOn) devices.firstOrNull { 
-                    it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || 
-                    it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || 
-                    it.type == AudioDeviceInfo.TYPE_USB_HEADSET 
-                }?.id else null
-                
-                if (wiredId != null) {
-                    activeRouteId = wiredId
-                    routeSource = "Fallback(isWiredOn)"
-                } else {
-                    val busId = devices.firstOrNull { 
-                        it.type == AudioDeviceInfo.TYPE_BUS || 
-                        it.type == AudioDeviceInfo.TYPE_USB_DEVICE 
-                    }?.id
-                    
-                    if (busId != null) {
-                        activeRouteId = busId
-                        routeSource = "Fallback(Bus/USB)"
-                    } else {
-                        val speakerId = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }?.id
-                        if (speakerId != null) {
-                            activeRouteId = speakerId
-                            routeSource = "Fallback(Speaker)"
-                        } else {
-                            activeRouteId = -1
-                        }
-                    }
-                }
-            }
+            val fallback = selectAudioRouteFallback(devices, isA2dpOn, isWiredOn)
+            activeRouteId = fallback.id
+            routeSource = fallback.source
         }
 
         var mr2RouteId: String? = null
@@ -197,11 +195,11 @@ class AudioOutputManager internal constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val mr2 = MediaRouter2.getInstance(context)
             val mr2Route = mr2.systemController.selectedRoutes.firstOrNull()
-            
+
             mr2RouteId = mr2Route?.id
             mr2RouteName = mr2Route?.name?.toString()
             mr2IsSystem = mr2Route?.isSystemRoute ?: false
-            
+
             Timber.tag("AudioOutputManager").d("MR2 SystemRoute id=$mr2RouteId, name=$mr2RouteName, isSystem=$mr2IsSystem")
             mr2.controllers.forEachIndexed { index, controller ->
                 val r = controller.selectedRoutes.firstOrNull()
@@ -210,11 +208,11 @@ class AudioOutputManager internal constructor(
 
             if (mr2RouteName != null) {
                 // Try to match the name with connected devices (e.g. Bluetooth device name)
-                val match = devices.firstOrNull { 
+                val match = devices.firstOrNull {
                     val prodName = it.productName?.toString() ?: ""
                     prodName.isNotEmpty() && (prodName.equals(mr2RouteName, ignoreCase = true) || mr2RouteName.contains(prodName, ignoreCase = true) || prodName.contains(mr2RouteName, ignoreCase = true))
                 }
-                
+
                 if (match != null) {
                     activeRouteId = match.id
                     routeSource = "MR2(NameMatch=${match.type})"

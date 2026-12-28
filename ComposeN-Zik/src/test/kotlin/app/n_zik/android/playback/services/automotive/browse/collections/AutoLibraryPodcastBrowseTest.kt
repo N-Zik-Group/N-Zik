@@ -414,8 +414,8 @@ class AutoLibraryPodcastBrowseTest {
             )
         }
         listOf(
-            SortOrder.Ascending to (completed + missing),
-            SortOrder.Descending to (missing + completed),
+            SortOrder.Ascending to completed + missing,
+            SortOrder.Descending to missing + completed,
         ).forEach { (order, expected) ->
             tree.clearCache()
             tree.selectionStore.clear()

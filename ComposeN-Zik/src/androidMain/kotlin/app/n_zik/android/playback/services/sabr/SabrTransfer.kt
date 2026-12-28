@@ -245,8 +245,8 @@ internal fun SabrStreamAttempt.downloadChunks(
         }
 
     val anchor = lastMedia
-    val incomplete = anchor != null && (bootstrap.contentLengthBytes?.let { anchor.endRangeExclusive < it }
-        ?: ((anchor.mediaEndTimeMs() ?: 0L) < bootstrap.durationMs))
+    val incomplete = anchor != null && bootstrap.contentLengthBytes?.let { anchor.endRangeExclusive < it }
+        ?: ((anchor.mediaEndTimeMs() ?: 0L) < bootstrap.durationMs)
     if (!incomplete || anchor.startMs == null) {
         interruption?.let { throw it }
         return@flow

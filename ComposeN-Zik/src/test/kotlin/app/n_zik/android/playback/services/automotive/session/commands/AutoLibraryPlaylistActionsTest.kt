@@ -291,7 +291,7 @@ internal class AutoLibraryPlaylistActionsTest : AutoLibraryPlaylistActionsTestBa
             .putString(maxSongsInQueueAndroidAutoKey, "50")
             .putString("PlaylistSongsSortBy_1", PlaylistSongSortBy.Downloaded.name).commit()
         listOf(
-            SortOrder.Ascending to (ids.takeLast(3) + ids.dropLast(3)),
+            SortOrder.Ascending to ids.takeLast(3) + ids.dropLast(3),
             SortOrder.Descending to ids,
         ).forEach { (order, expected) ->
             context.preferences.edit().putString("PlaylistSongsSortOrder_1", order.name).commit()

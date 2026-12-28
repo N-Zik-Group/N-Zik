@@ -255,7 +255,7 @@ internal class PlaybackStallWatchdogTest : PlaybackStallWatchdogTestBase() {
             // Sampling resumes at t=21 s: the clock restarts from the first post-reset sample.
             val after = (0 until 8).map { s((21 + it * 3) * 1_000L) }
 
-            val report = (after.filterIsInstance<PlaybackStallWatchdog.Decision.Stalled>())
+            val report = after.filterIsInstance<PlaybackStallWatchdog.Decision.Stalled>()
             assertEquals(1, report.size, "the watchdog re-armed after the reset")
             assertEquals(15_000L, report.first().report.stallDurationMs, "the pause time is not counted")
         }
