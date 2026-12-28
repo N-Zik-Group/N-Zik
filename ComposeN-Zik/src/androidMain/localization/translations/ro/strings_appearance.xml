@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Ascunde artă și videoclipuri</string>
+    <string name="settings_hide_media_description">Înlocuiți coperta și fotografiile artistice cu simboluri și păstrați doar redarea audio. Acest lucru este valabil și pentru notificări, widget-uri și Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Redă tot</string>
     <string name="home_action_shuffle">Amestecă</string>
