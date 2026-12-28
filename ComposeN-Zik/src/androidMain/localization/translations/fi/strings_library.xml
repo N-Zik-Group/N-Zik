@@ -85,6 +85,13 @@
     <string name="history_activity_artist">Artisti</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Historia</string>
+    <string name="library_display_action">Näyttö</string>
+    <string name="library_display_grid_small">Ruudukko · Pieni</string>
+    <string name="library_display_grid_medium">Ruudukko · Keskisuuri</string>
+    <string name="library_display_grid_large">Ruudukko · Suuri</string>
+    <string name="library_display_list_compact">Luettelo · Kompakti</string>
+    <string name="library_display_list_standard">Luettelo · Normaali</string>
+    <string name="library_display_list_detailed">Luettelo · Yksityiskohtainen</string>
     <string name="library_layout_grid_label">Ruudukko</string>
     <string name="library_layout_list_label">Lista</string>
     <string name="library_local_media_permission_message">Median käyttöoikeus vaaditaan. Myönnä se.</string>
