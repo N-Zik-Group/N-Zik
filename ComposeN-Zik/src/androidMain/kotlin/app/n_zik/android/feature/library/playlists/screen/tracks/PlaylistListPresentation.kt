@@ -14,3 +14,16 @@ internal fun PlaylistSwipeAction.withQueueAvailability(available: Boolean): Play
     if (!available && (this == PlaylistSwipeAction.PlayNext || this == PlaylistSwipeAction.Enqueue)) {
         PlaylistSwipeAction.NoAction
     } else this
+
+/** An explicit selection can be saved before the rest of the playlist arrives. */
+internal fun PlaylistPage?.canFavoriteTracks(
+    selecting: Boolean,
+    loading: Boolean,
+    mix: Boolean,
+    stopped: Boolean,
+): Boolean {
+    if (this == null) return false
+    if (selecting) return true
+    if (loading) return false
+    return mix || (!stopped && hasCompleteTracks)
+}

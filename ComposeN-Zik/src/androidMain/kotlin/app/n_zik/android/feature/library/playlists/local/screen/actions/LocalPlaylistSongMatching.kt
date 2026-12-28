@@ -1,6 +1,5 @@
 package app.n_zik.android.feature.library.playlists.local.screen.actions
 
-import app.n_zik.android.feature.search.dialog.SongMatchResultContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -15,6 +14,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+
+import app.n_zik.android.feature.search.dialog.SongMatchResultContent
 import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
@@ -27,8 +28,8 @@ import app.n_zik.android.data.matching.SongMatchStatus
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.matching.openSongMatching
 
 internal data class LocalPlaylistMatchAction(
     val button: MenuIcon,
@@ -59,15 +60,13 @@ internal fun localPlaylistSongMatching(
     }
 
     val openMatch by rememberUpdatedState<() -> Unit> {
-        val running = SongMatch.state.value?.takeIf {
-            it.scopeKey == matchScopeKey && it.status == SongMatchStatus.Running
-        }
-        if (running != null) {
-            hiddenMatchRequestId = null
-        } else {
-            matchCandidates = getSongs().filter { it.isUnmatched }.distinctBy(Song::id)
-                .takeIf { it.isNotEmpty() }
-        }
+        openSongMatching(
+            scopeKey = matchScopeKey,
+            current = SongMatch.state.value,
+            songs = getSongs,
+            showProgress = { hiddenMatchRequestId = null },
+            showCandidates = { matchCandidates = it },
+        )
     }
 
     fun startMatch(songs: List<Song>) {

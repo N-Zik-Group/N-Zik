@@ -8,6 +8,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,9 +20,29 @@ import app.n_zik.android.playback.controls.playCollectionSelection
 import app.n_zik.android.playback.controls.positionedQueueRemainder
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
+import app.n_zik.innertube.requests.playlist.PlaylistPage
 
 @RunWith(RobolectricTestRunner::class)
 class PlaylistRowPlaybackTest {
+    @Test
+    fun `whole playlist favorites wait for complete tracks while explicit selections and mixes use their own rules`() {
+        val page = PlaylistPage(
+            playlist = Innertube.PlaylistItem(null, null, null, false, thumbnail = null),
+            description = null,
+            songs = emptyList(),
+            songsContinuation = null,
+            continuation = null,
+        )
+        val partial = page.copy(declaredSongCount = 2)
+        assertFalse(null.canFavoriteTracks(selecting = true, loading = false, mix = false, stopped = false))
+        assertTrue(page.canFavoriteTracks(selecting = false, loading = false, mix = false, stopped = false))
+        assertFalse(page.canFavoriteTracks(selecting = false, loading = false, mix = false, stopped = true))
+        assertFalse(partial.canFavoriteTracks(selecting = false, loading = false, mix = false, stopped = false))
+        assertTrue(partial.canFavoriteTracks(selecting = true, loading = true, mix = false, stopped = true))
+        assertFalse(partial.canFavoriteTracks(selecting = false, loading = true, mix = true, stopped = false))
+        assertTrue(partial.canFavoriteTracks(selecting = false, loading = false, mix = true, stopped = true))
+    }
+
     @Test
     fun `repeated playlist rows have independent keys and playback starts at the clicked occurrence`() {
         fun track(id: String) = Innertube.SongItem(

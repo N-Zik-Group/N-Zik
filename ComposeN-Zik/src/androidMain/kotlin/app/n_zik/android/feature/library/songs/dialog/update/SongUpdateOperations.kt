@@ -133,41 +133,14 @@ internal suspend fun runSongUpdateCore(
     // Fetch gate: only touch YTM when a fetch checkbox is ticked.
     val videoId = entry.id.takeIf { YOUTUBE_VIDEO_ID.matches(it) }
     val providerItem: Innertube.SongItem? = if (selection.needsFetch && videoId != null) {
-        try {
-            val result = Innertube.song(videoId)
-            val failure = result?.exceptionOrNull()
-            if (failure != null) {
-                progress.issues += classifySongUpdateFetchFailure(failure)
-                null
-            } else {
-                result?.getOrNull()?.let { item ->
-                    if (item.key == videoId) item else {
-                        progress.issues += SongUpdateIssue.WRONG_SONG
-                        null
-                    }
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            progress.issues += classifySongUpdateFetchFailure(error)
-            null
-        }
+        fetchSongUpdateItem(videoId, progress)
     } else null
     val fetchedItem = if (videoId != null) {
         withVideoAuthorFallback(videoId, providerItem, selection.authors, onFailure = { progress.issues += it })
     } else providerItem
     val fetchedSong = fetchedItem?.asSong
     if (selection.needsFetch) {
-        if (fetchedSong == null) {
-            if (progress.issues.isEmpty()) progress.issues += SongUpdateIssue.METADATA_UNAVAILABLE
-        } else {
-            if (selection.title && !hasUsableSongUpdateTitle(fetchedSong.title)) progress.issues += SongUpdateIssue.MISSING_TITLE
-            if (selection.authors && fetchedSong.artistsText.isNullOrBlank()) progress.issues += SongUpdateIssue.MISSING_ARTISTS
-            if (selection.thumbnail && fetchedSong.thumbnailUrl.isNullOrBlank()) progress.issues += SongUpdateIssue.MISSING_COVER
-        }
-    }
-    if( selection.needsFetch ) {
+        progress.checkFetchedFields(selection, fetchedSong)
         Timber.tag("Database").d(
             "update fetch song=%s ok=%b title=%s",
             entry.id, fetchedItem != null, fetchedSong?.title
@@ -252,10 +225,7 @@ internal suspend fun runSongUpdateCore(
             }
         }
         // Count successful requested actions only after Room commits, even if values were already original.
-        progress.anyCompleted = selection.playtime || selection.favorite ||
-            (selection.title && hasUsableSongUpdateTitle(fetchedSong?.title)) ||
-            (selection.authors && !fetchedSong?.artistsText.isNullOrBlank()) ||
-            (selection.thumbnail && !fetchedSong?.thumbnailUrl.isNullOrBlank())
+        progress.anyCompleted = selection.hasCommittedUpdate(fetchedSong)
         // Files and caches cannot roll back with Room; remove them only after commit.
         if (getActiveProfile(context) != requestProfile) return@awaitSongUpdateCommit null
         if (selection.cache) {
@@ -291,6 +261,47 @@ internal suspend fun runSongUpdateCore(
     }
     return progress.issues.isEmpty()
 }
+
+private suspend fun fetchSongUpdateItem(
+    videoId: String,
+    progress: SongUpdateProgress,
+): Innertube.SongItem? =
+    try {
+        val result = Innertube.song(videoId)
+        val failure = result?.exceptionOrNull()
+        if (failure != null) {
+            progress.issues += classifySongUpdateFetchFailure(failure)
+            null
+        } else {
+            result?.getOrNull()?.let { item ->
+                if (item.key == videoId) item else {
+                    progress.issues += SongUpdateIssue.WRONG_SONG
+                    null
+                }
+            }
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        progress.issues += classifySongUpdateFetchFailure(error)
+        null
+    }
+
+private fun SongUpdateProgress.checkFetchedFields(selection: SongUpdateSelection, fetchedSong: Song?) {
+    if (fetchedSong == null) {
+        if (issues.isEmpty()) issues += SongUpdateIssue.METADATA_UNAVAILABLE
+        return
+    }
+    if (selection.title && !hasUsableSongUpdateTitle(fetchedSong.title)) issues += SongUpdateIssue.MISSING_TITLE
+    if (selection.authors && fetchedSong.artistsText.isNullOrBlank()) issues += SongUpdateIssue.MISSING_ARTISTS
+    if (selection.thumbnail && fetchedSong.thumbnailUrl.isNullOrBlank()) issues += SongUpdateIssue.MISSING_COVER
+}
+
+private fun SongUpdateSelection.hasCommittedUpdate(fetchedSong: Song?): Boolean =
+    playtime || favorite ||
+        (title && hasUsableSongUpdateTitle(fetchedSong?.title)) ||
+        (authors && !fetchedSong?.artistsText.isNullOrBlank()) ||
+        (thumbnail && !fetchedSong?.thumbnailUrl.isNullOrBlank())
 
 private val YOUTUBE_VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
 

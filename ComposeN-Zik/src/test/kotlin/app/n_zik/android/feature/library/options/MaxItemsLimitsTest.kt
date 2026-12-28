@@ -1,17 +1,24 @@
 package app.n_zik.android.feature.library.options
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/**
- * Tests the effective item limit resolution of [MaxStatisticsItems] and [MaxTopPlaylistItems].
- *
- * Both enums share the same values plus Custom/Unlimited; `toInt(customValue)` must resolve
- * to the effective SQL limit for the "Max number of items" settings.
- */
+/** Checks stored values and SQL limits for both library selectors. */
 class MaxItemsLimitsTest {
 
     private val numericValues = intArrayOf(10, 20, 30, 40, 50, 70, 90, 100, 150, 200)
+
+    @Test
+    fun storedNamesAndOrderRoundTripThroughTheirOwnEnum() {
+        val names = numericValues.map(Int::toString) + listOf("Custom", "Unlimited")
+        assertEquals(names, MaxStatisticsItems.entries.map { it.name })
+        assertEquals(names, MaxTopPlaylistItems.entries.map { it.name })
+        names.forEachIndexed { index, name ->
+            assertSame(MaxStatisticsItems.entries[index], MaxStatisticsItems.valueOf(name))
+            assertSame(MaxTopPlaylistItems.entries[index], MaxTopPlaylistItems.valueOf(name))
+        }
+    }
 
     @Test
     fun `numeric statistics values should map to their own number`() {

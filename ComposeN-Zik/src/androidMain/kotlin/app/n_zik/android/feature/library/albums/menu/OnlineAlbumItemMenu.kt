@@ -133,10 +133,10 @@ class OnlineAlbumItemMenu private constructor(
         // Section: Management
         MenuSectionTitle(stringResource(R.string.library_management_section_title))
         buttons.ListMenuItems(3..5)
-        buttons.ListMenuItems((buttons.size - 4) until buttons.size)
+        buttons.ListMenuItems(buttons.size - 4 until buttons.size)
 
         // Section: Navigation
-        val navRange = 6 until (buttons.size - 4)
+        val navRange = 6 until buttons.size - 4
         if (!navRange.isEmpty()) {
             MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
             buttons.ListMenuItems(navRange)
@@ -159,10 +159,10 @@ class OnlineAlbumItemMenu private constructor(
             MenuSectionTitle(stringResource(R.string.library_management_section_title))
         }
         gridMenuItems(buttons, 3..5)
-        gridMenuItems(buttons, (buttons.size - 4) until buttons.size)
+        gridMenuItems(buttons, buttons.size - 4 until buttons.size)
 
         // Section: Navigation
-        val navRange = 6 until (buttons.size - 4)
+        val navRange = 6 until buttons.size - 4
         if (!navRange.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MenuSectionTitle(stringResource(R.string.common_navigation_section_title))

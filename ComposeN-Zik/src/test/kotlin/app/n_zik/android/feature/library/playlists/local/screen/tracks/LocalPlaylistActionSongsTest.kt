@@ -6,11 +6,31 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import app.n_zik.android.data.metadata.PINNED_PREFIX
+import app.n_zik.android.feature.library.options.PlaylistSongSortBy
 import app.n_zik.android.feature.rewind.data.RewindPlaylists
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 
 class LocalPlaylistActionSongsTest {
+    @Test
+    fun positionControlsRequireManualOrderOutsideDeviceAndRewindViews() {
+        for (sort in PlaylistSongSortBy.entries) {
+            assertEquals(sort == PlaylistSongSortBy.Custom, canEditPlaylistPositions(false, sort, false))
+            assertFalse(canEditPlaylistPositions(true, sort, false))
+            assertFalse(canEditPlaylistPositions(false, sort, true))
+        }
+    }
+
+    @Test
+    fun matchingCanBeStoppedWhileOfflineButNeverStartsInAReadOnlyView() {
+        assertTrue(matchingAvailable(false, true, false, true, false))
+        assertTrue(matchingAvailable(false, false, true, false, true))
+        assertFalse(matchingAvailable(false, false, false, false, true))
+        assertFalse(matchingAvailable(false, false, true, true, true))
+        assertFalse(matchingAvailable(false, false, true, false, false))
+        assertFalse(matchingAvailable(true, true, true, false, true))
+    }
+
     @Test
     fun generatedRewindPlaylistsKeepTheirStoredTrackOrder() {
         val monthly = Playlist(name = RewindPlaylists.monthlyName(2026, 11))

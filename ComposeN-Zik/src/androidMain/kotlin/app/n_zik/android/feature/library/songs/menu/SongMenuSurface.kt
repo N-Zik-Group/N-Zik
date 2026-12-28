@@ -55,9 +55,9 @@ internal fun SongMenuSurface(
         if (useGlass) Modifier else Modifier.background(bodyColor).glassAreaContour(glass, GlassArea.Menus, topUiRoundnessShape())
     ), sectionFilm = if (useGlass) null else bodyColor,
         materialSource = if (useGlass) LocalGlassBackdrop.current else null,
-        material = if (useGlass) ({ exported -> Modifier.menuSheetMaterial(
+        material = if (useGlass) { exported -> Modifier.menuSheetMaterial(
             glass, topUiRoundnessShape(), drawFilm = false, exportedBackdrop = exported,
-        ) }) else null,
+        ) } else null,
     ) {
         GlassMaterialContainerColumn(
             includeParent = true,

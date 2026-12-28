@@ -50,14 +50,14 @@ internal fun SongItemGridMenu(
         refreshBtn()?.let { if (it is MenuIcon) item { it.GridMenuItem() } }
         gridMenuItems(buttons, 1 until playbackStart)
         buttons.firstNotNullOfOrNull { it as? ExportCacheDialog }?.let { item { it.GridMenuItem() } }
-        gridMenuItems(buttons, (playbackStart + LOCAL_PLAYBACK_COUNT - 2) until playbackStart + LOCAL_PLAYBACK_COUNT, ::visibleLocalGridAction)
+        gridMenuItems(buttons, playbackStart + LOCAL_PLAYBACK_COUNT - 2 until playbackStart + LOCAL_PLAYBACK_COUNT, ::visibleLocalGridAction)
 
         // Section: Playback
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         }
         buttons.activeRadioAction()?.let { action -> item { action.GridMenuItem() } }
-        gridMenuItems(buttons, (playbackStart + 1) until playbackStart + LOCAL_PLAYBACK_COUNT - 2)
+        gridMenuItems(buttons, playbackStart + 1 until playbackStart + LOCAL_PLAYBACK_COUNT - 2)
         item(span = { GridItemSpan(maxLineSpan) }) {
             MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
         }

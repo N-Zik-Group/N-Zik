@@ -113,9 +113,7 @@ class FollowButton private constructor(
             val updated = try {
                 Database.awaitWriteBatch {
                     val existing = artistTable.findByIdDirect(artist.id) ?: return@awaitWriteBatch 0
-                    if ((existing.bookmarkedAt != null) != (artist.bookmarkedAt != null) ||
-                        (existing.dislikedAt != null) != (artist.dislikedAt != null)
-                    ) return@awaitWriteBatch 0
+                    if (!existing.hasSameFollowState(artist)) return@awaitWriteBatch 0
                     if (showDisliked) artistTable.rotateLikeState(artist.id)
                     else artistTable.toggleBookmark(artist.id)
                 }
@@ -154,6 +152,12 @@ class FollowButton private constructor(
         }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
         ArtistFollowButton(likeState, onClick = ::onShortClick, enabled = enabled)
     }
+}
+
+private fun Artist.hasSameFollowState(other: Artist): Boolean {
+    val isBookmarked = bookmarkedAt != null
+    val isDisliked = dislikedAt != null
+    return isBookmarked == (other.bookmarkedAt != null) && isDisliked == (other.dislikedAt != null)
 }
 
 internal fun artistFollowSubscriptionChange(previous: Boolean?, next: Boolean?): Boolean? =

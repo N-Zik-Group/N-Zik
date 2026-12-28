@@ -76,6 +76,12 @@ internal suspend fun addPlaylistItemsFromMenu(
     }
 }
 
+internal fun Playlist.hasSameMembershipSource(other: Playlist): Boolean =
+    browseId == other.browseId && isYoutubePlaylist == other.isYoutubePlaylist
+
+internal fun Map<String, String>.matchesRemovedOccurrence(key: String, occurrence: String?): Boolean =
+    occurrence != null && get(key) == occurrence
+
 internal suspend fun addSongsToPlaylist(
     confirmedPlaylist: Playlist,
     songs: List<Song>,
@@ -96,8 +102,7 @@ internal suspend fun addSongsToPlaylist(
     return playlistSourceLock(owner, playlistId).withLock {
         if (!ownsRequest()) return@withLock PlaylistAddResult.Unavailable
         val playlist = Database.playlistTable.findById(playlistId).first() ?: return@withLock PlaylistAddResult.Unavailable
-        val browseId = playlist.browseId
-        if (browseId != confirmedPlaylist.browseId || playlist.isYoutubePlaylist != confirmedPlaylist.isYoutubePlaylist ||
+        if (!playlist.hasSameMembershipSource(confirmedPlaylist) ||
             !canAddTracksToPlaylist(playlist, localDestinationsOnly)) return@withLock PlaylistAddResult.Unavailable
 
         suspend fun store(
@@ -112,7 +117,7 @@ internal suspend fun addSongsToPlaylist(
                 transaction {
                     if (!ownsRequest() || (remote && !ownsSession())) return@transaction
                     val latest = playlistTable.findById(playlistId).first() ?: return@transaction
-                    if (latest.browseId != browseId || latest.isYoutubePlaylist != playlist.isYoutubePlaylist ||
+                    if (!latest.hasSameMembershipSource(playlist) ||
                         !canAddTracksToPlaylist(latest, localDestinationsOnly)) return@transaction
                     beforeStore(metadata)
                     result = if (songsToAdd.isEmpty()) PlaylistAddResult.AlreadyPresent
@@ -155,7 +160,7 @@ internal suspend fun addSongsToPlaylist(
             return@withLock null
         }
         val removed = Database.readPlaylistSourceState(context, owner, playlist).snapshot().confirmedRemovals
-        val remoteSongs = fetched.songs.filterNot { removed[it.key] != null && removed[it.key] == it.setVideoId }
+        val remoteSongs = fetched.songs.filterNot { removed.matchesRemovedOccurrence(it.key, it.setVideoId) }
             .groupBy { it.key }
         val numberToAdd = pending.count { it.id !in remoteSongs }
         if (numberToAdd > MAX_YOUTUBE_PLAYLIST_SONGS - fetched.songs.size) {
@@ -176,7 +181,7 @@ internal suspend fun addSongsToPlaylist(
             PlaylistEditThrottle.throttle(remoteId)
             val current = Database.playlistTable.findById(playlistId).first() ?: break
             if (!ownsSession() || !playlistPushAllowed(context) || !isNetworkConnected(context) ||
-                current.browseId != browseId || current.isYoutubePlaylist != playlist.isYoutubePlaylist ||
+                !current.hasSameMembershipSource(playlist) ||
                 !canEditPlaylistMembership(current)) break
 
             val remoteMatches = remoteSongs[song.id]

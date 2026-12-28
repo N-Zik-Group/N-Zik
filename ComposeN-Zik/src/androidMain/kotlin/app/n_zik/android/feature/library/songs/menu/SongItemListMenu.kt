@@ -43,12 +43,12 @@ internal fun SongItemListMenu(
         (refreshBtn() as? MenuIcon)?.ListMenuItem()
         buttons.ListMenuItems(1 until playbackStart)
         buttons.firstNotNullOfOrNull { it as? ExportCacheDialog }?.ListMenuItem()
-        buttons.ListMenuItems((playbackStart + LOCAL_PLAYBACK_COUNT - 2) until playbackStart + LOCAL_PLAYBACK_COUNT)
+        buttons.ListMenuItems(playbackStart + LOCAL_PLAYBACK_COUNT - 2 until playbackStart + LOCAL_PLAYBACK_COUNT)
 
         // Section: Playback
         MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         buttons.activeRadioAction()?.ListMenuItem()
-        buttons.ListMenuItems((playbackStart + 1) until playbackStart + LOCAL_PLAYBACK_COUNT - 2)
+        buttons.ListMenuItems(playbackStart + 1 until playbackStart + LOCAL_PLAYBACK_COUNT - 2)
         MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
         buttons.localTrackNavigationActions().forEach { it.ListMenuItem() }
     } else {

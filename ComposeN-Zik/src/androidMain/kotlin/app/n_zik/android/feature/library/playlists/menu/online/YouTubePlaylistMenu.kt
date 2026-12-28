@@ -167,7 +167,8 @@ private fun PlaylistEditorDialog(
     }
     val page = source
     val issue = error
-    if (!busy && issue == null && page != null && edit == Edit.Select) {
+    val ready = !busy && issue == null && page != null
+    if (ready && edit == Edit.Select) {
         DialogFrame(
             title = stringResource(R.string.playlist_youtube_select, selection.size),
             onDismiss = { edit = Edit.Options },
@@ -207,7 +208,7 @@ private fun PlaylistEditorDialog(
         }
         return
     }
-    if (!busy && issue == null && page != null && edit == Edit.Remove) {
+    if (ready && edit == Edit.Remove) {
         ConfirmationDialog(
             title = stringResource(R.string.playlist_youtube_edit),
             text = stringResource(R.string.playlist_youtube_remove_group, selection.size, page.title, account.channel),
@@ -218,7 +219,7 @@ private fun PlaylistEditorDialog(
         )
         return
     }
-    if (!busy && issue == null && page != null && edit in listOf(Edit.RemoveCover, Edit.ClearDescription)) {
+    if (ready && (edit == Edit.RemoveCover || edit == Edit.ClearDescription)) {
         val cover = edit == Edit.RemoveCover
         ConfirmationDialog(
             text = stringResource(
@@ -300,32 +301,28 @@ private fun PlaylistEditorDialog(
                     EditorField(input, stringResource(R.string.playlist_youtube_destination)) { input = it }
                     val candidate = destinationPlaylistId(input, id)
                     EditorButton(R.string.playlist_youtube_check, candidate != null) { candidate?.let { load(it) } }
-                } else if (selection.isNotEmpty()) {
-                    val fits = dest.fitsCopy(selection.size)
-                    EditorText(stringResource(
-                        R.string.playlist_youtube_copy_selection, selection.size, page.title, dest.title, account.channel,
-                    ))
+                } else {
+                    val partial = selection.isNotEmpty()
+                    val fits = dest.fitsCopy(if (partial) selection.size else page.titles.size)
+                    val confirmation = if (partial) {
+                        stringResource(R.string.playlist_youtube_copy_selection, selection.size, page.title, dest.title, account.channel)
+                    } else {
+                        stringResource(R.string.playlist_youtube_copy_confirm, page.title, dest.title, dest.titles.size, account.channel)
+                    }
+                    EditorText(confirmation)
                     if (!fits) EditorText(stringResource(R.string.playlist_youtube_song_limit_message))
                     EditorButton(R.string.common_action_confirm, fits) {
-                        load(dest.id) { dest.copyFrom(page, selection) }
+                        load(dest.id) { if (partial) dest.copyFrom(page, selection) else dest.addFrom(page) }
                     }
-                } else {
-                    EditorText(stringResource(
-                        R.string.playlist_youtube_copy_confirm, page.title, dest.title, dest.titles.size, account.channel,
-                    ))
-                    val fits = dest.fitsCopy(page.titles.size)
-                    if (!fits) EditorText(stringResource(R.string.playlist_youtube_song_limit_message))
-                    EditorButton(R.string.common_action_confirm, fits) { load(dest.id) { dest.addFrom(page) } }
                 }
             }
             edit == Edit.Move -> {
                 val size = page.titles.size - selection.size + 1
-                val to = target.toIntOrNull()?.takeIf { it in 1..size }
+                val destinationIndex = playlistMoveIndex(target, size, selection)
                 EditorText(stringResource(R.string.playlist_youtube_select, selection.size))
                 EditorField(target, stringResource(R.string.playlist_youtube_to, size), number = true) { target = it }
-                val unchanged = to != null && selection == (to - 1 until to - 1 + selection.size).toSet()
-                EditorButton(R.string.common_action_save, to != null && !unchanged) {
-                    if (to != null) load(write = { page.move(selection, to - 1) })
+                EditorButton(R.string.common_action_save, destinationIndex != null) {
+                    if (destinationIndex != null) load(write = { page.move(selection, destinationIndex) })
                 }
             }
             else -> {
@@ -389,4 +386,12 @@ private fun readSelectedCover(resolver: ContentResolver, uri: Uri): ByteArray {
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     require(bounds.outWidth > 0 && bounds.outHeight > 0 && bounds.outMimeType in setOf("image/jpeg", "image/png"))
     return bytes
+}
+
+/** Convert the one-based input to a move index and skip an already contiguous selection. */
+internal fun playlistMoveIndex(input: String, positions: Int, selection: Set<Int>): Int? {
+    val target = input.toIntOrNull()?.takeIf { it in 1..positions } ?: return null
+    val index = target - 1
+    val range = index until index + selection.size
+    return index.takeUnless { selection.all { position -> position in range } }
 }

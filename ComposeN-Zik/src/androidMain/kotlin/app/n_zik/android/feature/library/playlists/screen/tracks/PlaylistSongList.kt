@@ -86,7 +86,6 @@ import app.n_zik.android.feature.library.playlists.screen.actions.rememberPlayli
 import app.n_zik.android.feature.library.playlists.screen.header.OnlinePlaylistHeader
 import app.n_zik.android.data.youtube.playlist.PlaylistBrowseScope
 import app.n_zik.android.data.youtube.playlist.completeImportTracks
-import app.n_zik.android.data.youtube.playlist.hasCompleteTracks
 import app.n_zik.android.data.youtube.playlist.isYouTubeMix
 import app.n_zik.android.feature.library.playlists.screen.loading.rememberPlaylistTrackLoad
 import app.n_zik.android.core.media.asMediaItem
@@ -98,7 +97,6 @@ import app.n_zik.android.data.settings.excludeDislikedSongsKey
 import app.n_zik.android.data.settings.maxSongsInQueueKey
 import app.n_zik.android.data.settings.otherLanguageAppPlaylistKey
 import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.playback.controls.addNextOffMain
 import app.n_zik.android.playback.controls.queueMediaItemsOffMain
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.downloads.startPlaylistRowDownload
@@ -270,29 +268,38 @@ internal fun PlaylistSongList(
     val actionSongs = selectedSongs()
     val hasNonDislikedSongs = actionSongs.any { it.key !in dislikedSongs }
     val radioActive = binder?.isRadioActive == true
-    val canUseRadio = binder != null && !ltGuestLocked && (hasNonDislikedSongs || radioActive)
+    val canControlQueue = binder != null && !ltGuestLocked
+    val canQueueSelection = canControlQueue && hasNonDislikedSongs
+    val canUseRadio = canControlQueue && (hasNonDislikedSongs || radioActive)
     val favoriteMediaItems = if (itemSelector.isActive) {
         remember(actionSongs) { actionSongs.map(Innertube.SongItem::asMediaItem) }
     } else collectionMediaItems
-    val playNext = PlayNext(enabled = hasNonDislikedSongs && !ltGuestLocked && binder != null, dismissOnClick = false) {
-        if (!ownsBrowse()) return@PlayNext
-        val player = binder?.player ?: return@PlayNext
-        val items = playableSelection().map(::playlistTrack).ifEmpty { return@PlayNext }
+    fun queueSelection(playNext: Boolean) {
+        if (!ownsBrowse()) return
+        val nextPlayer = if (playNext) binder?.player ?: return else null
+        val items = playableSelection().map(::playlistTrack)
+        if (playNext && items.isEmpty()) return
         val completeSelection = itemSelector.captureSelectionCompletion()
         val menuKey = menuState.transitionKey
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            if (ownsBrowse() && player.addNextOffMain(items, context)) {
+            if (!ownsBrowse()) return@launch
+            val applied = queueMediaItemsOffMain(items, context, playNext) { nextPlayer ?: binder?.player }
+            if (applied) {
                 completeSelection()
                 if (menuState.isCurrentMenu(menuKey)) menuState.hide()
             }
         }
     }
+    val playNext = PlayNext(enabled = canQueueSelection, dismissOnClick = false) { queueSelection(playNext = true) }
     val favorites = rememberCollectionFavoritesButton(
         mediaItems = remember(favoriteMediaItems) { favoriteMediaItems.distinctBy { it.mediaId } },
         kind = CollectionFavoritesKind.Playlist,
-        enabled = playlistPage != null && !forceSongPlaceholders && preview == null &&
-            (itemSelector.isActive || (isMix && !continuationLoading) ||
-                !continuationLoading && trackLoad.continuationStop == null && playlistPage?.hasCompleteTracks == true),
+        enabled = !forceSongPlaceholders && preview == null && playlistPage.canFavoriteTracks(
+            selecting = itemSelector.isActive,
+            loading = continuationLoading,
+            mix = isMix,
+            stopped = trackLoad.continuationStop != null,
+        ),
         collectionKey = browseId,
         likeStates = likeStatesMap,
         requestAllowed = ::ownsBrowse,
@@ -345,25 +352,13 @@ internal fun PlaylistSongList(
         ),
         ToolbarControl.ENQUEUE to collectionToolbarAction(
             ToolbarControl.ENQUEUE,
-            enabled = !toolbarLoading && hasNonDislikedSongs && !ltGuestLocked && binder != null,
+            enabled = !toolbarLoading && canQueueSelection,
             label = R.string.player_action_enqueue_songs,
             dismissMenu = false,
-        ) {
-            if (ownsBrowse()) {
-                val items = playableSelection().map(::playlistTrack)
-                val completeSelection = itemSelector.captureSelectionCompletion()
-                val menuKey = menuState.transitionKey
-                NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                    if (ownsBrowse() && queueMediaItemsOffMain(items, context, playNext = false) { binder?.player }) {
-                        completeSelection()
-                        if (menuState.isCurrentMenu(menuKey)) menuState.hide()
-                    }
-                }
-            }
-        },
+        ) { queueSelection(playNext = false) },
         ToolbarControl.SHUFFLE to collectionToolbarAction(
             ToolbarControl.SHUFFLE,
-            enabled = !toolbarLoading && hasNonDislikedSongs && !ltGuestLocked && binder != null,
+            enabled = !toolbarLoading && canQueueSelection,
             icon = shuffleButtonIcon(),
             dismissMenu = false,
             onClick = ::shuffleSelection,
@@ -402,7 +397,7 @@ internal fun PlaylistSongList(
         recommendationPlayback = {
             filteredPageSongs.orEmpty().filterNot { it.key in dislikedSongs }.map(::playlistTrack)
         },
-        canQueueRow = { song -> binder != null && !ltGuestLocked && song.key !in dislikedSongs },
+        canQueueRow = { song -> canControlQueue && song.key !in dislikedSongs },
         queueRow = ::queueRow,
         onDownload = { song -> if (ownsBrowse()) startPlaylistRowDownload(context, song.asMediaItem) },
         isLiked = { likeStatesMap[it] },

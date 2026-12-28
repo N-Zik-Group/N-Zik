@@ -247,25 +247,20 @@ class OnlinePlaylistItemMenu private constructor(
             finalAction = { menuState.hide() }
         )
 
-        val downloadAllDialog = DownloadAllSongsDialog.forCollection { songs.orEmpty() }
-        val downloadAll = downloadAllDialog.withMenuClick {
+        // Resolve the current menu state on click, after any metadata or parental control changes.
+        fun withLoadedSongs(action: () -> Unit) {
             val currentSongs = songs
             when {
                 currentSongs == null -> warnPlaylistSongsUnavailable(contentUnavailable)
                 currentSongs.isEmpty() -> Toaster.e(R.string.player_no_song_found)
-                else -> downloadAllDialog.onShortClick()
+                else -> action()
             }
         }
 
-        val deleteAllDialog = DeleteAllDownloadedSongsDialog { songs ?: emptyList() }
-        val deleteAll = deleteAllDialog.withMenuClick {
-            val currentSongs = songs
-            when {
-                currentSongs == null -> warnPlaylistSongsUnavailable(contentUnavailable)
-                currentSongs.isEmpty() -> Toaster.e(R.string.player_no_song_found)
-                else -> deleteAllDialog.onShortClick()
-            }
-        }
+        val downloadAllDialog = DownloadAllSongsDialog.forCollection { songs.orEmpty() }
+        val downloadAll = downloadAllDialog.withMenuClick { withLoadedSongs(downloadAllDialog::onShortClick) }
+        val deleteAllDialog = DeleteAllDownloadedSongsDialog { songs.orEmpty() }
+        val deleteAll = deleteAllDialog.withMenuClick { withLoadedSongs(deleteAllDialog::onShortClick) }
 
         val importStatus = when {
             unknownRatings.isNotEmpty() -> CollectionImportStatus.Unavailable

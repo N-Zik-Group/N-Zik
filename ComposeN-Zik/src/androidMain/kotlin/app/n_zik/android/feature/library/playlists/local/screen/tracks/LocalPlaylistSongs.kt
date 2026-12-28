@@ -419,6 +419,8 @@ fun LocalPlaylistSongs(
         ) {
             val canManageDownloads = !onDeviceOnly && !deviceOnlyPlaylist && items.any { !it.isLocal }
             val canDownloadAction = { getSongs().any { !it.isLocal } }
+            fun canEditPositions() = canEditPlaylistPositions(onDeviceOnly, sort.sortBy, isRewindPlaylist)
+            fun canUseNetwork() = !onDeviceOnly && !offlineMode
             LocalPlaylistToolbar(
                 playlistId = playlistId,
                 items = items,
@@ -440,14 +442,14 @@ fun LocalPlaylistSongs(
                         "insertion_position" -> if (!forceOnDevice && playlist?.supportsInsertionPosition() == true) insertionDialog else null
                         "pin" -> if (canPinPlaylist) pin else null
                         "search" -> search
-                        // Spec 2: renumbering/position-lock rewrites position, destroying the top order
-                        "position_lock" -> if (!onDeviceOnly && sort.sortBy == PlaylistSongSortBy.Custom && !isRewindPlaylist) positionLock else null
-                        "match" -> if (!onDeviceOnly &&
-                            (matchAction.isRunning || (membershipEditable && !offlineMode && hasUnmatchedSongs))
+                        "position_lock" -> if (canEditPositions()) positionLock else null
+                        "match" -> if (matchingAvailable(
+                                onDeviceOnly, matchAction.isRunning, membershipEditable, offlineMode, hasUnmatchedSongs,
+                            )
                         ) {
                             itemSelector.guard(matchAction.button) { matchAction.isRunning || getSongs().any(Song::isUnmatched) }
                         } else null
-                        "renumber" -> if (!onDeviceOnly && sort.sortBy == PlaylistSongSortBy.Custom && !isRewindPlaylist) renumberDialog else null
+                        "renumber" -> if (canEditPositions()) renumberDialog else null
                         "download_all" -> if (canManageDownloads) {
                             downloadAllDialog.withMenuClick(canDownloadAction, downloadAllDialog::onShortClick)
                         } else null
@@ -458,9 +460,9 @@ fun LocalPlaylistSongs(
                         "play_next" -> itemSelector.guard(playNext, hasEligibleSelection)
                         "enqueue" -> itemSelector.guard(enqueue, hasEligibleSelection)
                         "add_to_favorite" -> collectionFavorites
-                        "sync" -> if (!onDeviceOnly && !offlineMode && canRefreshPlaylist(playlist)) syncComponent else null
+                        "sync" -> if (canUseNetwork() && canRefreshPlaylist(playlist)) syncComponent else null
                         "refresh_on_open" -> if (!onDeviceOnly && canRefreshPlaylist(playlist)) refreshOnOpen else null
-                        "listen_on_yt" -> if (!onDeviceOnly && !offlineMode && listenOnYT != null) listenOnYT else null
+                        "listen_on_yt" -> if (canUseNetwork()) listenOnYT else null
                         // Rewind playlists preserve their language-neutral names.
                         "rename" -> if (canEditPlaylistMetadata) metadataActions.renameDialog else null
                         "rename_author" -> if (canEditPlaylistMetadata && sourceKind != PlaylistLinkKind.Local) metadataActions.renameAuthorDialog else null
@@ -468,7 +470,7 @@ fun LocalPlaylistSongs(
                         "delete" -> if (!forceOnDevice) deleteDialog.toolbarAction() else null
                         "thumbnail_picker" -> if (!forceOnDevice) coverActions.thumbnailPicker else null
                         "reset_thumbnail" -> if (!forceOnDevice) coverActions.resetThumbnail else null
-                        "update" -> if (!onDeviceOnly && !offlineMode) itemSelector.guard(updateSongsDialog) { getSongs().any { !it.isLocal } } else null
+                        "update" -> if (canUseNetwork()) itemSelector.guard(updateSongsDialog, canDownloadAction) else null
                         else -> null
                     }
                 },
@@ -492,3 +494,16 @@ internal fun localPlaylistActionSongs(
     val eligibleSongs = if (onDeviceOnly) visibleSongs.filter(Song::isLocal) else visibleSongs
     return selectionActionTargets(selectionActive, selectedSongs, eligibleSongs, Song::id, Song::id, selectionOrder = !onDeviceOnly)
 }
+
+/** Both position controls write a custom order, which would overwrite Rewind rankings. */
+internal fun canEditPlaylistPositions(onDeviceOnly: Boolean, sort: PlaylistSongSortBy, rewind: Boolean): Boolean =
+    !onDeviceOnly && sort == PlaylistSongSortBy.Custom && !rewind
+
+/** An existing match must remain reachable even after the device goes offline. */
+internal fun matchingAvailable(
+    onDeviceOnly: Boolean,
+    running: Boolean,
+    editable: Boolean,
+    offline: Boolean,
+    hasUnmatchedSongs: Boolean,
+): Boolean = !onDeviceOnly && (running || (editable && !offline && hasUnmatchedSongs))

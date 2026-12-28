@@ -187,7 +187,7 @@ private fun parseServiceRow(
         val artistNames = row["Artists"]?.splitArtistNames()
         val artistIds = row["ArtistIds"]?.split(",")
         val mutableArtists = mutableListOf<Artist>()
-        if (artistIds != null && (artistNames?.size == artistIds.size)) {
+        if (artistIds != null && artistNames?.size == artistIds.size) {
             for(idx in artistIds.indices){
                 val artistName = artistNames.getOrNull(idx)
                 val artistId = artistIds.getOrNull(idx)
