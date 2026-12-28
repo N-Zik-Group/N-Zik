@@ -85,6 +85,13 @@
     <string name="history_activity_artist">Artista</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Histórico</string>
+    <string name="library_display_action">Visualização</string>
+    <string name="library_display_grid_small">Grade · Pequena</string>
+    <string name="library_display_grid_medium">Grade · Média</string>
+    <string name="library_display_grid_large">Grade · Grande</string>
+    <string name="library_display_list_compact">Lista · Compacta</string>
+    <string name="library_display_list_standard">Lista · Padrão</string>
+    <string name="library_display_list_detailed">Lista · Detalhada</string>
     <string name="library_layout_grid_label">Grade</string>
     <string name="library_layout_list_label">Lista</string>
     <string name="library_local_media_permission_message">Permissão de mídia necessária, por favor autorize.</string>
