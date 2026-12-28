@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.player.components.timeline
 
 import android.app.Application
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.media3.common.C
 import io.mockk.every
 import io.mockk.verify
@@ -8,6 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.feature.player.components.timeline.GetSeekBarPendingSeekTargetTestBase.Companion.BASE_POSITION_MS
 import app.n_zik.android.feature.player.components.timeline.GetSeekBarPendingSeekTargetTestBase.Companion.LIVE_POSITION_MS
 import app.n_zik.android.feature.player.components.timeline.GetSeekBarPendingSeekTargetTestBase.Companion.MEDIA_DURATION_MS
@@ -28,8 +30,7 @@ internal class GetSeekBarPendingSeekTargetTest : GetSeekBarPendingSeekTargetTest
 
         // The player is still reporting the old position - after several release-effect poll
         // cycles (50 ms) the label must STILL hold the 0:35 target, not snap back to 0:30.
-        composeRule.mainClock.advanceTimeBy(300)
-        composeRule.waitForIdle()
+        advanceTimeline(300)
         assertLabelPresent("0:35")
         assertLabelGone("0:30")
         // The remaining label holds the SAME target (2:45 = 200 s − 0:35), not the stale
@@ -48,21 +49,18 @@ internal class GetSeekBarPendingSeekTargetTest : GetSeekBarPendingSeekTargetTest
         content()
         clickForward()
         verify(exactly = 1) { mockPlayer.seekTo(BASE_POSITION_MS + STEP_MS) }
-        composeRule.mainClock.advanceTimeBy(300)
-        composeRule.waitForIdle()
+        advanceTimeline(300)
         assertLabelPresent("0:35")
 
         // The player commits the seek: the polled position converges on the held target -
         // the release effect clears the hold (500 ms tolerance, one poll cycle).
         fakePosition = BASE_POSITION_MS + STEP_MS
-        composeRule.mainClock.advanceTimeBy(150)
-        composeRule.waitForIdle()
+        advanceTimeline(150)
 
         // Proves the RELEASE, not a continued hold: a later position change is shown
         // directly. (If the hold were stuck on 35_000 the label would still read "0:35".)
         fakePosition = BASE_POSITION_MS + 2 * STEP_MS
-        composeRule.mainClock.advanceTimeBy(100)
-        composeRule.waitForIdle()
+        advanceTimeline(100)
         assertLabelPresent("0:40")
         assertLabelGone("0:35")
 
@@ -104,15 +102,13 @@ internal class GetSeekBarPendingSeekTargetTest : GetSeekBarPendingSeekTargetTest
         verify(exactly = 1) { mockPlayer.seekTo(LIVE_POSITION_MS + STEP_MS) }
         // Pump so the held target reaches the label. The hold cannot release yet: the live
         // position is still 5_000 ms away from the target (outside the 500 ms tolerance).
-        composeRule.mainClock.advanceTimeBy(100)
-        composeRule.waitForIdle()
+        advanceTimeline(100)
         assertLabelPresent("1:45")
 
         // The player commits the seek (live position reaches the target) while the polled
         // cache (fakePosition) stays frozen on its stale value.
         every { mockPlayer.currentPosition } returns LIVE_POSITION_MS + STEP_MS
-        composeRule.mainClock.advanceTimeBy(150)
-        composeRule.waitForIdle()
+        advanceTimeline(150)
 
         assertLabelPresent("0:30")
         assertLabelGone("1:45")
@@ -135,14 +131,18 @@ internal class GetSeekBarPendingSeekTargetTest : GetSeekBarPendingSeekTargetTest
         content(duration = MEDIA_DURATION_MS, sheetProgress = 0.1f)
         assertLabelPresent("2:50")
         fakePosition = MEDIA_DURATION_MS - 200L
-        composeRule.mainClock.advanceTimeBy(150)
-        composeRule.waitForIdle()
+        advanceTimeline(150)
         assertLabelPresent("3:19")
         assertLabelPresent("0:01")
         verify(exactly = 0) { mockPlayer.pause() }
-        composeRule.mainClock.advanceTimeBy(5_000)
-        composeRule.waitForIdle()
+        advanceTimeline(5_000)
         verify(exactly = 0) { mockPlayer.play() }
     }
 
+    private fun advanceTimeline(millis: Long) {
+        // With autoAdvance off, deliver the tap or fake player write before the next test frame.
+        composeRule.runOnIdle { Snapshot.sendApplyNotifications() }
+        composeRule.mainClock.advanceTimeBy(millis)
+        composeRule.waitForIdle()
+    }
 }

@@ -122,7 +122,8 @@ internal class PlayerInfoRailGeometryScenarios(
             val points = buildList {
                 for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
                     val color = pixels[x, y]
-                    if ((y < split) == top && color.red < .4f && color.green > .8f && color.blue > .8f)
+                    val inTopHalf = y < split
+                    if (inTopHalf == top && color.red < .4f && color.green > .8f && color.blue > .8f)
                         add(x)
                 }
             }

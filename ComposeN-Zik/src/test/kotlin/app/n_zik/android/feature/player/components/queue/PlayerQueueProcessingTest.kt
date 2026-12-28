@@ -133,18 +133,18 @@ class PlayerQueueProcessingTest {
             val total = rememberPlayerQueueDuration(captured, items, enabled = true, profile = "default")
             SideEffect { readings.add(captured to total) }
         }
-        compose.waitUntil(5_000) { (first to PlayerQueueDuration.Known(60_000L)) in readings }
+        compose.waitUntil(5_000) { first to PlayerQueueDuration.Known(60_000L) in readings }
         applySnapshotChanges { source.value = second }
-        compose.waitUntil(5_000) { (second to PlayerQueueDuration.Known(61_789L)) in readings }
+        compose.waitUntil(5_000) { second to PlayerQueueDuration.Known(61_789L) in readings }
         applySnapshotChanges { source.value = third }
-        compose.waitUntil(5_000) { (third to PlayerQueueDuration.Known(120_000L)) in readings }
+        compose.waitUntil(5_000) { third to PlayerQueueDuration.Known(120_000L) in readings }
         applySnapshotChanges { source.value = Timeline.EMPTY }
-        compose.waitUntil(5_000) { (Timeline.EMPTY to PlayerQueueDuration.Known(0L)) in readings }
-        assertTrue((first to PlayerQueueDuration.Loading) in readings)
-        assertFalse((second to PlayerQueueDuration.Loading) in readings)
-        assertTrue((second to PlayerQueueDuration.Known(60_000L)) in readings)
-        assertTrue((third to PlayerQueueDuration.Loading) in readings)
-        assertFalse((third to PlayerQueueDuration.Known(61_789L)) in readings)
+        compose.waitUntil(5_000) { Timeline.EMPTY to PlayerQueueDuration.Known(0L) in readings }
+        assertTrue(first to PlayerQueueDuration.Loading in readings)
+        assertFalse(second to PlayerQueueDuration.Loading in readings)
+        assertTrue(second to PlayerQueueDuration.Known(60_000L) in readings)
+        assertTrue(third to PlayerQueueDuration.Loading in readings)
+        assertFalse(third to PlayerQueueDuration.Known(61_789L) in readings)
     }
 
     @Test

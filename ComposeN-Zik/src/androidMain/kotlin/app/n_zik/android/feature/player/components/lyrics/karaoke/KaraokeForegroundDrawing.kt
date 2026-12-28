@@ -72,16 +72,7 @@ internal fun ContentDrawScope.drawKaraokeForeground(
 
                 val charBox = layout.getBoundingBox(activeCharIdx)
 
-                drawContext.canvas.save()
-                val pivotX = charBox.left + charBox.width / 2f
-                val pivotY = charBox.bottom
-                drawContext.canvas.translate(pivotX, pivotY + charBounceY)
-                drawContext.canvas.scale(scaleFactor, scaleFactor)
-                drawContext.canvas.translate(-pivotX, -pivotY)
-
-                drawContext.canvas.clipRect(Rect(charBox.left, charBox.top, charBox.right, charBox.bottom))
-                this@drawKaraokeForeground.drawContent()
-                drawContext.canvas.restore()
+                drawKaraokeGlyph(charBox, charBounceY, scaleFactor, showDebug = false)
             }
         }
     } else {
@@ -151,20 +142,9 @@ internal fun ContentDrawScope.drawKaraokeForeground(
                             // Oscillation continues from where it ended, fading out
                             val endPhase = charPos * waveFrequency - waveFrequency * 1.5f
                             val wavePhase = endPhase + fadeProgress * 0.5f // slight forward motion
-                            val charWaveY = sin(wavePhase).toFloat() * waveAmplitude
+                            val charWaveY = sin(wavePhase) * waveAmplitude
 
-                            val pivotX = charBox.left + charBox.width / 2f
-                            val pivotY = charBox.bottom
-                            drawContext.canvas.save()
-                            drawContext.canvas.translate(pivotX, pivotY + charWaveY - riseAmount)
-                            drawContext.canvas.scale(scaleAmount, scaleAmount)
-                            drawContext.canvas.translate(-pivotX, -pivotY)
-                            drawContext.canvas.clipRect(Rect(charBox.left, charBox.top, charBox.right, charBox.bottom))
-                            this@drawKaraokeForeground.drawContent()
-                            if (showClipRectsDebug) {
-                                drawRect(Color.Green.copy(alpha = 0.35f), Offset(charBox.left, charBox.top), Size(charBox.width, charBox.height))
-                            }
-                            drawContext.canvas.restore()
+                            drawKaraokeGlyph(charBox, charWaveY, scaleAmount, showClipRectsDebug, riseAmount)
                         }
                         drawContext.canvas.restore()
                     }
@@ -176,7 +156,7 @@ internal fun ContentDrawScope.drawKaraokeForeground(
                         val globalIdx = (word.charStartIndex + charIdx).coerceIn(0, displayedText.length - 1)
                         val charBox = layout.getBoundingBox(globalIdx)
                         drawContext.canvas.save()
-                        drawContext.canvas.clipRect(Rect(charBox.left, charBox.top, charBox.right, charBox.bottom))
+                        drawContext.canvas.clipRect(charBox)
                         this@drawKaraokeForeground.drawContent()
                         drawContext.canvas.restore()
                     }
@@ -232,7 +212,7 @@ internal fun ContentDrawScope.drawKaraokeForeground(
                             drawRect(
                                 Color.Red.copy(alpha = 0.35f),
                                 Offset(startBox.left - pad, startBox.top - waveAmplitude - riseAmount - pad),
-                                Size((fillRight + pad) - (startBox.left - pad), (endBox.bottom + waveAmplitude + pad) - (startBox.top - waveAmplitude - riseAmount - pad))
+                                Size(fillRight + pad - (startBox.left - pad), endBox.bottom + waveAmplitude + pad - (startBox.top - waveAmplitude - riseAmount - pad))
                             )
                         }
                     } else {
@@ -273,21 +253,9 @@ internal fun ContentDrawScope.drawKaraokeForeground(
                             val charPos = charIdx.toFloat() / wordLen.coerceAtLeast(1)
 
                             val wavePhase = charPos * waveFrequency - linearProgress * waveFrequency * 1.5f
-                            val charWaveY = sin(wavePhase).toFloat() * waveAmplitude
+                            val charWaveY = sin(wavePhase) * waveAmplitude
 
-                            val pivotX = charBox.left + charBox.width / 2f
-                            val pivotY = charBox.bottom
-
-                            drawContext.canvas.save()
-                            drawContext.canvas.translate(pivotX, pivotY + charWaveY - riseAmount)
-                            drawContext.canvas.scale(scaleAmount, scaleAmount)
-                            drawContext.canvas.translate(-pivotX, -pivotY)
-                            drawContext.canvas.clipRect(Rect(charBox.left, charBox.top, charBox.right, charBox.bottom))
-                            this@drawKaraokeForeground.drawContent()
-                            if (showClipRectsDebug) {
-                                drawRect(Color.Green.copy(alpha = 0.35f), Offset(charBox.left, charBox.top), Size(charBox.width, charBox.height))
-                            }
-                            drawContext.canvas.restore()
+                            drawKaraokeGlyph(charBox, charWaveY, scaleAmount, showClipRectsDebug, riseAmount)
                         }
                         drawContext.canvas.restore()
                     }
@@ -315,24 +283,33 @@ internal fun ContentDrawScope.drawKaraokeForeground(
                     val charBounceY = -bounceFactor * with(density) { 0.8.dp.toPx() }
                     val scaleFactor = 1f + (bounceFactor * 0.05f)
 
-                    drawContext.canvas.save()
-                    val pivotX = charBox.left + charBox.width / 2f
-                    val pivotY = charBox.bottom
-                    drawContext.canvas.translate(pivotX, pivotY + charBounceY)
-                    drawContext.canvas.scale(scaleFactor, scaleFactor)
-                    drawContext.canvas.translate(-pivotX, -pivotY)
-
-                    drawContext.canvas.save()
-                    drawContext.canvas.clipRect(Rect(charBox.left, charBox.top, charBox.right, charBox.bottom))
-                    this@drawKaraokeForeground.drawContent()
-                    if (showClipRectsDebug) {
-                        drawRect(Color.Green.copy(alpha = 0.35f), Offset(charBox.left, charBox.top), Size(charBox.width, charBox.height))
-                    }
-                    drawContext.canvas.restore()
-
-                    drawContext.canvas.restore()
+                    drawKaraokeGlyph(charBox, charBounceY, scaleFactor, showClipRectsDebug)
                 }
             }
         }
+    }
+}
+
+/** Clip in the transformed glyph coordinates while keeping the parent line gate intact. */
+internal fun ContentDrawScope.drawKaraokeGlyph(
+    box: Rect,
+    offsetY: Float,
+    scale: Float,
+    showDebug: Boolean,
+    rise: Float = 0f,
+) {
+    val pivotX = box.left + box.width / 2f
+    val pivotY = box.bottom
+    val canvas = drawContext.canvas
+    canvas.save()
+    try {
+        canvas.translate(pivotX, pivotY + offsetY - rise)
+        canvas.scale(scale, scale)
+        canvas.translate(-pivotX, -pivotY)
+        canvas.clipRect(box)
+        drawContent()
+        if (showDebug) drawRect(Color.Green.copy(alpha = 0.35f), box.topLeft, box.size)
+    } finally {
+        canvas.restore()
     }
 }

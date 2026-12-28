@@ -13,6 +13,7 @@ import androidx.compose.runtime.Immutable
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.core.privacy.JournalPermission
 import app.n_zik.android.core.privacy.PermissionEventKind
@@ -20,6 +21,7 @@ import app.n_zik.android.core.privacy.PermissionFeature
 import app.n_zik.android.core.privacy.PermissionUsageJournal
 import app.n_zik.android.playback.audio.isBluetoothAudioType
 
+/** One visible output and its optional hardware identity in the route menu. */
 @Immutable
 data class AudioDevice(
     val name: String,
@@ -32,6 +34,7 @@ data class AudioDevice(
     val hardwareType: Int = -1
 )
 
+/** Presentation category shared by the device list and its icons. */
 enum class AudioDeviceType {
     BLUETOOTH,
     WIRED_HEADPHONES,
@@ -88,6 +91,81 @@ private fun pairedOutputs(context: Context, outputs: Array<AudioDeviceInfo>): Ma
     )
 }
 
+private fun AudioDeviceInfo.connectedOutput(
+    name: String,
+    kind: AudioDeviceType,
+    battery: Int? = null,
+) = AudioDevice(
+    name = name,
+    type = kind,
+    isConnected = true,
+    deviceId = id,
+    hardwareType = type,
+    batteryLevel = battery?.takeIf { it in 0..100 },
+)
+
+private fun AudioDeviceInfo.bluetoothOutput(
+    context: Context,
+    paired: Map<String, BluetoothDevice>,
+): AudioDevice {
+    val productName = this.productName?.toString()
+    val btDevice = productName?.let { paired[it] }
+    val customName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && btDevice != null &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+    ) {
+        try {
+            val alias = btDevice.alias
+            alias?.takeIf(String::isNotBlank)
+        } catch (_: SecurityException) {
+            Timber.tag("AudioDeviceMenu").w("Bluetooth alias access revoked")
+            null
+        }
+    } else null
+    val batteryLevel = if (btDevice != null && checkBluetoothPermission(context)) {
+        try {
+            BluetoothDevice::class.java.getMethod("getBatteryLevel").invoke(btDevice) as? Int
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            Timber.tag("AudioDeviceMenu").w("Bluetooth battery unavailable: %s", error.javaClass.simpleName)
+            null
+        }
+    } else null
+    return connectedOutput(
+        customName ?: productName?.takeIf(String::isNotBlank)
+            ?: context.getString(R.string.audio_output_bluetooth_device_label),
+        AudioDeviceType.BLUETOOTH,
+        batteryLevel,
+    )
+}
+
+private fun AudioDeviceInfo.menuOutput(
+    context: Context,
+    paired: Map<String, BluetoothDevice>,
+): AudioDevice? {
+    if (isBluetoothAudioType(type)) return bluetoothOutput(context, paired)
+    return when (type) {
+        AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> connectedOutput(
+            context.getString(R.string.audio_output_wired_headphones_label),
+            AudioDeviceType.WIRED_HEADPHONES,
+        )
+        AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE -> connectedOutput(
+            productName?.toString() ?: context.getString(R.string.audio_output_usb_audio_label),
+            AudioDeviceType.USB_HEADSET,
+        )
+        AudioDeviceInfo.TYPE_BUS -> connectedOutput(
+            productName?.toString()?.takeIf(String::isNotBlank)
+                ?: context.getString(R.string.audio_output_external_speaker_label),
+            AudioDeviceType.EXTERNAL_SPEAKER,
+        )
+        AudioDeviceInfo.TYPE_HDMI -> connectedOutput("HDMI", AudioDeviceType.HDMI)
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> connectedOutput(
+            context.getString(R.string.audio_output_phone_speaker_label),
+            AudioDeviceType.PHONE_SPEAKER,
+        )
+        else -> null
+    }
+}
+
 /** Enumerates outputs, including Bluetooth details. Call on a data dispatcher. */
 internal fun loadDevices(
     context: Context,
@@ -98,8 +176,6 @@ internal fun loadDevices(
 ) {
     try {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val devices = mutableListOf<AudioDevice>()
-
         val audioDevices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
 
         val paired = try {
@@ -111,96 +187,7 @@ internal fun loadDevices(
             // A missing or unavailable Bluetooth service must not hide other outputs.
             emptyMap()
         }
-        audioDevices.forEach { deviceInfo ->
-            val device = if (isBluetoothAudioType(deviceInfo.type)) {
-                val productName = deviceInfo.productName?.toString()
-                val btDevice = productName?.let { paired[it] }
-                val customName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && btDevice != null &&
-                    checkBluetoothPermission(context)
-                ) {
-                    try {
-                        @SuppressLint("MissingPermission")
-                        val alias = btDevice.alias
-                        alias?.takeIf(String::isNotBlank)
-                    } catch (_: SecurityException) {
-                        Timber.tag("AudioDeviceMenu").w("Bluetooth alias access revoked")
-                        null
-                    }
-                } else null
-                val batteryLevel = if (btDevice != null && checkBluetoothPermission(context)) {
-                    try {
-                        BluetoothDevice::class.java.getMethod("getBatteryLevel").invoke(btDevice) as? Int
-                    } catch (error: Exception) {
-                        if (error is CancellationException) throw error
-                        Timber.tag("AudioDeviceMenu").w("Bluetooth battery unavailable: %s", error.javaClass.simpleName)
-                        null
-                    }
-                } else null
-
-                AudioDevice(
-                    name = customName ?: productName?.takeIf(String::isNotBlank)
-                        ?: context.getString(R.string.audio_output_bluetooth_device_label),
-                    type = AudioDeviceType.BLUETOOTH,
-                    isConnected = true,
-                    isActive = false,
-                    batteryLevel = batteryLevel?.takeIf { it in 0..100 },
-                    deviceId = deviceInfo.id,
-                    hardwareType = deviceInfo.type
-                )
-            } else when (deviceInfo.type) {
-                AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> {
-                    AudioDevice(
-                        name = context.getString(R.string.audio_output_wired_headphones_label),
-                        type = AudioDeviceType.WIRED_HEADPHONES,
-                        isConnected = true,
-                        isActive = false,
-                        deviceId = deviceInfo.id,
-                        hardwareType = deviceInfo.type
-                    )
-                }
-                AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE -> {
-                    AudioDevice(
-                        name = deviceInfo.productName?.toString() ?: context.getString(R.string.audio_output_usb_audio_label),
-                        type = AudioDeviceType.USB_HEADSET,
-                        isConnected = true,
-                        isActive = false,
-                        deviceId = deviceInfo.id,
-                        hardwareType = deviceInfo.type
-                    )
-                }
-                AudioDeviceInfo.TYPE_BUS -> AudioDevice(
-                    name = deviceInfo.productName?.toString()?.takeIf(String::isNotBlank)
-                        ?: context.getString(R.string.audio_output_external_speaker_label),
-                    type = AudioDeviceType.EXTERNAL_SPEAKER,
-                    isConnected = true,
-                    deviceId = deviceInfo.id,
-                    hardwareType = deviceInfo.type,
-                )
-                AudioDeviceInfo.TYPE_HDMI -> {
-                    AudioDevice(
-                        name = "HDMI",
-                        type = AudioDeviceType.HDMI,
-                        isConnected = true,
-                        isActive = false,
-                        deviceId = deviceInfo.id,
-                        hardwareType = deviceInfo.type
-                    )
-                }
-                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> {
-                    AudioDevice(
-                        name = context.getString(R.string.audio_output_phone_speaker_label),
-                        type = AudioDeviceType.PHONE_SPEAKER,
-                        isConnected = true,
-                        isActive = false,
-                        deviceId = deviceInfo.id,
-                        hardwareType = deviceInfo.type
-                    )
-                }
-                else -> null
-            }
-            device?.let { devices.add(it) }
-        }
-
+        val devices = audioDevices.mapNotNull { it.menuOutput(context, paired) }
         val activeDevice = determineActiveDevice(audioManager, audioDevices, preferredDeviceId)
         val updatedDevices = devices.map { device ->
             val isActive = device.deviceId == activeDevice?.id
@@ -262,19 +249,13 @@ private fun determineActiveDevice(
         }
     }
 
-    return when {
-        audioDevices.any { isBluetoothAudioType(it.type) } ->
-            audioDevices.find { isBluetoothAudioType(it.type) }
-        audioDevices.any {
-            it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
-                    it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET
-        } ->
-            audioDevices.find {
-                it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
-                        it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET
-            }
-        else -> audioDevices.find { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER || it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }
-    }
+    return audioDevices.firstOrNull { isBluetoothAudioType(it.type) }
+        ?: audioDevices.firstOrNull {
+            it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET
+        }
+        ?: audioDevices.firstOrNull {
+            it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER || it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+        }
 }
 
 internal fun checkBluetoothPermission(context: Context): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

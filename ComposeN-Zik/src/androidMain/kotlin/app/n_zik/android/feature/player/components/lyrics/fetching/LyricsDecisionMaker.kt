@@ -63,9 +63,9 @@ object LyricsDecisionMaker {
             val isPlain = currentLyrics.type == LyricsType.Unsynced.name
             return FetchNeeds(
                 currentLyrics = currentLyrics,
-                needKaraokeFetch = hasTrackTitle && karaokeNotAttempted && (if (isKaraoke) refresh else searchHigherFormats),
-                needSyncedFetch = allowTimed && syncedNotAttempted && (if (isPlain) searchHigherFormats else
-                    refresh && currentLyrics.type == LyricsType.Synced.name),
+                needKaraokeFetch = hasTrackTitle && karaokeNotAttempted && if (isKaraoke) refresh else searchHigherFormats,
+                needSyncedFetch = allowTimed && syncedNotAttempted && if (isPlain) searchHigherFormats else
+                    refresh && currentLyrics.type == LyricsType.Synced.name,
                 needUnsyncedFetch = hasTrackTitle && refresh && unsyncedNotAttempted && isPlain,
             )
         }

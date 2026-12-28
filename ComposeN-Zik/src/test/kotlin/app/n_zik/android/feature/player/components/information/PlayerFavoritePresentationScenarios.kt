@@ -219,7 +219,7 @@ internal class PlayerFavoritePresentationScenarios(
         }
         fun ripples(view: View): List<RippleDrawable> =
             listOfNotNull(view.background as? RippleDrawable) +
-                (if (view is ViewGroup) (0 until view.childCount).flatMap { ripples(view.getChildAt(it)) } else emptyList())
+                if (view is ViewGroup) (0 until view.childCount).flatMap { ripples(view.getChildAt(it)) } else emptyList()
         fun assertNativePress(expectedWidth: Float, expectedHeight: Float) {
             val pressed = ripples(requireNotNull(rootView)).filter { android.R.attr.state_pressed in it.state }
             assertEquals("Exactly the real pointer-driven control must own a pressed platform ripple", 1, pressed.size)

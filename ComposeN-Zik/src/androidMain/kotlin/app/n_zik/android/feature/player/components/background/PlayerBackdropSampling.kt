@@ -247,7 +247,7 @@ internal fun averagePlayerBackdrop(pixels: IntArray, size: IntSize, region: Rect
     for (y in top until bottom) for (x in left until right) {
         val pixel = pixels[y * size.width + x]
         // Rounded clipping can leave a few transparent edge pixels in an otherwise usable region.
-        if ((pixel ushr 24) < 250) continue
+        if (pixel ushr 24 < 250) continue
         red += (pixel ushr 16) and 255
         green += (pixel ushr 8) and 255
         blue += pixel and 255
@@ -354,7 +354,7 @@ internal fun rememberPlayerBackdropSampling(
                             if (state.hasDecision) {
                                 Timber.tag("PlayerBackdropSampling").d(
                                     "Background sample ready: %dx%d, opaque=%d/%d", size.width, size.height,
-                                    pixels.count { (it ushr 24) >= 250 }, pixels.size,
+                                    pixels.count { it ushr 24 >= 250 }, pixels.size,
                                 )
                                 try {
                                     animateAppearanceFraction(GlyphCorrectionDurationMs, state::setGlyphCorrectionProgress)

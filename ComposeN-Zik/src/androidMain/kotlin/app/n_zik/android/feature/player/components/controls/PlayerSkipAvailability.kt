@@ -7,6 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.media3.common.Player
 
+import app.n_zik.android.playback.utils.handleTransportPrevious
+import app.n_zik.android.playback.utils.playNextIfAvailable
+
+/** Snapshot of the native commands needed by the transport controls. */
 data class PlayerSkipAvailability(
     val next: Boolean,
     val previousItem: Boolean,
@@ -20,6 +24,22 @@ internal fun Player.skipAvailability() = PlayerSkipAvailability(
     previous = isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS),
     shuffle = mediaItemCount > 1,
 )
+
+/** A carousel that accepts the tap owns the seek until the artwork settles. */
+internal fun PlayerSkipAvailability.trySkip(
+    player: Player,
+    forward: Boolean,
+    guestLocked: Boolean,
+    carousel: ((Boolean) -> Boolean)?,
+    previousThreshold: () -> String,
+): Boolean {
+    if (guestLocked) return false
+    return if (forward) {
+        next && (carousel?.invoke(true) == true || player.playNextIfAvailable())
+    } else {
+        previous && player.handleTransportPrevious(previousThreshold(), carousel)
+    }
+}
 
 /** Track timeline, repeat and shuffle changes through the player's command events. */
 @Composable

@@ -284,16 +284,16 @@ internal fun Modifier.animatedM3EBackground(
                 // Assign shapes to grid cells
                 for (index in shapes.indices) {
                     val shape = shapes[index]
-                    val cellX = ((shape.x * gridSize).toInt()).coerceIn(0, gridSize - 1)
-                    val cellY = ((shape.y * gridSize).toInt()).coerceIn(0, gridSize - 1)
+                    val cellX = m3eCell(shape.x, gridSize)
+                    val cellY = m3eCell(shape.y, gridSize)
                     grid[cellY * gridSize + cellX].add(index)
                 }
 
                 // Collision detection - only check adjacent cells, process each pair once
                 for (i in shapes.indices) {
                     val shape1 = shapes[i]
-                    val cellX1 = ((shape1.x * gridSize).toInt()).coerceIn(0, gridSize - 1)
-                    val cellY1 = ((shape1.y * gridSize).toInt()).coerceIn(0, gridSize - 1)
+                    val cellX1 = m3eCell(shape1.x, gridSize)
+                    val cellY1 = m3eCell(shape1.y, gridSize)
 
                     for (dy in -1..1) {
                         for (dx in -1..1) {
@@ -312,8 +312,8 @@ internal fun Modifier.animatedM3EBackground(
                                     if (distSq < minDistSq && distSq > 0.0001f) {
                                         val dist = sqrt(distSq)
                                         val force = (minDist - dist) * 0.4f
-                                        val fx = (ddx / dist) * force
-                                        val fy = (ddy / dist) * force
+                                        val fx = ddx / dist * force
+                                        val fy = ddy / dist * force
                                         shape1.vx -= fx * delta
                                         shape1.vy -= fy * delta
                                         shape2.vx += fx * delta
@@ -324,34 +324,7 @@ internal fun Modifier.animatedM3EBackground(
                         }
                     }
 
-                    val currentSpeed = sqrt(shape1.vx * shape1.vx + shape1.vy * shape1.vy)
-                    if (currentSpeed > 0.001f) {
-                        val speedDiff = shape1.baseSpeed - currentSpeed
-                        shape1.vx += (shape1.vx / currentSpeed) * speedDiff * delta * 0.3f
-                        shape1.vy += (shape1.vy / currentSpeed) * speedDiff * delta * 0.3f
-                    }
-
-                    val speedSq = shape1.vx * shape1.vx + shape1.vy * shape1.vy
-                    if (speedSq > 4.0f) {
-                        val scale = 2.0f / sqrt(speedSq)
-                        shape1.vx *= scale
-                        shape1.vy *= scale
-                    }
-
-                    shape1.x += shape1.vx * delta
-                    shape1.y += shape1.vy * delta
-
-                    val margin = 0.08f
-                    val edgeForce = 0.15f
-                    if (shape1.x < margin) { shape1.vx += delta * edgeForce }
-                    if (shape1.x > 1f - margin) { shape1.vx -= delta * edgeForce }
-                    if (shape1.y < margin) { shape1.vy += delta * edgeForce }
-                    if (shape1.y > 1f - margin) { shape1.vy -= delta * edgeForce }
-
-                    if (shape1.x < -0.1f) { shape1.x = -0.1f; shape1.vx *= -1f }
-                    if (shape1.x > 1.1f) { shape1.x = 1.1f; shape1.vx *= -1f }
-                    if (shape1.y < -0.1f) { shape1.y = -0.1f; shape1.vy *= -1f }
-                    if (shape1.y > 1.1f) { shape1.y = 1.1f; shape1.vy *= -1f }
+                    shape1.advance(delta)
                 }
 
                 accumulatedTime.floatValue += delta
@@ -492,3 +465,37 @@ private class ShapeConfig(
     val pulsePhase: Float,
     val isMorph: Boolean
 )
+
+internal fun m3eCell(coordinate: Float, gridSize: Int): Int =
+    (coordinate * gridSize).toInt().coerceIn(0, gridSize - 1)
+
+private fun ShapeConfig.advance(delta: Float) {
+    val currentSpeed = sqrt(vx * vx + vy * vy)
+    if (currentSpeed > 0.001f) {
+        val speedDiff = baseSpeed - currentSpeed
+        vx += vx / currentSpeed * speedDiff * delta * 0.3f
+        vy += vy / currentSpeed * speedDiff * delta * 0.3f
+    }
+
+    val speedSq = vx * vx + vy * vy
+    if (speedSq > 4.0f) {
+        val scale = 2.0f / sqrt(speedSq)
+        vx *= scale
+        vy *= scale
+    }
+
+    x += vx * delta
+    y += vy * delta
+
+    val margin = 0.08f
+    val edgeForce = 0.15f
+    if (x < margin) { vx += delta * edgeForce }
+    if (x > 1f - margin) { vx -= delta * edgeForce }
+    if (y < margin) { vy += delta * edgeForce }
+    if (y > 1f - margin) { vy -= delta * edgeForce }
+
+    if (x < -0.1f) { x = -0.1f; vx *= -1f }
+    if (x > 1.1f) { x = 1.1f; vx *= -1f }
+    if (y < -0.1f) { y = -0.1f; vy *= -1f }
+    if (y > 1.1f) { y = 1.1f; vy *= -1f }
+}

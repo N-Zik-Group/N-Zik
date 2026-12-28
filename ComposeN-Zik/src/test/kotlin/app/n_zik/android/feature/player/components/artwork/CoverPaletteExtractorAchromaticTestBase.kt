@@ -21,7 +21,7 @@ internal abstract class CoverPaletteExtractorAchromaticTestBase {
     protected fun twoRegionBitmap(first: Int, second: Int, firstRatio: Int = 70, size: Int = 32): Bitmap {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val pixels = IntArray(size * size) { index ->
-            if (index < (size * size * firstRatio) / 100) first else second
+            if (index < size * size * firstRatio / 100) first else second
         }
         bitmap.setPixels(pixels, 0, size, 0, 0, size, size)
         return bitmap

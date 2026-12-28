@@ -15,7 +15,7 @@ internal abstract class CoverPaletteExtractorTestBase {
     protected fun twoRegionBitmap(first: Int, second: Int, firstRatio: Int = 70, size: Int = 32): Bitmap {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val pixels = IntArray(size * size) { index ->
-            if (index < (size * size * firstRatio) / 100) first else second
+            if (index < size * size * firstRatio / 100) first else second
         }
         bitmap.setPixels(pixels, 0, size, 0, 0, size, size)
         return bitmap
@@ -30,7 +30,7 @@ internal abstract class CoverPaletteExtractorTestBase {
         val s = saturation.coerceIn(0f, 1f)
         val l = lightness.coerceIn(0f, 1f)
         val c = (1f - kotlin.math.abs(2f * l - 1f)) * s
-        val x = c * (1f - kotlin.math.abs(((hue / 60f) % 2f) - 1f))
+        val x = c * (1f - kotlin.math.abs((hue / 60f % 2f) - 1f))
         val m = l - c / 2f
         val (r, g, b) = when {
             hue < 60f -> Triple(c, x, 0f)

@@ -144,7 +144,7 @@ internal fun LyricsTrackSelector(
         configuration.screenHeightDp >= 480 * configuration.fontScale.coerceAtLeast(1f)
     val searchFields: @Composable () -> Unit = {
         if (showCancel) {
-            CompositionLocalProvider(LocalListMenuRowOutset provides (searchHorizontalPadding - PressFeedbackHorizontalInset)) {
+            CompositionLocalProvider(LocalListMenuRowOutset provides searchHorizontalPadding - PressFeedbackHorizontalInset) {
                 ListMenu.Entry(
                     text = stringResource(R.string.common_action_cancel),
                     icon = { SettingIcon(R.drawable.chevron_back) },

@@ -163,6 +163,7 @@ fun PlayerInformationGlassBlock(
     }
     val material = settings.usesGlassMaterial(GlassArea.ActionButtons)
     val contour = settings.usesGlassContour(GlassArea.ActionButtons)
+    val hasSurface = material || contour
     val scope = remember { PlayerInformationBounds() }
     val geometry = LocalPlayerTransportGeometry.current
     val shape = searchBubbleShape()
@@ -198,7 +199,7 @@ fun PlayerInformationGlassBlock(
         else Color.Transparent
     CompositionLocalProvider(LocalPlayerInformationBounds provides scope,
         LocalPlayerInformationFilm provides film,
-        LocalContainLandscapeInformation provides (landscape && (material || contour)),
+        LocalContainLandscapeInformation provides (landscape && hasSurface),
         LocalGlassContainerBackdrop provides childBackdrop,
         LocalGlassMaterialSource provides childBackdrop) {
         Layout(modifier = modifier.onPlaced {
@@ -212,7 +213,7 @@ fun PlayerInformationGlassBlock(
                 }
                 content()
             }
-            if (material || contour) Box(Modifier.testTag("player.informationBlock.surface")
+            if (hasSurface) Box(Modifier.testTag("player.informationBlock.surface")
                 .then(if (material) surface else if (contour)
                     Modifier.glassAreaContour(settings, GlassArea.ActionButtons, shape) else Modifier))
             if (contrastScrim.alpha > 0f) Box(
@@ -229,20 +230,20 @@ fun PlayerInformationGlassBlock(
                 if (!lookahead) scope.update()
                 val bounds = if (lookahead) null else scope.surfaceBounds()
                 val origin = scope.host?.takeIf { it.isAttached }?.let { geometry?.bounds(it) }
-                val surfaceBounds = if (material || contour) bounds?.let { rect ->
+                val surfaceBounds = if (hasSurface) bounds?.let { rect ->
                     origin?.let { rect.translate(it.left, it.top) }
                 } else null
-                val visibleTop = if (material || contour) bounds?.top else scope.regions.values.minOfOrNull { it.top }
+                val visibleTop = if (hasSurface) bounds?.top else scope.regions.values.minOfOrNull { it.top }
                 if (!lookahead) {
                     geometry?.informationSurfaceTop = surfaceBounds?.top
                     geometry?.informationSurfaceBounds = surfaceBounds
                     geometry?.landscapeInformationTopOutset = if (landscape)
                         visibleTop?.let { (-it).coerceAtLeast(0f) } else 0f
                 }
-                val scrimIndex = if (material || contour) 2 else 1
+                val scrimIndex = if (hasSurface) 2 else 1
                 children.getOrNull(scrimIndex)?.measure(Constraints.fixed(body.width, body.height))
                     ?.placeRelative(0, 0, zIndex = -2f)
-                if (material || contour) children.getOrNull(1)?.let { surface ->
+                if (hasSurface) children.getOrNull(1)?.let { surface ->
                     val pane = surface.measure(Constraints.fixed(
                         bounds?.width?.roundToInt()?.coerceAtLeast(0) ?: 0,
                         bounds?.height?.roundToInt()?.coerceAtLeast(0) ?: 0))
@@ -292,9 +293,7 @@ fun PlayerInformationGlassRegion(
     val information = if (scope != null && key == "info" && parent != null) {
         val seek = rememberGlassSettings(GlassScope.PlayerSeek)
         val time = rememberGlassSettings(GlassScope.PlayerTime)
-        if ((seek.usesGlassMaterial(GlassArea.ActionButtons) && glassContentCaptureEnabled(seek)) ||
-            (time.usesGlassMaterial(GlassArea.ActionButtons) && glassContentCaptureEnabled(time))
-        ) rememberLayerBackdrop() else null
+        if (seek.capturesInformation() || time.capturesInformation()) rememberLayerBackdrop() else null
     } else null
     DisposableEffect(scope, information) {
         if (information != null) scope?.informationBackdrop = information
@@ -343,3 +342,7 @@ internal fun Modifier.playerInformationGlassVisualBounds(): Modifier {
         scope.update()
     }
 }
+
+@Composable
+private fun GlassSettings.capturesInformation(): Boolean =
+    usesGlassMaterial(GlassArea.ActionButtons) && glassContentCaptureEnabled(this)

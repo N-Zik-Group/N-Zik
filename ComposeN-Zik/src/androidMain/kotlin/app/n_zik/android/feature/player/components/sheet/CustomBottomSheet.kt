@@ -139,6 +139,7 @@ fun CustomBottomSheet(
 
     val glass = rememberGlassSettings()
     val miniPlayerGlass = glass.usesGlassMaterial(GlassArea.MiniPlayer)
+    val deployingGlass = miniPlayerGlass && state.isAboveCollapsed
     val transition = rememberPlayerSheetGlassTransition(state)
     // Retain the source at the endpoint until the shared handoff has finished.
     val deployBackdrop = rememberLayerBackdrop()
@@ -159,9 +160,9 @@ fun CustomBottomSheet(
     CompositionLocalProvider(
         LocalPlayerSheetGlassTransition provides transition,
         LocalGlassContainerBackdrop provides
-            if (miniPlayerGlass && state.isAboveCollapsed) deployBackdrop else LocalGlassContainerBackdrop.current,
+            if (deployingGlass) deployBackdrop else LocalGlassContainerBackdrop.current,
         LocalGlassMaterialSource provides
-            if (miniPlayerGlass && state.isAboveCollapsed) pageBackdrop else LocalGlassMaterialSource.current,
+            if (deployingGlass) pageBackdrop else LocalGlassMaterialSource.current,
     ) {
     Box(
         modifier = modifier
@@ -269,7 +270,7 @@ fun CustomBottomSheet(
                 }
             }
     ) {
-        if (miniPlayerGlass && state.isAboveCollapsed) PlayerDeployGlassSurface(
+        if (deployingGlass) PlayerDeployGlassSurface(
             progress = { state.progress }, collapsedHeight = collapsedHeight(),
             startInset = leftInset(), endInset = rightInset(),
             horizontalPadding = horizontalPadding(),

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.feature.player.components.lyrics.overlay.LyricsTextShimmer
 import app.n_zik.android.feature.player.components.lyrics.rendering.LyricsTextTransition
+import app.n_zik.android.feature.player.components.lyrics.rendering.lineBackground
 import app.n_zik.android.feature.player.components.lyrics.translation.PreparedLyricsRows
 import app.n_zik.android.design.feedback.shapedPressIndication
 import app.n_zik.android.feature.lyrics.options.LyricsAlignment
@@ -75,28 +76,16 @@ internal fun KaraokeLyricRow(
     val currentPositionMs by positionState
     val lineShape = uiRoundnessShape()
 
-    // Agent-based alignment: v1=Left, v2=Right, bg/v1000=Center
-    val lineAlignment = when {
-        karaokeRespectAgentPosition && line.agent == "v1" -> Alignment.Start
-        karaokeRespectAgentPosition && line.agent == "v2" -> Alignment.End
-        karaokeRespectAgentPosition && line.agent == "v1000" -> Alignment.CenterHorizontally
-        karaokeRespectAgentPosition && line.isBackground -> Alignment.CenterHorizontally
-        else -> when (lyricsAlignment) {
-            LyricsAlignment.Left -> Alignment.Start
-            LyricsAlignment.Center -> Alignment.CenterHorizontally
-            LyricsAlignment.Right -> Alignment.End
-        }
+    val effectiveAlignment = line.effectiveAlignment(lyricsAlignment, karaokeRespectAgentPosition)
+    val lineAlignment = when (effectiveAlignment) {
+        LyricsAlignment.Left -> Alignment.Start
+        LyricsAlignment.Center -> Alignment.CenterHorizontally
+        LyricsAlignment.Right -> Alignment.End
     }
-    val lineTextAlign = when {
-        karaokeRespectAgentPosition && line.agent == "v1" -> TextAlign.Left
-        karaokeRespectAgentPosition && line.agent == "v2" -> TextAlign.Right
-        karaokeRespectAgentPosition && line.agent == "v1000" -> TextAlign.Center
-        karaokeRespectAgentPosition && line.isBackground -> TextAlign.Center
-        else -> when (lyricsAlignment) {
-            LyricsAlignment.Left -> TextAlign.Left
-            LyricsAlignment.Center -> TextAlign.Center
-            LyricsAlignment.Right -> TextAlign.Right
-        }
+    val lineTextAlign = when (effectiveAlignment) {
+        LyricsAlignment.Left -> TextAlign.Left
+        LyricsAlignment.Center -> TextAlign.Center
+        LyricsAlignment.Right -> TextAlign.Right
     }
 
     // Show each chorus during its lead-in and keep its slot after it is sung.
@@ -150,9 +139,7 @@ internal fun KaraokeLyricRow(
             }
             .padding(vertical = KaraokeVerticalPadding, horizontal = KaraokeHorizontalPadding)
             .background(
-                if (isActiveLine && !line.isBackground && lyricsHighlight == LyricsHighlight.White) Color.White.copy(0.5f)
-                else if (isActiveLine && !line.isBackground && lyricsHighlight == LyricsHighlight.Black) Color.Black.copy(0.5f)
-                else Color.Transparent,
+                lyricsHighlight.lineBackground(isActiveLine && !line.isBackground),
                 lineShape
             ),
         horizontalAlignment = lineAlignment
@@ -269,8 +256,7 @@ internal fun KaraokeLyricRow(
                             if (isWordActive || isWordSung) {
                                 val dur = word.endMs - word.startMs
                                 val sungFactor = if (isWordSung) 1f
-                                                 else if (isWordActive) ((currentPositionMs - word.startMs).toFloat() / dur.coerceAtLeast(1L)).coerceIn(0f, 1f)
-                                                 else 0f
+                                    else ((currentPositionMs - word.startMs).toFloat() / dur.coerceAtLeast(1L)).coerceIn(0f, 1f)
 
                                 val wordLenText = word.text.length.coerceAtLeast(1)
                                 val impactRatio = dur.toFloat() / wordLenText
@@ -278,7 +264,7 @@ internal fun KaraokeLyricRow(
                                 val impactFactor = (((impactRatio - 100f) / 250f).coerceIn(0f, 1f) * 0.6f + ((dur.toFloat() - 300f) / 1500f).coerceIn(0f, 1f) * 0.4f).coerceIn(0f, 1f) * fadeFactor
 
                                 // Make the glow completely opaque/solid to combat the transparency
-                                val glowAlpha = (1f * impactFactor).coerceIn(0f, 0.7f)
+                                val glowAlpha = impactFactor.coerceIn(0f, 0.7f)
                                 val baseGlowRadius = with(density) { 8.dp.toPx() } * impactFactor
 
                                 if (impactFactor > 0.01f && baseGlowRadius > 0f) {
@@ -438,4 +424,12 @@ internal fun karaokeWordStarts(line: KaraokeLine): IntArray? {
         cursor = start + word.text.length
     }
     return starts
+}
+
+internal fun KaraokeLine.effectiveAlignment(fallback: LyricsAlignment, respectAgent: Boolean): LyricsAlignment = when {
+    !respectAgent -> fallback
+    agent == "v1" -> LyricsAlignment.Left
+    agent == "v2" -> LyricsAlignment.Right
+    agent == "v1000" || isBackground -> LyricsAlignment.Center
+    else -> fallback
 }

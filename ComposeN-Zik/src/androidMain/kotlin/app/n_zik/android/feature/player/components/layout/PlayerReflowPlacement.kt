@@ -67,7 +67,7 @@ internal fun rememberPlayerReflowPlacement(): PlayerReflowPlacement {
 }
 
 internal fun GlassSettings.playerReflowDamping(): Float =
-    if (jellyEnabled) (1f - .2f * jellyIntensity.coerceIn(0f, 1f)) else 1f
+    if (jellyEnabled) 1f - .2f * jellyIntensity.coerceIn(0f, 1f) else 1f
 
 /** The outer slot stays measurable while its content and hit target slide together. */
 @Composable

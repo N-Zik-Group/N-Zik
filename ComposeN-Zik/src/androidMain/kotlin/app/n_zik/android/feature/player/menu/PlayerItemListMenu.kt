@@ -52,7 +52,7 @@ internal fun PlayerItemListMenu(
             }
             (buttons.getOrNull(2) as? MenuIcon)?.ListMenuItem()
             buttons.firstNotNullOfOrNull { it as? ExportCacheDialog }?.ListMenuItem()
-            buttons.ListMenuItems((playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT - 2) until playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT)
+            buttons.ListMenuItems(playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT - 2 until playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT)
 
             MenuSectionTitle(stringResource(R.string.common_playback_section_title))
             buttons.activeRadioAction()?.ListMenuItem()

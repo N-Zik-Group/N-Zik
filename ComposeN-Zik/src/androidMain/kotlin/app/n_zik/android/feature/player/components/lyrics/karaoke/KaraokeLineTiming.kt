@@ -42,7 +42,7 @@ fun lyricsLineItemIndices(
     showIntervalIndicator: Boolean,
     hasInitialLoader: Boolean
 ): IntArray {
-    val base = 1 + (if (showIntervalIndicator && hasInitialLoader) 1 else 0)
+    val base = 1 + if (showIntervalIndicator && hasInitialLoader) 1 else 0
     val indices = IntArray(lineCount)
     var next = base
     for (i in 0 until lineCount) {

@@ -13,6 +13,16 @@ import org.junit.jupiter.api.Test
 import app.n_zik.android.design.theme.options.AnimatedGradient
 
 class AnimatedM3EBackgroundTest {
+    @Test
+    fun gridClampsOutsidePositionsToTheClosestCell() {
+        assertEquals(0, m3eCell(-0.1f, 8))
+        assertEquals(0, m3eCell(0f, 8))
+        assertEquals(1, m3eCell(0.125f, 8))
+        assertEquals(4, m3eCell(0.5f, 8))
+        assertEquals(7, m3eCell(1f, 8))
+        assertEquals(7, m3eCell(1.1f, 8))
+    }
+
     private val theme = AnimatedGradient.M3EMorphingTheme
 
     @Test

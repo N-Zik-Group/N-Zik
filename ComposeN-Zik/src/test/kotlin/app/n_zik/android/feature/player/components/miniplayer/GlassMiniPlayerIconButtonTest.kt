@@ -115,12 +115,12 @@ class GlassMiniPlayerIconButtonTest {
                 }
             }
         }
-        val configurations = (GlassAreaMode.entries.map { mode ->
+        val configurations = GlassAreaMode.entries.map { mode ->
             GlassSettings(enabled = true, areaModes = mapOf(GlassArea.MiniPlayer to mode))
         } + listOf(
             GlassSettings(enabled = false),
             GlassSettings(enabled = true, miniPlayer = false),
-        ))
+        )
         val cases = configurations.flatMap { config ->
             listOf(0f to false, 1f to false, 0f to true, .5f to true, 1f to true).map { config to it }
         }

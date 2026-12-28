@@ -82,12 +82,12 @@ fun LyricsTextPainter(
     onClick: () -> Unit
 ) {
     val textSize = lyricsReadingFontSize(fontSize, customSize)
+    val alignment = when (lyricsAlignment) {
+        LyricsAlignment.Left -> Alignment.CenterStart
+        LyricsAlignment.Center -> Alignment.Center
+        LyricsAlignment.Right -> Alignment.CenterEnd
+    }
     if (showShimmer) {
-        val alignment = when (lyricsAlignment) {
-            LyricsAlignment.Left -> Alignment.CenterStart
-            LyricsAlignment.Center -> Alignment.Center
-            LyricsAlignment.Right -> Alignment.CenterEnd
-        }
         Box(Modifier.fillMaxWidth(), contentAlignment = alignment) {
             LyricsTextShimmer(
                 text = text,
@@ -119,13 +119,7 @@ fun LyricsTextPainter(
         val lineModifier = Modifier
             .padding(vertical = 4.dp, horizontal = 32.dp)
             .conditional(isSync) { padding(vertical = 4.dp) }
-            .align(
-                when (lyricsAlignment) {
-                    LyricsAlignment.Left -> Alignment.CenterStart
-                    LyricsAlignment.Right -> Alignment.CenterEnd
-                    LyricsAlignment.Center -> Alignment.Center
-                }
-            )
+            .align(alignment)
             .graphicsLayer {
                 alpha = if (isSync) animateOpacity else 1f
                 transformOrigin = when (lyricsAlignment) {
@@ -143,26 +137,17 @@ fun LyricsTextPainter(
             LyricsColor.Custom -> Color(lyricsCustomColor)
         }
         if (!showlyricsthumbnail) {
-            if (lyricsOutline != LyricsOutline.None && lyricsOutline != LyricsOutline.Rainbow && lyricsOutline != LyricsOutline.Glow) {
+            val outlineColor = lyricsOutline.solidColor(lightTheme)
+            if (outlineColor != null) {
                 BasicText(
                     text = text,
                     style = TextStyle(
                         fontWeight = FontWeight.Medium,
-                        color = if (lyricsOutline == LyricsOutline.White) Color.White
-                        else if (lyricsOutline == LyricsOutline.Black) Color.Black
-                        else if (lyricsOutline == LyricsOutline.Thememode)
-                            if (colorPaletteMode == ColorPaletteMode.Light) Color.White else Color.Black
-                        else Color.Transparent,
+                        color = outlineColor,
                         fontSize = textSize,
                         textAlign = lyricsAlignment.selected,
                         drawStyle = Stroke(
-                            width = when (fontSize) {
-                                LyricsFontSize.Large -> if (lyricsOutline == LyricsOutline.White || (lyricsOutline == LyricsOutline.Thememode && lightTheme)) 6f else 10f
-                                LyricsFontSize.Heavy -> if (lyricsOutline == LyricsOutline.White || (lyricsOutline == LyricsOutline.Thememode && lightTheme)) 3f else 7f
-                                LyricsFontSize.Medium -> if (lyricsOutline == LyricsOutline.White || (lyricsOutline == LyricsOutline.Thememode && lightTheme)) 2f else 6f
-                                LyricsFontSize.Light -> if (lyricsOutline == LyricsOutline.White || (lyricsOutline == LyricsOutline.Thememode && lightTheme)) 1.3f else 5.3f
-                                else -> if (lyricsOutline == LyricsOutline.White || (lyricsOutline == LyricsOutline.Thememode && lightTheme)) (customSize / 5.6f) else (customSize / 3.4f)
-                            },
+                            width = solidOutlineWidth(fontSize, customSize, outlineColor == Color.White),
                             join = StrokeJoin.Round
                         )
                     ),
@@ -182,7 +167,7 @@ fun LyricsTextPainter(
                                 LyricsFontSize.Heavy -> if (isCurrentIndex) 7f else 5f
                                 LyricsFontSize.Medium -> if (isCurrentIndex) 6f else 4f
                                 LyricsFontSize.Light -> if (isCurrentIndex) 5.3f else 3.3f
-                                else -> if (isCurrentIndex) (customSize / 3.4f) else (customSize / 5.6f)
+                                else -> if (isCurrentIndex) customSize / 3.4f else customSize / 5.6f
                             },
                             join = StrokeJoin.Round
                         )
@@ -223,10 +208,7 @@ fun LyricsTextPainter(
                 ),
                 modifier = Modifier
                     .padding(vertical = 4.dp, horizontal = 32.dp)
-                    .align(
-                        if (lyricsAlignment == LyricsAlignment.Left) Alignment.CenterStart
-                        else if (lyricsAlignment == LyricsAlignment.Right) Alignment.CenterEnd else Alignment.Center
-                    )
+                    .align(alignment)
                     .graphicsLayer {
                         alpha = animateOpacity
                         scaleY = animateSizeText
@@ -254,9 +236,7 @@ fun LyricsTextPainter(
                         onClick = onClick
                     )
                     .background(
-                        if (isCurrentIndex) if (lyricsHighlight == LyricsHighlight.White) Color.White.copy(0.5f)
-                        else if (lyricsHighlight == LyricsHighlight.Black) Color.Black.copy(0.5f)
-                        else Color.Transparent else Color.Transparent,
+                        lyricsHighlight.lineBackground(isCurrentIndex),
                         lineShape
                     )
                     .conditional(lyricsHighlight != LyricsHighlight.None) { fillMaxWidth() }
@@ -319,4 +299,26 @@ private fun rememberRainbowOutlineBrush(isCurrentIndex: Boolean, lightTheme: Boo
         else -> 2
     }
     return outlines.value[index]
+}
+
+internal fun LyricsHighlight.lineBackground(active: Boolean): Color = when {
+    !active -> Color.Transparent
+    this == LyricsHighlight.White -> Color.White.copy(alpha = 0.5f)
+    this == LyricsHighlight.Black -> Color.Black.copy(alpha = 0.5f)
+    else -> Color.Transparent
+}
+
+internal fun LyricsOutline.solidColor(lightTheme: Boolean): Color? = when (this) {
+    LyricsOutline.White -> Color.White
+    LyricsOutline.Black -> Color.Black
+    LyricsOutline.Thememode -> if (lightTheme) Color.White else Color.Black
+    LyricsOutline.None, LyricsOutline.Rainbow, LyricsOutline.Glow -> null
+}
+
+internal fun solidOutlineWidth(size: LyricsFontSize, custom: Float, white: Boolean): Float = when (size) {
+    LyricsFontSize.Large -> if (white) 6f else 10f
+    LyricsFontSize.Heavy -> if (white) 3f else 7f
+    LyricsFontSize.Medium -> if (white) 2f else 6f
+    LyricsFontSize.Light -> if (white) 1.3f else 5.3f
+    LyricsFontSize.Custom -> custom / if (white) 5.6f else 3.4f
 }

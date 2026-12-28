@@ -119,28 +119,22 @@ internal fun playerActionBarActions(
     var showQueue by showQueueState
     val buttonOrderSerialized by rememberPreference( playerActionBarButtonOrderKey, "" )
     val buttonOrder = remember(buttonOrderSerialized) { resolvePlayerActionBarOrder(buttonOrderSerialized) }
-    val showButtonPlayerAddToPlaylist by rememberPreference(showButtonPlayerAddToPlaylistKey, true)
-    val showPlaylistIndicator by rememberPreference(playlistindicatorKey, false)
-    val showPlaylistButton = "add_to_playlist" in topActionIds || showButtonPlayerAddToPlaylist
-    val highlighted =
-        if (preview == null && showPlaylistButton && showPlaylistIndicator &&
-            "add_to_playlist" in buttonOrder
-        ) {
-            remember(mediaItem.mediaId) {
-                Database.songPlaylistMapTable.isMapped(mediaItem.mediaId)
-            }.collectAsStateWithLifecycle(false, context = NzikDispatchers.DATA).value
-        } else {
-            false
-        }
+    val showPlaylistButton = playerActionVisible(
+        "add_to_playlist" in topActionIds, showButtonPlayerAddToPlaylistKey, defaultVisible = true,
+    )
+    val highlighted = playlistButtonHighlighted(
+        mediaItem.mediaId,
+        eligible = preview == null && showPlaylistButton && "add_to_playlist" in buttonOrder,
+    )
     val playerActions = mutableListOf<PlayerActionSlot>()
     buttonOrder.forEach { buttonId ->
         key(buttonId) {
             val placedAtTop = buttonId in topActionIds
             when (buttonId) {
                 "discover" -> {
-                    val showButtonPlayerDiscover by rememberPreference( showButtonPlayerDiscoverKey, false )
+                    val showAction = playerActionVisible(placedAtTop, showButtonPlayerDiscoverKey, defaultVisible = false)
                     val isAutoFillEnabled by rememberPreference(autoLoadSongsInQueueKey, true)
-                    if ((placedAtTop || showButtonPlayerDiscover) && !offlineMode) {
+                    if (showAction && !offlineMode) {
                         var discoverIsEnabled by discoverState
                         val isDiscoverClickable = binder != null && (binder.isRadioActive || isAutoFillEnabled)
                         playerActions.add(PlayerActionSlot(buttonId) {
@@ -160,27 +154,7 @@ internal fun playerActionBarActions(
                     }
                 }
                 "download" -> {
-                    val showButtonPlayerDownload by rememberPreference( showButtonPlayerDownloadKey, true )
-                    if ((placedAtTop || showButtonPlayerDownload) && !mediaItem.isLocal) {
-                        val state = getDownloadState(mediaItem.mediaId)
-                        val online = !offlineMode && (preview != null || isNetworkAvailableComposable())
-                        val cached = !online && state == DOWNLOAD_STATE_ABSENT && isStreamingCached(binder, mediaItem.mediaId)
-                        if (playerDownloadActionVisible(state, offlineMode, cached)) {
-                            playerActions.add(PlayerActionSlot(buttonId) {
-                                val isDownloaded = state == Download.STATE_COMPLETED
-                                PlayerDownloadAction(
-                                    icon = if (isDownloaded) R.drawable.downloaded else R.drawable.download,
-                                    color = if (isDownloaded) colorPalette().accent else colorPalette().textSecondary,
-                                    downloadState = state,
-                                    mediaId = mediaItem.mediaId,
-                                    enabled = playerDownloadActionEnabled(state, online, canCancelActive = true, cached = cached),
-                                    onClick = { manageDownload(context, mediaItem, isDownloaded) },
-                                    onCancelButtonClicked = { manageDownload(context, mediaItem, true) },
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            })
-                        }
-                    }
+                    playerDownloadSlot(buttonId, mediaItem, placedAtTop, offlineMode)?.let { playerActions.add(it) }
                 }
                 "add_to_playlist" -> {
                     if (showPlaylistButton) {
@@ -203,8 +177,7 @@ internal fun playerActionBarActions(
                     }
                 }
                 "loop" -> {
-                    val showButtonPlayerLoop by rememberPreference( showButtonPlayerLoopKey, false )
-                    if (placedAtTop || showButtonPlayerLoop) {
+                    if (playerActionVisible(placedAtTop, showButtonPlayerLoopKey, defaultVisible = false)) {
                         var queueLoopType by queueLoopState
                         val effectRotationEnabled by rememberPreference( effectRotationKey, effectRotationDefault )
                         playerActions.add(PlayerActionSlot(buttonId) {
@@ -228,8 +201,7 @@ internal fun playerActionBarActions(
                     }
                 }
                 "shuffle" -> {
-                    val showButtonPlayerShuffle by rememberPreference( showButtonPlayerShuffleKey, true )
-                    if (placedAtTop || showButtonPlayerShuffle)
+                    if (playerActionVisible(placedAtTop, showButtonPlayerShuffleKey, defaultVisible = true))
                         playerActions.add(PlayerActionSlot(buttonId) {
                             val availability by rememberPlayerSkipAvailability(player)
                             val enabled = !ltGuestLocked && availability.shuffle
@@ -249,9 +221,9 @@ internal fun playerActionBarActions(
                 }
                 "smart_shuffle" -> {
                     val smartShuffle = LocalQueueSmartShuffle.current.takeIf { preview == null }
-                    val showSmartShuffle by rememberPreference(showButtonPlayerSmartShuffleKey, false)
+                    val showAction = playerActionVisible(placedAtTop, showButtonPlayerSmartShuffleKey, defaultVisible = false)
                     val label = stringResource(R.string.recommendations_action_smart_shuffle)
-                    if ((placedAtTop || showSmartShuffle) && (preview != null || mediaItem.showPlayerSmartShuffle(smartShuffle != null))) {
+                    if (showAction && (preview != null || mediaItem.showPlayerSmartShuffle(smartShuffle != null))) {
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
                                 icon = R.drawable.smart_shuffle,
@@ -271,8 +243,7 @@ internal fun playerActionBarActions(
                     }
                 }
                 "lyrics" -> {
-                    val showButtonPlayerLyrics by rememberPreference( showButtonPlayerLyricsKey, true )
-                    if (placedAtTop || showButtonPlayerLyrics)
+                    if (playerActionVisible(placedAtTop, showButtonPlayerLyricsKey, defaultVisible = true))
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
                                 icon = R.drawable.song_lyrics,
@@ -291,11 +262,11 @@ internal fun playerActionBarActions(
                 "expanded_player" -> {
                     val playerType by rememberPreference( playerTypeKey, PlayerType.Essential )
                     val showThumbnail by rememberPreference( showthumbnailKey, true )
-                    if (!isLandscape || ((playerType == PlayerType.Essential) && !showThumbnail)) {
-                        val expandedPlayerToggle by rememberPreference( expandedplayertoggleKey, false )
+                    if (!isLandscape || (playerType == PlayerType.Essential && !showThumbnail)) {
+                        val showAction = playerActionVisible(placedAtTop, expandedplayertoggleKey, defaultVisible = false)
                         var expandedPlayer by expandPlayerState
                         // The "show on thumbnail" toggles must not hide the expand button.
-                        if (placedAtTop || expandedPlayerToggle)
+                        if (showAction)
                             playerActions.add(PlayerActionSlot(buttonId, nativeHeight = 20.dp) {
                             PlayerActionIcon(
                                     icon = R.drawable.maximize,
@@ -311,8 +282,7 @@ internal fun playerActionBarActions(
                     }
                 }
                 "sleep_timer" -> {
-                    val showButtonPlayerSleepTimer by rememberPreference( showButtonPlayerSleepTimerKey, false )
-                    if (placedAtTop || showButtonPlayerSleepTimer) {
+                    if (playerActionVisible(placedAtTop, showButtonPlayerSleepTimerKey, defaultVisible = false)) {
                         val sleepTimerMillisLeft: Long? by
                             (binder?.sleepTimerMillisLeft ?: flowOf(null)).collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
                         playerActions.add(PlayerActionSlot(buttonId) {
@@ -352,8 +322,7 @@ internal fun playerActionBarActions(
                         })
                 }
                 "equalizer" -> {
-                    val showButtonPlayerSystemEqualizer by rememberPreference( showButtonPlayerSystemEqualizerKey, false )
-                    if (placedAtTop || showButtonPlayerSystemEqualizer) {
+                    if (playerActionVisible(placedAtTop, showButtonPlayerSystemEqualizerKey, defaultVisible = false)) {
                         val activityResultLauncher =
                             rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
                         playerActions.add(PlayerActionSlot(buttonId, nativeHeight = 20.dp) {
@@ -399,8 +368,7 @@ internal fun playerActionBarActions(
                     }
                 }
                 "arrow" -> {
-                    val showButtonPlayerArrow by rememberPreference( showButtonPlayerArrowKey, true )
-                    if (placedAtTop || showButtonPlayerArrow)
+                    if (playerActionVisible(placedAtTop, showButtonPlayerArrowKey, defaultVisible = true))
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
                                 icon = R.drawable.chevron_up,
@@ -415,10 +383,10 @@ internal fun playerActionBarActions(
                         })
                 }
                 "start_radio" -> {
-                    val showButtonPlayerStartRadio by rememberPreference( showButtonPlayerStartRadioKey, false )
+                    val showAction = playerActionVisible(placedAtTop, showButtonPlayerStartRadioKey, defaultVisible = false)
                     val isRadioActive = binder?.isRadioActive == true
                     val canStartRadio = !offlineMode && !mediaItem.isLocal
-                    if ((placedAtTop || showButtonPlayerStartRadio) && (isRadioActive || canStartRadio))
+                    if (showAction && (isRadioActive || canStartRadio))
                         playerActions.add(PlayerActionSlot(buttonId) {
                             PlayerActionIcon(
                                 icon = radioButtonIcon(),
@@ -469,4 +437,52 @@ internal fun playerActionBarActions(
         }
     }
     return playerActions
+}
+
+@Composable
+private fun playerActionVisible(placedAtTop: Boolean, preference: String, defaultVisible: Boolean): Boolean {
+    val visible by rememberPreference(preference, defaultVisible)
+    return placedAtTop || visible
+}
+
+@Composable
+private fun playlistButtonHighlighted(mediaId: String, eligible: Boolean): Boolean {
+    val showIndicator by rememberPreference(playlistindicatorKey, false)
+    if (!eligible || !showIndicator) return false
+    return remember(mediaId) {
+        Database.songPlaylistMapTable.isMapped(mediaId)
+    }.collectAsStateWithLifecycle(false, context = NzikDispatchers.DATA).value
+}
+
+@UnstableApi
+@Composable
+private fun playerDownloadSlot(
+    buttonId: String,
+    mediaItem: MediaItem,
+    placedAtTop: Boolean,
+    offlineMode: Boolean,
+): PlayerActionSlot? {
+    if (!playerActionVisible(placedAtTop, showButtonPlayerDownloadKey, defaultVisible = true) || mediaItem.isLocal) {
+        return null
+    }
+    val state = getDownloadState(mediaItem.mediaId)
+    val context = LocalContext.current
+    val binder = LocalPlayerServiceBinder.current
+    val online = !offlineMode && (LocalThemePreview.current != null || isNetworkAvailableComposable())
+    val cached = !online && state == DOWNLOAD_STATE_ABSENT && isStreamingCached(binder, mediaItem.mediaId)
+    if (!playerDownloadActionVisible(state, offlineMode, cached)) return null
+
+    return PlayerActionSlot(buttonId) {
+        val isDownloaded = state == Download.STATE_COMPLETED
+        PlayerDownloadAction(
+            icon = if (isDownloaded) R.drawable.downloaded else R.drawable.download,
+            color = if (isDownloaded) colorPalette().accent else colorPalette().textSecondary,
+            downloadState = state,
+            mediaId = mediaItem.mediaId,
+            enabled = playerDownloadActionEnabled(state, online, canCancelActive = true, cached = cached),
+            onClick = { manageDownload(context, mediaItem, isDownloaded) },
+            onCancelButtonClicked = { manageDownload(context, mediaItem, true) },
+            modifier = Modifier.size(24.dp),
+        )
+    }
 }

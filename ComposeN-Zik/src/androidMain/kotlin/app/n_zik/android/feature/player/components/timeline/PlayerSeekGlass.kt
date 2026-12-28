@@ -65,7 +65,7 @@ import kotlin.time.Clock
 
 internal fun playerSeekLensX(width: Float, inset: Float, fraction: Float): Float =
     inset.coerceAtMost(width / 2f) + (width - 2f * inset).coerceAtLeast(0f) *
-        (if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f)
+        if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
 
 internal data class PlayerSeekOptics(val blurDp: Float, val saturation: Float, val depthDp: Float, val amountDp: Float)
 

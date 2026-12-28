@@ -234,7 +234,7 @@ internal object LyricsFileCodec {
     private fun renderTimedLyrics(lines: List<TimedLine>): String = buildString {
         for (line in lines) {
             val minutes = (line.startMs / 60_000).toString().padStart(2, '0')
-            val seconds = ((line.startMs / 1000) % 60).toString().padStart(2, '0')
+            val seconds = (line.startMs / 1000 % 60).toString().padStart(2, '0')
             val fraction = (line.startMs % 1000).toString().padStart(3, '0')
             append('[').append(minutes).append(':').append(seconds).append('.').append(fraction).append(']')
             if (line.endMs != null || "{bg}" in line.text || "{agent:" in line.text ||

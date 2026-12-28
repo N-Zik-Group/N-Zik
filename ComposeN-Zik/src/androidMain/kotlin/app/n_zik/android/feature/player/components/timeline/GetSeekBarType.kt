@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.delay
+
 import app.n_zik.android.playback.controls.shouldBePlaying
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.design.glass.material.surfaces.surfaceGlyphColor
@@ -179,30 +180,8 @@ fun GetSeekBar(
                         scrubbingPosition = null
                     }
 
-                    if (playerTimelineType != PlayerTimelineType.Default
-                        && playerTimelineType != PlayerTimelineType.Wavy
-                        && playerTimelineType != PlayerTimelineType.AudioWaves
-                        && playerTimelineType != PlayerTimelineType.ThinBar
-                        && playerTimelineType != PlayerTimelineType.ColoredBar
-                        && playerTimelineType != PlayerTimelineType.VisualizerBar
-                    )
-                        SeekBarCustom(
-                            glassThumb = glassThumb,
-                            type = playerTimelineType,
-                            value = scrubbingPosition ?: pendingSeekTarget ?: position(),
-                            minimumValue = 0,
-                            maximumValue = duration(),
-                            onDragStart = onDragStart,
-                            onDrag = onDrag,
-                            onDragEnd = onDragEnd,
-                            onPressCancel = onPressCancel,
-                            color = progressColor,
-                            backgroundColor = if (transparentbar) Color.Transparent else progressTrack,
-                            shape = uiRoundnessShape(),
-                        )
-
-                    if (playerTimelineType == PlayerTimelineType.Default)
-                        SeekBar(
+                    when (playerTimelineType) {
+                        PlayerTimelineType.Default -> SeekBar(
                             glassThumb = glassThumb,
                             value = scrubbingPosition ?: pendingSeekTarget ?: position(),
                             minimumValue = 0,
@@ -215,9 +194,7 @@ fun GetSeekBar(
                             backgroundColor = if (transparentbar) Color.Transparent else progressTrack,
                             shape = uiRoundnessShape(),
                         )
-
-                    if (playerTimelineType == PlayerTimelineType.ThinBar)
-                        SeekBarThin(
+                        PlayerTimelineType.ThinBar -> SeekBarThin(
                             glassThumb = glassThumb,
                             value = scrubbingPosition ?: pendingSeekTarget ?: position(),
                             minimumValue = 0,
@@ -230,9 +207,7 @@ fun GetSeekBar(
                             backgroundColor = if (transparentbar) Color.Transparent else progressTrack,
                             shape = uiRoundnessShape(),
                         )
-
-                    if (playerTimelineType == PlayerTimelineType.Wavy) {
-                        SeekBarWaved(
+                        PlayerTimelineType.Wavy -> SeekBarWaved(
                             glassThumb = glassThumb,
                             position = { (scrubbingPosition ?: pendingSeekTarget)?.toFloat() ?: position().toFloat() },
                             range = 0f..media.duration.toFloat(),
@@ -252,27 +227,13 @@ fun GetSeekBar(
                                     null
                                 }
                             },
-                            onSeekFinished = rememberCurrentSeekEndCallback(isCurrentGesture) {
-                                if (ltGuestLocked) {
-                                    ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
-                                } else {
-                                    scrubbingPosition?.let {
-                                        val target = it.coerceIn(0L, seekDuration)
-                                        holdSeekTarget(target)
-                                        player.seekTo(target)
-                                    }
-                                }
-                                scrubbingPosition = null
-                            },
+                            onSeekFinished = onDragEnd,
                             color = progressColor,
                             isActive = isActuallyPlaying,
                             backgroundColor = if (transparentbar) Color.Transparent else progressTrack,
                             shape = uiRoundnessShape(),
                         )
-                    }
-
-                    if (playerTimelineType == PlayerTimelineType.VisualizerBar) {
-                        SeekBarVisualizer(
+                        PlayerTimelineType.VisualizerBar -> SeekBarVisualizer(
                             glassThumb = glassThumb,
                             audioSessionIdProvider = { try { player.audioSessionId } catch (e: Exception) { null } },
                             isPlaying = isActuallyPlaying,
@@ -294,43 +255,19 @@ fun GetSeekBar(
                             modifier = Modifier
                                 .height(50.dp)
                         )
-                    }
-
-                    if (playerTimelineType == PlayerTimelineType.AudioWaves) {
-                        SeekBarStaticAudioWaves(
+                        PlayerTimelineType.AudioWaves -> SeekBarStaticAudioWaves(
                             glassThumb = glassThumb,
                             uiMedia = media,
                             position = scrubbingPosition ?: pendingSeekTarget ?: position(),
                             duration = duration(),
                             durationHintMs = player.waveformDurationHint(media.id),
                             isPlaying = isActuallyPlaying,
-                            onPositionChange = rememberCurrentSeekValueCallback(isCurrentGesture) {
-                                if (ltGuestLocked) {
-                                    ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
-                                } else {
-                                    pendingSeekTarget = null
-                                    scrubbingPosition = it.coerceIn(0L, seekDuration)
-                                }
-                            },
-                            onPositionChangeFinished = rememberCurrentSeekEndCallback(isCurrentGesture) {
-                                if (ltGuestLocked) {
-                                    ListenTogetherGuestGuardPlayer.reportUiBlockedOp(ltContext)
-                                } else {
-                                    scrubbingPosition?.let {
-                                        val target = it.coerceIn(0L, seekDuration)
-                                        holdSeekTarget(target)
-                                        player.seekTo(target)
-                                    }
-                                }
-                                scrubbingPosition = null
-                            },
+                            onPositionChange = onDragStart,
+                            onPositionChangeFinished = onDragEnd,
                             unplayedColor = if (transparentbar) Color.Transparent else colorPalette().textSecondary.copy(alpha = 0.3f),
                             modifier = Modifier.fillMaxWidth().height(40.dp)
                         )
-                    }
-
-                    if (playerTimelineType == PlayerTimelineType.ColoredBar)
-                        SeekBarColored(
+                        PlayerTimelineType.ColoredBar -> SeekBarColored(
                             glassThumb = glassThumb,
                             value = scrubbingPosition ?: pendingSeekTarget ?: position(),
                             minimumValue = 0,
@@ -341,6 +278,21 @@ fun GetSeekBar(
                             backgroundColor = progressTrack,
                             shape = uiRoundnessShape()
                         )
+                        else -> SeekBarCustom(
+                            glassThumb = glassThumb,
+                            type = playerTimelineType,
+                            value = scrubbingPosition ?: pendingSeekTarget ?: position(),
+                            minimumValue = 0,
+                            maximumValue = duration(),
+                            onDragStart = onDragStart,
+                            onDrag = onDrag,
+                            onDragEnd = onDragEnd,
+                            onPressCancel = onPressCancel,
+                            color = progressColor,
+                            backgroundColor = if (transparentbar) Color.Transparent else progressTrack,
+                            shape = uiRoundnessShape(),
+                        )
+                    }
                 }
             }
         }

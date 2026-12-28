@@ -273,7 +273,7 @@ fun LyricsScreen(
             isAutoScrollEnabled = true
         }
         val lyricsOffsetState = rememberPreference("lyricsOffset_$mediaId", 0L)
-        val lightTheme = colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && (!isSystemInDarkTheme()))
+        val lightTheme = colorPaletteMode == ColorPaletteMode.Light || (colorPaletteMode == ColorPaletteMode.System && !isSystemInDarkTheme())
         val translator = remember { Translator() }
         val effectRotationEnabled by rememberPreference(effectRotationKey, false)
         var landscapeControls by rememberPreference(landscapeControlsKey, true)

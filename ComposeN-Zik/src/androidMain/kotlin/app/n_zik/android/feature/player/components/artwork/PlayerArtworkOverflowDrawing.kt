@@ -69,7 +69,7 @@ private fun DrawScope.drawArtworkOverflowFade(viewport: Rect, strength: Float, d
         brush = Brush.verticalGradient(
             0f to Color.Transparent,
             strength to Color.Black,
-            (1f - strength) to Color.Black,
+            1f - strength to Color.Black,
             1f to Color.Transparent,
             startY = viewport.top - extension,
             endY = viewport.bottom + extension,

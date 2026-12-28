@@ -65,7 +65,7 @@ internal fun PlayerItemGridMenu(
             }
             buttons.getOrNull(2)?.let { button -> item { (button as? MenuIcon)?.GridMenuItem() } }
             buttons.firstNotNullOfOrNull { it as? ExportCacheDialog }?.let { item { it.GridMenuItem() } }
-            gridMenuItems(buttons, (playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT - 2) until playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT, ::visibleLocalGridAction)
+            gridMenuItems(buttons, playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT - 2 until playbackStart + LOCAL_PLAYER_PLAYBACK_COUNT, ::visibleLocalGridAction)
 
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MenuSectionTitle(stringResource(R.string.common_playback_section_title))

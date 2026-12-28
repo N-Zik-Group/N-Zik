@@ -216,61 +216,67 @@ fun Modifier.playerThumbnailCover(
     shadowOverflow: PlayerArtworkShadowOverflow? = null,
     replayArtworkOverflow: Boolean = carousel,
     allowBoundedArtworkOverflow: Boolean = true,
-): Modifier = this
-    .aspectRatio(1f)
-    .padding(all = padding)
-    .slideConditional(scaleAlways || carousel) {
-        graphicsLayer {
-            val pageOffset =
-                ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
-            val (alphaValue, scaleYValue, scaleXValue) = thumbnailCoverTransform(pageOffset, alphaStart, scaleStart)
-            alpha = alphaValue
-            scaleY = scaleYValue
-            scaleX = scaleXValue
+): Modifier {
+    val modern = thumbnailType == ThumbnailType.Modern
+    val transformEnabled = scaleAlways || carousel
+    val clipShape = thumbnailShape()
+    val coverShape = if (showCoverThumbnailAnimation) CircleShape else clipShape
+    return this
+        .aspectRatio(1f)
+        .padding(all = padding)
+        .slideConditional(transformEnabled) {
+            graphicsLayer {
+                val pageOffset =
+                    (pagerState.currentPage - page + pagerState.currentPageOffsetFraction).absoluteValue
+                val (alphaValue, scaleYValue, scaleXValue) = thumbnailCoverTransform(pageOffset, alphaStart, scaleStart)
+                alpha = alphaValue
+                scaleY = scaleYValue
+                scaleX = scaleXValue
+            }
         }
-    }
-    .slideConditional(thumbnailType == ThumbnailType.Modern) {
-        padding(all = ModernPlayerArtworkInset)
-    }
-    .slideConditional(carousel && allowBoundedArtworkOverflow && thumbnailType == ThumbnailType.Modern) {
-        playerArtworkNeighborEdge(shadowOverflow, replayArtworkOverflow) { page != pagerState.currentPage }
-    }
-    .slideConditional(thumbnailType == ThumbnailType.Modern) {
-        doubleShadowDrop(
-            if (showCoverThumbnailAnimation) CircleShape else thumbnailShape(),
-            4.dp,
-            8.dp,
+        .slideConditional(modern) {
+            padding(all = ModernPlayerArtworkInset)
+        }
+        .slideConditional(carousel && allowBoundedArtworkOverflow && modern) {
+            playerArtworkNeighborEdge(shadowOverflow, replayArtworkOverflow) { page != pagerState.currentPage }
+        }
+        .slideConditional(modern) {
+            doubleShadowDrop(
+                coverShape,
+                4.dp,
+                8.dp,
+            )
+        }
+        .registerPlayerArtworkShadow(
+            overflow = shadowOverflow,
+            shape = coverShape,
+            alpha = {
+                if (transformEnabled) thumbnailCoverTransform(
+                    (pagerState.currentPage - page + pagerState.currentPageOffsetFraction).absoluteValue,
+                    alphaStart,
+                    scaleStart,
+                ).first else 1f
+            },
+            zIndex = { itemZIndexFor(page, pagerState.currentPage) },
+            isVisible = { carousel && replayArtworkOverflow || pagerState.layoutInfo.visiblePagesInfo.any { it.index == page } },
+            shadow = modern,
+            imageOverflow = carousel && replayArtworkOverflow,
+            carousel = carousel,
+            isNeighbor = { allowBoundedArtworkOverflow && modern && page != pagerState.currentPage },
+            boundedImageOverflow =
+                if (allowBoundedArtworkOverflow && carousel && !replayArtworkOverflow && modern) {
+                    {
+                        pagerState.isScrollInProgress ||
+                            (page != pagerState.currentPage && pagerState.currentPageOffsetFraction.absoluteValue <= .001f)
+                    }
+                } else null,
         )
-    }
-    .registerPlayerArtworkShadow(
-        overflow = shadowOverflow,
-        shape = if (showCoverThumbnailAnimation) CircleShape else thumbnailShape(),
-        alpha = {
-            if (scaleAlways || carousel) thumbnailCoverTransform(
-                ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue,
-                alphaStart,
-                scaleStart,
-            ).first else 1f
-        },
-        zIndex = { itemZIndexFor(page, pagerState.currentPage) },
-        isVisible = { carousel && replayArtworkOverflow || pagerState.layoutInfo.visiblePagesInfo.any { it.index == page } },
-        shadow = thumbnailType == ThumbnailType.Modern,
-        imageOverflow = carousel && replayArtworkOverflow,
-        carousel = carousel,
-        isNeighbor = { allowBoundedArtworkOverflow && thumbnailType == ThumbnailType.Modern && page != pagerState.currentPage },
-        boundedImageOverflow =
-            if (allowBoundedArtworkOverflow && carousel && !replayArtworkOverflow && thumbnailType == ThumbnailType.Modern) {
-                {
-                    pagerState.isScrollInProgress ||
-                        (page != pagerState.currentPage && pagerState.currentPageOffsetFraction.absoluteValue <= .001f)
-                }
-            } else null,
-    )
-    .clip(thumbnailShape())
-    .glassImageRim(if (showCoverThumbnailAnimation) CircleShape else thumbnailShape())
-    .combinedClickable(
-        interactionSource = remember { MutableInteractionSource() },
-        indication = glassGlobalIndication(null),
-        onClick = { onTap(page) },
-        onLongClick = onLongClick?.let { action -> { action(page) } },
-    )
+        .clip(clipShape)
+        .glassImageRim(coverShape)
+        .combinedClickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = glassGlobalIndication(null),
+            onClick = { onTap(page) },
+            onLongClick = onLongClick?.let { action -> { action(page) } },
+        )
+}

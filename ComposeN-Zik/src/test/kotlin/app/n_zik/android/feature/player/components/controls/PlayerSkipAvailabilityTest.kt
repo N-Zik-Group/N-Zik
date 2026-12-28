@@ -5,21 +5,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.media3.common.Player
 import androidx.media3.common.FlagSet
+import androidx.media3.common.Player
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import app.n_zik.android.playback.utils.playNextIfAvailable
-import app.n_zik.android.playback.utils.playPreviousIfAvailable
-import app.n_zik.android.playback.utils.seekPreviousIfAvailable
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.playback.utils.playNextIfAvailable
+import app.n_zik.android.playback.utils.playPreviousIfAvailable
+import app.n_zik.android.playback.utils.seekPreviousIfAvailable
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -63,6 +66,37 @@ class PlayerSkipAvailabilityTest {
         compose.runOnIdle { visible.value = false }
         compose.onNodeWithText("gone").assertExists()
         verify { player.removeListener(listener.captured) }
+    }
+
+    @Test fun `guests and disabled buttons cannot start a carousel or start native playback`() {
+        val player = mockk<Player>()
+        val enabled = PlayerSkipAvailability(next = true, previousItem = true, previous = true)
+        val disabled = enabled.copy(next = false, previous = false)
+        val noCarousel: (Boolean) -> Boolean = { error("Disabled tap") }
+        for (forward in listOf(true, false)) {
+            assertFalse(enabled.trySkip(player, forward, true, noCarousel) { error("Locked") })
+            assertFalse(disabled.trySkip(player, forward, false, noCarousel) { error("Unavailable") })
+        }
+    }
+
+    @Test fun `a handled carousel tap never seeks twice and a declined tap rechecks the native command`() {
+        val player = mockk<Player>()
+        val enabled = PlayerSkipAvailability(next = true, previousItem = true, previous = true)
+        every { player.currentPosition } returns 0L
+        every { player.hasPreviousMediaItem() } returns true
+        every { player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) } returns false
+        val directions = mutableListOf<Boolean>()
+        val carousel: (Boolean) -> Boolean = {
+            directions += it
+            true
+        }
+
+        assertTrue(enabled.trySkip(player, true, false, carousel) { error("Forward") })
+        assertTrue(enabled.trySkip(player, false, false, carousel) { "3" })
+        assertEquals(listOf(true, false), directions)
+        verify(exactly = 0) { player.isCommandAvailable(any()) }
+        assertFalse(enabled.trySkip(player, true, false, { false }) { error("Forward") })
+        verify(exactly = 1) { player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) }
     }
 
     @Test fun `unavailable skip blocks seek and all prepare resume side effects`() {

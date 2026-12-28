@@ -105,11 +105,11 @@ fun PlayerWhatsNextGlassSurface(
             includeParent = true,
             sectionFilm = if (drawSurface && !material) nativeBackground else null,
             foregroundFill = if (material) film else null,
-            material = if (drawSurface && material) ({ exported ->
+            material = if (drawSurface && material) { exported ->
                 Modifier.glassMaterial(actionGlass, shape,
                     ownBackdrop = parent, separateWindow = parent == null, exportedBackdrop = exported,
                     filmColor = nativeBackground)
-            }) else null,
+            } else null,
         ) { surface ->
             CompositionLocalProvider(LocalGlassScope provides GlassScope.PlayerActions,
                 LocalPlayerWhatsNextTextColor provides textColor,
