@@ -421,6 +421,9 @@ dependencies {
     implementation(libs.compose.reorderable)
     implementation(libs.work.runtime.ktx)
     implementation(libs.androidx.car.app)
+    constraints {
+        implementation(libs.guava.android)
+    }
 
     implementation(libs.room)
     add("kspAndroid", libs.room.compiler)

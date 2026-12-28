@@ -89,15 +89,33 @@ composeReorderable = "3.1.0"
 work = "2.12.0"
 carapp = "1.4.0"
 innertubex = "v0.14.0"
+bouncyCastle = "1.85"
+wire = "6.4.5"
 
 [libraries]
+# AGP classpath only. These constraints do not add dependencies to the APK.
+tooling-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncyCastle" }
+tooling-bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncyCastle" }
+tooling-bcutil = { module = "org.bouncycastle:bcutil-jdk18on", version.ref = "bouncyCastle" }
+tooling-guava = { module = "com.google.guava:guava", version = "33.7.2-jre" }
+tooling-jose4j = { module = "org.bitbucket.b_c:jose4j", version = "0.9.6" }
+tooling-jdom = { module = "org.jdom:jdom2", version = "2.0.6.1" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "3.18.0" }
+
+guava-android = { module = "com.google.guava:guava", version = "33.7.2-android" }
+jsoup = { module = "org.jsoup:jsoup", version = "1.23.2" }
+rhino = { module = "org.mozilla:rhino", version = "1.7.14.1" }
+java-websocket = { module = "org.java-websocket:Java-WebSocket", version = "1.5.0" }
+wire-runtime = { module = "com.squareup.wire:wire-runtime", version.ref = "wire" }
+wire-jvm = { module = "com.squareup.wire:wire-runtime-jvm", version.ref = "wire" }
+android-json = { module = "org.json:json", version = "20260719" }
 maintenance-detekt = { module = "io.gitlab.arturbosch.detekt:detekt-cli", version.ref = "detektCli" }
 maintenance-ktlint = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlintCli" }
 ucrop = { module = "com.github.yalantis:ucrop", version.ref = "ucrop" }
 # Kotlinx
 github-jeziellago-compose-markdown = { module = "com.github.jeziellago:compose-markdown", version.ref = "composeMarkdownVersion" }
 kotlinx-coroutines = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
-kotlinx-coroutines-guava = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-guava", version = "kotlinxCoroutines" }
+kotlinx-coroutines-guava = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-guava", version.ref = "kotlinxCoroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 
 # Compose

@@ -19,6 +19,14 @@ dependencies {
     implementation(libs.ktor.serialization.json)
     implementation(libs.extractor)
     constraints {
+        implementation(libs.wire.runtime)
+        implementation(libs.wire.jvm)
+        implementation(libs.jsoup)
+        implementation(libs.android.json)
+        implementation(libs.rhino)
+        implementation(libs.java.websocket)
+        implementation(libs.commons.lang3)
+        implementation(libs.protobuf.java)
         implementation(libs.brotli) {
             because("Keep the resolved decoder version used by MetrolistExtractor")
         }
