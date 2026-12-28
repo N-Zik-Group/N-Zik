@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Skjul kunstverk og videoer</string>
+    <string name="settings_hide_media_description">Erstatt dekker og artistbilder med symboler og hold avspillingslyd bare. Dette gjelder også for varsler, widgets og Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Spill alle</string>
     <string name="home_action_shuffle">Tilfeldig rekkefølge</string>
