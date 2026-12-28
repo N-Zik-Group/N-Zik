@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">Toestaan dat YouTube account inloggen voor gepersonaliseerd browsen en synchroniseren.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Controleren van uw YouTube-muziek-aanmelding…</string>
+    <string name="account_youtube_complete_sign_in">Voltooi aanmelden</string>
     <string name="account_youtube_choose_channel">Kies een YouTube-muziekkanaal</string>
     <string name="account_youtube_add_google_account">Google account toevoegen</string>
     <string name="account_youtube_google_account">Google account</string>
