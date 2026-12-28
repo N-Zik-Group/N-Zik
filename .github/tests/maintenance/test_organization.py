@@ -112,6 +112,19 @@ class OrganizationTest(unittest.TestCase):
         for rule in ("AppImport", "IdenticalBytes", "SharedFilename", "CheckUiLocation", "ViewModelApartFromScreen"):
             self.assertEqual(review[rule], 1, rule)
 
+    def test_extension_evidence_keeps_package_import_and_namespace_order(self):
+        path = "extensions/kugou/src/main/kotlin/misplaced/Other.kt"
+        self.write(path, "package outside\nimport app.n_zik.android.Base\n")
+        report = self.scan()
+        architecture = report["architecture"]
+        node = architecture["nodes"][path]
+        evidence = [architecture["findings"][number] for number in node["evidence"]]
+        self.assertEqual([item["rule"] for item in evidence],
+                         ["PackagePathMismatch", "AppImport", "UnexpectedNamespace"])
+        self.assertEqual(evidence[1]["line"], 2)
+        self.assertEqual(node["actions"], ["move", "inspect"])
+        self.assertEqual(node["decision"], "review")
+
     def test_case_and_dotted_paths(self):
         upper = self.write(MAIN + "a.b/File.kt", "package app.n_zik.android.a.b")
         lower = self.write(MAIN + "a.b/file.kt", "package app.n_zik.android.a.b")

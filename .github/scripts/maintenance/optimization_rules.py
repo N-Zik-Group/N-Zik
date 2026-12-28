@@ -108,7 +108,7 @@ def fresh_key(code, word, opening, close):
     return False
 
 
-def scan(code, path, location):
+def _caches(code, location):
     t = code.tokens
     for i, word in enumerate(t):
         if word not in ("val", "var") or i+1 >= len(t) or "cache" not in t[i+1].lower():
@@ -123,112 +123,176 @@ def scan(code, path, location):
             owner = next((name for name, begin, end, _ in reversed(code.functions.values())
                           if begin <= i < end), t[i+1])
             yield finding("cache", word, [location(i, owner)])
-    for name, compose, indices in code.scopes():
-        candidates = defaultdict(list)
-        start = indices[0]
-        preparation = {}
-        lazy_calls = set()
 
-        def add(rule, index, detail=None):
-            scope = callback(code, index, start) if rule in REPEATED else None
-            candidates[rule, detail or t[index], scope].append(location(index, name))
 
-        for i in indices:
+class _FunctionScan:
+    def __init__(self, code, path, location, name, indices):
+        self.code = code
+        self.path = path
+        self.location = location
+        self.name = name
+        self.indices = indices
+        self.start = indices[0]
+        self.candidates = defaultdict(list)
+        self.preparation = {}
+        self.lazy_calls = set()
+
+    def add(self, rule, index, detail=None):
+        scope = callback(self.code, index, self.start) if rule in REPEATED else None
+        key = rule, detail or self.code.tokens[index], scope
+        self.candidates[key].append(self.location(index, self.name))
+
+    def _compose(self, i, close, enclosing):
+        word = self.code.tokens[i]
+        if word in COMPOSE_WORK and not enclosing & DEFERRED:
+            self.add("compose-work", i)
+        if word in ("LaunchedEffect", "DisposableEffect", "produceState"):
+            if fresh_key(self.code, word, i+1, close):
+                self.add("effect-key", i)
+        if word in ("items", "itemsIndexed") and any(x.startswith("Lazy") for x in enclosing):
+            if missing_key(self.code, i+1, close):
+                self.add("list-key", i)
+        if word in ("rememberInfiniteTransition", "infiniteRepeatable", "shimmer", "Shimmer"):
+            self.add("animation", i)
+
+    def _resources(self, i, receiver):
+        word = self.code.tokens[i]
+        if (word in ("collectAsStateWithLifecycle", "collectAsState", "collect", "collectLatest")
+                and receiver.isidentifier()):
+            self.add("collectors", i, qualified(self.code, i, self.start))
+        if word in ("AsyncImage", "rememberAsyncImagePainter", "loadArtwork", "decodeBitmap",
+                    "decodeFile", "decodeByteArray", "loadImage", "SubcomposeAsyncImage"):
+            self.add("artwork", i)
+        if word in ("refreshAll", "notifyDataSetChanged", "invalidateAll", "reloadAll"):
+            self.add("refresh", i)
+
+    def _allocations(self, i, receiver, close):
+        t = self.code.tokens
+        word = t[i]
+        lazy = (i in self.lazy_calls or receiver == "sequence" or
+                (receiver == ")" and t[self.code.end.get(i-2, i)-1] == "asSequence"))
+        tail = close+1
+        if t[tail:tail+1] == ["{"]:
+            tail = self.code.end.get(tail, tail)+1
+        if tail+1 < len(t) and t[tail] in (".", "?.") and t[tail+1] in TRANSFORMS:
+            if lazy and word not in {"toList", "toMutableList", "groupBy"}:
+                self.lazy_calls.add(tail+1)
+            else:
+                self.add("allocations", i, word + "." + t[tail+1])
+
+    def _nested_scan(self, i, close, table_write):
+        t = self.code.tokens
+        word = t[i]
+        if word in LOOPS | {"any", "find", "firstOrNull", "indexOf", "indexOfFirst", "none"}:
+            # A no-argument presence/first check need not walk the collection.
+            no_predicate = (word in {"firstOrNull", "any", "none"} and t[i+1:close+1] == ["(", ")"]
+                            and t[close+1:close+2] != ["{"])
+            if not no_predicate and not table_write:
+                self.add("nested-scan", i)
+
+    def _lifecycle(self, i, receiver):
+        word = self.code.tokens[i]
+        if re.fullmatch(r"(?:add|register)\w*(?:Listener|Observer|Receiver)", word):
+            self.add("listener", i)
+        if word in ("CoroutineScope", "MainScope") or receiver == "GlobalScope":
+            self.add("scope", i)
+        if word in ("runBlocking", "readText", "readBytes", "writeBytes", "writeText", "sleep", "execute", "readLines"):
+            self.add("blocking", i)
+
+    def _requests(self, i, receiver, loop):
+        word = self.code.tokens[i]
+        if DB.fullmatch(receiver):
+            self.add("room-repeat", i, qualified(self.code, i, self.start))
+            if loop:
+                self.add("loop-query", i)
+        if (NET.fullmatch(receiver) and word[0].islower()
+                and not word.endswith(("Snapshot", "Generation"))
+                and (receiver, word) not in {("Innertube", "extractionTransport"),
+                                             ("client", "positionAtServerTime")}):
+            self.add("network-repeat", i, qualified(self.code, i, self.start))
+
+    def _loads(self, i):
+        word = self.code.tokens[i]
+        if re.fullmatch(r"(get|load|fetch|read|query)All\w*", word):
+            self.add("full-load", i)
+        if re.fullmatch(r"(?:load|fetch|next|request|browse|get)\w*(?:Page|Continuation)\w*", word):
+            self.add("pagination", i)
+        if word in ("retry", "retryWhen", "retryWithBackoff", "retryOnFailure"):
+            self.add("retry", i)
+
+    def _playback(self, i):
+        t = self.code.tokens
+        word = t[i]
+        if RESOLVE.fullmatch(word):
+            self.add("resolution", i)
+        if word.lower().startswith(("preload", "prefetch")):
+            self.add("preload", i)
+        if word in ("prepareQueue", "setMediaItems", "collectionQueueRemainder", "buildQueue") or (
+                word in ("map", "mapNotNull", "toList") and "queue" in self.name.lower()):
+            self.preparation[self.code.parent[i]] = i
+        if word in ("play", "forcePlay", "startPlayback", "playCollectionSelection"):
+            parent = self.code.parent[i]
+            if parent in self.preparation:
+                prior = self.preparation.pop(parent)
+                self.add("queue-before-start", prior, t[prior] + " before " + word)
+
+    def _integrations(self, i):
+        word = self.code.tokens[i]
+        if word in ("updateAppWidget", "notifyAppWidgetViewDataChanged", "updateWidgets") or (
+                "widget" in self.path.lower() and word in ("update", "updateAll", "refresh")):
+            self.add("widget", i)
+        if "automotive" in self.path.lower() and word in (
+                "notifyChildrenChanged", "loadArtwork", "getChildren", "invalidate", "loadPage", "getBitmap"):
+            self.add("auto", i)
+
+    def _call(self, i, compose):
+        t = self.code.tokens
+        close = self.code.end.get(i+1, i+1)
+        receiver = t[i-2] if i >= self.start+2 and t[i-1] in (".", "?.") else ""
+        enclosing = set(self.code.enclosing(i, self.start))
+        loop = bool(enclosing & LOOPS)
+        table_write = t[i] == "map" and DB.fullmatch(receiver) and t[i+1] == "("
+        if compose and not table_write:
+            self._compose(i, close, enclosing)
+        self._resources(i, receiver)
+        if t[i] in TRANSFORMS and not table_write:
+            self._allocations(i, receiver, close)
+        if loop:
+            self._nested_scan(i, close, table_write)
+        self._lifecycle(i, receiver)
+        self._requests(i, receiver, loop)
+        self._loads(i)
+        self._playback(i)
+        self._integrations(i)
+
+    def scan(self, compose):
+        t = self.code.tokens
+        for i in self.indices:
             word = t[i]
             if not word.isidentifier():
                 continue
-            if word == "Unlimited" and ("queue" in name.lower() or t[i-2] == "MaxSongs"):
-                add("queue-unlimited", i)
+            if word == "Unlimited" and ("queue" in self.name.lower() or t[i-2] == "MaxSongs"):
+                self.add("queue-unlimited", i)
             if word in ("maxQueueSize", "maxSongsInQueueKey", "queueLimit", "maxSongsInQueue"):
-                add("queue-cap", i)
-            if i+1 >= len(t) or t[i+1] not in ("(", "{"):
-                continue
-            close = code.end.get(i+1, i+1)
-            receiver = t[i-2] if i >= start+2 and t[i-1] in (".", "?.") else ""
-            enclosing = set(code.enclosing(i, start))
-            loop = bool(enclosing & LOOPS)
-            table_write = word == "map" and DB.fullmatch(receiver) and t[i+1] == "("
-            if compose and not table_write:
-                if word in COMPOSE_WORK and not enclosing & DEFERRED:
-                    add("compose-work", i)
-                if word in ("LaunchedEffect", "DisposableEffect", "produceState"):
-                    if fresh_key(code, word, i+1, close):
-                        add("effect-key", i)
-                if word in ("items", "itemsIndexed") and any(x.startswith("Lazy") for x in enclosing):
-                    if missing_key(code, i+1, close):
-                        add("list-key", i)
-                if word in ("rememberInfiniteTransition", "infiniteRepeatable", "shimmer", "Shimmer"):
-                    add("animation", i)
-            if word in ("collectAsStateWithLifecycle", "collectAsState", "collect", "collectLatest") and receiver.isidentifier():
-                add("collectors", i, qualified(code, i, start))
-            if word in ("AsyncImage", "rememberAsyncImagePainter", "loadArtwork", "decodeBitmap",
-                        "decodeFile", "decodeByteArray", "loadImage", "SubcomposeAsyncImage"):
-                add("artwork", i)
-            if word in ("refreshAll", "notifyDataSetChanged", "invalidateAll", "reloadAll"):
-                add("refresh", i)
-            if word in TRANSFORMS and not table_write:
-                lazy = (i in lazy_calls or receiver == "sequence" or
-                        (receiver == ")" and t[code.end.get(i-2, i)-1] == "asSequence"))
-                tail = close+1
-                if t[tail:tail+1] == ["{"]:
-                    tail = code.end.get(tail, tail)+1
-                if tail+1 < len(t) and t[tail] in (".", "?.") and t[tail+1] in TRANSFORMS:
-                    if lazy and word not in {"toList", "toMutableList", "groupBy"}:
-                        lazy_calls.add(tail+1)
-                    else:
-                        add("allocations", i, word + "." + t[tail+1])
-            if loop and word in LOOPS | {"any", "find", "firstOrNull", "indexOf", "indexOfFirst", "none"}:
-                # A no-argument presence/first check need not walk the collection.
-                no_predicate = (word in {"firstOrNull", "any", "none"} and t[i+1:close+1] == ["(", ")"]
-                                and t[close+1:close+2] != ["{"])
-                if not no_predicate and not table_write:
-                    add("nested-scan", i)
-            if re.fullmatch(r"(?:add|register)\w*(?:Listener|Observer|Receiver)", word):
-                add("listener", i)
-            if word in ("CoroutineScope", "MainScope") or receiver == "GlobalScope":
-                add("scope", i)
-            if word in ("runBlocking", "readText", "readBytes", "writeBytes", "writeText", "sleep", "execute", "readLines"):
-                add("blocking", i)
-            if DB.fullmatch(receiver):
-                add("room-repeat", i, qualified(code, i, start))
-                if loop:
-                    add("loop-query", i)
-            if (NET.fullmatch(receiver) and word[0].islower()
-                    and not word.endswith(("Snapshot", "Generation"))
-                    and (receiver, word) not in {("Innertube", "extractionTransport"),
-                                                 ("client", "positionAtServerTime")}):
-                add("network-repeat", i, qualified(code, i, start))
-            if re.fullmatch(r"(get|load|fetch|read|query)All\w*", word):
-                add("full-load", i)
-            if re.fullmatch(r"(?:load|fetch|next|request|browse|get)\w*(?:Page|Continuation)\w*", word):
-                add("pagination", i)
-            if word in ("retry", "retryWhen", "retryWithBackoff", "retryOnFailure"):
-                add("retry", i)
-            if RESOLVE.fullmatch(word):
-                add("resolution", i)
-            if word.lower().startswith(("preload", "prefetch")):
-                add("preload", i)
-            if word in ("prepareQueue", "setMediaItems", "collectionQueueRemainder", "buildQueue") or (
-                    word in ("map", "mapNotNull", "toList") and "queue" in name.lower()):
-                preparation[code.parent[i]] = i
-            if word in ("play", "forcePlay", "startPlayback", "playCollectionSelection"):
-                parent = code.parent[i]
-                if parent in preparation:
-                    prior = preparation.pop(parent)
-                    add("queue-before-start", prior, t[prior] + " before " + word)
-            if word in ("updateAppWidget", "notifyAppWidgetViewDataChanged", "updateWidgets") or (
-                    "widget" in path.lower() and word in ("update", "updateAll", "refresh")):
-                add("widget", i)
-            if "automotive" in path.lower() and word in (
-                    "notifyChildrenChanged", "loadArtwork", "getChildren", "invalidate", "loadPage", "getBitmap"):
-                add("auto", i)
-        for (rule, detail, _), sites in candidates.items():
+                self.add("queue-cap", i)
+            if i+1 < len(t) and t[i+1] in ("(", "{"):
+                self._call(i, compose)
+        yield from self._findings()
+
+    def _findings(self):
+        for (rule, detail, _), sites in self.candidates.items():
             if rule in REPEATED and len(sites) < 2:
                 continue
             if (rule in REPEATED and len(sites) == 2
-                    and opposite_arms(code, sites[0]["token"], sites[1]["token"])):
+                    and opposite_arms(self.code, sites[0]["token"], sites[1]["token"])):
                 continue
             yield finding(rule, detail, sites)
+
+
+def scan(code, path, location):
+    yield from _caches(code, location)
+    for name, compose, indices in code.scopes():
+        yield from _FunctionScan(code, path, location, name, indices).scan(compose)
 
 
 def finding(rule, detail, sites):

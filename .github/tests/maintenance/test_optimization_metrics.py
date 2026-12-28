@@ -55,6 +55,14 @@ class OptimizationMetricsTest(unittest.TestCase):
         self.assertEqual(complete["gaps"], [])
         self.assertEqual(complete, summarize(dict(before=rows[::-1], after=rows[::-1])))
 
+    def test_labels_and_revisions_are_checked_before_samples(self):
+        mixed = measurement(revision="different", samples=[])
+        with self.assertRaisesRegex(ValueError, "Mixed revisions in before"):
+            summarize(dict(before=[measurement(), mixed], after=[]))
+        mixed["unit"] = " "
+        with self.assertRaisesRegex(ValueError, r"Invalid unit at after\[1\]"):
+            summarize(dict(before=[], after=[measurement(), mixed]))
+
     def test_rejects_malformed_input_and_mixed_revisions(self):
         for data in ([], {}, dict(before=[]), dict(before=[], after={}, extra=1),
                      dict(before=None, after=[]), dict(before=[None], after=[]),

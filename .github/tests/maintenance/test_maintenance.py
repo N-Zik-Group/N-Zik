@@ -233,6 +233,16 @@ class MaintenanceTest(unittest.TestCase):
                 owners.add(checks.declaration_owner(source, 1, source.index("unused") + 1, parameter))
             self.assertEqual(len(owners), 2)
 
+    def test_companion_and_class_literal_preserve_declaration_scope(self):
+        source = ("class Owner { companion object {\n"
+                  "    fun bind(type: Any = String::class, unused: String = \")\") { val local = 1 }\n"
+                  "    val next = 2\n}}")
+        signature = source.splitlines()[1]
+        owner = checks.parameter_owner(source, 2, signature.index("unused") + 1)
+        self.assertRegex(owner, r"^Owner\.Companion\.bind#[0-9a-f]{16}$")
+        self.assertEqual(checks.declaration_owner(source, 2, signature.index("local") + 1, False), owner)
+        self.assertEqual(checks.declaration_owner(source, 3, 9, False), "Owner.Companion")
+
     def test_private_diagnostics_are_scoped(self):
         file = self.root / "View.kt"
         for rule in ("UnusedPrivateMember", "UnusedPrivateProperty"):

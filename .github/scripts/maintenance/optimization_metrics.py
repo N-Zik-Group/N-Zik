@@ -9,6 +9,32 @@ DIMENSIONS = ("scenario", "device", "build", "conditions", "metric", "unit")
 LABELS = (*DIMENSIONS, "revision")
 
 
+def _validate_labels(row, location):
+    if not isinstance(row, dict) or set(row) != {*LABELS, "samples"}:
+        raise ValueError(f"Invalid measurement fields at {location}")
+    for field in LABELS:
+        value = row[field]
+        if not isinstance(value, str) or not value.strip() or value != value.strip():
+            raise ValueError(f"Invalid {field} at {location}")
+    if row["scenario"] not in SCENARIOS:
+        raise ValueError(f"Unknown scenario at {location}")
+
+
+def _extend_samples(groups, row, location):
+    samples = row["samples"]
+    if not isinstance(samples, list) or not samples:
+        raise ValueError(f"Expected nonempty samples at {location}")
+    key = tuple(row[field] for field in DIMENSIONS)
+    for sample in samples:
+        try:
+            valid = type(sample) in (float, int) and sample >= 0 and math.isfinite(sample)
+        except OverflowError:
+            valid = False
+        if not valid:
+            raise ValueError(f"Invalid measurement at {location}")
+        groups[key].append(sample)
+
+
 def _aggregate(rows, side):
     if not isinstance(rows, list):
         raise ValueError(f"Expected a list of {side} measurements")
@@ -16,29 +42,11 @@ def _aggregate(rows, side):
     groups = defaultdict(list)
     for index, row in enumerate(rows):
         location = f"{side}[{index}]"
-        if not isinstance(row, dict) or set(row) != {*LABELS, "samples"}:
-            raise ValueError(f"Invalid measurement fields at {location}")
-        for field in LABELS:
-            value = row[field]
-            if not isinstance(value, str) or not value.strip() or value != value.strip():
-                raise ValueError(f"Invalid {field} at {location}")
-        if row["scenario"] not in SCENARIOS:
-            raise ValueError(f"Unknown scenario at {location}")
+        _validate_labels(row, location)
         if revision is not None and revision != row["revision"]:
             raise ValueError(f"Mixed revisions in {side} measurements")
         revision = row["revision"]
-        samples = row["samples"]
-        if not isinstance(samples, list) or not samples:
-            raise ValueError(f"Expected nonempty samples at {location}")
-        key = tuple(row[field] for field in DIMENSIONS)
-        for sample in samples:
-            try:
-                valid = type(sample) in (float, int) and sample >= 0 and math.isfinite(sample)
-            except OverflowError:
-                valid = False
-            if not valid:
-                raise ValueError(f"Invalid measurement at {location}")
-            groups[key].append(sample)
+        _extend_samples(groups, row, location)
 
     result = {}
     for key, values in groups.items():

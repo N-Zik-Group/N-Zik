@@ -106,121 +106,155 @@ def screen_root(package):
     return None
 
 
+class _SourceIndex:
+    def __init__(self):
+        self.excluded = []
+        self.files = []
+        self.imports = {}
+        self.names = defaultdict(list)
+        self.hashes = defaultdict(list)
+        self.source_hashes = {}
+        self.enums = set()
+        self.packages = set()
+        self.symbols = defaultdict(list)
+        self.screens = defaultdict(list)
+        self.counts = defaultdict(Counter)
+
+    def collect(self, root):
+        paths = {source.relative_to(root).as_posix(): source for source in sources(root, excluded=self.excluded)}
+        for path, source in sorted(paths.items()):
+            self._add(path, source)
+
+        missing = sorted(module for module, _ in MODULES.values() if module not in self.counts)
+        if missing:
+            raise ValueError(f"No Kotlin sources for {missing}")
+
+    def _add(self, path, source):
+        data = source.read_bytes()
+        # Review decisions ignore line endings. IdenticalBytes compares the original files.
+        self.source_hashes[path] = hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+        row, self.imports[path], declarations = read_source(path, data, self.enums)
+        self.files.append(row)
+        module, package = row["module"], row["package"]
+        self.counts[module or "<unknown>"][row["sourceSet"] or "<unknown>"] += 1
+        self.names[source.stem].append(path)
+        if data.strip():
+            self.hashes[hashlib.sha256(data).hexdigest()].append(path)
+        if row["test"] or not package or row["expected"] is None:
+            return
+        self.packages.add((module, package))
+        for symbol in declarations:
+            self.symbols[module, package + "." + symbol.strip("`")].append(path)
+        if module == APP and source.stem.endswith("Screen"):
+            self.screens[source.stem].append(path)
+
+    def review(self, accepted):
+        discrepancies, review = [], []
+        roots = Counter()
+        for row in self.files:
+            evidence = {key: row[key] for key in ("path", "package", "expected", "module")}
+            if row["expected"] is None or row["module"] is None:
+                review.append(dict(evidence, rule="UnknownSourceRoot"))
+            mismatch = _package_discrepancy(row, evidence, self.enums)
+            if mismatch:
+                discrepancies.append(mismatch)
+            for name, line in self.imports[row["path"]]:
+                target = owner(name)
+                if row["module"] and row["module"] != APP and target == APP:
+                    review.append(dict(evidence, rule="AppImport", line=line, imported=name,
+                                       related=self.symbols.get((APP, name), [])))
+            self._review_location(row, evidence, accepted, review, roots)
+
+        for rule, groups in (("IdenticalBytes", self.hashes), ("SharedFilename", self.names)):
+            for value, paths in sorted(groups.items()):
+                if len(paths) > 1:
+                    review.append(dict(rule=rule, value=value, paths=paths))
+        return discrepancies, review, roots
+
+    def _review_location(self, row, evidence, accepted, review, roots):
+        path, module, package = row["path"], row["module"], row["package"]
+        if not package or row["expected"] is None or not module:
+            return
+        if path in accepted and row["expected"] == package:
+            row["exception"] = accepted.pop(path)
+        elif owner(package) != module:
+            review.append(dict(evidence, rule="UnexpectedNamespace", prefixes=PREFIXES[module]))
+        if row["test"]:
+            if (module, package) not in self.packages and "exception" not in row:
+                matches = [dict(imported=name, line=line, paths=self.symbols[module, name])
+                           for name, line in self.imports[path] if (module, name) in self.symbols]
+                related = sorted({p for match in matches for p in match["paths"]})
+                review.append(dict(evidence, rule="NoProductionPackage", related=related, imports=matches))
+        elif module == APP:
+            self._review_ui(row, evidence, review, roots)
+
+    def _review_ui(self, row, evidence, review, roots):
+        source = PurePosixPath(row["path"])
+        stem = source.stem
+        if not stem.endswith(("Screen", "ViewModel")):
+            return
+        location = screen_root(row["package"])
+        if location:
+            roots[location] += 1
+        related = []
+        if stem.endswith("ViewModel"):
+            related = self.screens.get(stem.removesuffix("ViewModel") + "Screen", [])
+        if not location and "exception" not in row:
+            review.append(dict(evidence, rule="CheckUiLocation", related=related))
+        if related and all(PurePosixPath(p).parent != source.parent for p in related):
+            review.append(dict(evidence, rule="ViewModelApartFromScreen", related=related))
+
+
+def _package_discrepancy(row, evidence, enums):
+    path, package, expected = row["path"], row["package"], row["expected"]
+    if package is None:
+        return dict(evidence, rule="MissingPackage")
+    if "dottedDirectories" in row:
+        return dict(evidence, rule="PackagePathMismatch", dottedDirectories=row["dottedDirectories"])
+    if path in organization_layout.SAVED_ENUM_PATHS:
+        if package != "app.n_zik.android.enums" or path not in enums:
+            return dict(evidence, rule="PackagePathMismatch")
+    elif package == "app.n_zik.android.enums" or (expected is not None and expected != package):
+        return dict(evidence, rule="PackagePathMismatch")
+    return None
+
+
 def inventory(root):
     tree = organization_layout.collect(root)
     for required_file in (organization_layout.CONFIG, organization_layout.SETTINGS):
         if tree[0].get(required_file) != "file":
             raise ValueError(f"Missing or unsafe inventory input: {required_file}")
     accepted = exceptions(root / organization_layout.CONFIG)
-    source_hashes = {}
-    enums = set()
     links = {item.split("\t", 1)[1] for item in git(root, "ls-files", "-s", "-z").split("\0")
              if item.startswith("160000 ")}
     required = {key for key in MODULES if key.startswith("modules/")}
     if required - links:
         raise ValueError(f"Missing Git submodules: {sorted(required - links)}")
-    excluded = []
-    files = []
-    imports = {}
-    names = defaultdict(list)
-    hashes = defaultdict(list)
-    packages = set()
-    symbols = defaultdict(list)
-    screens = defaultdict(list)
-    counts = defaultdict(Counter)
-    paths = {source.relative_to(root).as_posix(): source for source in sources(root, excluded=excluded)}
-    for path, source in sorted(paths.items()):
-        data = source.read_bytes()
-        source_hashes[path] = hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
-        row, imports[path], declarations = read_source(path, data, enums)
-        files.append(row)
-        counts[row["module"] or "<unknown>"][row["sourceSet"] or "<unknown>"] += 1
-        names[source.stem].append(path)
-        if data.strip():
-            hashes[hashlib.sha256(data).hexdigest()].append(path)
-        if not row["test"] and row["package"] and row["expected"] is not None:
-            packages.add((row["module"], row["package"]))
-            for symbol in declarations:
-                symbols[row["module"], row["package"] + "." + symbol.strip("`")].append(path)
-            if row["module"] == APP and source.stem.endswith("Screen"):
-                screens[source.stem].append(path)
-
-    missing = sorted(module for module, _ in MODULES.values() if module not in counts)
-    if missing:
-        raise ValueError(f"No Kotlin sources for {missing}")
-    discrepancies, review = [], []
-    roots = Counter()
-    for row in files:
-        path, module, package = row["path"], row["module"], row["package"]
-        stem = PurePosixPath(path).stem
-        expected = row["expected"]
-        evidence = dict(path=path, package=package, expected=expected, module=module)
-        if expected is None or module is None:
-            review.append(dict(evidence, rule="UnknownSourceRoot"))
-        if package is None:
-            discrepancies.append(dict(evidence, rule="MissingPackage"))
-        elif "dottedDirectories" in row:
-            discrepancies.append(dict(evidence, rule="PackagePathMismatch",
-                                      dottedDirectories=row["dottedDirectories"]))
-        elif path in organization_layout.SAVED_ENUM_PATHS:
-            if package != "app.n_zik.android.enums" or path not in enums:
-                discrepancies.append(dict(evidence, rule="PackagePathMismatch"))
-        elif package == "app.n_zik.android.enums" or (expected is not None and expected != package):
-            discrepancies.append(dict(evidence, rule="PackagePathMismatch"))
-
-        for name, line in imports[path]:
-            target = owner(name)
-            if module and module != APP and target == APP:
-                review.append(dict(evidence, rule="AppImport", line=line, imported=name,
-                                   related=symbols.get((APP, name), [])))
-
-        if not package or expected is None or not module:
-            continue
-        if path in accepted and expected == package:
-            row["exception"] = accepted.pop(path)
-        elif owner(package) != module:
-            review.append(dict(evidence, rule="UnexpectedNamespace", prefixes=PREFIXES[module]))
-        if row["test"]:
-            if (module, package) not in packages and "exception" not in row:
-                matches = [dict(imported=name, line=line, paths=symbols[module, name])
-                           for name, line in imports[path] if (module, name) in symbols]
-                related = sorted({p for match in matches for p in match["paths"]})
-                review.append(dict(evidence, rule="NoProductionPackage", related=related, imports=matches))
-        elif module == APP and stem.endswith(("Screen", "ViewModel")):
-            location = screen_root(package)
-            if location:
-                roots[location] += 1
-            related = screens.get(stem.removesuffix("ViewModel") + "Screen", []) if stem.endswith("ViewModel") else []
-            if not location and "exception" not in row:
-                review.append(dict(evidence, rule="CheckUiLocation", related=related))
-            if related and all(PurePosixPath(p).parent != PurePosixPath(path).parent for p in related):
-                review.append(dict(evidence, rule="ViewModelApartFromScreen", related=related))
-
-    for rule, groups in (("IdenticalBytes", hashes), ("SharedFilename", names)):
-        for value, paths in sorted(groups.items()):
-            if len(paths) > 1:
-                review.append(dict(rule=rule, value=value, paths=paths))
-    summary = dict(files=len(files), modules=counts, excluded=len(excluded), uiRoots=roots,
-                   exceptions=Counter(row["exception"]["kind"] for row in files if "exception" in row),
+    source = _SourceIndex()
+    source.collect(root)
+    discrepancies, review, roots = source.review(accepted)
+    summary = dict(files=len(source.files), modules=source.counts, excluded=len(source.excluded), uiRoots=roots,
+                   exceptions=Counter(row["exception"]["kind"] for row in source.files if "exception" in row),
                    discrepancies=len(discrepancies), review=Counter(item["rule"] for item in review),
                    stale=len(accepted))
-    layout = organization_layout.layout(root, tree, MODULES, files, imports, symbols, enums, mask_non_code)
+    layout = organization_layout.layout(root, tree, MODULES, source.files, source.imports,
+                                        source.symbols, source.enums, mask_non_code)
     decisions = organization_decisions.load_decisions(root, tree[0])
-    review, stale_decisions = organization_decisions.classify(layout, review, source_hashes, decisions)
+    review, stale_decisions = organization_decisions.classify(layout, review, source.source_hashes, decisions)
     summary["review"] = Counter(item["rule"] for item in review)
     for key in ("review", "known"):
         layout["summary"][key] = Counter(item["rule"] for item in layout[key])
     summary["layout"] = layout["summary"]
     summary["reviewed"] = len(layout["known"])
     summary["staleDecisions"] = len(stale_decisions)
-    index = architecture(root, links, layout, files, discrepancies, review)
+    index = architecture(root, links, layout, source.files, discrepancies, review)
     index["reviewedCount"] = summary["reviewed"]
     summary["pending"] = len(index["findings"])
     index["pendingCount"] = summary["pending"]
     index["staleDecisions"] = stale_decisions
-    return dict(architecture=index, staleDecisions=stale_decisions, layout=layout, summary=summary, files=files,
+    return dict(architecture=index, staleDecisions=stale_decisions, layout=layout, summary=summary, files=source.files,
                 discrepancies=discrepancies, review=review,
-                stale=accepted, excluded=sorted(p.relative_to(root).as_posix() for p in excluded))
+                stale=accepted, excluded=sorted(p.relative_to(root).as_posix() for p in source.excluded))
 
 
 def _validate(path, directory=False):

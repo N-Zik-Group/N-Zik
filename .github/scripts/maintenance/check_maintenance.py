@@ -164,10 +164,7 @@ TOKEN = re.compile(
 )
 
 
-def declaration_owner(text, line, column, parameter):
-    offset = sum(map(len, text.splitlines(keepends=True)[:line - 1])) + column - 1
-    tokens = [m for m in TOKEN.finditer(text) if not m[0].startswith(("//", "/*"))]
-    # Match each function to its own parameter list, including nested defaults.
+def _parameter_pairs(tokens):
     pairs = {}
     stack = []
     for i, match in enumerate(tokens):
@@ -175,49 +172,76 @@ def declaration_owner(text, line, column, parameter):
             stack.append(i)
         elif match[0] == ")" and stack:
             pairs[stack.pop()] = i
-    owners = []
-    pending = {}
-    depth = 0
-    start = candidate = None
+    return pairs
+
+
+class _DeclarationScope:
+    def __init__(self, tokens):
+        self.tokens = tokens
+        self.pairs = _parameter_pairs(tokens)
+        self.owners = []
+        self.pending = {}
+        self.depth = 0
+        self.start = None
+
+    def _type(self, i):
+        if i + 1 >= len(self.tokens) or (i >= 2 and self.tokens[i - 2][0] == self.tokens[i - 1][0] == ":"):
+            return
+        name = self.tokens[i + 1][0]
+        self.pending[self.depth] = "Companion" if name == "{" else name
+
+    def _parameters(self, i):
+        if self.start is None or i not in self.pairs:
+            return None
+        end = self.pairs[i]
+        signature = " ".join(t[0] for t in self.tokens[self.start:end + 1])
+        digest = hashlib.sha256(signature.encode()).hexdigest()[:16]
+        owner = f"{self.tokens[i - 1][0]}#{digest}"
+        self.pending[self.depth] = owner
+        self.start = None
+        return owner, self.tokens[end].end()
+
+    def advance(self, i):
+        token = self.tokens[i][0]
+        if token in {"class", "object", "interface"}:
+            self._type(i)
+        elif token == "(":
+            parameters = self._parameters(i)
+            self.depth += 1
+            return parameters
+        elif token == ")":
+            self.pending.pop(self.depth, None)
+            self.depth -= 1
+        elif token == "{":
+            self.owners.append(self.pending.pop(self.depth, None))
+        elif token == "}" and self.owners:
+            self.owners.pop()
+            self.pending.pop(self.depth, None)
+        elif token in {"fun", ";", "val", "var"}:
+            if token == "fun":
+                self.start = i
+            self.pending.pop(self.depth, None)
+        return None
+
+
+def declaration_owner(text, line, column, parameter):
+    offset = sum(map(len, text.splitlines(keepends=True)[:line - 1])) + column - 1
+    tokens = [m for m in TOKEN.finditer(text) if not m[0].startswith(("//", "/*"))]
+    scope = _DeclarationScope(tokens)
+    candidate = None
     for i, match in enumerate(tokens):
-        token = match[0]
         if match.start() >= offset and not parameter:
             break
-        if token in {"class", "object", "interface"} and i + 1 < len(tokens):
-            if i >= 2 and tokens[i - 2][0] == tokens[i - 1][0] == ":":
-                continue
-            name = tokens[i + 1][0]
-            pending[depth] = "Companion" if name == "{" else name
-        elif token == "fun":
-            start = i
-            pending.pop(depth, None)
-        elif token == "(":
-            if start is not None and i in pairs:
-                end = pairs[i]
-                signature = " ".join(t[0] for t in tokens[start:end + 1])
-                digest = hashlib.sha256(signature.encode()).hexdigest()[:16]
-                owner = f"{tokens[i - 1][0]}#{digest}"
-                pending[depth] = owner
-                if parameter and match.start() <= offset < tokens[end].end():
-                    # A nested declaration can supersede this candidate only
-                    # when its own parameter list also contains the diagnostic.
-                    candidate = ".".join(filter(None, [*owners, owner]))
-                start = None
-            depth += 1
-        elif token == ")":
-            pending.pop(depth, None)
-            depth -= 1
-        elif token == "{":
-            owners.append(pending.pop(depth, None))
-        elif token == "}" and owners:
-            owners.pop()
-            pending.pop(depth, None)
-        elif token in {";", "val", "var"}:
-            pending.pop(depth, None)
+        parameters = scope.advance(i)
+        if parameter and parameters:
+            owner, end = parameters
+            # A nested default supersedes the outer signature only inside its own parameter list.
+            if match.start() <= offset < end:
+                candidate = ".".join(filter(None, [*scope.owners, owner]))
         if parameter and match.start() >= offset and candidate is not None:
             break
     if not parameter:
-        return ".".join(filter(None, owners)) or "<file>"
+        return ".".join(filter(None, scope.owners)) or "<file>"
     if candidate is None:
         raise ValueError(f"No function declaration for parameter on line {line}")
     return candidate

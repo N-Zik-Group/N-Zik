@@ -176,6 +176,26 @@ class Probes(unittest.TestCase):
                 scan(first, index=idx)
                 self.assertFalse(scan(second, test=True, index=idx))
 
+    def test_order_and_owners_across_lexical_and_structure_rules(self):
+        rows = scan("""
+            const val FIRST = "shared"
+            const val SECOND = "shared"
+            @Composable fun View() {
+                val bitmapCache = mutableMapOf<Int, Int>()
+                rows.map { loadArtwork(it) }.toList()
+                prepareQueue()
+                play()
+            }
+            fun Wrap() = forward(x)
+        """, "automotive/View.kt")
+        self.assertEqual([row["rule"] for row in rows], [
+            "cache", "compose-work", "allocations", "artwork", "auto", "compose-work",
+            "queue-before-start", "constant", "wrapper",
+        ])
+        self.assertEqual([site["owner"] for site in rows[-2]["locations"]], ["FIRST", "SECOND"])
+        self.assertEqual(rows[-1]["locations"][0]["owner"], "Wrap")
+        self.assertEqual(rows[6]["pattern"], "prepareQueue before play")
+
     def test_small_patterns(self):
         for rule, yes, no in [
             ("constant", 'const val A = "abcdef"\nconst val B = "abcdef"', 'const val A = "abcde"\nconst val B = "other"'),

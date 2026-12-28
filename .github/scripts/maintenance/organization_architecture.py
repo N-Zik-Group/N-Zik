@@ -46,10 +46,7 @@ def _preserve(path, node, exceptions):
     return None
 
 
-def architecture(root, links, layout, files, discrepancies, review):
-    """Build a flat adjacency index so JSON nesting is independent of path depth."""
-    boundaries = set(_boundaries(root, links))
-    exceptions = {row["path"]: row["exception"] for row in files if "exception" in row}
+def _index_nodes(layout, boundaries, exceptions):
     nodes = {}
     modules = defaultdict(Counter)
     repositories = defaultdict(Counter)
@@ -73,22 +70,36 @@ def architecture(root, links, layout, files, discrepancies, review):
         node.update(parent=parent, repository=repo, submodule=path in boundaries,
                     preserve=_preserve(path, node, exceptions), known=[], evidence=[], actions=[])
 
+    return nodes, directories, modules, repositories
+
+
+def _index_context(nodes, directories, known):
     for path in reversed(directories):
         node = nodes[path]
         if node["parent"]:
             nodes[node["parent"]]["totalDirectories"] += 1 + node["totalDirectories"]
-    for number, item in enumerate(layout["known"]):
+    for number, item in enumerate(known):
         for path in item["paths"]:
             nodes[path]["known"].append(number)
 
+
+def _eligible_finding(nodes, item):
+    paths = item["paths"] if "paths" in item else [item["path"]]
+    eligible = [p for p in paths if p in nodes and not nodes[p]["preserve"]]
+    if item["rule"] in {"SharedFilename", "IdenticalBytes"} and eligible and len(eligible) < len(paths):
+        item = dict(item, protectedContext=[p for p in paths if p in nodes and nodes[p]["preserve"]])
+    elif len(eligible) < min(2, len(paths)):
+        return None
+    return item, eligible
+
+
+def _index_findings(nodes, items):
     findings = []
-    for item in [*layout["review"], *discrepancies, *review]:
-        paths = item["paths"] if "paths" in item else [item["path"]]
-        eligible = [p for p in paths if p in nodes and not nodes[p]["preserve"]]
-        if item["rule"] in {"SharedFilename", "IdenticalBytes"} and eligible and len(eligible) < len(paths):
-            item = dict(item, protectedContext=[p for p in paths if p in nodes and nodes[p]["preserve"]])
-        elif len(eligible) < min(2, len(paths)):
+    for item in items:
+        result = _eligible_finding(nodes, item)
+        if result is None:
             continue
+        item, eligible = result
         action = next((name for name, rules in ACTIONS.items() if item["rule"] in rules), "inspect")
         for path in eligible:
             node = nodes[path]
@@ -97,6 +108,16 @@ def architecture(root, links, layout, files, discrepancies, review):
                 node["actions"].append(action)
         findings.append(dict(item, action=action, paths=eligible))
 
+    return findings
+
+
+def architecture(root, links, layout, files, discrepancies, review):
+    """Build a flat adjacency index so JSON nesting is independent of path depth."""
+    boundaries = set(_boundaries(root, links))
+    exceptions = {row["path"]: row["exception"] for row in files if "exception" in row}
+    nodes, directories, modules, repositories = _index_nodes(layout, boundaries, exceptions)
+    _index_context(nodes, directories, layout["known"])
+    findings = _index_findings(nodes, [*layout["review"], *discrepancies, *review])
     for node in nodes.values():
         node["decision"] = ("preserve" if node["preserve"] else "review" if node["actions"]
                             else "known" if node["known"] else "ordinary")

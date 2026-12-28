@@ -29,57 +29,75 @@ def _visible_dirs(repo, candidates):
     return [path for path in candidates if path + "/" not in ignored]
 
 
-def _walk(root, repo, files, directories):
-    links = {item.split("\t", 1)[1] for item in git(repo, "ls-files", "-s", "-z").split("\0")
-             if item.startswith("160000 ")}
-    visible = set(git(repo, "ls-files", "--cached", "--others", "--exclude-standard",
-                      "-z").split("\0")) - {""}
-    visible = {p for p in visible if not _output(p)}
-    parents = {str(parent) for path in visible for parent in PurePosixPath(path).parents}
-    pending = ["."]
-    while pending:
-        candidates = []
-        while pending:
-            local = pending.pop()
-            directory = repo / local
-            relative = directory.relative_to(root).as_posix()
-            with os.scandir(directory) as entries:
-                children = list(entries)
-            directories[relative] = dict(directFiles=0, childDirectories=0, totalFiles=0,
-                                         empty=not children)
-            for entry in children:
-                if entry.name == ".git":
-                    continue
-                path = entry.name if local == "." else local + "/" + entry.name
-                info = entry.stat(follow_symlinks=False)
-                link = stat.S_ISLNK(info.st_mode) or bool(
-                    getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
-                folder = stat.S_ISDIR(info.st_mode) and not link
-                if folder and _output(path + "/"):
-                    continue
-                target = directory / entry.name
-                if path in links:
-                    if not folder or not (target / ".git").exists() or git(
-                            target, "rev-parse", "--show-prefix").strip():
-                        raise ValueError(f"Initialize submodule {target}")
-                    visible.remove(path)
-                    _walk(root, target, files, directories)
-                elif folder:
-                    (pending if path in parents else candidates).append(path)
-                elif path in visible:
-                    if link and path.endswith(".kt"):
-                        raise ValueError(f"Unexpected source symlink: {target}")
-                    if not link and not stat.S_ISREG(info.st_mode):
-                        raise ValueError(f"Unexpected file type: {target}")
-                    visible.remove(path)
-                    files[target.relative_to(root).as_posix()] = "link" if link else "file"
-        pending = _visible_dirs(repo, candidates)
+def _entries(root, repo, local, directories):
+    directory = repo / local
+    relative = directory.relative_to(root).as_posix()
+    with os.scandir(directory) as entries:
+        children = list(entries)
+    directories[relative] = dict(directFiles=0, childDirectories=0, totalFiles=0, empty=not children)
+    for entry in children:
+        if entry.name == ".git":
+            continue
+        path = entry.name if local == "." else local + "/" + entry.name
+        info = entry.stat(follow_symlinks=False)
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            kind = "link"
+        elif stat.S_ISDIR(info.st_mode):
+            if _output(path + "/"):
+                continue
+            kind = "directory"
+        else:
+            kind = "file" if stat.S_ISREG(info.st_mode) else "special"
+        yield path, directory / entry.name, kind
+
+
+def _check_submodule(target, kind):
+    if kind != "directory" or not (target / ".git").exists() or git(target, "rev-parse", "--show-prefix").strip():
+        raise ValueError(f"Initialize submodule {target}")
+
+
+def _check_missing(repo, visible, links):
     if visible:
         missing = min(visible)
         if missing in links:
             raise ValueError(f"Initialize submodule {repo / missing}")
         kind = "Kotlin source" if missing.endswith(".kt") else "inventory input"
         raise ValueError(f"Missing {kind}: {repo / missing}")
+
+
+def _git_entries(repo):
+    links = {item.split("\t", 1)[1] for item in git(repo, "ls-files", "-s", "-z").split("\0")
+             if item.startswith("160000 ")}
+    visible = set(git(repo, "ls-files", "--cached", "--others", "--exclude-standard",
+                      "-z").split("\0")) - {""}
+    visible = {p for p in visible if not _output(p)}
+    parents = {str(parent) for path in visible for parent in PurePosixPath(path).parents}
+    return links, visible, parents
+
+
+def _walk(root, repo, files, directories):
+    links, visible, parents = _git_entries(repo)
+    pending = ["."]
+    while pending:
+        candidates = []
+        while pending:
+            local = pending.pop()
+            for path, target, kind in _entries(root, repo, local, directories):
+                if path in links:
+                    _check_submodule(target, kind)
+                    visible.remove(path)
+                    _walk(root, target, files, directories)
+                elif kind == "directory":
+                    (pending if path in parents else candidates).append(path)
+                elif path in visible:
+                    if kind == "link" and path.endswith(".kt"):
+                        raise ValueError(f"Unexpected source symlink: {target}")
+                    if kind == "special":
+                        raise ValueError(f"Unexpected file type: {target}")
+                    visible.remove(path)
+                    files[target.relative_to(root).as_posix()] = kind
+        pending = _visible_dirs(repo, candidates)
+    _check_missing(repo, visible, links)
 
 
 def collect(root):
@@ -146,47 +164,46 @@ SAVED_ENUM_PATHS = {
 CONVENTIONAL = {"app.n_zik.android." + name for name in ("utils", "playback.utils")}
 
 
-def _directory_review(directories, modules, rows):
-    accepted = Counter(str(parent) for row in rows if row.get("exception")
-                       for parent in PurePosixPath(row["path"]).parents)
-    variants, parallel = defaultdict(list), defaultdict(list)
-    for path, stats in sorted(directories.items()):
-        module, local = _scope(path, modules)
-        location = _location(local)
-        stats.update(module=module, location=location)
-        if accepted[path] and accepted[path] == stats["totalFiles"]:
-            stats["location"] = "accepted"
-            continue
-        if location not in {"package", "other"}:
-            continue
-        parts = local.split("/")
-        if location == "package":
-            parts = parts[3:]
-            if any(prefix.startswith(".".join(parts) + ".") or prefix == ".".join(parts)
-                   for directory, (_, prefixes) in modules.items()
-                   if path.startswith(directory + "/") for prefix in prefixes):
-                stats["location"] = "namespace"
-                continue
-        scope = (module, "/".join(local.split("/")[:3]) if location == "package" else "other")
-        name = parts[-1]
-        evidence = dict(path=path, module=module, scope=scope[1])
-        if stats["empty"]:
-            yield dict(evidence, rule="EmptyDirectory", reason="No physical entries")
-        if stats["directFiles"] >= 30:
-            yield dict(evidence, rule="DenseDirectory", reason="At least 30 direct files")
-        if module == ":ComposeN-Zik" and ".".join(parts) in CONVENTIONAL:
-            stats["location"] = "conventional"
-            continue
-        if stats["directFiles"] == 1 and not stats["childDirectories"]:
-            yield dict(evidence, rule="Singleton", reason="One direct file and no visible directories")
-        if location == "package" and name != name.lower():
-            yield dict(evidence, rule="PackageCase", reason="Uppercase package segment")
-        if name.casefold() in BUCKETS:
-            yield dict(evidence, rule="GenericBucket", reason="Generic role name without feature")
-        if stats["totalFiles"]:
-            variants[scope, _normalize(name)].append(path)
-            if len(parts) >= 2:
-                parallel[scope, "/".join(map(_normalize, parts[-2:]))].append(path)
+def _directory_location(path, stats, modules, accepted):
+    module, local = _scope(path, modules)
+    location = _location(local)
+    stats.update(module=module, location=location)
+    if accepted[path] and accepted[path] == stats["totalFiles"]:
+        stats["location"] = "accepted"
+        return None
+    if location not in {"package", "other"}:
+        return None
+    parts = local.split("/")
+    if location == "package":
+        parts = parts[3:]
+        package = ".".join(parts)
+        if any(prefix.startswith(package + ".") or prefix == package
+               for directory, (_, prefixes) in modules.items()
+               if path.startswith(directory + "/") for prefix in prefixes):
+            stats["location"] = "namespace"
+            return None
+    scope = "/".join(local.split("/")[:3]) if location == "package" else "other"
+    return dict(path=path, module=module, scope=scope), parts
+
+
+def _directory_findings(evidence, stats, parts):
+    if stats["empty"]:
+        yield dict(evidence, rule="EmptyDirectory", reason="No physical entries")
+    if stats["directFiles"] >= 30:
+        yield dict(evidence, rule="DenseDirectory", reason="At least 30 direct files")
+    if evidence["module"] == ":ComposeN-Zik" and ".".join(parts) in CONVENTIONAL:
+        stats["location"] = "conventional"
+        return
+    if stats["directFiles"] == 1 and not stats["childDirectories"]:
+        yield dict(evidence, rule="Singleton", reason="One direct file and no visible directories")
+    name = parts[-1]
+    if stats["location"] == "package" and name != name.lower():
+        yield dict(evidence, rule="PackageCase", reason="Uppercase package segment")
+    if name.casefold() in BUCKETS:
+        yield dict(evidence, rule="GenericBucket", reason="Generic role name without feature")
+
+
+def _related_directories(variants, parallel):
     for (scope, key), paths in sorted(variants.items()):
         if len({p.split("/")[-1] for p in paths}) > 1:
             yield dict(rule="NameVariant", module=scope[0], scope=scope[1], paths=paths,
@@ -198,6 +215,25 @@ def _directory_review(directories, modules, rows):
         if len(parents) > 1 and frozenset(paths) not in covered:
             yield dict(rule="ParallelTrees", module=scope[0], scope=scope[1], paths=paths,
                        reason="Shared two-segment suffix " + key)
+
+
+def _directory_review(directories, modules, rows):
+    accepted = Counter(str(parent) for row in rows if row.get("exception")
+                       for parent in PurePosixPath(row["path"]).parents)
+    variants, parallel = defaultdict(list), defaultdict(list)
+    for path, stats in sorted(directories.items()):
+        location = _directory_location(path, stats, modules, accepted)
+        if location is None:
+            continue
+        evidence, parts = location
+        yield from _directory_findings(evidence, stats, parts)
+        if stats["location"] == "conventional" or not stats["totalFiles"]:
+            continue
+        scope = evidence["module"], evidence["scope"]
+        variants[scope, _normalize(parts[-1])].append(path)
+        if len(parts) >= 2:
+            parallel[scope, "/".join(map(_normalize, parts[-2:]))].append(path)
+    yield from _related_directories(variants, parallel)
 
 
 SCREEN_ROOTS = ("components/ui/screens", "ui/screens")
@@ -220,21 +256,7 @@ LEGACY_TESTS = {
 }
 
 
-def _known_reason(item, files):
-    if item["rule"] != "ParallelTrees" or item["module"] != ":ComposeN-Zik":
-        return None
-    scope = item["scope"]
-    base = f"ComposeN-Zik/{scope}/app/n_zik/android/"
-    roots = tuple(path.removeprefix(base) for path in item["paths"] if path.startswith(base))
-    if len(roots) != len(item["paths"]):
-        return None
-    if scope == "src/androidMain/kotlin" and roots == SCREEN_ROOTS:
-        reason = "Production screen domains and source names are disjoint"
-    elif scope == "src/test/kotlin" and roots in TEST_TREES:
-        reason = "Reviewed legacyoffmain test locations and their parent trees"
-    else:
-        return None
-
+def _reviewed_children(base, roots, files):
     seen_names = set()
     children = defaultdict(set)
     for root in roots:
@@ -253,6 +275,27 @@ def _known_reason(item, files):
             if separator:
                 children[_normalize(child)].add(root + "/" + child)
 
+    return children
+
+
+def _known_reason(item, files):
+    if item["rule"] != "ParallelTrees" or item["module"] != ":ComposeN-Zik":
+        return None
+    scope = item["scope"]
+    base = f"ComposeN-Zik/{scope}/app/n_zik/android/"
+    roots = tuple(path.removeprefix(base) for path in item["paths"] if path.startswith(base))
+    if len(roots) != len(item["paths"]):
+        return None
+    if scope == "src/androidMain/kotlin" and roots == SCREEN_ROOTS:
+        reason = "Production screen domains and source names are disjoint"
+    elif scope == "src/test/kotlin" and roots in TEST_TREES:
+        reason = "Reviewed legacyoffmain test locations and their parent trees"
+    else:
+        return None
+
+    children = _reviewed_children(base, roots, files)
+    if children is None:
+        return None
     # Parent leads can survive child deduplication when only some roots overlap.
     for paths in children.values():
         owners = {path.rsplit("/", 1)[0] for path in paths}
@@ -278,50 +321,62 @@ def standalone_enum(path, clean):
     return declarations == [PurePosixPath(path).stem]
 
 
-def _source_review(rows, imports, symbols, enums):
-    production, features = defaultdict(list), defaultdict(list)
-    for row in rows:
-        path = PurePosixPath(row["path"])
-        if not row["test"]:
-            production[row["module"], path.stem].append(row)
-    for row in rows:
-        module, path = row["module"], row["path"]
-        if not module or row.get("exception") or not row["expected"]:
-            continue
-        source = PurePosixPath(path)
-        stem, parent = source.stem, source.parent
-        evidence = dict(path=path, module=module, scope=row["sourceSet"])
-        related = sorted({p for name, _ in imports[path] for p in symbols.get((module, name), [])})
-        if row["test"]:
-            counterparts = production.get((module, re.sub(r"Tests?$", "", stem)), [])
-            if stem.endswith(("Test", "Tests")) and counterparts and all(
-                    other["package"] != row["package"] for other in counterparts):
-                yield dict(evidence, rule="TestCounterpart", reason="Same stem in another production package",
-                           related=[other["path"] for other in counterparts])
-            continue
-        if (module == ":ComposeN-Zik" and parent.parts[-3:] == ("app", "n_zik", "android")
-                and stem not in {"MainActivity", "MainApplication"}):
-            yield dict(evidence, rule="RootPackageFile", related=related,
-                       reason="Production file at app package root outside lifecycle entry points")
-        if "quickpicks" in parent.parts and "Home" in stem:
-            yield dict(evidence, rule="LegacyHome", reason="Home filename under quickpicks")
-        if module == ":ComposeN-Zik":
-            if path in enums and parent.name != "options":
-                yield dict(evidence, rule="EnumLocation", related=related,
-                           reason="Standalone enum outside domain options")
-            if row["expected"] in CONVENTIONAL:
-                continue
-        if parent.name in BUCKETS and stem.endswith(("Utils", "Helper", "Extensions")):
-            yield dict(evidence, rule="GenericRole", related=related,
-                       reason="Utility in a generic package")
-        feature = re.match(r"[A-Z][a-z]+(?=[A-Z])", stem)
-        if feature:
-            features[module, row["sourceSet"], feature[0]].append(path)
+def _test_counterparts(row, stem, evidence, production):
+    counterparts = production.get((row["module"], re.sub(r"Tests?$", "", stem)), [])
+    if stem.endswith(("Test", "Tests")) and counterparts and all(
+            other["package"] != row["package"] for other in counterparts):
+        yield dict(evidence, rule="TestCounterpart", reason="Same stem in another production package",
+                   related=[other["path"] for other in counterparts])
+
+
+def _production_findings(row, source, evidence, related, enums, features):
+    module, path = row["module"], row["path"]
+    stem, parent = source.stem, source.parent
+    if (module == ":ComposeN-Zik" and parent.parts[-3:] == ("app", "n_zik", "android")
+            and stem not in {"MainActivity", "MainApplication"}):
+        yield dict(evidence, rule="RootPackageFile", related=related,
+                   reason="Production file at app package root outside lifecycle entry points")
+    if "quickpicks" in parent.parts and "Home" in stem:
+        yield dict(evidence, rule="LegacyHome", reason="Home filename under quickpicks")
+    if module == ":ComposeN-Zik":
+        if path in enums and parent.name != "options":
+            yield dict(evidence, rule="EnumLocation", related=related,
+                       reason="Standalone enum outside domain options")
+        if row["expected"] in CONVENTIONAL:
+            return
+    if parent.name in BUCKETS and stem.endswith(("Utils", "Helper", "Extensions")):
+        yield dict(evidence, rule="GenericRole", related=related,
+                   reason="Utility in a generic package")
+    feature = re.match(r"[A-Z][a-z]+(?=[A-Z])", stem)
+    if feature:
+        features[module, row["sourceSet"], feature[0]].append(path)
+
+
+def _split_features(features):
     for (module, scope, feature), paths in sorted(features.items()):
         folders = {str(PurePosixPath(p).parent) for p in paths}
         if len(folders) > 1 and any(p.split("/")[-1].casefold() == feature.casefold() for p in folders):
             yield dict(rule="SplitFeature", module=module, scope=scope, paths=paths,
                        reason=f"Shared {feature} prefix and matching directory across packages")
+
+
+def _source_review(rows, imports, symbols, enums):
+    production, features = defaultdict(list), defaultdict(list)
+    for row in rows:
+        if not row["test"]:
+            production[row["module"], PurePosixPath(row["path"]).stem].append(row)
+    for row in rows:
+        module, path = row["module"], row["path"]
+        if not module or row.get("exception") or not row["expected"]:
+            continue
+        source = PurePosixPath(path)
+        evidence = dict(path=path, module=module, scope=row["sourceSet"])
+        related = sorted({p for name, _ in imports[path] for p in symbols.get((module, name), [])})
+        if row["test"]:
+            yield from _test_counterparts(row, source.stem, evidence, production)
+        else:
+            yield from _production_findings(row, source, evidence, related, enums, features)
+    yield from _split_features(features)
 
 
 SETTINGS = "settings.gradle.kts"
