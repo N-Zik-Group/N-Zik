@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">Consenti l\'accesso all\'account YouTube per la navigazione e la sincronizzazione personalizzate.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Controllo del tuo accesso YouTube Music…</string>
+    <string name="account_youtube_complete_sign_in">Accesso completo</string>
     <string name="account_youtube_choose_channel">Scegli un canale YouTube Music</string>
     <string name="account_youtube_add_google_account">Aggiungi account Google</string>
     <string name="account_youtube_google_account">Account Google</string>
