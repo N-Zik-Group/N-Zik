@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">アートワークとビデオを隠す</string>
+    <string name="settings_hide_media_description">カバーとアーティストの写真をシンボルで置き換え、再生オーディオのみを保持します。これは通知、ウィジェット、Android Autoにも適用されます。</string>
     <!-- Glass -->
     <string name="home_action_play_all">すべて再生</string>
     <string name="home_action_shuffle">シャッフル</string>
