@@ -35,6 +35,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.MainApplication.CookieStatus
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.data.settings.enableYouTubeLoginKey
@@ -127,7 +128,7 @@ internal fun AccountsYouTubeCard(search: Search) {
                 var changingAccount by remember { mutableStateOf(false) }
                 val binder = LocalPlayerServiceBinder.current
 
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_youtube_login_enabled_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_youtube_login_enabled_label)) {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("accounts.youtube_music.enable_youtube_music_login"),
                         title = stringResource(R.string.settings_youtube_login_enabled_label),
@@ -353,7 +354,7 @@ internal fun AccountsYouTubeCard(search: Search) {
                         // Login for Browse option (must be enabled for sync to work)
                         if (isYouTubeLoginEnabled) {
                         var useLoginForBrowse by rememberPreference(useLoginForBrowseKey, true)
-                        if (search.inputValue.isBlank() || stringResource(R.string.settings_youtube_authenticated_browsing_label).contains(search.inputValue, true)) {
+                        if (search.matchesSetting(R.string.settings_youtube_authenticated_browsing_label)) {
                             OtherSwitchSettingEntry(
                                 modifier = Modifier.settingsSearchTarget("accounts.youtube_music.login_for_browse"),
                                 title = stringResource(R.string.settings_youtube_authenticated_browsing_label),

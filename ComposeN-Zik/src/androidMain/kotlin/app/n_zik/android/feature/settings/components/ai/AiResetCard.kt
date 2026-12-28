@@ -24,7 +24,7 @@ internal fun AiResetCard(search: Search) {
         visible = searchCtx_8,
         content = {
             val context = LocalContext.current
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_reset).contains(search.inputValue, true) || (stringResource(R.string.settings_restore_default_settings)).contains(search.inputValue, true)) {
+            if (search.inputValue.isBlank() || stringResource(R.string.settings_reset).contains(search.inputValue, true) || stringResource(R.string.settings_restore_default_settings).contains(search.inputValue, true)) {
                 SettingsResetEntry(
                     scopeLabel = R.string.settings_recommendations_title,
                     modifier = Modifier.settingsSearchTarget("ai.settings_reset.settings_reset"),

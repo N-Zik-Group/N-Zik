@@ -85,7 +85,7 @@ internal fun AiStatisticsCard(search: Search, navController: NavController, modi
                 )
             }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.statistics_playback_duration_label).contains(search.inputValue, true) || (stringResource(R.string.statistics_listening_totals_description)).contains(search.inputValue, true)) {
+            if (search.inputValue.isBlank() || stringResource(R.string.statistics_playback_duration_label).contains(search.inputValue, true) || stringResource(R.string.statistics_listening_totals_description).contains(search.inputValue, true)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("ai.statistics.listening_time"),
                     title = stringResource(R.string.statistics_playback_duration_label),

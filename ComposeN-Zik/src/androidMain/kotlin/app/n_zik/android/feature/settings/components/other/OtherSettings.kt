@@ -43,6 +43,22 @@ import app.n_zik.android.feature.search.components.history.SearchHistorySection
 import app.n_zik.android.feature.search.components.history.SearchHistoryStore
 import app.n_zik.android.feature.search.components.history.rememberSearchHistory
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
+
+private val ModuleLabels = intArrayOf(
+    R.string.modules_title,
+    R.string.modules_ffmpeg,
+    R.string.modules_ffmpeg_description,
+)
+
+private val MaintenanceLabels = intArrayOf(
+    R.string.maintenance_title,
+    R.string.maintenance_open,
+    R.string.maintenance_debug_logging_title,
+    R.string.settings_logging_error_file_description,
+    R.string.logs_action_export,
+    R.string.logs_export_debug_description,
+)
 
 internal fun otherSettingsFocus(focus: String): String? = when {
     focus == "debug" || focus == "maintenance" -> "maintenance"
@@ -152,24 +168,18 @@ internal fun OtherSettingsContent(
     cardsContainer: @Composable (@Composable () -> Unit) -> Unit = { it() },
 ) {
     cardsContainer {
-        if (selectedCards == null || R.string.settings_section_service_lifetime_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_section_service_lifetime_title, modifier = { cardModifier(R.string.settings_section_service_lifetime_title) }) {
-                OtherServiceLifetimeCard(search)
-            }
+        SettingsCardSlot(R.string.settings_section_service_lifetime_title, selectedCards, cardModifier) {
+            OtherServiceLifetimeCard(search)
         }
-        if (selectedCards == null || R.string.settings_section_proxy_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_section_proxy_title, modifier = { cardModifier(R.string.settings_section_proxy_title) }) {
-                OtherProxyCard(search)
-            }
+        SettingsCardSlot(R.string.settings_section_proxy_title, selectedCards, cardModifier) {
+            OtherProxyCard(search)
         }
-        if (selectedCards == null || R.string.parental_control in selectedCards) {
-            SettingsCardSlot(R.string.parental_control, modifier = { cardModifier(R.string.parental_control) }) {
-                OtherParentalControlCard(search)
-            }
+        SettingsCardSlot(R.string.parental_control, selectedCards, cardModifier) {
+            OtherParentalControlCard(search)
         }
-        val searchCtx_Extensions = search.inputValue.isBlank() || stringResource(R.string.modules_title).contains(search.inputValue, true) || stringResource(R.string.modules_ffmpeg).contains(search.inputValue, true) || stringResource(R.string.modules_ffmpeg_description).contains(search.inputValue, true)
+        val matchesModules = search.matchesSetting(ModuleLabels)
         AnimatedVisibility(
-            visible = (selectedCards == null || R.string.modules_title in selectedCards) && searchCtx_Extensions,
+            visible = (selectedCards == null || R.string.modules_title in selectedCards) && matchesModules,
             enter = settingsCardEnter,
             exit = settingsCardExit
         ) {
@@ -178,9 +188,9 @@ internal fun OtherSettingsContent(
             }
         }
 
-        val searchCtx_Maintenance = search.inputValue.isBlank() || stringResource(R.string.maintenance_title).contains(search.inputValue, true) || stringResource(R.string.maintenance_open).contains(search.inputValue, true) || stringResource(R.string.maintenance_debug_logging_title).contains(search.inputValue, true) || stringResource(R.string.settings_logging_error_file_description).contains(search.inputValue, true) || stringResource(R.string.logs_action_export).contains(search.inputValue, true) || stringResource(R.string.logs_export_debug_description).contains(search.inputValue, true)
+        val matchesMaintenance = search.matchesSetting(MaintenanceLabels)
         AnimatedVisibility(
-            visible = (selectedCards == null || R.string.maintenance_title in selectedCards) && searchCtx_Maintenance,
+            visible = (selectedCards == null || R.string.maintenance_title in selectedCards) && matchesMaintenance,
             enter = settingsCardEnter,
             exit = settingsCardExit
         ) {
@@ -189,9 +199,9 @@ internal fun OtherSettingsContent(
             }
         }
 
-        val searchCtx_Rescue = search.inputValue.isBlank() || stringResource(R.string.recovery_center).contains(search.inputValue, true) || stringResource(R.string.recovery_center_description).contains(search.inputValue, true)
+        val matchesRecovery = search.matchesSetting(R.string.recovery_center, R.string.recovery_center_description)
         AnimatedVisibility(
-            visible = (selectedCards == null || R.string.recovery_center in selectedCards) && searchCtx_Rescue,
+            visible = (selectedCards == null || R.string.recovery_center in selectedCards) && matchesRecovery,
             enter = settingsCardEnter,
             exit = settingsCardExit
         ) {
@@ -200,10 +210,8 @@ internal fun OtherSettingsContent(
             }
         }
 
-        if (selectedCards == null || R.string.settings_reset in selectedCards) {
-            SettingsCardSlot(R.string.settings_reset, modifier = { cardModifier(R.string.settings_reset) }) {
-                OtherResetCard(search)
-            }
+        SettingsCardSlot(R.string.settings_reset, selectedCards, cardModifier) {
+            OtherResetCard(search)
         }
     }
 }

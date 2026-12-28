@@ -1,7 +1,5 @@
 package app.n_zik.android.feature.settings.components.accounts
 
-import app.n_zik.android.feature.profiles.screen.lockedProfileSources
-import app.n_zik.android.feature.profiles.screen.ProfileNameError
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,13 +29,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.feature.profiles.screen.lockedProfileSources
+import app.n_zik.android.feature.profiles.screen.ProfileNameError
 import app.n_zik.android.R
 import app.n_zik.android.app.shortcuts.registerAppShortcuts
 import app.n_zik.android.core.coroutines.NzikDispatchers
@@ -283,16 +281,12 @@ fun ProfileFaceCard(
                         PageIconButton(
                             modifier = Modifier.settingsSearchTarget("embedded.profile.face_photo_remove"),
                             onClick = {
-                                val previousPhotoJob = photoJob
-                                previousPhotoJob?.cancel()
-                                photoRequest++
-                                scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                                    photoWrites.remove {
-                                        previousPhotoJob?.cancelAndJoin()
-                                        withContext(NzikDispatchers.DATA) {
-                                            removeProfileAvatarFile(app, activeId)
-                                        }
-                                    }
+                                photoWrites.remove(
+                                    scope = scope,
+                                    previous = photoJob,
+                                    invalidate = { photoRequest++ },
+                                    delete = { removeProfileAvatarFile(app, activeId) },
+                                ) {
                                     photoVersion++
                                     faceVersion++
                                 }

@@ -96,12 +96,13 @@ internal fun StorageScopeSummary(volume: StorageBreakdown?, profile: ProfileStor
     val ownBytes = profile?.chart?.nzikBytes ?: volume?.nzikBytes
     val free = volume?.bytes?.getValue(StorageCategory.FREE)
     val chart = (profile?.chart ?: volume)?.displayChart(includeDevice = profile == null)
+    fun sectionTag(tag: String) = if (chart == null) Modifier else Modifier.testTag(tag)
     val section = storageSectionTitle(profile)
     val totalLabel = stringResource(
         if (profile == null) R.string.storage_breakdown_nzik_total else R.string.storage_breakdown_profile_total,
     )
     val content: @Composable (StorageChartScope?) -> Unit = { chartScope ->
-        StorageSectionBand(section, if (chart == null) Modifier else Modifier.testTag("data.storage.nzik-section"))
+        StorageSectionBand(section, sectionTag("data.storage.nzik-section"))
         if (chart == null || chart.totalBytes > 0) {
             Spacer(Modifier.height(16.dp))
             ShimmerSlot(chart == null, placeholder = {
@@ -129,41 +130,49 @@ internal fun StorageScopeSummary(volume: StorageBreakdown?, profile: ProfileStor
             totalLabel,
             ownBytes,
             emphasizeLabel = true,
-            modifier = if (chart == null) Modifier else Modifier.testTag("data.storage.used"),
+            modifier = sectionTag("data.storage.used"),
         )
 
-        if (profile == null) {
-            Column(if (chart == null) Modifier else Modifier.testTag("data.storage.device")) {
-                Spacer(Modifier.height(16.dp))
-                StorageSectionBand(stringResource(R.string.storage_breakdown_device_section))
-                Spacer(Modifier.height(7.dp))
-                val other = volume?.bytes?.getValue(StorageCategory.OTHER_USED)
-                StorageAmountRow(
-                    stringResource(R.string.storage_breakdown_other_device_data),
-                    other,
-                    StorageCategory.OTHER_USED.color,
-                    chart = chartScope,
-                    category = StorageCategory.OTHER_USED,
-                )
-                StorageAmountRow(
-                    stringResource(R.string.storage_breakdown_device_free),
-                    free,
-                    StorageCategory.FREE.color,
-                    chart = chartScope,
-                    category = StorageCategory.FREE,
-                )
-                Spacer(Modifier.height(12.dp))
-                StorageAmountRow(
-                    stringResource(R.string.storage_breakdown_device_capacity),
-                    volume?.totalBytes,
-                    emphasizeLabel = true,
-                    compact = true,
-                )
-            }
-            StorageUsagePercentage(if (volume != null && free != null) volume.totalBytes - free else null, volume?.totalBytes)
-        }
+        if (profile == null) DeviceStorageRows(volume, free, chartScope, sectionTag("data.storage.device"))
     }
     StorageChart(chart ?: StorageBreakdown(0L, emptyMap())) { content(if (chart == null) null else this) }
+}
+
+@Composable
+private fun DeviceStorageRows(
+    volume: StorageBreakdown?,
+    free: Long?,
+    chartScope: StorageChartScope?,
+    modifier: Modifier,
+) {
+    Column(modifier) {
+        Spacer(Modifier.height(16.dp))
+        StorageSectionBand(stringResource(R.string.storage_breakdown_device_section))
+        Spacer(Modifier.height(7.dp))
+        val other = volume?.bytes?.getValue(StorageCategory.OTHER_USED)
+        StorageAmountRow(
+            stringResource(R.string.storage_breakdown_other_device_data),
+            other,
+            StorageCategory.OTHER_USED.color,
+            chart = chartScope,
+            category = StorageCategory.OTHER_USED,
+        )
+        StorageAmountRow(
+            stringResource(R.string.storage_breakdown_device_free),
+            free,
+            StorageCategory.FREE.color,
+            chart = chartScope,
+            category = StorageCategory.FREE,
+        )
+        Spacer(Modifier.height(12.dp))
+        StorageAmountRow(
+            stringResource(R.string.storage_breakdown_device_capacity),
+            volume?.totalBytes,
+            emphasizeLabel = true,
+            compact = true,
+        )
+    }
+    StorageUsagePercentage(if (volume != null && free != null) volume.totalBytes - free else null, volume?.totalBytes)
 }
 
 @Composable
@@ -224,8 +233,9 @@ internal fun StorageAmountRow(
     val context = LocalContext.current
     val palette = colorPalette()
     val normal = palette.text
-    val color = if (chart != null && category != null) chart.color(category, normal) else normal
-    val row = if (chart != null && category != null) chart.row(category) else Modifier.semantics(mergeDescendants = true) {}
+    val hasChartRow = chart != null && category != null
+    val color = if (hasChartRow) chart.color(category, normal) else normal
+    val row = if (hasChartRow) chart.row(category) else Modifier.semantics(mergeDescendants = true) {}
     val style = typography().xxs.copy(color = color)
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = if (compact) 18.dp else 30.dp)
@@ -234,8 +244,8 @@ internal fun StorageAmountRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (marker != null) {
-            val dotColor = if (chart != null && category != null) chart.color(category, marker) else marker
-            val dot = if (chart != null && category != null) chart.marker(category) else Modifier
+            val dotColor = if (hasChartRow) chart.color(category, marker) else marker
+            val dot = if (hasChartRow) chart.marker(category) else Modifier
             Box(Modifier.size(10.dp).then(dot).background(dotColor, CircleShape))
         }
         BasicText(text = label, modifier = Modifier.weight(1f), style = if (emphasizeLabel) style.semiBold else style)

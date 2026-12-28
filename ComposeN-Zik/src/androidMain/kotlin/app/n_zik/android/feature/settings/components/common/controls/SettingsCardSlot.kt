@@ -75,6 +75,19 @@ internal fun SettingsPinnedFooter(
     }
 }
 
+/** Filter before registering the slot so hidden cards never create modifiers or effects. */
+@Composable
+internal fun SettingsCardSlot(
+    titleRes: Int,
+    selectedCards: Set<Int>?,
+    cardModifier: @Composable (Int) -> Modifier,
+    order: Int? = null,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    if (selectedCards != null && titleRes !in selectedCards) return
+    SettingsCardSlot(titleRes, order, modifier = { cardModifier(titleRes) }, content = content)
+}
+
 /** Defers card composition while its source keeps ownership of shared state and dialog hosts. */
 @Composable
 internal fun SettingsCardSlot(

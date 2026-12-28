@@ -1,39 +1,25 @@
 package app.n_zik.android.feature.settings.components.common.controls
 
-import app.n_zik.android.feature.settings.components.common.navigation.rememberSettingsContentPadding
-
-import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
-
-import app.n_zik.android.app.navigation.rail.LocalSideRailContentInsets
-
-import app.n_zik.android.LocalPlayerAwareWindowInsets
-
-import androidx.compose.ui.unit.Density
-
-import androidx.compose.ui.platform.LocalDensity
-
-import androidx.compose.foundation.layout.size
-
-import androidx.compose.foundation.layout.fillMaxWidth
-
-import androidx.compose.foundation.layout.WindowInsets
-
-import androidx.compose.foundation.layout.PaddingValues
-
-import androidx.compose.foundation.layout.Box
-
 import android.app.Application
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -42,11 +28,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.design.styling.Appearance
-import app.n_zik.android.design.styling.DefaultDarkColorPalette
-import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.design.styling.Typography
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -54,6 +37,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.LocalPlayerAwareWindowInsets
+import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.app.navigation.rail.LocalSideRailContentInsets
+import app.n_zik.android.design.styling.Appearance
+import app.n_zik.android.design.styling.DefaultDarkColorPalette
+import app.n_zik.android.design.styling.LocalAppearance
+import app.n_zik.android.design.styling.Typography
+import app.n_zik.android.feature.settings.components.common.navigation.rememberSettingsContentPadding
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -222,5 +213,50 @@ class SettingsCardSlotTest {
         composeRule.onNodeWithText("restart service").assertDoesNotExist()
         composeRule.waitForIdle()
         assertEquals(initialHeight, composeRule.onNodeWithTag("cards").fetchSemanticsNode().boundsInRoot.height, 0f)
+    }
+
+    @Test
+    fun `filtered cards register in requested order and release hidden modifiers`() {
+        val slots = SettingsCardSlots()
+        val selection = mutableStateOf<Set<Int>?>(emptySet())
+        val applied = mutableSetOf<Int>()
+        composeRule.setContent {
+            CompositionLocalProvider(LocalSettingsCardSlots provides slots) {
+                val cardModifier: @Composable (Int) -> Modifier = { id ->
+                    DisposableEffect(id) {
+                        applied.add(id)
+                        onDispose { applied.remove(id) }
+                    }
+                    Modifier
+                }
+                SettingsCardSlot(10, selection.value, cardModifier, order = 2) { Text("second") }
+                SettingsCardSlot(20, selection.value, cardModifier, order = 1) { Text("first") }
+            }
+            Column { slots.titles.forEach { id -> key(id) { slots.content[id]?.value?.invoke() } } }
+        }
+        composeRule.runOnIdle {
+            assertEquals(emptyList<Int>(), slots.titles.toList())
+            assertEquals(emptySet<Int>(), applied)
+            selection.value = setOf(10)
+        }
+        composeRule.onNodeWithText("second").assertExists()
+        composeRule.runOnIdle {
+            assertEquals(listOf(10), slots.titles.toList())
+            assertEquals(setOf(10), applied)
+            selection.value = null
+        }
+        composeRule.onNodeWithText("first").assertExists()
+        composeRule.runOnIdle {
+            assertEquals(listOf(20, 10), slots.titles.toList())
+            assertEquals(setOf(10, 20), applied)
+            selection.value = setOf(20)
+        }
+        composeRule.onAllNodesWithText("second").assertCountEquals(0)
+        composeRule.runOnIdle {
+            assertEquals(listOf(20), slots.titles.toList())
+            assertEquals(setOf(20), applied)
+            assertFalse(10 in slots.content)
+            assertFalse(10 in slots.order)
+        }
     }
 }

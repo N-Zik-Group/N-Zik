@@ -146,80 +146,60 @@ internal fun GeneralSettingsContent(
     val onResetRestartRequired = LocalSettingsResetRestart.current ?: requestPlayerRestart
     var restartActivity by rememberSaveable { mutableStateOf(false) }
     cardsContainer {
-        if (selectedCards == null || R.string.settings_languages_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_languages_title, modifier = { cardModifier(R.string.settings_languages_title) }) {
-                GeneralLanguageCard(visible = visibleCards.contains(R.string.settings_languages_title))
-            }
+        SettingsCardSlot(R.string.settings_languages_title, selectedCards, cardModifier) {
+            GeneralLanguageCard(visible = visibleCards.contains(R.string.settings_languages_title))
         }
-        if (selectedCards == null || R.string.common_playback_section_title in selectedCards) {
-            SettingsCardSlot(R.string.common_playback_section_title, modifier = { cardModifier(R.string.common_playback_section_title) }) {
-                GeneralPlaybackCard(
-                    visible = visibleCards.contains(R.string.common_playback_section_title),
-                    onRestartServiceSet = requestPlayerRestart,
-                )
-            }
+        SettingsCardSlot(R.string.common_playback_section_title, selectedCards, cardModifier) {
+            GeneralPlaybackCard(
+                visible = visibleCards.contains(R.string.common_playback_section_title),
+                onRestartServiceSet = requestPlayerRestart,
+            )
         }
-        if (selectedCards == null || R.string.player_controls in selectedCards) {
-            SettingsCardSlot(R.string.player_controls, modifier = { cardModifier(R.string.player_controls) }) {
-                GeneralPlayerControlsCard(visible = visibleCards.contains(R.string.player_controls))
-            }
+        SettingsCardSlot(R.string.player_controls, selectedCards, cardModifier) {
+            GeneralPlayerControlsCard(visible = visibleCards.contains(R.string.player_controls))
         }
-        if (selectedCards == null || R.string.settings_queue_management_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_queue_management_title, modifier = { cardModifier(R.string.settings_queue_management_title) }) {
-                GeneralQueueManagementCard(
-                    visible = visibleCards.contains(R.string.settings_queue_management_title),
-                    onRestartServiceSet = requestPlayerRestart,
-                )
-            }
+        SettingsCardSlot(R.string.settings_queue_management_title, selectedCards, cardModifier) {
+            GeneralQueueManagementCard(
+                visible = visibleCards.contains(R.string.settings_queue_management_title),
+                onRestartServiceSet = requestPlayerRestart,
+            )
         }
-        if (selectedCards == null || R.string.settings_app_behavior_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_app_behavior_title, modifier = { cardModifier(R.string.settings_app_behavior_title) }) {
-                GeneralAppBehaviorCard(
-                    visible = visibleCards.contains(R.string.settings_app_behavior_title),
-                    onRestartServiceSet = requestPlayerRestart,
-                )
-            }
+        SettingsCardSlot(R.string.settings_app_behavior_title, selectedCards, cardModifier) {
+            GeneralAppBehaviorCard(
+                visible = visibleCards.contains(R.string.settings_app_behavior_title),
+                onRestartServiceSet = requestPlayerRestart,
+            )
         }
-        if (selectedCards == null || R.string.audio_effects in selectedCards) {
-            SettingsCardSlot(R.string.audio_effects, modifier = { cardModifier(R.string.audio_effects) }) {
-                GeneralAudioEffectsCard(
-                    visible = visibleCards.contains(R.string.audio_effects),
-                    onRestartServiceSet = requestPlayerRestart,
-                )
-            }
+        SettingsCardSlot(R.string.audio_effects, selectedCards, cardModifier) {
+            GeneralAudioEffectsCard(
+                visible = visibleCards.contains(R.string.audio_effects),
+                onRestartServiceSet = requestPlayerRestart,
+            )
         }
-        if (selectedCards == null || R.string.settings_gestures_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_gestures_title, modifier = { cardModifier(R.string.settings_gestures_title) }) {
-                GeneralGesturesCard(
-                    visible = visibleCards.contains(R.string.settings_gestures_title),
-                )
-            }
+        SettingsCardSlot(R.string.settings_gestures_title, selectedCards, cardModifier) {
+            GeneralGesturesCard(
+                visible = visibleCards.contains(R.string.settings_gestures_title),
+            )
         }
-        if (selectedCards == null || R.string.settings_picture_in_picture_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_picture_in_picture_title, modifier = { cardModifier(R.string.settings_picture_in_picture_title) }) {
-                GeneralPipCard(
-                    visible = visibleCards.contains(R.string.settings_picture_in_picture_title),
-                    restartActivity = restartActivity,
-                    onRestartActivitySet = { restartActivity = true },
-                    onRestartActivityClear = { restartActivity = false },
-                    onCardTopYChanged = { onCardPosition("pip", it) }
-                )
-            }
+        SettingsCardSlot(R.string.settings_picture_in_picture_title, selectedCards, cardModifier) {
+            GeneralPipCard(
+                visible = visibleCards.contains(R.string.settings_picture_in_picture_title),
+                restartActivity = restartActivity,
+                onRestartActivitySet = { restartActivity = true },
+                onRestartActivityClear = { restartActivity = false },
+                onCardTopYChanged = { onCardPosition("pip", it) }
+            )
         }
 
-        if (selectedCards == null || R.string.settings_launcher_shortcuts_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_launcher_shortcuts_title, modifier = { cardModifier(R.string.settings_launcher_shortcuts_title) }) {
-                GeneralAppShortcutsCard(visible = visibleCards.contains(R.string.settings_launcher_shortcuts_title))
-            }
+        SettingsCardSlot(R.string.settings_launcher_shortcuts_title, selectedCards, cardModifier) {
+            GeneralAppShortcutsCard(visible = visibleCards.contains(R.string.settings_launcher_shortcuts_title))
         }
 
-        if (selectedCards == null || R.string.settings_reset in selectedCards) {
-            SettingsCardSlot(R.string.settings_reset, modifier = { cardModifier(R.string.settings_reset) }) {
-                GeneralResetCard(
-                    visible = visibleCards.contains(R.string.settings_reset),
-                    onRestartServiceSet = onResetRestartRequired,
-                )
-            }
+        SettingsCardSlot(R.string.settings_reset, selectedCards, cardModifier) {
+            GeneralResetCard(
+                visible = visibleCards.contains(R.string.settings_reset),
+                onRestartServiceSet = onResetRestartRequired,
+            )
         }
     }
     AppShortcutsSettingsDialog.Render()

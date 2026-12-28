@@ -162,10 +162,8 @@ internal fun AccountsSettingsContent(
                 ProfileFaceCard(onOpenProfiles = { navController.navigate(NavRoutes.profiles.name) })
             }
         }
-        if (selectedCards == null || R.string.settings_youtube_music_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_youtube_music_title, order = 1, modifier = { cardModifier(R.string.settings_youtube_music_title) }) {
-                AccountsYouTubeCard(search)
-            }
+        SettingsCardSlot(R.string.settings_youtube_music_title, selectedCards, cardModifier, order = 1) {
+            AccountsYouTubeCard(search)
         }
         AccountsSyncCards(selectedCards, cardModifier)
         if (isLastFmSettingsAvailable() && (selectedCards == null || R.string.settings_lastfm_title in selectedCards)) {
@@ -173,25 +171,19 @@ internal fun AccountsSettingsContent(
                 LastFmSettingsCard()
             }
         }
-        if (selectedCards == null || R.string.settings_discord_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_discord_title, order = 7, modifier = { cardModifier(R.string.settings_discord_title) }) {
-                AccountsDiscordCard(search)
-            }
+        SettingsCardSlot(R.string.settings_discord_title, selectedCards, cardModifier, order = 7) {
+            AccountsDiscordCard(search)
         }
         if (selectedCards == null || R.string.listen_together_title in selectedCards) {
             SettingsCardSlot(R.string.listen_together_title, order = 8, modifier = { cardModifier(R.string.listen_together_title).onGloballyPositioned { onCardPosition("listentogether", it.positionInRoot().y) } }) {
                 ListenTogetherSettingsCard(onOpenScreen = { navController.navigate(NavRoutes.listenTogether.name) })
             }
         }
-        if (selectedCards == null || R.string.settings_reset in selectedCards) {
-            SettingsCardSlot(R.string.settings_reset, order = 9, modifier = { cardModifier(R.string.settings_reset) }) {
-                AccountsResetCard(search)
-            }
+        SettingsCardSlot(R.string.settings_reset, selectedCards, cardModifier, order = 9) {
+            AccountsResetCard(search)
         }
-        if (selectedCards == null || R.string.common_brand_github in selectedCards) {
-            SettingsCardSlot(R.string.common_brand_github, order = 10, modifier = { cardModifier(R.string.common_brand_github) }) {
-                GitHubAccountCard(showAppInstallation = true)
-            }
+        SettingsCardSlot(R.string.common_brand_github, selectedCards, cardModifier, order = 10) {
+            GitHubAccountCard(showAppInstallation = true)
         }
         if (selectedCards == null) RestartPlayerService()
     }

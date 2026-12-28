@@ -45,6 +45,7 @@ import app.n_zik.android.feature.settings.components.common.search.settingsSearc
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchDescription
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTitle
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
 import app.n_zik.android.data.settings.followAndroidDataSaverKey
@@ -168,38 +169,41 @@ internal fun NetworkSettingsContent(
         if (selectedCards == null) {
             SettingsCardSlot(R.string.network_status, modifier = { cardModifier(R.string.network_status) }) { NetworkStatusCard(networkQuality, connectionMetered) }
         }
-        if (selectedCards == null || R.string.settings_network_quality_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_network_quality_title, modifier = { cardModifier(R.string.settings_network_quality_title) }) {
-                NetworkQualityCard(search.inputValue, audioDialog, imageDialog,
-                    networkQuality = networkQuality,
-                    connectionMetered = connectionMetered,
-                    includeDownloadQuality = selectedCards == null, onRestartRequired = requestPlayerRestart)
-            }
+        SettingsCardSlot(R.string.settings_network_quality_title, selectedCards, cardModifier) {
+            NetworkQualityCard(search.inputValue, audioDialog, imageDialog,
+                networkQuality = networkQuality,
+                connectionMetered = connectionMetered,
+                includeDownloadQuality = selectedCards == null, onRestartRequired = requestPlayerRestart)
         }
         if (selectedCards != null && R.string.settings_download_quality in selectedCards) {
             SettingsCardSlot(R.string.settings_download_quality, modifier = { cardModifier(R.string.settings_download_quality) }) {
                 NetworkDownloadQualityCard(search.inputValue, connectionMetered)
             }
         }
-        if (selectedCards == null || R.string.network_settings in selectedCards) {
-            SettingsCardSlot(R.string.network_settings, modifier = { cardModifier(R.string.network_settings) }) { NetworkConnectionCard(search.inputValue, restriction, searchTarget) }
+        SettingsCardSlot(R.string.network_settings, selectedCards, cardModifier) {
+            NetworkConnectionCard(search.inputValue, restriction, searchTarget)
         }
-        if (selectedCards == null || R.string.settings_network_offline_mode_label in selectedCards) {
-            SettingsCardSlot(R.string.settings_network_offline_mode_label, modifier = { cardModifier(R.string.settings_network_offline_mode_label) }) { val matches = search.inputValue.isBlank() || stringResource(R.string.settings_network_offline_mode_label).contains(search.inputValue, true) || stringResource(R.string.settings_network_offline_mode_description).contains(search.inputValue, true)
-                if (matches) OfflineModeSettingsCard(Modifier.onGloballyPositioned { onCardPosition("offline", it.positionInRoot().y) }) }
-        }
-        if (selectedCards == null || R.string.bridge_server in selectedCards) {
-            SettingsCardSlot(R.string.bridge_server, modifier = { cardModifier(R.string.bridge_server) }) { NetworkServerCard(search.inputValue, navController, Modifier.onGloballyPositioned { onCardPosition("pcserver", it.positionInRoot().y) }) }
-        }
-        if (selectedCards == null || R.string.downloads_title in selectedCards) {
-            SettingsCardSlot(R.string.downloads_title, modifier = { cardModifier(R.string.downloads_title) }) {
-                NetworkDownloadCard(search.inputValue, searchTarget)
+        SettingsCardSlot(R.string.settings_network_offline_mode_label, selectedCards, cardModifier) {
+            if (search.matchesSetting(
+                    R.string.settings_network_offline_mode_label,
+                    R.string.settings_network_offline_mode_description,
+                )
+            ) {
+                OfflineModeSettingsCard(Modifier.onGloballyPositioned { onCardPosition("offline", it.positionInRoot().y) })
             }
         }
-        if (selectedCards == null || R.string.settings_reset in selectedCards) {
-            SettingsCardSlot(R.string.settings_reset, modifier = { cardModifier(R.string.settings_reset) }) {
-                NetworkResetCard(search.inputValue, onResetRestartRequired)
-            }
+        SettingsCardSlot(R.string.bridge_server, selectedCards, cardModifier) {
+            NetworkServerCard(
+                search.inputValue,
+                navController,
+                Modifier.onGloballyPositioned { onCardPosition("pcserver", it.positionInRoot().y) },
+            )
+        }
+        SettingsCardSlot(R.string.downloads_title, selectedCards, cardModifier) {
+            NetworkDownloadCard(search.inputValue, searchTarget)
+        }
+        SettingsCardSlot(R.string.settings_reset, selectedCards, cardModifier) {
+            NetworkResetCard(search.inputValue, onResetRestartRequired)
         }
         if (selectedCards == null) RestartPlayerService()
     }

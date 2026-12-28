@@ -125,8 +125,8 @@ internal fun settingsEntryChoiceLabels(
         },
         VideoSubtitleSizeTarget to videoSubtitleSizes.map { "$it sp" },
         PlayerOpeningModeSettingsTarget to PlayerOpeningMode.entries.map { resolveString(it.textId) },
-        PlayerActionBarWidthSettingsTarget to (PlayerActionBarWidth.entries.map { resolveString(it.textId) } +
-            resolveString(R.string.settings_player_action_bar_width_follow_timeline)),
+        PlayerActionBarWidthSettingsTarget to PlayerActionBarWidth.entries.map { resolveString(it.textId) } +
+            resolveString(R.string.settings_player_action_bar_width_follow_timeline),
         "appearance.player_behavior_and_visuals.player_swipe_sensitivity" to
             PlayerSwipeSensitivity.entries.map { resolveString(it.textId) },
         "appearance.player_behavior_and_visuals.background_progress_bar" to BackgroundProgress.entries.map { resolveString(it.textId) },

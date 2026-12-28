@@ -59,7 +59,41 @@ private val observedCacheKeys = setOf(
     exoPlayerDiskCacheMaxSizeKey, exoPlayerCustomCacheKey, exoPlayerDiskDownloadCacheMaxSizeKey, exoPlayerCacheLocationKey,
 )
 
-private enum class CacheSaveResult { Saved, LimitBlocked, Failed }
+internal enum class CacheSaveResult { Saved, LimitBlocked, Failed }
+
+/** Called inside the profile mutation lock, once its identity has been confirmed. */
+internal fun SharedPreferences.saveCacheChoice(
+    key: String,
+    value: Any,
+    customSize: Pair<String, Int>? = null,
+    downloadBytes: () -> Long,
+): CacheSaveResult {
+    val limit = (value as? ExoPlayerDiskDownloadCacheMaxSize)?.persistentMaxBytes
+    if (limit != null && downloadBytes() > limit) return CacheSaveResult.LimitBlocked
+    val editor = edit()
+    val originals = all
+    when (value) {
+        is Enum<*> -> editor.putString(key, value.name)
+        is Boolean -> editor.putBoolean(key, value)
+        else -> return CacheSaveResult.Failed
+    }
+    customSize?.let { (sizeKey, size) -> editor.putInt(sizeKey, size) }
+    if (editor.commit()) return CacheSaveResult.Saved
+
+    // A failed commit can still update the in-memory preferences.
+    val rollback = edit()
+    when (val original = originals[key]) {
+        is String -> rollback.putString(key, original)
+        is Boolean -> rollback.putBoolean(key, original)
+        null -> rollback.remove(key)
+    }
+    customSize?.let { (sizeKey, _) ->
+        val originalSize = originals[sizeKey] as? Int
+        if (originalSize == null) rollback.remove(sizeKey) else rollback.putInt(sizeKey, originalSize)
+    }
+    rollback.commit()
+    return CacheSaveResult.Failed
+}
 
 /** Owns cache limits and location preferences. */
 @UnstableApi
@@ -153,34 +187,9 @@ private fun DataCacheSettings(
                 withContext(NzikDispatchers.DATA) {
                     DatabaseRestoreJournal.withProfileStorageMutation(context) {
                         if (profileStorageIdentity(context, target.id) != target) return@withProfileStorageMutation CacheSaveResult.Failed
-                        if (value is ExoPlayerDiskDownloadCacheMaxSize && value != ExoPlayerDiskDownloadCacheMaxSize.Unlimited) {
-                            val limit = if (value == ExoPlayerDiskDownloadCacheMaxSize.Disabled) 0L else value.bytes
-                            if (profileDownloadSpanBytes(context, target.id) > limit) {
-                                return@withProfileStorageMutation CacheSaveResult.LimitBlocked
-                            }
+                        preferences.saveCacheChoice(key, value, customSize) {
+                            profileDownloadSpanBytes(context, target.id)
                         }
-                        val editor = preferences.edit()
-                        val originalValues = preferences.all
-                        when (value) {
-                            is Enum<*> -> editor.putString(key, value.name)
-                            is Boolean -> editor.putBoolean(key, value)
-                        }
-                        customSize?.let { (sizeKey, size) -> editor.putInt(sizeKey, size) }
-                        if (editor.commit()) return@withProfileStorageMutation CacheSaveResult.Saved
-
-                        // A failed commit can still update the in-memory preferences.
-                        val rollback = preferences.edit()
-                        when (val original = originalValues[key]) {
-                            is String -> rollback.putString(key, original)
-                            is Boolean -> rollback.putBoolean(key, original)
-                            null -> rollback.remove(key)
-                        }
-                        customSize?.let { (sizeKey, _) ->
-                            val originalSize = originalValues[sizeKey] as? Int
-                            if (originalSize == null) rollback.remove(sizeKey) else rollback.putInt(sizeKey, originalSize)
-                        }
-                        rollback.commit()
-                        CacheSaveResult.Failed
                     }
                 }
             } catch (cancelled: CancellationException) {

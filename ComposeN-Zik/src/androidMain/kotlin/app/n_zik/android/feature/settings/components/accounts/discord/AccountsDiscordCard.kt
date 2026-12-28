@@ -44,6 +44,7 @@ import kotlinx.coroutines.isActive
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.settings.discordAvatarKey
 import app.n_zik.android.data.settings.discordPersonalAccessTokenKey
@@ -163,9 +164,10 @@ internal fun AccountsDiscordCard(search: Search) {
                         }
                     )
                 }
-                val matchesAccountAction = search.inputValue.isBlank() ||
-                    stringResource(R.string.account_action_login).contains(search.inputValue, true) ||
-                    stringResource(R.string.account_action_logout).contains(search.inputValue, true)
+                val matchesAccountAction = search.matchesSetting(
+                    R.string.account_action_login,
+                    R.string.account_action_logout,
+                )
                 if (!isDiscordPresenceEnabled && hasSavedAccount && matchesAccountAction) accountAction()
 
                 SettingsEntryVisibility(visible = isDiscordPresenceEnabled) {
@@ -285,7 +287,7 @@ internal fun AccountsDiscordCard(search: Search) {
 
                         var isDiscordAdvancedMode by rememberEncryptedPreference(isDiscordAdvancedModeKey, false)
 
-                        if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_mode).contains(search.inputValue, true)) {
+                        if (search.matchesSetting(R.string.discord_advanced_mode)) {
                             OtherSwitchSettingEntry(
                                 modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_mode"),
                                 title = stringResource(R.string.discord_advanced_mode),

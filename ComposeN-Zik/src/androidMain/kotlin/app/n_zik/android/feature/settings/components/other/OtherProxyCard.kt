@@ -28,6 +28,7 @@ import app.n_zik.android.feature.settings.components.common.controls.SettingsEnt
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.core.network.client.profileProxyEndpoint
 import app.n_zik.android.data.settings.isProxyEnabledKey
 import app.n_zik.android.data.settings.proxyHostnameKey
@@ -64,7 +65,7 @@ internal fun OtherProxyCard(search: Search) {
         title = stringResource(R.string.settings_section_proxy_title),
         icon = R.drawable.link,
         content = {
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_proxy_enabled_label).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.settings_proxy_enabled_label)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("other.proxy.enable_proxy"),
                     title = stringResource(R.string.settings_proxy_enabled_label),
@@ -87,7 +88,7 @@ internal fun OtherProxyCard(search: Search) {
                 Column {
 
                     var showProxyModeDialog by remember { mutableStateOf(false) }
-                    if (search.inputValue.isBlank() || stringResource(R.string.settings_proxy_mode_label).contains(search.inputValue, true)) {
+                    if (search.matchesSetting(R.string.settings_proxy_mode_label)) {
                         OtherSettingsEntry(
                             modifier = Modifier.settingsSearchTarget("other.proxy.proxy_mode"),
                             title = stringResource(R.string.settings_proxy_mode_label),
@@ -110,7 +111,7 @@ internal fun OtherProxyCard(search: Search) {
                     }
 
                     var showProxyHostDialog by remember { mutableStateOf(false) }
-                    if (usesEndpoint && (search.inputValue.isBlank() || stringResource(R.string.settings_proxy_host_label).contains(search.inputValue, true))) {
+                    if (usesEndpoint && search.matchesSetting(R.string.settings_proxy_host_label)) {
                         OtherSettingsEntry(
                             modifier = Modifier.settingsSearchTarget("other.proxy.proxy_host"),
                             title = stringResource(R.string.settings_proxy_host_label),
@@ -137,7 +138,7 @@ internal fun OtherProxyCard(search: Search) {
                     }
 
                     var showProxyPortDialog by remember { mutableStateOf(false) }
-                    if (usesEndpoint && (search.inputValue.isBlank() || stringResource(R.string.settings_proxy_port_label).contains(search.inputValue, true))) {
+                    if (usesEndpoint && search.matchesSetting(R.string.settings_proxy_port_label)) {
                         OtherSettingsEntry(
                             modifier = Modifier.settingsSearchTarget("other.proxy.proxy_port"),
                             title = stringResource(R.string.settings_proxy_port_label),

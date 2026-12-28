@@ -64,6 +64,7 @@ import app.n_zik.android.feature.search.components.history.SearchHistorySection
 import app.n_zik.android.feature.search.components.history.SearchHistoryStore
 import app.n_zik.android.feature.search.components.history.rememberSearchHistory
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.data.settings.pauseSearchHistoryKey
@@ -193,67 +194,48 @@ internal fun UiSettingsContent(
     LocalPlaylistSortSettingsDialog.Render()
     LocalPlaylistToolbarSettingsDialog.Render()
     cardsContainer {
-        if (selectedCards == null || R.string.settings_interface_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_interface_title, modifier = { cardModifier(R.string.settings_interface_title) }) {
-                UiInterfaceCard(search)
+        SettingsCardSlot(R.string.settings_interface_title, selectedCards, cardModifier) {
+            UiInterfaceCard(search)
+        }
+        SettingsCardSlot(R.string.settings_dock_title, selectedCards, cardModifier) {
+            UiFloatingDockCard(search)
+        }
+        SettingsCardSlot(R.string.common_color_source_theme, selectedCards, cardModifier) {
+            UiThemeCard(search)
+        }
+        SettingsCardSlot(R.string.settings_use_font_type, selectedCards, cardModifier) {
+            UiFontCard(search)
+        }
+        SettingsCardSlot(R.string.settings_swipe_actions_title, selectedCards, cardModifier) {
+            UiSwipeCard(search)
+        }
+        SettingsCardSlot(R.string.home_tabs_settings, selectedCards, cardModifier) {
+            UiHomeTabsCard(search)
+        }
+        SettingsCardSlot(R.string.settings_navigation_menu_title, selectedCards, cardModifier) {
+            val burgerSearchContextMatch = search.matchesSetting(
+                R.string.settings_navigation_menu_title,
+                R.string.settings_navigation_menu_customization_description,
+            )
+            AnimatedVisibility(
+                visible = burgerSearchContextMatch,
+                enter = settingsCardEnter,
+                exit = settingsCardExit,
+            ) {
+                BurgerMenuSettingsCard(
+                    modifier = Modifier.testTag("ui.card.burger")
+                        .onGloballyPositioned { onCardPosition("burger", it.positionInRoot().y) }
+                )
             }
         }
-        if (selectedCards == null || R.string.settings_dock_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_dock_title, modifier = { cardModifier(R.string.settings_dock_title) }) {
-                UiFloatingDockCard(search)
-            }
+        SettingsCardSlot(R.string.settings_library_toolbar_title, selectedCards, cardModifier) {
+            UiToolbarsCard(search)
         }
-        if (selectedCards == null || R.string.common_color_source_theme in selectedCards) {
-            SettingsCardSlot(R.string.common_color_source_theme, modifier = { cardModifier(R.string.common_color_source_theme) }) {
-                UiThemeCard(search)
-            }
+        SettingsCardSlot(R.string.library_sort_menu, selectedCards, cardModifier) {
+            UiSortMenusCard(search)
         }
-        if (selectedCards == null || R.string.settings_use_font_type in selectedCards) {
-            SettingsCardSlot(R.string.settings_use_font_type, modifier = { cardModifier(R.string.settings_use_font_type) }) {
-                UiFontCard(search)
-            }
-        }
-        if (selectedCards == null || R.string.settings_swipe_actions_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_swipe_actions_title, modifier = { cardModifier(R.string.settings_swipe_actions_title) }) {
-                UiSwipeCard(search)
-            }
-        }
-        if (selectedCards == null || R.string.home_tabs_settings in selectedCards) {
-            SettingsCardSlot(R.string.home_tabs_settings, modifier = { cardModifier(R.string.home_tabs_settings) }) {
-                UiHomeTabsCard(search)
-            }
-        }
-        if (selectedCards == null || R.string.settings_navigation_menu_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_navigation_menu_title, modifier = { cardModifier(R.string.settings_navigation_menu_title) }) {
-                val burgerSearchContextMatch = search.inputValue.isBlank() ||
-                    stringResource(R.string.settings_navigation_menu_title).contains(search.inputValue, true) ||
-                    stringResource(R.string.settings_navigation_menu_customization_description).contains(search.inputValue, true)
-                AnimatedVisibility(
-                    visible = burgerSearchContextMatch,
-                    enter = settingsCardEnter,
-                    exit = settingsCardExit,
-                ) {
-                    BurgerMenuSettingsCard(
-                        modifier = Modifier.testTag("ui.card.burger")
-                            .onGloballyPositioned { onCardPosition("burger", it.positionInRoot().y) }
-                    )
-                }
-            }
-        }
-        if (selectedCards == null || R.string.settings_library_toolbar_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_library_toolbar_title, modifier = { cardModifier(R.string.settings_library_toolbar_title) }) {
-                UiToolbarsCard(search)
-            }
-        }
-        if (selectedCards == null || R.string.library_sort_menu in selectedCards) {
-            SettingsCardSlot(R.string.library_sort_menu, modifier = { cardModifier(R.string.library_sort_menu) }) {
-                UiSortMenusCard(search)
-            }
-        }
-        if (selectedCards == null || R.string.settings_reset in selectedCards) {
-            SettingsCardSlot(R.string.settings_reset, modifier = { cardModifier(R.string.settings_reset) }) {
-                UiResetCard(search)
-            }
+        SettingsCardSlot(R.string.settings_reset, selectedCards, cardModifier) {
+            UiResetCard(search)
         }
     }
 }

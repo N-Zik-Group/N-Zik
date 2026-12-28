@@ -3,7 +3,6 @@
 
 package app.n_zik.android.feature.onboarding.components
 
-import app.n_zik.android.feature.profiles.screen.lockedProfileSources
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,13 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.feature.profiles.screen.lockedProfileSources
 import app.n_zik.android.R
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
@@ -346,16 +344,12 @@ fun OnboardingProfileScreen(
                         {
                             PageIconButton(
                                 onClick = {
-                                    val previousPhotoJob = photoJob
-                                    previousPhotoJob?.cancel()
-                                    photoRequest++
-                                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                                        photoWrites.remove {
-                                            previousPhotoJob?.cancelAndJoin()
-                                            withContext(NzikDispatchers.DATA) {
-                                                removeProfileAvatarFile(app, DEFAULT_PROFILE_ID)
-                                            }
-                                        }
+                                    photoWrites.remove(
+                                        scope = scope,
+                                        previous = photoJob,
+                                        invalidate = { photoRequest++ },
+                                        delete = { removeProfileAvatarFile(app, DEFAULT_PROFILE_ID) },
+                                    ) {
                                         photoVersion++
                                     }
                                 }

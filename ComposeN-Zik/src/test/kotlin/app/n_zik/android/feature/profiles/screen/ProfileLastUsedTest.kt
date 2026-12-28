@@ -26,7 +26,7 @@ class ProfileLastUsedTest {
 
     private val prefs = mockk<SharedPreferences> {
         every { edit() } answers { editor }
-        every { getLong(any(), any()) } answers { (store[firstArg<String>()] as? Long) ?: secondArg() }
+        every { getLong(any(), any()) } answers { store[firstArg<String>()] as? Long ?: secondArg() }
     }
 
     private val context = mockk<Context> {

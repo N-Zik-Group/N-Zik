@@ -77,7 +77,7 @@ class SettingsDialogTabRowTest {
         val row = composeRule.onNodeWithTag("settingsDialogTabRow").getUnclippedBoundsInRoot()
         val first = composeRule.onNodeWithTag("settingsDialogTab0").getUnclippedBoundsInRoot()
         val last = composeRule.onNodeWithTag("settingsDialogTab2").getUnclippedBoundsInRoot()
-        assertTrue((row.right - row.left) < (container.right - container.left))
+        assertTrue(row.right - row.left < container.right - container.left)
         assertEquals((row.left - container.left).value, (container.right - row.right).value, 1f)
         assertEquals(8f, (first.left - row.left).value, 1f)
         assertEquals(8f, (row.right - last.right).value, 1f)

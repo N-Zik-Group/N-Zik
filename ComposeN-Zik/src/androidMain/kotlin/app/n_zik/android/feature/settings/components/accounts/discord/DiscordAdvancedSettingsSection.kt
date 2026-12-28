@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.data.settings.rememberEncryptedPreference
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
@@ -100,7 +101,7 @@ internal fun DiscordAdvancedSection(search: Search) {
     Column {
 
         DiscordSettingsGroup(title = stringResource(R.string.discord_advanced_group_identity), target = "accounts.social_discord.section.identity") {
-            if (search.inputValue.isBlank() || stringResource(R.string.discord_activity_type).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.discord_activity_type)) {
                 OtherSettingsEntry(
                     modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_activity_type"),
                     title = stringResource(R.string.discord_activity_type),
@@ -110,7 +111,7 @@ internal fun DiscordAdvancedSection(search: Search) {
                     onClick = { showActivityTypeDialog = true }
                 )
             }
-            if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_name).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.discord_advanced_name)) {
                 OtherSettingsEntry(
                     modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_name"),
                     title = stringResource(R.string.discord_advanced_name),
@@ -124,7 +125,7 @@ internal fun DiscordAdvancedSection(search: Search) {
         DiscordSettingsGroup(title = stringResource(R.string.discord_advanced_group_lines), target = "accounts.social_discord.section.lines", showDivider = showGroupDividers) {
             // Keep the toggle reachable while the linked template is hidden.
 
-            if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_show_details).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.discord_advanced_show_details)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_details"),
                     title = stringResource(R.string.discord_advanced_show_details),
@@ -135,7 +136,7 @@ internal fun DiscordAdvancedSection(search: Search) {
                 )
             }
             SettingsEntryVisibility(visible = showDetails) {
-                if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_details).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.discord_advanced_details)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_details"),
                         title = stringResource(R.string.discord_advanced_details),
@@ -146,7 +147,7 @@ internal fun DiscordAdvancedSection(search: Search) {
                     )
                 }
             }
-            if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_show_state).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.discord_advanced_show_state)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_state"),
                     title = stringResource(R.string.discord_advanced_show_state),
@@ -157,7 +158,7 @@ internal fun DiscordAdvancedSection(search: Search) {
                 )
             }
             SettingsEntryVisibility(visible = showState) {
-                if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_state).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.discord_advanced_state)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_state"),
                         title = stringResource(R.string.discord_advanced_state),
@@ -169,7 +170,7 @@ internal fun DiscordAdvancedSection(search: Search) {
                 }
             }
 
-            if (search.inputValue.isBlank() || stringResource(R.string.discord_pause_presence).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.discord_pause_presence)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_pause_presence"),
                     title = stringResource(R.string.discord_pause_presence),
@@ -180,7 +181,7 @@ internal fun DiscordAdvancedSection(search: Search) {
                 )
             }
             SettingsEntryVisibility(visible = showDetails && pausePresenceEnabled) {
-                if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_pause).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.discord_advanced_pause)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_pause"),
                         title = stringResource(R.string.discord_advanced_pause),
@@ -194,7 +195,7 @@ internal fun DiscordAdvancedSection(search: Search) {
             // Auto-clear only applies when paused presence is disabled.
 
             SettingsEntryVisibility(visible = !pausePresenceEnabled) {
-                if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_pause_auto_clear).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.discord_advanced_pause_auto_clear)) {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_pause_auto_clear"),
                         title = stringResource(R.string.discord_advanced_pause_auto_clear),
@@ -207,7 +208,7 @@ internal fun DiscordAdvancedSection(search: Search) {
             }
         }
         DiscordSettingsGroup(title = stringResource(R.string.discord_advanced_group_images), target = "accounts.social_discord.section.images", showDivider = showGroupDividers) {
-            if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_show_artwork).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.discord_advanced_show_artwork)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_artwork"),
                     title = stringResource(R.string.discord_advanced_show_artwork),
@@ -219,7 +220,7 @@ internal fun DiscordAdvancedSection(search: Search) {
             }
 
             SettingsEntryVisibility(visible = showArtwork) {
-                if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_image_text).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.discord_advanced_image_text)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_image_text"),
                         title = stringResource(R.string.discord_advanced_image_text),
@@ -230,7 +231,7 @@ internal fun DiscordAdvancedSection(search: Search) {
                     )
                 }
             }
-            if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_show_small_image).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.discord_advanced_show_small_image)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_small_image"),
                     title = stringResource(R.string.discord_advanced_show_small_image),
@@ -242,7 +243,7 @@ internal fun DiscordAdvancedSection(search: Search) {
                 )
             }
             SettingsEntryVisibility(visible = showSmallImage) {
-                if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_logo_text).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.discord_advanced_logo_text)) {
                     // The manager resolves the version placeholder when it builds the presence.
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_logo_text"),
@@ -256,7 +257,7 @@ internal fun DiscordAdvancedSection(search: Search) {
             }
         }
         DiscordSettingsGroup(title = stringResource(R.string.discord_advanced_group_progress), target = "accounts.social_discord.section.progress", showDivider = showGroupDividers) {
-            if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_show_timestamps).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.discord_advanced_show_timestamps)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_timestamps"),
                     title = stringResource(R.string.discord_advanced_show_timestamps),
@@ -345,7 +346,7 @@ internal fun DiscordAdvancedSection(search: Search) {
             }
         }
         DiscordSettingsGroup(title = stringResource(R.string.discord_advanced_group_connection), target = "accounts.social_discord.section.connection", showDivider = showGroupDividers) {
-            if (search.inputValue.isBlank() || stringResource(R.string.discord_advanced_idle_close).contains(search.inputValue, true)) {
+            if (search.matchesSetting(R.string.discord_advanced_idle_close)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_idle_close"),
                     title = stringResource(R.string.discord_advanced_idle_close),

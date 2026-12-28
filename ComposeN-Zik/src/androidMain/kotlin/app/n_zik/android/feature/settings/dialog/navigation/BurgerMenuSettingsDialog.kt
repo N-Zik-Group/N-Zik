@@ -102,7 +102,7 @@ object BurgerMenuSettingsDialog : ContentFramedDialog {
         toggles: Map<String, Boolean>,
         forcedShortcuts: Set<String> = emptySet(),
     ): List<String> = order.filter { id ->
-        id in lockedIds || id in forcedShortcuts || (toggles[id] ?: DataStoreUtils.burgerMenuDefaultVisibility(id))
+        id in lockedIds || id in forcedShortcuts || toggles[id] ?: DataStoreUtils.burgerMenuDefaultVisibility(id)
     }
 
     internal fun forcedShortcuts(headerActions: List<ToolbarAction>): Set<String> = buildSet {

@@ -95,7 +95,7 @@ class LocalPlaylistToolbarSettingsDialogTest {
 
         assertEquals(listOf("insertion_position", "export", "add_to_favorite", "search"), savedOrder.take(4))
         assertEquals(1, savedOrder.count { it == "add_to_favorite" })
-        assertTrue(("item_selector" to "add_to_favorite") in dialog.parseOrder("").zipWithNext())
+        assertTrue("item_selector" to "add_to_favorite" in dialog.parseOrder("").zipWithNext())
         assertEquals(R.string.library_collection_favorites_action_manage, dialog.searchOptions().single { it.itemId == "pl_add_to_favorite" }.labelRes)
     }
 

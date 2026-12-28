@@ -63,7 +63,7 @@ class ProfileDataPurgeTest {
             every { all } returns emptyMap()
             every { edit() } answers { editor }
             // Reads go through the same in-memory map the editor writes to.
-            every { getBoolean(any(), any()) } answers { (store[firstArg<String>()] as? Boolean) ?: secondArg() }
+            every { getBoolean(any(), any()) } answers { store[firstArg<String>()] as? Boolean ?: secondArg() }
             every { contains(any()) } answers { store.containsKey(firstArg<String>()) }
         }
         context = mockk()

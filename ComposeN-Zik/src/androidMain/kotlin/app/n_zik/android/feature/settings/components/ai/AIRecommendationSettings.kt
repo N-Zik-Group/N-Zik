@@ -156,10 +156,8 @@ internal fun AIRecommendationSettingsContent(
         R.string.rewind_settings_title in visibleCardTitleRes(context, 3, search.inputValue)
     }
     cardsContainer {
-        if (selectedCards == null || R.string.settings_section_home_visibility_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_section_home_visibility_title, order = 0, modifier = { cardModifier(R.string.settings_section_home_visibility_title) }) {
-                AiGeneralCard(search)
-            }
+        SettingsCardSlot(R.string.settings_section_home_visibility_title, selectedCards, cardModifier, order = 0) {
+            AiGeneralCard(search)
         }
         if (quickPicksEnabled && (selectedCards == null || R.string.home_feed_title in selectedCards)) {
             SettingsCardSlot(R.string.home_feed_title, order = 1, modifier = { cardModifier(R.string.home_feed_title) }) {
@@ -173,30 +171,22 @@ internal fun AIRecommendationSettingsContent(
                 )
             }
         }
-        if (selectedCards == null || R.string.settings_section_smart_recommendations_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_section_smart_recommendations_title, order = 3, modifier = { cardModifier(R.string.settings_section_smart_recommendations_title) }) {
-                AiRecommendationsCard(search)
-            }
+        SettingsCardSlot(R.string.settings_section_smart_recommendations_title, selectedCards, cardModifier, order = 3) {
+            AiRecommendationsCard(search)
         }
-        if (selectedCards == null || R.string.settings_section_quick_picks_refresh_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_section_quick_picks_refresh_title, order = 4, modifier = { cardModifier(R.string.settings_section_quick_picks_refresh_title) }) {
-                AiDataCard(search)
-            }
+        SettingsCardSlot(R.string.settings_section_quick_picks_refresh_title, selectedCards, cardModifier, order = 4) {
+            AiDataCard(search)
         }
         if (selectedCards == null || R.string.statistics_title in selectedCards) {
             SettingsCardSlot(R.string.statistics_title, order = 5, modifier = { cardModifier(R.string.statistics_title).onGloballyPositioned { onCardPosition("statistics", it.positionInRoot().y) } }) {
                 AiStatisticsCard(search, navController)
             }
         }
-        if (selectedCards == null || R.string.playlist_top in selectedCards) {
-            SettingsCardSlot(R.string.playlist_top, order = 6, modifier = { cardModifier(R.string.playlist_top) }) {
-                AiTopPlaylistsCard(search)
-            }
+        SettingsCardSlot(R.string.playlist_top, selectedCards, cardModifier, order = 6) {
+            AiTopPlaylistsCard(search)
         }
-        if (selectedCards == null || R.string.settings_reset in selectedCards) {
-            SettingsCardSlot(R.string.settings_reset, order = 7, modifier = { cardModifier(R.string.settings_reset) }) {
-                AiResetCard(search)
-            }
+        SettingsCardSlot(R.string.settings_reset, selectedCards, cardModifier, order = 7) {
+            AiResetCard(search)
         }
     }
 }

@@ -46,7 +46,7 @@ internal fun PortableControlList.readHomeToolbar(keys: Map<String, *>): HomeTool
         val explicit = keys[visibilityPrefix + id + visibilitySuffix] as? Boolean
             ?: if (id == "display") keys[visibilityPrefix + "item_size" + visibilitySuffix] as? Boolean else null
         // Older editors omitted disabled buttons from the saved list.
-        id in homeToolbarLockedIds || (explicit ?: (saved.isEmpty() || id in saved || id == "smart_shuffle" || id == "display"))
+        id in homeToolbarLockedIds || explicit ?: (saved.isEmpty() || id in saved || id == "smart_shuffle" || id == "display")
     }
     return HomeToolbarConfiguration(order, visibility)
 }

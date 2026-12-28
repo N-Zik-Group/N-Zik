@@ -99,7 +99,7 @@ class DataSettingsPreferencesTest {
         base.edit().putBoolean(pauseSearchHistoryKey, true).putBoolean(DEVICE_LIBRARY_ENABLED_KEY, true)
             .putString(defaultFolderKey, "Other Music").commit()
         applyDataDefaults(context)
-        assertEquals((expected - exoPlayerCacheLocationKey) + deviceLibraryDefaults +
+        assertEquals(expected - exoPlayerCacheLocationKey + deviceLibraryDefaults +
             mapOf("sentinel" to "keep", pauseListenHistoryKey to true), context.preferences.all)
         assertEquals(mapOf(pauseSearchHistoryKey to true, DEVICE_LIBRARY_ENABLED_KEY to true,
             defaultFolderKey to "Other Music"), base.all)

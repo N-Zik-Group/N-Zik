@@ -33,6 +33,7 @@ import app.n_zik.android.feature.settings.components.common.index.ThumbnailRound
 import app.n_zik.android.feature.settings.components.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.feature.home.screen.effectiveDefaultHomePage
 import app.n_zik.android.feature.home.screen.rememberDefaultHomePageChoices
 import app.n_zik.android.app.navigation.options.HomeScreenTabs
@@ -188,7 +189,7 @@ internal fun UiInterfaceCard(search: Search) {
                     )
                 }
                 var showNavPosDialog by remember { mutableStateOf(false) }
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_navigation_position_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_navigation_position_label)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.user_interface.navigation_bar_position"),
                         title = stringResource(R.string.settings_navigation_position_label),
@@ -210,7 +211,7 @@ internal fun UiInterfaceCard(search: Search) {
                 }
 
                 var showNavTypeDialog by remember { mutableStateOf(false) }
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_navigation_style_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_navigation_style_label)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.user_interface.navigation_bar_type"),
                         title = stringResource(R.string.settings_navigation_style_label),
@@ -232,7 +233,7 @@ internal fun UiInterfaceCard(search: Search) {
                 }
 
                 var showPlayerPosDialog by remember { mutableStateOf(false) }
-                if (search.inputValue.isBlank() || stringResource(R.string.player_position).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.player_position)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.user_interface.player_position"),
                         title = stringResource(R.string.player_position),
@@ -254,7 +255,7 @@ internal fun UiInterfaceCard(search: Search) {
                 }
 
                 var showMenuStyleDialog by remember { mutableStateOf(false) }
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_menu_style_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_menu_style_label)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.user_interface.menu_style"),
                         title = stringResource(R.string.settings_menu_style_label),
@@ -276,7 +277,7 @@ internal fun UiInterfaceCard(search: Search) {
                 }
 
                 var showTransDialog by remember { mutableStateOf(false) }
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_navigation_transition_effect_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_navigation_transition_effect_label)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.user_interface.transition_effect"),
                         title = stringResource(R.string.settings_navigation_transition_effect_label),
@@ -297,7 +298,7 @@ internal fun UiInterfaceCard(search: Search) {
                     )
                 }
 
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_navigation_back_to_home_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_navigation_back_to_home_label)) {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("ui.user_interface.disable_navigation_back_stack"),
                         title = stringResource(R.string.settings_navigation_back_to_home_label),
@@ -315,7 +316,7 @@ internal fun UiInterfaceCard(search: Search) {
                 val defaultPageChoices = rememberDefaultHomePageChoices()
                 val effectiveDefaultPage = effectiveDefaultHomePage(indexNavigationTab, defaultPageChoices)
                 var showDefPageDialog by remember { mutableStateOf(false) }
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_home_default_page_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_home_default_page_label)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.user_interface.default_page"),
                         title = stringResource(R.string.settings_home_default_page_label),
@@ -336,7 +337,7 @@ internal fun UiInterfaceCard(search: Search) {
                     )
                 }
 
-                if (search.inputValue.isBlank() || stringResource(R.string.home_tabs_settings).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.home_tabs_settings)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.user_interface.home_tabs_settings"),
                         title = stringResource(R.string.home_tabs_settings),
@@ -350,7 +351,7 @@ internal fun UiInterfaceCard(search: Search) {
                     SearchableSettingsSectionHeading(R.string.settings_interface_group_display, "ui.user_interface.section.display")
                 }
 
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_interface_hide_status_bar_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_interface_hide_status_bar_label)) {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("ui.settings_use_font_type.hide_status_bar"),
                         title = stringResource(R.string.settings_interface_hide_status_bar_label),
@@ -416,7 +417,7 @@ internal fun UiInterfaceCard(search: Search) {
                 }
 
                 var showSearchOrderDialog by remember { mutableStateOf(false) }
-                if (search.inputValue.isBlank() || stringResource(R.string.search_display_order).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.search_display_order)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.user_interface.search_display_order"),
                         title = stringResource(R.string.search_display_order),
@@ -441,7 +442,7 @@ internal fun UiInterfaceCard(search: Search) {
                     )
                 }
 
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_search_floating_button_visible_label).contains(search.inputValue, true)) {
+                if (search.matchesSetting(R.string.settings_search_floating_button_visible_label)) {
                     OtherSwitchSettingEntry(
                         modifier = Modifier.settingsSearchTarget("ui.user_interface.show_floating_icon"),
                         title = stringResource(R.string.settings_search_floating_button_visible_label),

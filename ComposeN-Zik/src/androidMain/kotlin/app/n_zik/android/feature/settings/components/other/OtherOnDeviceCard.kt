@@ -64,6 +64,7 @@ import app.n_zik.android.feature.settings.components.common.search.LocalMusicPer
 import app.n_zik.android.feature.settings.components.common.search.LocalSettingsTargets
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.design.loading.InlineCircularLoader
 import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.data.ondevice.blockedLocalFoldersFile
@@ -367,7 +368,10 @@ private fun OnDeviceOptions(search: Search, target: ProfileStorageIdentity) {
     }
 
     var showBlacklistDialog by remember(target) { mutableStateOf(false) }
-    if (search.inputValue.isBlank() || stringResource(R.string.settings_local_music_blocked_folders_title).contains(search.inputValue, true) || stringResource(R.string.settings_local_music_folder_exclusions_description).contains(search.inputValue, true)) {
+    if (search.matchesSetting(
+        R.string.settings_local_music_blocked_folders_title,
+        R.string.settings_local_music_folder_exclusions_description,
+    )) {
         OtherSettingsEntry(
             modifier = Modifier.settingsSearchTarget("other.on_device.blacklisted_folders"),
             title = stringResource(R.string.settings_local_music_blocked_folders_title),
@@ -411,7 +415,10 @@ private fun OnDeviceOptions(search: Search, target: ProfileStorageIdentity) {
         )
     }
 
-    if (search.inputValue.isBlank() || stringResource(R.string.settings_local_music_folders_label).contains(search.inputValue, true) || stringResource(R.string.settings_local_music_folder_mode_description).contains(search.inputValue, true)) {
+    if (search.matchesSetting(
+        R.string.settings_local_music_folders_label,
+        R.string.settings_local_music_folder_mode_description,
+    )) {
         OtherSwitchSettingEntry(
             modifier = Modifier.settingsSearchTarget("other.on_device.folders"),
             title = stringResource(R.string.settings_local_music_folders_label),
@@ -431,7 +438,10 @@ private fun OnDeviceOptions(search: Search, target: ProfileStorageIdentity) {
     SettingsEntryVisibility(visible = showFolders) {
 
         var showFolderDialog by remember { mutableStateOf(false) }
-        if (search.inputValue.isBlank() || stringResource(R.string.settings_local_music_initial_folder_description).contains(search.inputValue, true) || stringResource(R.string.settings_local_music_start_folder_path_description).contains(search.inputValue, true)) {
+        if (search.matchesSetting(
+            R.string.settings_local_music_initial_folder_description,
+            R.string.settings_local_music_start_folder_path_description,
+        )) {
             OtherSettingsEntry(
                 modifier = Modifier.settingsSearchTarget(startFolderTarget),
                 title = stringResource(R.string.settings_local_music_initial_folder_description),

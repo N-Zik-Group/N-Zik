@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.settings.components.common.categories
 
 import kotlin.math.roundToInt
+import android.content.Context
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -133,7 +134,7 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.useSystemFontKey
 
-fun settingsCardTargetId(context: android.content.Context, tab: Int, titleRes: Int): String =
+fun settingsCardTargetId(context: Context, tab: Int, titleRes: Int): String =
     "card.$tab.${settingsSectionNavigationName(titleRes) ?: StringResourceIdentity.legacyName(context.resources.getResourceEntryName(titleRes))}"
 
 /** Detailed search uses the settings host graph; source content retains app-level navigation. */
@@ -297,24 +298,11 @@ fun SettingsCategoryPage(
         val requestedTarget = searchTarget.id
         val entry = searchTarget.entry
         val storageEntry = entry?.cardTitleRes == R.string.storage_breakdown_title
-        val profileStorageTarget = requestedTarget.startsWith("data.cache.") ||
-            requestedTarget.startsWith("embedded.auto_backup.") || requestedTarget.startsWith("other.on_device.") ||
-            storageRoute.size == 3
-        if (storageEntry && profileStorageTarget) {
-            val explicit = storageRoute.takeIf { it.size == 3 }?.let { ProfileStorageIdentity(it[2], it[1]) }
-            registry.storageProfileTarget = withContext(NzikDispatchers.DATA) {
-                if (explicit == null) profileStorageIdentity(context, getActiveProfile(context))
-                else profileStorageIdentity(context, explicit.id)?.takeIf { it == explicit }
-            }
-            if (explicit != null && registry.storageProfileTarget == null) {
-                searchTargetHandled = true
-                showMessage(unavailableMessage)
-                return@LaunchedEffect
-            }
-        }
         val storageCleanupTarget = storageEntry && isStorageCleanupSearchTarget(requestedTarget)
-        if (storageEntry && profileStorageTarget && !storageCleanupTarget) {
-            registry.storageEntryTarget = requestedTarget
+        if (storageEntry && !registry.prepareStorageSearch(context, requestedTarget, storageRoute, storageCleanupTarget)) {
+            searchTargetHandled = true
+            showMessage(unavailableMessage)
+            return@LaunchedEffect
         }
         val card = settingsSearchCard(context, preferences, categoryId, parentTarget, searchTarget) { id ->
             latestRows.any { (tab, title) -> settingsCardTargetId(context, tab, title) == id }
@@ -547,4 +535,24 @@ fun SettingsCategoryPage(
             }
         }
     }
+}
+
+/** Reject links to an old profile generation before any nested sheet opens. */
+internal suspend fun SettingsTargetRegistry.prepareStorageSearch(
+    context: Context,
+    requestedTarget: String,
+    route: List<String>,
+    cleanup: Boolean,
+): Boolean {
+    val explicit = route.takeIf { it.size == 3 }?.let { ProfileStorageIdentity(it[2], it[1]) }
+    if (explicit == null && !requestedTarget.startsWith("data.cache.") &&
+        !requestedTarget.startsWith("embedded.auto_backup.") && !requestedTarget.startsWith("other.on_device.")
+    ) return true
+    storageProfileTarget = withContext(NzikDispatchers.DATA) {
+        if (explicit == null) profileStorageIdentity(context, getActiveProfile(context))
+        else profileStorageIdentity(context, explicit.id)?.takeIf { it == explicit }
+    }
+    if (explicit != null && storageProfileTarget == null) return false
+    if (!cleanup) storageEntryTarget = requestedTarget
+    return true
 }

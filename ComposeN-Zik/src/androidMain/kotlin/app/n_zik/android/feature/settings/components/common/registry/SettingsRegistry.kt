@@ -251,7 +251,7 @@ internal fun searchSettingsCards(
     if (needle.isEmpty()) return emptyList()
     val entryMatches = searchSettingsEntries(context, query, youtubeSyncSupported).map { it.tab to it.cardTitleRes }.toSet()
     return OrganizedSettingsCards.filter { card ->
-        (card.tab to card.titleRes) in entryMatches || card.matchesSearch(context, needle, youtubeSyncSupported)
+        card.tab to card.titleRes in entryMatches || card.matchesSearch(context, needle, youtubeSyncSupported)
     }
 }
 

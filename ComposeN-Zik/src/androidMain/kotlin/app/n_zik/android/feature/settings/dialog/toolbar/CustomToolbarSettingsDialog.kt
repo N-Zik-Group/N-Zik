@@ -110,10 +110,10 @@ internal open class CustomToolbarSettingsDialog(
             checkedStatesOverride = order.map(visible::getValue),
             onCheckedChange = { index, checked ->
                 val action = order[index]
-                visibility = visibility + (surface to (visible + (action to checked)))
+                visibility = visibility + (surface to visible + (action to checked))
                 if (surface.legacyVisibilityKey(action) != null) {
                     explicitLegacyVisibility = explicitLegacyVisibility +
-                        (surface to (explicitLegacyVisibility.getValue(surface) + action))
+                        (surface to explicitLegacyVisibility.getValue(surface) + action)
                 }
             },
             onReset = {

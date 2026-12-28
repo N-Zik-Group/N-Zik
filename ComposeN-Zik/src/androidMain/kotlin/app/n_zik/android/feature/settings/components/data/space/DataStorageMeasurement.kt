@@ -205,6 +205,60 @@ private fun resolveVolume(context: Context, manager: StorageManager?, path: File
     )
 }
 
+private fun mediaAllocations(
+    context: Context,
+    ids: Set<String>,
+    profileIds: List<String>,
+): Map<String, StorageAllocation> = buildMap {
+    for (id in ids) {
+        val names = resolveProfileDataDirNames(id, emptySet())
+        fun register(name: String, item: ProfileDataItem, category: StorageCategory) {
+            val shared = id == DEFAULT_PROFILE_ID && profileIds.any { context.profileShares(item, it) }
+            put(name, if (shared) StorageAllocation(StorageCategory.HISTORICAL) else StorageAllocation(category, id))
+        }
+        register(names.imageCacheDir, ProfileDataItem.IMAGES, StorageCategory.IMAGES)
+        register(names.coversDir, ProfileDataItem.IMAGES, StorageCategory.COVERS)
+        register(names.mediaCacheDir, ProfileDataItem.MEDIA_CACHE, StorageCategory.STREAMING)
+        register(names.downloadsDir, ProfileDataItem.DOWNLOADS, StorageCategory.DOWNLOADS)
+        register(names.waveformsDir, ProfileDataItem.WAVEFORMS, StorageCategory.WAVEFORMS)
+    }
+}
+
+private fun databaseAllocations(
+    context: Context,
+    ids: Set<String>,
+    profileIds: List<String>,
+): Map<String, StorageAllocation> = buildMap {
+    for (id in ids) {
+        val suffix = if (id == DEFAULT_PROFILE_ID) "" else "_$id"
+        val index = "exoplayer_internal$suffix.db"
+        val sharedIndex = id == DEFAULT_PROFILE_ID && profileIds.any {
+            context.profileShares(ProfileDataItem.DOWNLOADS, it) || context.profileShares(ProfileDataItem.MEDIA_CACHE, it)
+        }
+        for (side in listOf("", "-wal", "-shm", "-journal")) {
+            put("data$suffix.db$side", StorageAllocation(StorageCategory.OTHER_NZIK, id))
+            put(index + side, if (sharedIndex) StorageAllocation(StorageCategory.HISTORICAL)
+            else StorageAllocation(StorageCategory.OTHER_NZIK, id))
+        }
+    }
+}
+
+private fun preferenceAllocations(
+    identities: Map<String, ProfileStorageIdentity>,
+): Map<String, StorageAllocation> = buildMap {
+    for (id in identities.keys) {
+        val suffix = if (id == DEFAULT_PROFILE_ID) "" else "_$id"
+        val names = listOf("preferences$suffix", "secure_preferences$suffix", GlassProfilePreferences.fileName(id))
+        for (name in names) {
+            put("$name.xml", StorageAllocation(StorageCategory.OTHER_NZIK, id))
+            put("$name.xml.bak", StorageAllocation(StorageCategory.OTHER_NZIK, id))
+        }
+        identities[id]?.let(ImageCacheFactory::profileMetadataFiles)?.forEach { name ->
+            put(name, StorageAllocation(StorageCategory.IMAGES, id))
+        }
+    }
+}
+
 internal suspend fun measureStorage(context: Context): StorageBreakdown? = withContext(NzikDispatchers.DATA) {
     try {
         val root = File(context.applicationInfo.dataDir).canonicalFile
@@ -241,47 +295,9 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
             ScopedTemporaryFiles.IMAGE_EDITOR, ScopedTemporaryFiles.REWIND_CAPTURE, ScopedTemporaryFiles.PRIVATE_ARTWORK,
         )
         val directories = StorageDirectories(profileIds)
-        val media = buildMap {
-            for (id in ids) {
-                val names = resolveProfileDataDirNames(id, emptySet())
-                fun register(name: String, item: ProfileDataItem, category: StorageCategory) {
-                    val shared = id == DEFAULT_PROFILE_ID && profileIds.any { context.profileShares(item, it) }
-                    put(name, if (shared) StorageAllocation(StorageCategory.HISTORICAL) else StorageAllocation(category, id))
-                }
-                register(names.imageCacheDir, ProfileDataItem.IMAGES, StorageCategory.IMAGES)
-                register(names.coversDir, ProfileDataItem.IMAGES, StorageCategory.COVERS)
-                register(names.mediaCacheDir, ProfileDataItem.MEDIA_CACHE, StorageCategory.STREAMING)
-                register(names.downloadsDir, ProfileDataItem.DOWNLOADS, StorageCategory.DOWNLOADS)
-                register(names.waveformsDir, ProfileDataItem.WAVEFORMS, StorageCategory.WAVEFORMS)
-            }
-        }
-        val databasesByName = buildMap {
-            for (id in ids) {
-                val suffix = if (id == DEFAULT_PROFILE_ID) "" else "_$id"
-                val index = "exoplayer_internal$suffix.db"
-                val sharedIndex = id == DEFAULT_PROFILE_ID && profileIds.any {
-                    context.profileShares(ProfileDataItem.DOWNLOADS, it) || context.profileShares(ProfileDataItem.MEDIA_CACHE, it)
-                }
-                for (side in listOf("", "-wal", "-shm", "-journal")) {
-                    put("data$suffix.db$side", StorageAllocation(StorageCategory.OTHER_NZIK, id))
-                    put(index + side, if (sharedIndex) StorageAllocation(StorageCategory.HISTORICAL)
-                    else StorageAllocation(StorageCategory.OTHER_NZIK, id))
-                }
-            }
-        }
-        val prefsByName = buildMap {
-            for (id in ids) {
-                val suffix = if (id == DEFAULT_PROFILE_ID) "" else "_$id"
-                val names = listOf("preferences$suffix", "secure_preferences$suffix", GlassProfilePreferences.fileName(id))
-                for (name in names) {
-                    put("$name.xml", StorageAllocation(StorageCategory.OTHER_NZIK, id))
-                    put("$name.xml.bak", StorageAllocation(StorageCategory.OTHER_NZIK, id))
-                }
-                identities[id]?.let(ImageCacheFactory::profileMetadataFiles)?.forEach { name ->
-                    put(name, StorageAllocation(StorageCategory.IMAGES, id))
-                }
-            }
-        }
+        val media = mediaAllocations(context, ids, profileIds)
+        val databasesByName = databaseAllocations(context, ids, profileIds)
+        val prefsByName = preferenceAllocations(identities)
 
         val reclaimableThemes = reclaimableThemeFiles(context)
 
