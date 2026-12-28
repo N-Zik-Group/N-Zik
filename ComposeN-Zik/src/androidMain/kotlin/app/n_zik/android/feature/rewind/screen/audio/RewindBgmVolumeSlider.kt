@@ -69,12 +69,12 @@ internal fun RewindBgmVolumeSlider(
                 // A tap is a zero-length drag: onDragStart jumps the thumb, onDragEnd persists
                 detectDragGestures(
                     onDragStart = { pos ->
-                        live = (((trackBottomPx - pos.y) / trackHeightPx * 100f).coerceIn(0f, 100f))
+                        live = ((trackBottomPx - pos.y) / trackHeightPx * 100f).coerceIn(0f, 100f)
                         onVolumeChange(live)
                     },
                     onDrag = { change, _ ->
                         change.consume()
-                        live = (((trackBottomPx - change.position.y) / trackHeightPx * 100f).coerceIn(0f, 100f))
+                        live = ((trackBottomPx - change.position.y) / trackHeightPx * 100f).coerceIn(0f, 100f)
                         onVolumeChange(live)
                     },
                     onDragEnd = { onVolumeReleased(live.roundToInt()) },

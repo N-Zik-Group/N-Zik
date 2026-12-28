@@ -127,7 +127,7 @@ fun RewindPeakTimeCard(
                                         cap = StrokeCap.Round
                                     )
                                 }
-                                val targetDegrees = ((peakHour % 12) / 12f) * 360f - 90f
+                                val targetDegrees = peakHour % 12 / 12f * 360f - 90f
                                 val currentDegrees = -90f + (targetDegrees + 90f) * hand.value
                                 val currentAngle = Math.toRadians(currentDegrees.toDouble())
                                 val handEnd = Offset(

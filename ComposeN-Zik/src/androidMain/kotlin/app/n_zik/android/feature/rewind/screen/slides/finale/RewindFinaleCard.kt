@@ -39,6 +39,7 @@ import app.n_zik.android.feature.rewind.screen.rewindShareCaptureActive
 import app.n_zik.android.feature.rewind.screen.slides.LocalRewindTextScale
 import app.n_zik.android.feature.rewind.screen.slides.RewindActionFeedback
 import app.n_zik.android.feature.rewind.screen.slides.RewindCardSurface
+import app.n_zik.android.feature.rewind.screen.slides.RewindSlideSize
 import app.n_zik.android.feature.rewind.screen.slides.RewindKicker
 import app.n_zik.android.feature.rewind.screen.slides.RewindReveal
 import app.n_zik.android.feature.rewind.screen.slides.RewindRevealDirection
@@ -98,9 +99,9 @@ fun RewindFinaleCard(
         }
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val compact = maxHeight < 700.dp
+            val slideSize = RewindSlideSize.forHeight(maxHeight)
             // A smaller base delays the fit clamp on narrow screens.
-            val statSize = textScale.size(if (compact) 14.sp else 17.sp)
+            val statSize = textScale.size(slideSize.sp(14, 17))
             Column(modifier = Modifier.fillMaxSize()) {
                 RewindReveal(active, 40, direction = RewindRevealDirection.Left) {
                     RewindKicker(stringResource(R.string.rewind_finale_kicker, data.periodLabel), rewindColors.value.lime, preserveCase = true)
@@ -110,8 +111,8 @@ fun RewindFinaleCard(
                     Text(
                         text = stringResource(R.string.rewind_finale_heading, data.periodLabel),
                         color = rewindColors.value.cream,
-                        fontSize = textScale.size(if (compact) 34.sp else 42.sp),
-                        lineHeight = textScale.size(if (compact) 32.sp else 38.sp),
+                        fontSize = textScale.size(slideSize.sp(34, 42)),
+                        lineHeight = textScale.size(slideSize.sp(32, 38)),
                         letterSpacing = textScale.letterSpacing((-2.4).sp),
                         fontWeight = FontWeight.Black,
                         maxLines = 2,
@@ -129,7 +130,7 @@ fun RewindFinaleCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
+                Spacer(Modifier.height(slideSize.dp(8, 12)))
                 // The grid yields before the export button because the deck cannot scroll.
                 Column(
                     modifier = Modifier
@@ -219,7 +220,7 @@ fun RewindFinaleCard(
                         )
                     }
                 }
-                Spacer(Modifier.height(if (compact) 8.dp else 10.dp))
+                Spacer(Modifier.height(slideSize.dp(8, 10)))
                 // Captured frames already show the badge in the footer.
                 if (!shareMode && !rewindShareCaptureActive.value) {
                     RewindReveal(active, 740, scaleFrom = 0.94f) {
@@ -265,7 +266,7 @@ fun RewindFinaleCard(
                         }
                     }
                 }
-                Spacer(Modifier.height(if (compact) 8.dp else 9.dp))
+                Spacer(Modifier.height(slideSize.dp(8, 9)))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -303,7 +304,7 @@ fun RewindFinaleCard(
                         )
                     }
                 }
-                Spacer(Modifier.height(if (compact) 8.dp else 9.dp))
+                Spacer(Modifier.height(slideSize.dp(8, 9)))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)

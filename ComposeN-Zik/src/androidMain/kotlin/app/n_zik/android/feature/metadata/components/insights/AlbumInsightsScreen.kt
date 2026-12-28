@@ -3,7 +3,6 @@ package app.n_zik.android.feature.metadata.components.insights
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,10 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,8 +24,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.albums.menu.OnlineAlbumItemMenu
-import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.feature.metadata.components.KeywordChips
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.app.navigation.tabs.controls.ItemSize
@@ -37,13 +31,10 @@ import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.design.loading.forceLoadingShimmerPreview
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.PlaylistStateManager
-import app.n_zik.android.design.items.AlbumItem
-import app.n_zik.android.design.items.AlbumItemPlaceholder
 import app.n_zik.android.design.items.SongItem
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.data.settings.Preference.HOME_ALBUM_ITEM_SIZE
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
@@ -61,8 +52,6 @@ fun AlbumInsightsScreen(
     val viewModel: AlbumInsightsViewModel = viewModel(factory = AlbumInsightsViewModel)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val binder = LocalPlayerServiceBinder.current
-    val menuState = LocalMenuState.current
-    val hapticFeedback = LocalHapticFeedback.current
     val gridItemSize = ItemSize.init(HOME_ALBUM_ITEM_SIZE)
 
     LaunchedEffect(albumId, albumArtistId) {
@@ -200,43 +189,7 @@ fun AlbumInsightsScreen(
                             contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {
                             items(state.otherAlbums, key = { it.id }) { otherAlbum ->
-                                if (forceShimmer) {
-                                    AlbumItemPlaceholder(
-                                        thumbnailSizeDp = gridItemSize.size.dp, alternative = true,
-                                        metadataLines = listOf(otherAlbum.authorsText, otherAlbum.year).count { !it.isNullOrBlank() },
-                                    )
-                                } else AlbumItem(
-                                    album = otherAlbum,
-                                    thumbnailSizeDp = gridItemSize.size.dp,
-                                    alternative = true,
-                                    showAuthors = true,
-                                    showInfo = true,
-                                    yearCentered = true,
-                                    disableScrollingText = false,
-                                    modifier = Modifier
-                                        .clip(uiRoundnessShape())
-                                        .combinedClickable(
-                                            onClick = {
-                                                navController.navigate("album/${otherAlbum.id}")
-                                            },
-                                            onLongClick = {
-                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                menuState.display {
-                                                    OnlineAlbumItemMenu(
-                                                        navController = navController,
-                                                        album = otherAlbum.toInnertube()
-                                                    ).MenuComponent()
-                                                }
-                                            }
-                                        ),
-                                    thumbnailOverlay = {
-                                        Box(modifier = Modifier.fillMaxSize()) {
-                                            otherAlbum.rating?.let { rating ->
-                                                InsightsRating(rating)
-                                            }
-                                        }
-                                    }
-                                )
+                                InsightsAlbumCard(otherAlbum, gridItemSize.size.dp, forceShimmer, navController)
                             }
                         }
                     }
@@ -251,43 +204,7 @@ fun AlbumInsightsScreen(
                             contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {
                             items(state.singlesAndEps, key = { it.id }) { single ->
-                                if (forceShimmer) {
-                                    AlbumItemPlaceholder(
-                                        thumbnailSizeDp = gridItemSize.size.dp, alternative = true,
-                                        metadataLines = listOf(single.authorsText, single.year).count { !it.isNullOrBlank() },
-                                    )
-                                } else AlbumItem(
-                                    album = single,
-                                    thumbnailSizeDp = gridItemSize.size.dp,
-                                    alternative = true,
-                                    showAuthors = true,
-                                    showInfo = true,
-                                    yearCentered = true,
-                                    disableScrollingText = false,
-                                    modifier = Modifier
-                                        .clip(uiRoundnessShape())
-                                        .combinedClickable(
-                                            onClick = {
-                                                navController.navigate("album/${single.id}")
-                                            },
-                                            onLongClick = {
-                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                menuState.display {
-                                                    OnlineAlbumItemMenu(
-                                                        navController = navController,
-                                                        album = single.toInnertube()
-                                                    ).MenuComponent()
-                                                }
-                                            }
-                                        ),
-                                    thumbnailOverlay = {
-                                        Box(modifier = Modifier.fillMaxSize()) {
-                                            single.rating?.let { rating ->
-                                                InsightsRating(rating)
-                                            }
-                                        }
-                                    }
-                                )
+                                InsightsAlbumCard(single, gridItemSize.size.dp, forceShimmer, navController)
                             }
                         }
                     }

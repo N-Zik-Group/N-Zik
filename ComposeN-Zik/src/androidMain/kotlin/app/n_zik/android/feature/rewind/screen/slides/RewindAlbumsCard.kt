@@ -62,9 +62,9 @@ fun RewindAlbumsCard(
             return@RewindStoryShell
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val compact = maxHeight < 700.dp
-            val deckHeight = if (compact) 160.dp else 192.dp
-            val topCover = if (compact) 116.dp else 140.dp
+            val slideSize = RewindSlideSize.forHeight(maxHeight)
+            val deckHeight = slideSize.dp(160, 192)
+            val topCover = slideSize.dp(116, 140)
             Column(modifier = Modifier.fillMaxSize()) {
                 RewindReveal(active, 40, direction = RewindRevealDirection.Left) {
                     RewindKicker(stringResource(R.string.rewind_albums_kicker, periodLabel), rewindColors.value.lime)
@@ -74,8 +74,8 @@ fun RewindAlbumsCard(
                     RewindAdaptiveTitle(
                         text = stringResource(R.string.rewind_albums_heading),
                         color = rewindColors.value.cream,
-                        fontSize = textScale.size(if (compact) 31.sp else 37.sp),
-                        lineHeight = textScale.size(if (compact) 29.sp else 34.sp),
+                        fontSize = textScale.size(slideSize.sp(31, 37)),
+                        lineHeight = textScale.size(slideSize.sp(29, 34)),
                         letterSpacing = textScale.letterSpacing((-1.8).sp),
                         fontWeight = FontWeight.Black
                     )
@@ -156,15 +156,15 @@ fun RewindAlbumsCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .rewindCardBackground(rewindColors.value.ink, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 10.dp, vertical = if (compact) 8.dp else 10.dp),
+                            .padding(horizontal = 10.dp, vertical = slideSize.dp(8, 10)),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
                             text = "1",
                             color = rewindColors.value.lime,
-                            fontSize = textScale.size(if (compact) 42.sp else 50.sp),
-                            lineHeight = textScale.size(if (compact) 40.sp else 48.sp),
+                            fontSize = textScale.size(slideSize.sp(42, 50)),
+                            lineHeight = textScale.size(slideSize.sp(40, 48)),
                             fontWeight = FontWeight.Black,
                             letterSpacing = textScale.letterSpacing((-2.2).sp),
                             maxLines = 1,
@@ -173,12 +173,12 @@ fun RewindAlbumsCard(
                         RewindArtworkWithFallback(
                             imageUrl = numberOne.album.thumbnailUrl,
                             title = numberOne.album.cleanTitle(),
-                            modifier = Modifier.size(if (compact) 54.dp else 64.dp),
+                            modifier = Modifier.size(slideSize.dp(54, 64)),
                             background = rewindColors.value.red,
                             foreground = rewindColors.value.cream
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            DropCapAlbumTitle(numberOne.album.cleanTitle(), compact)
+                            DropCapAlbumTitle(numberOne.album.cleanTitle(), slideSize)
                             Text(
                                 text = firstNonBlank(numberOne.album.cleanAuthorsText(), stringResource(R.string.rewind_unknown_artist)),
                                 color = rewindColors.value.cream.copy(alpha = 0.48f),
@@ -199,10 +199,10 @@ fun RewindAlbumsCard(
                         )
                     }
                 }
-                Spacer(Modifier.height(if (compact) 5.dp else 7.dp))
+                Spacer(Modifier.height(slideSize.dp(5, 7)))
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
+                    verticalArrangement = Arrangement.spacedBy(slideSize.dp(4, 6))
                 ) {
                     topFive.drop(1).forEachIndexed { index, album ->
                         val rank = index + 2
@@ -239,7 +239,7 @@ fun RewindAlbumsCard(
                                 RewindArtworkWithFallback(
                                     imageUrl = album.album.thumbnailUrl,
                                     title = album.album.cleanTitle(),
-                                    modifier = Modifier.size(if (compact) 34.dp else 38.dp),
+                                    modifier = Modifier.size(slideSize.dp(34, 38)),
                                     background = rewindColors.value.ink,
                                     foreground = rewindColors.value.cream
                                 )
@@ -284,7 +284,7 @@ fun RewindAlbumsCard(
 @Composable
 private fun DropCapAlbumTitle(
     title: String,
-    compact: Boolean
+    slideSize: RewindSlideSize
 ) {
     val textScale = LocalRewindTextScale.current
     val untitled = stringResource(R.string.rewind_untitled)
@@ -295,8 +295,8 @@ private fun DropCapAlbumTitle(
         Text(
             text = first,
             color = rewindColors.value.lime,
-            fontSize = textScale.size(if (compact) 26.sp else 31.sp),
-            lineHeight = textScale.size(if (compact) 25.sp else 30.sp),
+            fontSize = textScale.size(slideSize.sp(26, 31)),
+            lineHeight = textScale.size(slideSize.sp(25, 30)),
             fontWeight = FontWeight.Black,
             letterSpacing = textScale.letterSpacing((-1.5).sp),
             maxLines = 1,
@@ -307,8 +307,8 @@ private fun DropCapAlbumTitle(
             // a long title scrolls in a marquee within the remaining row width.
             text = rest,
             color = rewindColors.value.cream,
-            fontSize = textScale.size(if (compact) 12.sp else 14.sp),
-            lineHeight = textScale.size(if (compact) 13.sp else 15.sp),
+            fontSize = textScale.size(slideSize.sp(12, 14)),
+            lineHeight = textScale.size(slideSize.sp(13, 15)),
             fontWeight = FontWeight.Black,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

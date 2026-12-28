@@ -64,8 +64,8 @@ fun RewindDiscoveryCard(
         backgroundArt = {
             Canvas(Modifier.fillMaxSize()) {
                 repeat(24) { index ->
-                    val x = ((index * 71 + 19) % 100) / 100f * size.width
-                    val y = ((index * 43 + 11) % 100) / 100f * size.height
+                    val x = (index * 71 + 19) % 100 / 100f * size.width
+                    val y = (index * 43 + 11) % 100 / 100f * size.height
                     drawCircle(
                         color = rewindColors.value.cream.copy(alpha = if (index % 6 == 0) 0.55f else 0.18f),
                         radius = if (index % 6 == 0) 1.7f else 1.0f,
@@ -76,12 +76,12 @@ fun RewindDiscoveryCard(
         }
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val compact = maxHeight < 700.dp
-            val orbitSize = if (compact) 180.dp else 220.dp
+            val slideSize = RewindSlideSize.forHeight(maxHeight)
+            val orbitSize = slideSize.dp(180, 220)
             val uniqueSize = when {
-                data.totalUniqueSongs >= 100_000 -> if (compact) 44 else 50
-                data.totalUniqueSongs >= 10_000 -> if (compact) 50 else 58
-                else -> if (compact) 58 else 68
+                data.totalUniqueSongs >= 100_000 -> slideSize.value(44, 50)
+                data.totalUniqueSongs >= 10_000 -> slideSize.value(50, 58)
+                else -> slideSize.value(58, 68)
             }
             Column(modifier = Modifier.fillMaxSize()) {
                 RewindReveal(active, 40, direction = RewindRevealDirection.Left) {
@@ -92,13 +92,13 @@ fun RewindDiscoveryCard(
                     RewindAdaptiveTitle(
                         text = stringResource(R.string.rewind_discovery_heading),
                         color = rewindColors.value.cream,
-                        fontSize = textScale.size(if (compact) 34.sp else 40.sp),
-                        lineHeight = textScale.size(if (compact) 32.sp else 37.sp),
+                        fontSize = textScale.size(slideSize.sp(34, 40)),
+                        lineHeight = textScale.size(slideSize.sp(32, 37)),
                         letterSpacing = textScale.letterSpacing((-1.9).sp),
                         fontWeight = FontWeight.Black
                     )
                 }
-                Spacer(Modifier.height(if (compact) 10.dp else 14.dp))
+                Spacer(Modifier.height(slideSize.dp(10, 14)))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -130,7 +130,7 @@ fun RewindDiscoveryCard(
                         colors.forEachIndexed { index, color ->
                             val local = ((progress * 1.35f) - index * 0.10f).coerceIn(0f, 1f)
                             val angle = Math.toRadians((-75 + index * 66).toDouble())
-                            val radius = size.minDimension * (0.20f + (index % 3) * 0.12f)
+                            val radius = size.minDimension * (0.20f + index % 3 * 0.12f)
                             val point = Offset(
                                 center.x + cos(angle).toFloat() * radius,
                                 center.y + sin(angle).toFloat() * radius

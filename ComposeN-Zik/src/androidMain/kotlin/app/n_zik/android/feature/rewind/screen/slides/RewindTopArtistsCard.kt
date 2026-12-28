@@ -62,10 +62,10 @@ fun RewindTopArtistsCard(
             return@RewindStoryShell
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val compact = maxHeight < 700.dp
-            val heroWidth = if (compact) 112.dp else 132.dp
-            val heroHeight = if (compact) 142.dp else 166.dp
-            val rowArt = if (compact) 38.dp else 44.dp
+            val slideSize = RewindSlideSize.forHeight(maxHeight)
+            val heroWidth = slideSize.dp(112, 132)
+            val heroHeight = slideSize.dp(142, 166)
+            val rowArt = slideSize.dp(38, 44)
             Column(modifier = Modifier.fillMaxSize()) {
                 RewindReveal(active, 40, direction = RewindRevealDirection.Left) {
                     RewindKicker(stringResource(R.string.rewind_top_artists_kicker, periodLabel), rewindColors.value.lime)
@@ -75,8 +75,8 @@ fun RewindTopArtistsCard(
                     RewindAdaptiveTitle(
                         text = stringResource(R.string.rewind_top_artists_heading),
                         color = onSlide,
-                        fontSize = textScale.size(if (compact) 34.sp else 40.sp),
-                        lineHeight = textScale.size(if (compact) 32.sp else 37.sp),
+                        fontSize = textScale.size(slideSize.sp(34, 40)),
+                        lineHeight = textScale.size(slideSize.sp(32, 37)),
                         letterSpacing = textScale.letterSpacing((-1.9).sp),
                         fontWeight = FontWeight.Black
                     )
@@ -115,8 +115,8 @@ fun RewindTopArtistsCard(
                             RewindAdaptiveTitle(
                                 text = top.artist.cleanName(),
                                 color = rewindColors.value.cream,
-                                fontSize = textScale.size(if (compact) 18.sp else 21.sp),
-                                lineHeight = textScale.size(if (compact) 19.sp else 22.sp),
+                                fontSize = textScale.size(slideSize.sp(18, 21)),
+                                lineHeight = textScale.size(slideSize.sp(19, 22)),
                                 fontWeight = FontWeight.Black
                             )
                             Spacer(Modifier.height(7.dp))
@@ -132,10 +132,10 @@ fun RewindTopArtistsCard(
                         }
                     }
                 }
-                Spacer(Modifier.height(if (compact) 8.dp else 10.dp))
+                Spacer(Modifier.height(slideSize.dp(8, 10)))
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
+                    verticalArrangement = Arrangement.spacedBy(slideSize.dp(6, 8))
                 ) {
                     topFive.drop(1).forEachIndexed { index, artist ->
                         val rank = index + 2

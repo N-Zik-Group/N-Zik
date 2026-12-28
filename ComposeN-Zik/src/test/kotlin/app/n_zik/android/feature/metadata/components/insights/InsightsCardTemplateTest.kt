@@ -18,18 +18,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -47,6 +51,9 @@ import app.n_zik.android.design.glass.policy.glassEnabledKey
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.library.songs.components.EmptySongMetadataRule
 import app.n_zik.android.design.theme.options.FontType
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.AlbumTable
+import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.design.items.SongItem
@@ -197,5 +204,35 @@ class InsightsCardTemplateTest {
         assertTemplatePixels()
         compose.onAllNodesWithText("Existing content")[0].performClick()
         assertEquals(2, clicks)
+    }
+
+    @Test
+    fun `album details appear with a clickable card only after loading`() {
+        songMetadata.stub()
+        val table = mockk<AlbumTable>()
+        every { Database.albumTable } returns table
+        every { table.likeState("album-id") } returns flowOf(null)
+        val context: Context = ApplicationProvider.getApplicationContext()
+        setActiveProfile("default", context)
+        context.preferences.edit().putBoolean(glassEnabledKey, false).commit()
+        val album = Album("album-id", title = "Sample album", authorsText = "Artist", year = "2024")
+        val navController = mockk<NavController>(relaxed = true)
+        val palette = DefaultDarkColorPalette
+        var loading by mutableStateOf(true)
+        compose.setContent {
+            val shape = RoundedCornerShape(12.dp)
+            CompositionLocalProvider(
+                LocalAppearance provides Appearance(
+                    colorPalette = palette,
+                    typography = typographyOf(palette.text, true, false, FontType.Rubik),
+                    thumbnailShape = shape, uiRoundnessShape = shape, artistThumbnailShape = shape,
+                ),
+            ) {
+                InsightsAlbumCard(album, 144.dp, loading, navController)
+            }
+        }
+        compose.onNodeWithText("Sample album").assertDoesNotExist()
+        compose.runOnIdle { loading = false }
+        compose.onNodeWithText("Sample album").assertHasClickAction()
     }
 }

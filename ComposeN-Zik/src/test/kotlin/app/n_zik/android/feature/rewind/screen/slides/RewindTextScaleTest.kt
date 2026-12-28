@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.rewind.screen.slides
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
@@ -23,6 +24,21 @@ import org.junit.Test
  * Pure function under test — no Robolectric, no composition.
  */
 class RewindTextScaleTest {
+    @Test
+    fun slideSizeChangesAtSevenHundredDpBeforeScaling() {
+        val short = RewindSlideSize.forHeight(699.5.dp)
+        val regular = RewindSlideSize.forHeight(700.dp)
+        assertEquals(RewindSlideSize.Compact, short)
+        assertEquals(RewindSlideSize.Regular, regular)
+        assertEquals(RewindSlideSize.Regular, RewindSlideSize.forHeight(800.dp))
+        assertEquals(130.dp, short.dp(130, 164))
+        assertEquals(164.dp, regular.dp(130, 164))
+        assertEquals(31.sp, short.sp(31, 37))
+        assertEquals(37.sp, regular.sp(31, 37))
+        assertEquals(58, short.value(58, 70))
+        assertEquals(70, regular.value(58, 70))
+    }
+
 
     /** Every distinct base size (7sp-126sp) the deck actually uses — font sizes, line heights and the animated-number bases — plus the 45sp TITLE/HERO tier boundary. */
     private val deckSizes = listOf(

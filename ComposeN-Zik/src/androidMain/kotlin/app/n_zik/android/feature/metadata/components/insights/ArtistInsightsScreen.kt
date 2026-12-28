@@ -252,43 +252,7 @@ fun ArtistInsightsScreen(
                             contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {
                             items(state.albums, key = { it.id }) { album ->
-                                if (forceShimmer) {
-                                    AlbumItemPlaceholder(
-                                        thumbnailSizeDp = gridItemSize.size.dp, alternative = true,
-                                        metadataLines = listOf(album.authorsText, album.year).count { !it.isNullOrBlank() },
-                                    )
-                                } else AlbumItem(
-                                    album = album,
-                                    thumbnailSizeDp = gridItemSize.size.dp,
-                                    alternative = true,
-                                    showAuthors = true,
-                                    showInfo = true,
-                                    yearCentered = true,
-                                    disableScrollingText = false,
-                                    modifier = Modifier
-                                        .clip(uiRoundnessShape())
-                                        .combinedClickable(
-                                            onClick = {
-                                                navController.navigate("album/${album.id}")
-                                            },
-                                            onLongClick = {
-                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                menuState.display {
-                                                    OnlineAlbumItemMenu(
-                                                        navController = navController,
-                                                        album = album.toInnertube()
-                                                    ).MenuComponent()
-                                                }
-                                            }
-                                        ),
-                                    thumbnailOverlay = {
-                                        Box(modifier = Modifier.fillMaxSize()) {
-                                            album.rating?.let { rating ->
-                                                InsightsRating(rating)
-                                            }
-                                        }
-                                    }
-                                )
+                                InsightsAlbumCard(album, gridItemSize.size.dp, forceShimmer, navController)
                             }
                         }
                     }

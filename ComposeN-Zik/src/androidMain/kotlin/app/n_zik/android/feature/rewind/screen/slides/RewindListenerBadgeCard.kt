@@ -74,8 +74,8 @@ fun RewindListenerBadgeCard(
         }
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val compact = maxHeight < 700.dp
-            val badgeSize = if (compact) 178.dp else 215.dp
+            val slideSize = RewindSlideSize.forHeight(maxHeight)
+            val badgeSize = slideSize.dp(178, 215)
             Column(modifier = Modifier.fillMaxSize()) {
                 RewindReveal(active, 40, direction = RewindRevealDirection.Left) {
                     RewindKicker(stringResource(R.string.rewind_badge_kicker, data.periodLabel), rewindColors.value.lime)
@@ -85,8 +85,8 @@ fun RewindListenerBadgeCard(
                     RewindAdaptiveTitle(
                         text = stringResource(R.string.rewind_badge_heading),
                         color = rewindColors.value.cream,
-                        fontSize = textScale.size(if (compact) 31.sp else 37.sp),
-                        lineHeight = textScale.size(if (compact) 29.sp else 34.sp),
+                        fontSize = textScale.size(slideSize.sp(31, 37)),
+                        lineHeight = textScale.size(slideSize.sp(29, 34)),
                         letterSpacing = textScale.letterSpacing((-1.8).sp),
                         fontWeight = FontWeight.Black
                     )
@@ -121,7 +121,7 @@ fun RewindListenerBadgeCard(
                                     value = badge.index.toLong(),
                                     active = active,
                                     color = rewindColors.value.lime,
-                                    fontSize = if (compact) 58 else 70,
+                                    fontSize = slideSize.value(58, 70),
                                     delayMillis = 500,
                                     durationMillis = 900
                                 )
@@ -143,8 +143,8 @@ fun RewindListenerBadgeCard(
                     Text(
                         text = stringResource(badge.titleId),
                         color = rewindColors.value.lime,
-                        fontSize = textScale.size(if (compact) 30.sp else 36.sp),
-                        lineHeight = textScale.size(if (compact) 29.sp else 34.sp),
+                        fontSize = textScale.size(slideSize.sp(30, 36)),
+                        lineHeight = textScale.size(slideSize.sp(29, 34)),
                         letterSpacing = textScale.letterSpacing((-1.5).sp),
                         fontWeight = FontWeight.Black,
                         maxLines = 1,

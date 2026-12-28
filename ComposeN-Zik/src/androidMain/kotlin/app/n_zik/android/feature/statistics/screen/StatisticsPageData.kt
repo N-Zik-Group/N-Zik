@@ -89,7 +89,7 @@ internal fun collectStatisticsPageData(
     val songsWithLikeStates by remember(from, parentalControlEnabled, limit) {
         // Multiply in Long and cap to avoid Int overflow (Unlimited or large Custom values)
         val fetchLimit = (limit.toLong() *
-            (if (parentalControlEnabled) 5L else 1L))
+            if (parentalControlEnabled) 5L else 1L)
             .coerceAtMost(Int.MAX_VALUE.toLong())
             .toInt()
         Database.eventTable

@@ -122,8 +122,8 @@ internal fun RewindTopSongShow(
         }
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val compact = maxHeight < 700.dp
-            val frameWidth = if (compact) 218.dp else 252.dp
+            val slideSize = RewindSlideSize.forHeight(maxHeight)
+            val frameWidth = slideSize.dp(218, 252)
             Column(modifier = Modifier.fillMaxSize()) outerColumn@ {
                 RewindReveal(active, 40, direction = RewindRevealDirection.Left) {
                     RewindKicker(stringResource(kickerId, periodLabel), rewindColors.value.lime)
@@ -143,8 +143,8 @@ internal fun RewindTopSongShow(
                             RewindAdaptiveTitle(
                                 text = if (phase == 0) pluralStringResource(R.plurals.rewind_top_song_teaser_count, contenders.size, contenders.size) else stringResource(R.string.rewind_top_song_teaser_winner),
                                 color = onPink,
-                                fontSize = textScale.size(if (compact) 35.sp else 42.sp),
-                                lineHeight = textScale.size(if (compact) 33.sp else 39.sp),
+                                fontSize = textScale.size(slideSize.sp(35, 42)),
+                                lineHeight = textScale.size(slideSize.sp(33, 39)),
                                 letterSpacing = textScale.letterSpacing((-2.0).sp),
                                 fontWeight = FontWeight.Black,
                                 modifier = Modifier.fillMaxWidth()
@@ -154,7 +154,7 @@ internal fun RewindTopSongShow(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(if (compact) 128.dp else 150.dp)
+                                        .height(slideSize.dp(128, 150))
                                         .rewindCardBackground(rewindColors.value.ink, RoundedCornerShape(8.dp))
                                         .padding(horizontal = 18.dp, vertical = 16.dp),
                                     contentAlignment = Alignment.Center
@@ -172,8 +172,8 @@ internal fun RewindTopSongShow(
                                             RewindAdaptiveTitle(
                                                 text = contender.song.cleanTitle(),
                                                 color = rewindColors.value.cream,
-                                                fontSize = textScale.size(if (compact) 24.sp else 29.sp),
-                                                lineHeight = textScale.size(if (compact) 24.sp else 29.sp),
+                                                fontSize = textScale.size(slideSize.sp(24, 29)),
+                                                lineHeight = textScale.size(slideSize.sp(24, 29)),
                                                 fontWeight = FontWeight.Black,
                                                 textAlign = TextAlign.Center
                                             )
@@ -194,8 +194,8 @@ internal fun RewindTopSongShow(
                                 Text(
                                     text = "#1",
                                     color = rewindColors.value.lime,
-                                    fontSize = textScale.size(if (compact) 92.sp else 116.sp),
-                                    lineHeight = textScale.size(if (compact) 84.sp else 104.sp),
+                                    fontSize = textScale.size(slideSize.sp(92, 116)),
+                                    lineHeight = textScale.size(slideSize.sp(84, 104)),
                                     letterSpacing = textScale.letterSpacing((-7).sp),
                                     fontWeight = FontWeight.Black,
                                     modifier = Modifier
@@ -212,8 +212,8 @@ internal fun RewindTopSongShow(
                     RewindAdaptiveTitle(
                         text = stringResource(headingId),
                         color = onPink,
-                        fontSize = textScale.size(if (compact) 34.sp else 40.sp),
-                        lineHeight = textScale.size(if (compact) 32.sp else 37.sp),
+                        fontSize = textScale.size(slideSize.sp(34, 40)),
+                        lineHeight = textScale.size(slideSize.sp(32, 37)),
                         letterSpacing = textScale.letterSpacing((-1.9).sp),
                         fontWeight = FontWeight.Black
                     )
@@ -261,8 +261,8 @@ internal fun RewindTopSongShow(
                         RewindAdaptiveTitle(
                             text = winner.song.cleanTitle(),
                             color = onPink,
-                            fontSize = textScale.size(if (compact) 24.sp else 28.sp),
-                            lineHeight = textScale.size(if (compact) 24.sp else 28.sp),
+                            fontSize = textScale.size(slideSize.sp(24, 28)),
+                            lineHeight = textScale.size(slideSize.sp(24, 28)),
                             fontWeight = FontWeight.Black
                         )
                         Text(

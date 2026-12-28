@@ -104,20 +104,20 @@ fun RewindTopArtistSpotlightCard(
         }
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val compact = maxHeight < 700.dp
+            val slideSize = RewindSlideSize.forHeight(maxHeight)
             val textScale = LocalRewindTextScale.current
             // The photo scales with the deck's text squared (layoutFactor² = 1.0 at the
             // reference): it yields vertical room quickly on a narrow screen / enlarged
 //
             // font, so the bio below gets space even before its internal scroll kicks in.
-            val heroHeight = (if (compact) 238.dp else 292.dp) * (textScale.layoutFactor * textScale.layoutFactor)
+            val heroHeight = (slideSize.dp(238, 292)) * (textScale.layoutFactor * textScale.layoutFactor)
             // Length ladder of the design, then the deck sizing policy on top — the ladder
             // picks the tier for the name length, the scale adapts it to the screen
             val nameSize = textScale.size(
                 when {
-                    artistName.length > 20 -> if (compact) 31.sp else 36.sp
-                    artistName.length > 13 -> if (compact) 37.sp else 43.sp
-                    else -> if (compact) 43.sp else 50.sp
+                    artistName.length > 20 -> slideSize.sp(31, 36)
+                    artistName.length > 13 -> slideSize.sp(37, 43)
+                    else -> slideSize.sp(43, 50)
                 }
             )
             Column(modifier = Modifier.fillMaxSize()) {

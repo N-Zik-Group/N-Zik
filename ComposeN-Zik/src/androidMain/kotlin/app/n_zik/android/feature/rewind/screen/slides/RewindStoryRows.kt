@@ -241,12 +241,12 @@ internal fun calculateListenerBadge(data: RewindData): ListenerBadge {
     val playRatio = if (scale > 0.0) (data.stats.totalPlays.toDouble() / (14_000.0 * scale)).coerceIn(0.0, 2.4) else 0.0
     val dayRatio = if (scale > 0.0) (data.daysWithMusic.toDouble() / (201.0 * scale)).coerceIn(0.0, 1.82) else 0.0
     val uniqueRatio = if (scale > 0.0) (data.totalUniqueSongs.toDouble() / (5_612.0 * scale)).coerceIn(0.0, 2.4) else 0.0
-    val intensity = (
+    val intensity =
         minuteRatio * 0.38 +
             playRatio * 0.25 +
             dayRatio * 0.22 +
             uniqueRatio * 0.15
-        )
+
     val index = (intensity * 70.0).roundToInt().coerceIn(0, 170)
     return when {
         index < 15 -> ListenerBadge(R.string.rewind_badge_tier_0_name, R.string.rewind_badge_tier_0_sub, index, 0)

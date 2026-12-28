@@ -111,19 +111,19 @@ fun RewindIntroCard(
         }
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val compact = maxHeight < 700.dp
+            val slideSize = RewindSlideSize.forHeight(maxHeight)
             // The username is the hero of the slide: it must stay larger than the
             // "THIS IS YOUR" line even for long names.
             val nameSize = textScale.size(when {
-                displayName.length > 18 -> if (compact) 36.sp else 42.sp
-                displayName.length > 12 -> if (compact) 42.sp else 49.sp
-                else -> if (compact) 48.sp else 56.sp
+                displayName.length > 18 -> slideSize.sp(36, 42)
+                displayName.length > 12 -> slideSize.sp(42, 49)
+                else -> slideSize.sp(48, 56)
             })
             Column(modifier = Modifier.fillMaxSize()) {
                 RewindReveal(active, 50, direction = RewindRevealDirection.Left, distance = 18.dp) {
                     RewindKicker(stringResource(R.string.rewind_intro_kicker, data.periodLabel), rewindColors.value.lime, preserveCase = true)
                 }
-                Spacer(Modifier.height(if (compact) 14.dp else 18.dp))
+                Spacer(Modifier.height(slideSize.dp(14, 18)))
                 // The face avatar reveals between the kicker (50 ms) and the hero name
                 // (220 ms); a failed face load (null avatar) still renders the
 //
@@ -138,7 +138,7 @@ fun RewindIntroCard(
                         )
                     }
                 }
-                Spacer(Modifier.height(if (compact) 12.dp else 16.dp))
+                Spacer(Modifier.height(slideSize.dp(12, 16)))
                 RewindReveal(active, 220, direction = RewindRevealDirection.Left, distance = 30.dp) {
                     Text(
                         text = stringResource(R.string.rewind_intro_display_name, displayName),
@@ -161,8 +161,8 @@ fun RewindIntroCard(
                     Text(
                         text = stringResource(R.string.rewind_intro_this_is_your),
                         color = rewindColors.value.cream,
-                        fontSize = textScale.size(if (compact) 37.sp else 44.sp),
-                        lineHeight = textScale.size(if (compact) 36.sp else 42.sp),
+                        fontSize = textScale.size(slideSize.sp(37, 44)),
+                        lineHeight = textScale.size(slideSize.sp(36, 42)),
                         letterSpacing = textScale.letterSpacing((-2.1).sp),
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
@@ -174,8 +174,8 @@ fun RewindIntroCard(
                         Text(
                             text = data.periodLabel,
                             color = rewindColors.value.cream,
-                            fontSize = textScale.size(if (compact) 78.sp else 94.sp),
-                            lineHeight = textScale.size(if (compact) 70.sp else 84.sp),
+                            fontSize = textScale.size(slideSize.sp(78, 94)),
+                            lineHeight = textScale.size(slideSize.sp(70, 84)),
                             letterSpacing = textScale.letterSpacing((-6.2).sp),
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
@@ -189,8 +189,8 @@ fun RewindIntroCard(
                         Text(
                             text = ".",
                             color = rewindColors.value.pink,
-                            fontSize = textScale.size(if (compact) 66.sp else 78.sp),
-                            lineHeight = textScale.size(if (compact) 64.sp else 76.sp),
+                            fontSize = textScale.size(slideSize.sp(66, 78)),
+                            lineHeight = textScale.size(slideSize.sp(64, 76)),
                             fontWeight = FontWeight.Black
                         )
                     }
@@ -199,21 +199,21 @@ fun RewindIntroCard(
                     Text(
                         text = stringResource(R.string.rewind_intro_word_rewind),
                         color = rewindColors.value.cream,
-                        fontSize = textScale.size(if (compact) 48.sp else 57.sp),
-                        lineHeight = textScale.size(if (compact) 45.sp else 53.sp),
+                        fontSize = textScale.size(slideSize.sp(48, 57)),
+                        lineHeight = textScale.size(slideSize.sp(45, 53)),
                         letterSpacing = textScale.letterSpacing((-3.0).sp),
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(Modifier.height(if (compact) 16.dp else 24.dp))
+                Spacer(Modifier.height(slideSize.dp(16, 24)))
                 RewindReveal(active, 1_050) {
                     RewindListeningWave(
                         active = active,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(if (compact) 130.dp else 164.dp)
+                            .height(slideSize.dp(130, 164))
                     )
                 }
                 Spacer(Modifier.weight(1f))
