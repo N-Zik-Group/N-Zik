@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Απόκρυψη έργων τέχνης και βίντεο</string>
+    <string name="settings_hide_media_description">Αντικαταστήστε τα καλύμματα και τις φωτογραφίες καλλιτέχνη με σύμβολα και κρατήστε μόνο τον ήχο αναπαραγωγής. Αυτό ισχύει και για τις ειδοποιήσεις, τα widgets και το Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Αναπαραγωγή όλων</string>
     <string name="home_action_shuffle">Τυχαία σειρά</string>
