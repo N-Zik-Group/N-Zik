@@ -85,6 +85,13 @@
     <string name="history_activity_artist">Artista</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Historial</string>
+    <string name="library_display_action">Mostrar</string>
+    <string name="library_display_grid_small">Rejilla · Pequeña</string>
+    <string name="library_display_grid_medium">Cuadrícula · Media</string>
+    <string name="library_display_grid_large">Rejilla · Grande</string>
+    <string name="library_display_list_compact">Lista · Compacto</string>
+    <string name="library_display_list_standard">Lista · Estándar</string>
+    <string name="library_display_list_detailed">Lista · Detallada</string>
     <string name="library_layout_grid_label">Cuadrícula</string>
     <string name="library_layout_list_label">Lista</string>
     <string name="library_local_media_permission_message">Es necesario el permiso de multimedia, debes concederlo.</string>
