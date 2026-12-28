@@ -85,6 +85,13 @@
     <string name="history_activity_artist">Виконавець</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Історія</string>
+    <string name="library_display_action">Відображати</string>
+    <string name="library_display_grid_small">Сітка · Малий</string>
+    <string name="library_display_grid_medium">Сітка · Середній</string>
+    <string name="library_display_grid_large">Сітка · Великий</string>
+    <string name="library_display_list_compact">Список · Компактний</string>
+    <string name="library_display_list_standard">Список · Стандартний</string>
+    <string name="library_display_list_detailed">Список · Детальна</string>
     <string name="library_layout_grid_label">Сітка</string>
     <string name="library_layout_list_label">Список</string>
     <string name="library_local_media_permission_message">Потрібен доступ до медіа, будь ласка, надайте його.</string>
