@@ -7,10 +7,65 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.models.Song
+import app.n_zik.innertube.Innertube
 
 class SongMatchTest {
+    private fun track(title: String, duration: String = "2:00") =
+        Innertube.SongItem(Innertube.Info(title, null), null, null, duration, null)
+
+    @Test
+    fun `opening a running match only resumes progress on its own screen`() {
+        val active = run(id = "active").initialState
+        var resumed = 0
+        openSongMatching(
+            active.scopeKey, active, { error("Do not read a new selection") },
+            { resumed++ }, { error("Do not reopen confirmation") },
+        )
+        assertEquals(1, resumed)
+
+        val first = Song.makePlaceholder("missing")
+        val second = Song.makePlaceholder("second")
+        val resolved = Song.makePlaceholder("abcdefghijk")
+        var candidates: List<Song>? = null
+        openSongMatching(
+            "home-songs:All", active, { listOf(first, resolved, second, first.copy(title = "Duplicate")) },
+            { error("Do not resume another scope") }, { candidates = it },
+        )
+        assertEquals(listOf(first, second), candidates)
+        openSongMatching(
+            active.scopeKey, active.copy(status = SongMatchStatus.Finished), { listOf(resolved) },
+            { error("Do not resume a completed match") }, { candidates = it },
+        )
+        assertNull(candidates)
+    }
+
+    @Test
+    fun firstMatchPreservesAllRecordingQualifiersInBothDirections() {
+        val plain = track("Ocean")
+        for (qualifier in listOf(
+            "lofi", "rock", "reprise", "unplugged", "instrumental", "remix",
+            "acapella", "acoustic", "live", "concert", "tour", "redux",
+        )) {
+            val variant = track("Ocean ($qualifier)")
+            assertSame(plain, firstPlaylistMatch("Ocean", null, listOf(variant, plain)))
+            assertSame(variant, firstPlaylistMatch("Ocean - $qualifier", null, listOf(plain, variant)))
+        }
+    }
+
+    @Test
+    fun onlyTheFirstFiveResultsAndExternalDurationToleranceCanMatch() {
+        val other = track("Elsewhere")
+        val early = track("Ocean", "1:52")
+        val exact = track("Ocean", "2:07")
+        assertNull(firstPlaylistMatch("Ocean", null, List(5) { other } + exact))
+        assertNull(firstPlaylistMatch("", null, listOf(exact)))
+        assertSame(exact, firstPlaylistMatch("Ocean", "2:00", listOf(early, exact, track("Ocean"))))
+        assertSame(early, firstPlaylistMatch("Ocean", null, listOf(early, exact)))
+    }
+
     private val owner = ProfileStorageIdentity("default", "legacy")
 
     @Test

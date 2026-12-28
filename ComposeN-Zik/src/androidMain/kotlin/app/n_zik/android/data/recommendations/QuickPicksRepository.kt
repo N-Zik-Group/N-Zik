@@ -116,7 +116,7 @@ object QuickPicksRepository {
         fun usable(owner: Owner, widget: Boolean = false) = this.owner == owner &&
             (widget || pending || songs.isNotEmpty()) &&
             SystemClock.elapsedRealtime() - timestamp in 0L until
-                (if (pending || songs.isEmpty()) 30_000L else CACHE_EXPIRATION)
+                if (pending || songs.isEmpty()) 30_000L else CACHE_EXPIRATION
     }
 
     private val snapshots = MutableStateFlow<Snapshot?>(null)

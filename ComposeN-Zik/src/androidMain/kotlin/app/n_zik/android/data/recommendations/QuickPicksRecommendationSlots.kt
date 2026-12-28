@@ -1,8 +1,9 @@
 package app.n_zik.android.data.recommendations
 
-import app.n_zik.android.models.Song
 import kotlin.math.ceil
 import kotlin.random.Random
+
+import app.n_zik.android.models.Song
 
 internal const val QUICK_PICKS_GRID_ROWS = 3
 
@@ -35,18 +36,12 @@ internal fun fillQuickPicksRecommendationSlots(
     val availableHistory = ArrayDeque(listOfNotNull(firstHistory) + historyPool)
     val availableOnline = ArrayDeque(onlinePool)
     val preferHistoryFirst = keepFirstHistorySong || online.isEmpty() && !onlinePending
-    for (index in slots.indices) {
-        if (slots[index] != null) continue
-        val preferHistory = (index % 2 == 0) == preferHistoryFirst
-        slots[index] = if (preferHistory) availableHistory.removeFirstOrNull()
-        else availableOnline.removeFirstOrNull()
-    }
-    for (index in slots.indices) {
-        if (slots[index] != null) continue
-        val preferHistory = (index % 2 == 0) == preferHistoryFirst
-        if (preferHistory && !historyPending) slots[index] = availableOnline.removeFirstOrNull()
-        if (!preferHistory && !onlinePending) slots[index] = availableHistory.removeFirstOrNull()
-    }
+    val historyStart = if (preferHistoryFirst) 0 else 1
+    val onlineStart = 1 - historyStart
+    slots.fillVacancies(historyStart, availableHistory)
+    slots.fillVacancies(onlineStart, availableOnline)
+    if (!historyPending) slots.fillVacancies(historyStart, availableOnline)
+    if (!onlinePending) slots.fillVacancies(onlineStart, availableHistory)
 
     // Keep overflow rows in place as later sources fill the first two columns.
     val overflow = (availableHistory + availableOnline).associateByTo(LinkedHashMap(), Song::id)
@@ -62,4 +57,11 @@ internal fun fillQuickPicksRecommendationSlots(
     }
     val firstColumns = if (historyPending || onlinePending) slots else slots.filterNotNull()
     return firstColumns + tail + mixed
+}
+
+private fun MutableList<Song?>.fillVacancies(start: Int, candidates: ArrayDeque<Song>) {
+    for (index in start until size step 2) {
+        if (candidates.isEmpty()) break
+        if (this[index] == null) this[index] = candidates.removeFirst()
+    }
 }

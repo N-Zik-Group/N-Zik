@@ -16,7 +16,7 @@ import app.n_zik.innertube.session.normalizeYouTubeDataSyncId
 private val playlistSourceRefreshLocks = List(32) { Mutex() }
 
 internal fun playlistSourceLock(owner: ProfileStorageIdentity, playlistId: Long): Mutex =
-    playlistSourceRefreshLocks[(owner to playlistId).hashCode() and (playlistSourceRefreshLocks.size - 1)]
+    playlistSourceRefreshLocks[(owner to playlistId).hashCode() and playlistSourceRefreshLocks.size - 1]
 
 /** Serializes discovery of mirrors with confirmed remote playlist creation and publication. */
 internal val youtubePlaylistMirrorLock = Mutex()

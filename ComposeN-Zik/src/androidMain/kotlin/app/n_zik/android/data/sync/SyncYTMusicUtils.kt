@@ -20,9 +20,6 @@ import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.feature.rewind.data.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.settings.autosyncAlbumsKey
-import app.n_zik.android.data.settings.autosyncArtistsKey
-import app.n_zik.android.data.settings.autosyncPlaylistsKey
 import app.n_zik.android.data.settings.encryptedPreferences
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncBackgroundGuardKey
@@ -98,42 +95,32 @@ internal suspend fun ytmPrivatePlaylistSync(playlist: Playlist, owner: ProfileSt
 }
 
 suspend fun importYTMSubscribedChannels(force: Boolean = false, showDetails: Boolean = true): Boolean = withContext(NzikDispatchers.DATA) {
-    Timber.tag("SyncYTMusicUtils").d("importYTMSubscribedChannels isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")
-    if (!isYouTubeSyncEnabled()) return@withContext false
-    if (!canImportFromYTM()) return@withContext false
-    if (!force && !isSyncCooldownElapsedFor("artists")) return@withContext false
-    val autosyncArtists = appContext().preferences.getBoolean(autosyncArtistsKey, false)
-    if (!autosyncArtists && !force) return@withContext false
-    if (!force && isBackgroundGuardActive()) return@withContext false
+    val target = YouTubeImportTarget.Artists
+    if (!target.canStart(force)) return@withContext false
 
-        if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
+    if (showDetails) Toaster.i(R.string.sync_running_status, Toast.LENGTH_LONG)
 
-        val imported = YouTubeArtistProvenance.importSnapshot {
-            val first = Innertube.library("FEmusic_library_corpus_artists", requireLibraryRenderer = true).getOrThrowRetriable()
-                ?: return@importSnapshot null
-            completeYouTubeArtistLibrary(first) { continuation ->
-                Innertube.libraryContinuation(continuation).getOrThrowRetriable()
-            }
+    val imported = YouTubeArtistProvenance.importSnapshot {
+        val first = Innertube.library("FEmusic_library_corpus_artists", requireLibraryRenderer = true).getOrThrowRetriable()
+            ?: return@importSnapshot null
+        completeYouTubeArtistLibrary(first) { continuation ->
+            Innertube.libraryContinuation(continuation).getOrThrowRetriable()
         }
-        if (!imported) {
-            coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_subscribed_channels_failed)
-            if (showDetails) Toaster.e(R.string.sync_failed)
-            return@withContext false
-        }
+    }
+    if (!imported) {
+        coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_subscribed_channels_failed)
+        if (showDetails) Toaster.e(R.string.sync_failed)
+        return@withContext false
+    }
 
-        if (showDetails) Toaster.done()
-        setLastSyncTimeFor("artists")
-        true
+    if (showDetails) Toaster.done()
+    target.markCompleted()
+    true
 }
 
 suspend fun importYTMLikedAlbums(force: Boolean = false, showDetails: Boolean = true): Boolean = withContext(NzikDispatchers.DATA) {
-    Timber.tag("SyncYTMusicUtils").d("importYTMLikedAlbums isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")
-    if (!isYouTubeSyncEnabled()) return@withContext false
-    if (!canImportFromYTM()) return@withContext false
-    if (!force && !isSyncCooldownElapsedFor("albums")) return@withContext false
-    val autosyncAlbums = appContext().preferences.getBoolean(autosyncAlbumsKey, false)
-    if (!autosyncAlbums && !force) return@withContext false
-    if (!force && isBackgroundGuardActive()) return@withContext false
+    val target = YouTubeImportTarget.Albums
+    if (!target.canStart(force)) return@withContext false
 
     if (showDetails) Toaster.i(R.string.sync_running_status, Toast.LENGTH_LONG)
 
@@ -149,7 +136,7 @@ suspend fun importYTMLikedAlbums(force: Boolean = false, showDetails: Boolean = 
     mergeYouTubeAlbums(ytmAlbums, liked = true)
 
     if (showDetails) Toaster.done()
-    setLastSyncTimeFor("albums")
+    target.markCompleted()
     true
 }
 
@@ -184,13 +171,8 @@ internal fun Context.syncedYouTubePlaylistName(remoteTitle: String?, existing: P
 }
 
 suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = true): Boolean = withContext(NzikDispatchers.DATA) {
-    Timber.tag("SyncYTMusicUtils").d("importYTMPlaylists isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")
-    if (!isYouTubeSyncEnabled()) return@withContext false
-    if (!canImportFromYTM()) return@withContext false
-    if (!force && !isSyncCooldownElapsedFor("playlists")) return@withContext false
-    val autosyncPlaylists = appContext().preferences.getBoolean(autosyncPlaylistsKey, false)
-    if (!autosyncPlaylists && !force) return@withContext false
-    if (!force && isBackgroundGuardActive()) return@withContext false
+    val target = YouTubeImportTarget.Playlists
+    if (!target.canStart(force)) return@withContext false
 
     if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
 
@@ -267,7 +249,7 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
 
     Timber.tag("SyncYTMusicUtils").d("importYTMPlaylists completed: $refreshed playlists synced")
     if (showDetails) Toaster.done()
-    setLastSyncTimeFor("playlists")
+    target.markCompleted()
     true
 }
 

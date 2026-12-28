@@ -52,7 +52,7 @@ internal fun isProcessStorageProfile(context: Context, id: String): Boolean =
 /** A worker may use the live library only for the process's bound, still registered owner. */
 internal fun isCurrentProcessStorageProfile(context: Context, owner: ProfileStorageIdentity): Boolean =
     getActiveProfile(context) == owner.id && profileStorageIdentity(context, owner.id) == owner &&
-        (processStorageProfile?.let { it == owner } ?: true)
+        processStorageProfile?.let { it == owner } ?: true
 
 internal fun profileStorageIdentity(context: Context, id: String): ProfileStorageIdentity? {
     if (id != DEFAULT_PROFILE_ID && id !in context.readProfileIds()) return null

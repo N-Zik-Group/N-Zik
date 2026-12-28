@@ -76,6 +76,20 @@ class QuickPicksRecommendationSlotsTest {
         assertEquals(first, expanded)
     }
 
+    @Test
+    fun `odd rows fill the preferred slots before borrowing from the other source`() {
+        val pinned = listOf(null, online[0], null, null, null)
+        val waiting = slots(pinned, history.take(1), online, historyPending = true, initialSlots = 5)
+        val completed = slots(pinned, history.take(1), online, initialSlots = 5)
+        assertEquals(history[0], waiting[0])
+        assertEquals(online[0], waiting[1])
+        assertNull(waiting[2])
+        assertNull(waiting[4])
+        assertEquals(waiting[3], completed[3])
+        assertEquals(waiting.drop(5).take(2), listOf(completed[2], completed[4]))
+        assertEquals(online.size + 1, completed.filterNotNull().distinctBy(Song::id).size)
+    }
+
     private fun slots(
         previous: List<Song?> = emptyList(),
         history: List<Song> = emptyList(),

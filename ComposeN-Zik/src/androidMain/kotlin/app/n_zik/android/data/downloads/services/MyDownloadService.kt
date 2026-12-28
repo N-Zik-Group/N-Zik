@@ -428,7 +428,7 @@ class MyDownloadService : DownloadService(
         override fun onIdle(downloadManager: DownloadManager) {
             val downloads = downloadManager.currentDownloads
             val hasPaused = downloadManager.downloadsPaused
-            val hadCompletedOrFailed = (completedCount > 0 || failedCount > 0)
+            val hadCompletedOrFailed = completedCount > 0 || failedCount > 0
 
             if (hadCompletedOrFailed) {
                 val strings = ContextCompat.getContextForLanguage(context).resources

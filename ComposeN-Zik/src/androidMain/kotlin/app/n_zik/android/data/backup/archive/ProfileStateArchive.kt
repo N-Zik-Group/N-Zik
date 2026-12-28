@@ -277,7 +277,7 @@ object ProfileStateArchive {
         }
         val faces = archive.faces.filterKeys { it in restorable }
         val newIds = archiveIds - existing.keys
-        val updateCount = faces.size + newIds.size + 1 + (if (archiveIds.isEmpty()) 0 else 1)
+        val updateCount = faces.size + newIds.size + 1 + if (archiveIds.isEmpty()) 0 else 1
         require(DatabaseRestoreJournal.isSupportedEntryCount(updateCount))
         checkExport(context, published, base, faces)
         newIds.forEach { RescueFiles.requireUnoccupiedProfileId(context, it) }

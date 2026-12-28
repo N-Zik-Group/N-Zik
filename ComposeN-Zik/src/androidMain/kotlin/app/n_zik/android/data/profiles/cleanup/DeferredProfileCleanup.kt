@@ -102,7 +102,7 @@ internal object DeferredProfileCleanup {
     private fun enqueue(context: Context, operation: Operation): Boolean {
         val root = root(context)
         check(root.canonicalFile == root && (root.isDirectory || root.mkdir()))
-        if ((operation.owner to operation.action) in pendingActions(context)) return true
+        if (operation.owner to operation.action in pendingActions(context)) return true
         val directory = root.resolve(UUID.randomUUID().toString())
         check(directory.mkdir())
         write(directory, operation)

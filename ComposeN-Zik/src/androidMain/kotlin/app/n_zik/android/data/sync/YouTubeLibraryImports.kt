@@ -10,12 +10,6 @@ import timber.log.Timber
 import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.R
 import app.n_zik.android.data.database.Database
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.syncImportEpisodesKey
-import app.n_zik.android.data.settings.syncImportLibrarySongsKey
-import app.n_zik.android.data.settings.syncImportUploadedAlbumsKey
-import app.n_zik.android.data.settings.syncImportUploadedSongsKey
 import app.n_zik.android.data.metadata.PropUtils
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.models.Album
@@ -54,80 +48,43 @@ internal suspend fun uploadPrivateTrack(
     }
 }
 
-internal suspend fun importYTMLibrarySongsWork(force: Boolean, showDetails: Boolean): Boolean = withContext(NzikDispatchers.DATA) {
-    Timber.tag("SyncYTMusicUtils").d("importYTMLibrarySongs isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")
-    if (!isYouTubeSyncEnabled()) return@withContext false
-    if (!canImportFromYTM()) return@withContext false
-    if (!force && !isSyncCooldownElapsedFor("librarySongs")) return@withContext false
-    val syncLibrarySongs = appContext().preferences.getBoolean(syncImportLibrarySongsKey, false)
-    if (!syncLibrarySongs && !force) return@withContext false
-    if (!force && isBackgroundGuardActive()) return@withContext false
+internal suspend fun importYTMLibrarySongsWork(force: Boolean, showDetails: Boolean): Boolean =
+    importLibraryTracks(YouTubeImportTarget.LibrarySongs, "FEmusic_liked_videos",
+        R.string.sync_fetch_library_songs_failed, force, showDetails)
 
-    if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
+internal suspend fun importYTMUploadedSongsWork(force: Boolean, showDetails: Boolean): Boolean =
+    importLibraryTracks(YouTubeImportTarget.UploadedSongs, "FEmusic_library_privately_owned_tracks",
+        R.string.sync_fetch_uploaded_songs_failed, force, showDetails)
 
-    val page = Innertube.library("FEmusic_liked_videos", requireLibraryRenderer = true).completed().getOrThrowRetriable()
+private suspend fun importLibraryTracks(
+    target: YouTubeImportTarget,
+    browseId: String,
+    fetchFailure: Int,
+    force: Boolean,
+    showDetails: Boolean,
+): Boolean = withContext(NzikDispatchers.DATA) {
+    if (!target.canStart(force)) return@withContext false
+    if (showDetails) Toaster.i(R.string.sync_running_status, Toast.LENGTH_LONG)
+
+    val page = Innertube.library(browseId, requireLibraryRenderer = true).completed().getOrThrowRetriable()
     if (page == null) {
-        coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_library_songs_failed)
+        coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(fetchFailure)
         if (showDetails) Toaster.e(R.string.sync_failed)
         return@withContext false
     }
 
-    val ytmSongs = page.items.filterIsInstance<Innertube.SongItem>()
-    Timber.tag("SyncYTMusicUtils").d("YTM library songs: ${ytmSongs.size}")
-
-    ytmSongs.forEach { song ->
-        Database.insertIgnore( song.asMediaItem )
-    }
-
-    coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_songs_imported, ytmSongs.size)
-
-    Timber.tag("SyncYTMusicUtils").d("importYTMLibrarySongs completed: ${ytmSongs.size} songs imported")
+    val songs = page.items.filterIsInstance<Innertube.SongItem>()
+    songs.forEach { Database.insertIgnore(it.asMediaItem) }
+    coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_songs_imported, songs.size)
+    Timber.tag("SyncYTMusicUtils").d("Imported %d songs for %s", songs.size, target.feature)
     if (showDetails) Toaster.done()
-    setLastSyncTimeFor("librarySongs")
-    true
-}
-
-internal suspend fun importYTMUploadedSongsWork(force: Boolean, showDetails: Boolean): Boolean = withContext(NzikDispatchers.DATA) {
-    Timber.tag("SyncYTMusicUtils").d("importYTMUploadedSongs isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")
-    if (!isYouTubeSyncEnabled()) return@withContext false
-    if (!canImportFromYTM()) return@withContext false
-    if (!force && !isSyncCooldownElapsedFor("uploadedSongs")) return@withContext false
-    val syncUploadedSongs = appContext().preferences.getBoolean(syncImportUploadedSongsKey, false)
-    if (!syncUploadedSongs && !force) return@withContext false
-    if (!force && isBackgroundGuardActive()) return@withContext false
-
-    if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
-
-    val page = Innertube.library("FEmusic_library_privately_owned_tracks", requireLibraryRenderer = true).completed().getOrThrowRetriable()
-    if (page == null) {
-        coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_uploaded_songs_failed)
-        if (showDetails) Toaster.e(R.string.sync_failed)
-        return@withContext false
-    }
-
-    val ytmSongs = page.items.filterIsInstance<Innertube.SongItem>()
-    Timber.tag("SyncYTMusicUtils").d("YTM uploaded songs: ${ytmSongs.size}")
-
-    ytmSongs.forEach { song ->
-        Database.insertIgnore( song.asMediaItem )
-    }
-
-    coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_songs_imported, ytmSongs.size)
-
-    Timber.tag("SyncYTMusicUtils").d("importYTMUploadedSongs completed: ${ytmSongs.size} songs imported")
-    if (showDetails) Toaster.done()
-    setLastSyncTimeFor("uploadedSongs")
+    target.markCompleted()
     true
 }
 
 internal suspend fun importYTMUploadedAlbumsWork(force: Boolean, showDetails: Boolean): Boolean = withContext(NzikDispatchers.DATA) {
-    Timber.tag("SyncYTMusicUtils").d("importYTMUploadedAlbums isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")
-    if (!isYouTubeSyncEnabled()) return@withContext false
-    if (!canImportFromYTM()) return@withContext false
-    if (!force && !isSyncCooldownElapsedFor("uploadedAlbums")) return@withContext false
-    val syncUploadedAlbums = appContext().preferences.getBoolean(syncImportUploadedAlbumsKey, false)
-    if (!syncUploadedAlbums && !force) return@withContext false
-    if (!force && isBackgroundGuardActive()) return@withContext false
+    val target = YouTubeImportTarget.UploadedAlbums
+    if (!target.canStart(force)) return@withContext false
 
     if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
 
@@ -146,7 +103,7 @@ internal suspend fun importYTMUploadedAlbumsWork(force: Boolean, showDetails: Bo
 
     Timber.tag("SyncYTMusicUtils").d("importYTMUploadedAlbums completed: ${ytmAlbums.size} albums imported")
     if (showDetails) Toaster.done()
-    setLastSyncTimeFor("uploadedAlbums")
+    target.markCompleted()
     true
 }
 
@@ -197,13 +154,8 @@ internal suspend fun mergeYouTubeAlbums(
 }
 
 internal suspend fun importYTMEpisodesForLaterWork(force: Boolean, showDetails: Boolean): Boolean = withContext(NzikDispatchers.DATA) {
-    Timber.tag("SyncYTMusicUtils").d("importYTMEpisodesForLater isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")
-    if (!isYouTubeSyncEnabled()) return@withContext false
-    if (!canImportFromYTM()) return@withContext false
-    if (!force && !isSyncCooldownElapsedFor("episodes")) return@withContext false
-    val syncEpisodes = appContext().preferences.getBoolean(syncImportEpisodesKey, false)
-    if (!syncEpisodes && !force) return@withContext false
-    if (!force && isBackgroundGuardActive()) return@withContext false
+    val target = YouTubeImportTarget.Episodes
+    if (!target.canStart(force)) return@withContext false
 
     if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
 
@@ -225,6 +177,6 @@ internal suspend fun importYTMEpisodesForLaterWork(force: Boolean, showDetails: 
 
     Timber.tag("SyncYTMusicUtils").d("importYTMEpisodesForLater completed: ${episodes.size} episodes")
     if (showDetails) Toaster.done()
-    setLastSyncTimeFor("episodes")
+    target.markCompleted()
     true
 }

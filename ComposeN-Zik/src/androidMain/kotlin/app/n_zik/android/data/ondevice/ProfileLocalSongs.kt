@@ -40,7 +40,7 @@ internal class LocalSongRefreshRequests {
     fun forProfile(profile: String) = revisions.map { it[profile] ?: 0L }.distinctUntilChanged()
 
     fun request(profile: String): Long =
-        revisions.updateAndGet { current -> current + (profile to ((current[profile] ?: 0L) + 1L)) }
+        revisions.updateAndGet { current -> current + (profile to (current[profile] ?: 0L) + 1L) }
             .getValue(profile)
 }
 

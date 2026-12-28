@@ -179,7 +179,7 @@ fun Context.readProfileIds(): List<String> = readProfileEntries().map { it.first
 
 /** Rebuilds backup entries with the current name from preferences for each registered ID. */
 fun Context.currentProfileEntries(): List<Pair<String, String>> =
-    readProfileEntries().map { (id, _) -> id to (profileDisplayName(id).orEmpty()) }
+    readProfileEntries().map { (id, _) -> id to profileDisplayName(id).orEmpty() }
 
 /** Replaces the registry without risking truncation of the existing file. */
 fun Context.writeProfileEntries(entries: List<Pair<String, String>>): Boolean =

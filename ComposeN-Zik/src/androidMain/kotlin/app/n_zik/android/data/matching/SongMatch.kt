@@ -1,6 +1,7 @@
 package app.n_zik.android.data.matching
 
 import java.util.UUID
+
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -14,15 +15,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.backup.startup.isLibraryReady
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.backup.startup.isLibraryReady
+import app.n_zik.android.data.profiles.preferences.activeProfileKey
+import app.n_zik.android.data.profiles.preferences.profilePreferences
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.models.Song
-import app.n_zik.android.data.profiles.preferences.activeProfileKey
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.profilePreferences
+import app.n_zik.android.playback.services.isUnmatched
 
 private const val TAG = "SongMatch"
 private const val HANDOFF_TIMEOUT_MS = 10_000L
@@ -51,6 +54,22 @@ internal data class SongMatchState(
     val playlistId: Long? = null,
     val unprocessed: Int = 0,
 )
+
+/** A matching job belongs to one screen. Resume it without reading the selection again. */
+internal fun openSongMatching(
+    scopeKey: String,
+    current: SongMatchState?,
+    songs: () -> List<Song>,
+    showProgress: () -> Unit,
+    showCandidates: (List<Song>?) -> Unit,
+) {
+    if (current?.scopeKey == scopeKey && current.status == SongMatchStatus.Running) {
+        showProgress()
+        return
+    }
+    val candidates = songs().asSequence().filter(Song::isUnmatched).distinctBy(Song::id).toList()
+    showCandidates(candidates.takeIf { it.isNotEmpty() })
+}
 
 internal data class SongMatchRun(
     val id: String,

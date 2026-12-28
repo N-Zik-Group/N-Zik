@@ -296,5 +296,5 @@ internal class OfflineDownloadCoordinator(
         }
 
     fun hasCopy(owner: ProfileDownloadCommands, id: String): Boolean =
-        synchronized(offlineLock) { (owner to id) in offlineCopies }
+        synchronized(offlineLock) { owner to id in offlineCopies }
 }

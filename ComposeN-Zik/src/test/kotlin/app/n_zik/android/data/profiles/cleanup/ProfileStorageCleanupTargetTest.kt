@@ -205,7 +205,7 @@ class ProfileStorageCleanupTargetTest {
         val oldUnowned = context.cacheDir.resolve("artwork_4.jpg")
         val abandoned = ScopedTemporaryFiles.directory(context, ScopedTemporaryFiles.IMAGE_EDITOR, owner)
             .resolve(UUID.randomUUID().toString()).apply { mkdirs() }.resolve("input.jpg")
-        (listOf(profileFile, installationFile, unknown, oldUnowned)).forEach {
+        listOf(profileFile, installationFile, unknown, oldUnowned).forEach {
             it.writeText("old")
             assertTrue(it.setLastModified(expired))
         }

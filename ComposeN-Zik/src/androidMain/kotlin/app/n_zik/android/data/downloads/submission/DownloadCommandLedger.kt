@@ -229,7 +229,7 @@ internal class DownloadCommandLedger(
     }
 
     fun isDownloadRemovalPending(owner: ProfileDownloadCommands, id: String): Boolean = synchronized(helper) {
-        (owner to id) in pendingDownloadRemovals
+        owner to id in pendingDownloadRemovals
     }
 
     fun isAttemptRemovalPending(owner: ProfileDownloadCommands, id: String, token: String): Boolean =

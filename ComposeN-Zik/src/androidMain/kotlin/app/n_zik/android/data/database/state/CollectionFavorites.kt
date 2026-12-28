@@ -143,7 +143,8 @@ internal object CollectionFavorites {
             for (id in songIds) {
                 if (!canPushLikes(context, selection)) break
                 val current = Database.songTable.findByIdDirect(id) ?: continue
-                if (((current.likedAt ?: 0L) > 0L) != like) continue
+                val currentlyLiked = (current.likedAt ?: 0L) > 0L
+                if (currentlyLiked != like) continue
                 if (!canPushLikes(context, selection)) break
 
                 changeSong(id, like).onFailure { error ->

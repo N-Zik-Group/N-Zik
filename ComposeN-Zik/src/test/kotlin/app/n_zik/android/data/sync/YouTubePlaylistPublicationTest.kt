@@ -9,12 +9,26 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import app.n_zik.android.feature.library.playlists.menu.online.destinationPlaylistId
+import app.n_zik.android.feature.library.playlists.menu.online.playlistMoveIndex
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.innertube.requests.playlist.PlaylistPage
 import app.n_zik.innertube.transport.InnertubeHttpException
 
 class YouTubePlaylistPublicationTest {
+    @Test
+    fun `move destinations reject invalid input and skip only the same contiguous range`() {
+        val selected = setOf(3, 1, 2)
+        assertNull(playlistMoveIndex("2", 4, selected))
+        assertEquals(1, playlistMoveIndex("2", 4, setOf(1, 3, 5)))
+        assertEquals(0, playlistMoveIndex("1", 4, selected))
+        assertEquals(3, playlistMoveIndex("4", 4, selected))
+        assertNull(playlistMoveIndex("0", 4, selected))
+        assertNull(playlistMoveIndex("5", 4, selected))
+        assertNull(playlistMoveIndex("1.5", 4, selected))
+        assertNull(playlistMoveIndex("1", 4, emptySet()))
+    }
+
     @Test
     fun `copy requires a distinct ordinary playlist even when ids use different browse prefixes`() {
         assertNull(destinationPlaylistId("PLsource", "VLPLsource"))

@@ -51,10 +51,12 @@ private suspend fun commitSongMatch(
             caller.ensureActive()
             requireMatchLibrary(canUseLibrary)
             val latest = songTable.findByIdDirect(source.id) ?: return@transaction
+            val sourceHasImportMarker = source.totalPlayTimeMs == 1L
+            val latestHasImportMarker = latest.totalPlayTimeMs == 1L
             if (latest.cleanTitle() != source.cleanTitle() || latest.artistsText != source.artistsText ||
                 latest.durationText != source.durationText || latest.thumbnailUrl.isNullOrEmpty() != source.thumbnailUrl.isNullOrEmpty() ||
                 (source.id.length == 11 && source.durationText == "00:00" &&
-                    (latest.totalPlayTimeMs == 1L) != (source.totalPlayTimeMs == 1L))
+                    sourceHasImportMarker != latestHasImportMarker)
             ) {
                 return@transaction
             }
@@ -129,51 +131,13 @@ internal suspend fun getAlbumVersionFromVideo(
 ): SongMatchOutcome {
     requireMatchLibrary(canUseLibrary)
     Timber.tag("MatchPlaylist").d("START match for '${song.title}' (id='${song.id}', duration='${song.durationText}', playlistId=$playlistId)")
-    val isExtPlaylist = (song.thumbnailUrl.isNullOrEmpty()) && (song.durationText != "0:00")
+    val isExtPlaylist = song.thumbnailUrl.isNullOrEmpty() && song.durationText != "0:00"
 
     val searchResults = searchAlbumCandidates(song, canUseLibrary, "MatchPlaylist")
 
-    val sourceSongWords = filteredText(song.cleanTitle()).split(" ").filter { it.isNotEmpty() }
-    val lofi = sourceSongWords.contains("lofi")
-    val rock = sourceSongWords.contains("rock")
-    val reprise = sourceSongWords.contains("reprise")
-    val unplugged = sourceSongWords.contains("unplugged")
-    val instrumental = sourceSongWords.contains("instrumental")
-    val remix = sourceSongWords.contains("remix")
-    val acapella = sourceSongWords.contains("acapella")
-    val acoustic = sourceSongWords.contains("acoustic")
-    val live = sourceSongWords.contains("live")
-    val concert = sourceSongWords.contains("concert")
-    val tour = sourceSongWords.contains("tour")
-    val redux = sourceSongWords.contains("redux")
-
-    fun findSongIndex(): Int {
-        for (i in 0..4) {
-            val requiredSong = searchResults?.getOrNull(i) ?: continue
-            val reqWords = filteredText(requiredSong.title ?: "").split(" ").filter { it.isNotEmpty() }
-            val songMatched = (reqWords.any { it in sourceSongWords })
-                    && (if (lofi) (reqWords.any { it == "lofi" }) else reqWords.all { it != "lofi" })
-                    && (if (rock) (reqWords.any { it == "rock" }) else reqWords.all { it != "rock" })
-                    && (if (reprise) (reqWords.any { it == "reprise" }) else reqWords.all { it != "reprise" })
-                    && (if (unplugged) (reqWords.any { it == "unplugged" }) else reqWords.all { it != "unplugged" })
-                    && (if (instrumental) (reqWords.any { it == "instrumental" }) else reqWords.all { it != "instrumental" })
-                    && (if (remix) (reqWords.any { it == "remix" }) else reqWords.all { it != "remix" })
-                    && (if (acapella) (reqWords.any { it == "acapella" }) else reqWords.all { it != "acapella" })
-                    && (if (acoustic) (reqWords.any { it == "acoustic" }) else reqWords.all { it != "acoustic" })
-                    && (if (live) (reqWords.any { it == "live" }) else reqWords.all { it != "live" })
-                    && (if (concert) (reqWords.any { it == "concert" }) else reqWords.all { it != "concert" })
-                    && (if (tour) (reqWords.any { it == "tour" }) else reqWords.all { it != "tour" })
-                    && (if (redux) (reqWords.any { it == "redux" }) else reqWords.all { it != "redux" })
-                    && (if (isExtPlaylist) {
-                (durationTextToMillis(requiredSong.durationText ?: "") - durationTextToMillis(song.durationText ?: "")).absoluteValue <= 7000
-            } else { true })
-            if (songMatched) return i
-        }
-        return -1
-    }
-
-    val matchedSongIndex = findSongIndex()
-    val matchedSong = if (matchedSongIndex != -1) searchResults?.getOrNull(matchedSongIndex) else null
+    val matchedSong = firstPlaylistMatch(
+        song.cleanTitle(), if (isExtPlaylist) song.durationText.orEmpty() else null, searchResults.orEmpty(),
+    )
 
     if (matchedSong != null) {
         Timber.tag("MatchPlaylist").d("MATCHED '${matchedSong.info?.name}' -> '${matchedSong.key}' (ytDuration='${matchedSong.durationText}')")
@@ -187,13 +151,41 @@ internal suspend fun getAlbumVersionFromVideo(
         if (oldPosition == -1) return@commitSongMatch SongMatchOutcome.Skipped
         val dbPosition = importSongTable.getPosition(currentSong.id, playlistId) ?: currentSong.position
 
-        if (matchedSongIndex != -1 && matchedSong != null) {
+        if (matchedSong != null) {
             return@commitSongMatch applySongMatch(currentSong, matchedSong, dbPosition, "MatchPlaylist") { newId ->
                 songPlaylistMapTable.updatePosition(playlistId, newId, oldPosition)
             }
         }
         SongMatchOutcome.Unmatched(currentSong.id)
     }
+}
+
+private val albumVersionWords = setOf(
+    "lofi", "rock", "reprise", "unplugged", "instrumental", "remix",
+    "acapella", "acoustic", "live", "concert", "tour", "redux",
+)
+
+private fun albumTitleWords(title: String): Set<String> =
+    filteredText(title).splitToSequence(' ').filter(String::isNotEmpty).toSet()
+
+/** Keep the first of the top five results with overlapping title words and the same recording qualifiers. */
+internal fun firstPlaylistMatch(
+    title: String,
+    externalDuration: String?,
+    results: List<Innertube.SongItem>,
+): Innertube.SongItem? {
+    val source = albumTitleWords(title)
+    val version = source.intersect(albumVersionWords)
+    val duration = externalDuration?.let(::durationTextToMillis)
+    for (index in 0 until minOf(5, results.size)) {
+        val candidate = results[index]
+        val words = albumTitleWords(candidate.title.orEmpty())
+        if (words.none(source::contains) || words.intersect(albumVersionWords) != version) continue
+        if (duration == null || (durationTextToMillis(candidate.durationText.orEmpty()) - duration).absoluteValue <= 7_000L) {
+            return candidate
+        }
+    }
+    return null
 }
 
 private fun filteredText(text: String): String = text

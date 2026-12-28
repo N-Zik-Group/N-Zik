@@ -139,7 +139,7 @@ private fun startSyncQueue() {
                 val (operation, account) = request
                 queuedOperationKeys.remove(request.key)
 
-                if (operation is SyncOperation.SinglePlaylist && ("full" to account) in queuedOperationKeys) {
+                if (operation is SyncOperation.SinglePlaylist && "full" to account in queuedOperationKeys) {
                     Timber.tag("SyncYTMusicUtils").d("Skipping ${operation.javaClass.simpleName} because a full sync is queued")
                     continue
                 }
