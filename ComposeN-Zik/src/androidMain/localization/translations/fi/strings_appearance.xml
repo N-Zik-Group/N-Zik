@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Piilota taideteokset ja videot</string>
+    <string name="settings_hide_media_description">Korvaa kansikuvat ja artisti symboleilla ja pidä toiston ääntä vain. Tämä koskee myös ilmoituksia, widgetejä ja Android Autoa.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Toista kaikki</string>
     <string name="home_action_shuffle">Sekoita</string>
