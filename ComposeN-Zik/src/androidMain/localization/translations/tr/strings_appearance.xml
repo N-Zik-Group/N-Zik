@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_hide_media_label">Hide artwork and videos</string>
-    <string name="settings_hide_media_description">Replace covers and artist photos with symbols and keep playback audio only. This also applies to notifications, widgets and Android Auto.</string>
+    <string name="settings_hide_media_label">Resimleri ve videoları gizle</string>
+    <string name="settings_hide_media_description">Kapak resimlerini ve sanatçı fotoğraflarını sembollerle değiştirin ve yalnızca sesli çalma özelliğini koruyun. Bu, bildirimler, widget’lar ve Android Auto için de geçerlidir.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Tümünü oynat</string>
     <string name="home_action_shuffle">Karıştır</string>
