@@ -85,6 +85,13 @@
     <string name="history_activity_artist">الفنان</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">التاريخ</string>
+    <string name="library_display_action">عرض</string>
+    <string name="library_display_grid_small">الشبكة · صغيرة</string>
+    <string name="library_display_grid_medium">الشبكة · متوسطة</string>
+    <string name="library_display_grid_large">الشبكة · كبيرة</string>
+    <string name="library_display_list_compact">القائمة · الميثاق</string>
+    <string name="library_display_list_standard">القائمة · قياسي</string>
+    <string name="library_display_list_detailed">القائمة · مفصلة</string>
     <string name="library_layout_grid_label">الشبكة</string>
     <string name="library_layout_list_label">قائمة</string>
     <string name="library_local_media_permission_message">إذن الوسائط مطلوب، يرجى منحه.</string>
