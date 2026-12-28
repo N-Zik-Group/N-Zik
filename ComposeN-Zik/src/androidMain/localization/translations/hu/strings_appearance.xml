@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Hide artwork and videos</string>
+    <string name="settings_hide_media_description">Replace covers and artist photos with symbols and keep playback audio only. This also applies to notifications, widgets and Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Play all</string>
     <string name="home_action_shuffle">Véletlenszerű lejátszás</string>
