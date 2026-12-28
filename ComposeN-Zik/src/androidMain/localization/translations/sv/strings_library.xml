@@ -85,6 +85,13 @@
     <string name="history_activity_artist">Konstnären</string>
     <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Historik</string>
+    <string name="library_display_action">Visa</string>
+    <string name="library_display_grid_small">Rutnät · Liten</string>
+    <string name="library_display_grid_medium">Rutnät · Medium</string>
+    <string name="library_display_grid_large">Rutnät · Stor</string>
+    <string name="library_display_list_compact">Lista · Kompakt</string>
+    <string name="library_display_list_standard">Lista · Standard</string>
+    <string name="library_display_list_detailed">Lista · Detaljerad</string>
     <string name="library_layout_grid_label">Rutnät</string>
     <string name="library_layout_list_label">Lista</string>
     <string name="library_local_media_permission_message">Tillstånd till media krävs, vänligen bevilja.</string>
