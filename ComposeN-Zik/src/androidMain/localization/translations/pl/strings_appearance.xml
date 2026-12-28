@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Ukryj prace i filmy</string>
+    <string name="settings_hide_media_description">Zastąp okładki i zdjęcia artystów symbolami i zachowaj odtwarzanie tylko dźwięku. Dotyczy to również powiadomień, widżetów i Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Odtwórz wszystkie</string>
     <string name="home_action_shuffle">Losowo</string>
