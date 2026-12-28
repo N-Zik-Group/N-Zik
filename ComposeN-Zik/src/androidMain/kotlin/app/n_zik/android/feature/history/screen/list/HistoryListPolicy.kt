@@ -16,3 +16,20 @@ internal fun showEmptyHistory(loading: Boolean, failed: Boolean, searching: Bool
 internal fun historyDownloadState(state: Int?) =
     if (state == Download.STATE_COMPLETED) DownloadedStateMedia.DOWNLOADED
     else DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
+
+internal data class HistoryLoadStatus(val loading: Boolean, val failed: Boolean, val cached: Boolean = false)
+
+internal fun localHistoryStatus(events: Result<*>?) =
+    HistoryLoadStatus(loading = events == null, failed = events?.isFailure == true)
+
+/** Keep the cached page on refresh failures, but wait for explicit-content markers before showing rows. */
+internal fun onlineHistoryStatus(
+    hasPage: Boolean,
+    refreshing: Boolean,
+    failed: Boolean,
+    waitingForMarkers: Boolean,
+) = HistoryLoadStatus(
+    loading = waitingForMarkers || (!hasPage && (refreshing || !failed)),
+    failed = failed && !refreshing,
+    cached = hasPage,
+)

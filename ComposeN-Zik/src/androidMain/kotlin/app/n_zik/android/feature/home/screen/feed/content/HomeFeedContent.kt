@@ -196,7 +196,7 @@ fun HomeFeedContent(
         loading = shelfResponseArrived(home),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val itemInHorizontalGridWidth = maxWidth * (if (isLandscape && maxWidth * 0.475f >= 320.dp) 0.375f else 0.7f)
+            val itemInHorizontalGridWidth = maxWidth * if (isLandscape && maxWidth * 0.475f >= 320.dp) 0.375f else 0.7f
             val gridDirection = LocalLayoutDirection.current
             val viewportWidth = maxWidth - endPaddingValues.calculateStartPadding(gridDirection) -
                 endPaddingValues.calculateEndPadding(gridDirection)

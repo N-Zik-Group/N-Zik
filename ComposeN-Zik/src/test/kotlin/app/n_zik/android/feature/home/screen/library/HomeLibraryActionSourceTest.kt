@@ -22,18 +22,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
-import app.n_zik.android.R
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.feature.rewind.data.RewindPlaylists
-import app.n_zik.android.feature.library.options.PlaylistsType
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.data.models.library.PlaylistPreview
-import app.n_zik.android.models.Song
-import app.n_zik.android.design.styling.Appearance
-import app.n_zik.android.design.styling.ColorPalette
-import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.design.styling.Typography
-import app.n_zik.android.core.media.historyEvent
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -52,10 +40,24 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.R
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.rewind.data.RewindPlaylists
+import app.n_zik.android.feature.library.options.PlaylistsType
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.data.models.library.PlaylistPreview
+import app.n_zik.android.models.Song
+import app.n_zik.android.design.styling.Appearance
+import app.n_zik.android.design.styling.ColorPalette
+import app.n_zik.android.design.styling.LocalAppearance
+import app.n_zik.android.design.styling.Typography
+import app.n_zik.android.core.media.historyEvent
 import app.n_zik.android.feature.home.screen.HomeSongAction
 import app.n_zik.android.feature.home.screen.hasHomeLibraryGroupTracks
 import app.n_zik.android.feature.home.screen.queueHomeCollection
 import app.n_zik.android.feature.home.screen.rememberHomeSongAction
+import app.n_zik.android.feature.home.screen.captureHomeShuffle
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
@@ -123,6 +125,32 @@ class HomeLibraryActionSourceTest {
         assertFalse(hasTracks("unloaded", "device-stale"))
         assertTrue(hasTracks("unloaded", "populated"))
         assertTrue(hasTracks("unloaded", "device-populated"))
+    }
+
+    // Run each deferred snapshot after changing the visible selection.
+    @Test fun `shuffle keeps selection and source decisions from the tap and propagates a failed read`() = runBlocking {
+        val track = MediaItem.Builder().setMediaId("selected").build()
+        val extra = MediaItem.Builder().setMediaId("extra").build()
+        var visible = listOf(track)
+        var mixes = 0
+        fun capture(): suspend () -> List<MediaItem> {
+            val snapshot = visible
+            return { snapshot }
+        }
+        fun mix(items: List<MediaItem>): List<MediaItem> {
+            mixes++
+            return items + extra
+        }
+        val selection = requireNotNull(captureHomeShuffle(true, ::capture, ::mix))
+        val full = requireNotNull(captureHomeShuffle(false, ::capture, ::mix))
+        visible = emptyList()
+        assertEquals(listOf(track), selection())
+        assertEquals(0, mixes)
+        assertEquals(listOf(track, extra), full())
+        assertNull(captureHomeShuffle(false, { null }, ::mix))
+        val failed = requireNotNull(captureHomeShuffle(false, { suspend { null } }, ::mix))
+        assertNull(failed())
+        assertEquals(1, mixes)
     }
 
     // runBlocking executes the captured suspend read for synchronous JUnit assertions.

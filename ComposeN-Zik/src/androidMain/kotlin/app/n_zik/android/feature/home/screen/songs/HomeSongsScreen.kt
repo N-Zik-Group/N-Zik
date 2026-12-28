@@ -112,6 +112,7 @@ import app.n_zik.android.playback.controls.addNextOffMain
 import app.n_zik.android.playback.controls.enqueueOffMain
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
+import app.n_zik.android.data.matching.openSongMatching
 
 @RequiresApi(Build.VERSION_CODES.O)
 @UnstableApi
@@ -174,15 +175,13 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     val hasEligibleSelection = { getSongs().isNotEmpty() }
 
     val openMatch by rememberUpdatedState<() -> Unit> {
-        val running = SongMatch.state.value?.takeIf {
-            it.scopeKey == matchScopeKey && it.status == SongMatchStatus.Running
-        }
-        if (running != null) {
-            hiddenMatchRequestId = null
-        } else {
-            matchCandidates = getSongs().filter { it.isUnmatched }.distinctBy(Song::id)
-                .takeIf { it.isNotEmpty() }
-        }
+        openSongMatching(
+            scopeKey = matchScopeKey,
+            current = SongMatch.state.value,
+            songs = ::getSongs,
+            showProgress = { hiddenMatchRequestId = null },
+            showCandidates = { matchCandidates = it },
+        )
     }
 
     fun startMatch(songs: List<Song>) {

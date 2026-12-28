@@ -52,7 +52,6 @@ import app.n_zik.android.feature.backup.exporting.dialog.ExportSongsToCSVDialog
 import app.n_zik.android.feature.settings.dialog.home.HomeAlbumsSettingsDialog
 import app.n_zik.android.design.glass.actions.glassFloatingActionContent
 import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.design.menu.actions.isCurrentMenu
 import app.n_zik.android.feature.library.albums.menu.AlbumItemMenu
 import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
@@ -61,7 +60,6 @@ import app.n_zik.android.feature.settings.components.appearance.preview.renderin
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.app.navigation.tabs.controls.Search
-import app.n_zik.android.app.navigation.tabs.playback.SongShuffler
 import app.n_zik.android.app.navigation.tabs.toolbar.Randomizer
 import app.n_zik.android.design.collection.rememberCollectionSmartShuffle
 import app.n_zik.android.design.loading.rememberShimmerTransition
@@ -69,7 +67,6 @@ import app.n_zik.android.feature.home.screen.grid.HomeGridFloatingActions
 import app.n_zik.android.feature.home.screen.grid.rememberHomeFilteredGrid
 import app.n_zik.android.feature.home.screen.ondevice.DeviceLibraryPullRefresh
 import app.n_zik.android.feature.home.screen.HomePlaceholderCount
-import app.n_zik.android.feature.home.screen.queueHomeCollection
 import app.n_zik.android.design.state.persist.persistList
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.writes.updatePositions
@@ -83,8 +80,6 @@ import app.n_zik.android.feature.library.options.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.feature.library.playlists.components.PositionLock
-import app.n_zik.android.design.menu.actions.Enqueue
-import app.n_zik.android.design.menu.actions.PlayNext
 import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.colorPalette
@@ -99,12 +94,11 @@ import app.n_zik.android.data.settings.filterByKey
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.settings.homeAlbumsOrderKey
 import app.n_zik.android.data.sync.importYTMLikedAlbums
-import app.n_zik.android.playback.controls.addNextOffMain
-import app.n_zik.android.playback.controls.enqueueOffMain
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.showFavoritesAlbumKey
 import app.n_zik.android.data.settings.showHistoryAlbumsKey
 import app.n_zik.android.data.settings.showOnDeviceAlbumsKey
+import app.n_zik.android.feature.home.screen.homeCollectionPlaybackActions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalTextApi
@@ -215,30 +209,10 @@ fun HomeAlbums(
         actionEnabled = !itemSelector.isActive && binder != null,
         loadSource = { action.snapshot()?.invoke().orEmpty().map { it.first } },
     )
-    val shuffle = SongShuffler.deferredMediaItems {
-        val includeRecommendations = !itemSelector.isActive
-        val load = captureMediaItems()
-        load?.let { suspend { it()?.let { tracks -> if (includeRecommendations) smartShuffle.mix(tracks) else tracks } } }
-    }
-    fun queueSelection(playNext: Boolean) {
-        val player = binder?.player ?: return
-        val load = captureMediaItems() ?: return
-        val endSelection = itemSelector.captureSelectionCompletion()
-        val menuKey = menuState.transitionKey
-        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            val queued = queueHomeCollection(load) { items ->
-                if (playNext) player.addNextOffMain(items, context)
-                else player.enqueueOffMain(items, context)
-            }
-            if (queued) {
-                endSelection()
-                if (menuState.isCurrentMenu(menuKey)) menuState.hide()
-            }
-        }
-    }
-
-    val playNext = PlayNext(dismissOnClick = false) { queueSelection(playNext = true) }
-    val enqueue = Enqueue(dismissOnClick = false) { queueSelection(playNext = false) }
+    val (shuffle, playNext, enqueue) = homeCollectionPlaybackActions(
+        context, binder, menuState, itemSelector, smartShuffle,
+        captureMediaItems = captureMediaItems,
+    )
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
         captureMediaItems = captureMediaItems,

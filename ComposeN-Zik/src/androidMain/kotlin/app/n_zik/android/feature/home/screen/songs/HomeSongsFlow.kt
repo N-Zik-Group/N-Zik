@@ -46,22 +46,20 @@ internal fun homeSongsFlow(
 ): Flow<List<Song>> {
     fun List<Song>.sortByDownload() = homeSongsByDownload(this, songSort.sortOrder, downloadedIds)
 
-    val retrievedSongs = when( builtInPlaylist ) {
+    fun List<Song>.respectDownloadOrder() =
+        if (songSort.sortBy == SongSortBy.Downloaded) sortByDownload() else this
+
+    val retrievedSongs = when (builtInPlaylist) {
         BuiltInPlaylist.All, BuiltInPlaylist.Disliked -> {
             val dislikedOnly = builtInPlaylist == BuiltInPlaylist.Disliked
-            if (songSort.sortBy == SongSortBy.Downloaded) {
-                Database.songTable
-                    .sortAll(
-                        SongSortBy.Title, SortOrder.Ascending,
-                        excludeHidden = excludeHidden && !includeDeviceSongs, dislikedOnly = dislikedOnly,
-                    )
-                    .map { it.sortByDownload() }
-            } else {
-                Database.songTable.sortAll(
-                    songSort.sortBy, databaseOrder,
-                    excludeHidden = excludeHidden && !includeDeviceSongs, dislikedOnly = dislikedOnly,
-                )
-            }
+            val byDownload = songSort.sortBy == SongSortBy.Downloaded
+            val rows = Database.songTable.sortAll(
+                if (byDownload) SongSortBy.Title else songSort.sortBy,
+                if (byDownload) SortOrder.Ascending else databaseOrder,
+                excludeHidden = excludeHidden && !includeDeviceSongs,
+                dislikedOnly = dislikedOnly,
+            )
+            if (byDownload) rows.map { it.sortByDownload() } else rows
         }
 
         BuiltInPlaylist.History -> historySongsFlow(songSort.sortBy, databaseOrder, downloadedIds)
@@ -85,7 +83,7 @@ internal fun homeSongsFlow(
                 val cachedSongs = list.fastFilter { song ->
                     song.id in keys && binder.streamingCacheTotals.value != null && cache.hasAvailableStreamingEntry(song.id)
                 }
-                if (songSort.sortBy == SongSortBy.Downloaded) cachedSongs.sortByDownload() else cachedSongs
+                cachedSongs.respectDownloadOrder()
             }
         }
 
@@ -126,7 +124,7 @@ internal fun homeSongsFlow(
             BuiltInPlaylist.Disliked -> selected
             BuiltInPlaylist.Top -> {
                 val ranked = selected.eligibleTopSongs(topLimit, excludeSongWithDurationLimit, parentalControl)
-                if (songSort.sortBy == SongSortBy.Downloaded) ranked.sortByDownload() else ranked
+                ranked.respectDownloadOrder()
             }
             else -> selected.filter { it.likedAt != -1L }
         }

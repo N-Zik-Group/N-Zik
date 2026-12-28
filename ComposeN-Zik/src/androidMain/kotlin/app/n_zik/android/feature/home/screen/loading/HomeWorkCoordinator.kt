@@ -46,7 +46,7 @@ internal class HomeLoadCoordinator(private val scope: CoroutineScope) {
             if (refresh || invalidate || identity != activeIdentity || queued != null) {
                 // Reentry must use the new observer owner and keep an explicit pull for the same identity.
                 pending = request.copy(
-                    manualRefresh = manualRefresh || (queued?.takeIf { it.identity == identity }?.manualRefresh == true),
+                    manualRefresh = manualRefresh || queued?.takeIf { it.identity == identity }?.manualRefresh == true,
                 )
             }
             return

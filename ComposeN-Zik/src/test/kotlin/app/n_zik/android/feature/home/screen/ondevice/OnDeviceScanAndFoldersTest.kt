@@ -279,4 +279,22 @@ class OnDeviceScanAndFoldersTest {
         assertFalse(cached.canRestore(scope.copy(showFolders = false), 2L, "", permissionGranted = true))
         assertFalse(cached.canRestore(scope.copy(parentalControlEnabled = true), 2L, "", permissionGranted = true))
     }
+
+    @Test
+    fun `folder filtering and scroll keys agree for nested duplicate and empty paths`() {
+        val scope = OnDeviceSongsProjectionScope(
+            "default", OnDeviceSongSortBy.Title, SortOrder.Ascending, true, "/", false,
+        )
+        val paths = listOf("Music/Rock/Eighties", "Music/Live", "Musical/Other", "Music/Live/Night")
+        val folders = scope.matchingFolders(paths, "Music", " ")
+        assertEquals(listOf("Live", "Rock"), folders)
+        assertEquals(listOf("Live"), scope.matchingFolders(paths, "Music", " LiV "))
+        assertEquals(emptyList<String>(), scope.copy(showFolders = false).matchingFolders(paths, "Music", ""))
+        val view = OnDeviceSongsProjection(scope, 4L, "", "Music", true, folders, emptyList())
+        assertEquals(listOf("folder_paths", "folder:Music/Live", "folder:Music/Rock"), view.leadingKeys())
+        assertEquals(emptyList<String>(), view.copy(folders = emptyList()).leadingKeys())
+        assertEquals(emptyList<String>(), view.copy(scope = scope.copy(showFolders = false)).leadingKeys())
+        assertEquals(listOf("folder_paths"), view.copy(folders = emptyList(), songs = listOf(Song.makePlaceholder("id"))).leadingKeys())
+        assertEquals("folder:Music", deviceFolderKey("", "Music"))
+    }
 }

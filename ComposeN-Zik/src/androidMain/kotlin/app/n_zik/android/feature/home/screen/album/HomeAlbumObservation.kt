@@ -8,9 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import app.n_zik.android.design.menu.sort.Sort
@@ -21,10 +19,11 @@ import app.n_zik.android.design.loading.forceLoadingShimmerPreview
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.queries.sortDisliked
 import app.n_zik.android.data.database.queries.sortHistory
-import app.n_zik.android.data.ondevice.DeviceLibraryResults
+import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.groupByDeviceAvailability
 import app.n_zik.android.data.ondevice.isDeviceAlbumId
-import app.n_zik.android.data.ondevice.observeDeviceLibrary
+import app.n_zik.android.feature.home.screen.HomeGroupFilter
+import app.n_zik.android.feature.home.screen.rememberHomeDeviceGroups
 import app.n_zik.android.feature.library.options.AlbumSortBy
 import app.n_zik.android.feature.library.options.AlbumsType
 import app.n_zik.android.feature.library.options.FilterBy
@@ -57,15 +56,9 @@ internal fun observeHomeAlbums(
     var items by itemsState
     var itemsOnDisplay by itemsOnDisplayState
 
-    var eligibleDeviceGroups by remember(profile) {
-        mutableStateOf(if (preview == null) DeviceLibraryResults.current(profile)?.albumIds else emptySet())
-    }
-    LaunchedEffect(context, lifecycleOwner, profile, includeDeviceGroups, preview) {
-        if (preview != null || !includeDeviceGroups) return@LaunchedEffect
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            context.observeDeviceLibrary().collect { eligibleDeviceGroups = it.albumIds }
-        }
-    }
+    val eligibleDeviceGroups = rememberHomeDeviceGroups(
+        context, lifecycleOwner, profile, includeDeviceGroups, preview, DeviceLibrarySnapshot::albumIds,
+    )
 
     sort.onDeviceCriterionAvailable = includeDeviceGroups && sourceFilter != FilterBy.YoutubeLibrary &&
         albumType != AlbumsType.OnDevice
@@ -107,21 +100,21 @@ internal fun observeHomeAlbums(
     }
     LaunchedEffect(searchDataReady, groupsReady, itemsToFilter, albumType, sourceFilter, groups, includeDeviceGroups, deviceSortOrder) {
         if (!searchDataReady || !groupsReady) return@LaunchedEffect
-        val type = albumType
-        val source = sourceFilter
+        val filter = HomeGroupFilter(
+            source = sourceFilter,
+            eligibleDeviceIds = if (includeDeviceGroups) groups.orEmpty() else emptySet(),
+            deviceOnly = albumType == AlbumsType.OnDevice,
+            showDisliked = albumType == AlbumsType.Disliked,
+        )
         val candidates = itemsToFilter
         items = withContext(NzikDispatchers.DATA) {
             val visible = candidates.filter { item ->
-                when {
-                    type != AlbumsType.OnDevice && type != AlbumsType.Disliked && item.dislikedAt != null -> false
-                    isDeviceAlbumId(item.id) -> includeDeviceGroups && item.id in groups.orEmpty()
-                    type == AlbumsType.OnDevice -> false
-                    else -> when (source) {
-                        FilterBy.All -> true
-                        FilterBy.YoutubeLibrary -> item.isYoutubeAlbum
-                        else -> !item.isYoutubeAlbum
-                    }
-                }
+                filter.accepts(
+                    id = item.id,
+                    device = isDeviceAlbumId(item.id),
+                    disliked = item.dislikedAt != null,
+                    youtube = item.isYoutubeAlbum,
+                )
             }
             if (deviceSortOrder != null) visible.groupByDeviceAvailability(deviceSortOrder) { it.id in groups.orEmpty() }
             else visible

@@ -210,6 +210,23 @@ fun OnlineSearch(
     val songThumbnailSizeDp = Dimensions.thumbnails.song
     val menuState = LocalMenuState.current
     val hapticFeedback = LocalHapticFeedback.current
+
+    fun Modifier.suggestionActions(menu: @Composable () -> Unit, open: () -> Unit) = combinedClickable(
+        enabled = !queryPending,
+        onLongClick = {
+            if (canUseSuggestion()) {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                menuState.display(menu)
+            }
+        },
+        onClick = {
+            if (canUseSuggestion()) {
+                recordOnlineQuery()
+                open()
+            }
+        },
+    )
+
     val binder = LocalPlayerServiceBinder.current
 
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
@@ -310,23 +327,14 @@ fun OnlineSearch(
                             album = album,
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0))
-                                .clip(uiRoundnessShape()).combinedClickable(
-                                    enabled = !queryPending,
-                                    onLongClick = menu@{
-                                        if (!canUseSuggestion()) return@menu
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        menuState.display {
-                                            OnlineAlbumItemMenu(
-                                                navController = navController,
-                                                album = album
-                                            ).MenuComponent()
-                                        }
+                                .clip(uiRoundnessShape()).suggestionActions(
+                                    menu = {
+                                        OnlineAlbumItemMenu(
+                                            navController = navController,
+                                            album = album
+                                        ).MenuComponent()
                                     },
-                                    onClick = click@{
-                                        if (!canUseSuggestion()) return@click
-                                        recordOnlineQuery()
-                                        navController.navigate(route = "${NavRoutes.album.name}/${album.key}")
-                                    }
+                                    open = { navController.navigate(route = "${NavRoutes.album.name}/${album.key}") },
                                 ),
                             disableScrollingText = disableScrollingText
                         )
@@ -338,23 +346,14 @@ fun OnlineSearch(
                             artist = artist,
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0))
-                                .clip(uiRoundnessShape()).combinedClickable(
-                                    enabled = !queryPending,
-                                    onLongClick = menu@{
-                                        if (!canUseSuggestion()) return@menu
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        menuState.display {
-                                            OnlineArtistItemMenu(
-                                                navController = navController,
-                                                artist = artist
-                                            ).MenuComponent()
-                                        }
+                                .clip(uiRoundnessShape()).suggestionActions(
+                                    menu = {
+                                        OnlineArtistItemMenu(
+                                            navController = navController,
+                                            artist = artist
+                                        ).MenuComponent()
                                     },
-                                    onClick = click@{
-                                        if (!canUseSuggestion()) return@click
-                                        recordOnlineQuery()
-                                        navController.navigate(route = "${NavRoutes.artist.name}/${artist.key}")
-                                    }
+                                    open = { navController.navigate(route = "${NavRoutes.artist.name}/${artist.key}") },
                                 ),
                             disableScrollingText = disableScrollingText
                         )
@@ -366,23 +365,14 @@ fun OnlineSearch(
                             playlist = playlist,
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0))
-                                .clip(uiRoundnessShape()).combinedClickable(
-                                    enabled = !queryPending,
-                                    onLongClick = menu@{
-                                        if (!canUseSuggestion()) return@menu
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        menuState.display {
-                                            OnlinePlaylistItemMenu(
-                                                navController = navController,
-                                                playlist = playlist
-                                            ).MenuComponent()
-                                        }
+                                .clip(uiRoundnessShape()).suggestionActions(
+                                    menu = {
+                                        OnlinePlaylistItemMenu(
+                                            navController = navController,
+                                            playlist = playlist
+                                        ).MenuComponent()
                                     },
-                                    onClick = click@{
-                                        if (!canUseSuggestion()) return@click
-                                        recordOnlineQuery()
-                                        navController.navigate(route = onlinePlaylistRoute(playlist.key))
-                                    }
+                                    open = { navController.navigate(route = onlinePlaylistRoute(playlist.key)) },
                                 ),
                             disableScrollingText = disableScrollingText
                         )
@@ -395,23 +385,14 @@ fun OnlineSearch(
                             thumbnailHeightDp = songThumbnailSizeDp,
                             thumbnailWidthDp = songThumbnailSizeDp,
                             modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0))
-                                .clip(uiRoundnessShape()).combinedClickable(
-                                    enabled = !queryPending,
-                                    onLongClick = menu@{
-                                        if (!canUseSuggestion()) return@menu
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        menuState.display {
-                                            VideoItemMenu(
-                                                navController = navController,
-                                                mediaItem = video.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)
-                                            ).MenuComponent()
-                                        }
+                                .clip(uiRoundnessShape()).suggestionActions(
+                                    menu = {
+                                        VideoItemMenu(
+                                            navController = navController,
+                                            mediaItem = video.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)
+                                        ).MenuComponent()
                                     },
-                                    onClick = click@{
-                                        if (!canUseSuggestion()) return@click
-                                        recordOnlineQuery()
-                                        binder?.player?.forcePlay(video.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch))
-                                    }
+                                    open = { binder?.player?.forcePlay(video.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) },
                                 ),
                             disableScrollingText = disableScrollingText
                         )

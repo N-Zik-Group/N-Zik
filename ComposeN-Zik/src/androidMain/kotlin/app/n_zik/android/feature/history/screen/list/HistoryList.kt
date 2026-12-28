@@ -314,20 +314,22 @@ fun HistoryList(
             search.SearchBar(this@Column, onSearch = { recordHistoryQuery() })
         }
 
-        val isLoading = forceShimmer || when (historyType) {
-            HistoryType.History -> loadedEvents == null
-            HistoryType.YTMHistory -> waitingForMarkers || (historyPage == null && (youtubeHistory.isLoading || !youtubeHistory.didRefreshFail))
+        val status = when (historyType) {
+            HistoryType.History -> localHistoryStatus(loadedEvents)
+            HistoryType.YTMHistory -> onlineHistoryStatus(
+                hasPage = historyPage != null,
+                refreshing = youtubeHistory.isLoading,
+                failed = youtubeHistory.didRefreshFail,
+                waitingForMarkers = waitingForMarkers,
+            )
         }
-        val loadFailed = when (historyType) {
-            HistoryType.History -> loadedEvents?.isFailure == true
-            HistoryType.YTMHistory -> youtubeHistory.didRefreshFail && !youtubeHistory.isLoading
-        }
+        val isLoading = forceShimmer || status.loading
+        val loadFailed = status.failed
         val showKnownHistoryShimmer = forceShimmer && when (historyType) {
             HistoryType.History -> if (showActivity) visibleActivity.isNotEmpty() else filteredEvents.isNotEmpty()
             HistoryType.YTMHistory -> filteredHistorySections.isNotEmpty()
         }
-        val historyFailureWithoutCache = loadFailed &&
-            (historyType == HistoryType.History || historyPage == null)
+        val historyFailureWithoutCache = status.failed && !status.cached
         val showRetry = loadFailed && !forceShimmer && !(search.isFocused && search.inputValue.isBlank())
         val savedSearchSection: @Composable () -> Unit = {
             SearchHistorySection(

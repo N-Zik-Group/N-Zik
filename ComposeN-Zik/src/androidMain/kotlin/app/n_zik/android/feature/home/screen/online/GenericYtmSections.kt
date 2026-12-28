@@ -350,7 +350,7 @@ internal fun YtmShelfContent(
                                 VideoItem(
                                     video = item,
                                     thumbnailHeightDp = albumThumbnailSizeDp,
-                                    thumbnailWidthDp = (albumThumbnailSizeDp * 16 / 9),
+                                    thumbnailWidthDp = albumThumbnailSizeDp * 16 / 9,
                                     likeState = shelfStates.videoLikes.value[item.key],
                                     disableScrollingText = disableScrollingText,
                                     alternative = true,

@@ -424,4 +424,26 @@ class ItemsPageEmptyFeedbackTest {
         composeRule.runOnIdle { assertEquals(0, messages.size) }
         composeRule.onNodeWithTag("search_no_results_text").assertDoesNotExist()
     }
+
+    @Test
+    fun `a missing provider displays the same non-retryable load status in both layouts`() {
+        enableNetwork()
+        page.value = null
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val failed = context.getString(R.string.common_load_failed)
+        val retry = context.getString(R.string.common_action_retry)
+        val grid = mutableStateOf(false)
+        composeRule.setContent { content(grid = grid.value) }
+
+        fun assertUnavailable() {
+            composeRule.onNodeWithText(failed).assertIsDisplayed()
+            composeRule.onAllNodesWithText(retry).assertCountEquals(0)
+            composeRule.onNodeWithTag("pending-page").assertDoesNotExist()
+            composeRule.runOnIdle { assertEquals(0, messages.size) }
+        }
+
+        assertUnavailable()
+        composeRule.runOnIdle { grid.value = true }
+        assertUnavailable()
+    }
 }

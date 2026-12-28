@@ -286,20 +286,11 @@ fun OnDeviceSong(
             query = query,
             path = currentPath,
             hasDeviceSongs = scan.isNotEmpty(),
-            folders = if (showFolder4LocalSongs) PathUtils.getAvailablePaths(scan.values, currentPath)
-                .filter { folder -> folder.contains(query.trim(), ignoreCase = true) }
-            else emptyList(),
+            folders = projectionScope.matchingFolders(scan.values, currentPath, query),
             songs = visibleSongs,
         )
         if (displayedSongs != visibleSongs || displayed?.folders != projection.folders) {
-            val leadingKeys = buildList {
-                if (showFolder4LocalSongs && projection.hasDeviceSongs &&
-                    (projection.folders.isNotEmpty() || visibleSongs.isNotEmpty())
-                ) {
-                    add("folder_paths")
-                    projection.folders.forEach { add("folder:${PathUtils.childPath(currentPath, it)}") }
-                }
-            }
+            val leadingKeys = projection.leadingKeys()
             val index = lazyGridState.firstVisibleItemIndex
             filterScrollAnchor.update(
                 displayedSongs.isNotEmpty() || !displayed?.folders.isNullOrEmpty(), visibleSongs, Song::id,
@@ -400,7 +391,7 @@ fun OnDeviceSong(
 
                 items(
                     items = folders,
-                    key = { "folder:${PathUtils.childPath(displayedPath, it)}" },
+                    key = { deviceFolderKey(displayedPath, it) },
                     contentType = { "folder" },
                 ) {
                     Box(rowFade.modifier(0).animateItem(fadeInSpec = null)) {

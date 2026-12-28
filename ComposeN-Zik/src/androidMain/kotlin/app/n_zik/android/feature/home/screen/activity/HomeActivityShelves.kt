@@ -121,10 +121,10 @@ internal fun homeActivityShelves(
                             disableScrollingText = disableScrollingText,
                             onOpen = { if (preview == null) navController.openHomeShortcut(it) },
                             config = visibleConfig,
-                            onEdit = if (preview == null) ({ key ->
+                            onEdit = if (preview == null) { key ->
                                 replacing = key
                                 editing = true
-                            }) else null,
+                            } else null,
                             onReplace = { key ->
                                 if (preview == null) memory.replacedShortcuts.value += key
                             },

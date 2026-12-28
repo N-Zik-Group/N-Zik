@@ -3,19 +3,15 @@ package app.n_zik.android.feature.home.screen.artist
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.feature.backup.exporting.dialog.ExportSongsToCSVDialog
-import app.n_zik.android.design.menu.actions.isCurrentMenu
 import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
@@ -25,7 +21,6 @@ import app.n_zik.android.design.collection.CollectionSmartShuffle
 import app.n_zik.android.design.collection.rememberCollectionSmartShuffle
 import app.n_zik.android.feature.home.screen.hasHomeLibraryGroupTracks
 import app.n_zik.android.feature.home.screen.loadHomeLibraryGroupItems
-import app.n_zik.android.feature.home.screen.queueHomeCollection
 import app.n_zik.android.feature.home.screen.rememberHomeSongAction
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.ondevice.isDeviceArtistId
@@ -34,14 +29,11 @@ import app.n_zik.android.feature.library.options.ArtistsType
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.design.menu.actions.Enqueue
-import app.n_zik.android.design.menu.actions.PlayNext
 import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.playback.controls.addNextOffMain
-import app.n_zik.android.playback.controls.enqueueOffMain
 import app.n_zik.android.core.media.withHistorySource
+import app.n_zik.android.feature.home.screen.homeCollectionPlaybackActions
 
 internal data class HomeArtistTrackActions(
     val hasPlaybackTargets: () -> Boolean,
@@ -112,32 +104,10 @@ internal fun rememberHomeArtistTrackActions(
         actionEnabled = !itemSelector.isActive && binder != null,
         loadSource = { action.snapshot()?.invoke().orEmpty().map { it.first } },
     )
-    val shuffle = SongShuffler.deferredMediaItems {
-        val includeRecommendations = !itemSelector.isActive
-        val load = captureMediaItems()
-        load?.let { suspend { it()?.let { tracks -> if (includeRecommendations) smartShuffle.mix(tracks) else tracks } } }
-    }
-    fun queueSelection(playNext: Boolean) {
-        val player = binder?.player ?: return
-        val load = captureMediaItems() ?: return
-        val endSelection = itemSelector.captureSelectionCompletion()
-        val menuKey = menuState.transitionKey
-        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            val queued = queueHomeCollection(
-                load = load,
-            ) { items ->
-                if (playNext) player.addNextOffMain(items, context)
-                else player.enqueueOffMain(items, context)
-            }
-            if (queued) {
-                endSelection()
-                if (menuState.isCurrentMenu(menuKey)) menuState.hide()
-            }
-        }
-    }
-
-    val playNext = PlayNext(dismissOnClick = false) { queueSelection(playNext = true) }
-    val enqueue = Enqueue(dismissOnClick = false) { queueSelection(playNext = false) }
+    val (shuffle, playNext, enqueue) = homeCollectionPlaybackActions(
+        context, binder, menuState, itemSelector, smartShuffle,
+        captureMediaItems = captureMediaItems,
+    )
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
         captureMediaItems = {

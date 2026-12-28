@@ -88,9 +88,9 @@ fun SearchHistorySection(
             enter = slideInVertically(tween(200), initialOffsetY = { -it / 4 }) +
                     expandVertically(tween(200), expandFrom = Alignment.Top,
                         clip = !overflow) +
-                    (if (overflow) EnterTransition.None else fadeIn(tween(200))),
+                    if (overflow) EnterTransition.None else fadeIn(tween(200)),
             exit = shrinkVertically(tween(150), clip = !overflow) +
-                (if (overflow) ExitTransition.None else fadeOut(tween(150))),
+                if (overflow) ExitTransition.None else fadeOut(tween(150)),
         ) {
             GlassControlOverflowColumn(if (overflow) glassOverflowFade(200, 150) else Modifier) {
                 TitleMiniSection(

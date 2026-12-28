@@ -120,6 +120,17 @@ import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
 import app.n_zik.innertube.Innertube
 
+@Composable
+private fun homeSongSort(builtInPlaylist: BuiltInPlaylist): Sort<SongSortBy> = when (builtInPlaylist) {
+    BuiltInPlaylist.Favorites -> Sort(HOME_SONGS_FAVORITES_SORT_BY, HOME_SONGS_FAVORITES_SORT_ORDER, homeSongsFavoritesSortMenuOrderKey, "favs")
+    BuiltInPlaylist.Offline -> Sort(HOME_SONGS_OFFLINE_SORT_BY, HOME_SONGS_OFFLINE_SORT_ORDER, homeSongsCachedSortMenuOrderKey, "off")
+    BuiltInPlaylist.Downloaded -> Sort(HOME_SONGS_DOWNLOADED_SORT_BY, HOME_SONGS_DOWNLOADED_SORT_ORDER, homeSongsDownloadedSortMenuOrderKey, "dl")
+    BuiltInPlaylist.History -> Sort(HOME_SONGS_HISTORY_SORT_BY, HOME_SONGS_HISTORY_SORT_ORDER, homeSongsHistorySortMenuOrderKey, "history")
+    BuiltInPlaylist.Top -> Sort(HOME_SONGS_TOP_SORT_BY, HOME_SONGS_TOP_SORT_ORDER, homeSongsTopSortMenuOrderKey, "top")
+    BuiltInPlaylist.Disliked -> Sort(HOME_SONGS_DISLIKED_SORT_BY, HOME_SONGS_DISLIKED_SORT_ORDER, homeSongsDislikedSortMenuOrderKey, "disliked")
+    else -> Sort(HOME_SONGS_SORT_BY, HOME_SONGS_SORT_ORDER, homeSongsAllSortMenuOrderKey, "all")
+}
+
 @UnstableApi
 @ExperimentalFoundationApi
 @Composable
@@ -157,15 +168,7 @@ fun HomeSongs(
     val playbackScope = rememberCoroutineScope()
     val currentBinder by rememberUpdatedState(binder)
 
-    val songSort = when( builtInPlaylist ) {
-        BuiltInPlaylist.Favorites -> Sort( HOME_SONGS_FAVORITES_SORT_BY, HOME_SONGS_FAVORITES_SORT_ORDER, homeSongsFavoritesSortMenuOrderKey, "favs" )
-        BuiltInPlaylist.Offline -> Sort( HOME_SONGS_OFFLINE_SORT_BY, HOME_SONGS_OFFLINE_SORT_ORDER, homeSongsCachedSortMenuOrderKey, "off" )
-        BuiltInPlaylist.Downloaded -> Sort( HOME_SONGS_DOWNLOADED_SORT_BY, HOME_SONGS_DOWNLOADED_SORT_ORDER, homeSongsDownloadedSortMenuOrderKey, "dl" )
-        BuiltInPlaylist.History -> Sort( HOME_SONGS_HISTORY_SORT_BY, HOME_SONGS_HISTORY_SORT_ORDER, homeSongsHistorySortMenuOrderKey, "history" )
-        BuiltInPlaylist.Top -> Sort( HOME_SONGS_TOP_SORT_BY, HOME_SONGS_TOP_SORT_ORDER, homeSongsTopSortMenuOrderKey, "top" )
-        BuiltInPlaylist.Disliked -> Sort( HOME_SONGS_DISLIKED_SORT_BY, HOME_SONGS_DISLIKED_SORT_ORDER, homeSongsDislikedSortMenuOrderKey, "disliked" )
-        else -> Sort( HOME_SONGS_SORT_BY, HOME_SONGS_SORT_ORDER, homeSongsAllSortMenuOrderKey, "all" )
-    }
+    val songSort = homeSongSort(builtInPlaylist)
     songSort.onDeviceCriterionAvailable = includeDeviceSongs && sourceFilter != FilterBy.YoutubeLibrary
     val groupByDevice = songSort.sortBy == SongSortBy.OnDevice
     val databaseOrder = if (groupByDevice) SortOrder.Ascending else songSort.sortOrder
