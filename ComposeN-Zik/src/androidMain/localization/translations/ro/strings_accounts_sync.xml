@@ -27,6 +27,7 @@
     <string name="account_youtube_login_enabled_description">Permite conectarea contului YouTube pentru navigare personalizată și sincronizare.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Se verifică înregistrarea muzicii YouTube…</string>
+    <string name="account_youtube_complete_sign_in">Autentificare completă</string>
     <string name="account_youtube_choose_channel">Alege un canal de muzică YouTube</string>
     <string name="account_youtube_add_google_account">Adaugă cont Google</string>
     <string name="account_youtube_google_account">Cont Google</string>
