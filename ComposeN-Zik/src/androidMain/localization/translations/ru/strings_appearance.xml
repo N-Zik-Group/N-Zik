@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_hide_media_label">Скрыть работы и видео</string>
+    <string name="settings_hide_media_description">Замените обложки и фото исполнителя символами и сохраняйте только звук воспроизведения. Это также относится к уведомлениям, виджетам и Android Auto.</string>
     <!-- Glass -->
     <string name="home_action_play_all">Играть все</string>
     <string name="home_action_shuffle">Перемешать</string>
