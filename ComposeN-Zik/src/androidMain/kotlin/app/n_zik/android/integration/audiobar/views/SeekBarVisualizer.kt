@@ -130,7 +130,7 @@ fun SeekBarVisualizer(
             (maxWidth / 3f).value.roundToInt() //5f default
         }
         val waveWidth = remember(maxWidth) {
-            (maxWidth / numberOfWaves.toFloat()) * waveWidthPercentOfSpaceAvailable
+            maxWidth / numberOfWaves.toFloat() * waveWidthPercentOfSpaceAvailable
         }
 
         var liveWaveform by remember {
@@ -167,7 +167,7 @@ fun SeekBarVisualizer(
                         // Visualizer.getSamplingRate() (and VisualizerSnapshot.samplingRate) is in
                         // milliHertz (e.g. 44100000), while this formula's constant is Hz-scale.
                         val actualSamplingRate = currentSnapshot.samplingRate / 1000
-                        val binsToUse = kotlin.math.max(1, (2500 * fft.size) / actualSamplingRate)
+                        val binsToUse = kotlin.math.max(1, 2500 * fft.size / actualSamplingRate)
 
                         val binsPerWave = kotlin.math.max(1, binsToUse / liveWaveform.size)
 
@@ -191,7 +191,7 @@ fun SeekBarVisualizer(
 
                             val avgMagnitude = if (count > 0) sumMagnitude / count else 0f
 
-                            val weight = 1.0f + (index.toFloat() / liveWaveform.size) * 2.0f
+                            val weight = 1.0f + index.toFloat() / liveWaveform.size * 2.0f
                             val blockAmplitude = (avgMagnitude * 3.5f * weight).toInt().coerceIn(0, 127)
                             newWaveform[index] = blockAmplitude.toByte()
                         }
@@ -316,7 +316,7 @@ private fun AudioWavePill(
 ) {
     val height = remember(waveIndex, numberOfWaves, waveform) {
         if (waveform != null && waveform.isNotEmpty()) {
-            val bucketIndex = ((waveIndex.toFloat() / numberOfWaves.toFloat()) * waveform.size).toInt().coerceIn(0, waveform.size - 1)
+            val bucketIndex = (waveIndex.toFloat() / numberOfWaves.toFloat() * waveform.size).toInt().coerceIn(0, waveform.size - 1)
             val amplitude = waveform[bucketIndex].toInt() and 0xFF
             val fraction = amplitude.toFloat() / 128f
             lerp(minWaveHeightFraction, maxWaveHeightFraction, fraction).coerceIn(minWaveHeightFraction, maxWaveHeightFraction)
@@ -324,7 +324,7 @@ private fun AudioWavePill(
             val wavePosition = waveIndex + 1
             val centerPoint = numberOfWaves / 2
             val distanceFromCenterPoint = abs(centerPoint - wavePosition)
-            val percentageToCenterPoint = ((centerPoint - distanceFromCenterPoint).toFloat() / centerPoint)
+            val percentageToCenterPoint = (centerPoint - distanceFromCenterPoint).toFloat() / centerPoint
             val maxHeightFraction = lerp(
                 maxWaveHeightFractionForSideWaves,
                 maxWaveHeightFraction,

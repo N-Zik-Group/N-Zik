@@ -136,7 +136,7 @@ internal object AudioTypes {
             ascii(4, "ftyp") -> "audio/mp4"
             ascii(0, "RIFF") && ascii(8, "WAVE") -> "audio/wav"
             ascii(0, "ID3") -> "audio/mpeg"
-            bytes.size >= 2 && bytes[0] == 0xFF.toByte() && (bytes[1].toInt() and 0xE0) == 0xE0 -> "audio/mpeg"
+            bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1].toInt() and 0xE0 == 0xE0 -> "audio/mpeg"
             else -> null
         }
     }

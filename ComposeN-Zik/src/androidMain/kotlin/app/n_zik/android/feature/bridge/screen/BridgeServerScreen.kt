@@ -101,7 +101,12 @@ fun BridgeServerScreen(
     val targetSection = BridgeSettingsSection.forTarget(settingsTarget)
     val running = state as? BridgeState.Running
     val connected = activeDevice.takeIf { running != null }
-    val firstSettingsSectionIndex = 3 + (if (connected != null) 1 else 0) + (if (running != null) 1 else 0)
+    val statusRows = when {
+        connected != null -> 2
+        running != null -> 1
+        else -> 0
+    }
+    val firstSettingsSectionIndex = 3 + statusRows
     var targetHandled by rememberSaveable(settingsTarget) { mutableStateOf(false) }
     LaunchedEffect(settingsTarget, firstSettingsSectionIndex) {
         if (targetSection == null || targetHandled) return@LaunchedEffect

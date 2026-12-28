@@ -79,7 +79,7 @@ class ModuleManager(
     private val mutexes = mutableMapOf<String, Mutex>()
 
     fun stateOf(def: ModuleDefinition): ModuleState =
-        _states.value[def.id] ?: (if (installedDir(def) != null) ModuleState.READY else ModuleState.NOT_DOWNLOADED)
+        _states.value[def.id] ?: if (installedDir(def) != null) ModuleState.READY else ModuleState.NOT_DOWNLOADED
 
     fun checkForUpdate(def: ModuleDefinition): ModuleUpdateStatus {
         val installed = installedVersion(def) ?: return ModuleUpdateStatus.NotInstalled

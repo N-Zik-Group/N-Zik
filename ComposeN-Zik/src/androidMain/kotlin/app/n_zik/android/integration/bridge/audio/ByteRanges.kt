@@ -48,7 +48,7 @@ internal object ByteRanges {
             else -> {
                 val start = startText.toLongOrNull() ?: return ByteRange.Unsatisfiable
                 if (start > last) return ByteRange.Unsatisfiable
-                val end = if (endText.isEmpty()) last else (endText.toLongOrNull() ?: Long.MAX_VALUE)
+                val end = if (endText.isEmpty()) last else endText.toLongOrNull() ?: Long.MAX_VALUE
                 if (end < start) ByteRange.Unsatisfiable else ByteRange.Partial(start, minOf(end, last))
             }
         }

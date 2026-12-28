@@ -12,7 +12,8 @@ import android.graphics.Color
 import android.os.Bundle
 import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.design.styling.ColorPalette
+import app.n_zik.android.integration.widgets.appearance.syntheticWidgetPalette
+import app.n_zik.android.integration.widgets.appearance.widgetMeanBrightness
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -47,6 +48,7 @@ class PlaylistWidgetManagerExtractPaletteOffMainTest {
         }
     }
 
+    // Block the test caller so the probe can distinguish it from the real media dispatcher.
     @Test
     fun `updateIdleWidget dispatches its internal work to a nzik-media thread, not the caller's thread`() = runBlocking {
         val bitmap = solidBitmap(Color.rgb(80, 40, 220))
@@ -83,40 +85,14 @@ class PlaylistWidgetManagerExtractPaletteOffMainTest {
         )
         assertTrue(
             "expected nzik-media-* but was $threadName",
-            threadName!!.startsWith("nzik-media-")
-        )
-    }
-
-    private fun relativeLuminance(argb: Int): Float {
-        val r = (argb shr 16) and 0xFF
-        val g = (argb shr 8) and 0xFF
-        val b = argb and 0xFF
-        return (r + g + b) / 3f / 255f
-    }
-
-    /** A synthetic gray ramp pinned per-field, so the ARGB helpers can be asserted on tone. */
-    private fun syntheticPalette(toneIsDark: Boolean): ColorPalette {
-        fun gray(lightness: Float) = androidx.compose.ui.graphics.Color.hsl(0f, 0f, lightness)
-        return ColorPalette(
-            background0 = gray(if (toneIsDark) 0.1f else 0.925f),
-            background1 = gray(if (toneIsDark) 0.15f else 0.9f),
-            background2 = gray(if (toneIsDark) 0.2f else 0.85f),
-            background3 = gray(if (toneIsDark) 0.3f else 0.955f),
-            background4 = gray(if (toneIsDark) 0.2f else 0.955f),
-            accent = gray(0.5f),
-            onAccent = if (toneIsDark) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
-            text = gray(if (toneIsDark) 0.88f else 0.12f),
-            textSecondary = gray(if (toneIsDark) 0.65f else 0.4f),
-            textDisabled = gray(if (toneIsDark) 0.4f else 0.65f),
-            isDark = toneIsDark,
-            iconButtonPlayer = gray(if (toneIsDark) 0.88f else 0.12f),
+            threadName?.startsWith("nzik-media-") == true
         )
     }
 
     @Test
     fun `widgetTextArgb, widgetSecondaryTextArgb and widgetIconTintArgb follow the effective palette tone`() {
-        val lightTone = syntheticPalette(toneIsDark = false)
-        val darkTone = syntheticPalette(toneIsDark = true)
+        val lightTone = syntheticWidgetPalette(toneIsDark = false)
+        val darkTone = syntheticWidgetPalette(toneIsDark = true)
 
         // The pure helpers resolve exactly the palette's own fields -- the legacy
         // light-mode branch hardcoded black for the text instead of following the tone.
@@ -129,11 +105,11 @@ class PlaylistWidgetManagerExtractPaletteOffMainTest {
 
         // A light tone must yield dark ARGBs and a dark tone light ARGBs -- no hardcoded
         // black/white keyed on isSystemInDarkMode (spec-achromatic-ramp-luminance-cap).
-        assertTrue("light-tone text must be a dark ARGB", relativeLuminance(widgetTextArgb(lightTone)) < 0.5f)
-        assertTrue("dark-tone text must be a light ARGB", relativeLuminance(widgetTextArgb(darkTone)) > 0.5f)
-        assertTrue("light-tone secondary text must be a dark ARGB", relativeLuminance(widgetSecondaryTextArgb(lightTone)) < 0.5f)
-        assertTrue("dark-tone secondary text must be a light ARGB", relativeLuminance(widgetSecondaryTextArgb(darkTone)) > 0.5f)
-        assertTrue("light-tone icon tint must be a dark ARGB", relativeLuminance(widgetIconTintArgb(lightTone)) < 0.5f)
-        assertTrue("dark-tone icon tint must be a light ARGB", relativeLuminance(widgetIconTintArgb(darkTone)) > 0.5f)
+        assertTrue("light-tone text must be a dark ARGB", widgetMeanBrightness(widgetTextArgb(lightTone)) < 0.5f)
+        assertTrue("dark-tone text must be a light ARGB", widgetMeanBrightness(widgetTextArgb(darkTone)) > 0.5f)
+        assertTrue("light-tone secondary text must be a dark ARGB", widgetMeanBrightness(widgetSecondaryTextArgb(lightTone)) < 0.5f)
+        assertTrue("dark-tone secondary text must be a light ARGB", widgetMeanBrightness(widgetSecondaryTextArgb(darkTone)) > 0.5f)
+        assertTrue("light-tone icon tint must be a dark ARGB", widgetMeanBrightness(widgetIconTintArgb(lightTone)) < 0.5f)
+        assertTrue("dark-tone icon tint must be a light ARGB", widgetMeanBrightness(widgetIconTintArgb(darkTone)) > 0.5f)
     }
 }

@@ -16,6 +16,18 @@ import app.n_zik.innertube.session.parseYouTubeChannels
 
 class YouTubeLoginSelectionTest {
     @Test
+    fun onlyBrowserAndOpeningAllowCompletionAndRedirectsKeepTerminalStates() {
+        assertEquals(listOf(LoginStage.Browser, LoginStage.Opening), LoginStage.entries.filter { it.canComplete })
+        val music = "https://music.youtube.com/"
+        assertEquals(LoginStage.Opening, LoginStage.Opening.onNavigation(music))
+        assertEquals(LoginStage.Opening, LoginStage.Opening.onNavigation(null))
+        assertEquals(LoginStage.Browser, LoginStage.Opening.onNavigation("https://accounts.google.com/"))
+        assertEquals(LoginStage.Browser, LoginStage.Verifying.onNavigation(music))
+        assertEquals(LoginStage.Failed, LoginStage.Failed.onNavigation(null))
+        assertEquals(LoginStage.Finished, LoginStage.Finished.onNavigation(music))
+    }
+
+    @Test
     fun resumesDevicePromptOnlyForANewGoogleSession() {
         assertTrue(isGoogleDevicePrompt("https://accounts.google.com/v3/signin/challenge/dp?fixture=1"))
         assertFalse(isGoogleDevicePrompt("https://accounts.google.com/v3/signin/challenge/pwd"))

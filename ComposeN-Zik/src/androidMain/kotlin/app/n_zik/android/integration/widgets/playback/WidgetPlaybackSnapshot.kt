@@ -29,7 +29,7 @@ internal data class WidgetPlaybackSnapshot(
         }
 
     fun progressLevelAt(elapsedRealtimeMs: Long): Int =
-        if (durationMs > 0) ((positionAt(elapsedRealtimeMs).toDouble() / durationMs) * 10_000).toInt()
+        if (durationMs > 0) (positionAt(elapsedRealtimeMs).toDouble() / durationMs * 10_000).toInt()
         else 0
 }
 

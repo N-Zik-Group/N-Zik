@@ -285,7 +285,7 @@ internal class AudioRoutesTest : AudioRoutesTestBase() {
         val path = forgedPath(ONLINE)
         val token = Url("http://h$path").parameters["t"].orEmpty()
 
-        val tampered = client.get(path.dropLast(1) + (if (path.last() == 'A') 'B' else 'A'))
+        val tampered = client.get(path.dropLast(1) + if (path.last() == 'A') 'B' else 'A')
         val otherTrack = client.get("/api/v1/audio/$FAILING?t=$token")
         val missing = client.get("/api/v1/audio/$ONLINE")
 

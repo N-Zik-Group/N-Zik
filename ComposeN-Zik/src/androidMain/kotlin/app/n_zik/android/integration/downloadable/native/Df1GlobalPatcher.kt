@@ -81,7 +81,7 @@ object Df1GlobalPatcher {
     private fun leValue(data: ByteArray, offset: Int, size: Int): Int {
         var value = 0
         for (k in 0 until size) {
-            value = value or ((data[offset + k].toInt() and 0xFF) shl (8 * k))
+            value = value or ((data[offset + k].toInt() and 0xFF) shl 8 * k)
         }
         return value
     }

@@ -47,7 +47,7 @@ internal fun queueLikesMoved(known: Map<String, TrackLike>, fresh: Map<String, T
 
 /** Whether a playlist-map write moved the playlist membership of a track of the last sampled queue (contract §1.1 `Track.inPlaylist`, since 1.12.0): [known] is the set each queue track was last published with, [fresh] the set read now, over the same [trackIds]. */
 internal fun queueMembershipMoved(trackIds: Collection<String>, known: Set<String>, fresh: Set<String>): Boolean =
-    trackIds.any { (it in known) != (it in fresh) }
+    trackIds.any { it in known != it in fresh }
 
 /**
  * Feeds a [BridgeStateHub] with the phone's player state, read-only. Binds

@@ -58,7 +58,18 @@ private const val ADD_GOOGLE_ACCOUNT =
 private const val VERIFY_TIMEOUT = 20_000L
 private const val GOOGLE_ORIGIN = "https://accounts.google.com/"
 
-private enum class LoginStage { Browser, Opening, Discovering, Selecting, Verifying, Failed, Finished }
+internal enum class LoginStage {
+    Browser, Opening, Discovering, Selecting, Verifying, Failed, Finished;
+
+    val canComplete: Boolean
+        get() = this == Browser || this == Opening
+
+    fun onNavigation(url: String?): LoginStage = when (this) {
+        Failed, Finished -> this
+        Opening -> if (url == null || isYouTubeMusicPage(url)) Opening else Browser
+        else -> Browser
+    }
+}
 
 private class WebLoginAttempt {
     val page = YouTubeLoginPageGate()
@@ -263,7 +274,7 @@ fun YouTubeLogin(
 
     fun completeSignIn(view: WebView, eventUrl: String?, offered: YouTubeLoginPage? = null) {
         if (browser !== view || !sheetIsActive() || attempt.operation?.isActive == true ||
-            (stage != LoginStage.Browser && stage != LoginStage.Opening)
+            !stage.canComplete
         ) return
         val page = attempt.page.claim(eventUrl, view.url, offered) ?: return
         val url = page.url
@@ -389,9 +400,7 @@ fun YouTubeLogin(
                                     attempt.invalidatePage()
                                     attempt.page.observe(url)
                                     devicePromptUrl = url?.takeIf(::isGoogleDevicePrompt)
-                                    if (stage == LoginStage.Failed || stage == LoginStage.Finished) return
-                                    if (url != null && !isYouTubeMusicPage(url)) stage = LoginStage.Browser
-                                    else if (stage != LoginStage.Opening) stage = LoginStage.Browser
+                                    stage = stage.onNavigation(url)
                                 }
 
                                 override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
@@ -408,25 +417,23 @@ fun YouTubeLogin(
                                     completeSignIn(view, url)
                                 }
 
-                                override fun onReceivedError(
-                                    view: WebView,
-                                    request: WebResourceRequest,
-                                    error: WebResourceError,
-                                ) {
+                                private fun handlePageError(view: WebView, request: WebResourceRequest) {
                                     if (browser === view && request.isForMainFrame && view.url == request.url.toString() &&
                                         stage != LoginStage.Finished
                                     ) fail()
                                 }
 
+                                override fun onReceivedError(
+                                    view: WebView,
+                                    request: WebResourceRequest,
+                                    error: WebResourceError,
+                                ) = handlePageError(view, request)
+
                                 override fun onReceivedHttpError(
                                     view: WebView,
                                     request: WebResourceRequest,
                                     errorResponse: WebResourceResponse,
-                                ) {
-                                    if (browser === view && request.isForMainFrame && view.url == request.url.toString() &&
-                                        stage != LoginStage.Finished
-                                    ) fail()
-                                }
+                                ) = handlePageError(view, request)
                             }
                             open(this, browserStartUrl)
                         }
@@ -492,7 +499,7 @@ fun YouTubeLogin(
             }
             val page = attempt.page.offeredPage
             val view = browser
-            if (page != null && view != null && (stage == LoginStage.Browser || stage == LoginStage.Opening)) {
+            if (page != null && view != null && stage.canComplete) {
                 UiButton(
                     onClick = { completeSignIn(view, page.url, page) },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),

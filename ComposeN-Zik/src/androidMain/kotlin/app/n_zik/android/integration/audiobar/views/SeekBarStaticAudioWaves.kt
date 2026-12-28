@@ -124,7 +124,7 @@ fun SeekBarStaticAudioWaves(
             val wavePosition = i + 1
             val centerPoint = 150 / 2
             val distanceFromCenterPoint = kotlin.math.abs(centerPoint - wavePosition)
-            val percentageToCenterPoint = ((centerPoint - distanceFromCenterPoint).toFloat() / centerPoint)
+            val percentageToCenterPoint = (centerPoint - distanceFromCenterPoint).toFloat() / centerPoint
             
             // Interpolate max height from 10% at edges to 85% at center
             val maxHeightFraction = lerp(
@@ -166,11 +166,11 @@ fun SeekBarStaticAudioWaves(
                 .pointerInput(duration) {
                     detectTapGestures(
                         onPress = { offset ->
-                            val newPosition = (offset.x / size.width) * duration
+                            val newPosition = offset.x / size.width * duration
                             updatedOnPositionChange(newPosition.toLong())
                         },
                         onTap = { offset ->
-                            val newPosition = (offset.x / size.width) * duration
+                            val newPosition = offset.x / size.width * duration
                             updatedOnPositionChange(newPosition.toLong())
                             updatedOnPositionChangeFinished?.invoke()
                         }
@@ -181,7 +181,7 @@ fun SeekBarStaticAudioWaves(
                     detectHorizontalDragGestures(
                         onDragStart = { offset ->
                             dragPosition = offset.x
-                            val newPosition = (dragPosition / size.width) * duration
+                            val newPosition = dragPosition / size.width * duration
                             updatedOnPositionChange(newPosition.toLong())
                         },
                         onDragEnd = {
@@ -190,7 +190,7 @@ fun SeekBarStaticAudioWaves(
                         onHorizontalDrag = { change: PointerInputChange, _ ->
                             change.consume()
                             dragPosition = change.position.x.coerceIn(0f, size.width.toFloat())
-                            val newPosition = (dragPosition / size.width) * duration
+                            val newPosition = dragPosition / size.width * duration
                             updatedOnPositionChange(newPosition.toLong())
                         }
                     )
@@ -231,7 +231,7 @@ fun SeekBarStaticAudioWaves(
                     val x = i * (barWidth + spacing)
                     val y = (canvasHeight - barHeight) / 2f
                     
-                    val isPlayed = (i.toFloat() / barCount) <= progress
+                    val isPlayed = i.toFloat() / barCount <= progress
                     val barColor = if (isPlayed) playedColor else defaultUnplayedColor
                     
                     drawRoundRect(

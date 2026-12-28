@@ -146,8 +146,8 @@ internal fun PairPcCard(running: BridgeState.Running, code: PairingCode?) {
                     targetState = code,
                     contentKey = { it != null },
                     transitionSpec = {
-                        (fadeIn() + expandVertically(expandFrom = Alignment.Top)) togetherWith
-                            (fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top))
+                        fadeIn() + expandVertically(expandFrom = Alignment.Top) togetherWith
+                            fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top)
                     },
                     label = "pairingMode",
                 ) { shown ->

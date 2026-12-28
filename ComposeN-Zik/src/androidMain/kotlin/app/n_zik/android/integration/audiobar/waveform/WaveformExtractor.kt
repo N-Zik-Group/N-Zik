@@ -6,11 +6,9 @@ import java.io.IOException
 import java.util.UUID
 import android.content.ContentUris
 import android.content.Context
-import android.media.MediaDataSource
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.media3.common.Player
-import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
@@ -47,7 +45,7 @@ object WaveformExtractor {
 
     val refreshSignal = MutableSharedFlow<Long>(extraBufferCapacity = 1)
     private val gson = Gson()
-    private const val TARGET_SAMPLES = 150 // We want roughly 150 amplitude values for the UI
+    private const val TARGET_SAMPLES = 150
     private const val TAG = "NZik_AudioBar"
 
     // A manual refresh can race download finalization, so retries allow the cache to settle.
@@ -323,77 +321,6 @@ object WaveformExtractor {
             }
         }
         return WaveformResult.NotReady
-    }
-
-    private class ExoMediaDataSource(
-        private val dataSourceFactory: DataSource.Factory,
-        private val cacheKey: String
-    ) : MediaDataSource() {
-
-        private var dataSource: DataSource? = null
-        private var currentPosition: Long = -1
-        private var size: Long = -1
-
-        init {
-            val ds = dataSourceFactory.createDataSource()
-            try {
-                val spec = DataSpec.Builder()
-                    .setUri(Uri.parse("https://fake.uri"))
-                    .setKey(cacheKey)
-                    .build()
-                size = ds.open(spec)
-            } catch (e: Exception) {
-                Timber.tag("NZik_AudioBar").e(e, "ExoMediaDataSource init failed for $cacheKey")
-            } finally {
-                ds.close()
-            }
-        }
-
-        override fun readAt(position: Long, buffer: ByteArray, offset: Int, readSize: Int): Int {
-            return try {
-                var ds = this.dataSource
-                if (ds == null || position != currentPosition) {
-                    ds?.close()
-                    ds = dataSourceFactory.createDataSource()
-                    this.dataSource = ds
-                    val spec = DataSpec.Builder()
-                        .setUri(Uri.parse("https://fake.uri"))
-                        .setKey(cacheKey)
-                        .setPosition(position)
-                        .build()
-                    val bytesToRead = ds.open(spec)
-                    if (bytesToRead == 0L) {
-                        return -1
-                    }
-                    currentPosition = position
-                }
-
-                var totalRead = 0
-                while (totalRead < readSize) {
-                    val bytesRead = ds.read(buffer, offset + totalRead, readSize - totalRead)
-                    if (bytesRead <= 0) {
-                        break
-                    }
-                    totalRead += bytesRead
-                    currentPosition += bytesRead
-                }
-                return if (totalRead == 0) -1 else totalRead
-            } catch (e: Exception) {
-                Timber.tag("NZik_AudioBar").e("ExoMediaDataSource readAt failed at $position for $cacheKey: ${e.message}")
-                return -1
-            }
-        }
-
-        override fun getSize(): Long = size
-
-        override fun close() {
-            try {
-                dataSource?.close()
-            } catch (error: Exception) {
-                Timber.tag("WaveformExtractor").d("Unable to close waveform data source (%s)", error.javaClass.simpleName)
-            }
-            dataSource = null
-        }
     }
 }
 
