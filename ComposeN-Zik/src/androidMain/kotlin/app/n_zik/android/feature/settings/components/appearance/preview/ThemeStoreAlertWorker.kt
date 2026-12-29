@@ -54,8 +54,7 @@ internal class ThemeStoreAlertWorker internal constructor(
 
         val id = if (notificationsEnabled && mayCheckCreator(context, owner)) GitHubAccount.userId(context) else null
         val library = ThemeStoreLibrary(preferences)
-        val needsCatalog = library.hasAutomaticDownloads() || library.hasRestoredStoreUpdates(notificationsEnabled) ||
-            (notificationsEnabled && library.hasNotificationSubscriptions())
+        val needsCatalog = library.needsCatalog(notificationsEnabled)
         val now = System.currentTimeMillis()
         val pending = id?.let { dueCreatorDecisions(context, it, now) }.orEmpty()
         val lastCheck = preferences.getLong(lastCheckKey, 0L)
@@ -69,6 +68,10 @@ internal class ThemeStoreAlertWorker internal constructor(
         if (catalogDue && mayCheck(context, owner)) preferences.edit { putLong(lastCheckKey, now) }
         Result.success()
     }
+
+    private fun ThemeStoreLibrary.needsCatalog(notificationsEnabled: Boolean): Boolean =
+        hasAutomaticDownloads() || hasRestoredStoreUpdates(notificationsEnabled) ||
+            (notificationsEnabled && hasNotificationSubscriptions())
 
     private fun mayCheck(context: Context, owner: ProfileStorageIdentity): Boolean {
         return ProfileWorkOwner.isBound(context, owner) && !OfflineMode.enabled(context)

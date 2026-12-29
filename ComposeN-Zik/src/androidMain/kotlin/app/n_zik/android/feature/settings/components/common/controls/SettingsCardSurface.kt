@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.design.feedback.PressFeedbackHorizontalInset
 import app.n_zik.android.design.glass.artwork.GlassArtworkContent
+import app.n_zik.android.design.glass.backdrop.Backdrop
 import app.n_zik.android.design.glass.controls.GlassControlOverflowSurface
 import app.n_zik.android.design.glass.material.backgrounds.glassSettingsCardBackground
 import app.n_zik.android.design.glass.material.backgrounds.glassSettingsCardRim
@@ -80,20 +81,21 @@ internal fun SettingsCardSurface(
     val surfaceSettings = if (foregroundRim) settings.copy(rim = 0f) else settings
     val sourceBackdrop = rememberInlineGlassBackdrop(backgroundColor)
     val glassCard = settings.usesGlassMaterial(GlassArea.SettingsCards)
-    val foregroundSurface = if (glassCard) surfaceSettings.settingsForeground(backgroundColor, containerColor) else null
+    val foregroundSurface = surfaceSettings.settingsForeground(glassCard, backgroundColor, containerColor)
     if (settings.settingsControlsMayOverflow()) {
+        val exportMaterial = glassCard && !foregroundRim
         GlassMaterialContainerScope(
             modifier = Modifier,
             materialSource = sourceBackdrop.takeIf { glassCard },
             foregroundFill = foregroundSurface,
-            sectionFilm = if (glassCard && !foregroundRim) null else containerColor.compositeOver(backgroundColor),
-            material = if (glassCard && !foregroundRim) { exported ->
+            sectionFilm = if (exportMaterial) null else containerColor.compositeOver(backgroundColor),
+            material = if (exportMaterial) { exported ->
                 Modifier.clip(shape).glassSettingsCardBackground(
                     backgroundColor, containerColor, shape, surfaceSettings, exported, sourceBackdrop)
             } else null,
         ) { material ->
             GlassControlOverflowSurface(modifier, shape, surface = {
-                if (settings.usesGlassMaterial(GlassArea.SettingsCards)) {
+                if (glassCard) {
                     Box(Modifier.matchParentSize().then(
                         if (foregroundRim) Modifier.clip(shape).glassSettingsCardBackground(
                             backgroundColor, containerColor, shape, surfaceSettings, sourceBackdrop = sourceBackdrop,
@@ -106,15 +108,12 @@ internal fun SettingsCardSurface(
                     ) { }
                 }
             }, content = {
-                val controlSource = if (foregroundRim) sourceBackdrop else LocalGlassContainerBackdrop.current
-                CompositionLocalProvider(LocalGlassMaterialSource provides controlSource) {
-                    content()
-                }
+                OverflowControlContent(foregroundRim, sourceBackdrop, content)
             })
         }
         return
     }
-    if (settings.usesGlassMaterial(GlassArea.SettingsCards)) {
+    if (glassCard) {
         Column(
             modifier = modifier
                 .clip(shape)
@@ -129,8 +128,20 @@ internal fun SettingsCardSurface(
 }
 
 @Composable
-private fun GlassSettings.settingsForeground(backgroundColor: Color, containerColor: Color): Color =
-    effectiveSurfaceColor(backgroundColor, glassFilmColor(forArea(GlassArea.SettingsCards), containerColor, menu = false))
+private fun ColumnScope.OverflowControlContent(
+    foregroundRim: Boolean,
+    sourceBackdrop: Backdrop,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val controlSource = if (foregroundRim) sourceBackdrop else LocalGlassContainerBackdrop.current
+    CompositionLocalProvider(LocalGlassMaterialSource provides controlSource) { content() }
+}
+
+@Composable
+private fun GlassSettings.settingsForeground(glassCard: Boolean, backgroundColor: Color, containerColor: Color): Color? {
+    if (!glassCard) return null
+    return effectiveSurfaceColor(backgroundColor, glassFilmColor(forArea(GlassArea.SettingsCards), containerColor, menu = false))
+}
 
 @Composable
 private fun NativeSettingsCard(

@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
@@ -180,6 +181,20 @@ open class ThemePreviewActivity : ComponentActivity() {
     }
 
     @Composable
+    private fun PreviewPreparationStatus(failed: Boolean, onRetry: () -> Unit, onCancel: () -> Unit) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (failed) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    BasicText(stringResource(R.string.theme_store_catalog_unavailable))
+                    ButtonRow(listOf(DialogButton(stringResource(R.string.common_action_retry), onRetry)))
+                }
+            } else {
+                ThemePreviewProgressDialog(onCancel = onCancel)
+            }
+        }
+    }
+
+    @Composable
     private fun PreviewPreparation(document: String?, submissionCapture: Boolean, insetFrame: ThemePreviewInsetFrame) {
         var ready by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
@@ -225,16 +240,7 @@ open class ThemePreviewActivity : ComponentActivity() {
         } else if (preparationCancelled) {
             GalleryActions(emptyMap(), null, onGenerate = { attempt++ }, onReplace = { _, _ -> })
         } else {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (failed) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        BasicText(stringResource(R.string.theme_store_catalog_unavailable))
-                        ButtonRow(listOf(DialogButton(stringResource(R.string.common_action_retry), { attempt++ })))
-                    }
-                } else {
-                    ThemePreviewProgressDialog(onCancel = cancelPreparation)
-                }
-            }
+            PreviewPreparationStatus(failed, onRetry = { attempt++ }, onCancel = cancelPreparation)
         }
     }
 
@@ -293,10 +299,7 @@ internal fun PreviewPage(session: ThemePreviewSession, theme: ThemePreviewAppear
         val bottomPadding = previewDock.bottomPadding(dockGeometry)
         val sheet = rememberPlayerSheetState(0.dp, maxHeight, miniHeight + safePadding.calculateBottomPadding(),
             if (fullPlayer) expandedAnchor else collapsedAnchor)
-        val windowInsets = safeInsets.add(WindowInsets(
-            top = if (!fullPlayer && topPlayer) miniHeight else 0.dp,
-            bottom = if (!fullPlayer && !topPlayer) miniHeight else 0.dp,
-        ))
+        val windowInsets = safeInsets.withPreviewPlayer(fullPlayer, topPlayer, miniHeight)
         val anchor = rememberPreviewTopAnchor(previewDock, safePadding, topNavHeight, dockGeometry)
 
         CompositionLocalProvider(
@@ -389,3 +392,9 @@ private fun PreviewNavigation(
         }
     }
 }
+
+private fun WindowInsets.withPreviewPlayer(fullPlayer: Boolean, topPlayer: Boolean, miniHeight: Dp): WindowInsets =
+    add(WindowInsets(
+        top = if (!fullPlayer && topPlayer) miniHeight else 0.dp,
+        bottom = if (!fullPlayer && !topPlayer) miniHeight else 0.dp,
+    ))

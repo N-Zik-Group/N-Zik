@@ -82,7 +82,6 @@ import app.n_zik.android.feature.settings.components.common.search.settingsSearc
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 
 // Effect controls adapted from Square GlassSettings (Convx Project, GPL-3.0); see NOTICE-square.txt.
-/** Dedicated native settings page with a live preview independent of the master switch. */
 @Composable
 internal fun rememberGlassSearchResults(query: String): List<SettingsEntryTarget> {
     val context = LocalContext.current
@@ -91,6 +90,7 @@ internal fun rememberGlassSearchResults(query: String): List<SettingsEntryTarget
     }
 }
 
+/** Settings page with a live preview independent of the master switch. */
 @Composable
 fun GlassSettingsPage(target: String = "", onSearchTarget: ((String) -> Unit)? = null) {
     val host = LocalGlassMenuHost.current
@@ -134,14 +134,9 @@ internal fun GlassSettingsContent(
     val refractive = renderer == GlassRenderer.Refraction
     val ink = colorPalette().text
 
-    val pagePadding = if (onboardingFooter != null) WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
-        else rememberSettingsContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer + 24.dp))
+    val pagePadding = rememberGlassPagePadding(onboardingFooter != null)
     val previewPadding = rememberPreviewPadding(pagePadding)
-    val visibleChromeInset = if (pinPreview && onboardingFooter == null) {
-        rememberPullRefreshOverlayInsetProvider()
-    } else {
-        remember { { 0.dp } }
-    }
+    val visibleChromeInset = rememberGlassChromeInset(pinPreview, onboardingFooter != null)
     val topPadding = rememberPinnedTopPadding(pinPreview, visibleChromeInset)
 
     CompositionLocalProvider(LocalSettingsTargets provides registry) {
@@ -282,6 +277,16 @@ private fun LazyListScope.glassSettingsGroups(
         item("onboarding.footer", contentType = "footer") { footer() }
     }
 }
+
+@Composable
+private fun rememberGlassPagePadding(onboarding: Boolean): PaddingValues =
+    if (onboarding) WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
+    else rememberSettingsContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer + 24.dp))
+
+@Composable
+private fun rememberGlassChromeInset(pinPreview: Boolean, onboarding: Boolean): () -> Dp =
+    if (pinPreview && !onboarding) rememberPullRefreshOverlayInsetProvider()
+    else remember { { 0.dp } }
 
 @Composable
 private fun rememberPreviewPadding(pagePadding: PaddingValues): PaddingValues {

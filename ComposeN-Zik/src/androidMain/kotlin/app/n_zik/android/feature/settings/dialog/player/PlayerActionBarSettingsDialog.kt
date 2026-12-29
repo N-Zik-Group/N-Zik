@@ -90,6 +90,9 @@ private fun buildButtonDefs(): Map<String, ButtonDef> = mapOf(
     "audioVideo" to ButtonDef("audioVideo", playerActionBarBottomAudioVideoKey, R.drawable.video, R.string.settings_toolbar_audio_video, false),
 )
 
+private fun requiredBottomActions(topSlots: List<String>): Set<String> =
+    if (ToolbarAction.MENU.id !in topSlots) setOf(ToolbarAction.MENU.id) else emptySet()
+
 private val slotLabels = listOf(
     R.string.settings_toolbar_player_left_slot,
     R.string.settings_toolbar_player_center_slot,
@@ -185,7 +188,7 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
 
         var workingOrder by remember { mutableStateOf(initial.first) }
         var workingToggles by remember { mutableStateOf(initial.second) }
-        val bottomMenuRequired = ToolbarAction.MENU.id !in workingSlots
+        val lockedActions = requiredBottomActions(workingSlots)
 
         val lazyListState = rememberLazyListState()
         val slotScrollState = rememberScrollState()
@@ -217,7 +220,7 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
             items = items,
             lazyListState = lazyListState,
             onMove = moveItem,
-            lockedCheckedIds = if (bottomMenuRequired) setOf(ToolbarAction.MENU.id) else emptySet(),
+            lockedCheckedIds = lockedActions,
             unavailableIds = workingSlots.filterTo(mutableSetOf()) { it in buttonDefs },
             checkedStatesOverride = if (tabIndex == 0) emptyList() else workingToggles.toList(),
             onCheckedChange = { index, newValue ->
@@ -266,7 +269,7 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
                 values = topLabels.keys.filter { canAssignPlayerTopSlot(workingSlots, index, it) },
                 valueText = { stringResource(topLabels.getValue(it)) },
                 valueModifier = { action ->
-                    if (action == targetAction && targetSlot == null && nestedTarget != null) {
+                    if (action == targetAction && targetSlot == null) {
                         Modifier.settingsSearchTarget(nestedTarget.id)
                     } else Modifier
                 },

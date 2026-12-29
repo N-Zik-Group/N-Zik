@@ -132,6 +132,20 @@ internal class PreviewTopAnchor(
     val placementKey: List<Any?>,
 )
 
+internal fun previewTopInset(
+    navPosition: NavigationBarPosition,
+    hasTabs: Boolean,
+    safePadding: PaddingValues,
+    topNavHeight: Dp,
+): Dp = miniPlayerTopInset(
+    statusBarTop = safePadding.calculateTopPadding(),
+    barsHidden = false,
+    hasTopNavBar = hasTabs && navPosition == NavigationBarPosition.Top,
+    headerHeight = if (navPosition.isHorizontal) APP_HEADER_HEIGHT else 0.dp,
+    topNavBarHeight = topNavHeight,
+    gap = if (navPosition.isHorizontal) MINI_PLAYER_TOP_GAP else 0.dp,
+)
+
 @Composable
 internal fun rememberPreviewTopAnchor(
     preview: PreviewDock,
@@ -142,14 +156,7 @@ internal fun rememberPreviewTopAnchor(
     val navPosition = preview.navPosition
     val hasTabs = preview.hasTabs
     val topPlayer = preview.topPlayer
-    val topInset = miniPlayerTopInset(
-        statusBarTop = safePadding.calculateTopPadding(),
-        barsHidden = false,
-        hasTopNavBar = hasTabs && navPosition == NavigationBarPosition.Top,
-        headerHeight = if (navPosition.isHorizontal) APP_HEADER_HEIGHT else 0.dp,
-        topNavBarHeight = topNavHeight,
-        gap = if (navPosition.isHorizontal) MINI_PLAYER_TOP_GAP else 0.dp,
-    )
+    val topInset = previewTopInset(navPosition, hasTabs, safePadding, topNavHeight)
     val baseInset: () -> Dp = { topInset }
     val baseTopInset = rememberUpdatedState<(() -> Dp)?>(if (topPlayer) baseInset else null)
     val topGap = rememberUpdatedState(if (navPosition.isHorizontal) MINI_PLAYER_TOP_GAP else 0.dp)
