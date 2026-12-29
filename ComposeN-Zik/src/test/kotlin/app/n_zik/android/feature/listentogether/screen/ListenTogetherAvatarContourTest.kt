@@ -21,6 +21,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
@@ -141,16 +143,7 @@ class ListenTogetherAvatarContourTest {
                 assertEquals(faceBounds[role], face.fetchSemanticsNode().boundsInRoot)
                 val pixels = face.captureToImage().toPixelMap()
                 val original = nativeFaces.getValue(role)
-                val inset = with(compose.density) { 4.dp.toPx() }
-                val radius = pixels.width / 2f - inset
-                for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
-                    val dx = x + .5f - pixels.width / 2f
-                    val dy = y + .5f - pixels.height / 2f
-                    if (!drawsContour || dx*dx + dy*dy < radius*radius) {
-                        assertEquals("$role face/initials must not be distorted at $x,$y", original[x,y], pixels[x,y])
-                    }
-                }
-                if (drawsContour) assertNotEquals("$role rim follows the actual56dp face edge", original[0,pixels.height/2], pixels[0,pixels.height/2])
+                assertFaceContour(role, pixels, original, drawsContour)
                 val host = compose.onNodeWithTag("fixture.$role")
                 val scene = host.captureToImage().toPixelMap()
                 val originalScene = nativeScenes.getValue(role)
@@ -165,28 +158,56 @@ class ListenTogetherAvatarContourTest {
                     }
                 }
                 if (role != "guest") {
-                    val badge = compose.onNodeWithTag("listen.avatar.badge.$role", useUnmergedTree = true)
-                    assertEquals(badgeBounds[role], badge.fetchSemanticsNode().boundsInRoot)
-                    val badgeRect = badge.fetchSemanticsNode().boundsInRoot
-                    val cx = badgeRect.center.x - hostBounds.left
-                    val cy = badgeRect.center.y - hostBounds.top
-                    val innerRadius = badgeRect.width / 2f - 2f
-                    for (y in 0 until scene.height) for (x in 0 until scene.width) {
-                        val dx = x + .5f - cx
-                        val dy = y + .5f - cy
-                        if (dx*dx + dy*dy < innerRadius*innerRadius) {
-                            if (role == "host" || !drawsContour) {
-                                assertEquals("Opaque host badge and native OFF must stay pixel-identical", originalScene[x,y], scene[x,y])
-                            } else {
-                                // Exact independent Compose source-over rendering preserves native
-                                // alpha and glyph AA while proving the rim is beneath the badge.
-                                assertEquals("Current-user badge must render above the shared face rim at $x,$y",
-                                    currentBadgeReference[x,y], scene[x,y])
-                                if (originalScene[x,y] == DefaultDarkColorPalette.onAccent) {
-                                    assertEquals("Opaque rank glyph remains pixel-identical", originalScene[x,y], scene[x,y])
-                                }
-                            }
-                        }
+                    assertBadgeLayer(
+                        role, badgeBounds[role], hostBounds, scene, originalScene,
+                        drawsContour, currentBadgeReference,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun assertFaceContour(role: String, pixels: PixelMap, original: PixelMap, drawsContour: Boolean) {
+        val inset = with(compose.density) { 4.dp.toPx() }
+        val radius = pixels.width / 2f - inset
+        for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
+            val dx = x + .5f - pixels.width / 2f
+            val dy = y + .5f - pixels.height / 2f
+            if (!drawsContour || dx*dx + dy*dy < radius*radius) {
+                assertEquals("$role face/initials must not be distorted at $x,$y", original[x,y], pixels[x,y])
+            }
+        }
+        if (drawsContour) assertNotEquals("$role rim follows the actual 56dp face edge", original[0,pixels.height/2], pixels[0,pixels.height/2])
+    }
+
+    private fun assertBadgeLayer(
+        role: String,
+        expectedBounds: Rect?,
+        hostBounds: Rect,
+        scene: PixelMap,
+        originalScene: PixelMap,
+        drawsContour: Boolean,
+        currentBadgeReference: PixelMap,
+    ) {
+        val badge = compose.onNodeWithTag("listen.avatar.badge.$role", useUnmergedTree = true)
+        assertEquals(expectedBounds, badge.fetchSemanticsNode().boundsInRoot)
+        val badgeRect = badge.fetchSemanticsNode().boundsInRoot
+        val cx = badgeRect.center.x - hostBounds.left
+        val cy = badgeRect.center.y - hostBounds.top
+        val innerRadius = badgeRect.width / 2f - 2f
+        for (y in 0 until scene.height) for (x in 0 until scene.width) {
+            val dx = x + .5f - cx
+            val dy = y + .5f - cy
+            if (dx*dx + dy*dy < innerRadius*innerRadius) {
+                if (role == "host" || !drawsContour) {
+                    assertEquals("Opaque host badge and native OFF must stay pixel-identical", originalScene[x,y], scene[x,y])
+                } else {
+                    // Exact independent Compose source-over rendering preserves native
+                    // alpha and glyph AA while proving the rim is beneath the badge.
+                    assertEquals("Current-user badge must render above the shared face rim at $x,$y",
+                        currentBadgeReference[x,y], scene[x,y])
+                    if (originalScene[x,y] == DefaultDarkColorPalette.onAccent) {
+                        assertEquals("Opaque rank glyph remains pixel-identical", originalScene[x,y], scene[x,y])
                     }
                 }
             }

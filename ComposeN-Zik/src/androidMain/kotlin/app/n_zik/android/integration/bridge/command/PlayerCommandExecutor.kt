@@ -203,103 +203,126 @@ internal class PlayerCommandExecutor(
     private fun apply(p: Player, command: BridgeCommand, items: List<MediaItem>): Outcome {
         val commandId = command.commandId
         return when (val action = command.action) {
-            PlayerAction.Play -> {
-                val idle = p.playbackState == Player.STATE_IDLE
-                if (idle) p.prepare()
-                p.play()
-                val awaiting = awaitingPlayback(p)
-                // Loading (from idle) or buffering: a failure can still follow
-                if (idle || awaiting) lateFailures.trackLoad(commandId)
-                Outcome.Done(awaiting)
-            }
+            PlayerAction.Play -> play(p, commandId)
             PlayerAction.Pause -> {
                 p.pause()
                 Outcome.Done()
             }
-            is PlayerAction.Seek -> {
-                if (p.mediaItemCount == 0) return Outcome.Refused(Refusal.MISMATCH)
-                val duration = p.duration
-                val target = if (duration != C.TIME_UNSET && duration > 0) action.positionMs.coerceAtMost(duration) else action.positionMs
-                p.seekTo(target)
-                Outcome.Done()
-            }
+            is PlayerAction.Seek -> seek(p, action)
             PlayerAction.Next -> {
                 p.playNext()
                 lateFailures.trackLoad(commandId)
                 Outcome.Done(awaitingPlayback(p))
             }
-            PlayerAction.Previous -> {
-                // Same rule as the phone's previous button (Modern controls)
-                val jumpSeconds = settings.jumpPreviousSeconds()
-                if (shouldRestartTrackOnPrevious(p.hasPreviousMediaItem(), p.currentPosition, jumpSeconds)) {
-                    p.seekTo(0)
-                    Outcome.Done()
-                } else {
-                    p.playPrevious()
-                    lateFailures.trackLoad(commandId)
-                    Outcome.Done(awaitingPlayback(p))
-                }
-            }
+            PlayerAction.Previous -> previous(p, commandId)
             is PlayerAction.Speed -> {
                 // Pitch unchanged, and persisted like the phone's speed menu
                 p.playbackParameters = PlaybackParameters(action.speed, p.playbackParameters.pitch)
                 settings.saveSpeed(action.speed)
                 Outcome.Done()
             }
-            is PlayerAction.Repeat -> {
-                p.repeatMode = when (action.mode) {
-                    RepeatModeDto.OFF -> Player.REPEAT_MODE_OFF
-                    RepeatModeDto.ONE -> Player.REPEAT_MODE_ONE
-                    RepeatModeDto.ALL -> Player.REPEAT_MODE_ALL
-                }
-                Outcome.Done()
-            }
+            is PlayerAction.Repeat -> repeat(p, action)
             is PlayerAction.Shuffle -> {
                 p.shuffleModeEnabled = action.enabled
                 Outcome.Done()
             }
-            is PlayerAction.QueuePlay -> {
-                p.setMediaItems(items, action.startIndex, action.positionMs)
-                p.prepare()
-                p.restoreGlobalVolume()
-                p.playWhenReady = true
-                lateFailures.trackLoad(commandId)
-                Outcome.Done(awaitingPlayback(p))
-            }
-            is PlayerAction.QueueAdd -> addToQueue(p, action.position, items, commandId)
-            is PlayerAction.QueueRemove -> {
-                val window = PlayerStateReader.windowIndexOf(p, action.index, action.trackId)
-                    ?: return Outcome.Refused(Refusal.MISMATCH)
-                val removesCurrent = window == p.currentMediaItemIndex
-                p.removeMediaItem(window)
-                if (removesCurrent && p.playWhenReady && p.mediaItemCount > 0) lateFailures.trackLoad(commandId)
-                Outcome.Done()
-            }
-            is PlayerAction.QueueMove -> {
-                // Decision 2026-09-30: a move is only defined in the natural order
-                if (p.shuffleModeEnabled) return Outcome.Refused(Refusal.REJECTED)
-                val from = PlayerStateReader.windowIndexOf(p, action.fromIndex, action.trackId)
-                if (from == null || action.toIndex !in 0 until p.mediaItemCount) return Outcome.Refused(Refusal.MISMATCH)
-                p.moveMediaItem(from, action.toIndex)
-                Outcome.Done()
-            }
-            is PlayerAction.QueueJump -> {
-                val window = PlayerStateReader.windowIndexOf(p, action.index, action.trackId)
-                    ?: return Outcome.Refused(Refusal.MISMATCH)
-                p.seekTo(window, 0L)
-                p.prepare()
-                p.restoreGlobalVolume()
-                p.playWhenReady = true
-                lateFailures.trackLoad(commandId)
-                Outcome.Done(awaitingPlayback(p))
-            }
-            PlayerAction.QueueClear -> {
-                p.stop()
-                p.clearMediaItems()
-                Outcome.Done()
-            }
+            is PlayerAction.QueueAction -> applyQueueAction(p, action, items, commandId)
             // Handled before the player is reached (see execute)
             is PlayerAction.Output -> Outcome.Done()
+        }
+    }
+
+    private fun play(p: Player, commandId: String?): Outcome {
+        val idle = p.playbackState == Player.STATE_IDLE
+        if (idle) p.prepare()
+        p.play()
+        val awaiting = awaitingPlayback(p)
+        // Loading (from idle) or buffering: a failure can still follow
+        if (idle || awaiting) lateFailures.trackLoad(commandId)
+        return Outcome.Done(awaiting)
+    }
+
+    private fun seek(p: Player, action: PlayerAction.Seek): Outcome {
+        if (p.mediaItemCount == 0) return Outcome.Refused(Refusal.MISMATCH)
+        val duration = p.duration
+        val target = if (duration != C.TIME_UNSET && duration > 0) action.positionMs.coerceAtMost(duration) else action.positionMs
+        p.seekTo(target)
+        return Outcome.Done()
+    }
+
+    private fun repeat(p: Player, action: PlayerAction.Repeat): Outcome {
+        p.repeatMode = when (action.mode) {
+            RepeatModeDto.OFF -> Player.REPEAT_MODE_OFF
+            RepeatModeDto.ONE -> Player.REPEAT_MODE_ONE
+            RepeatModeDto.ALL -> Player.REPEAT_MODE_ALL
+        }
+        return Outcome.Done()
+    }
+
+    private fun removeFromQueue(p: Player, action: PlayerAction.QueueRemove, commandId: String?): Outcome {
+        val window = PlayerStateReader.windowIndexOf(p, action.index, action.trackId)
+            ?: return Outcome.Refused(Refusal.MISMATCH)
+        val removesCurrent = window == p.currentMediaItemIndex
+        p.removeMediaItem(window)
+        if (removesCurrent && p.playWhenReady && p.mediaItemCount > 0) lateFailures.trackLoad(commandId)
+        return Outcome.Done()
+    }
+
+    private fun moveInQueue(p: Player, action: PlayerAction.QueueMove): Outcome {
+        // Decision 2026-09-30: a move is only defined in the natural order
+        if (p.shuffleModeEnabled) return Outcome.Refused(Refusal.REJECTED)
+        val from = PlayerStateReader.windowIndexOf(p, action.fromIndex, action.trackId)
+        if (from == null || action.toIndex !in 0 until p.mediaItemCount) return Outcome.Refused(Refusal.MISMATCH)
+        p.moveMediaItem(from, action.toIndex)
+        return Outcome.Done()
+    }
+
+    private fun jumpInQueue(p: Player, action: PlayerAction.QueueJump, commandId: String?): Outcome {
+        val window = PlayerStateReader.windowIndexOf(p, action.index, action.trackId)
+            ?: return Outcome.Refused(Refusal.MISMATCH)
+        p.seekTo(window, 0L)
+        p.prepare()
+        p.restoreGlobalVolume()
+        p.playWhenReady = true
+        lateFailures.trackLoad(commandId)
+        return Outcome.Done(awaitingPlayback(p))
+    }
+
+    private fun previous(p: Player, commandId: String?): Outcome {
+        // Same rule as the phone's previous button (Modern controls)
+        val jumpSeconds = settings.jumpPreviousSeconds()
+        return if (shouldRestartTrackOnPrevious(p.hasPreviousMediaItem(), p.currentPosition, jumpSeconds)) {
+            p.seekTo(0)
+            Outcome.Done()
+        } else {
+            p.playPrevious()
+            lateFailures.trackLoad(commandId)
+            Outcome.Done(awaitingPlayback(p))
+        }
+    }
+
+    private fun applyQueueAction(
+        p: Player,
+        action: PlayerAction.QueueAction,
+        items: List<MediaItem>,
+        commandId: String?,
+    ): Outcome = when (action) {
+        is PlayerAction.QueuePlay -> {
+            p.setMediaItems(items, action.startIndex, action.positionMs)
+            p.prepare()
+            p.restoreGlobalVolume()
+            p.playWhenReady = true
+            lateFailures.trackLoad(commandId)
+            Outcome.Done(awaitingPlayback(p))
+        }
+        is PlayerAction.QueueAdd -> addToQueue(p, action.position, items, commandId)
+        is PlayerAction.QueueRemove -> removeFromQueue(p, action, commandId)
+        is PlayerAction.QueueMove -> moveInQueue(p, action)
+        is PlayerAction.QueueJump -> jumpInQueue(p, action, commandId)
+        PlayerAction.QueueClear -> {
+            p.stop()
+            p.clearMediaItems()
+            Outcome.Done()
         }
     }
 

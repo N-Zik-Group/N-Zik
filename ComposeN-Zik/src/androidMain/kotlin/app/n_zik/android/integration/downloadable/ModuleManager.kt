@@ -166,17 +166,7 @@ class ModuleManager(
                 updateState(def.id, if (isUpdate) ModuleState.UPDATING() else ModuleState.DOWNLOADING(0f))
                 coroutineContext.ensureActive()
                 listener.onDownloadStarted(def, isUpdate)
-                // Throttle: one emission per ~1% step, a full download would
-                // otherwise emit per 8 KB chunk (thousands of StateFlow updates)
-                var lastEmitted = -1f
-                source.download(def, tmp) { progress ->
-                    if (progress - lastEmitted >= 0.01f || progress >= 1f) {
-                        lastEmitted = progress
-                        val downloading = if (isUpdate) ModuleState.UPDATING(progress) else ModuleState.DOWNLOADING(progress)
-                        updateState(def.id, downloading)
-                        listener.onDownloadProgress(def, progress)
-                    }
-                }
+                downloadModule(def, tmp, isUpdate)
                 coroutineContext.ensureActive()
                 if (sha256Hex(tmp) != def.sha256) {
                     throw IOException("SHA-256 mismatch for module ${def.id}")
@@ -185,13 +175,7 @@ class ModuleManager(
                 extractSoFiles(def, abi, tmp, staging)
                 writeManifest(staging, def.soFiles.getValue(abi))
                 coroutineContext.ensureActive()
-                // Staged swap: the old module dir disappears only once the new one is
-                // fully extracted and manifest-verified
-                pinnedDir.deleteRecursively()
-                if (!staging.renameTo(pinnedDir)) {
-                    staging.copyRecursively(pinnedDir, overwrite = true)
-                    staging.deleteRecursively()
-                }
+                installStagedModule(pinnedDir, staging)
                 staging = null
                 tmp.delete()
                 deleteStaleVersionDirs(def, abi, def.version)
@@ -213,6 +197,30 @@ class ModuleManager(
                 tmp.delete()
                 staging?.deleteRecursively()
             }
+        }
+    }
+
+    private suspend fun downloadModule(def: ModuleDefinition, tmp: File, isUpdate: Boolean) {
+        // Throttle: one emission per ~1% step, a full download would
+        // otherwise emit per 8 KB chunk (thousands of StateFlow updates)
+        var lastEmitted = -1f
+        source.download(def, tmp) { progress ->
+            if (progress - lastEmitted >= 0.01f || progress >= 1f) {
+                lastEmitted = progress
+                val downloading = if (isUpdate) ModuleState.UPDATING(progress) else ModuleState.DOWNLOADING(progress)
+                updateState(def.id, downloading)
+                listener.onDownloadProgress(def, progress)
+            }
+        }
+    }
+
+    private fun installStagedModule(pinnedDir: File, staging: File) {
+        // Staged swap: the old module dir disappears only once the new one is
+        // fully extracted and manifest-verified
+        pinnedDir.deleteRecursively()
+        if (!staging.renameTo(pinnedDir)) {
+            staging.copyRecursively(pinnedDir, overwrite = true)
+            staging.deleteRecursively()
         }
     }
 

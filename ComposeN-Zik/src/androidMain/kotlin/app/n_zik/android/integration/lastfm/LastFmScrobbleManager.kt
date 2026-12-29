@@ -326,19 +326,23 @@ class LastFmScrobbleManager(
 
             if (resume) timerStartedAt = clock()
             delay(remainingMs)
-            while (gen == jobGeneration && mediaId == trackedMediaId && !destroyed) {
-                val item = trackedItem ?: return@launch
-                val metadata = item.readTrackMetadata()
-                val submission = synchronized(this@LastFmScrobbleManager) {
-                    if (gen != jobGeneration || destroyed) return@launch
-                    if (item !== trackedItem) null else {
-                        phase = Phase.Done
-                        trackStartedAtEpochSeconds to durationSeconds()
-                    }
-                } ?: continue
-                if (metadata != null) externalScope.launch { sendScrobble(metadata, submission.first, submission.second) }
-                return@launch
-            }
+            submitCurrentTrack(gen, mediaId)
+        }
+    }
+
+    private suspend fun submitCurrentTrack(gen: Long, mediaId: String) {
+        while (gen == jobGeneration && mediaId == trackedMediaId && !destroyed) {
+            val item = trackedItem ?: return
+            val metadata = item.readTrackMetadata()
+            val submission = synchronized(this) {
+                if (gen != jobGeneration || destroyed) return
+                if (item !== trackedItem) null else {
+                    phase = Phase.Done
+                    trackStartedAtEpochSeconds to durationSeconds()
+                }
+            } ?: continue
+            if (metadata != null) externalScope.launch { sendScrobble(metadata, submission.first, submission.second) }
+            return
         }
     }
 

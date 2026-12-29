@@ -193,22 +193,7 @@ internal object WidgetAppearance {
             (options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 200) * density).roundToInt().coerceAtLeast(1),
             (options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 100) * density).roundToInt().coerceAtLeast(1),
             density, appContext.resources.configuration.fontScale, durationVisible)
-        // Home rows determine the wrap-content card height even when the host size is unchanged.
-        val cache = measurements.takeUnless { views.layoutId == R.layout.widget_home }
-        val bounds = cache?.get(key) ?: withContext(NzikDispatchers.UI) {
-            // An AppCompat activity inflater can replace framework ImageViews with incompatible subclasses.
-            val root = views.apply(appContext, FrameLayout(appContext))
-            val heightMode = if (root.layoutParams?.height == ViewGroup.LayoutParams.WRAP_CONTENT)
-                View.MeasureSpec.AT_MOST else View.MeasureSpec.EXACTLY
-            root.measure(View.MeasureSpec.makeMeasureSpec(key.width, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(key.height, heightMode))
-            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
-            (backgroundIds + artworkIds).mapNotNull { id ->
-                val view = root.findViewById<ImageView>(id) ?: return@mapNotNull null
-                if (view.width <= 0 || view.height <= 0) return@mapNotNull null
-                id to Bounds(view.width, view.height, view.scaleType == ImageView.ScaleType.FIT_CENTER)
-            }.toMap().also { cache?.put(key, it) }
-        }
+        val bounds = measureWidget(views, appContext, key)
         withContext(NzikDispatchers.MEDIA) {
             val roundness = WidgetRoundness.read(context)
             val cropVideo = context.preferences.getBoolean(cropVideoThumbnailsKey, true)
@@ -225,16 +210,45 @@ internal object WidgetAppearance {
                     if (badgePalette != null) image.badges?.draw(context, rendered, badgePalette)
                     views.setImageViewBitmap(id, rendered)
                 } else if (id in backgroundIds) {
-                    val radius = roundness.radius(size.width.toFloat(), size.height.toFloat(), density, false)
-                    val cacheKey = "${size.width}:${size.height}:$radius"
-                    val bitmap = backgrounds.get(cacheKey) ?: renderBitmap(size.width, size.height, radius) { canvas, paint, rect ->
-                        paint.color = Color.WHITE
-                        canvas.drawRect(rect, paint)
-                    }.also { backgrounds.put(cacheKey, it) }
-                    views.setImageViewBitmap(id, bitmap)
+                    paintBackground(views, id, size, roundness, density)
                 }
             }
         }
+    }
+
+    private suspend fun measureWidget(views: RemoteViews, appContext: Context, key: MeasurementKey): Map<Int, Bounds> {
+        // Home rows determine the wrap-content card height even when the host size is unchanged.
+        val cache = measurements.takeUnless { views.layoutId == R.layout.widget_home }
+        return cache?.get(key) ?: withContext(NzikDispatchers.UI) {
+            // An AppCompat activity inflater can replace framework ImageViews with incompatible subclasses.
+            val root = views.apply(appContext, FrameLayout(appContext))
+            val heightMode = if (root.layoutParams?.height == ViewGroup.LayoutParams.WRAP_CONTENT)
+                View.MeasureSpec.AT_MOST else View.MeasureSpec.EXACTLY
+            root.measure(View.MeasureSpec.makeMeasureSpec(key.width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(key.height, heightMode))
+            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+            (backgroundIds + artworkIds).mapNotNull { id ->
+                val view = root.findViewById<ImageView>(id) ?: return@mapNotNull null
+                if (view.width <= 0 || view.height <= 0) return@mapNotNull null
+                id to Bounds(view.width, view.height, view.scaleType == ImageView.ScaleType.FIT_CENTER)
+            }.toMap().also { cache?.put(key, it) }
+        }
+    }
+
+    private fun paintBackground(
+        views: RemoteViews,
+        id: Int,
+        size: Bounds,
+        roundness: WidgetRoundness,
+        density: Float,
+    ) {
+        val radius = roundness.radius(size.width.toFloat(), size.height.toFloat(), density, false)
+        val cacheKey = "${size.width}:${size.height}:$radius"
+        val bitmap = backgrounds.get(cacheKey) ?: renderBitmap(size.width, size.height, radius) { canvas, paint, rect ->
+            paint.color = Color.WHITE
+            canvas.drawRect(rect, paint)
+        }.also { backgrounds.put(cacheKey, it) }
+        views.setImageViewBitmap(id, bitmap)
     }
 
     internal fun artworkBitmap(context: Context, bitmap: Bitmap?, width: Int, height: Int, radius: Float, crop: Boolean = true): Bitmap =

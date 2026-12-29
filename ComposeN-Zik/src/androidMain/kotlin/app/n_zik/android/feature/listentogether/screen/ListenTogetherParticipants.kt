@@ -1,7 +1,5 @@
 package app.n_zik.android.feature.listentogether.screen
 
-import app.n_zik.android.design.buttons.icon.IconButton as ThemeIconButton
-import app.n_zik.android.design.icons.MenuSettingBadge
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,25 +32,30 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
+import app.n_zik.android.data.settings.menuStyleKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.buttons.icon.IconButton as ThemeIconButton
+import app.n_zik.android.design.feedback.shapedPressIndication
 import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.icons.MenuSettingBadge
 import app.n_zik.android.design.menu.GridMenu
 import app.n_zik.android.design.menu.ListMenu
 import app.n_zik.android.design.menu.entries.menuHeaderBackLeading
 import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
-import app.n_zik.android.feature.profiles.screen.ProfileAvatarFrame
-import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.design.styling.artistThumbnailShape
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.theme.options.MenuStyle
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.listentogether.session.transport.JoinRequestPayload
 import app.n_zik.android.feature.listentogether.session.transport.SuggestionReceivedPayload
 import app.n_zik.android.feature.listentogether.session.transport.UserInfo
-import app.n_zik.android.design.styling.artistThumbnailShape
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.data.settings.menuStyleKey
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.feature.profiles.screen.ProfileAvatarFrame
+import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 
 @Composable
 internal fun ConnectedUsersSection(
@@ -102,7 +105,12 @@ internal fun UserAvatar(
         modifier =
             Modifier
                 .width(72.dp)
-                .clickable(enabled = isClickable, onClick = onClick),
+                .clickable(
+                    interactionSource = null,
+                    indication = shapedPressIndication(uiRoundnessShape()),
+                    enabled = isClickable,
+                    onClick = onClick,
+                ),
     ) {
         Box(
             contentAlignment = Alignment.Center,

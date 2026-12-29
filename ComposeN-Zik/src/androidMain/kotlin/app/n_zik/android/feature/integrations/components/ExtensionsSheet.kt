@@ -1,15 +1,12 @@
 package app.n_zik.android.feature.integrations.components
 
-import app.n_zik.android.design.menu.sheet.roundedMenuSheetShape
 import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
@@ -33,18 +30,21 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.R
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
+import app.n_zik.android.design.dialog.common.selection.DialogTab
 import app.n_zik.android.design.glass.menu.SampledMenuSheet
 import app.n_zik.android.design.menu.ListMenu
-import app.n_zik.android.integration.downloadable.native.FfmpegModule
+import app.n_zik.android.design.menu.sheet.roundedMenuSheetShape
+import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.integration.downloadable.catalog.ModuleCatalog
 import app.n_zik.android.integration.downloadable.catalog.ModuleDefinition
-import app.n_zik.android.integration.downloadable.source.ModuleRemoteProbe
 import app.n_zik.android.integration.downloadable.catalog.ModuleState
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.integration.downloadable.native.FfmpegModule
+import app.n_zik.android.integration.downloadable.source.ModuleRemoteProbe
 
 private const val TAG = "ExtensionsSheet"
 
@@ -64,8 +64,7 @@ fun ExtensionsSheet(
 ) {
     val context = LocalContext.current
     val manager = FfmpegModule.manager
-    // Fire-and-forget (deliberately never cancelled): a download keeps running
-    // after the sheet leaves the composition
+    // Downloads outlive the sheet.
     val scope = remember { NzikDispatchers.fireAndForget(NzikDispatchers.UI) }
     val states by manager.states.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
 
@@ -80,10 +79,7 @@ fun ExtensionsSheet(
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var uninstallTarget by remember { mutableStateOf<ModuleDefinition?>(null) }
-    // The Info source follows the tab where the entry was tapped.
     var infoTarget by remember { mutableStateOf<ModuleInfoRequest?>(null) }
-    // Opens exactly like the Maintenance sheet: transparent container, top-only
-    // shape, statusBarsPadding, skipPartiallyExpanded = false
     SampledMenuSheet(
         showSheet = showSheet,
         onDismissRequest = onDismissRequest,
@@ -131,9 +127,8 @@ fun ExtensionsSheet(
                 text = stringResource(R.string.modules_uninstall_confirm),
                 onDismiss = { uninstallTarget = null },
                 onConfirm = {
-                    val def = uninstallPayload
                     uninstallTarget = null
-                    def?.let { scope.launch { manager.uninstall(it) } }
+                    scope.launch { manager.uninstall(uninstallPayload) }
                 },
             )
         }
@@ -153,20 +148,12 @@ fun ExtensionsSheet(
                     }
                 },
             ) {
-                Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = { Text(stringResource(R.string.modules_tab_installed)) },
-                    selectedContentColor = colorPalette().accent,
-                    unselectedContentColor = colorPalette().textSecondary,
-                )
-                Tab(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    text = { Text(stringResource(R.string.modules_tab_marketplace)) },
-                    selectedContentColor = colorPalette().accent,
-                    unselectedContentColor = colorPalette().textSecondary,
-                )
+                DialogTab(selected = selectedTab == 0, onClick = { selectedTab = 0 }) {
+                    Text(stringResource(R.string.modules_tab_installed))
+                }
+                DialogTab(selected = selectedTab == 1, onClick = { selectedTab = 1 }) {
+                    Text(stringResource(R.string.modules_tab_marketplace))
+                }
             }
             Spacer(modifier = Modifier.height(12.dp))
 

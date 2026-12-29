@@ -248,13 +248,7 @@ object DiscordActivityBuilder {
     ): DiscordPresenceVisuals {
         // Omit disabled sections in advanced mode.
         val advanced = settings.advancedMode
-        val largeImageUrl = if (MediaVisibility.hidden || advanced && !settings.showArtwork) {
-            null
-        } else if (rawUri != null && rawUri.startsWith("http")) {
-            rawUri
-        } else {
-            getLargeImageFallback()
-        }
+        val largeImageUrl = largeArtwork(rawUri, advanced, settings)
         val smallImageUrl = if (advanced && !settings.showSmallImage) null else getSmallImageUrl()
         // Image tooltips: advanced mode can override each one with a template (empty =
         // the built-in default); `{app.version}` resolves to the app version name.
@@ -265,15 +259,7 @@ object DiscordActivityBuilder {
             )
         }
         val largeTextValue = largeImageUrl?.let {
-            val defaultText = if (content.state.isNotBlank()) "${content.details} - ${content.state}" else content.details
-            val text = if (advanced && settings.largeImageTextTemplate.isNotBlank()) {
-                renderImageText(settings.largeImageTextTemplate)
-            } else {
-                // Built-in default: the album value when the app knows it (metadata or DB),
-                // otherwise the previous "details - state" combination.
-                info.albumName?.takeIf { it.isNotBlank() } ?: defaultText
-            }
-            text.takeIf { it.isNotBlank() }
+            largeArtworkText(content, info, advanced, settings, renderImageText)
         }
         val smallTextValue = smallImageUrl?.let {
             val text = if (advanced && settings.smallImageTextTemplate.isNotBlank()) {
@@ -298,6 +284,34 @@ object DiscordActivityBuilder {
             smallText = smallTextValue,
             timestamps = timestampsValue,
         )
+    }
+
+    private fun largeArtwork(rawUri: String?, advanced: Boolean, settings: DiscordAdvancedSettings): String? {
+        return if (MediaVisibility.hidden || advanced && !settings.showArtwork) {
+            null
+        } else if (rawUri != null && rawUri.startsWith("http")) {
+            rawUri
+        } else {
+            getLargeImageFallback()
+        }
+    }
+
+    private fun largeArtworkText(
+        content: DiscordPresenceContent,
+        info: DiscordMediaInfo,
+        advanced: Boolean,
+        settings: DiscordAdvancedSettings,
+        renderImageText: (String) -> String,
+    ): String? {
+        val defaultText = if (content.state.isNotBlank()) "${content.details} - ${content.state}" else content.details
+        val text = if (advanced && settings.largeImageTextTemplate.isNotBlank()) {
+            renderImageText(settings.largeImageTextTemplate)
+        } else {
+            // Built-in default: the album value when the app knows it (metadata or DB),
+            // otherwise the previous "details - state" combination.
+            info.albumName?.takeIf { it.isNotBlank() } ?: defaultText
+        }
+        return text.takeIf { it.isNotBlank() }
     }
 
     private fun getSmallImageUrl(): String {

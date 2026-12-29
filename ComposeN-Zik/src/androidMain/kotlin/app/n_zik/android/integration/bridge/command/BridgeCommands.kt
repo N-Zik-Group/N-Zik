@@ -40,12 +40,14 @@ internal sealed interface PlayerAction {
     data class Speed(val speed: Float) : PlayerAction
     data class Repeat(val mode: RepeatModeDto) : PlayerAction
     data class Shuffle(val enabled: Boolean) : PlayerAction
-    data class QueuePlay(val trackIds: List<String>, val startIndex: Int, val positionMs: Long) : PlayerAction
-    data class QueueAdd(val trackIds: List<String>, val position: AddPosition) : PlayerAction
-    data class QueueRemove(val index: Int, val trackId: String) : PlayerAction
-    data class QueueMove(val fromIndex: Int, val toIndex: Int, val trackId: String) : PlayerAction
-    data class QueueJump(val index: Int, val trackId: String) : PlayerAction
-    data object QueueClear : PlayerAction
+    sealed interface QueueAction : PlayerAction
+
+    data class QueuePlay(val trackIds: List<String>, val startIndex: Int, val positionMs: Long) : QueueAction
+    data class QueueAdd(val trackIds: List<String>, val position: AddPosition) : QueueAction
+    data class QueueRemove(val index: Int, val trackId: String) : QueueAction
+    data class QueueMove(val fromIndex: Int, val toIndex: Int, val trackId: String) : QueueAction
+    data class QueueJump(val index: Int, val trackId: String) : QueueAction
+    data object QueueClear : QueueAction
 
     /**
      * `/player/output` (since 1.2): never reaches the player, only the audio output changes

@@ -19,6 +19,7 @@ import android.os.SystemClock
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.withContext
@@ -187,6 +188,36 @@ object NZikWidgetManager {
         val isCompactWide = views.layoutId == R.layout.widget_compact_wide
         val isFullWidget = views.layoutId == R.layout.widget_music_player
 
+        padWidget(context, views, isFullWidget, isCompactWide, minWidth, minHeight)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (isFullWidget) {
+                resizeFullWidget(views, isNarrow, maxHeight)
+            } else if (isCompactWide) {
+                resizeWideWidget(context, views, duration, minHeight, isNarrow)
+            }
+        }
+
+        WidgetAppearance.apply(context, views, options, duration > 0, mapOf(
+            R.id.widget_album_art to WidgetArtwork(albumArt, source = artworkUri),
+            R.id.widget_compact_album_art to WidgetArtwork(albumArt, source = artworkUri),
+            R.id.widget_wide_album_art to WidgetArtwork(albumArt, source = artworkUri),
+        ))
+        when {
+            isFullWidget -> views.setWidgetPlaybackTiming(playback, R.id.widget_chronometer, R.id.widget_progress_fill)
+            isCompactWide -> views.setWidgetPlaybackTiming(playback, R.id.widget_wide_chronometer)
+        }
+        return views
+    }
+
+    private fun padWidget(
+        context: Context,
+        views: RemoteViews,
+        isFullWidget: Boolean,
+        isCompactWide: Boolean,
+        minWidth: Int,
+        minHeight: Int,
+    ) {
         // Older hosts cannot resize the cover, so recover horizontal room for the transport row.
         if (isFullWidget && minWidth < 242 && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             val density = context.resources.displayMetrics.density
@@ -202,61 +233,58 @@ object NZikWidgetManager {
             views.setViewVisibility(R.id.widget_wide_artist_name,
                 if (minHeight >= 64 * context.resources.configuration.fontScale) View.VISIBLE else View.GONE)
         }
+    }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (isFullWidget) {
-                val artSize = when {
-                    isNarrow -> 56f
-                    maxHeight >= 280 -> 110f
-                    maxHeight >= 200 -> 96f
-                    else -> 80f
-                }
-                views.setViewLayoutWidth(R.id.widget_album_art_container, artSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutWidth(R.id.widget_album_art, artSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.widget_album_art, artSize, TypedValue.COMPLEX_UNIT_DIP)
-
-                val smallBtn = if (isNarrow) 30f else 38f
-                val playBtn = if (isNarrow) 38f else 48f
-
-                views.setViewLayoutWidth(R.id.widget_prev_container, smallBtn, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.widget_prev_container, smallBtn, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutWidth(R.id.widget_play_pause_container, playBtn, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.widget_play_pause_container, playBtn, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutWidth(R.id.widget_next_container, smallBtn, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.widget_next_container, smallBtn, TypedValue.COMPLEX_UNIT_DIP)
-            } else if (isCompactWide) {
-                // Reserve a separate time row before sizing artwork and controls.
-                val timeHeight = if (duration > 0) 14f * context.resources.configuration.fontScale else 0f
-                val verticalPadding = if (minHeight < 56) 0f else 8f
-                val rowHeight = (minHeight - verticalPadding - timeHeight).coerceAtLeast(16f)
-                val artSize = minOf(if (isNarrow) 24f else 48f, rowHeight)
-                views.setViewLayoutWidth(R.id.widget_wide_album_art, artSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.widget_wide_album_art, artSize, TypedValue.COMPLEX_UNIT_DIP)
-
-                val btnSize = minOf(if (isNarrow) 24f else 32f, rowHeight)
-                val playSize = minOf(if (isNarrow) 24f else 36f, rowHeight)
-
-                views.setViewLayoutWidth(R.id.widget_wide_like_container, btnSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.widget_wide_like_container, btnSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutWidth(R.id.widget_wide_prev_container, btnSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.widget_wide_prev_container, btnSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutWidth(R.id.widget_wide_play_container, playSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.widget_wide_play_container, playSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutWidth(R.id.widget_wide_next_container, btnSize, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.widget_wide_next_container, btnSize, TypedValue.COMPLEX_UNIT_DIP)
-            }
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun resizeFullWidget(views: RemoteViews, isNarrow: Boolean, maxHeight: Int) {
+        val artSize = when {
+            isNarrow -> 56f
+            maxHeight >= 280 -> 110f
+            maxHeight >= 200 -> 96f
+            else -> 80f
         }
+        views.setViewLayoutWidth(R.id.widget_album_art_container, artSize, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutWidth(R.id.widget_album_art, artSize, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutHeight(R.id.widget_album_art, artSize, TypedValue.COMPLEX_UNIT_DIP)
 
-        WidgetAppearance.apply(context, views, options, duration > 0, mapOf(
-            R.id.widget_album_art to WidgetArtwork(albumArt, source = artworkUri),
-            R.id.widget_compact_album_art to WidgetArtwork(albumArt, source = artworkUri),
-            R.id.widget_wide_album_art to WidgetArtwork(albumArt, source = artworkUri),
-        ))
-        when {
-            isFullWidget -> views.setWidgetPlaybackTiming(playback, R.id.widget_chronometer, R.id.widget_progress_fill)
-            isCompactWide -> views.setWidgetPlaybackTiming(playback, R.id.widget_wide_chronometer)
-        }
-        return views
+        val smallBtn = if (isNarrow) 30f else 38f
+        val playBtn = if (isNarrow) 38f else 48f
+
+        views.setViewLayoutWidth(R.id.widget_prev_container, smallBtn, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutHeight(R.id.widget_prev_container, smallBtn, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutWidth(R.id.widget_play_pause_container, playBtn, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutHeight(R.id.widget_play_pause_container, playBtn, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutWidth(R.id.widget_next_container, smallBtn, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutHeight(R.id.widget_next_container, smallBtn, TypedValue.COMPLEX_UNIT_DIP)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun resizeWideWidget(
+        context: Context,
+        views: RemoteViews,
+        duration: Long,
+        minHeight: Int,
+        isNarrow: Boolean,
+    ) {
+        // Reserve a separate time row before sizing artwork and controls.
+        val timeHeight = if (duration > 0) 14f * context.resources.configuration.fontScale else 0f
+        val verticalPadding = if (minHeight < 56) 0f else 8f
+        val rowHeight = (minHeight - verticalPadding - timeHeight).coerceAtLeast(16f)
+        val artSize = minOf(if (isNarrow) 24f else 48f, rowHeight)
+        views.setViewLayoutWidth(R.id.widget_wide_album_art, artSize, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutHeight(R.id.widget_wide_album_art, artSize, TypedValue.COMPLEX_UNIT_DIP)
+
+        val btnSize = minOf(if (isNarrow) 24f else 32f, rowHeight)
+        val playSize = minOf(if (isNarrow) 24f else 36f, rowHeight)
+
+        views.setViewLayoutWidth(R.id.widget_wide_like_container, btnSize, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutHeight(R.id.widget_wide_like_container, btnSize, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutWidth(R.id.widget_wide_prev_container, btnSize, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutHeight(R.id.widget_wide_prev_container, btnSize, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutWidth(R.id.widget_wide_play_container, playSize, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutHeight(R.id.widget_wide_play_container, playSize, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutWidth(R.id.widget_wide_next_container, btnSize, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutHeight(R.id.widget_wide_next_container, btnSize, TypedValue.COMPLEX_UNIT_DIP)
     }
 
     private fun createRemoteViews(

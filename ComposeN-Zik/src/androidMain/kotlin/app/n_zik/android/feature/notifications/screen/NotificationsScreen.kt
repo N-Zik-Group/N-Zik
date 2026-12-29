@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.notifications.screen
 
 import android.app.Notification
+import android.text.format.DateUtils
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.service.notification.StatusBarNotification
@@ -96,7 +97,7 @@ internal fun NotificationsScreen(navController: NavController) {
     val preferences = remember(context) { context.getSharedPreferences(InboxPreferences, 0) }
     var entries by remember(manager) { mutableStateOf(emptyList<StatusBarNotification>()) }
     var loading by remember(manager) { mutableStateOf(true) }
-    var read by remember(preferences) { mutableStateOf(preferences.getStringSet("read", emptySet()).orEmpty()) }
+    var read by remember(preferences) { mutableStateOf(preferences.getStringSet(InboxReadKey, emptySet()).orEmpty()) }
     fun identity(entry: StatusBarNotification) = entry.inboxIdentity()
     LaunchedEffect(manager, preferences) {
         val initial = withContext(NzikDispatchers.DATA) { manager.activeNotifications.toList().inboxEntries() }
@@ -106,17 +107,10 @@ internal fun NotificationsScreen(navController: NavController) {
         read = visible
         preferences.edit().putStringSet(InboxReadKey, read).apply()
     }
-    fun sendAction(entry: StatusBarNotification, intent: PendingIntent, opensNotification: Boolean = false) {
-        try {
-            intent.send()
-        } catch (_: PendingIntent.CanceledException) {
-            entries = manager.activeNotifications.toList().inboxEntries()
-            return
-        }
-        read = read + identity(entry)
-        preferences.edit().putStringSet("read", read).apply()
-        if (opensNotification && entry.notification.flags and Notification.FLAG_AUTO_CANCEL != 0) {
-            manager.cancel(entry.tag, entry.id)
+    fun sendAction(entry: StatusBarNotification, intent: PendingIntent, opensNotification: Boolean) {
+        sendInboxAction(manager, entry, intent, opensNotification) {
+            read = read + identity(entry)
+            preferences.edit().putStringSet(InboxReadKey, read).apply()
         }
         entries = manager.activeNotifications.toList().inboxEntries()
     }
@@ -148,150 +142,224 @@ internal fun NotificationsScreen(navController: NavController) {
         capturePageGlassBackdrop = false,
         navBarContent = { item -> item(0, title, R.drawable.notification2) }) { _ ->
         Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = bottom))) {
-            item(key = "notification-header", contentType = "header") {
-                HeaderWithIcon(title = title, iconId = R.drawable.notification2, enabled = false, modifier = Modifier, onClick = {})
-            }
-            if (showShimmer && entries.isEmpty()) {
-                items(4, key = { "notification_loading_$it" }, contentType = { "placeholder" }) {
-                    LazyShimmer(rowFade) {
-                        NotificationEntryCard(
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = bottom))) {
+                item(key = "notification-header", contentType = "header") {
+                    HeaderWithIcon(title = title, iconId = R.drawable.notification2, enabled = false, modifier = Modifier, onClick = {})
+                }
+                if (showShimmer && entries.isEmpty()) {
+                    items(4, key = { "notification_loading_$it" }, contentType = { "placeholder" }) {
+                        LazyShimmer(rowFade) {
+                            NotificationEntryCard(
+                                title = title,
+                                expanded = false,
+                                description = stringResource(R.string.notification_inbox_empty),
+                                shimmer = true,
+                                headerAction = { MeasuredMetadataPlaceholder("00", typography().xxs, maxLines = 1) },
+                                content = {},
+                            )
+                        }
+                    }
+                } else if (entries.isNotEmpty()) {
+                    items(entries, key = { it.key }, contentType = { "notification" }) { entry ->
+                        InboxEntry(
+                            entry = entry,
                             title = title,
-                            expanded = false,
-                            description = stringResource(R.string.notification_inbox_empty),
-                            shimmer = true,
-                            headerAction = { MeasuredMetadataPlaceholder("00", typography().xxs, maxLines = 1) },
-                            content = {},
+                            isRead = identity(entry) in read,
+                            showShimmer = showShimmer,
+                            modifier = inboxModifier(),
+                            sendAction = { intent, opens -> sendAction(entry, intent, opens) },
+                            onDismiss = {
+                                if (entry.isClearable) {
+                                    manager.cancel(entry.tag, entry.id)
+                                    entries = entries.filterNot { it.key == entry.key }
+                                    read = read - identity(entry)
+                                    preferences.edit().putStringSet(InboxReadKey, read).apply()
+                                }
+                            },
+                        )
+                    }
+                    if (entries.any { it.isClearable }) item(key = "notification-inbox-clear", contentType = "clear") {
+                        ButtonRow(
+                            buttons = listOf(DialogButton(stringResource(R.string.notification_inbox_clear_all), {
+                                val clearable = entries.filter { it.isClearable }
+                                clearable.forEach { manager.cancel(it.tag, it.id) }
+                                entries = entries.filterNot { it.isClearable }
+                                read = read - clearable.map(::identity).toSet()
+                                preferences.edit().putStringSet(InboxReadKey, read).apply()
+                                revealScaffold()
+                            }, enabled = !showShimmer)),
+                            modifier = inboxModifier()
+                                .padding(vertical = 8.dp),
                         )
                     }
                 }
-            } else if (entries.isNotEmpty()) {
-                items(entries, key = { it.key }, contentType = { "notification" }) { entry ->
-                    val extras = entry.notification.extras
-                    val message = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
-                    val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
-                    val previewText = listOf(message, subText).filter(String::isNotBlank).distinct().joinToString("\n")
-                    val detail = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: message
-                    val notificationTitle = extras.getCharSequence(Notification.EXTRA_TITLE_BIG)?.toString().takeUnless { it.isNullOrBlank() }
-                        ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-                    var expanded by remember(entry.key) { mutableStateOf(false) }
-                    val destination = entry.notification.contentIntent
-                    val actions = entry.notification.actions.orEmpty().filter {
-                        it.actionIntent != null && it.remoteInputs.isNullOrEmpty()
-                    }
-                    val extraLines = buildList {
-                        add(subText)
-                        extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty().forEach { add(it.toString()) }
-                        extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString()?.let(::add)
-                    }.filter { it.isNotBlank() && it != message && it != detail }.distinct()
-                    val progressMax = extras.getInt(Notification.EXTRA_PROGRESS_MAX)
-                    val indeterminate = extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)
-                    val swipeState = rememberSwipeToDismissBoxState(positionalThreshold = ::swipeActionThreshold)
-                    val age = android.text.format.DateUtils.getRelativeTimeSpanString(
-                        entry.postTime, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS,
-                        android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE,
-                    ).toString()
-                    NzikSwipeActionBox(
-                        shape = uiRoundnessShape(),
-                        color = colorPalette().background1,
-                        restingColor = Color.Transparent,
-                        revealModifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                        state = swipeState,
-                        modifier = inboxModifier(),
-                        enableDismissFromStartToEnd = entry.isClearable && !showShimmer,
-                        enableDismissFromEndToStart = entry.isClearable && !showShimmer,
-                        icon = {
-                            Icon(painterResource(R.drawable.trash), contentDescription = null, tint = colorPalette().red)
-                        },
-                        onDismiss = {
-                            if (entry.isClearable) {
-                                manager.cancel(entry.tag, entry.id)
-                                entries = entries.filterNot { it.key == entry.key }
-                                read = read - identity(entry)
-                                preferences.edit().putStringSet("read", read).apply()
-                            }
-                        },
-                    ) {
-                    NotificationEntryCard(
-                        title = notificationTitle.ifBlank { title },
-                        isRead = identity(entry) in read,
-                        expanded = expanded,
-                        onHeaderClick = if (showShimmer) null else ({ expanded = !expanded }),
-                        description = previewText.takeUnless { expanded },
-                        shimmer = showShimmer,
-                        headerAction = {
-                            ShimmerSlot(
-                                loading = showShimmer,
-                                placeholder = { MeasuredMetadataPlaceholder(age, typography().xxs, maxLines = 1) },
-                            ) {
-                                BasicText(age, style = typography().xxs.copy(color = colorPalette().textSecondary))
-                            }
-                        },
-                        content = {
-                            if (message.isNotBlank()) {
-                                NotificationDetailLine(message, showShimmer, Modifier.padding(start = 44.dp))
-                            }
-                            if (detail.isNotBlank() && detail != message) {
-                                NotificationDetailLine(detail, showShimmer, Modifier.padding(start = 44.dp, top = 4.dp))
-                            }
-                            extraLines.forEach { line ->
-                                NotificationDetailLine(line, showShimmer, Modifier.padding(start = 44.dp, top = 4.dp))
-                            }
-                            if (indeterminate || progressMax > 0) {
-                                val progressModifier = Modifier.fillMaxWidth().padding(start = 44.dp, top = 8.dp).height(8.dp)
-                                if (indeterminate) {
-                                    LinearWavyProgressIndicator(modifier = progressModifier, color = colorPalette().accent, trackColor = colorPalette().background2)
-                                } else {
-                                    val progress = extras.getInt(Notification.EXTRA_PROGRESS).coerceIn(0, progressMax)
-                                    LinearWavyProgressIndicator(progress = { progress.toFloat() / progressMax },
-                                        modifier = progressModifier, color = colorPalette().accent, trackColor = colorPalette().background2)
-                                }
-                            }
-                            val buttons = buildList {
-                                if (destination != null && actions.none { it.actionIntent == destination }) {
-                                    add(DialogButton(stringResource(R.string.notification_inbox_open), {
-                                        sendAction(entry, destination, opensNotification = true)
-                                    }, enabled = !showShimmer))
-                                }
-                                actions.forEach { action ->
-                                    val actionIntent = action.actionIntent ?: return@forEach
-                                    add(DialogButton(action.title.toString(), {
-                                        sendAction(entry, actionIntent)
-                                    }, enabled = !showShimmer))
-                                }
-                            }
-                            if (buttons.isNotEmpty()) {
-                                ButtonRow(buttons, Modifier.padding(top = 8.dp))
-                            }
-                        },
-                    )
-                    }
-                }
-                if (entries.any { it.isClearable }) item(key = "notification-inbox-clear", contentType = "clear") {
-                    ButtonRow(
-                        buttons = listOf(DialogButton(stringResource(R.string.notification_inbox_clear_all), {
-                            val clearable = entries.filter { it.isClearable }
-                            clearable.forEach { manager.cancel(it.tag, it.id) }
-                            entries = entries.filterNot { it.isClearable }
-                            read = read - clearable.map(::identity).toSet()
-                            preferences.edit().putStringSet("read", read).apply()
-                            revealScaffold()
-                        }, enabled = !showShimmer)),
-                        modifier = inboxModifier()
-                            .padding(vertical = 8.dp),
-                    )
-                }
             }
-        }
-            AnimatedVisibility(
-                visible = !showShimmer && entries.isEmpty(),
+            InboxEmptyState(
                 modifier = rowFade.modifier(0).align(Alignment.Center),
-                enter = if (motion && !revealing) fadeIn(tween(200, delayMillis = 200)) else EnterTransition.None,
-                exit = if (motion && !showShimmer) fadeOut(tween(120)) else ExitTransition.None,
-            ) {
-                SettingsDescription(text = stringResource(R.string.notification_inbox_empty))
-            }
+                showShimmer = showShimmer,
+                empty = entries.isEmpty(),
+                motion = motion,
+                revealing = revealing,
+            )
         }
+    }
+}
+
+private fun sendInboxAction(
+    manager: NotificationManager,
+    entry: StatusBarNotification,
+    intent: PendingIntent,
+    opensNotification: Boolean,
+    markRead: () -> Unit,
+) {
+    try {
+        intent.send()
+    } catch (_: PendingIntent.CanceledException) {
+        return
+    }
+    markRead()
+    if (opensNotification && entry.notification.flags and Notification.FLAG_AUTO_CANCEL != 0) {
+        manager.cancel(entry.tag, entry.id)
+    }
+}
+
+@Composable
+private fun InboxEmptyState(
+    modifier: Modifier,
+    showShimmer: Boolean,
+    empty: Boolean,
+    motion: Boolean,
+    revealing: Boolean,
+) {
+    AnimatedVisibility(
+        visible = !showShimmer && empty,
+        modifier = modifier,
+        enter = if (motion && !revealing) fadeIn(tween(200, delayMillis = 200)) else EnterTransition.None,
+        exit = if (motion && !showShimmer) fadeOut(tween(120)) else ExitTransition.None,
+    ) {
+        SettingsDescription(text = stringResource(R.string.notification_inbox_empty))
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun InboxEntry(
+    entry: StatusBarNotification,
+    title: String,
+    isRead: Boolean,
+    showShimmer: Boolean,
+    modifier: Modifier,
+    sendAction: (PendingIntent, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val extras = entry.notification.extras
+    val message = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+    val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
+    val previewText = listOf(message, subText).filter(String::isNotBlank).distinct().joinToString("\n")
+    val detail = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: message
+    val notificationTitle = extras.getCharSequence(Notification.EXTRA_TITLE_BIG)?.toString().takeUnless { it.isNullOrBlank() }
+        ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+    var expanded by remember(entry.key) { mutableStateOf(false) }
+    val expand: () -> Unit = { expanded = !expanded }
+    val extraLines = buildList {
+        add(subText)
+        extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty().forEach { add(it.toString()) }
+        extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString()?.let(::add)
+    }.filter { it.isNotBlank() && it != message && it != detail }.distinct()
+    val swipeState = rememberSwipeToDismissBoxState(positionalThreshold = ::swipeActionThreshold)
+    val age = DateUtils.getRelativeTimeSpanString(
+        entry.postTime, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS,
+        DateUtils.FORMAT_ABBREV_RELATIVE,
+    ).toString()
+    NzikSwipeActionBox(
+        shape = uiRoundnessShape(),
+        color = colorPalette().background1,
+        restingColor = Color.Transparent,
+        revealModifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        state = swipeState,
+        modifier = modifier,
+        enableDismissFromStartToEnd = entry.isClearable && !showShimmer,
+        enableDismissFromEndToStart = entry.isClearable && !showShimmer,
+        icon = {
+            Icon(painterResource(R.drawable.trash), contentDescription = null, tint = colorPalette().red)
+        },
+        onDismiss = { onDismiss() },
+    ) {
+        NotificationEntryCard(
+            title = notificationTitle.ifBlank { title },
+            isRead = isRead,
+            expanded = expanded,
+            onHeaderClick = if (showShimmer) null else expand,
+            description = previewText.takeUnless { expanded },
+            shimmer = showShimmer,
+            headerAction = {
+                ShimmerSlot(
+                    loading = showShimmer,
+                    placeholder = { MeasuredMetadataPlaceholder(age, typography().xxs, maxLines = 1) },
+                ) {
+                    BasicText(age, style = typography().xxs.copy(color = colorPalette().textSecondary))
+                }
+            },
+            content = {
+                if (message.isNotBlank()) {
+                    NotificationDetailLine(message, showShimmer, Modifier.padding(start = 44.dp))
+                }
+                if (detail.isNotBlank() && detail != message) {
+                    NotificationDetailLine(detail, showShimmer, Modifier.padding(start = 44.dp, top = 4.dp))
+                }
+                extraLines.forEach { line ->
+                    NotificationDetailLine(line, showShimmer, Modifier.padding(start = 44.dp, top = 4.dp))
+                }
+                InboxProgress(entry.notification)
+                InboxActions(entry, showShimmer, sendAction)
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun InboxProgress(notification: Notification) {
+    val extras = notification.extras
+    val progressMax = extras.getInt(Notification.EXTRA_PROGRESS_MAX)
+    val indeterminate = extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)
+    if (indeterminate || progressMax > 0) {
+        val progressModifier = Modifier.fillMaxWidth().padding(start = 44.dp, top = 8.dp).height(8.dp)
+        if (indeterminate) {
+            LinearWavyProgressIndicator(modifier = progressModifier, color = colorPalette().accent, trackColor = colorPalette().background2)
+        } else {
+            val progress = extras.getInt(Notification.EXTRA_PROGRESS).coerceIn(0, progressMax)
+            LinearWavyProgressIndicator(progress = { progress.toFloat() / progressMax },
+                modifier = progressModifier, color = colorPalette().accent, trackColor = colorPalette().background2)
+        }
+    }
+}
+
+@Composable
+private fun InboxActions(
+    entry: StatusBarNotification,
+    showShimmer: Boolean,
+    sendAction: (PendingIntent, Boolean) -> Unit,
+) {
+    val destination = entry.notification.contentIntent
+    val actions = entry.notification.actions.orEmpty().filter {
+        it.actionIntent != null && it.remoteInputs.isNullOrEmpty()
+    }
+    val buttons = buildList {
+        if (destination != null && actions.none { it.actionIntent == destination }) {
+            add(DialogButton(stringResource(R.string.notification_inbox_open), {
+                sendAction(destination, true)
+            }, enabled = !showShimmer))
+        }
+        actions.forEach { action ->
+            val actionIntent = action.actionIntent ?: return@forEach
+            add(DialogButton(action.title.toString(), {
+                sendAction(actionIntent, false)
+            }, enabled = !showShimmer))
+        }
+    }
+    if (buttons.isNotEmpty()) {
+        ButtonRow(buttons, Modifier.padding(top = 8.dp))
     }
 }
 

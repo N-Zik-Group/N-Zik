@@ -36,6 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.xmlpull.v1.XmlPullParser
 
 import app.n_zik.android.R
+import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.styling.DefaultLightColorPalette
 import app.n_zik.android.integration.widgets.NZikWidgetManager
@@ -167,22 +168,7 @@ class WidgetIdleLayoutTest {
             val play = if (music) R.id.widget_play_pause_bg_image else R.id.widget_playlist_play_pause_bg_image
             val art = if (music) R.id.widget_album_art else R.id.widget_playlist_album_art
             for (playing in listOf(true, false)) {
-                val views = when (layout) {
-                    R.layout.widget_music_player -> NZikWidgetManager.createRemoteViewsForSize(
-                        context, size, "Track", "Artist", cover, playing, null, 100_000, 25_000, palette, null,
-                    )
-                    R.layout.widget_playlist -> PlaylistWidgetManager.createRemoteViews(
-                        context, size, "Track", "Artist", cover, playing, null, 100_000, 25_000, palette, null,
-                        preparedPicks = emptyList(),
-                    )
-                    else -> homeWidgetViews(
-                        context, size, palette, emptyList(), songs = true,
-                        player = PlaylistWidgetManager.WidgetState(
-                            "Track", "Artist", cover, null,
-                            WidgetPlaybackSnapshot(100_000, 25_000, SystemClock.elapsedRealtime(), playing),
-                        ),
-                    )
-                }
+                val views = playbackViews(layout, size, cover, playing, palette)
                 views.reapply(context, root)
                 root.measureHost(340, 240)
                 if (layout == R.layout.widget_home) {
@@ -200,6 +186,31 @@ class WidgetIdleLayoutTest {
                     assertEquals(2_500, root.findViewById<ImageView>(progress).drawable.level)
                 }
             }
+        }
+    }
+
+    private suspend fun playbackViews(
+        layout: Int,
+        size: Bundle,
+        cover: Bitmap,
+        playing: Boolean,
+        palette: ColorPalette,
+    ): RemoteViews {
+        return when (layout) {
+            R.layout.widget_music_player -> NZikWidgetManager.createRemoteViewsForSize(
+                context, size, "Track", "Artist", cover, playing, null, 100_000, 25_000, palette, null,
+            )
+            R.layout.widget_playlist -> PlaylistWidgetManager.createRemoteViews(
+                context, size, "Track", "Artist", cover, playing, null, 100_000, 25_000, palette, null,
+                preparedPicks = emptyList(),
+            )
+            else -> homeWidgetViews(
+                context, size, palette, emptyList(), songs = true,
+                player = PlaylistWidgetManager.WidgetState(
+                    "Track", "Artist", cover, null,
+                    WidgetPlaybackSnapshot(100_000, 25_000, SystemClock.elapsedRealtime(), playing),
+                ),
+            )
         }
     }
 

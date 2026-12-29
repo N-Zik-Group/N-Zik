@@ -32,28 +32,28 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.app.navigation.scaffold.Skeleton
+import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.glass.controls.PageButton as Button
 import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
-import app.n_zik.android.app.navigation.scaffold.Skeleton
+import app.n_zik.android.design.menu.state.MenuState
+import app.n_zik.android.design.styling.Dimensions
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.listentogether.session.ListenTogetherManager
+import app.n_zik.android.feature.listentogether.session.invite.INVITE_ROOM_CODE_KEY
+import app.n_zik.android.feature.listentogether.session.transport.ConnectionState
+import app.n_zik.android.feature.listentogether.session.transport.LISTEN_TOGETHER_BLOCKED_REASON
+import app.n_zik.android.feature.listentogether.session.transport.LISTEN_TOGETHER_JOIN_BLOCKED_REASON
 import app.n_zik.android.feature.settings.components.accounts.listentogether.ListenTogetherSettingsCard
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageDescription
 import app.n_zik.android.feature.settings.components.common.navigation.SettingsPageTitle
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.feature.listentogether.session.transport.ConnectionState
-import app.n_zik.android.feature.listentogether.session.invite.INVITE_ROOM_CODE_KEY
-import app.n_zik.android.feature.listentogether.session.transport.LISTEN_TOGETHER_BLOCKED_REASON
-import app.n_zik.android.feature.listentogether.session.transport.LISTEN_TOGETHER_JOIN_BLOCKED_REASON
-import app.n_zik.android.feature.listentogether.session.ListenTogetherManager
-import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.settings.DataStoreUtils
-import app.n_zik.android.design.styling.semiBold
 
 private const val TAG = "ListenTogetherScreen"
 internal const val PREF_USERNAME = "listen_together_username"
@@ -109,11 +109,6 @@ fun ListenTogetherScreen(
     val palette = colorPalette()
     val listenTogetherManager = remember { ListenTogetherManager.getInstance() }
     val usernamePref = rememberUsernamePreference(context)
-    val inviteHandle = remember(navController) { navController.currentBackStackEntry?.savedStateHandle }
-    val inviteCode by remember(inviteHandle) {
-        inviteHandle?.getStateFlow<String?>(INVITE_ROOM_CODE_KEY, null)
-            ?: MutableStateFlow<String?>(null)
-    }.collectAsStateWithLifecycle()
 
     if (listenTogetherManager == null) {
         Timber.tag(TAG).w("Manager not initialized, cannot render room screen")
@@ -141,7 +136,6 @@ fun ListenTogetherScreen(
         action(username)
     }
 
-
     var isCreatingRoom by rememberSaveable { mutableStateOf(false) }
     var isJoiningRoom by rememberSaveable { mutableStateOf(false) }
     var joinErrorMessage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -152,17 +146,13 @@ fun ListenTogetherScreen(
         joinErrorMessage = null
     }
 
-    var roomSwitchCode by rememberSaveable { mutableStateOf<String?>(null) }
-
     fun joinInvitation(code: String) {
         roomCodeInput = code
         val savedUsername = DataStoreUtils.getString(context, PREF_USERNAME).trim()
         if (savedUsername.isBlank()) return
         usernameInput = savedUsername
         usernamePref.value = savedUsername
-        isJoiningRoom = true
-        isCreatingRoom = false
-        joinErrorMessage = null
+        markPending(joining = true)
         Toaster.i(R.string.listen_together_joining_room, code)
         listenTogetherManager.joinRoom(code, savedUsername)
     }
@@ -187,43 +177,18 @@ fun ListenTogetherScreen(
     val isInRoom = listenTogetherManager.isInRoom
     val isHost = roomState?.hostId == userId
 
-    LaunchedEffect(inviteCode) {
-        if (inviteCode == null) return@LaunchedEffect
-        val code = inviteHandle?.let(::consumeInvitation) ?: return@LaunchedEffect
-        roomSwitchCode = null
-        val savedUsername = DataStoreUtils.getString(context, PREF_USERNAME).trim()
-        when (inviteAction(code, listenTogetherManager.roomState.value?.roomCode, savedUsername)) {
-            InviteAction.OPEN -> Unit
-            InviteAction.CONFIRM_SWITCH -> roomSwitchCode = code
-            InviteAction.PREFILL -> {
-                if (isJoiningRoom || isCreatingRoom) listenTogetherManager.disconnect()
-                isJoiningRoom = false
-                isCreatingRoom = false
-                roomCodeInput = code
-                joinErrorMessage = null
-            }
-            InviteAction.JOIN -> {
-                if (isJoiningRoom || isCreatingRoom) listenTogetherManager.disconnect()
-                joinInvitation(code)
-            }
-        }
-    }
-
-    roomSwitchCode?.let { code ->
-        ConfirmationDialog(
-            title = stringResource(R.string.listen_together_title),
-            text = stringResource(R.string.listen_together_switch_room_confirmation, code),
-            confirmText = stringResource(R.string.listen_together_leave_room),
-            onDismiss = { roomSwitchCode = null },
-            onConfirm = {
-                roomSwitchCode = null
-                if (!listenTogetherManager.roomState.value?.roomCode.equals(code, ignoreCase = true)) {
-                    listenTogetherManager.leaveRoom()
-                    joinInvitation(code)
-                }
-            },
-        )
-    }
+    ObserveRoomInvitations(
+        navController = navController,
+        listenTogetherManager = listenTogetherManager,
+        waiting = { isJoiningRoom || isCreatingRoom },
+        prefill = { code ->
+            isJoiningRoom = false
+            isCreatingRoom = false
+            roomCodeInput = code
+            joinErrorMessage = null
+        },
+        joinInvitation = ::joinInvitation,
+    )
 
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val bringIntoViewScope = rememberCoroutineScope()
@@ -280,29 +245,9 @@ fun ListenTogetherScreen(
                                 users = connectedUsers,
                                 isHost = isHost,
                                 currentUserId = currentUserIdValue,
-                                onUserClick = { clickedUserId, username ->
-                                    if (isHost && clickedUserId != currentUserIdValue) {
-                                        menuState.display {
-                                            UserActionMenu(
-                                                username = username,
-                                                onKick = {
-                                                    listenTogetherManager.kickUser(clickedUserId)
-                                                },
-                                                onPermanentKick = {
-                                                    listenTogetherManager.blockUser(username)
-                                                    listenTogetherManager.kickUser(
-                                                        clickedUserId,
-                                                        LISTEN_TOGETHER_BLOCKED_REASON,
-                                                    )
-                                                },
-                                                onTransferOwnership = {
-                                                    listenTogetherManager.transferHost(clickedUserId)
-                                                },
-                                                onCommandSent = menuState::hide,
-                                            )
-                                        }
-                                    }
-                                },
+                                onUserClick = menuState.roomUserClick(
+                                    listenTogetherManager, isHost, currentUserIdValue, onCommandSent = menuState::hide,
+                                ),
                             )
                         }
 
@@ -392,6 +337,80 @@ fun ListenTogetherScreen(
                     ListenTogetherSettingsCard()
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ObserveRoomInvitations(
+    navController: NavController,
+    listenTogetherManager: ListenTogetherManager,
+    waiting: () -> Boolean,
+    prefill: (String) -> Unit,
+    joinInvitation: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val inviteHandle = remember(navController) { navController.currentBackStackEntry?.savedStateHandle }
+    val inviteCode by remember(inviteHandle) {
+        inviteHandle?.getStateFlow<String?>(INVITE_ROOM_CODE_KEY, null)
+            ?: MutableStateFlow<String?>(null)
+    }.collectAsStateWithLifecycle()
+    var roomSwitchCode by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(inviteCode) {
+        if (inviteCode == null) return@LaunchedEffect
+        val code = inviteHandle?.let(::consumeInvitation) ?: return@LaunchedEffect
+        roomSwitchCode = null
+        val savedUsername = DataStoreUtils.getString(context, PREF_USERNAME).trim()
+        when (inviteAction(code, listenTogetherManager.roomState.value?.roomCode, savedUsername)) {
+            InviteAction.OPEN -> Unit
+            InviteAction.CONFIRM_SWITCH -> roomSwitchCode = code
+            InviteAction.PREFILL -> {
+                if (waiting()) listenTogetherManager.disconnect()
+                prefill(code)
+            }
+            InviteAction.JOIN -> {
+                if (waiting()) listenTogetherManager.disconnect()
+                joinInvitation(code)
+            }
+        }
+    }
+
+    roomSwitchCode?.let { code ->
+        ConfirmationDialog(
+            title = stringResource(R.string.listen_together_title),
+            text = stringResource(R.string.listen_together_switch_room_confirmation, code),
+            confirmText = stringResource(R.string.listen_together_leave_room),
+            onDismiss = { roomSwitchCode = null },
+            onConfirm = {
+                roomSwitchCode = null
+                if (!listenTogetherManager.roomState.value?.roomCode.equals(code, ignoreCase = true)) {
+                    listenTogetherManager.leaveRoom()
+                    joinInvitation(code)
+                }
+            },
+        )
+    }
+}
+
+/** Preserve the root screen's dismiss action and the nested menu's default back action. */
+internal fun MenuState.roomUserClick(
+    manager: ListenTogetherManager,
+    isHost: Boolean,
+    currentUserId: String,
+    onCommandSent: (() -> Unit)? = null,
+): (String, String) -> Unit = { clickedUserId, username ->
+    if (isHost && clickedUserId != currentUserId) {
+        display {
+            UserActionMenu(
+                username = username,
+                onKick = { manager.kickUser(clickedUserId) },
+                onPermanentKick = {
+                    manager.blockUser(username)
+                    manager.kickUser(clickedUserId, LISTEN_TOGETHER_BLOCKED_REASON)
+                },
+                onTransferOwnership = { manager.transferHost(clickedUserId) },
+                onCommandSent = onCommandSent,
+            )
         }
     }
 }

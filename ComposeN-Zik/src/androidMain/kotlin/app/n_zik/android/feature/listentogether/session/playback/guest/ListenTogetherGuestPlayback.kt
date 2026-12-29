@@ -309,31 +309,7 @@ internal class ListenTogetherGuestPlayback(
 
         // If no track, just pause and clear/set queue
         if (currentTrack == null) {
-            Timber.tag(TAG).d("No track in state, pausing")
-            val generation = ++currentTrackGeneration
-            scope.launch {
-                // Verify we're still on the same track generation (no newer track change arrived)
-                if (currentTrackGeneration != generation) {
-                    Timber.tag(TAG).d("Skipping stale track generation: $generation vs current $currentTrackGeneration")
-                    return@launch
-                }
-
-                if (ListenTogetherPlayerBridge.player == null) return@launch
-                isSyncing = true
-                ListenTogetherPlayerBridge.allowInternalSync = true
-                try {
-                    val mediaItems = queue?.takeIf { it.isNotEmpty() }?.map { ListenTogetherPlayerBridge.trackToMediaItem(it) }
-                    if (mediaItems != null) {
-                        ListenTogetherPlayerBridge.setMediaItemsForSync(mediaItems)
-                    } else {
-                        ListenTogetherPlayerBridge.clearMediaItemsForSync()
-                    }
-                    ListenTogetherPlayerBridge.pause()
-                } finally {
-                    ListenTogetherPlayerBridge.allowInternalSync = false
-                    isSyncing = false
-                }
-            }
+            applyQueueWithoutTrack(queue)
             return
         }
 
@@ -379,19 +355,7 @@ internal class ListenTogetherGuestPlayback(
                     bufferingTrackId = null
                     bufferCompleteReceivedForTrack = null
                 } else {
-                    // Normal sync: pause, store pending, send buffer_ready.
-                    // effectivePlaying keeps a locally-paused guest paused after the buffer
-                    // completes even when the host is playing.
-                    ListenTogetherPlayerBridge.pause()
-                    pendingSyncState =
-                        SyncStatePayload(
-                            currentTrack = currentTrack,
-                            isPlaying = effectivePlaying,
-                            position = position,
-                            lastUpdate = effectiveAtServerTime ?: 0L,
-                        )
-                    applyPendingSyncIfReady()
-                    client.sendBufferReady(currentTrack.id)
+                    bufferHostTrack(currentTrack, effectivePlaying, position, effectiveAtServerTime)
                 }
             } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "Error applying playback state")
@@ -401,6 +365,57 @@ internal class ListenTogetherGuestPlayback(
                 isSyncing = false
             }
         }
+    }
+
+    @UnstableApi
+    private fun applyQueueWithoutTrack(queue: List<TrackInfo>?) {
+        Timber.tag(TAG).d("No track in state, pausing")
+        val generation = ++currentTrackGeneration
+        scope.launch {
+            // Verify we're still on the same track generation (no newer track change arrived)
+            if (currentTrackGeneration != generation) {
+                Timber.tag(TAG).d("Skipping stale track generation: $generation vs current $currentTrackGeneration")
+                return@launch
+            }
+
+            if (ListenTogetherPlayerBridge.player == null) return@launch
+            isSyncing = true
+            ListenTogetherPlayerBridge.allowInternalSync = true
+            try {
+                val mediaItems = queue?.takeIf { it.isNotEmpty() }?.map { ListenTogetherPlayerBridge.trackToMediaItem(it) }
+                if (mediaItems != null) {
+                    ListenTogetherPlayerBridge.setMediaItemsForSync(mediaItems)
+                } else {
+                    ListenTogetherPlayerBridge.clearMediaItemsForSync()
+                }
+                ListenTogetherPlayerBridge.pause()
+            } finally {
+                ListenTogetherPlayerBridge.allowInternalSync = false
+                isSyncing = false
+            }
+        }
+    }
+
+    @UnstableApi
+    private fun bufferHostTrack(
+        currentTrack: TrackInfo,
+        effectivePlaying: Boolean,
+        position: Long,
+        effectiveAtServerTime: Long?,
+    ) {
+        // Normal sync: pause, store pending, send buffer_ready.
+        // effectivePlaying keeps a locally-paused guest paused after the buffer
+        // completes even when the host is playing.
+        ListenTogetherPlayerBridge.pause()
+        pendingSyncState =
+            SyncStatePayload(
+                currentTrack = currentTrack,
+                isPlaying = effectivePlaying,
+                position = position,
+                lastUpdate = effectiveAtServerTime ?: 0L,
+            )
+        applyPendingSyncIfReady()
+        client.sendBufferReady(currentTrack.id)
     }
 
     /** Prepares the fallback guest [androidx.media3.common.MediaItem], waits for STATE_READY, then pauses and stores pending sync before signaling readiness. */

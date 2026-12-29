@@ -38,7 +38,6 @@ import app.n_zik.android.app.navigation.policy.screenPopExit
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.design.theme.options.TransitionEffect
-import app.n_zik.android.feature.listentogether.session.transport.LISTEN_TOGETHER_BLOCKED_REASON
 import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherClient
 import app.n_zik.android.feature.listentogether.session.ListenTogetherManager
 import app.n_zik.android.feature.listentogether.session.transport.ListenTogetherServers
@@ -112,19 +111,17 @@ fun ListenTogetherMenu() {
     val (settingsVersion, serverUrl, username, autoApprovalJoins, autoApproveSuggestions, historyEnabled) =
         rememberRoomPreferences()
 
-    val selectedServer = remember(serverUrl) { ListenTogetherServers.findByUrl(serverUrl) }
-    val menuStyle by rememberPreference(menuStyleKey, MenuStyle.List)
-
     val roomCode = roomState?.roomCode
     val connectedUsers = roomState?.usersList?.filter { it.isConnected }.orEmpty()
-    val currentUserId = userId ?: ""
+    val currentUserId = userId.orEmpty()
+    val inviteLink = roomCode?.let { "$LISTEN_INVITE_LINK_BASE?code=$it" }
 
     val content =
         LtMenuContent(
             connectionState = connectionState,
             currentUserId = currentUserId,
             roomCode = roomCode,
-            inviteLink = roomCode?.let { "$LISTEN_INVITE_LINK_BASE?code=$it" },
+            inviteLink = inviteLink,
             connectedUsers = connectedUsers,
             isHost = isHost,
             canEditApprovals = canEditApprovals,
@@ -132,56 +129,19 @@ fun ListenTogetherMenu() {
             joinErrorMessage = joinErrorMessage,
             pendingJoinRequests = pendingJoinRequests,
             pendingSuggestions = pendingSuggestions,
-            serverLabel = selectedServer?.let { server -> "${server.name} - ${stringResource(server.locationRes)}" } ?: serverUrl,
+            serverLabel = roomServerLabel(serverUrl),
             usernameLabel = username.ifEmpty { stringResource(R.string.listen_together_not_set) },
             autoApprovalJoins = autoApprovalJoins,
             autoApproveSuggestions = autoApproveSuggestions,
             syncHostVolume = syncHostVolume,
             historyEnabled = historyEnabled,
-            blockedLabel =
-                if (blockedUsernames.isNotEmpty()) {
-                    pluralStringResource(R.plurals.listen_together_blocked_user_count, blockedUsernames.size, blockedUsernames.size)
-                } else {
-                    stringResource(R.string.listen_together_no_blocked_users)
-                },
+            blockedLabel = blockedUsersLabel(blockedUsernames.size),
             onConnect = { listenTogetherManager.connect() },
             onDisconnect = { listenTogetherManager.disconnect() },
             onReconnect = { listenTogetherManager.forceReconnect() },
-            onCopyCode = {
-                roomCode?.let { code ->
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.listen_together_room_code), code))
-                    Toaster.i(R.string.listen_together_copied_to_clipboard)
-                }
-            },
-            onCopyLink = {
-                roomCode?.let { code ->
-                    val link = "$LISTEN_INVITE_LINK_BASE?code=$code"
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(
-                        ClipData.newPlainText(context.getString(R.string.listen_together_invite_link), link),
-                    )
-                    Toaster.i(R.string.listen_together_copied_to_clipboard)
-                }
-            },
-            onUserClick = { clickedUserId, usernameToManage ->
-                if (isHost && clickedUserId != currentUserId) {
-                    menuState.display {
-                        UserActionMenu(
-                            username = usernameToManage,
-                            onKick = { listenTogetherManager.kickUser(clickedUserId) },
-                            onPermanentKick = {
-                                listenTogetherManager.blockUser(usernameToManage)
-                                listenTogetherManager.kickUser(
-                                    clickedUserId,
-                                    LISTEN_TOGETHER_BLOCKED_REASON,
-                                )
-                            },
-                            onTransferOwnership = { listenTogetherManager.transferHost(clickedUserId) },
-                        )
-                    }
-                }
-            },
+            onCopyCode = { context.copyRoomValue(R.string.listen_together_room_code, roomCode) },
+            onCopyLink = { context.copyRoomValue(R.string.listen_together_invite_link, inviteLink) },
+            onUserClick = menuState.roomUserClick(listenTogetherManager, isHost, currentUserId),
             onApproveJoin = { reportRoomCommandSend(listenTogetherManager.approveJoin(it)) },
             onRejectJoin = { reportRoomCommandSend(listenTogetherManager.rejectJoin(it)) },
             onApproveSuggestion = { reportRoomCommandSend(listenTogetherManager.approveSuggestion(it)) },
@@ -221,55 +181,25 @@ fun ListenTogetherMenu() {
             },
         )
 
-    val palette = colorPalette()
-    val transitionEffect by rememberPreference(transitionEffectKey, TransitionEffect.Fade)
-
-    val menuEntry = LocalMenuEntry.current
-    val active = menuState.isDisplayed && (menuEntry == null || menuState.presentationState.second === menuEntry)
-    BackHandler(enabled = active && page != RoomMenuPage.Room) {
-        page = RoomMenuPage.Room
-    }
-    AnimatedContent(
-        targetState = page,
-        transitionSpec = {
-            if (targetState == RoomMenuPage.Room) {
-                screenPopEnter(transitionEffect) togetherWith screenPopExit(transitionEffect)
-            } else {
-                screenEnter(transitionEffect) togetherWith screenExit(transitionEffect)
-            }
+    ListenTogetherMenuPages(
+        page = page,
+        onBack = { page = RoomMenuPage.Room },
+        room = { ListenTogetherRoomMenu(content) },
+        logs = {
+            ListenTogetherLogsMenu(
+                logs = logs,
+                onClear = { listenTogetherManager.clearLogs() },
+                onBack = { page = RoomMenuPage.Room },
+            )
         },
-        label = "ListenTogetherMenuPage",
-    ) { target ->
-        Box(Modifier.menuPageInteraction(active && target == page), propagateMinConstraints = true) {
-            CompositionLocalProvider(LocalMenuScrollState provides LocalMenuScrollState.current?.forPage(target)) {
-                when (target) {
-                    RoomMenuPage.Room -> if (menuStyle == MenuStyle.List) {
-                        ListMenu.Menu(
-                            title = stringResource(R.string.listen_together_title),
-                        ) {
-                            ListLtMenuContent(content)
-                        }
-                    } else {
-                        GridMenu.Menu(
-                            title = stringResource(R.string.listen_together_title),
-                        ) {
-                            GridLtMenuContent(content, palette)
-                        }
-                    }
-                    RoomMenuPage.Logs -> ListenTogetherLogsMenu(
-                        logs = logs,
-                        onClear = { listenTogetherManager.clearLogs() },
-                        onBack = { page = RoomMenuPage.Room },
-                    )
-                    RoomMenuPage.BlockedUsers -> ListenTogetherBlockedUsersMenu(
-                        blockedUsernames = blockedUsernames,
-                        onUnblock = { listenTogetherManager.unblockUser(it) },
-                        onBack = { page = RoomMenuPage.Room },
-                    )
-                }
-            }
-        }
-    }
+        blockedUsers = {
+            ListenTogetherBlockedUsersMenu(
+                blockedUsernames = blockedUsernames,
+                onUnblock = { listenTogetherManager.unblockUser(it) },
+                onBack = { page = RoomMenuPage.Room },
+            )
+        },
+    )
 
     CompositionLocalProvider(LocalMenuScrollState provides null) {
         CreateRoomSheet(
@@ -311,6 +241,83 @@ fun ListenTogetherMenu() {
             canEditUsername = { !listenTogetherManager.isInRoom },
             hasParentMenu = true,
         )
+    }
+}
+
+private fun Context.copyRoomValue(label: Int, value: String?) {
+    if (value == null) return
+    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText(getString(label), value))
+    Toaster.i(R.string.listen_together_copied_to_clipboard)
+}
+
+@Composable
+private fun roomServerLabel(serverUrl: String): String {
+    val selectedServer = remember(serverUrl) { ListenTogetherServers.findByUrl(serverUrl) }
+    return selectedServer?.let { server -> "${server.name} - ${stringResource(server.locationRes)}" } ?: serverUrl
+}
+
+@Composable
+private fun blockedUsersLabel(count: Int): String =
+    if (count > 0) {
+        pluralStringResource(R.plurals.listen_together_blocked_user_count, count, count)
+    } else {
+        stringResource(R.string.listen_together_no_blocked_users)
+    }
+
+@Composable
+private fun ListenTogetherRoomMenu(content: LtMenuContent) {
+    val menuStyle by rememberPreference(menuStyleKey, MenuStyle.List)
+    val palette = colorPalette()
+    if (menuStyle == MenuStyle.List) {
+        ListMenu.Menu(
+            title = stringResource(R.string.listen_together_title),
+        ) {
+            ListLtMenuContent(content)
+        }
+    } else {
+        GridMenu.Menu(
+            title = stringResource(R.string.listen_together_title),
+        ) {
+            GridLtMenuContent(content, palette)
+        }
+    }
+}
+
+@Composable
+private fun ListenTogetherMenuPages(
+    page: RoomMenuPage,
+    onBack: () -> Unit,
+    room: @Composable () -> Unit,
+    logs: @Composable () -> Unit,
+    blockedUsers: @Composable () -> Unit,
+) {
+    val menuState = LocalMenuState.current
+    val transitionEffect by rememberPreference(transitionEffectKey, TransitionEffect.Fade)
+
+    val menuEntry = LocalMenuEntry.current
+    val active = menuState.isDisplayed && (menuEntry == null || menuState.presentationState.second === menuEntry)
+    BackHandler(enabled = active && page != RoomMenuPage.Room, onBack = onBack)
+    AnimatedContent(
+        targetState = page,
+        transitionSpec = {
+            if (targetState == RoomMenuPage.Room) {
+                screenPopEnter(transitionEffect) togetherWith screenPopExit(transitionEffect)
+            } else {
+                screenEnter(transitionEffect) togetherWith screenExit(transitionEffect)
+            }
+        },
+        label = "ListenTogetherMenuPage",
+    ) { target ->
+        Box(Modifier.menuPageInteraction(active && target == page), propagateMinConstraints = true) {
+            CompositionLocalProvider(LocalMenuScrollState provides LocalMenuScrollState.current?.forPage(target)) {
+                when (target) {
+                    RoomMenuPage.Room -> room()
+                    RoomMenuPage.Logs -> logs()
+                    RoomMenuPage.BlockedUsers -> blockedUsers()
+                }
+            }
+        }
     }
 }
 

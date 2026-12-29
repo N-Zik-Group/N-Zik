@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
+import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.data.settings.MediaVisibilitySnapshot
 import app.n_zik.android.integration.widgets.appearance.widgetArtworkPalette
@@ -347,59 +348,91 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
             return@withLock Publication.SKIPPED
         }
         try {
-            val player = PlaylistWidgetManager.currentPlayer(context, profile)
-            val palette = widgetArtworkPalette(context, player.artworkColors)
-            val online = if (this == PICKS) QuickPicksRepository.widgetOnline(context) else null
-            val visibility = MediaVisibility.current
-            fun valid() = visibility === MediaVisibility.current && current() &&
-                (online == null || online == QuickPicksRepository.widgetOnline(context))
-            // Reuse artwork only after applying the same availability checks as a tap.
-            val songs = if (this == PICKS) QuickPicksRepository.widgetSongs(context).take(MAX_WIDGET_SONGS) else null
-            val key = HomeWidgetArtworkKey(
-                profile, context.widgetLikedIcon(), palette.accent.toArgb(), scope,
-                if (this == ACCESS) widgetContentRevision else 0L, online, songs,
-            )
-            val content = shelf?.reuseFor(playbackUpdate, key) ?: run {
-                val selection = if (this == ACCESS) widgetShortcutSnapshot(context, recommendationsOnly = false) else null
-                val shortcuts = songs?.map { HomeShortcut("quickPick", it.id, it.title, it.thumbnailUrl) }
-                    ?: requireNotNull(selection).items.take(QUICK_ACCESS_SIZE)
-                if (!valid()) return@withLock Publication.RETRY
-                val cards = widgetCards(context, profile, shortcuts, key.accent)
-                if (!valid()) return@withLock Publication.RETRY
-                if (cards.size != shortcuts.size) return@withLock Publication.RETRY
-                HomeWidgetShelf(
-                    key, shortcuts, prepareHomeWidgetItems(context, cards, songs?.map { it.cleanArtistsText() }),
-                    selection?.timestamp,
-                )
-            }
-            if (!valid()) return@withLock Publication.RETRY
-            val badges = widgetBadges(context, content.shortcuts)
-            val decorated = withContext(NzikDispatchers.MEDIA) {
-                content.items.mapIndexed { index, item ->
-                    val badge = badges[index]
-                    if (badge.empty) item else {
-                        val copy = item.artwork.copy(Bitmap.Config.ARGB_8888, true) ?: return@mapIndexed item
-                        badge.draw(context, copy, palette)
-                        item.copy(artwork = copy)
-                    }
-                }
-            }
-            if (!valid()) return@withLock Publication.RETRY
-            shelf = content
-            val result = publishEach(context, manager, ids, { shelf === content && valid() }) { id ->
-                manager.publishPlaybackWidget(
-                    id, manager.getAppWidgetOptions(id), timingUpdates,
-                    stillCurrent = { shelf === content && valid() },
-                ) { options ->
-                    homeWidgetViews(context, options, palette, decorated, this == PICKS, player)
-                }
-            }
-            if (result == Publication.SKIPPED && shelf === content && current()) Publication.RETRY else result
+            publishCurrentShelf(context, manager, ids, profile, scope, playbackUpdate, timingUpdates, current)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
             Timber.tag("HomeWidget").w("Could not update %s (%s)", name, error.javaClass.simpleName)
             if (current()) Publication.RETRY else Publication.SKIPPED
+        }
+    }
+
+    private suspend fun publishCurrentShelf(
+        context: Context,
+        manager: AppWidgetManager,
+        ids: IntArray,
+        profile: String,
+        scope: HomeWidgetScope,
+        playbackUpdate: Boolean,
+        timingUpdates: MutableList<WidgetTimingUpdate>?,
+        current: () -> Boolean,
+    ): Publication {
+        val player = PlaylistWidgetManager.currentPlayer(context, profile)
+        val palette = widgetArtworkPalette(context, player.artworkColors)
+        val online = if (this == PICKS) QuickPicksRepository.widgetOnline(context) else null
+        val visibility = MediaVisibility.current
+        fun valid() = visibility === MediaVisibility.current && current() &&
+            (online == null || online == QuickPicksRepository.widgetOnline(context))
+        // Reuse artwork only after applying the same availability checks as a tap.
+        val songs = if (this == PICKS) QuickPicksRepository.widgetSongs(context).take(MAX_WIDGET_SONGS) else null
+        val key = HomeWidgetArtworkKey(
+            profile, context.widgetLikedIcon(), palette.accent.toArgb(), scope,
+            if (this == ACCESS) widgetContentRevision else 0L, online, songs,
+        )
+        val content = resolveShelf(context, key, playbackUpdate, ::valid) ?: return Publication.RETRY
+        if (!valid()) return Publication.RETRY
+        val decorated = decorateItems(context, content, palette)
+        if (!valid()) return Publication.RETRY
+        shelf = content
+        val result = publishEach(context, manager, ids, { shelf === content && valid() }) { id ->
+            manager.publishPlaybackWidget(
+                id, manager.getAppWidgetOptions(id), timingUpdates,
+                stillCurrent = { shelf === content && valid() },
+            ) { options ->
+                homeWidgetViews(context, options, palette, decorated, this == PICKS, player)
+            }
+        }
+        return if (result == Publication.SKIPPED && shelf === content && current()) Publication.RETRY else result
+    }
+
+    private suspend fun resolveShelf(
+        context: Context,
+        key: HomeWidgetArtworkKey,
+        playbackUpdate: Boolean,
+        valid: () -> Boolean,
+    ): HomeWidgetShelf? {
+        val songs = key.picks
+        val profile = key.profile
+        return shelf?.reuseFor(playbackUpdate, key) ?: run {
+            val selection = if (this == ACCESS) widgetShortcutSnapshot(context, recommendationsOnly = false) else null
+            val shortcuts = songs?.map { HomeShortcut("quickPick", it.id, it.title, it.thumbnailUrl) }
+                ?: requireNotNull(selection).items.take(QUICK_ACCESS_SIZE)
+            if (!valid()) return null
+            val cards = widgetCards(context, profile, shortcuts, key.accent)
+            if (!valid()) return null
+            if (cards.size != shortcuts.size) return null
+            HomeWidgetShelf(
+                key, shortcuts, prepareHomeWidgetItems(context, cards, songs?.map { it.cleanArtistsText() }),
+                selection?.timestamp,
+            )
+        }
+    }
+
+    private suspend fun decorateItems(
+        context: Context,
+        content: HomeWidgetShelf,
+        palette: ColorPalette,
+    ): List<HomeWidgetItem> {
+        val badges = widgetBadges(context, content.shortcuts)
+        return withContext(NzikDispatchers.MEDIA) {
+            content.items.mapIndexed { index, item ->
+                val badge = badges[index]
+                if (badge.empty) item else {
+                    val copy = item.artwork.copy(Bitmap.Config.ARGB_8888, true) ?: return@mapIndexed item
+                    badge.draw(context, copy, palette)
+                    item.copy(artwork = copy)
+                }
+            }
         }
     }
 }

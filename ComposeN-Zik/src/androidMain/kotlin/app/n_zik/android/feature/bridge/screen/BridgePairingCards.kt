@@ -86,47 +86,15 @@ private sealed interface PairingMessage {
 /** Pairs a PC through a confirmed QR offer or the manual code. */
 @Composable
 internal fun PairPcCard(running: BridgeState.Running, code: PairingCode?) {
-    val context = LocalContext.current
     val palette = colorPalette()
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<PairingMessage?>(null) }
     var pendingPayload by remember { mutableStateOf<PairingQrPayload?>(null) }
 
-    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
-        val contents = result.contents ?: return@rememberLauncherForActivityResult
-        when (val parsed = PairingQrPayload.parse(contents)) {
-            is PairingQrPayload.ParseResult.Valid -> {
-                message = null
-                pendingPayload = parsed.payload
-            }
-            PairingQrPayload.ParseResult.NotPairingQr -> message = PairingMessage.NotPairingQr
-            PairingQrPayload.ParseResult.UnsupportedVersion -> message = PairingMessage.UnsupportedVersion
-            PairingQrPayload.ParseResult.Invalid -> message = PairingMessage.InvalidQr
-        }
-    }
-    val scanPrompt = stringResource(R.string.bridge_pair_scan_prompt)
-    val launchScan = {
-        scanLauncher.launch(
-            ScanOptions()
-                .setCaptureActivity(PairingCaptureActivity::class.java)
-                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt(scanPrompt)
-                .setBeepEnabled(false)
-                .setOrientationLocked(false)
-        )
-    }
-    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        PermissionUsageJournal.result(context, PermissionFeature.PC_PAIRING, Manifest.permission.CAMERA, granted)
-        if (granted) launchScan() else message = PairingMessage.CameraDenied
-    }
-    val onScan: () -> Unit = {
-        message = null
-        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-        if (granted) launchScan() else {
-            PermissionUsageJournal.request(context, PermissionFeature.PC_PAIRING, Manifest.permission.CAMERA)
-            cameraLauncher.launch(Manifest.permission.CAMERA)
-        }
-    }
+    val onScan = rememberPairingScan(
+        updateMessage = { message = it },
+        onPayload = { pendingPayload = it },
+    )
 
     // Pairing mode closed (e.g. after a successful pairing): the pending result line goes with it
     LaunchedEffect(code == null) {
@@ -236,19 +204,65 @@ internal fun PairPcCard(running: BridgeState.Running, code: PairingCode?) {
                 // Nothing is pushed without this explicit confirmation (contract §4.2)
                 message = PairingMessage.Sending
                 scope.launch {
-                    message = when (BridgeServerController.sendOffer(payload)) {
-                        // The PC may already have validated: pairing mode is then closed, the toast says it
-                        is OfferResult.Accepted ->
-                            if (BridgeServerController.pairingCode.value == null) null
-                            else PairingMessage.OfferSent(payload.deviceName)
-                        OfferResult.Expired -> PairingMessage.OfferExpired
-                        is OfferResult.Refused, OfferResult.Unreachable -> PairingMessage.Unreachable
-                    }
+                    message = sendPairingOffer(payload)
                 }
             },
         )
     }
 }
+
+@Composable
+private fun rememberPairingScan(
+    updateMessage: (PairingMessage?) -> Unit,
+    onPayload: (PairingQrPayload) -> Unit,
+): () -> Unit {
+    val context = LocalContext.current
+    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val contents = result.contents ?: return@rememberLauncherForActivityResult
+        when (val parsed = PairingQrPayload.parse(contents)) {
+            is PairingQrPayload.ParseResult.Valid -> {
+                updateMessage(null)
+                onPayload(parsed.payload)
+            }
+            PairingQrPayload.ParseResult.NotPairingQr -> updateMessage(PairingMessage.NotPairingQr)
+            PairingQrPayload.ParseResult.UnsupportedVersion -> updateMessage(PairingMessage.UnsupportedVersion)
+            PairingQrPayload.ParseResult.Invalid -> updateMessage(PairingMessage.InvalidQr)
+        }
+    }
+    val scanPrompt = stringResource(R.string.bridge_pair_scan_prompt)
+    val launchScan = {
+        scanLauncher.launch(
+            ScanOptions()
+                .setCaptureActivity(PairingCaptureActivity::class.java)
+                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                .setPrompt(scanPrompt)
+                .setBeepEnabled(false)
+                .setOrientationLocked(false)
+        )
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        PermissionUsageJournal.result(context, PermissionFeature.PC_PAIRING, Manifest.permission.CAMERA, granted)
+        if (granted) launchScan() else updateMessage(PairingMessage.CameraDenied)
+    }
+    return {
+        updateMessage(null)
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        if (granted) launchScan() else {
+            PermissionUsageJournal.request(context, PermissionFeature.PC_PAIRING, Manifest.permission.CAMERA)
+            cameraLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+}
+
+private suspend fun sendPairingOffer(payload: PairingQrPayload): PairingMessage? =
+    when (BridgeServerController.sendOffer(payload)) {
+        // The PC may already have validated: pairing mode is then closed, the toast says it
+        is OfferResult.Accepted ->
+            if (BridgeServerController.pairingCode.value == null) null
+            else PairingMessage.OfferSent(payload.deviceName)
+        OfferResult.Expired -> PairingMessage.OfferExpired
+        is OfferResult.Refused, OfferResult.Unreachable -> PairingMessage.Unreachable
+    }
 
 @Composable
 private fun ActiveCode(code: PairingCode) {
