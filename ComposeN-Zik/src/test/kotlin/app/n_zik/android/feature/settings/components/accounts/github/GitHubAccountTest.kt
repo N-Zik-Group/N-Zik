@@ -7,6 +7,18 @@ import app.n_zik.android.components.settings.accounts.contributionBlockMessage
 
 class GitHubAccountTest {
     @Test
+    fun `pending is measured from request start and slow down from the response`() {
+        val schedule = GitHubPollSchedule(initialInterval = 2, now = 100L)
+        assertEquals(100L, schedule.nextPollAt)
+        schedule.retry("authorization_pending", startedAt = 120L) { error("No response timestamp needed") }
+        assertEquals(5_120L, schedule.nextPollAt)
+        schedule.retry("slow_down", startedAt = 5_120L) { 5_600L }
+        assertEquals(15_600L, schedule.nextPollAt)
+        schedule.retry("authorization_pending", startedAt = 15_800L) { error("Use the request start") }
+        assertEquals(25_800L, schedule.nextPollAt)
+    }
+
+    @Test
     fun installationConfirmationRequiresTheGitHubSuccessNotice() {
         val personal = "https://github.com/settings/installations/42"
         val organization = "https://github.com/organizations/N-Zik-Group/settings/installations/42"

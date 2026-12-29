@@ -118,31 +118,7 @@ fun OnboardingProfileScreen(
     val profilePhoto = remember(photoVersion) { app.profileAvatarSource(DEFAULT_PROFILE_ID) }
 
     // Preview unsaved edits with the same resolvers as the profile face.
-    val accountState = account
-    val previewFace = ProfileFace(
-        name = resolveFaceName(
-            source = nameSource,
-            profileName = name.ifBlank { defaultName },
-            ytLoggedIn = accountState?.youtube ?: false,
-            ytName = accountState?.ytName.orEmpty(),
-            discordLoggedIn = accountState?.discord ?: false,
-            discordName = accountState?.discordName.orEmpty(),
-            lastfmLoggedIn = accountState?.lastfm ?: false,
-            lastfmName = accountState?.lastfmName.orEmpty(),
-            defaultName = defaultName,
-        ),
-        avatar = resolveFaceAvatar(
-            source = avatarSource,
-            profileName = name.ifBlank { defaultName },
-            profilePhoto = profilePhoto,
-            ytLoggedIn = accountState?.youtube ?: false,
-            ytAvatar = accountState?.ytAvatar.orEmpty(),
-            discordLoggedIn = accountState?.discord ?: false,
-            discordAvatar = accountState?.discordAvatar.orEmpty(),
-            lastfmLoggedIn = accountState?.lastfm ?: false,
-            lastfmAvatar = accountState?.lastfmAvatar.orEmpty(),
-        ),
-    )
+    val previewFace = onboardingProfileFace(name, defaultName, nameSource, avatarSource, profilePhoto, account)
 
     // Keep imported profile identities intact.
     val baseHasCustomName = remember { app.profileDisplayName(DEFAULT_PROFILE_ID)?.isNotBlank() == true }
@@ -157,38 +133,7 @@ fun OnboardingProfileScreen(
         }
     }
 
-    val scope = rememberCoroutineScope()
-    var photoProfile by remember { mutableStateOf<String?>(null) }
-    var photoRequest by remember { mutableStateOf(0) }
-    var photoJob by remember { mutableStateOf<Job?>(null) }
-    val photoWrites = remember { ProfilePhotoWriteQueue() }
-    val photoPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        val profile = photoProfile ?: return@rememberLauncherForActivityResult
-        val request = photoRequest
-        if (uri == null || getActiveProfile(app) != profile) return@rememberLauncherForActivityResult
-        photoJob?.cancel()
-        photoJob = scope.launch {
-            val edited = PickedImageEditor.edit(context, uri) ?: return@launch
-            edited.use {
-                if (request != photoRequest || getActiveProfile(app) != profile) return@launch
-                val saved = photoWrites.save(
-                    isCurrent = { request == photoRequest && getActiveProfile(app) == profile }
-                ) {
-                    withContext(NzikDispatchers.DATA) {
-                        request == photoRequest && getActiveProfile(app) == profile &&
-                            saveProfileAvatarFromUri(app, DEFAULT_PROFILE_ID, edited.uri)
-                    }
-                }
-                if (saved) {
-                    photoVersion++
-                } else {
-                    Toaster.e(R.string.profile_photo_failed)
-                }
-            }
-        }
-    }
+    val photoActions = rememberProfilePhotoActions { photoVersion++ }
 
     fun finishProfile() {
         val candidate = name.trim()
@@ -334,25 +279,11 @@ fun OnboardingProfileScreen(
                     selectedValueText = stringResource(
                         if (profilePhoto != null) R.string.profile_photo_set else R.string.profile_photo_not_set
                     ),
-                    onClick = {
-                        photoJob?.cancel()
-                        photoRequest++
-                        photoProfile = getActiveProfile(app)
-                        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    },
+                    onClick = photoActions.pick,
                     trailingContent = if (profilePhoto != null) {
                         {
                             PageIconButton(
-                                onClick = {
-                                    photoWrites.remove(
-                                        scope = scope,
-                                        previous = photoJob,
-                                        invalidate = { photoRequest++ },
-                                        delete = { removeProfileAvatarFile(app, DEFAULT_PROFILE_ID) },
-                                    ) {
-                                        photoVersion++
-                                    }
-                                }
+                                onClick = photoActions.remove,
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.trash),
@@ -385,4 +316,95 @@ fun OnboardingProfileScreen(
             }
         )
     }
+}
+
+private fun onboardingProfileFace(
+    name: String,
+    defaultName: String,
+    nameSource: String,
+    avatarSource: String,
+    profilePhoto: String?,
+    accountState: AccountLoginState?,
+): ProfileFace =
+    ProfileFace(
+        name = resolveFaceName(
+            source = nameSource,
+            profileName = name.ifBlank { defaultName },
+            ytLoggedIn = accountState?.youtube ?: false,
+            ytName = accountState?.ytName.orEmpty(),
+            discordLoggedIn = accountState?.discord ?: false,
+            discordName = accountState?.discordName.orEmpty(),
+            lastfmLoggedIn = accountState?.lastfm ?: false,
+            lastfmName = accountState?.lastfmName.orEmpty(),
+            defaultName = defaultName,
+        ),
+        avatar = resolveFaceAvatar(
+            source = avatarSource,
+            profileName = name.ifBlank { defaultName },
+            profilePhoto = profilePhoto,
+            ytLoggedIn = accountState?.youtube ?: false,
+            ytAvatar = accountState?.ytAvatar.orEmpty(),
+            discordLoggedIn = accountState?.discord ?: false,
+            discordAvatar = accountState?.discordAvatar.orEmpty(),
+            lastfmLoggedIn = accountState?.lastfm ?: false,
+            lastfmAvatar = accountState?.lastfmAvatar.orEmpty(),
+        ),
+    )
+
+private class ProfilePhotoActions(val pick: () -> Unit, val remove: () -> Unit)
+
+@Composable
+private fun rememberProfilePhotoActions(onChange: () -> Unit): ProfilePhotoActions {
+    val context = LocalContext.current
+    val app = context.applicationContext
+    val scope = rememberCoroutineScope()
+    var photoProfile by remember { mutableStateOf<String?>(null) }
+    var photoRequest by remember { mutableStateOf(0) }
+    var photoJob by remember { mutableStateOf<Job?>(null) }
+    val photoWrites = remember { ProfilePhotoWriteQueue() }
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        val profile = photoProfile ?: return@rememberLauncherForActivityResult
+        val request = photoRequest
+        fun current(): Boolean = request == photoRequest && getActiveProfile(app) == profile
+        if (uri == null || !current()) return@rememberLauncherForActivityResult
+        photoJob?.cancel()
+        photoJob = scope.launch {
+            val edited = PickedImageEditor.edit(context, uri) ?: return@launch
+            edited.use {
+                if (!current()) return@launch
+                val saved = photoWrites.save(
+                    isCurrent = ::current
+                ) {
+                    withContext(NzikDispatchers.DATA) {
+                        current() &&
+                            saveProfileAvatarFromUri(app, DEFAULT_PROFILE_ID, edited.uri)
+                    }
+                }
+                if (saved) {
+                    onChange()
+                } else {
+                    Toaster.e(R.string.profile_photo_failed)
+                }
+            }
+        }
+    }
+
+    return ProfilePhotoActions(
+        pick = {
+            photoJob?.cancel()
+            photoRequest++
+            photoProfile = getActiveProfile(app)
+            photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        },
+        remove = {
+            photoWrites.remove(
+                scope = scope,
+                previous = photoJob,
+                invalidate = { photoRequest++ },
+                delete = { removeProfileAvatarFile(app, DEFAULT_PROFILE_ID) },
+            ) { onChange() }
+        },
+    )
 }

@@ -18,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
@@ -105,36 +107,48 @@ class OnboardingSecondaryButtonTest {
                 val actionBounds = if (variant == GlassAreaMode.GlassOnly)
                     compose.onNodeWithTag("surface").fetchSemanticsNode().boundsInRoot
                     else action.fetchSemanticsNode().boundsInRoot
-                val scale = held.height / canvasBounds.height
-                val left = (actionBounds.left - canvasBounds.left) * scale
-                val right = (actionBounds.right - canvasBounds.left) * scale
-                val visualHeight = if (variant == GlassAreaMode.GlassOnly) actionBounds.height * scale
-                    else 40f * held.height / 80f
-                val top = (held.height - visualHeight) / 2f
-                val bottom = top + visualHeight
-                val cornerRadius = minOf(corner * held.height / 80f, (right - left) / 2f, visualHeight / 2f)
-                var changed = 0
-                for (y in 0 until held.height) for (x in 0 until held.width) {
-                    if (held[x, y] != idle[x, y]) {
-                        changed++
-                        val diagnostic = "outline=$outline radius=$corner mode=$variant at $x,$y surface=$actionBounds canvas=$canvasBounds"
-                        val px = x + .5f
-                        val py = y + .5f
-                        assertTrue("Feedback escaped branch surface: $diagnostic",
-                            px >= left && px < right && py >= top && py < bottom)
-                        val dx = px - px.coerceIn(left + cornerRadius, right - cornerRadius)
-                        val dy = py - py.coerceIn(top + cornerRadius, bottom - cornerRadius)
-                        // Include the one-pixel raster antialiasing fringe of the rounded outline.
-                        assertTrue("Feedback escaped branch roundness: $diagnostic",
-                            dx * dx + dy * dy <= (cornerRadius + .75f) * (cornerRadius + .75f))
-                    }
-                }
-                assertTrue("Feedback appears for $outline/$corner/$variant", changed > 0)
+                assertFeedbackInsideBounds(held, idle, canvasBounds, actionBounds, variant, corner, outline)
                 action.performTouchInput { up() }
                 compose.mainClock.advanceTimeBy(1600)
                 compose.mainClock.autoAdvance = true
             }
         }
         compose.runOnIdle { assertEquals(12, clicks) }
+    }
+
+    private fun assertFeedbackInsideBounds(
+        held: PixelMap,
+        idle: PixelMap,
+        canvasBounds: Rect,
+        actionBounds: Rect,
+        variant: GlassAreaMode,
+        corner: Int,
+        outline: Boolean,
+    ) {
+        val scale = held.height / canvasBounds.height
+        val left = (actionBounds.left - canvasBounds.left) * scale
+        val right = (actionBounds.right - canvasBounds.left) * scale
+        val visualHeight = if (variant == GlassAreaMode.GlassOnly) actionBounds.height * scale
+            else 40f * held.height / 80f
+        val top = (held.height - visualHeight) / 2f
+        val bottom = top + visualHeight
+        val cornerRadius = minOf(corner * held.height / 80f, (right - left) / 2f, visualHeight / 2f)
+        var changed = 0
+        for (y in 0 until held.height) for (x in 0 until held.width) {
+            if (held[x, y] != idle[x, y]) {
+                changed++
+                val diagnostic = "outline=$outline radius=$corner mode=$variant at $x,$y surface=$actionBounds canvas=$canvasBounds"
+                val px = x + .5f
+                val py = y + .5f
+                assertTrue("Feedback escaped branch surface: $diagnostic",
+                    px >= left && px < right && py >= top && py < bottom)
+                val dx = px - px.coerceIn(left + cornerRadius, right - cornerRadius)
+                val dy = py - py.coerceIn(top + cornerRadius, bottom - cornerRadius)
+                // Include the one-pixel raster antialiasing fringe of the rounded outline.
+                assertTrue("Feedback escaped branch roundness: $diagnostic",
+                    dx * dx + dy * dy <= (cornerRadius + .75f) * (cornerRadius + .75f))
+            }
+        }
+        assertTrue("Feedback appears for $outline/$corner/$variant", changed > 0)
     }
 }

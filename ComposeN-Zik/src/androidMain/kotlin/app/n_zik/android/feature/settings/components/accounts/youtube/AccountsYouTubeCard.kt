@@ -1,5 +1,8 @@
 package app.n_zik.android.feature.settings.components.accounts.youtube
 
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.annotation.OptIn as AndroidOptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.layout.Box
@@ -15,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +39,6 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.MainApplication.CookieStatus
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.tabs.controls.Search
-import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.data.settings.enableYouTubeLoginKey
@@ -61,12 +64,12 @@ import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.glass.menu.CustomModalBottomSheet
-import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.menu.sheet.MenuSheetDragHandle
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsEntryVisibility
@@ -74,6 +77,7 @@ import app.n_zik.android.feature.settings.components.common.controls.SettingsSec
 import app.n_zik.android.feature.settings.components.common.controls.settingsCardEnter
 import app.n_zik.android.feature.settings.components.common.controls.settingsCardExit
 import app.n_zik.android.feature.settings.components.common.reset.settingsPlayerRestartRequest
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.feature.settings.dialog.stream.invalidateStreamSettings
 import app.n_zik.android.integration.youtubelogin.YouTubeLogin
@@ -87,7 +91,7 @@ import app.n_zik.android.integration.youtubelogin.supportsYouTubeBrowserProfiles
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.session.YouTubeSession
 
-@androidx.annotation.OptIn(UnstableApi::class)
+@AndroidOptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
 internal fun AccountsYouTubeCard(search: Search) {
@@ -95,7 +99,8 @@ internal fun AccountsYouTubeCard(search: Search) {
     val requestPlayerRestart = settingsPlayerRestartRequest()
     val accountPreferences = remember(context, encryptedPreferencesUpdateTrigger) { context.encryptedPreferences }
     val cookie = accountPreferences.getString(ytCookieKey, null)
-    var showLogoutDialog by remember(accountPreferences, cookie) { mutableStateOf(false) }
+    val logoutDialog = remember(accountPreferences, cookie) { mutableStateOf(false) }
+    var showLogoutDialog by logoutDialog
     val accountName = accountPreferences.getString(ytAccountNameKey, "").orEmpty()
     val accountEmail = accountPreferences.getString(ytAccountEmailKey, "").orEmpty()
     val accountChannelHandle = accountPreferences.getString(ytAccountChannelHandleKey, "").orEmpty()
@@ -103,13 +108,6 @@ internal fun AccountsYouTubeCard(search: Search) {
     val hasSavedCookie = !cookie.isNullOrBlank()
     val cookieExpired by rememberPreference(ytCookieExpiredKey, false)
     val isLoggedIn = isUsableYouTubeSession(cookie, cookieExpired)
-
-    fun disableYouTubeSync() {
-        accountPreferences.edit { putBoolean(enableYouTubeSyncKey, false) }
-        context.preferences.resetYouTubeSyncChoices()
-        cancelAllSyncs()
-        encryptedPreferencesUpdateTrigger++
-    }
 
     AnimatedVisibility(
         visible = true,
@@ -120,7 +118,7 @@ internal fun AccountsYouTubeCard(search: Search) {
             title = stringResource(R.string.settings_youtube_music_title),
             icon = R.drawable.ytmusic,
             content = {
-                // rememberEncryptedPreference only works correct with API 24 and up
+
                 var isYouTubeLoginEnabled by key(encryptedPreferencesUpdateTrigger) {
                     rememberEncryptedPreference(enableYouTubeLoginKey, false)
                 }
@@ -136,38 +134,8 @@ internal fun AccountsYouTubeCard(search: Search) {
                         isChecked = isYouTubeLoginEnabled,
                         onCheckedChange = {
                             isYouTubeLoginEnabled = it
-                            if (!it) {
-                                // Only clear Innertube singleton (stop using account)
-                                // Keep account info so user doesn't have to reconnect
-                                Store.setSession(YouTubeSession(null, null, null, null))
-                                Innertube.useLoginForBrowse = false
-                                Innertube.useLoginForSearch = false
-                                MainApplication.cookieStatus = CookieStatus.NOT_LOGGED_IN
-
-                                disableYouTubeSync()
-
-                                // Clear cached data
-                                context.preferences.edit {
-                                    remove(quickPicsHomePageKey)
-                                    remove(quickPicsYtmQuickPicksKey)
-                                    remove(quickPicsDiscoverPageKey)
-                                }
-                            } else {
-                                encryptedPreferencesUpdateTrigger++
-                                val savedCookie = context.encryptedPreferences.getString(ytCookieKey, null)
-                                val expired = context.preferences.getBoolean(ytCookieExpiredKey, false)
-                                val canUseSession = isUsableYouTubeSession(savedCookie, expired)
-                                if (canUseSession) Store.initSession(context)
-                                applyUseLoginForSearch(context, isLoginEnabled = canUseSession)
-                                Innertube.useLoginForBrowse = canUseSession &&
-                                    context.preferences.getBoolean(useLoginForBrowseKey, true)
-                                MainApplication.cookieStatus = when {
-                                    canUseSession -> CookieStatus.VALID
-                                    savedCookie.isNullOrBlank() -> CookieStatus.NOT_LOGGED_IN
-                                    expired -> CookieStatus.EXPIRED
-                                    else -> CookieStatus.INVALID
-                                }
-                            }
+                            if (it) restoreLoginPreferences(context)
+                            else suspendYouTubeLogin(context, accountPreferences)
                             invalidateStreamSettings(binder)
                             requestPlayerRestart()
                         },
@@ -195,129 +163,20 @@ internal fun AccountsYouTubeCard(search: Search) {
 
                 SettingsEntryVisibility(visible = isYouTubeLoginEnabled) {
                     Column {
-                        if (isLoggedIn) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .padding(start = 8.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.settings_account_information_label),
-                                        color = colorPalette().text,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(start = 5.dp),
-                                    )
-
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = 8.dp, bottom = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        if (accountThumbnail.isNotEmpty()) {
-                                            ImageCacheFactory.AsyncImage(
-                                                mediaArtwork = false,
-                                                shape = thumbnailShape(),
-                                                thumbnailUrl = accountThumbnail,
-                                                contentDescription = null,
-                                                modifier = Modifier
-                                                    .padding(start = 5.dp, top = 8.dp, bottom = 8.dp)
-                                                    .size(50.dp)
-                                                    .clip(thumbnailShape())
-                                            )
-                                        } else {
-                                            Icon(
-                                                painter = painterResource(R.drawable.person),
-                                                contentDescription = null,
-                                                modifier = Modifier
-                                                    .padding(start = 5.dp, top = 8.dp, bottom = 8.dp)
-                                                    .size(50.dp)
-                                                    .clip(thumbnailShape()),
-                                                tint = colorPalette().textSecondary
-                                            )
-                                        }
-
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
-                                            contentAlignment = Alignment.CenterStart
-                                        ) {
-                                            Column(modifier = Modifier.fillMaxWidth()) {
-                                                Text(
-                                                    text = accountName,
-                                                    color = colorPalette().text,
-                                                    modifier = Modifier.padding(start = 5.dp),
-                                                    style = typography().m
-                                                )
-                                                if (accountChannelHandle.isNotEmpty()) {
-                                                    Text(
-                                                        text = accountChannelHandle,
-                                                        color = colorPalette().textSecondary,
-                                                        modifier = Modifier.padding(start = 5.dp),
-                                                        style = typography().xs
-                                                    )
-                                                }
-                                                if (accountEmail.isNotEmpty()) {
-                                                    Text(
-                                                        text = accountEmail,
-                                                        color = colorPalette().textSecondary,
-                                                        modifier = Modifier.padding(start = 5.dp),
-                                                        style = typography().xs
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        if (hasSavedCookie && !isLoggedIn) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.information),
-                                    contentDescription = null,
-                                    tint = colorPalette().textSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.account_youtube_cookie_invalid),
-                                    color = colorPalette().textSecondary,
-                                    modifier = Modifier.padding(start = 8.dp),
-                                    style = typography().xs
-                                )
-                            }
-                        }
+                        YouTubeSessionSummary(
+                            isLoggedIn = isLoggedIn,
+                            hasSavedCookie = hasSavedCookie,
+                            accountName = accountName,
+                            accountEmail = accountEmail,
+                            accountChannelHandle = accountChannelHandle,
+                            accountThumbnail = accountThumbnail,
+                        )
 
                         if (isYouTubeLoginEnabled) accountAction()
 
-                        val changeAccountLabel = stringResource(R.string.account_youtube_change_account)
-                        val changeAccountDescription = stringResource(R.string.account_youtube_change_account_description)
-                        if (hasSavedCookie && (search.inputValue.isBlank() ||
-                                changeAccountLabel.contains(search.inputValue, ignoreCase = true) ||
-                                changeAccountDescription.contains(search.inputValue, ignoreCase = true))
-                        ) {
-                            OtherSettingsEntry(
-                                modifier = Modifier.settingsSearchTarget("accounts.youtube_music.change_account"),
-                                title = changeAccountLabel,
-                                text = changeAccountDescription,
-                                icon = R.drawable.person,
-                                onClick = {
-                                    changingAccount = true
-                                    loginYouTube = true
-                                }
-                            )
+                        YouTubeChangeAccountEntry(search, hasSavedCookie) {
+                            changingAccount = true
+                            loginYouTube = true
                         }
 
                         CustomModalBottomSheet(
@@ -337,11 +196,7 @@ internal fun AccountsYouTubeCard(search: Search) {
                             YouTubeLogin(
                                 onLogin = {
                                     loginYouTube = false
-                                    context.preferences.edit {
-                                        remove(quickPicsHomePageKey)
-                                        remove(quickPicsYtmQuickPicksKey)
-                                        remove(quickPicsDiscoverPageKey)
-                                    }
+                                    clearYouTubeSuggestions(context)
                                     context.preferences.restoreVerifiedYouTubeLogin()
                                     Toaster.i(context.getString(R.string.account_youtube_login_success))
                                 },
@@ -351,30 +206,10 @@ internal fun AccountsYouTubeCard(search: Search) {
                             )
                         }
 
-                        // Login for Browse option (must be enabled for sync to work)
                         if (isYouTubeLoginEnabled) {
-                        var useLoginForBrowse by rememberPreference(useLoginForBrowseKey, true)
-                        if (search.matchesSetting(R.string.settings_youtube_authenticated_browsing_label)) {
-                            OtherSwitchSettingEntry(
-                                modifier = Modifier.settingsSearchTarget("accounts.youtube_music.login_for_browse"),
-                                title = stringResource(R.string.settings_youtube_authenticated_browsing_label),
-                                text = if (!isLoggedIn) stringResource(R.string.settings_youtube_connection_required_description) else stringResource(R.string.settings_youtube_authenticated_browsing_description),
-                                isChecked = isLoggedIn && useLoginForBrowse,
-                                enabled = isLoggedIn,
-                                onCheckedChange = updateBrowse@{
-                                    if (!isLoggedIn) return@updateBrowse
-                                    useLoginForBrowse = it
-                                    Innertube.useLoginForBrowse = it
-                                    if (!it) {
-                                        disableYouTubeSync()
-                                    }
-                                },
-                                icon = R.drawable.person
-                            )
-                        }
+                            AuthenticatedBrowseEntry(search, isLoggedIn) { disableYouTubeSync(context, accountPreferences) }
                         }
                         YtSearchAccountToggle(isYouTubeLoginEnabled = isYouTubeLoginEnabled, isLoggedIn = isLoggedIn, searchQuery = search.inputValue)
-
 
                     }
                 }
@@ -382,6 +217,236 @@ internal fun AccountsYouTubeCard(search: Search) {
         )
     }
 
+    YouTubeLogoutDialog(
+        context = context,
+        accountPreferences = accountPreferences,
+        cookie = cookie,
+        logoutDialog = logoutDialog,
+        requestPlayerRestart = requestPlayerRestart,
+    )
+}
+
+@AndroidOptIn(UnstableApi::class)
+private fun disableYouTubeSync(context: Context, accountPreferences: SharedPreferences) {
+    accountPreferences.edit { putBoolean(enableYouTubeSyncKey, false) }
+    context.preferences.resetYouTubeSyncChoices()
+    cancelAllSyncs()
+    encryptedPreferencesUpdateTrigger++
+}
+
+@AndroidOptIn(UnstableApi::class)
+private fun restoreLoginPreferences(context: Context) {
+    encryptedPreferencesUpdateTrigger++
+    val savedCookie = context.encryptedPreferences.getString(ytCookieKey, null)
+    val expired = context.preferences.getBoolean(ytCookieExpiredKey, false)
+    val canUseSession = isUsableYouTubeSession(savedCookie, expired)
+    if (canUseSession) Store.initSession(context)
+    applyUseLoginForSearch(context, isLoginEnabled = canUseSession)
+    Innertube.useLoginForBrowse = canUseSession &&
+        context.preferences.getBoolean(useLoginForBrowseKey, true)
+    MainApplication.cookieStatus = when {
+        canUseSession -> CookieStatus.VALID
+        savedCookie.isNullOrBlank() -> CookieStatus.NOT_LOGGED_IN
+        expired -> CookieStatus.EXPIRED
+        else -> CookieStatus.INVALID
+    }
+}
+
+@AndroidOptIn(UnstableApi::class)
+private fun suspendYouTubeLogin(context: Context, accountPreferences: SharedPreferences) {
+    // Keep the saved account available for reconnecting.
+    Store.setSession(YouTubeSession(null, null, null, null))
+    Innertube.useLoginForBrowse = false
+    Innertube.useLoginForSearch = false
+    MainApplication.cookieStatus = CookieStatus.NOT_LOGGED_IN
+    disableYouTubeSync(context, accountPreferences)
+    clearYouTubeSuggestions(context)
+}
+
+private fun clearYouTubeSuggestions(context: Context) {
+    context.preferences.edit {
+        remove(quickPicsHomePageKey)
+        remove(quickPicsYtmQuickPicksKey)
+        remove(quickPicsDiscoverPageKey)
+    }
+}
+
+@AndroidOptIn(UnstableApi::class)
+@Composable
+private fun YouTubeSessionSummary(
+    isLoggedIn: Boolean,
+    hasSavedCookie: Boolean,
+    accountName: String,
+    accountEmail: String,
+    accountChannelHandle: String,
+    accountThumbnail: String,
+) {
+    if (isLoggedIn) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(start = 8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_account_information_label),
+                    color = colorPalette().text,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 5.dp),
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (accountThumbnail.isNotEmpty()) {
+                        ImageCacheFactory.AsyncImage(
+                            mediaArtwork = false,
+                            shape = thumbnailShape(),
+                            thumbnailUrl = accountThumbnail,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .padding(start = 5.dp, top = 8.dp, bottom = 8.dp)
+                                .size(50.dp)
+                                .clip(thumbnailShape())
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.person),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .padding(start = 5.dp, top = 8.dp, bottom = 8.dp)
+                                .size(50.dp)
+                                .clip(thumbnailShape()),
+                            tint = colorPalette().textSecondary
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = accountName,
+                                color = colorPalette().text,
+                                modifier = Modifier.padding(start = 5.dp),
+                                style = typography().m
+                            )
+                            if (accountChannelHandle.isNotEmpty()) {
+                                Text(
+                                    text = accountChannelHandle,
+                                    color = colorPalette().textSecondary,
+                                    modifier = Modifier.padding(start = 5.dp),
+                                    style = typography().xs
+                                )
+                            }
+                            if (accountEmail.isNotEmpty()) {
+                                Text(
+                                    text = accountEmail,
+                                    color = colorPalette().textSecondary,
+                                    modifier = Modifier.padding(start = 5.dp),
+                                    style = typography().xs
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (hasSavedCookie && !isLoggedIn) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.information),
+                contentDescription = null,
+                tint = colorPalette().textSecondary,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = stringResource(R.string.account_youtube_cookie_invalid),
+                color = colorPalette().textSecondary,
+                modifier = Modifier.padding(start = 8.dp),
+                style = typography().xs
+            )
+        }
+    }
+}
+
+@Composable
+private fun YouTubeChangeAccountEntry(
+    search: Search,
+    hasSavedCookie: Boolean,
+    onChange: () -> Unit,
+) {
+    val changeAccountLabel = stringResource(R.string.account_youtube_change_account)
+    val changeAccountDescription = stringResource(R.string.account_youtube_change_account_description)
+    if (hasSavedCookie && (search.inputValue.isBlank() ||
+            changeAccountLabel.contains(search.inputValue, ignoreCase = true) ||
+            changeAccountDescription.contains(search.inputValue, ignoreCase = true))
+    ) {
+        OtherSettingsEntry(
+            modifier = Modifier.settingsSearchTarget("accounts.youtube_music.change_account"),
+            title = changeAccountLabel,
+            text = changeAccountDescription,
+            icon = R.drawable.person,
+            onClick = onChange,
+        )
+    }
+}
+
+@AndroidOptIn(UnstableApi::class)
+@Composable
+private fun AuthenticatedBrowseEntry(
+    search: Search,
+    isLoggedIn: Boolean,
+    disableYouTubeSync: () -> Unit,
+) {
+    var useLoginForBrowse by rememberPreference(useLoginForBrowseKey, true)
+    if (search.matchesSetting(R.string.settings_youtube_authenticated_browsing_label)) {
+        OtherSwitchSettingEntry(
+            modifier = Modifier.settingsSearchTarget("accounts.youtube_music.login_for_browse"),
+            title = stringResource(R.string.settings_youtube_authenticated_browsing_label),
+            text = if (!isLoggedIn) stringResource(R.string.settings_youtube_connection_required_description) else stringResource(R.string.settings_youtube_authenticated_browsing_description),
+            isChecked = isLoggedIn && useLoginForBrowse,
+            enabled = isLoggedIn,
+            onCheckedChange = updateBrowse@{
+                if (!isLoggedIn) return@updateBrowse
+                useLoginForBrowse = it
+                Innertube.useLoginForBrowse = it
+                if (!it) {
+                    disableYouTubeSync()
+                }
+            },
+            icon = R.drawable.person
+        )
+    }
+}
+
+@AndroidOptIn(UnstableApi::class)
+@Composable
+private fun YouTubeLogoutDialog(
+    context: Context,
+    accountPreferences: SharedPreferences,
+    cookie: String?,
+    logoutDialog: MutableState<Boolean>,
+    requestPlayerRestart: () -> Unit,
+) {
+    var showLogoutDialog by logoutDialog
     DialogPresence(visible = showLogoutDialog) {
         val removableProfile = remember(accountPreferences, cookie) {
             accountPreferences.removableYouTubeProfile(supportsYouTubeBrowserProfiles())

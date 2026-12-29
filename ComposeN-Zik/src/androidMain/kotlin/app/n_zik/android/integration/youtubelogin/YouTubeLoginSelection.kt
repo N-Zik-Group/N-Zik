@@ -99,7 +99,7 @@ internal suspend fun verifyYouTubeChoice(
     fetchChoices: suspend (YouTubeSession) -> List<YouTubeChannel>,
 ): YouTubeAccountDetails? {
     if (!isCurrent()) return null
-    if (channel?.sessionIndex()?.let { it != (session.authUser ?: "0") } == true) return null
+    if (!matchesSessionIndex(channel, session)) return null
     val account = fetchAccount(session) ?: return null
     currentCoroutineContext().ensureActive()
     if (!isCurrent()) return null
@@ -107,23 +107,51 @@ internal suspend fun verifyYouTubeChoice(
     if (channel == null) return account
     if (channel.delegated && !session.delegated) return null
 
-    val channelIdMatches = channel.channelId?.let { expected -> account.channelId?.let { it == expected } }
-    val handleMatches = channel.handle?.let { expected ->
-        account.info.channelHandle?.let { it.equals(expected, ignoreCase = true) }
+    when (verifyChannelRoute(channel, account, session, freshlyCaptured)) {
+        ChannelRoute.CONFIRMED -> return account
+        ChannelRoute.MISMATCH -> return null
+        ChannelRoute.UNRESOLVED -> Unit
     }
-    if (channelIdMatches == false || handleMatches == false) return null
-    val routeMatches = channel.dataSyncId?.let { expected -> account.dataSyncId?.let { it == expected } }
-    if (freshlyCaptured && channel.dataSyncId != null && session.dataSyncId != null &&
-        channel.dataSyncId != session.dataSyncId
-    ) return null
-    if (routeMatches == false) return null
-    if (channelIdMatches == true || handleMatches == true || routeMatches == true) return account
 
+    return confirmedSelection(channel, session, account, isCurrent, fetchChoices)
+}
+
+private suspend fun confirmedSelection(
+    channel: YouTubeChannel,
+    session: YouTubeSession,
+    account: YouTubeAccountDetails,
+    isCurrent: () -> Boolean,
+    fetchChoices: suspend (YouTubeSession) -> List<YouTubeChannel>,
+): YouTubeAccountDetails? {
     val route = channel.routeKey(session) ?: return null
     val observed = fetchChoices(session).any { it.selected && it.routeKey(session) == route }
     currentCoroutineContext().ensureActive()
     return account.takeIf { observed && isCurrent() }
 }
+
+private enum class ChannelRoute { CONFIRMED, MISMATCH, UNRESOLVED }
+
+private fun verifyChannelRoute(
+    channel: YouTubeChannel,
+    account: YouTubeAccountDetails,
+    session: YouTubeSession,
+    freshlyCaptured: Boolean,
+): ChannelRoute {
+    val channelIdMatches = channel.channelId?.let { expected -> account.channelId?.let { it == expected } }
+    val handleMatches = channel.handle?.let { expected ->
+        account.info.channelHandle?.let { it.equals(expected, ignoreCase = true) }
+    }
+    if (channelIdMatches == false || handleMatches == false) return ChannelRoute.MISMATCH
+    val routeMatches = channel.dataSyncId?.let { expected -> account.dataSyncId?.let { it == expected } }
+    if (freshlyCaptured && channel.hasConflictingRoute(session)) return ChannelRoute.MISMATCH
+    if (routeMatches == false) return ChannelRoute.MISMATCH
+    return if (channelIdMatches == true || handleMatches == true || routeMatches == true) {
+        ChannelRoute.CONFIRMED
+    } else ChannelRoute.UNRESOLVED
+}
+
+private fun YouTubeChannel.hasConflictingRoute(session: YouTubeSession): Boolean =
+    dataSyncId != null && session.dataSyncId != null && dataSyncId != session.dataSyncId
 
 internal fun parseYouTubePageSession(
     raw: String?,
@@ -185,4 +213,9 @@ internal class YouTubeLoginPageGate {
     }
 
     fun isCurrent(ticket: Long) = revision == ticket
+}
+
+private fun matchesSessionIndex(channel: YouTubeChannel?, session: YouTubeSession): Boolean {
+    val index = channel?.sessionIndex() ?: return true
+    return index == (session.authUser ?: "0")
 }

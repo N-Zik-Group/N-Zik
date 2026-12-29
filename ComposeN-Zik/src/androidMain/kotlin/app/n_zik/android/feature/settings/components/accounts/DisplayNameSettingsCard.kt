@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.settings.components.accounts
 
+import android.content.Context
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,9 +35,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
-import app.n_zik.android.feature.profiles.screen.lockedProfileSources
-import app.n_zik.android.feature.profiles.screen.ProfileNameError
 import app.n_zik.android.R
 import app.n_zik.android.app.shortcuts.registerAppShortcuts
 import app.n_zik.android.core.coroutines.NzikDispatchers
@@ -68,16 +67,19 @@ import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.glass.controls.PageIconButton
 import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.image.PickedImageEditor
 import app.n_zik.android.design.image.ProfilePhotoWriteQueue
+import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.profiles.screen.AccountLoginState
 import app.n_zik.android.feature.profiles.screen.ProfileCardAvatar
+import app.n_zik.android.feature.profiles.screen.ProfileNameError
 import app.n_zik.android.feature.profiles.screen.faceSourceIcon
 import app.n_zik.android.feature.profiles.screen.faceSourceLabel
 import app.n_zik.android.feature.profiles.screen.loadAccountLoginState
+import app.n_zik.android.feature.profiles.screen.lockedProfileSources
 import app.n_zik.android.feature.settings.components.common.controls.LocalSettingsCardRowOutset
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
@@ -112,8 +114,7 @@ fun ProfileFaceCard(
             val defaultName = stringResource(R.string.profile_base_name)
             val activeId = remember { getActiveProfile(app) }
 
-            // The stored face sources; the states mirror the saved values and key the
-            // face re-resolution (a pick re-reads the prefs through [loadProfileFace]).
+            // Source changes trigger a fresh resolution from stored preferences.
             var nameSource by remember { mutableStateOf(app.faceNameSource) }
             var avatarSource by remember { mutableStateOf(app.faceAvatarSource) }
             var faceVersion by remember { mutableStateOf(0) }
@@ -124,16 +125,7 @@ fun ProfileFaceCard(
             var face by remember { mutableStateOf<ProfileFace?>(null) }
             var owner by remember { mutableStateOf<ProfileStorageIdentity?>(null) }
             LaunchedEffect(activeId, nameSource, avatarSource, faceVersion, photoVersion, profileFaceUpdateTrigger) {
-                val loaded = withContext(NzikDispatchers.DATA) {
-                    ProfileFaceCardData(
-                        account = loadAccountLoginState(app, activeId),
-                        profileName = resolveProfileDisplayName(activeId, app.profileDisplayName(activeId), defaultName),
-                        face = runCatching { loadProfileFace(app, activeId, defaultName) }.getOrNull(),
-                        owner = runCatching { profileStorageIdentity(app, activeId) }
-                            .onFailure { Timber.tag("ProfileFace").w(it, "Could not load the profile identity") }
-                            .getOrNull(),
-                    )
-                }
+                val loaded = loadProfileCardData(app, activeId, defaultName)
                 account = loaded.account
                 profileName = loaded.profileName
                 face = loaded.face
@@ -162,61 +154,23 @@ fun ProfileFaceCard(
                 if (uri == null || getActiveProfile(app) != target) return@rememberLauncherForActivityResult
                 photoJob?.cancel()
                 photoJob = scope.launch {
-                    val edited = if (keepsOriginalArtwork(context, target)) {
-                        runCatching { PickedImageEditor.prepareSource(context, uri) }
-                            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
-                            .getOrNull()
-                    } else PickedImageEditor.edit(context, uri)
-                    if (edited == null) return@launch
-                    edited.use {
-                        if (request != photoRequest || getActiveProfile(app) != target) return@launch
-                        val saved = photoWrites.save(
-                            isCurrent = { request == photoRequest && getActiveProfile(app) == target }
-                        ) {
-                            withContext(NzikDispatchers.DATA) {
-                                request == photoRequest && getActiveProfile(app) == target &&
-                                    saveProfileAvatarFromUri(app, target, edited.uri)
-                            }
-                        }
-                        if (saved) {
+                    savePickedProfilePhoto(
+                        context = context,
+                        app = app,
+                        target = target,
+                        uri = uri,
+                        photoWrites = photoWrites,
+                        isCurrent = { request == photoRequest && getActiveProfile(app) == target },
+                        onSaved = {
                             photoVersion++
                             faceVersion++
-                        } else {
-                            Toaster.e(R.string.profile_photo_failed)
-                        }
-                    }
-                }
-            }
-
-            // Preview: the face avatar + the name shown in-app.
-            val outset = LocalSettingsCardRowOutset.current
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = settingsCardRowHorizontalPadding(outset) - outset, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ProfileCardAvatar(shownFace, GlassArea.SettingsCards, slotSize = 32.dp)
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column {
-                    BasicText(
-                        text = stringResource(R.string.profile_display_name_preview_label),
-                        style = typography().xxs.copy(color = palette.textSecondary)
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    BasicText(
-                        text = shownFace.name,
-                        style = typography().s.copy(color = palette.text),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        },
                     )
                 }
             }
 
-            // Optional deep link to the Profiles screen (wired by the Accounts tab,
-            // spec-customizable-burger-menu goal B).
+            ProfileFacePreview(shownFace, palette)
+
             onOpenProfiles?.let { onOpen ->
                 OtherSettingsEntry(
                     modifier = Modifier.settingsSearchTarget("embedded.profile.module_open"),
@@ -258,15 +212,9 @@ fun ProfileFaceCard(
                 onClick = { showAvatarSourceDialog = true }
             )
 
-            OtherSettingsEntry(
-                modifier = Modifier.settingsSearchTarget("embedded.profile.face_photo"),
-                title = stringResource(R.string.profile_photo),
-                text = stringResource(R.string.profile_photo_description),
-                selectedValueText = stringResource(
-                    if (hasPhoto) R.string.profile_photo_set else R.string.profile_photo_not_set
-                ),
-                icon = R.drawable.image,
-                onClick = {
+            ProfilePhotoEntry(
+                hasPhoto = hasPhoto,
+                pick = {
                     photoJob?.cancel()
                     photoRequest++
                     photoTarget = getActiveProfile(app)
@@ -276,33 +224,17 @@ fun ProfileFaceCard(
                         )
                     )
                 },
-                trailingContent = if (hasPhoto) {
-                    {
-                        PageIconButton(
-                            modifier = Modifier.settingsSearchTarget("embedded.profile.face_photo_remove"),
-                            onClick = {
-                                photoWrites.remove(
-                                    scope = scope,
-                                    previous = photoJob,
-                                    invalidate = { photoRequest++ },
-                                    delete = { removeProfileAvatarFile(app, activeId) },
-                                ) {
-                                    photoVersion++
-                                    faceVersion++
-                                }
-                            }
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.trash),
-                                contentDescription = stringResource(R.string.profile_photo_remove_description),
-                                tint = Color.Red,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                remove = {
+                    photoWrites.remove(
+                        scope = scope,
+                        previous = photoJob,
+                        invalidate = { photoRequest++ },
+                        delete = { removeProfileAvatarFile(app, activeId) },
+                    ) {
+                        photoVersion++
+                        faceVersion++
                     }
-                } else {
-                    null
-                }
+                },
             )
 
             DialogPresence(visible = showNameSourceDialog) {
@@ -322,7 +254,7 @@ fun ProfileFaceCard(
                     onValueSelected = { value ->
                         nameSource = value
                         app.saveFaceNameSource(value)
-                        // The resolved face name can change: let the header re-resolve it.
+
                         notifyProfileFaceChanged()
                         Timber.tag("ProfileFace").i("Face name source -> $value")
                     }
@@ -346,7 +278,7 @@ fun ProfileFaceCard(
                     onValueSelected = { value ->
                         avatarSource = value
                         app.saveFaceAvatarSource(value)
-                        // The resolved face avatar can change: let the header re-resolve it.
+
                         notifyProfileFaceChanged()
                         Timber.tag("ProfileFace").i("Face avatar source -> $value")
                     }
@@ -364,25 +296,14 @@ fun ProfileFaceCard(
                         renameInProgress = true
                         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
                             try {
-                                when (val result = ProfileRegistry.rename(app, target, name, defaultName, requireSelected = true)) {
-                                    is ProfileNameChange.Saved -> {
-                                        withContext(NzikDispatchers.DATA) {
-                                            registerAppShortcuts(app)
-                                            runCatching { renameProfileChannels(app, result.id) }
-                                                .onFailure { Timber.tag("ProfileFace").w(it, "Could not update profile channels") }
-                                        }
-                                        faceVersion++
-                                        notifyProfileFaceChanged()
-                                    }
-                                    ProfileNameChange.InvalidName -> showErrorPopup = true
-                                    ProfileNameChange.Unchanged -> Unit
-                                    ProfileNameChange.MissingProfile -> Toaster.e(R.string.profile_save_failed)
-                                }
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (error: Exception) {
-                                Timber.tag("ProfileFace").w(error, "Could not save profile name")
-                                Toaster.e(R.string.profile_save_failed)
+                                renameProfile(
+                                    app = app,
+                                    target = target,
+                                    name = name,
+                                    defaultName = defaultName,
+                                    onSaved = { faceVersion++ },
+                                    onInvalid = { showErrorPopup = true },
+                                )
                             } finally {
                                 renameInProgress = false
                             }
@@ -397,4 +318,142 @@ fun ProfileFaceCard(
             ProfileNameError(showErrorPopup) { showErrorPopup = false }
         }
     )
+}
+
+private suspend fun loadProfileCardData(
+    app: Context,
+    activeId: String,
+    defaultName: String,
+): ProfileFaceCardData {
+    return withContext(NzikDispatchers.DATA) {
+        ProfileFaceCardData(
+            account = loadAccountLoginState(app, activeId),
+            profileName = resolveProfileDisplayName(activeId, app.profileDisplayName(activeId), defaultName),
+            face = runCatching { loadProfileFace(app, activeId, defaultName) }.getOrNull(),
+            owner = runCatching { profileStorageIdentity(app, activeId) }
+                .onFailure { Timber.tag("ProfileFace").w(it, "Could not load the profile identity") }
+                .getOrNull(),
+        )
+    }
+}
+
+private suspend fun savePickedProfilePhoto(
+    context: Context,
+    app: Context,
+    target: String,
+    uri: Uri,
+    photoWrites: ProfilePhotoWriteQueue,
+    isCurrent: () -> Boolean,
+    onSaved: () -> Unit,
+) {
+    val edited = if (keepsOriginalArtwork(context, target)) {
+        runCatching { PickedImageEditor.prepareSource(context, uri) }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrNull()
+    } else PickedImageEditor.edit(context, uri)
+    if (edited == null) return
+    edited.use {
+        if (!isCurrent()) return
+        val saved = photoWrites.save(isCurrent = isCurrent) {
+            withContext(NzikDispatchers.DATA) {
+                isCurrent() && saveProfileAvatarFromUri(app, target, edited.uri)
+            }
+        }
+        if (saved) onSaved() else Toaster.e(R.string.profile_photo_failed)
+    }
+}
+
+@Composable
+private fun ProfileFacePreview(shownFace: ProfileFace, palette: ColorPalette) {
+    val outset = LocalSettingsCardRowOutset.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = settingsCardRowHorizontalPadding(outset) - outset, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ProfileCardAvatar(shownFace, GlassArea.SettingsCards, slotSize = 32.dp)
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column {
+            BasicText(
+                text = stringResource(R.string.profile_display_name_preview_label),
+                style = typography().xxs.copy(color = palette.textSecondary)
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            BasicText(
+                text = shownFace.name,
+                style = typography().s.copy(color = palette.text),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProfilePhotoEntry(
+    hasPhoto: Boolean,
+    pick: () -> Unit,
+    remove: () -> Unit,
+) {
+    OtherSettingsEntry(
+        modifier = Modifier.settingsSearchTarget("embedded.profile.face_photo"),
+        title = stringResource(R.string.profile_photo),
+        text = stringResource(R.string.profile_photo_description),
+        selectedValueText = stringResource(
+            if (hasPhoto) R.string.profile_photo_set else R.string.profile_photo_not_set
+        ),
+        icon = R.drawable.image,
+        onClick = pick,
+        trailingContent = if (hasPhoto) {
+            {
+                PageIconButton(
+                    modifier = Modifier.settingsSearchTarget("embedded.profile.face_photo_remove"),
+                    onClick = remove,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.trash),
+                        contentDescription = stringResource(R.string.profile_photo_remove_description),
+                        tint = Color.Red,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        } else {
+            null
+        }
+    )
+}
+
+private suspend fun renameProfile(
+    app: Context,
+    target: ProfileStorageIdentity,
+    name: String,
+    defaultName: String,
+    onSaved: () -> Unit,
+    onInvalid: () -> Unit,
+) {
+    try {
+        when (val result = ProfileRegistry.rename(app, target, name, defaultName, requireSelected = true)) {
+            is ProfileNameChange.Saved -> {
+                withContext(NzikDispatchers.DATA) {
+                    registerAppShortcuts(app)
+                    runCatching { renameProfileChannels(app, result.id) }
+                        .onFailure { Timber.tag("ProfileFace").w(it, "Could not update profile channels") }
+                }
+                onSaved()
+                notifyProfileFaceChanged()
+            }
+            ProfileNameChange.InvalidName -> onInvalid()
+            ProfileNameChange.Unchanged -> Unit
+            ProfileNameChange.MissingProfile -> Toaster.e(R.string.profile_save_failed)
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Timber.tag("ProfileFace").w(error, "Could not save profile name")
+        Toaster.e(R.string.profile_save_failed)
+    }
 }

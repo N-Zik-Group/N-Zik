@@ -7,6 +7,7 @@ import javax.net.ssl.HttpsURLConnection
 
 import android.content.Context
 import android.os.SystemClock
+import android.widget.Toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -92,6 +93,18 @@ internal fun nextGitHubPoll(interval: Int, error: String): Int? = when (error) {
     "authorization_pending" -> interval
     "slow_down" -> interval + 5
     else -> null
+}
+
+internal class GitHubPollSchedule(initialInterval: Int, now: Long) {
+    private var interval = initialInterval.coerceAtLeast(5)
+    var nextPollAt = now
+        private set
+
+    fun retry(error: String, startedAt: Long, elapsed: () -> Long) {
+        interval = checkNotNull(nextGitHubPoll(interval, error))
+        val intervalStart = if (error == "slow_down") elapsed() else startedAt
+        nextPollAt = intervalStart + interval * 1000L
+    }
 }
 
 internal class GitHubInstallationSetup(
@@ -254,71 +267,10 @@ internal object GitHubAccount {
                 check(userCode.matches(Regex("[A-Z0-9]{4}-[A-Z0-9]{4}")))
                 val deviceCode = device.getString("device_code")
                 val deadline = SystemClock.elapsedRealtime() + device.getInt("expires_in") * 1000L
-                var interval = device.optInt("interval", 5).coerceAtLeast(5)
-                var nextPollAt = SystemClock.elapsedRealtime()
+                val schedule = GitHubPollSchedule(device.optInt("interval", 5), SystemClock.elapsedRealtime())
                 code.value = userCode
-                while (true) {
-                    delay((nextPollAt - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
-                    check(SystemClock.elapsedRealtime() < deadline && !OfflineMode.enabled(app) && getActiveProfile(app) == profileId)
-                    val pollStartedAt = SystemClock.elapsedRealtime()
-                    val result = withContext(NzikDispatchers.DATA) {
-                        request("https://github.com/login/oauth/access_token", mapOf(
-                            "client_id" to clientId,
-                            "device_code" to deviceCode,
-                            "grant_type" to "urn:ietf:params:oauth:grant-type:device_code",
-                        ))
-                    }
-                    val token = result.optString("access_token")
-                    if (token.isEmpty()) {
-                        val error = result.optString("error")
-                        interval = checkNotNull(nextGitHubPoll(interval, error))
-                        val intervalStart = if (error == "slow_down") SystemClock.elapsedRealtime() else pollStartedAt
-                        nextPollAt = intervalStart + interval * 1000L
-                        continue
-                    }
-                    // The browser has served its purpose once GitHub returns a token.
-                    if (onSetup == null) code.value = null
-                    val profile = withContext(NzikDispatchers.DATA) {
-                        request("https://api.github.com/user", token = token)
-                    }
-                    val id = profile.getLong("id")
-                    if (expectedId != null && expectedId != id) {
-                        Toaster.e(R.string.theme_store_creator_publisher_account)
-                        break
-                    }
-                    val grantedScopes = result.optString("scope").split(',').map(String::trim)
-                    check("public_repo" in grantedScopes && (!needsWorkflow || "workflow" in grantedScopes))
-                    val handle = profile.getString("login")
-                    check(id > 0 && handle.matches(Regex("[A-Za-z0-9-]{1,39}")))
-                    val blockedMessage = githubContributionBlock(id)
-                    check(getActiveProfile(app) == profileId)
-                    if (blockedMessage != null) {
-                        disconnect(app)
-                        Toaster.e(blockedMessage, android.widget.Toast.LENGTH_LONG)
-                        break
-                    }
-                    val expiresIn = result.optLong("expires_in", 0)
-                    val expires = if (expiresIn > 0) System.currentTimeMillis() + expiresIn * 1000L else Long.MAX_VALUE
-                    currentCoroutineContext().ensureActive()
-                    check(getActiveProfile(app) == profileId)
-                    val session = SetupSession(id, handle, token, expires, profileId)
-                    val authorizationJob = checkNotNull(currentCoroutineContext()[Job])
-                    if (onSetup != null) {
-                        synchronized(this@GitHubAccount) {
-                            if (authorizationJob.isActive && getActiveProfile(app) == profileId) onSetup(session)
-                        }
-                    } else {
-                        if (!saveAuthorizedSession(app, session, authorizationJob)) {
-                            if (authorizationJob.isActive && getActiveProfile(app) == profileId) {
-                                Toaster.e(R.string.github_account_login_failed)
-                            }
-                            break
-                        }
-                        Toaster.s(R.string.github_account_connected)
-                        publicationRequest?.let { publicationAuthorization.authorize(it, profileId) }
-                    }
-                    break
-                }
+                val result = pollAuthorization(app, profileId, deviceCode, deadline, schedule)
+                completeAuthorization(app, profileId, result, expectedId, needsWorkflow, onSetup, publicationRequest)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -328,6 +280,96 @@ internal object GitHubAccount {
                 awaiting.value = false
                 publicationRequest?.let(publicationAuthorization::finish)
             }
+        }
+    }
+
+    private suspend fun pollAuthorization(
+        app: Context,
+        profileId: String,
+        deviceCode: String,
+        deadline: Long,
+        schedule: GitHubPollSchedule,
+    ): JSONObject {
+        var result: JSONObject
+        do {
+            delay((schedule.nextPollAt - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+            check(SystemClock.elapsedRealtime() < deadline && !OfflineMode.enabled(app) && getActiveProfile(app) == profileId)
+            val pollStartedAt = SystemClock.elapsedRealtime()
+            result = withContext(NzikDispatchers.DATA) {
+                request("https://github.com/login/oauth/access_token", mapOf(
+                    "client_id" to clientId,
+                    "device_code" to deviceCode,
+                    "grant_type" to "urn:ietf:params:oauth:grant-type:device_code",
+                ))
+            }
+            val token = result.optString("access_token")
+            if (token.isEmpty()) {
+                schedule.retry(result.optString("error"), pollStartedAt, SystemClock::elapsedRealtime)
+            }
+        } while (token.isEmpty())
+        return result
+    }
+
+    private suspend fun completeAuthorization(
+        app: Context,
+        profileId: String,
+        result: JSONObject,
+        expectedId: Long?,
+        needsWorkflow: Boolean,
+        onSetup: ((SetupSession) -> Unit)?,
+        publicationRequest: String?,
+    ) {
+        val token = result.optString("access_token")
+        // The browser has served its purpose once GitHub returns a token.
+        if (onSetup == null) code.value = null
+        val profile = withContext(NzikDispatchers.DATA) {
+            request("https://api.github.com/user", token = token)
+        }
+        val id = profile.getLong("id")
+        if (expectedId != null && expectedId != id) {
+            Toaster.e(R.string.theme_store_creator_publisher_account)
+            return
+        }
+        val grantedScopes = result.optString("scope").split(',').map(String::trim)
+        check("public_repo" in grantedScopes && (!needsWorkflow || "workflow" in grantedScopes))
+        val handle = profile.getString("login")
+        check(id > 0 && handle.matches(Regex("[A-Za-z0-9-]{1,39}")))
+        val blockedMessage = githubContributionBlock(id)
+        check(getActiveProfile(app) == profileId)
+        if (blockedMessage != null) {
+            disconnect(app)
+            Toaster.e(blockedMessage, Toast.LENGTH_LONG)
+            return
+        }
+        val expiresIn = result.optLong("expires_in", 0)
+        val expires = if (expiresIn > 0) System.currentTimeMillis() + expiresIn * 1000L else Long.MAX_VALUE
+        currentCoroutineContext().ensureActive()
+        check(getActiveProfile(app) == profileId)
+        val session = SetupSession(id, handle, token, expires, profileId)
+        publishAuthorization(app, session, onSetup, publicationRequest)
+    }
+
+    private suspend fun publishAuthorization(
+        app: Context,
+        session: SetupSession,
+        onSetup: ((SetupSession) -> Unit)?,
+        publicationRequest: String?,
+    ) {
+        val profileId = session.profile
+        val authorizationJob = checkNotNull(currentCoroutineContext()[Job])
+        if (onSetup != null) {
+            synchronized(this@GitHubAccount) {
+                if (authorizationJob.isActive && getActiveProfile(app) == profileId) onSetup(session)
+            }
+        } else {
+            if (!saveAuthorizedSession(app, session, authorizationJob)) {
+                if (authorizationJob.isActive && getActiveProfile(app) == profileId) {
+                    Toaster.e(R.string.github_account_login_failed)
+                }
+                return
+            }
+            Toaster.s(R.string.github_account_connected)
+            publicationRequest?.let { publicationAuthorization.authorize(it, profileId) }
         }
     }
 

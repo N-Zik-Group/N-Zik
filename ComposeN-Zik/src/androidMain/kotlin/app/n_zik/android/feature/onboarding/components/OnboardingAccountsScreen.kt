@@ -141,110 +141,57 @@ fun OnboardingAccountsScreen(
         // Plain Column: three cards at most, no recycling needed - and the screen
         // column scrolls, so a nested lazy list would fight it for the gesture
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OnboardingActionCard(
-                icon = R.drawable.logo_youtube,
-                title = stringResource(R.string.onboarding_accounts_youtube),
-                description = if (ytLoggedIn && ytName.isNotBlank()) {
-                    stringResource(R.string.onboarding_accounts_youtube_account, ytName)
-                } else {
-                    stringResource(R.string.onboarding_accounts_youtube_description)
-                },
-                action = {
-                    OnboardingAccountActionButton(
-                        label = stringResource(onboardingAccountButtonResId(ytLoggedIn)),
-                        onClick = {
-                            if (ytLoggedIn) logOffYouTube() else loginYoutube = true
-                        }
-                    )
-                }
-            )
-
-            if (lastfmConfigured) {
-                OnboardingActionCard(
-                    icon = R.drawable.logo_lastfm,
-                    title = stringResource(R.string.settings_lastfm_title),
-                    description = if (lastfmSession.isNotEmpty()) {
-                        stringResource(R.string.lastfm_connected)
-                    } else {
-                        stringResource(R.string.settings_lastfm_scrobbling_description)
-                    },
-                    action = {
-                        OnboardingAccountActionButton(
-                            label = stringResource(onboardingAccountButtonResId(lastfmSession.isNotEmpty())),
-                            onClick = {
-                                if (lastfmSession.isNotEmpty()) {
-                                    lastfmSession = ""
-                                    lastfmUsername = ""
-                                    lastfmAvatarUrl = ""
-                                    LastFm.sessionKey = null
-                                    Timber.tag("Onboarding").i("Last.fm account disconnected, card reset")
-                                } else {
-                                    loginLastfm = true
-                                }
-                            }
-                        )
-                    }
-                )
+            OnboardingYouTubeCard(ytLoggedIn, ytName) {
+                if (ytLoggedIn) logOffYouTube() else loginYoutube = true
             }
-
-            OnboardingActionCard(
-                icon = R.drawable.logo_discord,
-                title = stringResource(R.string.settings_discord_title),
-                description = if (discordToken.isNotEmpty()) {
-                    stringResource(R.string.discord_connected_to_discord_account)
-                } else {
-                    stringResource(R.string.onboarding_accounts_discord_description)
-                },
-                action = {
-                    OnboardingAccountActionButton(
-                        label = stringResource(onboardingAccountButtonResId(discordToken.isNotEmpty())),
-                        onClick = {
-                            if (discordToken.isNotEmpty()) {
-                                discordToken = ""
-                                discordUsername = ""
-                                discordAvatar = ""
-                                // No restart prompt here either - the user leaves the step
-                                // with the skip button, which re-evaluates the token state
-                                Timber.tag("Onboarding").i("Discord account disconnected, card reset")
-                            } else {
-                                loginDiscord = true
-                            }
-                        }
-                    )
+            if (lastfmConfigured) {
+                OnboardingServiceCard(
+                    icon = R.drawable.logo_lastfm,
+                    title = R.string.settings_lastfm_title,
+                    connected = lastfmSession.isNotEmpty(),
+                    connectedText = R.string.lastfm_connected,
+                    description = R.string.settings_lastfm_scrobbling_description,
+                ) {
+                    if (lastfmSession.isNotEmpty()) {
+                        lastfmSession = ""
+                        lastfmUsername = ""
+                        lastfmAvatarUrl = ""
+                        LastFm.sessionKey = null
+                        Timber.tag("Onboarding").i("Last.fm account disconnected, card reset")
+                    } else {
+                        loginLastfm = true
+                    }
                 }
-            )
+            }
+            OnboardingServiceCard(
+                icon = R.drawable.logo_discord,
+                title = R.string.settings_discord_title,
+                connected = discordToken.isNotEmpty(),
+                connectedText = R.string.discord_connected_to_discord_account,
+                description = R.string.onboarding_accounts_discord_description,
+            ) {
+                if (discordToken.isNotEmpty()) {
+                    discordToken = ""
+                    discordUsername = ""
+                    discordAvatar = ""
+                    // No restart prompt here either - the user leaves the step
+                    // with the skip button, which re-evaluates the token state
+                    Timber.tag("Onboarding").i("Discord account disconnected, card reset")
+                } else {
+                    loginDiscord = true
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         // The skip button is the last child: it re-applies the nav inset the column
         // dropped, so the final text stays clear of the system nav buttons
-        OnboardingPrimaryButton(
-            onClick = {
-                // Persist the profile step before a possible Discord restart.
-                Timber.tag("Onboarding").i(
-                    if (discordToken.isNotEmpty()) {
-                        "Accounts step skipped with Discord connected, restart requested"
-                    } else {
-                        "Accounts step skipped"
-                    }
-                )
-                onComplete()
-                if (discordToken.isNotEmpty()) RestartAppDialog.showDialog()
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-        ) {
-            Text(
-                // "Skip" while nothing is connected, "I'm done" once at least one
-                // account is logged in - the user leaves the step either way
-                stringResource(
-                    if (ytLoggedIn || lastfmSession.isNotEmpty() || discordToken.isNotEmpty()) R.string.onboarding_accounts_done
-                    else R.string.onboarding_accounts_skip
-                )
-            )
-        }
+        AccountsCompletionButton(
+            hasAccount = ytLoggedIn || lastfmSession.isNotEmpty() || discordToken.isNotEmpty(),
+            discordConnected = { discordToken.isNotEmpty() },
+            onComplete = onComplete,
+        )
     }
 
     // YouTube login sheet - the same wrapper as the old name step's sheet
@@ -325,6 +272,81 @@ fun OnboardingAccountsScreen(
 }
 
 /** Action button of an onboarding account card (same look as the other onboarding buttons): the label is bounded by [OnboardingActionLabel] so it can never push the card off-screen on small screens / large fonts. */
+@Composable
+private fun OnboardingYouTubeCard(ytLoggedIn: Boolean, ytName: String, onClick: () -> Unit) {
+    OnboardingActionCard(
+        icon = R.drawable.logo_youtube,
+        title = stringResource(R.string.onboarding_accounts_youtube),
+        description = if (ytLoggedIn && ytName.isNotBlank()) {
+            stringResource(R.string.onboarding_accounts_youtube_account, ytName)
+        } else {
+            stringResource(R.string.onboarding_accounts_youtube_description)
+        },
+        action = {
+            OnboardingAccountActionButton(
+                label = stringResource(onboardingAccountButtonResId(ytLoggedIn)),
+                onClick = onClick,
+            )
+        }
+    )
+}
+
+@Composable
+private fun OnboardingServiceCard(
+    icon: Int,
+    title: Int,
+    connected: Boolean,
+    connectedText: Int,
+    description: Int,
+    onClick: () -> Unit,
+) {
+    OnboardingActionCard(
+        icon = icon,
+        title = stringResource(title),
+        description = stringResource(if (connected) connectedText else description),
+        action = {
+            OnboardingAccountActionButton(
+                label = stringResource(onboardingAccountButtonResId(connected)),
+                onClick = onClick,
+            )
+        },
+    )
+}
+
+@Composable
+private fun AccountsCompletionButton(
+    hasAccount: Boolean,
+    discordConnected: () -> Boolean,
+    onComplete: () -> Unit,
+) {
+    OnboardingPrimaryButton(
+        onClick = {
+            // Persist the profile step before a possible Discord restart.
+            Timber.tag("Onboarding").i(
+                if (discordConnected()) {
+                    "Accounts step skipped with Discord connected, restart requested"
+                } else {
+                    "Accounts step skipped"
+                }
+            )
+            onComplete()
+            if (discordConnected()) RestartAppDialog.showDialog()
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+    ) {
+        Text(
+            // "Skip" while nothing is connected, "I'm done" once at least one
+            // account is logged in - the user leaves the step either way
+            stringResource(
+                if (hasAccount) R.string.onboarding_accounts_done
+                else R.string.onboarding_accounts_skip
+            )
+        )
+    }
+}
+
 @Composable
 private fun OnboardingAccountActionButton(label: String, onClick: () -> Unit) {
     OnboardingPrimaryButton(

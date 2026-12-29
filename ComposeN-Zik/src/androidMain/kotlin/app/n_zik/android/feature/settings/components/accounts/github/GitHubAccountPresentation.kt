@@ -1,5 +1,8 @@
 package app.n_zik.android.feature.settings.components.accounts.github
 
+import android.R as AndroidR
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,20 +41,7 @@ internal fun GitHubAccountCard(
     val offline by OfflineMode.rememberEnabled()
     var backgroundChecks by rememberPreference(GITHUB_BACKGROUND_CHECKS_KEY, true)
     LaunchedEffect(context, login, offline, backgroundChecks) {
-        val id = GitHubAccount.userId(context) ?: return@LaunchedEffect
-        if (!offline && backgroundChecks) {
-            try {
-                val message = githubContributionBlock(id)
-                if (message != null && GitHubAccount.backgroundChecksEnabled(context) && GitHubAccount.userId(context) == id) {
-                    GitHubAccount.disconnect(context)
-                    Toaster.e(message, android.widget.Toast.LENGTH_LONG)
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // Publication and new connections check the policy independently.
-            }
-        }
+        checkGitHubAccount(context, offline) { backgroundChecks }
     }
     var showLogin by rememberSaveable { mutableStateOf(false) }
     var showInstallationManagement by rememberSaveable { mutableStateOf(false) }
@@ -60,69 +50,33 @@ internal fun GitHubAccountCard(
     val checkingFork = installationState.preparing
     LaunchedEffect(context) { GitHubAccount.read(context) }
     val content: @Composable () -> Unit = {
-        OtherSettingsEntry(
-            modifier = Modifier.settingsSearchTarget(
-                if (login == null) GITHUB_SETTINGS_SIGN_IN_TARGET else GITHUB_SETTINGS_SIGN_OUT_TARGET,
-            ),
-            title = stringResource(if (login == null) R.string.github_account_login else R.string.github_account_logout),
-            text = login?.let { "@$it" } ?: code?.let { stringResource(R.string.github_account_code, it) } ?: stringResource(
-                if (offline) R.string.github_account_offline else R.string.github_account_description
-            ),
-            icon = R.drawable.github_icon,
-            isEnabled = (!awaiting || code != null) && (!offline || login != null),
-            shimmer = shimmer,
-            onClick = {
-                when {
-                    login != null -> {
-                        showInstallationManagement = false
-                        GitHubAccount.disconnect(context)
-                    }
-                    GitHubAccount.resumeSavedAccount(context) -> Unit
-                    else -> {
-                        showLogin = true
-                        if (!awaiting) {
-                            if (showAppInstallation) {
-                                GitHubAccount.startSetup(context)
-                            } else GitHubAccount.start(context)
-                        }
+        GitHubLoginEntry(login, code, offline, awaiting, shimmer) {
+            when {
+                login != null -> {
+                    showInstallationManagement = false
+                    GitHubAccount.disconnect(context)
+                }
+                GitHubAccount.resumeSavedAccount(context) -> Unit
+                else -> {
+                    showLogin = true
+                    if (!awaiting) {
+                        if (showAppInstallation) GitHubAccount.startSetup(context) else GitHubAccount.start(context)
                     }
                 }
-            },
-        )
-        val connectedLogin = login
-        val saved = savedLogin
-        if (connectedLogin == null && saved != null) OtherSettingsEntry(
-            modifier = Modifier.settingsSearchTarget(GITHUB_SETTINGS_SIGN_OUT_TARGET),
-            title = stringResource(R.string.github_account_logout),
-            text = "@$saved",
-            icon = R.drawable.github_icon,
-            shimmer = shimmer,
-            onClick = { GitHubAccount.disconnect(context) },
-        )
-        if (connectedLogin != null) SwitchSettingEntry(
-            modifier = Modifier.settingsSearchTarget(GITHUB_SETTINGS_BACKGROUND_CHECKS_TARGET),
-            title = stringResource(R.string.github_account_background_checks),
-            text = stringResource(R.string.github_account_background_checks_description),
-            isChecked = backgroundChecks,
-            onCheckedChange = { enabled ->
-                backgroundChecks = enabled
-                if (enabled) ThemeStoreAlertWorker.schedule(context.applicationContext)
-            },
-        )
-        if (showAppInstallation && connectedLogin != null) OtherSettingsEntry(
-            modifier = installationModifier.settingsSearchTarget(GITHUB_SETTINGS_APP_INSTALLATION_TARGET),
-            title = stringResource(R.string.github_app_installation),
-            text = stringResource(R.string.github_app_installation_description),
-            icon = R.drawable.github_icon,
-            isEnabled = !offline && !checkingFork,
-            shimmer = shimmer,
-            onClick = { showInstallationManagement = true },
-        )
-        if (awaiting) OtherSettingsEntry(
-            title = stringResource(android.R.string.cancel),
-            text = "",
-            icon = R.drawable.github_icon,
-            onClick = GitHubAccount::cancel,
+            }
+        }
+        GitHubAccountOptions(
+            context = context,
+            connectedLogin = login,
+            saved = savedLogin,
+            backgroundChecks = backgroundChecks,
+            onBackgroundChecks = { backgroundChecks = it },
+            showAppInstallation = showAppInstallation,
+            installationModifier = installationModifier,
+            onManage = { showInstallationManagement = true },
+            checkingFork = checkingFork,
+            offline = offline,
+            awaiting = awaiting,
             shimmer = shimmer,
         )
     }
@@ -132,9 +86,133 @@ internal fun GitHubAccountCard(
     } else {
         SettingsSectionCard(title = title, icon = R.drawable.github_icon, horizontalPadding = horizontalPadding, content = { content() })
     }
+    GitHubAccountPages(
+        context = context,
+        code = code,
+        showLogin = showLogin,
+        pendingSetup = pendingSetup,
+        managementPage = showInstallationManagement && login != null && !offline,
+        checkingFork = checkingFork,
+        offline = offline,
+        close = {
+            showInstallationManagement = false
+            showLogin = false
+        },
+    )
+    LaunchedEffect(awaiting, checkingFork, pendingSetup) {
+        if (!awaiting && !checkingFork && pendingSetup == null) showLogin = false
+    }
+}
+
+private suspend fun checkGitHubAccount(
+    context: Context,
+    offline: Boolean,
+    backgroundChecks: () -> Boolean,
+) {
+    val id = GitHubAccount.userId(context) ?: return
+    if (!offline && backgroundChecks()) {
+        try {
+            val message = githubContributionBlock(id)
+            if (message != null && GitHubAccount.backgroundChecksEnabled(context) && GitHubAccount.userId(context) == id) {
+                GitHubAccount.disconnect(context)
+                Toaster.e(message, Toast.LENGTH_LONG)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Publication and new connections check the policy independently.
+        }
+    }
+}
+
+@Composable
+private fun GitHubLoginEntry(
+    login: String?,
+    code: String?,
+    offline: Boolean,
+    awaiting: Boolean,
+    shimmer: Boolean,
+    onClick: () -> Unit,
+) {
+    OtherSettingsEntry(
+        modifier = Modifier.settingsSearchTarget(
+            if (login == null) GITHUB_SETTINGS_SIGN_IN_TARGET else GITHUB_SETTINGS_SIGN_OUT_TARGET,
+        ),
+        title = stringResource(if (login == null) R.string.github_account_login else R.string.github_account_logout),
+        text = login?.let { "@$it" } ?: code?.let { stringResource(R.string.github_account_code, it) } ?: stringResource(
+            if (offline) R.string.github_account_offline else R.string.github_account_description
+        ),
+        icon = R.drawable.github_icon,
+        isEnabled = (!awaiting || code != null) && (!offline || login != null),
+        shimmer = shimmer,
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun GitHubAccountOptions(
+    context: Context,
+    connectedLogin: String?,
+    saved: String?,
+    backgroundChecks: Boolean,
+    onBackgroundChecks: (Boolean) -> Unit,
+    showAppInstallation: Boolean,
+    installationModifier: Modifier,
+    onManage: () -> Unit,
+    checkingFork: Boolean,
+    offline: Boolean,
+    awaiting: Boolean,
+    shimmer: Boolean,
+) {
+    if (connectedLogin == null && saved != null) OtherSettingsEntry(
+        modifier = Modifier.settingsSearchTarget(GITHUB_SETTINGS_SIGN_OUT_TARGET),
+        title = stringResource(R.string.github_account_logout),
+        text = "@$saved",
+        icon = R.drawable.github_icon,
+        shimmer = shimmer,
+        onClick = { GitHubAccount.disconnect(context) },
+    )
+    if (connectedLogin != null) SwitchSettingEntry(
+        modifier = Modifier.settingsSearchTarget(GITHUB_SETTINGS_BACKGROUND_CHECKS_TARGET),
+        title = stringResource(R.string.github_account_background_checks),
+        text = stringResource(R.string.github_account_background_checks_description),
+        isChecked = backgroundChecks,
+        onCheckedChange = { enabled ->
+            onBackgroundChecks(enabled)
+            if (enabled) ThemeStoreAlertWorker.schedule(context.applicationContext)
+        },
+    )
+    if (showAppInstallation && connectedLogin != null) OtherSettingsEntry(
+        modifier = installationModifier.settingsSearchTarget(GITHUB_SETTINGS_APP_INSTALLATION_TARGET),
+        title = stringResource(R.string.github_app_installation),
+        text = stringResource(R.string.github_app_installation_description),
+        icon = R.drawable.github_icon,
+        isEnabled = !offline && !checkingFork,
+        shimmer = shimmer,
+        onClick = onManage,
+    )
+    if (awaiting) OtherSettingsEntry(
+        title = stringResource(AndroidR.string.cancel),
+        text = "",
+        icon = R.drawable.github_icon,
+        onClick = GitHubAccount::cancel,
+        shimmer = shimmer,
+    )
+}
+
+@Composable
+private fun GitHubAccountPages(
+    context: Context,
+    code: String?,
+    showLogin: Boolean,
+    pendingSetup: GitHubAccount.SetupSession?,
+    managementPage: Boolean,
+    checkingFork: Boolean,
+    offline: Boolean,
+    close: () -> Unit,
+) {
     val userCode = code
     val installationPage = showLogin && pendingSetup != null && !offline
-    val managementPage = showInstallationManagement && login != null && !offline
     val loginPage = showLogin && (userCode != null || checkingFork)
     if (installationPage || managementPage || loginPage) {
         if (showLogin && userCode != null) CopyGitHubDeviceCode(userCode)
@@ -147,24 +225,27 @@ internal fun GitHubAccountCard(
             preparingInstallation = checkingFork,
             installationLogin = if (installationPage) pendingSetup?.login else null,
             onInstallationConfirmed = if (installationPage) { account ->
-                showInstallationManagement = false
-                showLogin = false
-                if (account.equals(pendingSetup.login, ignoreCase = true)) {
-                    if (GitHubAccount.completeSetup(context, pendingSetup)) {
-                        Toaster.s(R.string.github_app_installation_confirmed)
-                    }
-                } else {
-                    GitHubAccount.cancel()
-                    Toaster.e(context.getString(R.string.github_app_installation_other_account, account))
-                }
+                close()
+                finishGitHubInstallation(context, pendingSetup, account)
             } else null,
         ) {
-            showInstallationManagement = false
-            showLogin = false
+            close()
             GitHubAccount.cancel()
         }
     }
-    LaunchedEffect(awaiting, checkingFork, pendingSetup) {
-        if (!awaiting && !checkingFork && pendingSetup == null) showLogin = false
+}
+
+private fun finishGitHubInstallation(
+    context: Context,
+    pendingSetup: GitHubAccount.SetupSession,
+    account: String,
+) {
+    if (account.equals(pendingSetup.login, ignoreCase = true)) {
+        if (GitHubAccount.completeSetup(context, pendingSetup)) {
+            Toaster.s(R.string.github_app_installation_confirmed)
+        }
+    } else {
+        GitHubAccount.cancel()
+        Toaster.e(context.getString(R.string.github_app_installation_other_account, account))
     }
 }

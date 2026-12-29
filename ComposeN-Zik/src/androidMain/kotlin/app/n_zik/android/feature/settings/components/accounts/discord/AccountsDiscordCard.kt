@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.settings.components.accounts.discord
 
+import android.content.Context
+import androidx.annotation.OptIn as AndroidOptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
@@ -37,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.delay
@@ -44,7 +47,6 @@ import kotlinx.coroutines.isActive
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.tabs.controls.Search
-import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.settings.discordAvatarKey
 import app.n_zik.android.data.settings.discordPersonalAccessTokenKey
@@ -59,12 +61,12 @@ import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.glass.menu.CustomModalBottomSheet
 import app.n_zik.android.design.header.HeaderBadgeBox
-import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.menu.sheet.MenuSheetDragHandle
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.common.controls.CardCategoryLabel
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
@@ -73,6 +75,7 @@ import app.n_zik.android.feature.settings.components.common.controls.SettingsEnt
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
 import app.n_zik.android.feature.settings.components.common.controls.settingsCardEnter
 import app.n_zik.android.feature.settings.components.common.controls.settingsCardExit
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.feature.settings.components.common.search.normalizedSettingsText
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.integration.discord.DiscordLoginAndGetToken
@@ -82,7 +85,7 @@ import app.n_zik.android.integration.discord.settings.DiscordRpcError
 import app.n_zik.android.integration.discord.settings.DiscordRpcErrorState
 import app.n_zik.android.integration.discord.settings.isDiscordAdvancedModeKey
 
-@androidx.annotation.OptIn(UnstableApi::class)
+@AndroidOptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
 internal fun AccountsDiscordCard(search: Search) {
@@ -134,35 +137,19 @@ internal fun AccountsDiscordCard(search: Search) {
                     }
                 }
 
-                if (matchesCardTitle || stringResource(R.string.discord_enable_rich_presence).contains(search.inputValue, true) || stringResource(R.string.discord_beta_warning).contains(search.inputValue, true)) {
-                    OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_enable_rich_presence"),
-                        title = stringResource(R.string.discord_enable_rich_presence),
-                        text = stringResource(R.string.settings_description_with_value, stringResource(R.string.discord_enabled_description), stringResource(R.string.discord_beta_warning)),
-                        isChecked = isDiscordPresenceEnabled,
-                        onCheckedChange = { isDiscordPresenceEnabled = it },
-                        icon = R.drawable.musical_notes
-                    )
-                }
+                DiscordPresenceSwitch(matchesCardTitle, search, isDiscordPresenceEnabled) { isDiscordPresenceEnabled = it }
 
                 val hasSavedAccount = discordPersonalAccessToken.isNotEmpty()
                 val accountAction: @Composable () -> Unit = {
-                    OtherSettingsEntry(
-                        modifier = Modifier.settingsSearchTarget(if (hasSavedAccount) "accounts.social_discord.account_logoff" else "accounts.social_discord.account_login"),
-                        title = stringResource(if (hasSavedAccount) R.string.account_action_logout else R.string.account_action_login),
-                        text = stringResource(R.string.discord_login_description),
-                        selectedValueText = if (hasSavedAccount && isDiscordPresenceEnabled) stringResource(R.string.discord_connected_to_discord_account) else null,
-                        icon = R.drawable.logout,
-                        onClick = {
-                            if (hasSavedAccount) {
-                                discordPersonalAccessToken = ""
-                                discordUsername = ""
-                                discordAvatar = ""
-                            } else {
-                                loginDiscord = true
-                            }
+                    DiscordAccountAction(hasSavedAccount, isDiscordPresenceEnabled) {
+                        if (hasSavedAccount) {
+                            discordPersonalAccessToken = ""
+                            discordUsername = ""
+                            discordAvatar = ""
+                        } else {
+                            loginDiscord = true
                         }
-                    )
+                    }
                 }
                 val matchesAccountAction = search.matchesSetting(
                     R.string.account_action_login,
@@ -181,71 +168,7 @@ internal fun AccountsDiscordCard(search: Search) {
                             )
                         }
 
-                        SettingsEntryVisibility(visible = discordPersonalAccessToken.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .padding(start = 8.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.settings_account_information_label),
-                                        color = colorPalette().text,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(start = 5.dp),
-                                    )
-
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        if (discordAvatar.isNotEmpty()) {
-                                            ImageCacheFactory.AsyncImage(
-                                                mediaArtwork = false,
-                                                shape = thumbnailShape(),
-                                                thumbnailUrl = discordAvatar,
-                                                contentDescription = null,
-                                                modifier = Modifier
-                                                    .padding(start = 5.dp, top = 8.dp, bottom = 8.dp)
-                                                    .size(50.dp)
-                                                    .clip(thumbnailShape())
-                                            )
-                                        } else {
-                                            Icon(
-                                                painter = painterResource(R.drawable.person),
-                                                contentDescription = null,
-                                                modifier = Modifier
-                                                    .padding(start = 5.dp, top = 8.dp, bottom = 8.dp)
-                                                    .size(50.dp)
-                                                    .clip(thumbnailShape()),
-                                                tint = colorPalette().textSecondary
-                                            )
-                                        }
-
-                                        Box(
-                                            modifier = Modifier
-                                                .padding(start = 8.dp)
-                                                .height(50.dp)
-                                                .padding(top = 8.dp, bottom = 8.dp),
-                                            contentAlignment = Alignment.CenterStart
-                                        ) {
-                                            Text(
-                                                text = discordUsername,
-                                                color = colorPalette().textSecondary,
-                                                modifier = Modifier.padding(start = 5.dp),
-                                                style = typography().m
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        DiscordSessionSummary(discordPersonalAccessToken.isNotEmpty(), discordAvatar, discordUsername)
 
                         if (isDiscordPresenceEnabled && matchesAccountAction) accountAction()
 
@@ -283,98 +206,9 @@ internal fun AccountsDiscordCard(search: Search) {
                             )
                         }
 
-                        if (search.inputValue.isBlank()) SettingsCardSectionHeading(R.string.settings_group_presence)
+                        DiscordAdvancedEntries(search)
 
-                        var isDiscordAdvancedMode by rememberEncryptedPreference(isDiscordAdvancedModeKey, false)
-
-                        if (search.matchesSetting(R.string.discord_advanced_mode)) {
-                            OtherSwitchSettingEntry(
-                                modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_mode"),
-                                title = stringResource(R.string.discord_advanced_mode),
-                                text = stringResource(R.string.discord_advanced_mode_description),
-                                isChecked = isDiscordAdvancedMode,
-                                onCheckedChange = { isDiscordAdvancedMode = it },
-                                icon = R.drawable.pencil
-                            )
-                        }
-
-                        SettingsEntryVisibility(visible = isDiscordAdvancedMode) {
-                            DiscordAdvancedSection(search = search)
-                        }
-
-                        val player = LocalPlayerServiceBinder.current?.player
-                        var previewPosition by remember { mutableStateOf(0L) }
-                        // Tick while idle or paused so the preview still reflects settings edits.
-
-                        var previewTick by remember { mutableIntStateOf(0) }
-                        // Use -1 to follow the player, and 0 or 1 pins the preview to playing or paused.
-
-                        var previewMode by remember { mutableIntStateOf(-1) }
-                        val realMode = when {
-                            player != null && player.currentMediaItem != null && player.isPlaying -> 0
-                            player != null && player.currentMediaItem != null -> 1
-                            else -> 2
-                        }
-                        LaunchedEffect(player) {
-                            while (isActive) {
-                                delay(100)
-                                runCatching {
-                                    // Freeze the paused preview even when the real player keeps playing.
-
-                                    val effectiveMode =
-                                        if (previewMode >= 0) previewMode
-                                        else when {
-                                            player != null && player.currentMediaItem != null && player.isPlaying -> 0
-                                            player != null && player.currentMediaItem != null -> 1
-                                            else -> 2
-                                        }
-                                    val frozen = effectiveMode == 1 && player?.isPlaying == true
-                                    if (player != null && !frozen) previewPosition = player.currentPosition
-                                    previewTick++
-                                }
-                            }
-                        }
-
-                        SettingsCardSectionHeading(R.string.discord_preview_title)
-                        DiscordRpcPreviewCard(
-                            player = player,
-                            positionMs = previewPosition,
-                            tick = previewTick,
-                            settings = DiscordAdvancedSettings.read(context.encryptedPreferences),
-                            mode = if (previewMode >= 0) previewMode else realMode
-                        )
-
-                        val chipPalette = colorPalette()
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 6.dp, bottom = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
-                        ) {
-                            listOf(
-                                R.string.discord_preview_state_actual,
-                                R.string.discord_preview_state_playing,
-                                R.string.discord_preview_state_paused,
-                            ).forEachIndexed { index, labelRes ->
-                                val selected = when (index) {
-                                    0 -> previewMode == -1
-                                    1 -> previewMode == 0
-                                    else -> previewMode == 1
-                                }
-                                DiscordPreviewChip(
-                                    label = stringResource(labelRes),
-                                    color = if (selected) chipPalette.accent else chipPalette.accent.copy(alpha = 0.15f),
-                                    foreground = if (selected) chipPalette.onAccent else chipPalette.accent,
-                                    onClick = {
-                                        when (index) {
-                                            0 -> previewMode = -1
-                                            1 -> previewMode = if (previewMode == 0) -1 else 0
-                                            else -> previewMode = if (previewMode == 1) -1 else 1
-                                        }
-                                    },
-                                )
-                            }
-                        }
+                        DiscordPresencePreview(context)
 
                     }
                 }
@@ -452,5 +286,214 @@ internal fun DiscordImageTooltipDialog(
             style = typography().s.copy(color = palette.text)
         )
 
+    }
+}
+
+@Composable
+private fun DiscordPresenceSwitch(
+    matchesCardTitle: Boolean,
+    search: Search,
+    isDiscordPresenceEnabled: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    if (matchesCardTitle || stringResource(R.string.discord_enable_rich_presence).contains(search.inputValue, true) || stringResource(R.string.discord_beta_warning).contains(search.inputValue, true)) {
+        OtherSwitchSettingEntry(
+            modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_enable_rich_presence"),
+            title = stringResource(R.string.discord_enable_rich_presence),
+            text = stringResource(R.string.settings_description_with_value, stringResource(R.string.discord_enabled_description), stringResource(R.string.discord_beta_warning)),
+            isChecked = isDiscordPresenceEnabled,
+            onCheckedChange = onChange,
+            icon = R.drawable.musical_notes
+        )
+    }
+}
+
+@Composable
+private fun DiscordAccountAction(
+    hasSavedAccount: Boolean,
+    isDiscordPresenceEnabled: Boolean,
+    onClick: () -> Unit,
+) {
+    OtherSettingsEntry(
+        modifier = Modifier.settingsSearchTarget(if (hasSavedAccount) "accounts.social_discord.account_logoff" else "accounts.social_discord.account_login"),
+        title = stringResource(if (hasSavedAccount) R.string.account_action_logout else R.string.account_action_login),
+        text = stringResource(R.string.discord_login_description),
+        selectedValueText = if (hasSavedAccount && isDiscordPresenceEnabled) stringResource(R.string.discord_connected_to_discord_account) else null,
+        icon = R.drawable.logout,
+        onClick = onClick,
+    )
+}
+
+@AndroidOptIn(UnstableApi::class)
+@Composable
+private fun DiscordSessionSummary(
+    hasToken: Boolean,
+    discordAvatar: String,
+    discordUsername: String,
+) {
+    SettingsEntryVisibility(visible = hasToken) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(start = 8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_account_information_label),
+                    color = colorPalette().text,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 5.dp),
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (discordAvatar.isNotEmpty()) {
+                        ImageCacheFactory.AsyncImage(
+                            mediaArtwork = false,
+                            shape = thumbnailShape(),
+                            thumbnailUrl = discordAvatar,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .padding(start = 5.dp, top = 8.dp, bottom = 8.dp)
+                                .size(50.dp)
+                                .clip(thumbnailShape())
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.person),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .padding(start = 5.dp, top = 8.dp, bottom = 8.dp)
+                                .size(50.dp)
+                                .clip(thumbnailShape()),
+                            tint = colorPalette().textSecondary
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .height(50.dp)
+                            .padding(top = 8.dp, bottom = 8.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Text(
+                            text = discordUsername,
+                            color = colorPalette().textSecondary,
+                            modifier = Modifier.padding(start = 5.dp),
+                            style = typography().m
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@AndroidOptIn(UnstableApi::class)
+@Composable
+private fun DiscordPresencePreview(context: Context) {
+    val player = LocalPlayerServiceBinder.current?.player
+    var previewPosition by remember { mutableStateOf(0L) }
+    // Tick while idle or paused so the preview still reflects settings edits.
+
+    var previewTick by remember { mutableIntStateOf(0) }
+    // Use -1 to follow the player, and 0 or 1 pins the preview to playing or paused.
+
+    var previewMode by remember { mutableIntStateOf(-1) }
+    val realMode = discordPlaybackMode(player)
+    LaunchedEffect(player) {
+        while (isActive) {
+            delay(100)
+            runCatching {
+                // Freeze the paused preview even when the real player keeps playing.
+                val effectiveMode = if (previewMode >= 0) previewMode else discordPlaybackMode(player)
+                val frozen = effectiveMode == 1 && player?.isPlaying == true
+                if (player != null && !frozen) previewPosition = player.currentPosition
+                previewTick++
+            }
+        }
+    }
+
+    SettingsCardSectionHeading(R.string.discord_preview_title)
+    DiscordRpcPreviewCard(
+        player = player,
+        positionMs = previewPosition,
+        tick = previewTick,
+        settings = DiscordAdvancedSettings.read(context.encryptedPreferences),
+        mode = if (previewMode >= 0) previewMode else realMode
+    )
+    DiscordModeChips(previewMode) { index ->
+        when (index) {
+            0 -> previewMode = -1
+            1 -> previewMode = if (previewMode == 0) -1 else 0
+            else -> previewMode = if (previewMode == 1) -1 else 1
+        }
+    }
+}
+
+private fun discordPlaybackMode(player: Player?): Int = when {
+    player != null && player.currentMediaItem != null && player.isPlaying -> 0
+    player != null && player.currentMediaItem != null -> 1
+    else -> 2
+}
+
+@Composable
+private fun DiscordModeChips(previewMode: Int, onSelect: (Int) -> Unit) {
+    val chipPalette = colorPalette()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+    ) {
+        listOf(
+            R.string.discord_preview_state_actual,
+            R.string.discord_preview_state_playing,
+            R.string.discord_preview_state_paused,
+        ).forEachIndexed { index, labelRes ->
+            val selected = when (index) {
+                0 -> previewMode == -1
+                1 -> previewMode == 0
+                else -> previewMode == 1
+            }
+            DiscordPreviewChip(
+                label = stringResource(labelRes),
+                color = if (selected) chipPalette.accent else chipPalette.accent.copy(alpha = 0.15f),
+                foreground = if (selected) chipPalette.onAccent else chipPalette.accent,
+                onClick = { onSelect(index) },
+            )
+        }
+    }
+}
+
+@AndroidOptIn(UnstableApi::class)
+@Composable
+private fun DiscordAdvancedEntries(search: Search) {
+    if (search.inputValue.isBlank()) SettingsCardSectionHeading(R.string.settings_group_presence)
+
+    var isDiscordAdvancedMode by rememberEncryptedPreference(isDiscordAdvancedModeKey, false)
+
+    if (search.matchesSetting(R.string.discord_advanced_mode)) {
+        OtherSwitchSettingEntry(
+            modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_mode"),
+            title = stringResource(R.string.discord_advanced_mode),
+            text = stringResource(R.string.discord_advanced_mode_description),
+            isChecked = isDiscordAdvancedMode,
+            onCheckedChange = { isDiscordAdvancedMode = it },
+            icon = R.drawable.pencil
+        )
+    }
+
+    SettingsEntryVisibility(visible = isDiscordAdvancedMode) {
+        DiscordAdvancedSection(search = search)
     }
 }

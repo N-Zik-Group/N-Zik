@@ -2,34 +2,28 @@ package app.n_zik.android.feature.settings.components.accounts.discord
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.tabs.controls.Search
-import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.data.settings.rememberEncryptedPreference
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsEntryVisibility
+import app.n_zik.android.feature.settings.components.common.search.matchesSetting
 import app.n_zik.android.feature.settings.components.common.search.normalizedSettingsText
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.integration.discord.presence.DiscordActivityBuilder
 import app.n_zik.android.integration.discord.settings.DiscordRefreshIntervalEntry
 import app.n_zik.android.integration.discord.settings.discordAdvancedActivityTypeKey
-import app.n_zik.android.integration.discord.settings.discordAdvancedButton1EnabledKey
-import app.n_zik.android.integration.discord.settings.discordAdvancedButton1LabelKey
-import app.n_zik.android.integration.discord.settings.discordAdvancedButton1UrlKey
-import app.n_zik.android.integration.discord.settings.discordAdvancedButton2EnabledKey
-import app.n_zik.android.integration.discord.settings.discordAdvancedButton2LabelKey
-import app.n_zik.android.integration.discord.settings.discordAdvancedButton2UrlKey
 import app.n_zik.android.integration.discord.settings.discordAdvancedDetailsTemplateKey
 import app.n_zik.android.integration.discord.settings.discordAdvancedIdleCloseEnabledKey
 import app.n_zik.android.integration.discord.settings.discordAdvancedLargeImageTextKey
@@ -48,54 +42,36 @@ import app.n_zik.android.integration.discord.settings.discordAdvancedStateTempla
 /** Configures presence templates, visible sections, buttons and connection timing. */
 @Composable
 internal fun DiscordAdvancedSection(search: Search) {
-    val resources = LocalResources.current
-    val buttonTitles = DiscordButtonField.entries.associateWith { it.title(resources::getString) }
     val query = normalizedSettingsText(search.inputValue)
-    fun matchesButtonField(field: DiscordButtonField): Boolean =
-        normalizedSettingsText(buttonTitles.getValue(field)).contains(query) ||
-            normalizedSettingsText(field.title(resources::getString, separator = " ")).contains(query) ||
-            normalizedSettingsText(resources.getString(field.fieldRes)).contains(query)
 
     var activityType by rememberEncryptedPreference(discordAdvancedActivityTypeKey, 2)
-    var pausePresenceEnabled by rememberEncryptedPreference(discordAdvancedPausePresenceEnabledKey, true)
+    val pausePresenceEnabledState = rememberEncryptedPreference(discordAdvancedPausePresenceEnabledKey, true)
     var activityName by rememberEncryptedPreference(discordAdvancedNameKey, "")
-    var stateTemplate by rememberEncryptedPreference(discordAdvancedStateTemplateKey, "")
-    var detailsTemplate by rememberEncryptedPreference(discordAdvancedDetailsTemplateKey, "")
-    var pauseTemplate by rememberEncryptedPreference(discordAdvancedPauseTemplateKey, "")
-    var btn1Enabled by rememberEncryptedPreference(discordAdvancedButton1EnabledKey, true)
-    var btn1Label by rememberEncryptedPreference(discordAdvancedButton1LabelKey, "")
-    var btn1Url by rememberEncryptedPreference(discordAdvancedButton1UrlKey, "")
-    var btn2Enabled by rememberEncryptedPreference(discordAdvancedButton2EnabledKey, true)
-    var btn2Label by rememberEncryptedPreference(discordAdvancedButton2LabelKey, "")
-    var btn2Url by rememberEncryptedPreference(discordAdvancedButton2UrlKey, "")
-    var showState by rememberEncryptedPreference(discordAdvancedShowStateKey, true)
-    var showDetails by rememberEncryptedPreference(discordAdvancedShowDetailsKey, true)
-    var showArtwork by rememberEncryptedPreference(discordAdvancedShowArtworkKey, true)
-    var showSmallImage by rememberEncryptedPreference(discordAdvancedShowSmallImageKey, true)
+    val stateTemplateState = rememberEncryptedPreference(discordAdvancedStateTemplateKey, "")
+    val detailsTemplateState = rememberEncryptedPreference(discordAdvancedDetailsTemplateKey, "")
+    val pauseTemplateState = rememberEncryptedPreference(discordAdvancedPauseTemplateKey, "")
+    val firstButton = rememberDiscordButtonSettings(DiscordButtonSpec.First)
+    val secondButton = rememberDiscordButtonSettings(DiscordButtonSpec.Second)
+    val showStateState = rememberEncryptedPreference(discordAdvancedShowStateKey, true)
+    val showDetailsState = rememberEncryptedPreference(discordAdvancedShowDetailsKey, true)
+    val showArtworkState = rememberEncryptedPreference(discordAdvancedShowArtworkKey, true)
+    val showSmallImageState = rememberEncryptedPreference(discordAdvancedShowSmallImageKey, true)
     var showTimestamps by rememberEncryptedPreference(discordAdvancedShowTimestampsKey, true)
-    var largeImageText by rememberEncryptedPreference(discordAdvancedLargeImageTextKey, "")
-    var smallImageText by rememberEncryptedPreference(discordAdvancedSmallImageTextKey, "")
-    var pauseClearEnabled by rememberEncryptedPreference(discordAdvancedPauseClearEnabledKey, true)
+    val largeImageTextState = rememberEncryptedPreference(discordAdvancedLargeImageTextKey, "")
+    val smallImageTextState = rememberEncryptedPreference(discordAdvancedSmallImageTextKey, "")
+    val pauseClearEnabledState = rememberEncryptedPreference(discordAdvancedPauseClearEnabledKey, true)
     var idleCloseEnabled by rememberEncryptedPreference(discordAdvancedIdleCloseEnabledKey, true)
 
     var showActivityTypeDialog by remember { mutableStateOf(false) }
     var showNameDialog by remember { mutableStateOf(false) }
-    var showStateDialog by remember { mutableStateOf(false) }
-    var showDetailsDialog by remember { mutableStateOf(false) }
-    var showPauseDialog by remember { mutableStateOf(false) }
-    var showBtn1LabelDialog by remember { mutableStateOf(false) }
-    var showBtn1UrlDialog by remember { mutableStateOf(false) }
-    var showBtn2LabelDialog by remember { mutableStateOf(false) }
-    var showBtn2UrlDialog by remember { mutableStateOf(false) }
-    var showLargeImageTextDialog by remember { mutableStateOf(false) }
-    var showSmallImageTextDialog by remember { mutableStateOf(false) }
+    val showStateDialogState = remember { mutableStateOf(false) }
+    val showDetailsDialogState = remember { mutableStateOf(false) }
+    val showPauseDialogState = remember { mutableStateOf(false) }
 
-    val activityTypeLabel = when (activityType) {
-        0 -> stringResource(R.string.discord_activity_playing)
-        3 -> stringResource(R.string.discord_activity_watching)
-        5 -> stringResource(R.string.discord_activity_competing)
-        else -> stringResource(R.string.discord_activity_listening)
-    }
+    val showLargeImageTextDialogState = remember { mutableStateOf(false) }
+    val showSmallImageTextDialogState = remember { mutableStateOf(false) }
+
+    val activityTypeLabel = discordActivityLabel(activityType)
 
     val showGroupDividers = search.inputValue.isBlank()
     Column {
@@ -122,140 +98,30 @@ internal fun DiscordAdvancedSection(search: Search) {
                 )
             }
         }
-        DiscordSettingsGroup(title = stringResource(R.string.discord_advanced_group_lines), target = "accounts.social_discord.section.lines", showDivider = showGroupDividers) {
-            // Keep the toggle reachable while the linked template is hidden.
-
-            if (search.matchesSetting(R.string.discord_advanced_show_details)) {
-                OtherSwitchSettingEntry(
-                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_details"),
-                    title = stringResource(R.string.discord_advanced_show_details),
-                    text = stringResource(R.string.discord_advanced_show_details_description),
-                    isChecked = showDetails,
-                    onCheckedChange = { showDetails = it },
-                    icon = R.drawable.musical_notes
-                )
-            }
-            SettingsEntryVisibility(visible = showDetails) {
-                if (search.matchesSetting(R.string.discord_advanced_details)) {
-                    OtherSettingsEntry(
-                        modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_details"),
-                        title = stringResource(R.string.discord_advanced_details),
-                        text = stringResource(R.string.discord_details_template_description),
-                        selectedValueText = detailsTemplate.ifEmpty { DiscordActivityBuilder.DEFAULT_DETAILS_TEMPLATE },
-                        icon = R.drawable.text,
-                        onClick = { showDetailsDialog = true }
-                    )
-                }
-            }
-            if (search.matchesSetting(R.string.discord_advanced_show_state)) {
-                OtherSwitchSettingEntry(
-                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_state"),
-                    title = stringResource(R.string.discord_advanced_show_state),
-                    text = stringResource(R.string.discord_advanced_show_state_description),
-                    isChecked = showState,
-                    onCheckedChange = { showState = it },
-                    icon = R.drawable.artist
-                )
-            }
-            SettingsEntryVisibility(visible = showState) {
-                if (search.matchesSetting(R.string.discord_advanced_state)) {
-                    OtherSettingsEntry(
-                        modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_state"),
-                        title = stringResource(R.string.discord_advanced_state),
-                        text = stringResource(R.string.discord_state_template_description),
-                        selectedValueText = stateTemplate.ifEmpty { DiscordActivityBuilder.DEFAULT_STATE_TEMPLATE },
-                        icon = R.drawable.text,
-                        onClick = { showStateDialog = true }
-                    )
-                }
-            }
-
-            if (search.matchesSetting(R.string.discord_pause_presence)) {
-                OtherSwitchSettingEntry(
-                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_pause_presence"),
-                    title = stringResource(R.string.discord_pause_presence),
-                    text = stringResource(R.string.discord_pause_presence_description),
-                    isChecked = pausePresenceEnabled,
-                    onCheckedChange = { pausePresenceEnabled = it },
-                    icon = R.drawable.pause
-                )
-            }
-            SettingsEntryVisibility(visible = showDetails && pausePresenceEnabled) {
-                if (search.matchesSetting(R.string.discord_advanced_pause)) {
-                    OtherSettingsEntry(
-                        modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_pause"),
-                        title = stringResource(R.string.discord_advanced_pause),
-                        text = stringResource(R.string.discord_pause_template_description),
-                        selectedValueText = pauseTemplate.ifEmpty { stringResource(R.string.discord_presence_pause_default) },
-                        icon = R.drawable.text,
-                        onClick = { showPauseDialog = true }
-                    )
-                }
-            }
-            // Auto-clear only applies when paused presence is disabled.
-
-            SettingsEntryVisibility(visible = !pausePresenceEnabled) {
-                if (search.matchesSetting(R.string.discord_advanced_pause_auto_clear)) {
-                    OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_pause_auto_clear"),
-                        title = stringResource(R.string.discord_advanced_pause_auto_clear),
-                        text = stringResource(R.string.discord_advanced_pause_auto_clear_description),
-                        isChecked = pauseClearEnabled,
-                        onCheckedChange = { pauseClearEnabled = it },
-                        icon = R.drawable.trash
-                    )
-                }
-            }
-        }
-        DiscordSettingsGroup(title = stringResource(R.string.discord_advanced_group_images), target = "accounts.social_discord.section.images", showDivider = showGroupDividers) {
-            if (search.matchesSetting(R.string.discord_advanced_show_artwork)) {
-                OtherSwitchSettingEntry(
-                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_artwork"),
-                    title = stringResource(R.string.discord_advanced_show_artwork),
-                    text = stringResource(R.string.discord_advanced_show_artwork_description),
-                    isChecked = showArtwork,
-                    onCheckedChange = { showArtwork = it },
-                    icon = R.drawable.image
-                )
-            }
-
-            SettingsEntryVisibility(visible = showArtwork) {
-                if (search.matchesSetting(R.string.discord_advanced_image_text)) {
-                    OtherSettingsEntry(
-                        modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_image_text"),
-                        title = stringResource(R.string.discord_advanced_image_text),
-                        text = stringResource(R.string.discord_artwork_tooltip_description),
-                        selectedValueText = largeImageText.ifEmpty { DiscordActivityBuilder.DEFAULT_LARGE_IMAGE_TEXT_TEMPLATE },
-                        icon = R.drawable.text,
-                        onClick = { showLargeImageTextDialog = true }
-                    )
-                }
-            }
-            if (search.matchesSetting(R.string.discord_advanced_show_small_image)) {
-                OtherSwitchSettingEntry(
-                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_small_image"),
-                    title = stringResource(R.string.discord_advanced_show_small_image),
-                    text = stringResource(R.string.discord_advanced_show_small_image_description),
-                    isChecked = showSmallImage,
-                    onCheckedChange = { showSmallImage = it },
-                    icon = R.drawable.ic_launcher,
-                    iconTint = Color.Unspecified,
-                )
-            }
-            SettingsEntryVisibility(visible = showSmallImage) {
-                if (search.matchesSetting(R.string.discord_advanced_logo_text)) {
-                    // The manager resolves the version placeholder when it builds the presence.
-                    OtherSettingsEntry(
-                        modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_logo_text"),
-                        title = stringResource(R.string.discord_advanced_logo_text),
-                        text = stringResource(R.string.discord_logo_tooltip_description),
-                        selectedValueText = smallImageText.ifEmpty { DiscordActivityBuilder.DEFAULT_LOGO_TEXT_TEMPLATE },
-                        icon = R.drawable.text,
-                        onClick = { showSmallImageTextDialog = true }
-                    )
-                }
-            }
-        }
+        DiscordLineEntries(
+            search = search,
+            showGroupDividers = showGroupDividers,
+            pausePresenceEnabledState = pausePresenceEnabledState,
+            pauseClearEnabledState = pauseClearEnabledState,
+            showDetailsState = showDetailsState,
+            showStateState = showStateState,
+            showDetailsDialogState = showDetailsDialogState,
+            showStateDialogState = showStateDialogState,
+            showPauseDialogState = showPauseDialogState,
+            stateTemplateState = stateTemplateState,
+            detailsTemplateState = detailsTemplateState,
+            pauseTemplateState = pauseTemplateState,
+        )
+        DiscordImageEntries(
+            search = search,
+            showGroupDividers = showGroupDividers,
+            showArtworkState = showArtworkState,
+            showSmallImageState = showSmallImageState,
+            showSmallImageTextDialogState = showSmallImageTextDialogState,
+            showLargeImageTextDialogState = showLargeImageTextDialogState,
+            largeImageTextState = largeImageTextState,
+            smallImageTextState = smallImageTextState,
+        )
         DiscordSettingsGroup(title = stringResource(R.string.discord_advanced_group_progress), target = "accounts.social_discord.section.progress", showDivider = showGroupDividers) {
             if (search.matchesSetting(R.string.discord_advanced_show_timestamps)) {
                 OtherSwitchSettingEntry(
@@ -269,81 +135,8 @@ internal fun DiscordAdvancedSection(search: Search) {
             }
         }
         DiscordSettingsGroup(title = stringResource(R.string.discord_advanced_group_buttons), target = "accounts.social_discord.section.buttons", showDivider = showGroupDividers) {
-            if (normalizedSettingsText(stringResource(R.string.discord_advanced_button1)).contains(query) ||
-                matchesButtonField(DiscordButtonField.FirstLabel) || matchesButtonField(DiscordButtonField.FirstUrl)
-            ) {
-                OtherSwitchSettingEntry(
-                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_button1"),
-                    title = stringResource(R.string.discord_advanced_button1),
-                    text = stringResource(R.string.discord_first_button_enabled_description),
-                    isChecked = btn1Enabled,
-                    onCheckedChange = { btn1Enabled = it },
-
-                    icon = R.drawable.github_icon
-                )
-            }
-            // Stack the entries because AnimatedVisibility lays its children out in a Box.
-
-            SettingsEntryVisibility(visible = btn1Enabled) {
-                Column {
-                    if (matchesButtonField(DiscordButtonField.FirstLabel)) {
-                        OtherSettingsEntry(
-                            modifier = Modifier.settingsSearchTarget(DiscordButtonField.FirstLabel.targetId),
-                            title = buttonTitles.getValue(DiscordButtonField.FirstLabel),
-                            text = stringResource(R.string.discord_first_button_label_description),
-                            selectedValueText = btn1Label.ifEmpty { stringResource(R.string.discord_presence_button_get_nzik) },
-                            icon = R.drawable.text,
-                            onClick = { showBtn1LabelDialog = true }
-                        )
-                    }
-                    if (matchesButtonField(DiscordButtonField.FirstUrl)) {
-                        OtherSettingsEntry(
-                            modifier = Modifier.settingsSearchTarget(DiscordButtonField.FirstUrl.targetId),
-                            title = buttonTitles.getValue(DiscordButtonField.FirstUrl),
-                            text = stringResource(R.string.discord_first_button_url_description),
-                            selectedValueText = btn1Url.ifEmpty { DiscordActivityBuilder.DEFAULT_BUTTON1_URL },
-                            icon = R.drawable.open,
-                            onClick = { showBtn1UrlDialog = true }
-                        )
-                    }
-                }
-            }
-            if (normalizedSettingsText(stringResource(R.string.discord_advanced_button2)).contains(query) ||
-                matchesButtonField(DiscordButtonField.SecondLabel) || matchesButtonField(DiscordButtonField.SecondUrl)
-            ) {
-                OtherSwitchSettingEntry(
-                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_button2"),
-                    title = stringResource(R.string.discord_advanced_button2),
-                    text = stringResource(R.string.discord_second_button_enabled_description),
-                    isChecked = btn2Enabled,
-                    onCheckedChange = { btn2Enabled = it },
-                    icon = R.drawable.ytmusic
-                )
-            }
-            SettingsEntryVisibility(visible = btn2Enabled) {
-                Column {
-                    if (matchesButtonField(DiscordButtonField.SecondLabel)) {
-                        OtherSettingsEntry(
-                            modifier = Modifier.settingsSearchTarget(DiscordButtonField.SecondLabel.targetId),
-                            title = buttonTitles.getValue(DiscordButtonField.SecondLabel),
-                            text = stringResource(R.string.discord_second_button_label_description),
-                            selectedValueText = btn2Label.ifEmpty { stringResource(R.string.discord_presence_button_listen_ytmusic) },
-                            icon = R.drawable.text,
-                            onClick = { showBtn2LabelDialog = true }
-                        )
-                    }
-                    if (matchesButtonField(DiscordButtonField.SecondUrl)) {
-                        OtherSettingsEntry(
-                            modifier = Modifier.settingsSearchTarget(DiscordButtonField.SecondUrl.targetId),
-                            title = buttonTitles.getValue(DiscordButtonField.SecondUrl),
-                            text = stringResource(R.string.discord_second_button_url_description),
-                            selectedValueText = btn2Url.ifEmpty { DiscordActivityBuilder.DEFAULT_BUTTON2_URL },
-                            icon = R.drawable.open,
-                            onClick = { showBtn2UrlDialog = true }
-                        )
-                    }
-                }
-            }
+            DiscordButtonEntries(firstButton, query)
+            DiscordButtonEntries(secondButton, query)
         }
         DiscordSettingsGroup(title = stringResource(R.string.discord_advanced_group_connection), target = "accounts.social_discord.section.connection", showDivider = showGroupDividers) {
             if (search.matchesSetting(R.string.discord_advanced_idle_close)) {
@@ -374,14 +167,7 @@ internal fun DiscordAdvancedSection(search: Search) {
             values = listOf(2, 0, 3, 5),
             onValueSelected = { activityType = it },
             onDismiss = { showActivityTypeDialog = false },
-            valueText = { value ->
-                when (value) {
-                    0 -> stringResource(R.string.discord_activity_playing)
-                    3 -> stringResource(R.string.discord_activity_watching)
-                    5 -> stringResource(R.string.discord_activity_competing)
-                    else -> stringResource(R.string.discord_activity_listening)
-                }
-            }
+            valueText = { discordActivityLabel(it) }
         )
     }
     DialogPresence(visible = showNameDialog) {
@@ -393,6 +179,222 @@ internal fun DiscordAdvancedSection(search: Search) {
             onDismiss = { showNameDialog = false }
         )
     }
+    DiscordLineDialogs(
+        showDetailsDialogState = showDetailsDialogState,
+        showStateDialogState = showStateDialogState,
+        showPauseDialogState = showPauseDialogState,
+        stateTemplateState = stateTemplateState,
+        detailsTemplateState = detailsTemplateState,
+        pauseTemplateState = pauseTemplateState,
+    )
+    DiscordButtonDialogs(firstButton)
+    DiscordButtonDialogs(secondButton)
+    DiscordImageDialogs(
+        showSmallImageTextDialogState = showSmallImageTextDialogState,
+        showLargeImageTextDialogState = showLargeImageTextDialogState,
+        largeImageTextState = largeImageTextState,
+        smallImageTextState = smallImageTextState,
+    )
+}
+
+@Composable
+private fun DiscordLineEntries(
+    search: Search,
+    showGroupDividers: Boolean,
+    pausePresenceEnabledState: MutableState<Boolean>,
+    pauseClearEnabledState: MutableState<Boolean>,
+    showDetailsState: MutableState<Boolean>,
+    showStateState: MutableState<Boolean>,
+    showDetailsDialogState: MutableState<Boolean>,
+    showStateDialogState: MutableState<Boolean>,
+    showPauseDialogState: MutableState<Boolean>,
+    stateTemplateState: MutableState<String>,
+    detailsTemplateState: MutableState<String>,
+    pauseTemplateState: MutableState<String>,
+) {
+    var pausePresenceEnabled by pausePresenceEnabledState
+    var pauseClearEnabled by pauseClearEnabledState
+    var showDetails by showDetailsState
+    var showState by showStateState
+    var showDetailsDialog by showDetailsDialogState
+    var showStateDialog by showStateDialogState
+    var showPauseDialog by showPauseDialogState
+    val stateTemplate by stateTemplateState
+    val detailsTemplate by detailsTemplateState
+    val pauseTemplate by pauseTemplateState
+
+    DiscordSettingsGroup(title = stringResource(R.string.discord_advanced_group_lines), target = "accounts.social_discord.section.lines", showDivider = showGroupDividers) {
+        // Keep the toggle reachable while the linked template is hidden.
+
+        if (search.matchesSetting(R.string.discord_advanced_show_details)) {
+            OtherSwitchSettingEntry(
+                modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_details"),
+                title = stringResource(R.string.discord_advanced_show_details),
+                text = stringResource(R.string.discord_advanced_show_details_description),
+                isChecked = showDetails,
+                onCheckedChange = { showDetails = it },
+                icon = R.drawable.musical_notes
+            )
+        }
+        SettingsEntryVisibility(visible = showDetails) {
+            if (search.matchesSetting(R.string.discord_advanced_details)) {
+                OtherSettingsEntry(
+                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_details"),
+                    title = stringResource(R.string.discord_advanced_details),
+                    text = stringResource(R.string.discord_details_template_description),
+                    selectedValueText = detailsTemplate.ifEmpty { DiscordActivityBuilder.DEFAULT_DETAILS_TEMPLATE },
+                    icon = R.drawable.text,
+                    onClick = { showDetailsDialog = true }
+                )
+            }
+        }
+        if (search.matchesSetting(R.string.discord_advanced_show_state)) {
+            OtherSwitchSettingEntry(
+                modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_state"),
+                title = stringResource(R.string.discord_advanced_show_state),
+                text = stringResource(R.string.discord_advanced_show_state_description),
+                isChecked = showState,
+                onCheckedChange = { showState = it },
+                icon = R.drawable.artist
+            )
+        }
+        SettingsEntryVisibility(visible = showState) {
+            if (search.matchesSetting(R.string.discord_advanced_state)) {
+                OtherSettingsEntry(
+                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_state"),
+                    title = stringResource(R.string.discord_advanced_state),
+                    text = stringResource(R.string.discord_state_template_description),
+                    selectedValueText = stateTemplate.ifEmpty { DiscordActivityBuilder.DEFAULT_STATE_TEMPLATE },
+                    icon = R.drawable.text,
+                    onClick = { showStateDialog = true }
+                )
+            }
+        }
+
+        if (search.matchesSetting(R.string.discord_pause_presence)) {
+            OtherSwitchSettingEntry(
+                modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_pause_presence"),
+                title = stringResource(R.string.discord_pause_presence),
+                text = stringResource(R.string.discord_pause_presence_description),
+                isChecked = pausePresenceEnabled,
+                onCheckedChange = { pausePresenceEnabled = it },
+                icon = R.drawable.pause
+            )
+        }
+        SettingsEntryVisibility(visible = showDetails && pausePresenceEnabled) {
+            if (search.matchesSetting(R.string.discord_advanced_pause)) {
+                OtherSettingsEntry(
+                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_pause"),
+                    title = stringResource(R.string.discord_advanced_pause),
+                    text = stringResource(R.string.discord_pause_template_description),
+                    selectedValueText = pauseTemplate.ifEmpty { stringResource(R.string.discord_presence_pause_default) },
+                    icon = R.drawable.text,
+                    onClick = { showPauseDialog = true }
+                )
+            }
+        }
+        // Auto-clear only applies when paused presence is disabled.
+
+        SettingsEntryVisibility(visible = !pausePresenceEnabled) {
+            if (search.matchesSetting(R.string.discord_advanced_pause_auto_clear)) {
+                OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_pause_auto_clear"),
+                    title = stringResource(R.string.discord_advanced_pause_auto_clear),
+                    text = stringResource(R.string.discord_advanced_pause_auto_clear_description),
+                    isChecked = pauseClearEnabled,
+                    onCheckedChange = { pauseClearEnabled = it },
+                    icon = R.drawable.trash
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiscordImageEntries(
+    search: Search,
+    showGroupDividers: Boolean,
+    showArtworkState: MutableState<Boolean>,
+    showSmallImageState: MutableState<Boolean>,
+    showSmallImageTextDialogState: MutableState<Boolean>,
+    showLargeImageTextDialogState: MutableState<Boolean>,
+    largeImageTextState: MutableState<String>,
+    smallImageTextState: MutableState<String>,
+) {
+    var showArtwork by showArtworkState
+    var showSmallImage by showSmallImageState
+    var showSmallImageTextDialog by showSmallImageTextDialogState
+    var showLargeImageTextDialog by showLargeImageTextDialogState
+    val largeImageText by largeImageTextState
+    val smallImageText by smallImageTextState
+
+    DiscordSettingsGroup(title = stringResource(R.string.discord_advanced_group_images), target = "accounts.social_discord.section.images", showDivider = showGroupDividers) {
+        if (search.matchesSetting(R.string.discord_advanced_show_artwork)) {
+            OtherSwitchSettingEntry(
+                modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_artwork"),
+                title = stringResource(R.string.discord_advanced_show_artwork),
+                text = stringResource(R.string.discord_advanced_show_artwork_description),
+                isChecked = showArtwork,
+                onCheckedChange = { showArtwork = it },
+                icon = R.drawable.image
+            )
+        }
+
+        SettingsEntryVisibility(visible = showArtwork) {
+            if (search.matchesSetting(R.string.discord_advanced_image_text)) {
+                OtherSettingsEntry(
+                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_image_text"),
+                    title = stringResource(R.string.discord_advanced_image_text),
+                    text = stringResource(R.string.discord_artwork_tooltip_description),
+                    selectedValueText = largeImageText.ifEmpty { DiscordActivityBuilder.DEFAULT_LARGE_IMAGE_TEXT_TEMPLATE },
+                    icon = R.drawable.text,
+                    onClick = { showLargeImageTextDialog = true }
+                )
+            }
+        }
+        if (search.matchesSetting(R.string.discord_advanced_show_small_image)) {
+            OtherSwitchSettingEntry(
+                modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_show_small_image"),
+                title = stringResource(R.string.discord_advanced_show_small_image),
+                text = stringResource(R.string.discord_advanced_show_small_image_description),
+                isChecked = showSmallImage,
+                onCheckedChange = { showSmallImage = it },
+                icon = R.drawable.ic_launcher,
+                iconTint = Color.Unspecified,
+            )
+        }
+        SettingsEntryVisibility(visible = showSmallImage) {
+            if (search.matchesSetting(R.string.discord_advanced_logo_text)) {
+                // The manager resolves the version placeholder when it builds the presence.
+                OtherSettingsEntry(
+                    modifier = Modifier.settingsSearchTarget("accounts.social_discord.discord_advanced_logo_text"),
+                    title = stringResource(R.string.discord_advanced_logo_text),
+                    text = stringResource(R.string.discord_logo_tooltip_description),
+                    selectedValueText = smallImageText.ifEmpty { DiscordActivityBuilder.DEFAULT_LOGO_TEXT_TEMPLATE },
+                    icon = R.drawable.text,
+                    onClick = { showSmallImageTextDialog = true }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiscordLineDialogs(
+    showDetailsDialogState: MutableState<Boolean>,
+    showStateDialogState: MutableState<Boolean>,
+    showPauseDialogState: MutableState<Boolean>,
+    stateTemplateState: MutableState<String>,
+    detailsTemplateState: MutableState<String>,
+    pauseTemplateState: MutableState<String>,
+) {
+    var showDetailsDialog by showDetailsDialogState
+    var showStateDialog by showStateDialogState
+    var showPauseDialog by showPauseDialogState
+    var stateTemplate by stateTemplateState
+    var detailsTemplate by detailsTemplateState
+    var pauseTemplate by pauseTemplateState
+
     DialogPresence(visible = showStateDialog) {
         DiscordTemplateFieldDialog(
             title = stringResource(R.string.discord_advanced_state),
@@ -420,42 +422,20 @@ internal fun DiscordAdvancedSection(search: Search) {
             onDismiss = { showPauseDialog = false }
         )
     }
-    DialogPresence(visible = showBtn1LabelDialog) {
-        DiscordTemplateFieldDialog(
-            title = buttonTitles.getValue(DiscordButtonField.FirstLabel),
-            value = btn1Label,
-            placeholderValue = stringResource(R.string.discord_presence_button_get_nzik),
-            onDone = { btn1Label = it },
-            onDismiss = { showBtn1LabelDialog = false }
-        )
-    }
-    DialogPresence(visible = showBtn1UrlDialog) {
-        DiscordTemplateFieldDialog(
-            title = buttonTitles.getValue(DiscordButtonField.FirstUrl),
-            value = btn1Url,
-            placeholderValue = DiscordActivityBuilder.DEFAULT_BUTTON1_URL,
-            onDone = { btn1Url = it },
-            onDismiss = { showBtn1UrlDialog = false }
-        )
-    }
-    DialogPresence(visible = showBtn2LabelDialog) {
-        DiscordTemplateFieldDialog(
-            title = buttonTitles.getValue(DiscordButtonField.SecondLabel),
-            value = btn2Label,
-            placeholderValue = stringResource(R.string.discord_presence_button_listen_ytmusic),
-            onDone = { btn2Label = it },
-            onDismiss = { showBtn2LabelDialog = false }
-        )
-    }
-    DialogPresence(visible = showBtn2UrlDialog) {
-        DiscordTemplateFieldDialog(
-            title = buttonTitles.getValue(DiscordButtonField.SecondUrl),
-            value = btn2Url,
-            placeholderValue = DiscordActivityBuilder.DEFAULT_BUTTON2_URL,
-            onDone = { btn2Url = it },
-            onDismiss = { showBtn2UrlDialog = false }
-        )
-    }
+}
+
+@Composable
+private fun DiscordImageDialogs(
+    showSmallImageTextDialogState: MutableState<Boolean>,
+    showLargeImageTextDialogState: MutableState<Boolean>,
+    largeImageTextState: MutableState<String>,
+    smallImageTextState: MutableState<String>,
+) {
+    var showSmallImageTextDialog by showSmallImageTextDialogState
+    var showLargeImageTextDialog by showLargeImageTextDialogState
+    var largeImageText by largeImageTextState
+    var smallImageText by smallImageTextState
+
     DialogPresence(visible = showLargeImageTextDialog) {
         DiscordTemplateFieldDialog(
             title = stringResource(R.string.discord_advanced_image_text),
