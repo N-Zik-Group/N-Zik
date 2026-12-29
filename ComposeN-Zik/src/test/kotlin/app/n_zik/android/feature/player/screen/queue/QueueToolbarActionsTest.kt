@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -84,6 +85,50 @@ import app.n_zik.android.models.Song
 class QueueToolbarActionsTest {
     @get:Rule(order = 0) val songMetadata = EmptySongMetadataRule()
     @get:Rule(order = 1) val compose = createComposeRule()
+
+    @UnstableApi
+    @Test fun `queue actions read each ready window once and preserve repeated tracks`() {
+        var reads = 0
+        val remote = MediaItem.Builder().setMediaId("repeat").build()
+        val local = MediaItem.Builder().setMediaId("local:1").build()
+        val windows = object : AbstractList<Timeline.Window>() {
+            override val size = 1_000
+
+            override fun get(index: Int): Timeline.Window {
+                reads++
+                return Timeline.Window().apply {
+                    uid = index
+                    mediaItem = if (index == 0) local else remote
+                }
+            }
+        }
+        val selection = mutableStateOf<List<Timeline.Window>>(windows, neverEqualPolicy())
+        val ready = mutableStateOf(true)
+        lateinit var targets: QueueActionTargets
+        compose.setContent { targets = rememberQueueActionTargets(selection.value, ready.value) }
+        compose.runOnIdle {
+            assertEquals(1_000, reads)
+            assertEquals(true, targets.hasTracks)
+            assertEquals(true, targets.localOnly)
+            assertEquals(local, targets.favorites.first())
+            assertEquals(999, targets.favorites.count { it == remote })
+            selection.value = windows
+        }
+        compose.runOnIdle {
+            assertEquals(1_000, reads)
+            ready.value = false
+        }
+        compose.runOnIdle {
+            assertEquals(1_001, reads)
+            assertEquals(true, targets.localOnly)
+            assertEquals(emptyList<MediaItem>(), targets.favorites)
+            selection.value = emptyList()
+        }
+        compose.runOnIdle {
+            assertEquals(false, targets.hasTracks)
+            assertEquals(false, targets.localOnly)
+        }
+    }
 
     @OptIn(ExperimentalFoundationApi::class)
     @UnstableApi

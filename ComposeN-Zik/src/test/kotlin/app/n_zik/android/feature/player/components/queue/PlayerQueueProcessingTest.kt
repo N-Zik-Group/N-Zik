@@ -21,6 +21,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -40,6 +41,7 @@ import app.n_zik.android.core.media.asSong
 import app.n_zik.android.data.models.library.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
@@ -79,6 +81,30 @@ class PlayerQueueProcessingTest {
     }
 
     @Test
+    fun `shuffled ownership reads each window once and follows actual playback order`() {
+        val empty = Timeline.EMPTY.queueRecommendationState(shuffle = true)
+        assertFalse(empty.hasSeed)
+        assertFalse(empty.ownsUpcoming(0))
+
+        val windows = Array(1_000) { index ->
+            val owner = if (index == 0) "other" else "player-queue"
+            val item = media("id-$index", "Track").asSmartShuffleRecommendation(index <= 2, owner)
+            window(index.toString(), item)
+        }
+        val source = timeline(*windows)
+        every { source.getFirstWindowIndex(true) } returns windows.lastIndex
+        every { source.getNextWindowIndex(any(), Player.REPEAT_MODE_OFF, true) } answers { firstArg<Int>() - 1 }
+
+        val state = source.queueRecommendationState(shuffle = true)
+        verify(exactly = windows.size) { source.getWindow(any(), any()) }
+        assertEquals(3, state.count)
+        assertTrue(state.hasSeed)
+        assertTrue(state.ownsUpcoming(2))
+        assertFalse(state.ownsUpcoming(1))
+        assertFalse(state.ownsUpcoming(0))
+    }
+
+    @Test
     fun `late recommendations require the same queue and session before mixing the bounded tail`() {
         val original = listOf(media("one", "One"), media("two", "Two"), media("three", "Three"))
         val queue = original.toMutableList()
@@ -106,7 +132,11 @@ class PlayerQueueProcessingTest {
         assertNull(apply("replaced", current = true))
         assertNull(apply("one", current = false))
         assertEquals(original, queue)
+        verify(exactly = 0) { player.getMediaItemAt(any()) }
         assertEquals(1, requireNotNull(apply("one", current = true)))
+        verify(exactly = original.size) { player.getMediaItemAt(any()) }
+        assertNull(apply("one", current = true))
+        verify(exactly = original.size) { player.getMediaItemAt(any()) }
         assertSame(original.first(), queue.first())
         assertSame(addition, queue.single { it.mediaId == "four" })
         assertEquals(original, queue.filterNot { it === addition })

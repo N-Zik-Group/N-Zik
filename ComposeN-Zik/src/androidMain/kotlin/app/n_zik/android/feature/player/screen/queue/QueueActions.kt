@@ -3,6 +3,8 @@ package app.n_zik.android.feature.player.screen.queue
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
@@ -46,6 +48,30 @@ internal class QueueActionPresentation(
     val onMenuDestinationOpened: (() -> Unit)?,
 )
 
+internal class QueueActionTargets(
+    val hasTracks: Boolean,
+    val localOnly: Boolean,
+    val favorites: List<MediaItem>,
+)
+
+@UnstableApi
+@Composable
+internal fun rememberQueueActionTargets(
+    windows: List<Timeline.Window>,
+    includeFavorites: Boolean,
+): QueueActionTargets = remember(windows, includeFavorites) {
+    val favorites = if (includeFavorites) ArrayList<MediaItem>(windows.size) else null
+    var localOnly = false
+    for (window in windows) {
+        favorites?.add(window.mediaItem)
+        if (window.mediaItem.isLocal) {
+            localOnly = true
+            if (favorites == null) break
+        }
+    }
+    QueueActionTargets(windows.isNotEmpty(), localOnly, favorites.orEmpty())
+}
+
 @UnstableApi
 @Composable
 internal fun QueueActions(
@@ -87,6 +113,8 @@ internal fun QueueActions(
     val deleteDialog = DeleteFromQueue(player, itemSelector) {
         selectedQueueWindows().mapTo(LinkedHashSet()) { it.uid }
     }
+    // Rendering shares one selection. Commands still capture live targets at click time.
+    val targets = rememberQueueActionTargets(selectedQueueWindows(), itemSelector.isActive && selectionResultsReady)
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
         captureMediaItems = {
@@ -98,7 +126,7 @@ internal fun QueueActions(
         },
         itemSelector = itemSelector,
         allowImportChoice = false,
-        localDestinationsOnly = selectedQueueWindows().any { it.mediaItem.isLocal },
+        localDestinationsOnly = targets.localOnly,
         onMenuDestinationOpened = revealMenuDestination,
     )
     val closeQueue = { onDismiss(repeat.type) }
@@ -116,8 +144,7 @@ internal fun QueueActions(
     deleteAllDownloadedDialog.RenderAboveMenu(menuState)
 
     val favorites = rememberCollectionFavoritesButton(
-        mediaItems = if (!itemSelector.isActive || !selectionResultsReady) emptyList()
-            else selectedQueueWindows().map { it.mediaItem },
+        mediaItems = targets.favorites,
         kind = CollectionFavoritesKind.Queue,
     )
     val visibleToolbarActions = ToolbarSurface.QUEUE.visibleActions()
@@ -125,11 +152,11 @@ internal fun QueueActions(
         sourceId = "player-queue",
         menuState = menuState,
         canImportCollection = false,
-        hasTracks = ToolbarAction.ADD_TO_PLAYLIST in visibleToolbarActions && getSongs().isNotEmpty(),
+        hasTracks = ToolbarAction.ADD_TO_PLAYLIST in visibleToolbarActions && targets.hasTracks,
         supportsAdd = ToolbarAction.ADD_TO_PLAYLIST in visibleToolbarActions,
         supportsExport = ToolbarAction.EXPORT in visibleToolbarActions,
         importFromCurrentCollection = false,
-        canExport = ToolbarAction.EXPORT in visibleToolbarActions && getSongs().isNotEmpty(),
+        canExport = ToolbarAction.EXPORT in visibleToolbarActions && targets.hasTracks,
         openImport = {},
         openPicker = addToPlaylist::openPicker,
         openExport = exportDialog::onShortClick,

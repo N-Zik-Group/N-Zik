@@ -87,12 +87,18 @@ internal fun <T> insertQueueRecommendations(upcoming: List<T>, additions: List<T
     }
 }
 
-private fun Timeline.shuffledQueueIndices(): List<Int> = buildList(windowCount) {
+private inline fun Timeline.forEachShuffledIndex(visit: (position: Int, index: Int) -> Unit) {
     var index = getFirstWindowIndex(true)
-    while (index != C.INDEX_UNSET && size < windowCount) {
-        add(index)
+    var position = 0
+    val size = windowCount
+    while (index != C.INDEX_UNSET && position < size) {
+        visit(position++, index)
         index = getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
     }
+}
+
+private fun Timeline.shuffledQueueIndices(): List<Int> = buildList(windowCount) {
+    forEachShuffledIndex { _, index -> add(index) }
 }
 
 private fun removeShuffledQueueRecommendations(
@@ -121,35 +127,42 @@ private fun removeShuffledQueueRecommendations(
     setOrder(order.filterNot(removed::contains).map { newIndex[it] }.toIntArray())
 }
 
-private data class QueueRecommendationState(val hasSeed: Boolean, val lastOwnedIndex: Int, val count: Int, val size: Int, val shuffledPosition: IntArray?) {
+internal data class QueueRecommendationState(
+    val hasSeed: Boolean,
+    val lastOwnedIndex: Int,
+    val count: Int,
+    val size: Int,
+    private val shuffledPosition: IntArray?,
+) {
     fun ownsUpcoming(current: Int) = lastOwnedIndex > (shuffledPosition?.getOrNull(current) ?: current)
 }
 
-private fun Timeline.queueRecommendationState(shuffle: Boolean): QueueRecommendationState {
+internal fun Timeline.queueRecommendationState(shuffle: Boolean): QueueRecommendationState {
+    val size = windowCount
     var hasSeed = false
     var lastOwnedIndex = -1
     var count = 0
     val window = Timeline.Window()
-    for (index in 0 until windowCount) {
+    val owned = if (shuffle) mutableListOf<Int>() else null
+    for (index in 0 until size) {
         val item = getWindow(index, window).mediaItem
         if (item.isSmartShuffleRecommendation) {
             count++
-            if (item.smartShuffleQueueOwner == queueRecommendationOwner) lastOwnedIndex = index
+            if (item.smartShuffleQueueOwner == queueRecommendationOwner) {
+                lastOwnedIndex = index
+                owned?.add(index)
+            }
         } else if (!hasSeed && item.canSeedQueueRecommendations()) {
             hasSeed = true
         }
     }
-    val positions = if (shuffle && lastOwnedIndex >= 0) {
-        IntArray(windowCount).also { positions ->
-            shuffledQueueIndices().forEachIndexed { position, index ->
-                positions[index] = position
-                if (getWindow(index, window).mediaItem.smartShuffleQueueOwner == queueRecommendationOwner) {
-                    lastOwnedIndex = position
-                }
-            }
+    val positions = if (!owned.isNullOrEmpty()) {
+        IntArray(size).also { positions ->
+            forEachShuffledIndex { position, index -> positions[index] = position }
+            lastOwnedIndex = owned.maxOf { positions[it] }
         }
     } else null
-    return QueueRecommendationState(hasSeed, lastOwnedIndex, count, windowCount, positions)
+    return QueueRecommendationState(hasSeed, lastOwnedIndex, count, size, positions)
 }
 
 @Composable
@@ -288,15 +301,21 @@ internal fun Player.applyQueueRecommendations(
     if (!mayEdit(liveTimeline, anchor, offline())) return null
     val current = currentMediaItemIndex
     val count = mediaItemCount
-    if (current !in 0 until count) return null
-    val ids = (0 until count).mapTo(HashSet()) { getMediaItemAt(it).normalizedSongId }
-    val additions = eligible.filterNot { it.normalizedSongId in ids }
-        .take((maxSize() - count).coerceAtLeast(0))
+    val remaining = maxSize() - count
+    if (current !in 0 until count || remaining <= 0 || eligible.isEmpty() || !isCurrent()) return null
+    val ids = HashSet<String>()
+    val upcoming = if (shuffleModeEnabled) null else ArrayList<MediaItem>(count - current - 1)
+    for (index in 0 until count) {
+        val item = getMediaItemAt(index)
+        ids.add(item.normalizedSongId)
+        if (index > current) upcoming?.add(item)
+    }
+    val additions = eligible.asSequence().filterNot { it.normalizedSongId in ids }.take(remaining).toList()
     if (additions.isEmpty()) return null
-    val applied = if (shuffleModeEnabled) {
+    val applied = if (upcoming == null) {
         appendShuffled(binder, liveTimeline, current, count, additions, isCurrent)
     } else {
-        mixUpcoming(current, count, additions, isCurrent)
+        mixUpcoming(current, count, upcoming, additions, isCurrent)
     }
     if (!applied) return null
     return (mediaItemCount - count).coerceAtLeast(0)
@@ -327,11 +346,11 @@ private fun Player.appendShuffled(
 private fun Player.mixUpcoming(
     current: Int,
     count: Int,
+    upcoming: List<MediaItem>,
     additions: List<MediaItem>,
     isCurrent: () -> Boolean,
 ): Boolean {
     val start = current + 1
-    val upcoming = (start until count).map(this::getMediaItemAt)
     val mixed = insertQueueRecommendations(upcoming, additions)
     if (!isCurrent()) return false
     replaceMediaItems(start, count, mixed)
