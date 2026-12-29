@@ -1,17 +1,18 @@
 package app.n_zik.android.feature.player.components.artwork
 
+import java.util.concurrent.atomic.AtomicInteger
+
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.palette.graphics.Palette
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
-import java.util.concurrent.atomic.AtomicInteger
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -22,8 +23,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
 import app.n_zik.android.core.coil.cache.ArtworkColorKey
 import app.n_zik.android.core.coil.cache.ArtworkColorRepository
+import app.n_zik.android.core.coroutines.NzikDispatchers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -101,6 +104,25 @@ class ArtworkColorSnapshotTest {
         assertEquals(null, raw.darkPalette)
         assertEquals(null, raw.lightColors)
         assertEquals(null, raw.darkColors)
+    }
+
+    @Test fun `a black fallback alone cannot override mixed samples or create missing display colors`() {
+        val raw = ArtworkColorSnapshot(
+            lightPalette = null, darkPalette = null, lightColors = null, darkColors = null,
+            fallbackDominant = Color.Black, isMonochrome = true, artworkSamples = listOf(Color.Black, Color.Gray),
+        )
+        val normal = raw.display(isDark = false, keepDark = false)
+        assertFalse(normal.isExtremeBlack)
+        assertEquals(null, normal.colors)
+        assertEquals(Color.Black, normal.foreground)
+        val forced = raw.display(isDark = false, keepDark = true)
+        assertTrue(forced.forceDark)
+        assertFalse(forced.isExtremeBlack)
+        assertEquals(requireNotNull(forced.background).toArgb(), requireNotNull(forced.colors).dominant)
+        val absent = raw.copy(fallbackDominant = null).display(isDark = true, keepDark = true)
+        assertFalse(absent.forceDark)
+        assertEquals(null, absent.background)
+        assertEquals(null, absent.colors)
     }
 
     // JUnit's synchronous entry point waits for the production MEDIA extraction.

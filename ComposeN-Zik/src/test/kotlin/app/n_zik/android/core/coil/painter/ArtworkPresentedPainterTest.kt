@@ -10,17 +10,26 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import app.n_zik.android.core.coil.artwork.size
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ArtworkPresentedPainterTest {
+    @Test
+    fun `missing artwork is rejected after metadata prefixes are stripped`() {
+        for (url in listOf(null, "", "  ", "null", "modified:local:null", "pinned:   ")) {
+            assertNull(playerArtworkRequestUrl(url))
+        }
+        val url = "file:///artwork/cover:null.jpg"
+        assertEquals(url, playerArtworkRequestUrl("modified:local:$url"))
+    }
+
     @Test
     fun artworkIsReportedOnlyOnceAfterAnOpaqueDraw() {
         var reports = 0

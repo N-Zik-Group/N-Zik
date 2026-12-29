@@ -16,7 +16,7 @@ import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.dynamicColorPaletteOf
 
-/** Immutable colors only: neither the completed cache nor display roles retain artwork pixels. */
+/** Neither cached colors nor display roles retain artwork pixels. */
 data class ArtworkColorSnapshot internal constructor(
     val lightPalette: ColorPalette?,
     val darkPalette: ColorPalette?,
@@ -26,23 +26,32 @@ data class ArtworkColorSnapshot internal constructor(
     val isMonochrome: Boolean,
     internal val artworkSamples: List<Color> = emptyList(),
 ) {
+    /** Selects display colors without retaining or quantizing the artwork again. */
     fun display(isDark: Boolean, keepDark: Boolean): ArtworkDisplayColors {
         val originalPalette = if (isDark) darkPalette else lightPalette
         val originalColors = if (isDark) darkColors else lightColors
         val source = originalColors?.dominant?.let(::Color) ?: fallbackDominant
         val forceDark = keepDark && isMonochrome && source != null
         val isExtremeBlack = fallbackDominant == Color.Black && artworkSamples.all { it == Color.Black }
-        val palette = if (forceDark || isExtremeBlack) {
+        val neutral = forceDark || isExtremeBlack
+        val palette = if (neutral) {
             dynamicColorPaletteOf(source ?: Color.Gray, isDark || forceDark)
         } else originalPalette
         val background = background(isExtremeBlack, forceDark, palette, originalColors, isDark, source)
         val foreground = foreground(isExtremeBlack, forceDark, palette, originalColors, isDark, source)
-        val colors = if ((forceDark || isExtremeBlack) && background != null) {
-            val value = background.toArgb()
-            M3ECoverColors(value, value, value, value, value, value, value)
-        } else originalColors
+        val colors = displayCoverColors(originalColors, background, neutral)
         return ArtworkDisplayColors(palette, colors, if (forceDark) background else source,
             background, foreground, forceDark, isMonochrome, artworkSamples, isExtremeBlack)
+    }
+
+    private fun displayCoverColors(
+        original: M3ECoverColors?,
+        background: Color?,
+        neutral: Boolean,
+    ): M3ECoverColors? {
+        if (!neutral || background == null) return original
+        val value = background.toArgb()
+        return M3ECoverColors(value, value, value, value, value, value, value)
     }
 
     private fun background(
@@ -64,6 +73,7 @@ data class ArtworkColorSnapshot internal constructor(
     }
 }
 
+/** Display roles for the requested brightness and monochrome policy. */
 data class ArtworkDisplayColors(
     val palette: ColorPalette?,
     val colors: M3ECoverColors?,

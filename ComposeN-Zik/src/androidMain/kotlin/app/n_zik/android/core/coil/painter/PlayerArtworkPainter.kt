@@ -2,9 +2,9 @@ package app.n_zik.android.core.coil.painter
 
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,15 +29,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
 import app.n_zik.android.R
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory.DownloadDecision
-import app.n_zik.android.core.coil.cache.ArtworkSource
-import app.n_zik.android.core.coil.cache.DisplayedArtwork
-import app.n_zik.android.core.coil.cache.DisplayedArtworkResult
-import app.n_zik.android.core.coil.cache.ArtworkColorCache
-import app.n_zik.android.core.coil.artwork.ArtworkPresentation.rememberArtworkProfile
-import app.n_zik.android.core.coil.artwork.ArtworkPresentation.rememberArtworkResourcePainter
-import app.n_zik.android.core.coil.artwork.ArtworkPresentation.rememberArtworkRevision
 import app.n_zik.android.core.coil.ImageCacheFactory.LOADER
 import app.n_zik.android.core.coil.ImageCacheFactory.artworkCacheEpoch
 import app.n_zik.android.core.coil.ImageCacheFactory.artworkFileRevision
@@ -47,17 +42,22 @@ import app.n_zik.android.core.coil.ImageCacheFactory.getDownloadDecision
 import app.n_zik.android.core.coil.ImageCacheFactory.isCurrentArtworkSource
 import app.n_zik.android.core.coil.ImageCacheFactory.painterArtworkRequest
 import app.n_zik.android.core.coil.ImageCacheFactory.requestCacheKey
+import app.n_zik.android.core.coil.artwork.ArtworkPresentation.rememberArtworkProfile
+import app.n_zik.android.core.coil.artwork.ArtworkPresentation.rememberArtworkResourcePainter
+import app.n_zik.android.core.coil.artwork.ArtworkPresentation.rememberArtworkRevision
+import app.n_zik.android.core.coil.artwork.rememberDisplayArtworkSource
+import app.n_zik.android.core.coil.artwork.thumbnail
+import app.n_zik.android.core.coil.cache.ArtworkColorCache
+import app.n_zik.android.core.coil.cache.ArtworkSource
+import app.n_zik.android.core.coil.cache.DisplayedArtwork
+import app.n_zik.android.core.coil.cache.DisplayedArtworkResult
 import app.n_zik.android.core.coil.cache.artworkRequestData
 import app.n_zik.android.core.coil.isFileArtwork
 import app.n_zik.android.core.coil.nextPainterArtwork
-import app.n_zik.android.core.coil.artwork.rememberDisplayArtworkSource
-import app.n_zik.android.core.coil.artwork.size
-import app.n_zik.android.core.coil.artwork.thumbnail
 import app.n_zik.android.core.coil.withFileRevision
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.data.settings.MediaVisibilitySnapshot
 
@@ -86,8 +86,7 @@ internal fun rememberPlayerArtworkPainter(
     val requestProfile = rememberArtworkProfile()
     val sourceUrl = rememberDisplayArtworkSource(thumbnailUrl, requestProfile)
     val transformArtwork = rememberVideoArtworkPainterTransform(sourceUrl, contentScale)
-    val cleanedUrl = sourceUrl?.let { cleanPrefix(it) }
-    val validUrl = if (cleanedUrl.isNullOrBlank() || cleanedUrl == "null") null else cleanedUrl
+    val validUrl = playerArtworkRequestUrl(sourceUrl)
     val decision = getDownloadDecision(validUrl)
     val version by artworkStoreVersion.collectAsStateWithLifecycle()
     val sourceRevision = rememberArtworkRevision(validUrl, requestProfile)
@@ -102,8 +101,7 @@ internal fun rememberPlayerArtworkPainter(
         placeholder,
     )
 
-    // A null model never resolves in Coil (the placeholder would show forever). Load the
-    // fallback box as a resource so the painter settles on a drawable instead of hanging.
+    // Coil needs a drawable model to settle when the URL is missing.
     if (currentUrl == null) {
         return rememberFallbackArtwork(contentScale, loadingPainter, error, fallback)
     }
@@ -152,6 +150,10 @@ internal fun rememberPlayerArtworkPainter(
     if (publishArtworkColors) PublishArtworkColors(attempt, painter)
     return painter
 }
+
+/** Cleans metadata prefixes before choosing between a request and the fallback painter. */
+internal fun playerArtworkRequestUrl(sourceUrl: String?): String? =
+    sourceUrl?.let(::cleanPrefix)?.takeUnless { it.isBlank() || it == "null" }
 
 @Composable
 private fun PublishArtworkColors(attempt: PlayerArtworkAttempt, painter: AsyncImagePainter) {

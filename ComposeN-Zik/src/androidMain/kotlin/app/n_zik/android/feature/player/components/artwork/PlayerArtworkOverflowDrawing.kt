@@ -243,8 +243,7 @@ private class ArtworkOverflowBands(
             frames.forEach { (frame, bounds) ->
                 val replaysStackImage = frame.imageOverflow && stackBounds?.overlaps(bounds) == true
                 val usable = if (replaysStackImage) carouselBounds else carouselBounds.limitToArtworkBleed(viewport, bleed)
-                val frameBand = if (replaysStackImage) band else boundedBand
-                val paintBand = if (frame.carousel) frameBand.intersect(usable) else frameBand
+                val paintBand = frame.paintBand(replaysStackImage, band, boundedBand, usable)
                 if (paintBand.height <= 0f) return@forEach
                 val drawsImage = imageOverlaps(replaysStackImage, frame, bounds, paintBand)
                 val drawsShadow = frame.shadow && bounds.inflate(bleed).overlaps(paintBand)
@@ -260,6 +259,16 @@ private class ArtworkOverflowBands(
                 drawContext.canvas.restore()
             }
         }
+    }
+
+    private fun ArtworkShadowFrame.paintBand(
+        replaysStackImage: Boolean,
+        band: Rect,
+        boundedBand: Rect,
+        carouselClip: Rect,
+    ): Rect {
+        val frameBand = if (replaysStackImage) band else boundedBand
+        return if (carousel) frameBand.intersect(carouselClip) else frameBand
     }
 
     private fun imageOverlaps(
