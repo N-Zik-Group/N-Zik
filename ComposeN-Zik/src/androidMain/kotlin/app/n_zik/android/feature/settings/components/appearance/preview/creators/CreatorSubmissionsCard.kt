@@ -2,6 +2,7 @@ package app.n_zik.android.feature.settings.components.appearance.preview.creator
 
 import android.app.NotificationManager
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,6 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
-
 import app.n_zik.android.R
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.core.notifications.THEME_STORE_CREATOR_SUBMISSIONS_CHANNEL_ID
@@ -228,23 +228,8 @@ private fun postCreatorDecisions(context: Context, id: Long, submissions: List<C
         (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || notifications.getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE)
     for (submission in submissions) {
         if (submission.number <= 0) continue
-        val key = "$id:${submission.number}"
-        val old = preferences.getString(key, null)
-        val timestampKey = "date:$key"
-        val recordedDate = preferences.getString(timestampKey, null).orEmpty()
-        if (submission.stateDate.isNotEmpty() && submission.stateDate < recordedDate) continue
-        if (old in terminalSubmissionStates) continue
-        val terminalDecision = submission.state in terminalSubmissionStates
-        val notify = (old == "open" && submission.state != "open") || (old == "closed" && terminalDecision)
-        if (notify && (!available || !postCreatorDecision(context, id, notifications, channel, submission))) continue
-        if (old != submission.state || submission.stateDate > recordedDate) {
-            preferences.edit().putString(key, submission.state).apply {
-                if (terminalDecision || (old != "open" && submission.state == "open")) {
-                    remove("checked:$key")
-                    remove("delay:$key")
-                }
-                if (submission.stateDate.isNotEmpty()) putString(timestampKey, submission.stateDate)
-            }.apply()
+        updateCreatorDecision(preferences, "$id:${submission.number}", submission) {
+            available && postCreatorDecision(context, id, notifications, channel, submission)
         }
     }
 }
@@ -275,3 +260,38 @@ private fun postCreatorDecision(
 }
 
 private val terminalSubmissionStates = setOf("accepted", "refused", "banned")
+
+private fun updateCreatorDecision(
+    preferences: SharedPreferences,
+    key: String,
+    submission: CreatorSubmission,
+    post: () -> Boolean,
+) {
+    val old = preferences.getString(key, null)
+    val timestampKey = "date:$key"
+    val recordedDate = preferences.getString(timestampKey, null).orEmpty()
+    if (submission.stateDate.isNotEmpty() && submission.stateDate < recordedDate) return
+    if (old in terminalSubmissionStates) return
+    val terminalDecision = submission.state in terminalSubmissionStates
+    val notify = (old == "open" && submission.state != "open") || (old == "closed" && terminalDecision)
+    if (notify && !post()) return
+    if (old != submission.state || submission.stateDate > recordedDate) {
+        val resetDelay = terminalDecision || (old != "open" && submission.state == "open")
+        recordCreatorDecision(preferences, key, submission, resetDelay)
+    }
+}
+
+private fun recordCreatorDecision(
+    preferences: SharedPreferences,
+    key: String,
+    submission: CreatorSubmission,
+    resetDelay: Boolean,
+) {
+    preferences.edit().putString(key, submission.state).apply {
+        if (resetDelay) {
+            remove("checked:$key")
+            remove("delay:$key")
+        }
+        if (submission.stateDate.isNotEmpty()) putString("date:$key", submission.stateDate)
+    }.apply()
+}

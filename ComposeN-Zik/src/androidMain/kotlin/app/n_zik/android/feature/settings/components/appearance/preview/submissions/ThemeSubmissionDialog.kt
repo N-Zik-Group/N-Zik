@@ -1,24 +1,13 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.submissions
 
 import java.util.UUID
-
-import android.widget.Toast
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import android.content.SharedPreferences
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -26,59 +15,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.json.JSONObject
 import timber.log.Timber
-
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.header.rememberHeaderProfileFace
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
-import app.n_zik.android.components.settings.appearance.preview.catalog.StoreCompatibility
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
+import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.catalog.takeThemeText
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeTextLength
 import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.components.settings.appearance.preview.submissions.draftPreviewUris
 import app.n_zik.android.components.settings.appearance.preview.submissions.removeUnusedSubmissionPreviews
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.cleanup.withPreviewWrites
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.frame.DialogButtonPlacement
-import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassRenderer
-import app.n_zik.android.design.glass.policy.glassRenderer
-import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
-import app.n_zik.android.feature.settings.components.accounts.github.rememberGitHubPublicationAuthorization
-import app.n_zik.android.feature.settings.components.appearance.preview.archive.cacheThemeArchivePreviews
-import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorPublicationBlocked
-import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorPublicationProfileRequired
-import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorPublicationSessionExpired
-import app.n_zik.android.feature.settings.components.appearance.preview.creators.CreatorPublicationWorkflowPermission
-import app.n_zik.android.feature.settings.components.appearance.preview.creators.notifyCreatorSubmissionSent
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.signedInCreatorId
-import app.n_zik.android.feature.settings.components.appearance.preview.creators.submitCreatorProfile
 import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeAppearanceV2MinimumVersionCode
 import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeCategory
+import app.n_zik.android.feature.settings.components.appearance.preview.format.ThemeSettings
 import app.n_zik.android.feature.settings.components.appearance.preview.format.localThemeAppearanceForVersion
 import app.n_zik.android.feature.settings.components.appearance.preview.format.parseThemeAppearance
 import app.n_zik.android.feature.settings.components.appearance.preview.format.selectThemeAppearanceCategories
@@ -150,9 +115,6 @@ internal fun submissionSchemaMinimum(
     return maxOf(archiveMinimum, localLegacyMinimum, themeAppearancePublicationMinimumVersionCode(appearance))
 }
 
-private val ThemeSubmissionPreviewState.withinPreviewLimit: Boolean
-    get() = previewLimit?.let { packagedSlots.size <= it } == true
-
 @Composable
 internal fun ThemeSubmissionForm(
     existing: StoreTheme?,
@@ -169,15 +131,231 @@ internal fun ThemeSubmissionForm(
 ) {
     val context = LocalContext.current
     val catalog = remember(context, localOnly) { themeStoreCatalog(context, localOnly) }
+    val author = submissionIdentity(localOnly) ?: return
+    val id = author.id
+    val login = author.login
+    val scope = rememberCoroutineScope()
+    val session = rememberDraftSession(id, existing, published, localOnly, localTheme, dismiss) ?: return
+    val draft = session.draft
+    val key = session.key
+    val drafts = session.drafts
+    val fields = rememberSubmissionFields(key, existing, draft)
+    val themeId = fields.id
+    val title by fields.title
+    val description by fields.description
+    var tags by fields.tags
+    val (submissionTags, canUseReservedTags) = rememberSubmissionTags(tags, catalog, id, published, localOnly)
+    var storedAppearance by rememberSaveable(key) {
+        mutableStateOf(submissionAppearance(draft, initialAppearance, currentAppearance))
+    }
+    var expandedCategory by rememberSaveable(key) { mutableStateOf<ThemeCategory?>(null) }
+    var expandedReviewCategory by rememberSaveable(key) { mutableStateOf<ThemeCategory?>(null) }
+    var selection by rememberSaveable(key) {
+        mutableIntStateOf(draft?.optInt("categorySelection", -1) ?: -1)
+    }
+    val editor = rememberSubmissionAppearance(storedAppearance, selection, localOnly)
+    val appearance = editor.appearance
+    val fullAppearance = editor.full
+    val compatibleAppearance = editor.compatible
+    val availableSettings = editor.settings
+    val included = editor.included
+    val currentVersionCode = editor.currentVersionCode
+    val schemaMinimum = editor.schemaMinimum
+    val manifestSchema = editor.manifestSchema
+    var usingCurrentAppearance by rememberSaveable(key) {
+        mutableStateOf(compatibleAppearance == null ||
+            draft?.optBoolean("usingCurrentAppearance") ?: (initialAppearance == null))
+    }
+    val version = rememberSubmissionVersion(key, draft, existing?.compatibility?.minVersionCode, schemaMinimum, currentVersionCode)
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    val preview = rememberThemeSubmissionPreviewState(
+        context, scope, drafts, key, draft, appearance, existing, manifestSchema, localOnly, catalog, step,
+    )
+    var rights by rememberSaveable { mutableStateOf(false) }
+    fun saveDraft() {
+        val previous = draftPreviewUris(drafts.getString(key, null))
+        val data = JSONObject().put("id", themeId).put("title", title).put("description", description)
+            .put("minVersionCode", version.input)
+            .put("minimumVersionAutomatic", version.automatic)
+            .put("tags", tags).put("appearance", appearance).put("previews", JSONObject(preview.previews.toMap()))
+            .put("captions", preview.captions)
+            .put("previewSelection", preview.previewSelection.value)
+            .put("fullAppearance", compatibleAppearance ?: storedAppearance).put("categorySelection", selection)
+            .put("usingCurrentAppearance", usingCurrentAppearance)
+            .put("reusePublishedPreviews", preview.reusePublishedPreviews.value)
+        drafts.edit().putString(key, data.toString()).apply()
+        session.markInUse()
+        removeUnusedSubmissionPreviews(context, drafts, previous)
+    }
+    val actions = ThemeSubmissionActions(
+        context, id, preview, session.discard,
+        packageTheme = {
+            ThemeSubmissionManifest(
+                themeId, revision, title.trim(), description.trim(), submissionTags, id, login, author.localCreator,
+                version.code, currentVersionCode, schemaMinimum, manifestSchema, appearance, editor.supported,
+            ).packageTheme(context, catalog, preview, existing)
+        },
+        dismiss = dismiss,
+    )
+    val commands = rememberSubmissionCommands(actions, id, canPublish, localTheme, onLocalSaved, ::saveDraft)
+    val busy = commands.busy
+    fun navigateBack() {
+        if (step > 0) {
+            step--
+        } else {
+            removeUnusedSubmissionPreviews(context, drafts, preview.currentPreviewUris())
+            dismiss()
+        }
+    }
+    ThemeSubmissionScaffold(
+        padding, localOnly, canPublish, preview, step, busy, rights,
+        informationValid = themeInformationValid(title, description, editor, submissionTags, version),
+        navigateBack = ::navigateBack,
+        nextStep = { step++ },
+        saveLocal = commands.save,
+        publish = commands.publish,
+    ) {
+        when (step) {
+            0 -> {
+                ThemeSubmissionInformationStep(
+                    title = title,
+                    description = description,
+                    tags = tags,
+                    hasDuplicateTags = submissionTags.hasDuplicates,
+                    hasReservedTags = submissionTags.hasReserved,
+                    suggestedTags = submissionTags.suggestions,
+                    enteredTags = submissionTags.entered,
+                    localOnly = localOnly,
+                    login = login,
+                    minimumVersionInput = version.input,
+                    invalidMinimumVersion = version.code == null,
+                    schemaMinimum = schemaMinimum,
+                    currentVersionCode = currentVersionCode,
+                    onTitleChanged = fields::updateTitle,
+                    onDescriptionChanged = fields::updateDescription,
+                    onTagsChanged = { tags = it },
+                    onMinimumVersionChanged = version.change,
+                )
+                ThemeSubmissionAppearanceStep(
+                    availableSettings = availableSettings,
+                    included = included,
+                    expandedCategory = expandedCategory,
+                    unsupportedAppearance = !editor.supported,
+                    usingCurrentAppearance = usingCurrentAppearance,
+                    onUseCurrent = currentAppearanceAction(initialAppearance, draft, currentAppearance, fullAppearance) { updated ->
+                        storedAppearance = updated
+                        usingCurrentAppearance = true
+                        if (initialAppearance != null) selection = -1
+                        preview.invalidateGenerated()
+                    },
+                    onExpand = { category -> expandedCategory = category.takeUnless { it == expandedCategory } },
+                    onToggle = {
+                        selection = selection xor (1 shl it.ordinal)
+                        preview.invalidateGenerated()
+                    },
+                )
+            }
+            1 -> ThemeSubmissionPreviewStep(preview, existing, catalog, ::saveDraft)
+            2 -> ThemeSubmissionReviewStage(
+                context = context,
+                appearance = appearance,
+                preview = preview,
+                existing = existing,
+                catalog = catalog,
+                title = { title },
+                creator = author.localCreator ?: login,
+                official = { !localOnly && canUseReservedTags },
+                description = { description },
+                revision = revision.takeUnless { localOnly },
+                minimumVersionLabel = version.label,
+                included = included,
+                availableSettings = availableSettings,
+                expandedReviewCategory = { expandedReviewCategory },
+                onExpand = { category ->
+                    expandedReviewCategory = category.takeUnless { it == expandedReviewCategory }
+                },
+                localOnly = localOnly,
+                busy = { busy },
+                rights = { rights },
+                onRightsChanged = { rights = it },
+                saveDraft = ::saveDraft,
+                dismiss = dismiss,
+            )
+        }
+    }
+}
+
+private class SubmissionFields(
+    val id: String,
+    val title: MutableState<String>,
+    val description: MutableState<String>,
+    val tags: MutableState<String>,
+) {
+    fun updateTitle(value: String) {
+        if (value.themeTextLength <= 100) title.value = value
+    }
+
+    fun updateDescription(value: String) {
+        if (value.themeTextLength <= 1000) description.value = value
+    }
+}
+
+@Composable
+private fun rememberSubmissionFields(key: String, existing: StoreTheme?, draft: JSONObject?): SubmissionFields {
+    val themeId = rememberSaveable(key) { existing?.themeId ?: draft?.optString("id") ?: UUID.randomUUID().toString() }
+    val title = rememberSaveable(key) { mutableStateOf(draft?.optString("title") ?: existing?.title.orEmpty()) }
+    val description = rememberSaveable(key) { mutableStateOf(draft?.optString("description") ?: existing?.description.orEmpty()) }
+    val tags = rememberSaveable(key) { mutableStateOf(draft?.optString("tags") ?: existing?.tags?.joinToString(", ").orEmpty()) }
+    return SubmissionFields(themeId, title, description, tags)
+}
+
+private fun currentAppearanceAction(
+    initial: String?,
+    draft: JSONObject?,
+    current: () -> String,
+    full: String,
+    onChange: (String) -> Unit,
+): (() -> Unit)? {
+    if (initial == null && draft == null) return null
+    return {
+        val updated = current()
+        if (updated != full) onChange(updated)
+    }
+}
+
+private class SubmissionIdentity(val id: Long, val login: String, val localCreator: String?)
+
+@Composable
+private fun submissionIdentity(localOnly: Boolean): SubmissionIdentity? {
     val accountId = signedInCreatorId()
-    val id = if (localOnly) accountId ?: 0L else accountId ?: return
+    val id = if (localOnly) accountId ?: 0L else accountId ?: return null
     val account by GitHubAccount.login.collectAsStateWithLifecycle()
-    val login = account?.takeIf { id > 0 } ?: if (localOnly) "local" else return
+    val login = account?.takeIf { id > 0 } ?: if (localOnly) "local" else return null
     val localCreator = if (localOnly) {
         account?.takeIf { id > 0 }
             ?: rememberHeaderProfileFace().name.takeThemeText(100)
     } else null
-    val scope = rememberCoroutineScope()
+    return SubmissionIdentity(id, login, localCreator)
+}
+
+private class SubmissionDraftSession(
+    val draft: JSONObject?,
+    val key: String,
+    val drafts: SharedPreferences,
+    val discard: (Set<String>) -> Unit,
+    val markInUse: () -> Unit,
+)
+
+@Composable
+private fun rememberDraftSession(
+    id: Long,
+    existing: StoreTheme?,
+    published: List<StoreTheme>,
+    localOnly: Boolean,
+    localTheme: SavedTheme?,
+    dismiss: () -> Unit,
+): SubmissionDraftSession? {
+    val context = LocalContext.current
     val drafts = remember { context.getSharedPreferences("theme_submission_drafts", 0) }
     val key = when {
         localTheme != null -> "edit-local:${getActiveProfile(context)}:${localTheme.id}"
@@ -203,13 +381,20 @@ internal fun ThemeSubmissionForm(
             discardDraft()
             useDraft = false
         }, onContinue = { useDraft = true })
-        return
+        return null
     }
     val draft = storedDraft.takeIf { !obsoleteDraft && useDraft == true }
-    val themeId = rememberSaveable(key) { existing?.themeId ?: draft?.optString("id") ?: UUID.randomUUID().toString() }
-    var title by rememberSaveable(key) { mutableStateOf(draft?.optString("title") ?: existing?.title.orEmpty()) }
-    var description by rememberSaveable(key) { mutableStateOf(draft?.optString("description") ?: existing?.description.orEmpty()) }
-    var tags by rememberSaveable(key) { mutableStateOf(draft?.optString("tags") ?: existing?.tags?.joinToString(", ").orEmpty()) }
+    return SubmissionDraftSession(draft, key, drafts, ::discardDraft) { useDraft = true }
+}
+
+@Composable
+private fun rememberSubmissionTags(
+    tags: String,
+    catalog: ThemeStoreCatalog,
+    id: Long,
+    published: List<StoreTheme>,
+    localOnly: Boolean,
+): Pair<ThemeSubmissionTags, Boolean> {
     val canUseReservedTags by produceState(false, catalog, id, localOnly) {
         if (!localOnly) {
             try {
@@ -223,45 +408,25 @@ internal fun ThemeSubmissionForm(
     }
     val catalogTags = remember(published) { published.flatMap { it.tags }.canonicalStoreTags().sorted() }
     val submissionTags = ThemeSubmissionTags(tags, catalogTags, localOnly, canUseReservedTags)
-    var storedAppearance by rememberSaveable(key) {
-        mutableStateOf(submissionAppearance(draft, initialAppearance, currentAppearance))
-    }
-    val compatibleAppearance = remember(storedAppearance) {
-        compatibleThemeSubmissionDraftAppearance(storedAppearance)
-    }
-    val fullAppearance = remember(storedAppearance, compatibleAppearance) {
-        compatibleAppearance ?: """{"schemaVersion":2,"categories":{}}"""
-    }
-    var usingCurrentAppearance by rememberSaveable(key) {
-        mutableStateOf(compatibleAppearance == null ||
-            draft?.optBoolean("usingCurrentAppearance") ?: (initialAppearance == null))
-    }
-    val availableSettings = remember(fullAppearance) { parseThemeAppearance(fullAppearance, allowEmptyCategories = true) }
-    val availableCategories = availableSettings.keys
-    var expandedCategory by rememberSaveable(key) { mutableStateOf<ThemeCategory?>(null) }
-    var expandedReviewCategory by rememberSaveable(key) { mutableStateOf<ThemeCategory?>(null) }
-    var selection by rememberSaveable(key) {
-        mutableIntStateOf(draft?.optInt("categorySelection", -1) ?: -1)
-    }
-    val included = availableCategories.filter { selection and (1 shl it.ordinal) != 0 }
-    val currentVersionCode = themeSubmissionCapability(BuildConfig.VERSION_CODE, localOnly, BuildConfig.DEBUG)
-    val selectedAppearance = remember(fullAppearance, selection) {
-        selectThemeAppearanceCategories(fullAppearance, included.toSet())
-    }
-    val appearanceForSave = remember(selectedAppearance, localOnly, currentVersionCode) {
-        if (localOnly) localThemeAppearanceForVersion(selectedAppearance, BuildConfig.VERSION_CODE)
-        else themeAppearanceForPublication(selectedAppearance, themeAppearanceSchemaFor(currentVersionCode))
-    }
-    val appearance = appearanceForSave ?: selectedAppearance
-    val previousMinimum = existing?.compatibility?.minVersionCode
-    val appearanceSchema = remember(appearance) {
-        requireNotNull(themeAppearanceSchema(Json.parseToJsonElement(appearance).jsonObject))
-    }
-    val manifestSchema = if (localOnly) appearanceSchema else themeAppearanceSchemaFor(currentVersionCode)
-    val archiveMinimum = themeSchemaMinimumVersionCode(manifestSchema)
-    val schemaMinimum = remember(archiveMinimum, appearance, localOnly, currentVersionCode) {
-        submissionSchemaMinimum(archiveMinimum, appearanceSchema, appearance, localOnly, currentVersionCode)
-    }
+    return submissionTags to canUseReservedTags
+}
+
+private class SubmissionVersion(
+    val input: String,
+    val automatic: Boolean,
+    val code: Int?,
+    val label: String,
+    val change: (String) -> Unit,
+)
+
+@Composable
+private fun rememberSubmissionVersion(
+    key: String,
+    draft: JSONObject?,
+    previousMinimum: Int?,
+    schemaMinimum: Int,
+    currentVersionCode: Int,
+): SubmissionVersion {
     var minimumVersionManualInput by rememberSaveable(key) {
         mutableStateOf(draft?.takeIf { it.has("minVersionCode") }?.optString("minVersionCode")
             ?.let(::submissionDraftMinimumVersionInput).orEmpty())
@@ -279,261 +444,72 @@ internal fun ThemeSubmissionForm(
         null -> ""
         else -> stringResource(R.string.theme_store_submission_version_code, minimumVersionCode)
     }
-    var step by rememberSaveable { mutableIntStateOf(0) }
-    val preview = rememberThemeSubmissionPreviewState(
-        context, scope, drafts, key, draft, appearance, existing, manifestSchema, localOnly, catalog, step,
-    )
-    val importingPreview by preview.importingPreview
-    var rights by rememberSaveable { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    val awaiting by GitHubAccount.awaiting.collectAsStateWithLifecycle()
-    fun saveDraft() {
-        val previous = draftPreviewUris(drafts.getString(key, null))
-        val data = JSONObject().put("id", themeId).put("title", title).put("description", description)
-            .put("minVersionCode", minimumVersionInput)
-            .put("minimumVersionAutomatic", minimumVersionAutomatic)
-            .put("tags", tags).put("appearance", appearance).put("previews", JSONObject(preview.previews.toMap()))
-            .put("captions", preview.captions)
-            .put("previewSelection", preview.previewSelection.value)
-            .put("fullAppearance", compatibleAppearance ?: storedAppearance).put("categorySelection", selection)
-            .put("usingCurrentAppearance", usingCurrentAppearance)
-            .put("reusePublishedPreviews", preview.reusePublishedPreviews.value)
-        drafts.edit().putString(key, data.toString()).apply()
-        useDraft = true
-        removeUnusedSubmissionPreviews(context, drafts, previous)
-    }
-    suspend fun packageTheme(): Pair<StoreTheme, Map<String, ByteArray>> = withContext(NzikDispatchers.DATA) {
-        require(submissionTags.valid)
-        require(compatibleAppearance != null && appearanceForSave != null) { "Unsupported theme draft appearance" }
-        require(currentVersionCode >= schemaMinimum) {
-            "This theme requires Android version code $schemaMinimum"
-        }
-        val compatibility = StoreCompatibility(checkNotNull(minimumVersionCode))
-        createThemeSubmissionPackage(
-            context, appearance, compatibility, preview.packagedSlots, preview.previews, preview.publishedPreviews,
-            existing, catalog, preview.previewLimit, preview.captionFor,
-        ) { appearanceFile, gallery ->
-            StoreTheme(manifestSchema, themeId, revision, title.trim(), description.trim(),
-                if (login == "local") StoreAuthor(0, login) else StoreAuthor(id, login), submissionTags.values,
-                compatibility, appearanceFile, gallery,
-                localCreatorName = localCreator)
-        }
-    }
-    fun saveLocalTheme() {
-        busy = true
-        scope.launch {
-            try {
-                val (theme, files) = packageTheme()
-                withPreviewWrites {
-                    withContext(NzikDispatchers.DATA) {
-                        cacheThemeArchivePreviews(context, theme) { files.getValue(it) }
-                    }
-                    onLocalSaved(SavedTheme(theme.title, files.getValue(theme.appearance.path).decodeToString(), theme, imported = true, storeOrigin = localTheme?.storeOrigin))
-                }
-                discardDraft(preview.currentPreviewUris())
-                Toaster.s(R.string.theme_store_local_saved)
-                dismiss()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Timber.tag("ThemeStore").w(error, "Could not update local theme")
-                Toaster.e(R.string.theme_store_local_save_failed)
-            } finally {
-                busy = false
-            }
-        }
-    }
-    val submit = {
-        busy = true
-        Toaster.i(R.string.theme_store_submission_sending)
-        scope.launch {
-            try {
-                val token = checkNotNull(GitHubAccount.tokenFor(context, id))
-                val (theme, files) = packageTheme()
-                val url = submitCreatorProfile(token, id, files.mapKeys { theme.directory + it.key }, theme)
-                val number = url.substringAfterLast('/').toInt()
-                context.getSharedPreferences("theme_creator_submissions", 0).edit().putString("$id:$number", "open").apply()
-                discardDraft(preview.currentPreviewUris())
-                notifyCreatorSubmissionSent(context, id, number, R.string.theme_store_theme_submitted)
-                Toaster.s(R.string.theme_store_theme_submitted)
-                dismiss()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (blocked: CreatorPublicationBlocked) {
-                Toaster.e(blocked.publicMessage, Toast.LENGTH_LONG)
-            } catch (_: CreatorPublicationProfileRequired) {
-                Toaster.e(R.string.theme_store_published_creator_required)
-            } catch (_: CreatorPublicationWorkflowPermission) {
-                GitHubAccount.requireWorkflowAuthorization(context)
-                Toaster.i(R.string.theme_store_creator_workflow_authorization)
-            } catch (expired: CreatorPublicationSessionExpired) {
-                GitHubAccount.clearPublicationToken(context)
-                Toaster.i(R.string.theme_store_creator_session_expired)
-            } catch (error: Exception) {
-                Timber.tag("ThemeStore").w(error, "Theme submission failed")
-                Toaster.e(R.string.theme_store_theme_submit_error)
-            } finally {
-                busy = false
-            }
-        }
-        Unit
-    }
-    val authorizePublication = rememberGitHubPublicationAuthorization(submit)
-    fun publish() {
-        if (!canPublish) {
-            Toaster.e(R.string.theme_store_published_creator_required)
-            return
-        }
-        saveDraft()
-        if (GitHubAccount.tokenFor(context, id) != null) submit()
-        else authorizePublication(id)
-    }
-    val informationValid = title.isNotBlank() && description.isNotBlank() && included.isNotEmpty() && submissionTags.valid &&
-        compatibleAppearance != null && appearanceForSave != null && minimumVersionCode != null
-    val footerGlass = rememberGlassSettings()
-    val footerBackdrop = rememberLayerBackdrop()
-    val captureFooter = footerGlass.usesGlassMaterial(GlassArea.SettingsCards) &&
-        glassRenderer(footerGlass) != GlassRenderer.Tint
-    fun navigateBack() {
-        if (step > 0) {
-            step--
-        } else {
-            removeUnusedSubmissionPreviews(context, drafts, preview.currentPreviewUris())
-            dismiss()
-        }
-    }
-    BackHandler { if (!busy && !importingPreview) navigateBack() }
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = colorPalette().background0,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            SubmissionFooter(
-                backdrop = footerBackdrop.takeIf { captureFooter },
-                backLabel = if (step == 0) R.string.common_action_cancel else R.string.theme_submission_back,
-                continueLabel = when {
-                    step < 2 -> R.string.theme_submission_continue
-                    localOnly -> R.string.theme_store_local_save
-                    else -> R.string.theme_submission_submit_for_review
-                },
-                onBack = ::navigateBack,
-                onContinue = {
-                    when {
-                        step < 2 -> step++
-                        localOnly -> saveLocalTheme()
-                        else -> publish()
-                    }
-                },
-                backEnabled = !busy && !importingPreview,
-                continueEnabled = when (step) {
-                    0 -> informationValid
-                    1 -> !importingPreview && (localOnly || preview.readyPreviews.containsAll(preview.requiredSlots)) &&
-                        preview.withinPreviewLimit
-                    else -> informationValid && !busy && preview.withinPreviewLimit &&
-                        (localOnly || (!awaiting && rights && canPublish))
-                },
-            )
-        },
-    ) { footerPadding ->
-        Column(
-            Modifier.fillMaxSize()
-                .background(colorPalette().background0)
-                .then(if (captureFooter) Modifier.layerBackdrop(footerBackdrop) else Modifier)
-                .padding(top = padding.calculateTopPadding()),
-        ) {
-            if (!localOnly && !canPublish) {
-                SettingsDescription(stringResource(R.string.theme_store_published_creator_required))
-            }
-            SubmissionStepper(step)
-            key(step) {
-                Column(
-                    Modifier.weight(1f).fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(bottom = footerPadding.calculateBottomPadding() + 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    when (step) {
-                        0 -> {
-                            ThemeSubmissionInformationStep(
-                                title = title,
-                                description = description,
-                                tags = tags,
-                                hasDuplicateTags = submissionTags.hasDuplicates,
-                                hasReservedTags = submissionTags.hasReserved,
-                                suggestedTags = submissionTags.suggestions,
-                                enteredTags = submissionTags.entered,
-                                localOnly = localOnly,
-                                login = login,
-                                minimumVersionInput = minimumVersionInput,
-                                invalidMinimumVersion = minimumVersionCode == null,
-                                schemaMinimum = schemaMinimum,
-                                currentVersionCode = currentVersionCode,
-                                onTitleChanged = { if (it.themeTextLength <= 100) title = it },
-                                onDescriptionChanged = { if (it.themeTextLength <= 1000) description = it },
-                                onTagsChanged = { tags = it },
-                                onMinimumVersionChanged = { value ->
-                                    if (value.length <= 10 && value.all { it in '0'..'9' }) {
-                                        minimumVersionManualInput = value
-                                        minimumVersionAutomatic = false
-                                    }
-                                },
-                            )
-                            ThemeSubmissionAppearanceStep(
-                                availableSettings = availableSettings,
-                                included = included,
-                                expandedCategory = expandedCategory,
-                                unsupportedAppearance = compatibleAppearance == null || appearanceForSave == null,
-                                usingCurrentAppearance = usingCurrentAppearance,
-                                onUseCurrent = if (initialAppearance != null || draft != null) {
-                                    {
-                                        val updated = currentAppearance()
-                                        if (updated != fullAppearance) {
-                                            storedAppearance = updated
-                                            usingCurrentAppearance = true
-                                            if (initialAppearance != null) selection = -1
-                                            preview.invalidateGenerated()
-                                        }
-                                    }
-                                } else null,
-                                onExpand = { expandedCategory = if (expandedCategory == it) null else it },
-                                onToggle = {
-                                    selection = selection xor (1 shl it.ordinal)
-                                    preview.invalidateGenerated()
-                                },
-                            )
-                        }
-                        1 -> ThemeSubmissionPreviewStep(preview, existing, catalog, ::saveDraft)
-                        2 -> ThemeSubmissionReviewStage(
-                            context = context,
-                            appearance = appearance,
-                            preview = preview,
-                            existing = existing,
-                            catalog = catalog,
-                            title = { title },
-                            creator = localCreator ?: login,
-                            official = { !localOnly && canUseReservedTags },
-                            description = { description },
-                            revision = revision.takeUnless { localOnly },
-                            minimumVersionLabel = minimumVersionLabel,
-                            included = included,
-                            availableSettings = availableSettings,
-                            expandedReviewCategory = { expandedReviewCategory },
-                            onExpand = { category ->
-                                expandedReviewCategory = category.takeUnless { it == expandedReviewCategory }
-                            },
-                            localOnly = localOnly,
-                            busy = { busy },
-                            rights = { rights },
-                            onRightsChanged = { rights = it },
-                            saveDraft = ::saveDraft,
-                            dismiss = dismiss,
-                        )
-                    }
-                }
-            }
+    return SubmissionVersion(minimumVersionInput, minimumVersionAutomatic, minimumVersionCode, minimumVersionLabel) { value ->
+        if (value.length <= 10 && value.all { it in '0'..'9' }) {
+            minimumVersionManualInput = value
+            minimumVersionAutomatic = false
         }
     }
 }
+
+private class SubmissionAppearance(
+    val full: String,
+    val compatible: String?,
+    val settings: Map<ThemeCategory, ThemeSettings>,
+    val included: List<ThemeCategory>,
+    val currentVersionCode: Int,
+    val appearance: String,
+    val manifestSchema: Int,
+    val schemaMinimum: Int,
+    val supported: Boolean,
+)
+
+@Composable
+private fun rememberSubmissionAppearance(
+    storedAppearance: String,
+    selection: Int,
+    localOnly: Boolean,
+): SubmissionAppearance {
+    val compatibleAppearance = remember(storedAppearance) {
+        compatibleThemeSubmissionDraftAppearance(storedAppearance)
+    }
+    val fullAppearance = remember(storedAppearance, compatibleAppearance) {
+        compatibleAppearance ?: """{"schemaVersion":2,"categories":{}}"""
+    }
+    val availableSettings = remember(fullAppearance) { parseThemeAppearance(fullAppearance, allowEmptyCategories = true) }
+    val availableCategories = availableSettings.keys
+    val included = availableCategories.filter { selection and (1 shl it.ordinal) != 0 }
+    val currentVersionCode = themeSubmissionCapability(BuildConfig.VERSION_CODE, localOnly, BuildConfig.DEBUG)
+    val selectedAppearance = remember(fullAppearance, selection) {
+        selectThemeAppearanceCategories(fullAppearance, included.toSet())
+    }
+    val appearanceForSave = remember(selectedAppearance, localOnly, currentVersionCode) {
+        if (localOnly) localThemeAppearanceForVersion(selectedAppearance, BuildConfig.VERSION_CODE)
+        else themeAppearanceForPublication(selectedAppearance, themeAppearanceSchemaFor(currentVersionCode))
+    }
+    val appearance = appearanceForSave ?: selectedAppearance
+    val appearanceSchema = remember(appearance) {
+        requireNotNull(themeAppearanceSchema(Json.parseToJsonElement(appearance).jsonObject))
+    }
+    val manifestSchema = if (localOnly) appearanceSchema else themeAppearanceSchemaFor(currentVersionCode)
+    val archiveMinimum = themeSchemaMinimumVersionCode(manifestSchema)
+    val schemaMinimum = remember(archiveMinimum, appearance, localOnly, currentVersionCode) {
+        submissionSchemaMinimum(archiveMinimum, appearanceSchema, appearance, localOnly, currentVersionCode)
+    }
+    return SubmissionAppearance(
+        fullAppearance, compatibleAppearance, availableSettings, included, currentVersionCode,
+        appearance, manifestSchema, schemaMinimum, compatibleAppearance != null && appearanceForSave != null,
+    )
+}
+
+private fun themeInformationValid(
+    title: String,
+    description: String,
+    appearance: SubmissionAppearance,
+    tags: ThemeSubmissionTags,
+    version: SubmissionVersion,
+): Boolean = title.isNotBlank() && description.isNotBlank() && appearance.included.isNotEmpty() &&
+    tags.valid && appearance.supported && version.code != null
 
 @Composable
 internal fun ThemeStoreDraftDialog(onDismiss: () -> Unit, onDiscard: () -> Unit, onContinue: () -> Unit, subject: String? = null) {

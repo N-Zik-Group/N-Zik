@@ -31,8 +31,10 @@ import app.n_zik.android.feature.settings.components.appearance.preview.store.St
 import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeCardSurface
 import app.n_zik.android.feature.settings.components.appearance.preview.store.rememberStorePreview
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.design.feedback.shapedPressIndication
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.components.settings.appearance.preview.submissions.submissionPreviewLabel
 
 @Composable
@@ -110,7 +112,10 @@ internal fun ThemeSubmissionPreviewThumbnails(
                             }
                         }
                         Text(captionFor(slot).ifBlank { label },
-                            modifier = Modifier.fillMaxWidth().clickable { onSelect(slot, false) },
+                            modifier = Modifier.fillMaxWidth().clickable(
+                                interactionSource = null,
+                                indication = shapedPressIndication(uiRoundnessShape()),
+                            ) { onSelect(slot, false) },
                             style = typography().xs,
                             textAlign = TextAlign.Center,
                             color = if (slot == selected) colorPalette().accent else colorPalette().text,

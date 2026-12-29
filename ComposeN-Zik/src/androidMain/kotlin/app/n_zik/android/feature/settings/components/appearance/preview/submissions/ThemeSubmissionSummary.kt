@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
+import app.n_zik.android.design.feedback.shapedPressIndication
 import app.n_zik.android.design.glass.controls.PageButton
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.feature.settings.components.appearance.preview.store.ThemeSettingsCategoryRow
@@ -43,6 +44,7 @@ import app.n_zik.android.design.toggles.NzikCheckbox
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.components.settings.appearance.preview.submissions.automaticPreviews
 import app.n_zik.android.components.settings.appearance.preview.submissions.submissionPreviewLabel
 
@@ -191,8 +193,14 @@ internal fun ThemeSubmissionReviewActions(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.theme_submission_review_explanation), style = typography().xs)
             Row(
-                Modifier.fillMaxWidth().toggleable(rights, enabled = !busy,
-                    role = Role.Checkbox, onValueChange = onRightsChanged),
+                Modifier.fillMaxWidth().toggleable(
+                    value = rights,
+                    interactionSource = null,
+                    indication = shapedPressIndication(uiRoundnessShape()),
+                    enabled = !busy,
+                    role = Role.Checkbox,
+                    onValueChange = onRightsChanged,
+                ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {

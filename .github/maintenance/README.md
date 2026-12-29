@@ -228,8 +228,8 @@ Android resources. Keep reviewing new candidates independently.
 ### Iteration false positives
 
 HomeWorkCoordinator.loadHomeFeedAttempts uses index to advance a bounded retry
-loop. CreatorGitHubPublisher uses attempt in ensureCreatorThemeStoreFork and
-submitCreatorProfile for the same purpose. BridgePlayerSource.start consumes
+loop. CreatorGitHubPublisher uses attempt in ensureCreatorThemeStoreFork
+for the same purpose. BridgePlayerSource.start consumes
 request and check from two channels. ScreenEdgeFloatingActionTest and
 PlayerInfoRailGeometryScenarios advance one animation step per frame.
 The loop bodies do not need to inspect the element value.

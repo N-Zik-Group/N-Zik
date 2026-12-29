@@ -17,18 +17,13 @@ import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber
-
 import app.n_zik.android.components.settings.accounts.githubContributionBlock
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreReview
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreReviewDocument
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
-import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeCatalogV1Path
-import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeCatalogV2Path
-import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeCatalogV3Path
 import app.n_zik.android.components.settings.appearance.preview.catalog.parseStoreReviews
 import app.n_zik.android.components.settings.appearance.preview.catalog.sha256
-import app.n_zik.android.components.settings.appearance.preview.catalog.themeCatalogIndexPath
 import app.n_zik.android.core.coroutines.NzikDispatchers
 
 internal const val creatorThemeStoreRepo = "N-Zik-Group/N-Zik-Theme-Store"
@@ -301,207 +296,220 @@ internal suspend fun submitCreatorProfile(
     contributionBlock: suspend (Long) -> String? = ::githubContributionBlock,
 ): String = withContext(NzikDispatchers.DATA) {
     creatorPublicationMutex.withLock {
-        var tokenScopes = emptySet<String>()
-        fun api(path: String, body: JSONObject? = null, missing: Boolean = false, patch: Boolean = false): String? {
-            val request = Request.Builder().url("https://api.github.com/$path")
-                .header("Authorization", "Bearer $token")
-                .header("Accept", "application/vnd.github+json")
-            if (body != null) {
-                val payload = body.toString().toRequestBody("application/json".toMediaType())
-                if (patch) request.patch(payload) else request.post(payload)
-            }
-            return requestClient.newCall(request.build()).execute().use {
-                if (it.code == 401) throw CreatorPublicationSessionExpired()
-                if (path == "user") {
-                    tokenScopes = it.header("X-OAuth-Scopes").orEmpty().split(',').map(String::trim).toSet()
-                }
-                if (body != null && "/git/refs" in path && it.code in setOf(403, 404) &&
-                    "public_repo" in tokenScopes && "workflow" !in tokenScopes
-                ) {
-                    throw CreatorPublicationWorkflowPermission()
-                }
-                if (missing && it.code == 404) return@use null
-                if (!it.isSuccessful) {
-                    val operation = path.substringBefore('?').substringAfter("/N-Zik-Theme-Store/", path.substringBefore('?'))
-                    throw CreatorPublicationHttpError(it.code, operation)
-                }
-                checkNotNull(it.body).string()
-            }
-        }
-        fun obj(path: String, body: JSONObject? = null) = JSONObject(checkNotNull(api(path, body)))
-        val user = obj("user")
-        if (user.getLong("id") != id) throw CreatorPublicationAccountMismatch()
-        contributionBlock(id)?.let { throw CreatorPublicationBlocked(it) }
-        val login = user.getString("login")
-        check(login.matches(Regex("[A-Za-z0-9-]{1,39}")))
-        val upstream = "repos/$creatorThemeStoreRepo"
-        if (theme != null) {
-            val indexContents = obj("$upstream/contents/catalog/creators/index.json?ref=main")
-            val index = JSONObject(Base64.decode(indexContents.getString("content"), Base64.DEFAULT).decodeToString())
-            check(index.getInt("schemaVersion") == 1)
-            val creators = index.getJSONArray("creators")
-            if ((0 until creators.length()).none { creators.getJSONObject(it).getLong("githubId") == id }) {
-                throw CreatorPublicationProfileRequired()
-            }
-        }
+        val api = CreatorPublicationApi(token, requestClient)
+        val login = api.verifiedLogin(id, contributionBlock)
+        if (theme != null) api.requireProfile(id)
         require(withdrawal == null || (theme == null && review == null && files.isEmpty()))
         val submittedFiles = if (review == null && withdrawal == null) {
             authenticatedCreatorFiles(files, theme, id, login)
         } else files
         val details = publicationDetails(id, login, theme, review, withdrawal)
-        val branch = details.branch
-        val head = "$login:$branch"
-        fun findOpen(): JSONObject? = JSONArray(checkNotNull(api(
-            "$upstream/pulls?state=open&base=main&head=$login%3A${branch.replace("/", "%2F")}"
-        ))).optJSONObject(0)
-        val existing = findOpen()
-        val fork = "repos/$login/N-Zik-Theme-Store"
-        ensureCreatorThemeStoreFork(id, login) { path, body, missing -> api(path, body, missing) }
-        val latest = obj("$upstream/branches/main").getJSONObject("commit")
+        val branch = CreatorPublicationBranch(api, login, details)
+        val existing = branch.findOpen()
+        ensureCreatorThemeStoreFork(id, login) { path, body, missing -> api.request(path, body, missing) }
+        val latest = branch.currentBase()
+        val catalog = CreatorPublicationCatalog(id, latest.getString("sha")) { path, optional ->
+            api.request(path, missing = optional)
+        }
+        val published = if (theme == null && review == null && withdrawal == null) {
+            catalog.readDocument("catalog/creators/$id/profile.json", optional = true)
+        } else null
+        val body = details.body ?: creatorProfileSubmissionBody(id, published, submittedFiles, existing)
+        val changes = catalog.contributionFiles(id, login, theme, review, withdrawal, submittedFiles, existing)
+        val commit = branch.commit(latest, changes) { supersededCreatorAssets(published, id, submittedFiles.keys) }
+        branch.confirmPull(branch.openPull(body), commit)
+    }
+}
+
+private fun CreatorPublicationCatalog.contributionFiles(
+    id: Long,
+    login: String,
+    theme: StoreTheme?,
+    review: ThemeReviewSubmission?,
+    withdrawal: StoreTheme?,
+    submittedFiles: Map<String, ByteArray>,
+    existing: JSONObject?,
+): Map<String, ByteArray> = when {
+    withdrawal != null -> withdrawalFiles(withdrawal)
+    review != null -> {
+        val path = review.theme.directory + "reviews.json"
+        val previous = publishedReviews(review.theme)
+        mapOf(path to review.reviewDocument(previous, id, login, hasOpenPull = existing != null))
+    }
+    theme != null -> themeFiles(theme, submittedFiles)
+    else -> {
+        val profilePath = "catalog/creators/$id/profile.json"
+        val path = "catalog/creators/index.json"
+        val index = checkNotNull(readDocument(path))
+        submittedFiles + (path to index.updatedCreatorIndex(id, submittedFiles.getValue(profilePath)))
+    }
+}
+
+private class CreatorPublicationApi(private val token: String, private val requestClient: OkHttpClient) {
+    private var tokenScopes = emptySet<String>()
+    private val upstream = "repos/$creatorThemeStoreRepo"
+
+    fun request(path: String, body: JSONObject? = null, missing: Boolean = false, patch: Boolean = false): String? {
+        val request = Request.Builder().url("https://api.github.com/$path")
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/vnd.github+json")
+        if (body != null) {
+            val payload = body.toString().toRequestBody("application/json".toMediaType())
+            if (patch) request.patch(payload) else request.post(payload)
+        }
+        return requestClient.newCall(request.build()).execute().use {
+            readResponse(it, path, body, missing)
+        }
+    }
+
+    private fun readResponse(response: Response, path: String, body: JSONObject?, missing: Boolean): String? {
+        if (response.code == 401) throw CreatorPublicationSessionExpired()
+        if (path == "user") {
+            tokenScopes = response.header("X-OAuth-Scopes").orEmpty().split(',').map(String::trim).toSet()
+        }
+        if (body != null && "/git/refs" in path && response.code in setOf(403, 404) &&
+            "public_repo" in tokenScopes && "workflow" !in tokenScopes
+        ) {
+            throw CreatorPublicationWorkflowPermission()
+        }
+        if (missing && response.code == 404) return null
+        if (!response.isSuccessful) {
+            val operation = path.substringBefore('?').substringAfter("/N-Zik-Theme-Store/", path.substringBefore('?'))
+            throw CreatorPublicationHttpError(response.code, operation)
+        }
+        return checkNotNull(response.body).string()
+    }
+
+    fun obj(path: String, body: JSONObject? = null) = JSONObject(checkNotNull(request(path, body)))
+
+    suspend fun verifiedLogin(id: Long, contributionBlock: suspend (Long) -> String?): String {
+        val user = obj("user")
+        if (user.getLong("id") != id) throw CreatorPublicationAccountMismatch()
+        contributionBlock(id)?.let { throw CreatorPublicationBlocked(it) }
+        val login = user.getString("login")
+        check(login.matches(Regex("[A-Za-z0-9-]{1,39}")))
+        return login
+    }
+
+    fun requireProfile(id: Long) {
+        val indexContents = obj("$upstream/contents/catalog/creators/index.json?ref=main")
+        val index = JSONObject(Base64.decode(indexContents.getString("content"), Base64.DEFAULT).decodeToString())
+        check(index.getInt("schemaVersion") == 1)
+        val creators = index.getJSONArray("creators")
+        if ((0 until creators.length()).none { creators.getJSONObject(it).getLong("githubId") == id }) {
+            throw CreatorPublicationProfileRequired()
+        }
+    }
+}
+
+private class CreatorPublicationBranch(
+    private val api: CreatorPublicationApi,
+    private val login: String,
+    private val details: CreatorPublicationDetails,
+) {
+    private val upstream = "repos/$creatorThemeStoreRepo"
+    private val fork = "repos/$login/N-Zik-Theme-Store"
+    private val branch = details.branch
+
+    fun findOpen(): JSONObject? = JSONArray(checkNotNull(api.request(
+        "$upstream/pulls?state=open&base=main&head=$login%3A${branch.replace("/", "%2F")}"
+    ))).optJSONObject(0)
+
+    suspend fun currentBase(): JSONObject {
+        val latest = api.obj("$upstream/branches/main").getJSONObject("commit")
         val baseSha = latest.getString("sha")
         // The fork network exposes upstream Git objects even when the fork's main has
         // diverged. Build the submission directly on upstream, leaving the user's main alone.
         val commitPath = "$fork/git/commits/$baseSha"
-        var baseAvailable = api(commitPath, missing = true) != null
-        for (attempt in 0 until 5) {
-            if (baseAvailable) break
+        var baseAvailable = api.request(commitPath, missing = true) != null
+        repeat(5) {
+            if (baseAvailable) return latest
             delay(1000)
-            baseAvailable = api(commitPath, missing = true) != null
+            baseAvailable = api.request(commitPath, missing = true) != null
         }
         check(baseAvailable) {
             "The current Theme Store commit is not yet available in the fork"
         }
-        fun readContents(path: String, optional: Boolean = false): ByteArray? =
-            api("$upstream/contents/$path?ref=$baseSha", missing = optional)?.let {
-                Base64.decode(JSONObject(it).getString("content"), Base64.DEFAULT)
-            }
+        return latest
+    }
 
-        fun readDocument(path: String, optional: Boolean = false): JSONObject? =
-            readContents(path, optional)?.let { JSONObject(it.decodeToString()) }
-
-        val profilePath = "catalog/creators/$id/profile.json"
-        val published = if (theme == null && review == null && withdrawal == null) {
-            readDocument(profilePath, optional = true)
-        } else null
-        val body = details.body
-            ?: creatorProfilePullBody(published, JSONObject(submittedFiles.getValue(profilePath).decodeToString()))
-            ?: if (existing == null) throw CreatorPublicationUnchanged()
-            else "## Creator profile update\n\nThe profile fields match the currently published version."
-
-        fun verifyPublishedTheme(entry: JSONObject, themeId: String) {
-            val revision = entry.getInt("revision")
-            val bytes = checkNotNull(readContents("catalog/themes/$themeId/$revision/manifest.json"))
-            check(bytes.sha256() == entry.getString("manifestSha256"))
-            val manifest = JSONObject(bytes.decodeToString())
-            check(manifest.getString("themeId") == themeId && manifest.getInt("revision") == revision)
-            if (manifest.getJSONObject("author").getLong("githubId") != id) {
-                throw CreatorPublicationAccountMismatch()
-            }
-        }
-
-        val contributionFiles = if (withdrawal != null) {
-            val changes = buildMap {
-                for (path in listOf(ThemeCatalogV1Path, ThemeCatalogV2Path, ThemeCatalogV3Path)) {
-                    val index = readDocument(path, optional = path != ThemeCatalogV1Path) ?: continue
-                    val entry = index.themeEntry(withdrawal.themeId) ?: continue
-                    verifyPublishedTheme(entry, withdrawal.themeId)
-                    index.put("themes", index.themesWithout(withdrawal.themeId))
-                    put(path, index.toDocumentBytes())
-                }
-            }
-            if (changes.isEmpty()) throw CreatorPublicationUnchanged()
-            changes
-        } else if (review != null) {
-            val manifestPath = review.theme.directory + "manifest.json"
-            obj("$upstream/contents/$manifestPath?ref=$baseSha")
-            val path = review.theme.directory + "reviews.json"
-            val publishedReviews = readContents(path, optional = true)
-            mapOf(path to review.reviewDocument(publishedReviews, id, login, hasOpenPull = existing != null))
-        } else if (theme != null) {
-            val path = themeCatalogIndexPath(theme.schemaVersion)
-            val indexes = listOf(ThemeCatalogV1Path, ThemeCatalogV2Path, ThemeCatalogV3Path).associateWith { indexPath ->
-                readDocument(indexPath, optional = indexPath != ThemeCatalogV1Path && indexPath != path)
-            }
-            val index = checkNotNull(indexes[path])
-            val priorRevisions = indexes.values.mapNotNull { it?.themeEntry(theme.themeId) }
-            val previous = priorRevisions.maxByOrNull { it.getInt("revision") }
-            check(theme.revision == (previous?.getInt("revision") ?: 0) + 1)
-            priorRevisions.distinctBy { it.getInt("revision") to it.getString("manifestSha256") }
-                .forEach { verifyPublishedTheme(it, theme.themeId) }
-            val updatedEntry = JSONObject().put("themeId", theme.themeId).put("revision", theme.revision)
-                .put("manifestSha256", submittedFiles.getValue(theme.directory + "manifest.json").sha256())
-            index.put("themes", index.themesWithout(theme.themeId).put(updatedEntry))
-            submittedFiles + (path to index.toDocumentBytes())
-        } else {
-            val path = "catalog/creators/index.json"
-            val index = checkNotNull(readDocument(path))
-            submittedFiles + (path to index.updatedCreatorIndex(id, submittedFiles.getValue(profilePath)))
-        }
+    fun commit(latest: JSONObject, contributionFiles: Map<String, ByteArray>, removals: () -> Set<String>): String {
+        val baseSha = latest.getString("sha")
         // Each submission replaces the generated branch with one commit on current main.
         val baseTree = latest.getJSONObject("commit").getJSONObject("tree").getString("sha")
         val entries = JSONArray()
         for ((path, bytes) in contributionFiles) {
-            val blob = obj("$fork/git/blobs", JSONObject().put("encoding", "base64")
+            val blob = api.obj("$fork/git/blobs", JSONObject().put("encoding", "base64")
                 .put("content", Base64.encodeToString(bytes, Base64.NO_WRAP)))
             entries.put(JSONObject().put("path", path).put("mode", "100644").put("type", "blob").put("sha", blob.getString("sha")))
         }
-        for (path in supersededCreatorAssets(published, id, submittedFiles.keys)) {
+        for (path in removals()) {
             entries.put(JSONObject().put("path", path).put("mode", "100644")
                 .put("type", "blob").put("sha", JSONObject.NULL))
         }
-        val tree = obj("$fork/git/trees", JSONObject().put("base_tree", baseTree).put("tree", entries)).getString("sha")
-        val ref = api("$fork/git/ref/heads/$branch", missing = true)
+        val tree = api.obj("$fork/git/trees", JSONObject().put("base_tree", baseTree).put("tree", entries)).getString("sha")
+        val ref = api.request("$fork/git/ref/heads/$branch", missing = true)
         if (tree == baseTree && ref == null) throw CreatorPublicationUnchanged()
-        val commit = obj("$fork/git/commits", JSONObject().put("message", details.message)
+        val commit = api.obj("$fork/git/commits", JSONObject().put("message", details.message)
             .put("tree", tree).put("parents", JSONArray().put(baseSha))).getString("sha")
-        fun updateGeneratedRef() {
-            api("$fork/git/refs/heads/$branch", JSONObject().put("sha", commit).put("force", true), patch = true)
+        if (ref != null) updateGeneratedRef(commit) else createGeneratedRef(commit)
+        return commit
+    }
+
+    private fun updateGeneratedRef(commit: String) {
+        api.request("$fork/git/refs/heads/$branch", JSONObject().put("sha", commit).put("force", true), patch = true)
+    }
+
+    private fun createGeneratedRef(commit: String) {
+        val newRef = JSONObject().put("ref", "refs/heads/$branch").put("sha", commit)
+        try {
+            api.obj("$fork/git/refs", newRef)
+        } catch (error: CreatorPublicationHttpError) {
+            if (error.status !in setOf(409, 422) || api.request("$fork/git/ref/heads/$branch", missing = true) == null) throw error
+            updateGeneratedRef(commit)
         }
-        if (ref != null) {
-            updateGeneratedRef()
-        } else {
-            val newRef = JSONObject().put("ref", "refs/heads/$branch").put("sha", commit)
-            try {
-                obj("$fork/git/refs", newRef)
-            } catch (error: CreatorPublicationHttpError) {
-                if (error.status !in setOf(409, 422) || api("$fork/git/ref/heads/$branch", missing = true) == null) throw error
-                updateGeneratedRef()
-            }
-        }
+    }
+
+    fun openPull(body: String): JSONObject {
+        val head = "$login:$branch"
         val title = details.title
-        fun updatePull(open: JSONObject): JSONObject = JSONObject(checkNotNull(api(
-            "$upstream/pulls/${open.getInt("number")}",
-            JSONObject().put("body", body).put("title", title),
-            patch = true,
-        )))
         val open = findOpen()
-        val updated = open?.let(::updatePull)
-        val pull = if (updated?.optString("state") == "open") {
+        val updated = open?.let { updatePull(it, body) }
+        return if (updated?.optString("state") == "open") {
             updated
         } else {
             try {
-                obj("$upstream/pulls", JSONObject().put("head", head).put("base", "main").put("title", title).put("body", body))
+                api.obj("$upstream/pulls", JSONObject().put("head", head).put("base", "main").put("title", title).put("body", body))
             } catch (error: CreatorPublicationHttpError) {
                 if (error.status != 422) throw error
                 val raced = findOpen() ?: throw error
-                updatePull(raced)
+                updatePull(raced, body)
             }
         }
+    }
+
+    private fun updatePull(open: JSONObject, body: String): JSONObject = JSONObject(checkNotNull(api.request(
+        "$upstream/pulls/${open.getInt("number")}",
+        JSONObject().put("body", body).put("title", details.title),
+        patch = true,
+    )))
+
+    suspend fun confirmPull(pull: JSONObject, commit: String): String {
         val number = pull.getInt("number")
         var confirmed = pull
         repeat(3) {
             if (confirmed.optString("state") == "open" &&
                 confirmed.optJSONObject("head")?.optString("sha") == commit
-            ) return@withLock creatorPullUrl(number)
+            ) return creatorPullUrl(number)
             if (confirmed.optString("state") == "closed") {
                 error("GitHub closed submission #$number before it was confirmed")
             }
             delay(500)
-            confirmed = obj("$upstream/pulls/$number")
+            confirmed = api.obj("$upstream/pulls/$number")
         }
         check(confirmed.optString("state") == "open" && confirmed.optJSONObject("head")?.optString("sha") == commit) {
             "GitHub did not confirm the submitted commit on open pull request #$number"
         }
-        creatorPullUrl(number)
+        return creatorPullUrl(number)
     }
 }
