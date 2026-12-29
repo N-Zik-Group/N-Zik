@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.settings.components.general
 
+import kotlin.math.round
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,9 +26,24 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
+import app.n_zik.android.core.formatting.bassBoostStrengthLabel
+import app.n_zik.android.core.media.options.PresetsReverb
+import app.n_zik.android.data.settings.DEFAULT_LOUDNESS_BASE_GAIN
+import app.n_zik.android.data.settings.audioReverbPresetKey
+import app.n_zik.android.data.settings.bassboostEnabledKey
+import app.n_zik.android.data.settings.bassboostLevelKey
+import app.n_zik.android.data.settings.handleAudioFocusEnabledKey
+import app.n_zik.android.data.settings.loudnessBaseGainKey
+import app.n_zik.android.data.settings.minimumSilenceDurationKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.data.settings.skipSilenceKey
+import app.n_zik.android.data.settings.volumeBoostLevelKey
+import app.n_zik.android.data.settings.volumeNormalizationKey
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.glass.controls.PageTextButton as TextButton
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsEntryVisibility
@@ -35,22 +51,7 @@ import app.n_zik.android.feature.settings.components.common.controls.SettingsSec
 import app.n_zik.android.feature.settings.components.common.controls.SliderSettingsEntry
 import app.n_zik.android.feature.settings.components.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
-import app.n_zik.android.core.media.options.PresetsReverb
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.settings.DEFAULT_LOUDNESS_BASE_GAIN
-import app.n_zik.android.data.settings.audioReverbPresetKey
-import app.n_zik.android.core.formatting.bassBoostStrengthLabel
-import app.n_zik.android.data.settings.bassboostEnabledKey
-import app.n_zik.android.data.settings.bassboostLevelKey
-import app.n_zik.android.data.settings.handleAudioFocusEnabledKey
-import app.n_zik.android.data.settings.loudnessBaseGainKey
-import app.n_zik.android.data.settings.minimumSilenceDurationKey
 import app.n_zik.android.playback.controls.rememberEqualizerLauncher
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.settings.skipSilenceKey
-import app.n_zik.android.data.settings.volumeBoostLevelKey
-import app.n_zik.android.data.settings.volumeNormalizationKey
 
 /** Owns the player binder and equalizer controls for audio effects. */
 @OptIn(UnstableApi::class)
@@ -155,7 +156,7 @@ fun GeneralAudioEffectsCard(
                         title = stringResource(R.string.settings_loudness_base_gain),
                         text = stringResource(R.string.settings_target_gain_loudness_info),
                         state = newValue,
-                        onSlide = { newValue = kotlin.math.round(it * 100f) / 100f },
+                        onSlide = { newValue = round(it * 100f) / 100f },
                         onSlideComplete = {
                             loudnessBaseGain = newValue
                         },
@@ -173,18 +174,9 @@ fun GeneralAudioEffectsCard(
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
                         listOf(-20f to "-20", -10f to "-10", 0f to "0", 10f to "10", 20f to "20").forEach { (v, label) ->
-                            val isSelected = loudnessBaseGain == v
-                            TextButton(
-                                onClick = { loudnessBaseGain = v; newValue = v },
-                                shape = uiRoundnessShape(),
-                                colors = ButtonDefaults.textButtonColors(containerColor = if (isSelected) colorPalette().accent.copy(alpha = 0.2f) else Color.Transparent)
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 12.sp,
-                                    color = if (isSelected) colorPalette().accent else colorPalette().text,
-                                    fontWeight = if (isSelected) FontWeight.Bold else null
-                                )
+                            AudioEffectPreset(label, loudnessBaseGain == v) {
+                                loudnessBaseGain = v
+                                newValue = v
                             }
                         }
                     }
@@ -194,7 +186,7 @@ fun GeneralAudioEffectsCard(
                         title = stringResource(R.string.audio_loudness_boost_level),
                         text = stringResource(R.string.settings_audio_loudness_boost_warning),
                         state = newValueVolume,
-                        onSlide = { newValueVolume = kotlin.math.round(it * 100f) / 100f },
+                        onSlide = { newValueVolume = round(it * 100f) / 100f },
                         onSlideComplete = {
                             volumeBoostLevel = newValueVolume
                         },
@@ -212,18 +204,9 @@ fun GeneralAudioEffectsCard(
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
                         listOf(-30f to "-30", -15f to "-15", 0f to "0", 15f to "15", 30f to "30").forEach { (v, label) ->
-                            val isSelected = volumeBoostLevel == v
-                            TextButton(
-                                onClick = { volumeBoostLevel = v; newValueVolume = v },
-                                shape = uiRoundnessShape(),
-                                colors = ButtonDefaults.textButtonColors(containerColor = if (isSelected) colorPalette().accent.copy(alpha = 0.2f) else Color.Transparent)
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 12.sp,
-                                    color = if (isSelected) colorPalette().accent else colorPalette().text,
-                                    fontWeight = if (isSelected) FontWeight.Bold else null
-                                )
+                            AudioEffectPreset(label, volumeBoostLevel == v) {
+                                volumeBoostLevel = v
+                                newValueVolume = v
                             }
                         }
                     }
@@ -261,7 +244,7 @@ fun GeneralAudioEffectsCard(
                         title = stringResource(R.string.settings_bass_boost_level),
                         text = stringResource(R.string.audio_bass_boost_level_description),
                         state = newValue,
-                        onSlide = { newValue = kotlin.math.round(it * 10000f) / 10000f },
+                        onSlide = { newValue = round(it * 10000f) / 10000f },
                         onSlideComplete = {
                             bassboostLevel = newValue
                         },
@@ -280,18 +263,9 @@ fun GeneralAudioEffectsCard(
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
                         listOf(0f, 4f / 15f, 8f / 15f, 11f / 15f, 1f).forEach { v ->
-                            val isSelected = bassboostLevel == v
-                            TextButton(
-                                onClick = { bassboostLevel = v; newValue = v },
-                                shape = uiRoundnessShape(),
-                                colors = ButtonDefaults.textButtonColors(containerColor = if (isSelected) colorPalette().accent.copy(alpha = 0.2f) else Color.Transparent)
-                            ) {
-                                Text(
-                                    text = bassBoostStrengthLabel(v),
-                                    fontSize = 12.sp,
-                                    color = if (isSelected) colorPalette().accent else colorPalette().text,
-                                    fontWeight = if (isSelected) FontWeight.Bold else null
-                                )
+                            AudioEffectPreset(bassBoostStrengthLabel(v), bassboostLevel == v) {
+                                bassboostLevel = v
+                                newValue = v
                             }
                         }
                     }
@@ -322,4 +296,24 @@ fun GeneralAudioEffectsCard(
             }
         }
     )
+}
+
+@Composable
+private fun AudioEffectPreset(
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
+    TextButton(
+        onClick = onClick,
+        shape = uiRoundnessShape(),
+        colors = ButtonDefaults.textButtonColors(containerColor = if (isSelected) colorPalette().accent.copy(alpha = 0.2f) else Color.Transparent)
+    ) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            color = if (isSelected) colorPalette().accent else colorPalette().text,
+            fontWeight = if (isSelected) FontWeight.Bold else null
+        )
+    }
 }

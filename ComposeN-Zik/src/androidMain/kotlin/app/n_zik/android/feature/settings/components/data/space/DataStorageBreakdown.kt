@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -47,9 +48,9 @@ import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.glass.controls.GlassCustomChip
-import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.menu.entries.menuPageInteraction
 import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
 import app.n_zik.android.feature.settings.components.common.controls.SettingsEntryVisibility
@@ -123,12 +124,7 @@ internal fun DataStorageCard(
     // Search already verified its profile. Keep the matching tab and controls available
     // while disk measurement runs, without treating the pending profile as measured.
     val profiles = breakdown?.profiles.orEmpty()
-    val profileTabs = breakdown?.profiles?.map { it.identity to it.label } ?: searchProfile?.let { profile ->
-        val label = resolveProfileDisplayName(
-            profile.id, context.profileDisplayName(profile.id), stringResource(R.string.profile_base_name),
-        )
-        listOf(profile to label)
-    }.orEmpty()
+    val profileTabs = storageProfileTabs(context, breakdown, searchProfile)
     val cacheTarget = profileTabs.firstOrNull { (identity) -> identity == selectedProfile }?.first
     val selected = profiles.firstOrNull { it.identity == cacheTarget }
     val additionalVolumes = breakdown?.otherVolumes.orEmpty().filter { it.hasAppFilesFor(selected?.identity) }
@@ -138,16 +134,7 @@ internal fun DataStorageCard(
         appliedSearchProfile = searchProfile
     }
     LaunchedEffect(pageQuery) {
-        if (pageQuery.isBlank() || selectedProfile != null || searchProfile != null) return@LaunchedEffect
-        if (pageEntryTargets.none {
-                (it.startsWith("data.cache.") && !it.startsWith("data.cache.clear-")) ||
-                    it.startsWith("embedded.auto_backup.") || it.startsWith("other.on_device.")
-            }
-        ) return@LaunchedEffect
-        val active = withContext(NzikDispatchers.DATA) {
-            profileStorageIdentity(context, getActiveProfile(context))
-        }
-        if (selectedProfile == null && active != null) selectedProfile = active
+        selectSearchProfile(context, pageQuery, storageSelection, searchProfile, pageEntryTargets)
     }
     LaunchedEffect(breakdown, selectedProfile) {
         if (breakdown != null && selectedProfile != null && selected == null) selectedProfile = null
@@ -185,72 +172,16 @@ internal fun DataStorageCard(
                         followNestedTarget = false,
                     )
                 }
-                SettingsEntryVisibility(visible = unavailable) {
-                    SettingsDescription(
-                        stringResource(
-                            if (breakdown == null) R.string.storage_breakdown_measurement_unavailable
-                            else R.string.storage_breakdown_measurement_stale,
-                        ),
-                        important = true,
-                    )
-                }
-                AnimatedContent(
-                    targetState = summaryScope,
-                    modifier = Modifier.settingsCardAlignedInset().padding(top = 14.dp, bottom = 4.dp),
-                    transitionSpec = { settingsEntryEnter togetherWith settingsEntryExit },
-                    label = "storageSummaryScope",
-                ) { scope ->
-                    val snapshot = if (scope.ready) breakdown else null
-                    val scoped = snapshot?.profiles?.firstOrNull { it.identity == scope.profile }
-                    Box(Modifier.fillMaxWidth().menuPageInteraction(scope == summaryScope)) {
-                        if (snapshot == null && !unavailable) {
-                            val loadingDescription = stringResource(R.string.storage_breakdown_waiting)
-                            Box(Modifier.fillMaxWidth().semantics { contentDescription = loadingDescription }) {
-                                StorageScopeSummary(volume = null, profile = null)
-                            }
-                        } else if (snapshot != null && (scope.profile == null || scoped != null)) {
-                            StorageScopeSummary(snapshot, scoped)
-                        }
-                    }
-                }
-                AnimatedContent(
-                    targetState = additionalVolumes.size,
-                    transitionSpec = { settingsEntryEnter togetherWith settingsEntryExit },
-                    label = "storageOtherVolumes",
-                ) { count ->
-                    if (count > 0) {
-                        GlassCustomChip(
-                            color = colorPalette().accent.copy(alpha = 0.1f),
-                            modifier = Modifier.settingsCardAlignedInset()
-                                .heightIn(min = 48.dp)
-                                .menuPageInteraction(count == additionalVolumes.size)
-                                .testTag("data.storage.additional-volumes"),
-                            onClick = { if (additionalVolumes.isNotEmpty()) storageDialog = StorageDialog.VOLUMES },
-                        ) { chipModifier ->
-                            Box(chipModifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                                BasicText(
-                                    text = stringResource(R.string.storage_breakdown_other_volume_details, count),
-                                    style = typography().xxs.semiBold.copy(color = colorPalette().accent),
-                                )
-                            }
-                        }
-                    }
-                }
+                StorageSummary(unavailable, breakdown, summaryScope)
+                AdditionalStorageVolumes(additionalVolumes.size) { storageDialog = StorageDialog.VOLUMES }
                 StorageSeparationPending(profiles, selected)
-                val cleanupScopeReady = breakdown != null &&
-                    (selected != null || (selectedProfile == null && appliedSearchProfile == searchProfile))
-                SettingsEntryVisibility(visible = cleanupScopeReady) {
-                    key(selected?.identity) {
-                        val scopeWithAllVolumes =
-                            remember(breakdown) {
-                                breakdown?.cleanupProfiles().orEmpty()
-                            }
-                        DataStorageCleanup(
-                            scopeWithAllVolumes,
-                            selected?.let { current -> scopeWithAllVolumes.firstOrNull { it.identity == current.identity } },
-                        )
-                    }
-                }
+                StorageScopeCleanup(
+                    breakdown = breakdown,
+                    selected = selected,
+                    selectedProfile = selectedProfile,
+                    appliedSearchProfile = appliedSearchProfile,
+                    searchProfile = searchProfile,
+                )
             },
         )
         if (cacheTarget != null) key(cacheTarget) {
@@ -278,5 +209,129 @@ internal fun StorageBreakdown.cleanupProfiles(): List<ProfileStorageUsage> {
     }
     return profiles.map { profile ->
         profile.copy(fileCategories = profile.fileCategories + categories[profile.identity].orEmpty())
+    }
+}
+
+@UnstableApi
+@Composable
+private fun storageProfileTabs(
+    context: Context,
+    breakdown: StorageBreakdown?,
+    searchProfile: ProfileStorageIdentity?,
+): List<Pair<ProfileStorageIdentity, String>> {
+    return breakdown?.profiles?.map { it.identity to it.label } ?: searchProfile?.let { profile ->
+        val label = resolveProfileDisplayName(
+            profile.id, context.profileDisplayName(profile.id), stringResource(R.string.profile_base_name),
+        )
+        listOf(profile to label)
+    }.orEmpty()
+}
+
+private suspend fun selectSearchProfile(
+    context: Context,
+    pageQuery: String,
+    selection: MutableState<ProfileStorageIdentity?>,
+    searchProfile: ProfileStorageIdentity?,
+    pageEntryTargets: Set<String>,
+) {
+    var selectedProfile by selection
+    if (pageQuery.isBlank() || selectedProfile != null || searchProfile != null) return
+    if (pageEntryTargets.none {
+            (it.startsWith("data.cache.") && !it.startsWith("data.cache.clear-")) ||
+                it.startsWith("embedded.auto_backup.") || it.startsWith("other.on_device.")
+        }
+    ) return
+    val active = withContext(NzikDispatchers.DATA) {
+        profileStorageIdentity(context, getActiveProfile(context))
+    }
+    if (selectedProfile == null && active != null) selectedProfile = active
+}
+
+@UnstableApi
+@Composable
+private fun StorageSummary(
+    unavailable: Boolean,
+    breakdown: StorageBreakdown?,
+    summaryScope: StorageSummaryScope,
+) {
+    SettingsEntryVisibility(visible = unavailable) {
+        SettingsDescription(
+            stringResource(
+                if (breakdown == null) R.string.storage_breakdown_measurement_unavailable
+                else R.string.storage_breakdown_measurement_stale,
+            ),
+            important = true,
+        )
+    }
+    AnimatedContent(
+        targetState = summaryScope,
+        modifier = Modifier.settingsCardAlignedInset().padding(top = 14.dp, bottom = 4.dp),
+        transitionSpec = { settingsEntryEnter togetherWith settingsEntryExit },
+        label = "storageSummaryScope",
+    ) { scope ->
+        val snapshot = if (scope.ready) breakdown else null
+        val scoped = snapshot?.profiles?.firstOrNull { it.identity == scope.profile }
+        Box(Modifier.fillMaxWidth().menuPageInteraction(scope == summaryScope)) {
+            if (snapshot == null && !unavailable) {
+                val loadingDescription = stringResource(R.string.storage_breakdown_waiting)
+                Box(Modifier.fillMaxWidth().semantics { contentDescription = loadingDescription }) {
+                    StorageScopeSummary(volume = null, profile = null)
+                }
+            } else if (snapshot != null && (scope.profile == null || scoped != null)) {
+                StorageScopeSummary(snapshot, scoped)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdditionalStorageVolumes(volumeCount: Int, onOpen: () -> Unit) {
+    AnimatedContent(
+        targetState = volumeCount,
+        transitionSpec = { settingsEntryEnter togetherWith settingsEntryExit },
+        label = "storageOtherVolumes",
+    ) { count ->
+        if (count > 0) {
+            GlassCustomChip(
+                color = colorPalette().accent.copy(alpha = 0.1f),
+                modifier = Modifier.settingsCardAlignedInset()
+                    .heightIn(min = 48.dp)
+                    .menuPageInteraction(count == volumeCount)
+                    .testTag("data.storage.additional-volumes"),
+                onClick = { if (volumeCount > 0) onOpen() },
+            ) { chipModifier ->
+                Box(chipModifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                    BasicText(
+                        text = stringResource(R.string.storage_breakdown_other_volume_details, count),
+                        style = typography().xxs.semiBold.copy(color = colorPalette().accent),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@UnstableApi
+@Composable
+private fun StorageScopeCleanup(
+    breakdown: StorageBreakdown?,
+    selected: ProfileStorageUsage?,
+    selectedProfile: ProfileStorageIdentity?,
+    appliedSearchProfile: ProfileStorageIdentity?,
+    searchProfile: ProfileStorageIdentity?,
+) {
+    val cleanupScopeReady = breakdown != null &&
+        (selected != null || (selectedProfile == null && appliedSearchProfile == searchProfile))
+    SettingsEntryVisibility(visible = cleanupScopeReady) {
+        key(selected?.identity) {
+            val scopeWithAllVolumes =
+                remember(breakdown) {
+                    breakdown?.cleanupProfiles().orEmpty()
+                }
+            DataStorageCleanup(
+                scopeWithAllVolumes,
+                selected?.let { current -> scopeWithAllVolumes.firstOrNull { it.identity == current.identity } },
+            )
+        }
     }
 }

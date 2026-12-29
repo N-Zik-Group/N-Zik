@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,7 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
@@ -23,15 +24,11 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.cache.PROFILE_IMAGE_CACHE_CUSTOM_MB
 import app.n_zik.android.core.coil.cache.imageCacheCustomMb
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
 import app.n_zik.android.data.images.ORIGINAL_IMAGE_QUALITY_KEY
 import app.n_zik.android.data.images.readOriginalImageQuality
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.ProfileCacheLocationMigration
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.data.profiles.storage.profileDownloadSpanBytes
-import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.data.settings.coilDiskCacheMaxSizeKey
 import app.n_zik.android.data.settings.exoPlayerCacheLocationKey
 import app.n_zik.android.data.settings.exoPlayerCustomCacheKey
@@ -46,7 +43,6 @@ import app.n_zik.android.design.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.design.dialog.common.input.InputNumericDialog
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
-import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
 import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
@@ -145,24 +141,10 @@ private fun DataCacheSettings(
     val result = read
     val preferences = result?.getOrNull()
     if (preferences == null) {
-        if (result == null) {
-            DataCacheOption.entries.forEach { option ->
-                if (option != DataCacheOption.Location || showLocation) {
-                    DataCacheOptionEntry(option, loading = true, onClick = {})
-                }
-            }
-            SettingsDescription(stringResource(R.string.settings_cache_private_location_description), important = true)
-        } else {
-            OtherSettingsEntry(
-                title = stringResource(R.string.common_load_failed),
-                text = stringResource(R.string.common_action_retry),
-                icon = R.drawable.refresh,
-                onClick = { read = null; retry++ },
-            )
-        }
+        CacheSettingsUnavailable(result == null, showLocation) { read = null; retry++ }
         return
     }
-    fun isActive() = getActiveProfile(context) == target.id
+
     var cacheRevision by remember(preferences) { mutableStateOf(0) }
     DisposableEffect(preferences) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -172,269 +154,61 @@ private fun DataCacheSettings(
         cacheRevision++
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    var pendingLocation by remember(target, preferences, cacheRevision) {
+    val pendingLocationState = remember(target, preferences, cacheRevision) {
         mutableStateOf(ProfileCacheLocationMigration.requested(context, target))
     }
 
-    var downloadLimitBlocked by remember(target) { mutableStateOf(false) }
-    var savingKeys by remember(target) { mutableStateOf(emptySet<String>()) }
-
-    fun save(key: String, value: Any, customSize: Pair<String, Int>? = null, updated: () -> Unit) {
-        if (key in savingKeys) return
-        savingKeys = savingKeys + key
-        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            val outcome = try {
-                withContext(NzikDispatchers.DATA) {
-                    DatabaseRestoreJournal.withProfileStorageMutation(context) {
-                        if (profileStorageIdentity(context, target.id) != target) return@withProfileStorageMutation CacheSaveResult.Failed
-                        preferences.saveCacheChoice(key, value, customSize) {
-                            profileDownloadSpanBytes(context, target.id)
-                        }
-                    }
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Timber.tag("DataCache").w(error, "Could not save the profile cache preference")
-                CacheSaveResult.Failed
-            } finally {
-                savingKeys = savingKeys - key
-            }
-            if (key == exoPlayerDiskDownloadCacheMaxSizeKey) downloadLimitBlocked = outcome == CacheSaveResult.LimitBlocked
-            if (outcome == CacheSaveResult.Saved) updated()
-            if (outcome == CacheSaveResult.Failed) Toaster.e(R.string.common_error_title)
-        }
+    val downloadLimitBlocked = remember(target) { mutableStateOf(false) }
+    val savingKeys = remember(target) { mutableStateOf(emptySet<String>()) }
+    val writer = remember(context, target, preferences) {
+        CacheSettingsWriter(context, target, preferences, savingKeys, downloadLimitBlocked)
     }
 
-    var coilDiskCacheMaxSize by remember(preferences, cacheRevision) {
+    val coilDiskCacheMaxSizeState = remember(preferences, cacheRevision) {
         mutableStateOf(preferences.getEnum(coilDiskCacheMaxSizeKey, CoilDiskCacheMaxSize.`128MB`))
     }
-    var exoPlayerDiskCacheMaxSize by remember(preferences, cacheRevision) {
+    val exoPlayerDiskCacheMaxSizeState = remember(preferences, cacheRevision) {
         mutableStateOf(preferences.getEnum(exoPlayerDiskCacheMaxSizeKey, ExoPlayerDiskCacheMaxSize.`2GB`))
     }
-    var exoPlayerDiskDownloadCacheMaxSize by remember(preferences, cacheRevision) {
+    val exoPlayerDiskDownloadCacheMaxSizeState = remember(preferences, cacheRevision) {
         mutableStateOf(preferences.getEnum(exoPlayerDiskDownloadCacheMaxSizeKey, ExoPlayerDiskDownloadCacheMaxSize.`2GB`))
     }
     val exoPlayerCacheLocation = remember(preferences, cacheRevision) {
         preferences.getEnum(exoPlayerCacheLocationKey, ExoPlayerCacheLocation.System)
     }
-    var showExoPlayerCustomCacheDialog by remember(target) { mutableStateOf(false) }
-    var exoPlayerCustomCache by remember(preferences, cacheRevision) { mutableStateOf(preferences.getInt(exoPlayerCustomCacheKey, 32)) }
-    var showCoilCustomDiskCacheDialog by remember(target) { mutableStateOf(false) }
-    var coilCustomDiskCache by remember(preferences, cacheRevision) { mutableStateOf(imageCacheCustomMb(preferences)) }
-    var originalArtwork by remember(preferences, cacheRevision) {
+    val showExoPlayerCustomCacheDialogState = remember(target) { mutableStateOf(false) }
+    val exoPlayerCustomCacheState = remember(preferences, cacheRevision) { mutableStateOf(preferences.getInt(exoPlayerCustomCacheKey, 32)) }
+    val showCoilCustomDiskCacheDialogState = remember(target) { mutableStateOf(false) }
+    val coilCustomDiskCacheState = remember(preferences, cacheRevision) { mutableStateOf(imageCacheCustomMb(preferences)) }
+    val originalArtworkState = remember(preferences, cacheRevision) {
         mutableStateOf(readOriginalImageQuality(preferences))
     }
-    var showArtworkQualityDialog by remember(target) { mutableStateOf(false) }
-    val artworkQualityTitle = stringResource(R.string.storage_image_quality_title)
-    val artworkQualityLabel: @Composable (Boolean) -> String = {
-        stringResource(if (it) R.string.storage_image_quality_original else R.string.storage_image_quality_optimized)
-    }
-    DataCacheOptionEntry(
-        DataCacheOption.ArtworkQuality,
-        selectedValueText = artworkQualityLabel(originalArtwork),
-        onClick = { showArtworkQualityDialog = true },
-    )
-    DialogPresence(visible = showArtworkQualityDialog) {
-        ValueSelectorDialog(
-            title = artworkQualityTitle,
-            selectedValue = originalArtwork,
-            values = listOf(false, true),
-            onValueSelected = { value ->
-                save(ORIGINAL_IMAGE_QUALITY_KEY, value) {
-                    originalArtwork = value
-                    if (isActive()) ImageCacheFactory.refreshArtworkQuality()
-                }
-            },
-            valueText = artworkQualityLabel,
-            onDismiss = { showArtworkQualityDialog = false },
-        )
-    }
-    var showImageCacheDialog by remember { mutableStateOf(false) }
-
-    DataCacheOptionEntry(
-        DataCacheOption.Images,
-        selectedValueText = when (coilDiskCacheMaxSize) {
-            CoilDiskCacheMaxSize.Custom -> "${stringResource(R.string.common_option_custom)}: ${coilCustomDiskCache}MB"
-            else -> coilDiskCacheMaxSize.text
-        },
-        loading = coilDiskCacheMaxSizeKey in savingKeys,
-        onClick = { if (coilDiskCacheMaxSizeKey !in savingKeys) showImageCacheDialog = true },
+    val showArtworkQualityDialogState = remember(target) { mutableStateOf(false) }
+    ArtworkQualityOption(writer, originalArtworkState, showArtworkQualityDialogState)
+    ImageCacheLimitOption(
+        writer = writer,
+        coilDiskCacheMaxSizeState = coilDiskCacheMaxSizeState,
+        showCoilCustomDiskCacheDialogState = showCoilCustomDiskCacheDialogState,
+        coilCustomDiskCacheState = coilCustomDiskCacheState,
     )
 
-    DialogPresence(visible = showImageCacheDialog) {
-        ValueSelectorDialog(
-            title = stringResource(R.string.settings_cache_image_size_limit_label),
-            selectedValue = coilDiskCacheMaxSize,
-            values = CoilDiskCacheMaxSize.values().toList(),
-            onValueSelected = { mode ->
-                if (mode == CoilDiskCacheMaxSize.Custom) {
-                    showCoilCustomDiskCacheDialog = true
-                } else if (mode != coilDiskCacheMaxSize) {
-                    save(coilDiskCacheMaxSizeKey, mode) {
-                        coilDiskCacheMaxSize = mode
-                        if (isActive()) RestartAppDialog.showDialog()
-                    }
-                }
-            },
-            valueText = { it.text },
-            onDismiss = { showImageCacheDialog = false }
-        )
-    }
-
-    DialogPresence(visible = showCoilCustomDiskCacheDialog) {
-        InputNumericDialog(
-            title = stringResource(R.string.settings_cache_action_set_custom_size),
-            placeholder = stringResource(R.string.settings_cache_custom_size_input_hint),
-            value = coilCustomDiskCache.toString(),
-            range = customCacheSizeRange,
-            onDismiss = { showCoilCustomDiskCacheDialog = false },
-            setValue = { size ->
-                showCoilCustomDiskCacheDialog = false
-                if (coilDiskCacheMaxSize != CoilDiskCacheMaxSize.Custom || size != coilCustomDiskCache) {
-                    save(
-                        coilDiskCacheMaxSizeKey,
-                        CoilDiskCacheMaxSize.Custom,
-                        PROFILE_IMAGE_CACHE_CUSTOM_MB to size,
-                    ) {
-                        coilDiskCacheMaxSize = CoilDiskCacheMaxSize.Custom
-                        coilCustomDiskCache = size
-                        if (isActive()) RestartAppDialog.showDialog()
-                    }
-                }
-            }
-        )
-    }
-
-    var showSongCacheDialog by remember { mutableStateOf(false) }
-
-    DataCacheOptionEntry(
-        DataCacheOption.Songs,
-        selectedValueText = when (exoPlayerDiskCacheMaxSize) {
-            ExoPlayerDiskCacheMaxSize.Custom -> "${stringResource(R.string.common_option_custom)}: ${exoPlayerCustomCache}MB"
-            ExoPlayerDiskCacheMaxSize.Disabled -> stringResource(R.string.common_action_turn_off)
-            else -> exoPlayerDiskCacheMaxSize.text
-        },
-        loading = exoPlayerDiskCacheMaxSizeKey in savingKeys,
-        onClick = { if (exoPlayerDiskCacheMaxSizeKey !in savingKeys) showSongCacheDialog = true },
+    SongCacheLimitOption(
+        writer = writer,
+        requestPlayerRestart = requestPlayerRestart,
+        exoPlayerDiskCacheMaxSizeState = exoPlayerDiskCacheMaxSizeState,
+        showExoPlayerCustomCacheDialogState = showExoPlayerCustomCacheDialogState,
+        exoPlayerCustomCacheState = exoPlayerCustomCacheState,
     )
 
-    DialogPresence(visible = showSongCacheDialog) {
-        ValueSelectorDialog(
-            title = stringResource(R.string.settings_cache_song_size_limit_label),
-            selectedValue = exoPlayerDiskCacheMaxSize,
-            values = ExoPlayerDiskCacheMaxSize.values().toList(),
-            onValueSelected = { mode ->
-                if (mode == ExoPlayerDiskCacheMaxSize.Custom) {
-                    showExoPlayerCustomCacheDialog = true
-                } else if (mode != exoPlayerDiskCacheMaxSize) {
-                    save(exoPlayerDiskCacheMaxSizeKey, mode) {
-                        exoPlayerDiskCacheMaxSize = mode
-                        if (isActive()) requestPlayerRestart()
-                    }
-                }
-            },
-            valueText = { it.text },
-            onDismiss = { showSongCacheDialog = false }
-        )
-    }
+    DownloadCacheLimitOption(writer, exoPlayerDiskDownloadCacheMaxSizeState)
 
-    DialogPresence(visible = showExoPlayerCustomCacheDialog) {
-        InputNumericDialog(
-            title = stringResource(R.string.settings_cache_action_set_custom_size),
-            placeholder = stringResource(R.string.settings_cache_custom_size_input_hint),
-            value = exoPlayerCustomCache.toString(),
-            range = customCacheSizeRange,
-            onDismiss = { showExoPlayerCustomCacheDialog = false },
-            setValue = { size ->
-                showExoPlayerCustomCacheDialog = false
-                if (exoPlayerDiskCacheMaxSize != ExoPlayerDiskCacheMaxSize.Custom || size != exoPlayerCustomCache) {
-                    save(
-                        exoPlayerDiskCacheMaxSizeKey,
-                        ExoPlayerDiskCacheMaxSize.Custom,
-                        exoPlayerCustomCacheKey to size,
-                    ) {
-                        exoPlayerDiskCacheMaxSize = ExoPlayerDiskCacheMaxSize.Custom
-                        exoPlayerCustomCache = size
-                        if (isActive()) requestPlayerRestart()
-                    }
-                }
-            }
-        )
-    }
-
-    var showDownloadCacheDialog by remember { mutableStateOf(false) }
-
-    DataCacheOptionEntry(
-        DataCacheOption.Downloads,
-        selectedValueText = exoPlayerDiskDownloadCacheMaxSize.text,
-        onClick = { showDownloadCacheDialog = true },
+    CacheLocationOption(
+        writer = writer,
+        scope = scope,
+        showLocation = showLocation,
+        exoPlayerCacheLocation = exoPlayerCacheLocation,
+        pendingLocationState = pendingLocationState,
     )
-
-    DialogPresence(visible = showDownloadCacheDialog) {
-        ValueSelectorDialog(
-            title = stringResource(R.string.settings_downloads_storage_limit_label),
-            selectedValue = exoPlayerDiskDownloadCacheMaxSize,
-            values = ExoPlayerDiskDownloadCacheMaxSize.values().toList(),
-            onValueSelected = {
-                save(exoPlayerDiskDownloadCacheMaxSizeKey, it) {
-                    exoPlayerDiskDownloadCacheMaxSize = it
-                    if (isActive()) RestartAppDialog.showDialog()
-                }
-            },
-            valueText = { it.text },
-            onDismiss = { showDownloadCacheDialog = false }
-        )
-    }
-
-    if (downloadLimitBlocked) SettingsDescription(stringResource(R.string.storage_download_limit_preserves_audio), important = true)
-
-    var showCacheLocationDialog by remember { mutableStateOf(false) }
-    if (showLocation) {
-        DataCacheOptionEntry(
-            DataCacheOption.Location,
-            selectedValueText = exoPlayerCacheLocation.text,
-            loading = exoPlayerCacheLocationKey in savingKeys,
-            onClick = { if (exoPlayerCacheLocationKey !in savingKeys) showCacheLocationDialog = true }
-        )
-    }
-
-    SettingsDescription(stringResource(R.string.settings_cache_private_location_description), important = true)
-    if (pendingLocation != null) {
-        SettingsDescription(stringResource(R.string.settings_cache_location_change_pending), important = true)
-    }
-
-    DialogPresence(visible = showCacheLocationDialog) {
-        ValueSelectorDialog(
-            title = stringResource(R.string.settings_cache_location_label),
-            selectedValue = exoPlayerCacheLocation,
-            values = ExoPlayerCacheLocation.values().toList(),
-            onValueSelected = {
-                if (exoPlayerCacheLocationKey in savingKeys) return@ValueSelectorDialog
-                savingKeys = savingKeys + exoPlayerCacheLocationKey
-                scope.launch {
-                    val accepted = try {
-                        withContext(NzikDispatchers.DATA) { ProfileCacheLocationMigration.request(context, target, it) }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        Timber.tag("DataCache").w(error, "Could not save the profile cache location")
-                        false
-                    } finally {
-                        savingKeys = savingKeys - exoPlayerCacheLocationKey
-                    }
-                    if (accepted) {
-                        pendingLocation = it.takeUnless { location -> location == exoPlayerCacheLocation }
-                        if (isActive() && pendingLocation != null) RestartAppDialog.showDialog()
-                    } else {
-                        Toaster.e(R.string.common_error_title)
-                    }
-                }
-            },
-            valueText = { it.text },
-            onDismiss = { showCacheLocationDialog = false }
-        )
-    }
 
 }
 
@@ -461,3 +235,281 @@ private fun DataCacheOptionEntry(
     selectedValueLoading = loading,
     onClick = onClick,
 )
+
+@UnstableApi
+@Composable
+private fun CacheSettingsUnavailable(
+    loading: Boolean,
+    showLocation: Boolean,
+    retry: () -> Unit,
+) {
+    if (loading) {
+        DataCacheOption.entries.forEach { option ->
+            if (option != DataCacheOption.Location || showLocation) {
+                DataCacheOptionEntry(option, loading = true, onClick = {})
+            }
+        }
+        SettingsDescription(stringResource(R.string.settings_cache_private_location_description), important = true)
+    } else {
+        OtherSettingsEntry(
+            title = stringResource(R.string.common_load_failed),
+            text = stringResource(R.string.common_action_retry),
+            icon = R.drawable.refresh,
+            onClick = retry,
+        )
+    }
+}
+
+@UnstableApi
+@Composable
+private fun ArtworkQualityOption(
+    writer: CacheSettingsWriter,
+    originalArtworkState: MutableState<Boolean>,
+    showArtworkQualityDialogState: MutableState<Boolean>,
+) {
+    var originalArtwork by originalArtworkState
+    var showArtworkQualityDialog by showArtworkQualityDialogState
+
+    val artworkQualityTitle = stringResource(R.string.storage_image_quality_title)
+    val artworkQualityLabel: @Composable (Boolean) -> String = {
+        stringResource(if (it) R.string.storage_image_quality_original else R.string.storage_image_quality_optimized)
+    }
+    DataCacheOptionEntry(
+        DataCacheOption.ArtworkQuality,
+        selectedValueText = artworkQualityLabel(originalArtwork),
+        onClick = { showArtworkQualityDialog = true },
+    )
+    DialogPresence(visible = showArtworkQualityDialog) {
+        ValueSelectorDialog(
+            title = artworkQualityTitle,
+            selectedValue = originalArtwork,
+            values = listOf(false, true),
+            onValueSelected = { value ->
+                writer.save(ORIGINAL_IMAGE_QUALITY_KEY, value) {
+                    originalArtwork = value
+                    if (writer.isActive()) ImageCacheFactory.refreshArtworkQuality()
+                }
+            },
+            valueText = artworkQualityLabel,
+            onDismiss = { showArtworkQualityDialog = false },
+        )
+    }
+}
+
+@UnstableApi
+@Composable
+private fun ImageCacheLimitOption(
+    writer: CacheSettingsWriter,
+    coilDiskCacheMaxSizeState: MutableState<CoilDiskCacheMaxSize>,
+    showCoilCustomDiskCacheDialogState: MutableState<Boolean>,
+    coilCustomDiskCacheState: MutableState<Int>,
+) {
+    var coilDiskCacheMaxSize by coilDiskCacheMaxSizeState
+    var showCoilCustomDiskCacheDialog by showCoilCustomDiskCacheDialogState
+    var coilCustomDiskCache by coilCustomDiskCacheState
+
+    var showImageCacheDialog by remember { mutableStateOf(false) }
+
+    DataCacheOptionEntry(
+        DataCacheOption.Images,
+        selectedValueText = when (coilDiskCacheMaxSize) {
+            CoilDiskCacheMaxSize.Custom -> "${stringResource(R.string.common_option_custom)}: ${coilCustomDiskCache}MB"
+            else -> coilDiskCacheMaxSize.text
+        },
+        loading = coilDiskCacheMaxSizeKey in writer.savingKeys,
+        onClick = { if (coilDiskCacheMaxSizeKey !in writer.savingKeys) showImageCacheDialog = true },
+    )
+
+    DialogPresence(visible = showImageCacheDialog) {
+        ValueSelectorDialog(
+            title = stringResource(R.string.settings_cache_image_size_limit_label),
+            selectedValue = coilDiskCacheMaxSize,
+            values = CoilDiskCacheMaxSize.values().toList(),
+            onValueSelected = { mode ->
+                if (mode == CoilDiskCacheMaxSize.Custom) {
+                    showCoilCustomDiskCacheDialog = true
+                } else if (mode != coilDiskCacheMaxSize) {
+                    writer.save(coilDiskCacheMaxSizeKey, mode) {
+                        coilDiskCacheMaxSize = mode
+                        if (writer.isActive()) RestartAppDialog.showDialog()
+                    }
+                }
+            },
+            valueText = { it.text },
+            onDismiss = { showImageCacheDialog = false }
+        )
+    }
+
+    DialogPresence(visible = showCoilCustomDiskCacheDialog) {
+        InputNumericDialog(
+            title = stringResource(R.string.settings_cache_action_set_custom_size),
+            placeholder = stringResource(R.string.settings_cache_custom_size_input_hint),
+            value = coilCustomDiskCache.toString(),
+            range = customCacheSizeRange,
+            onDismiss = { showCoilCustomDiskCacheDialog = false },
+            setValue = { size ->
+                showCoilCustomDiskCacheDialog = false
+                if (coilDiskCacheMaxSize != CoilDiskCacheMaxSize.Custom || size != coilCustomDiskCache) {
+                    writer.save(
+                        coilDiskCacheMaxSizeKey,
+                        CoilDiskCacheMaxSize.Custom,
+                        PROFILE_IMAGE_CACHE_CUSTOM_MB to size,
+                    ) {
+                        coilDiskCacheMaxSize = CoilDiskCacheMaxSize.Custom
+                        coilCustomDiskCache = size
+                        if (writer.isActive()) RestartAppDialog.showDialog()
+                    }
+                }
+            }
+        )
+    }
+}
+
+@UnstableApi
+@Composable
+private fun SongCacheLimitOption(
+    writer: CacheSettingsWriter,
+    requestPlayerRestart: () -> Unit,
+    exoPlayerDiskCacheMaxSizeState: MutableState<ExoPlayerDiskCacheMaxSize>,
+    showExoPlayerCustomCacheDialogState: MutableState<Boolean>,
+    exoPlayerCustomCacheState: MutableState<Int>,
+) {
+    var exoPlayerDiskCacheMaxSize by exoPlayerDiskCacheMaxSizeState
+    var showExoPlayerCustomCacheDialog by showExoPlayerCustomCacheDialogState
+    var exoPlayerCustomCache by exoPlayerCustomCacheState
+
+    var showSongCacheDialog by remember { mutableStateOf(false) }
+
+    DataCacheOptionEntry(
+        DataCacheOption.Songs,
+        selectedValueText = when (exoPlayerDiskCacheMaxSize) {
+            ExoPlayerDiskCacheMaxSize.Custom -> "${stringResource(R.string.common_option_custom)}: ${exoPlayerCustomCache}MB"
+            ExoPlayerDiskCacheMaxSize.Disabled -> stringResource(R.string.common_action_turn_off)
+            else -> exoPlayerDiskCacheMaxSize.text
+        },
+        loading = exoPlayerDiskCacheMaxSizeKey in writer.savingKeys,
+        onClick = { if (exoPlayerDiskCacheMaxSizeKey !in writer.savingKeys) showSongCacheDialog = true },
+    )
+
+    DialogPresence(visible = showSongCacheDialog) {
+        ValueSelectorDialog(
+            title = stringResource(R.string.settings_cache_song_size_limit_label),
+            selectedValue = exoPlayerDiskCacheMaxSize,
+            values = ExoPlayerDiskCacheMaxSize.values().toList(),
+            onValueSelected = { mode ->
+                if (mode == ExoPlayerDiskCacheMaxSize.Custom) {
+                    showExoPlayerCustomCacheDialog = true
+                } else if (mode != exoPlayerDiskCacheMaxSize) {
+                    writer.save(exoPlayerDiskCacheMaxSizeKey, mode) {
+                        exoPlayerDiskCacheMaxSize = mode
+                        if (writer.isActive()) requestPlayerRestart()
+                    }
+                }
+            },
+            valueText = { it.text },
+            onDismiss = { showSongCacheDialog = false }
+        )
+    }
+
+    DialogPresence(visible = showExoPlayerCustomCacheDialog) {
+        InputNumericDialog(
+            title = stringResource(R.string.settings_cache_action_set_custom_size),
+            placeholder = stringResource(R.string.settings_cache_custom_size_input_hint),
+            value = exoPlayerCustomCache.toString(),
+            range = customCacheSizeRange,
+            onDismiss = { showExoPlayerCustomCacheDialog = false },
+            setValue = { size ->
+                showExoPlayerCustomCacheDialog = false
+                if (exoPlayerDiskCacheMaxSize != ExoPlayerDiskCacheMaxSize.Custom || size != exoPlayerCustomCache) {
+                    writer.save(
+                        exoPlayerDiskCacheMaxSizeKey,
+                        ExoPlayerDiskCacheMaxSize.Custom,
+                        exoPlayerCustomCacheKey to size,
+                    ) {
+                        exoPlayerDiskCacheMaxSize = ExoPlayerDiskCacheMaxSize.Custom
+                        exoPlayerCustomCache = size
+                        if (writer.isActive()) requestPlayerRestart()
+                    }
+                }
+            }
+        )
+    }
+}
+
+@UnstableApi
+@Composable
+private fun DownloadCacheLimitOption(
+    writer: CacheSettingsWriter,
+    exoPlayerDiskDownloadCacheMaxSizeState: MutableState<ExoPlayerDiskDownloadCacheMaxSize>,
+) {
+    var exoPlayerDiskDownloadCacheMaxSize by exoPlayerDiskDownloadCacheMaxSizeState
+
+    var showDownloadCacheDialog by remember { mutableStateOf(false) }
+
+    DataCacheOptionEntry(
+        DataCacheOption.Downloads,
+        selectedValueText = exoPlayerDiskDownloadCacheMaxSize.text,
+        onClick = { showDownloadCacheDialog = true },
+    )
+
+    DialogPresence(visible = showDownloadCacheDialog) {
+        ValueSelectorDialog(
+            title = stringResource(R.string.settings_downloads_storage_limit_label),
+            selectedValue = exoPlayerDiskDownloadCacheMaxSize,
+            values = ExoPlayerDiskDownloadCacheMaxSize.values().toList(),
+            onValueSelected = {
+                writer.save(exoPlayerDiskDownloadCacheMaxSizeKey, it) {
+                    exoPlayerDiskDownloadCacheMaxSize = it
+                    if (writer.isActive()) RestartAppDialog.showDialog()
+                }
+            },
+            valueText = { it.text },
+            onDismiss = { showDownloadCacheDialog = false }
+        )
+    }
+
+    if (writer.downloadLimitBlocked) SettingsDescription(stringResource(R.string.storage_download_limit_preserves_audio), important = true)
+}
+
+@UnstableApi
+@Composable
+private fun CacheLocationOption(
+    writer: CacheSettingsWriter,
+    scope: CoroutineScope,
+    showLocation: Boolean,
+    exoPlayerCacheLocation: ExoPlayerCacheLocation,
+    pendingLocationState: MutableState<ExoPlayerCacheLocation?>,
+) {
+    var pendingLocation by pendingLocationState
+
+    var showCacheLocationDialog by remember { mutableStateOf(false) }
+    if (showLocation) {
+        DataCacheOptionEntry(
+            DataCacheOption.Location,
+            selectedValueText = exoPlayerCacheLocation.text,
+            loading = exoPlayerCacheLocationKey in writer.savingKeys,
+            onClick = { if (exoPlayerCacheLocationKey !in writer.savingKeys) showCacheLocationDialog = true }
+        )
+    }
+
+    SettingsDescription(stringResource(R.string.settings_cache_private_location_description), important = true)
+    if (pendingLocation != null) {
+        SettingsDescription(stringResource(R.string.settings_cache_location_change_pending), important = true)
+    }
+
+    DialogPresence(visible = showCacheLocationDialog) {
+        ValueSelectorDialog(
+            title = stringResource(R.string.settings_cache_location_label),
+            selectedValue = exoPlayerCacheLocation,
+            values = ExoPlayerCacheLocation.values().toList(),
+            onValueSelected = {
+                writer.requestLocation(scope, it) {
+                    pendingLocation = it.takeUnless { location -> location == exoPlayerCacheLocation }
+                    if (writer.isActive() && pendingLocation != null) RestartAppDialog.showDialog()
+                }
+            },
+            valueText = { it.text },
+            onDismiss = { showCacheLocationDialog = false }
+        )
+    }
+}

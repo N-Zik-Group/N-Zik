@@ -18,22 +18,16 @@ import app.n_zik.android.data.profiles.cleanup.CleanupAction
 import app.n_zik.android.data.profiles.cleanup.CleanupResult
 import app.n_zik.android.data.profiles.cleanup.WaveformCleanupTarget
 import app.n_zik.android.data.profiles.cleanup.captureFiles
-import app.n_zik.android.data.profiles.cleanup.cleanConfirmedFiles
-import app.n_zik.android.data.profiles.cleanup.cleanLiveFiles
-import app.n_zik.android.data.profiles.cleanup.cleanNetworkCaches
 import app.n_zik.android.data.profiles.preferences.isLegacyStorageShared
 import app.n_zik.android.data.profiles.storage.ProfileCacheLocationMigration
 import app.n_zik.android.data.profiles.storage.ProfileDataItem
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
 import app.n_zik.android.data.profiles.storage.isProcessStorageProfile
-import app.n_zik.android.data.profiles.storage.profileStorageIdentity
-import app.n_zik.android.feature.rewind.screen.share.withRewindCaptures
 import app.n_zik.android.feature.settings.components.common.reset.SettingsPlayerRestart
 import app.n_zik.android.feature.settings.components.data.space.FetchedLyricsCleanup
 import app.n_zik.android.feature.settings.components.data.space.ProfileStorageUsage
 import app.n_zik.android.feature.settings.components.data.space.captureFetchedLyrics
-import app.n_zik.android.feature.settings.components.data.space.clearFetchedLyrics
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 
@@ -88,7 +82,7 @@ internal suspend fun cleanActiveMedia(
     val streamingCleanup = CompletableDeferred<ActiveStreamingCleanup.Outcome>()
     val downloadCleanup = CompletableDeferred<CleanupResult>()
     val replacement = CompletableDeferred<Boolean>()
-    val afterPlaybackStops: ((ActiveStreamingCleanup.BoundCache?) -> Unit)? = if (streamingUsesPlayer && streaming != null) {
+    val afterPlaybackStops: ((ActiveStreamingCleanup.BoundCache?) -> Unit)? = if (streamingUsesPlayer) {
         { bound ->
             streamingCleanup.complete(
                 runCatching { ActiveStreamingCleanup.removeConfirmed(context, streaming.target, bound, playing = null) }
@@ -109,7 +103,6 @@ internal suspend fun cleanActiveMedia(
                         .asCleanupResult(confirmed.target.hasProtectedEntries)
                 }
             })
-            Unit
         }
     }
     withContext(NzikDispatchers.UI) {
@@ -200,15 +193,6 @@ internal data class CleanupPlanItem(
     val blockedReason: Int? = null,
 )
 
-private fun Result<Boolean>.asCleanupResult(): CleanupResult = fold(
-    onSuccess = { if (it) CleanupResult.COMPLETED else CleanupResult.SKIPPED },
-    onFailure = { error ->
-        if (error is CancellationException) throw error
-        Timber.tag("DataStorageCleanup").w(error, "Could not clean the confirmed inactive media cache")
-        CleanupResult.FAILED
-    },
-)
-
 private fun unavailableReason(context: Context, profile: ProfileStorageUsage, action: CleanupAction): Int? =
     when {
         action == CleanupAction.IMAGES && isLegacyStorageShared(context, profile.identity.id, ProfileDataItem.IMAGES) ->
@@ -277,71 +261,12 @@ private suspend fun captureCleanup(
         }
         val target = withContext(NzikDispatchers.DATA) {
             if (action == CleanupAction.DOWNLOADS || action == CleanupAction.STREAMING) {
-                val kind = if (action == CleanupAction.DOWNLOADS) InactiveDownloadCleanup.Kind.DOWNLOADS
-                    else InactiveDownloadCleanup.Kind.STREAMING
-                val active = isProcessStorageProfile(context, profile.identity.id)
-                val live = if (active && binder != null) {
-                    try {
-                        val (current, canRestart) = withContext(NzikDispatchers.UI) {
-                            binder.player.currentMediaItem to (restartPlayer != null && binder.canRestartFromSettings)
-                        }
-                        if (action == CleanupAction.DOWNLOADS) {
-                            ActiveDownloadCleanup.capture(context, profile.identity, current?.mediaId)
-                                ?.let { ConfirmedStorageTarget.ActiveDownloads(it, canRestart) }
-                        } else {
-                            ActiveStreamingCleanup.capture(
-                                context, profile.identity, binder.streamingCleanupCache,
-                                current?.normalizedSongId, includeReading = true,
-                            )
-                                ?.let { ConfirmedStorageTarget.ActiveStreaming(it) }
-                        }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        Timber.tag("DataStorageCleanup").w(error, "Live cleanup could not verify the Media3 target")
-                        null
-                    }
-                } else null
-                if (active) live
-                else DatabaseRestoreJournal.withProfileStorageMutation(context) {
-                    InactiveDownloadCleanup.capture(context, profile.identity, kind)?.let { ConfirmedStorageTarget.InactiveMedia(it) }
-                }
+                captureMediaTarget(context, profile, action, binder, restartPlayer)
             } else {
-                DatabaseRestoreJournal.withProfileStorageMutation(context) {
-                    val live = action in setOf(CleanupAction.IMAGES, CleanupAction.NETWORK, CleanupAction.DIAGNOSTIC_LOGS) &&
-                        isProcessStorageProfile(context, profile.identity.id)
-                    if (live && action == CleanupAction.IMAGES) {
-                        ImageCacheFactory.captureCleanupState { revision ->
-                            captureFiles(context, profile.identity, action, allowActive = true)?.let { files ->
-                                ConfirmedStorageTarget.LiveFiles(files, revision)
-                            }
-                        }
-                    } else if (action == CleanupAction.NETWORK) {
-                        captureFiles(context, profile.identity, action, presenceOnly = true)
-                            ?.let { ConfirmedStorageTarget.LiveFiles(it) }
-                    } else {
-                        captureFiles(context, profile.identity, action, allowActive = live)?.let { files ->
-                            if (live) ConfirmedStorageTarget.LiveFiles(files) else ConfirmedStorageTarget.FileSet(files)
-                        }
-                    }
-                }
+                captureFileTarget(context, profile, action)
             }
         }
-        val executable = target?.takeIf { it.files.isNotEmpty() }
-        val hasProtectedDownloads = target is ConfirmedStorageTarget.ActiveDownloads &&
-            !target.includesPlaying && target.target.hasProtectedEntries
-        CleanupPlanItem(
-            profile, action, executable,
-            when {
-                hasProtectedDownloads -> R.string.storage_cleanup_download_playing
-                target == null && action in setOf(CleanupAction.STREAMING, CleanupAction.DOWNLOADS) -> R.string.storage_cleanup_active_files
-                target == null -> R.string.storage_cleanup_unverified
-                executable == null && action in setOf(CleanupAction.STREAMING, CleanupAction.DOWNLOADS) &&
-                    action.category() in profile.fileCategories -> R.string.storage_cleanup_unverified
-                executable == null -> R.string.storage_cleanup_no_files
-                else -> null
-            },
-        )
+        confirmedCleanupItem(profile, action, target)
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (error: Exception) {
@@ -410,72 +335,104 @@ internal suspend fun executeStorageCleanupTargets(
     binder: PlayerServiceModern.Binder?,
     restartPlayer: SettingsPlayerRestart?,
 ): List<CleanupResult> {
-    val pairedMediaResults = mutableMapOf<InactiveDownloadCleanup.Target, CleanupResult>()
-    val activeMediaResults = mutableMapOf<ProfileStorageIdentity, Pair<CleanupResult?, CleanupResult?>>()
-    return targets.map { item ->
-        try {
-            val inactive = item.target as? ConfirmedStorageTarget.InactiveMedia
-            inactive?.let { pairedMediaResults[it.target] }?.let { return@map it }
-            val owner = item.profile?.identity
-            if (owner != null && profileStorageIdentity(context, owner.id) != owner) {
-                return@map CleanupResult.TARGET_CHANGED
+    val run = StorageCleanupExecution(context, targets, planTargets, binder, restartPlayer)
+    return targets.map { run.execute(it) }
+}
+
+@UnstableApi
+private suspend fun captureMediaTarget(
+    context: Context,
+    profile: ProfileStorageUsage,
+    action: CleanupAction,
+    binder: PlayerServiceModern.Binder?,
+    restartPlayer: SettingsPlayerRestart?,
+): ConfirmedStorageTarget? {
+    val kind = if (action == CleanupAction.DOWNLOADS) InactiveDownloadCleanup.Kind.DOWNLOADS
+        else InactiveDownloadCleanup.Kind.STREAMING
+    if (isProcessStorageProfile(context, profile.identity.id)) {
+        if (binder == null) return null
+        return captureActiveTarget(context, profile, action, binder, restartPlayer)
+    }
+    return DatabaseRestoreJournal.withProfileStorageMutation(context) {
+        InactiveDownloadCleanup.capture(context, profile.identity, kind)?.let { ConfirmedStorageTarget.InactiveMedia(it) }
+    }
+}
+
+@UnstableApi
+private suspend fun captureActiveTarget(
+    context: Context,
+    profile: ProfileStorageUsage,
+    action: CleanupAction,
+    binder: PlayerServiceModern.Binder,
+    restartPlayer: SettingsPlayerRestart?,
+): ConfirmedStorageTarget? {
+    return try {
+        val (current, canRestart) = withContext(NzikDispatchers.UI) {
+            binder.player.currentMediaItem to (restartPlayer != null && binder.canRestartFromSettings)
+        }
+        if (action == CleanupAction.DOWNLOADS) {
+            ActiveDownloadCleanup.capture(context, profile.identity, current?.mediaId)
+                ?.let { ConfirmedStorageTarget.ActiveDownloads(it, canRestart) }
+        } else {
+            ActiveStreamingCleanup.capture(
+                context, profile.identity, binder.streamingCleanupCache,
+                current?.normalizedSongId, includeReading = true,
+            )
+                ?.let { ConfirmedStorageTarget.ActiveStreaming(it) }
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Timber.tag("DataStorageCleanup").w(error, "Live cleanup could not verify the Media3 target")
+        null
+    }
+}
+
+@UnstableApi
+private suspend fun captureFileTarget(
+    context: Context,
+    profile: ProfileStorageUsage,
+    action: CleanupAction,
+): ConfirmedStorageTarget? {
+    return DatabaseRestoreJournal.withProfileStorageMutation(context) {
+        val live = action in setOf(CleanupAction.IMAGES, CleanupAction.NETWORK, CleanupAction.DIAGNOSTIC_LOGS) &&
+            isProcessStorageProfile(context, profile.identity.id)
+        if (live && action == CleanupAction.IMAGES) {
+            ImageCacheFactory.captureCleanupState { revision ->
+                captureFiles(context, profile.identity, action, allowActive = true)?.let { files ->
+                    ConfirmedStorageTarget.LiveFiles(files, revision)
+                }
             }
-            if (owner != null && hasUnpublishedCleanupCopy(context, owner, item.action)) {
-                return@map CleanupResult.SKIPPED
+        } else if (action == CleanupAction.NETWORK) {
+            captureFiles(context, profile.identity, action, presenceOnly = true)
+                ?.let { ConfirmedStorageTarget.LiveFiles(it) }
+        } else {
+            captureFiles(context, profile.identity, action, allowActive = live)?.let { files ->
+                if (live) ConfirmedStorageTarget.LiveFiles(files) else ConfirmedStorageTarget.FileSet(files)
             }
-            when (val target = item.target) {
-                null -> CleanupResult.SKIPPED
-                is ConfirmedStorageTarget.FileSet -> {
-                    if (item.action == CleanupAction.TEMPORARY_FILES) {
-                        withRewindCaptures { cleanConfirmedFiles(context, target.target) }
-                    } else cleanConfirmedFiles(context, target.target)
-                }
-                is ConfirmedStorageTarget.LiveFiles -> {
-                    if (item.action == CleanupAction.NETWORK) cleanNetworkCaches(context, target.target)
-                    else cleanLiveFiles(context, target.target, target.imageRevision)
-                }
-                is ConfirmedStorageTarget.Lyrics -> clearFetchedLyrics(context, target.target)
-                is ConfirmedStorageTarget.InactiveMedia -> DatabaseRestoreJournal.withProfileStorageMutation(context) {
-                    val other = planTargets.firstOrNull { candidate ->
-                        candidate.action != item.action && candidate.profile?.identity == owner &&
-                            candidate.target is ConfirmedStorageTarget.InactiveMedia
-                    }
-                    val otherMedia = other?.target as? ConfirmedStorageTarget.InactiveMedia
-                    if (other != null && otherMedia != null && owner != null &&
-                        !hasUnpublishedCleanupCopy(context, owner, other.action)
-                    ) {
-                        val (first, second) = InactiveDownloadCleanup.executeTogether(context, target.target, otherMedia.target)
-                        pairedMediaResults[otherMedia.target] = second.asCleanupResult()
-                        first.asCleanupResult()
-                    } else if (InactiveDownloadCleanup.execute(context, target.target)) CleanupResult.COMPLETED
-                    else CleanupResult.SKIPPED
-                }
-                is ConfirmedStorageTarget.ActiveStreaming, is ConfirmedStorageTarget.ActiveDownloads -> {
-                    val activeOwner = checkNotNull(owner)
-                    val (streaming, downloads) = activeMediaResults.getOrPut(activeOwner) {
-                        val ready = targets.filter { candidate ->
-                            candidate.profile?.identity == activeOwner &&
-                                (candidate.target is ConfirmedStorageTarget.ActiveStreaming ||
-                                    candidate.target is ConfirmedStorageTarget.ActiveDownloads) &&
-                                !hasUnpublishedCleanupCopy(context, activeOwner, candidate.action)
-                        }
-                        cleanActiveMedia(
-                            context,
-                            ready.firstNotNullOfOrNull { it.target as? ConfirmedStorageTarget.ActiveStreaming },
-                            ready.firstNotNullOfOrNull { it.target as? ConfirmedStorageTarget.ActiveDownloads },
-                            binder,
-                            restartPlayer,
-                        )
-                    }
-                    (if (target is ConfirmedStorageTarget.ActiveStreaming) streaming else downloads)
-                        ?: CleanupResult.SKIPPED
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Timber.tag("DataStorageCleanup").w(error, "Could not clean the confirmed profile storage")
-            CleanupResult.FAILED
         }
     }
+}
+
+@UnstableApi
+private fun confirmedCleanupItem(
+    profile: ProfileStorageUsage,
+    action: CleanupAction,
+    target: ConfirmedStorageTarget?,
+): CleanupPlanItem {
+    val executable = target?.takeIf { it.files.isNotEmpty() }
+    val hasProtectedDownloads = target is ConfirmedStorageTarget.ActiveDownloads &&
+        !target.includesPlaying && target.target.hasProtectedEntries
+    return CleanupPlanItem(
+        profile, action, executable,
+        when {
+            hasProtectedDownloads -> R.string.storage_cleanup_download_playing
+            target == null && action in setOf(CleanupAction.STREAMING, CleanupAction.DOWNLOADS) -> R.string.storage_cleanup_active_files
+            target == null -> R.string.storage_cleanup_unverified
+            executable == null && action in setOf(CleanupAction.STREAMING, CleanupAction.DOWNLOADS) &&
+                action.category() in profile.fileCategories -> R.string.storage_cleanup_unverified
+            executable == null -> R.string.storage_cleanup_no_files
+            else -> null
+        },
+    )
 }

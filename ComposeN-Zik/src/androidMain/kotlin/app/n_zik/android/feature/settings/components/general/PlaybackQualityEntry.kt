@@ -24,7 +24,9 @@ import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
+import app.n_zik.android.design.feedback.shapedPressIndication
 import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.toggles.NzikCheckbox
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
@@ -57,7 +59,13 @@ private fun QualityOption(key: String, label: String) {
     var enabled by rememberPreference(key, true)
     Row(
         Modifier.fillMaxWidth()
-            .toggleable(enabled, role = Role.Checkbox, onValueChange = { enabled = it })
+            .toggleable(
+                value = enabled,
+                interactionSource = null,
+                indication = shapedPressIndication(uiRoundnessShape()),
+                role = Role.Checkbox,
+                onValueChange = { enabled = it },
+            )
             .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

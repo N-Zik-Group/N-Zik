@@ -34,15 +34,16 @@ import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.frame.DialogFrame
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.common.controls.CardCategoryLabel
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsCardSectionDivider
 import app.n_zik.android.feature.settings.components.common.reset.LocalSettingsPlayerRestart
 import app.n_zik.android.feature.settings.components.common.reset.SettingsPlayerRestart
 import app.n_zik.android.feature.settings.components.common.search.LocalSettingsTargets
+import app.n_zik.android.feature.settings.components.common.search.SettingsTargetRegistry
 import app.n_zik.android.feature.settings.components.data.space.ProfileStorageUsage
 import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -117,7 +118,7 @@ internal fun DataStorageCleanup(
     val restartPlayer = LocalSettingsPlayerRestart.current
     val planningScope = rememberCoroutineScope()
     var choosing by remember(selected?.identity) { mutableStateOf(false) }
-    val eligibleActions = CleanupAction.entries.filter { it != CleanupAction.ALL && (it != CleanupAction.THEMES || selected == null) }
+    val eligibleActions = cleanupActions(selected == null)
     val cacheActions = eligibleActions.filterNot { it == CleanupAction.DOWNLOADS || it == CleanupAction.DIAGNOSTIC_LOGS }.toSet()
     val cleanupChoices = remember(selected?.identity) { mutableStateOf(emptySet<CleanupAction>()) }
     var choices by cleanupChoices
@@ -129,11 +130,9 @@ internal fun DataStorageCleanup(
     val searchAction = CleanupAction.entries.firstOrNull { it.searchTargetId == searchRegistry?.storageEntryTarget }
     val searchProfile = searchRegistry?.storageProfileTarget
     LaunchedEffect(searchAction, searchProfile, selected?.identity, inProgress, incompleteResult) {
-        if (searchRegistry != null && !searchRegistry.storageCleanupOpened &&
-            (searchAction == CleanupAction.ALL || searchAction in eligibleActions) &&
-            searchRegistry.storageEntryTarget == searchAction?.searchTargetId &&
-            (searchProfile == null || searchProfile == selected?.identity) && !planning &&
-            !cleanupInProgress.value && incompleteCleanupResult.value == null
+        if (searchRegistry != null && searchRegistry.shouldOpenCleanup(
+                searchAction, eligibleActions, searchProfile, selected, planning,
+            )
         ) {
             searchRegistry.storageCleanupOpened = true
             choices = emptySet()
@@ -142,22 +141,6 @@ internal fun DataStorageCleanup(
     }
     SettingsCardSectionDivider()
     CardCategoryLabel(stringResource(if (selected == null) R.string.storage_cleanup_global_title else R.string.storage_cleanup_profile_title))
-
-    fun planCleanup(actions: Set<CleanupAction>) {
-        val profilesAtClick = scope.toList()
-        val globalAtClick = selected == null
-        val scopeLabel = selected?.label ?: context.getString(R.string.storage_cleanup_all_profiles)
-        choosing = false
-        planning = true
-        planningScope.launch {
-            try {
-                val targets = captureStorageCleanupTargets(context, profilesAtClick, actions, globalAtClick, binder, restartPlayer)
-                confirmation = StorageCleanupPlan(targets, scopeLabel, actions, globalAtClick)
-            } finally {
-                planning = false
-            }
-        }
-    }
 
     val canChooseCleanup = !planning && !cleanupInProgress.value && incompleteCleanupResult.value == null
     OtherSettingsEntry(
@@ -180,145 +163,233 @@ internal fun DataStorageCleanup(
             eligibleActions = eligibleActions,
             cacheActions = cacheActions,
             onDismiss = { choosing = false },
-            onReview = { planCleanup(choices) },
+            onReview = {
+                val actions = choices
+                val profilesAtClick = scope.toList()
+                val globalAtClick = selected == null
+                val scopeLabel = selected?.label ?: context.getString(R.string.storage_cleanup_all_profiles)
+                choosing = false
+                planning = true
+                planningScope.launch {
+                    try {
+                        val targets = captureStorageCleanupTargets(context, profilesAtClick, actions, globalAtClick, binder, restartPlayer)
+                        confirmation = StorageCleanupPlan(targets, scopeLabel, actions, globalAtClick)
+                    } finally {
+                        planning = false
+                    }
+                }
+            },
         )
     }
 
     DialogPresence(target = confirmation) { plan ->
-        val blocked = plan.targets.isNotEmpty() && plan.targets.none { it.target != null } &&
-            plan.targets.any { it.blockedReason != R.string.storage_cleanup_no_files }
-        val description = when {
-            blocked -> stringResource(R.string.storage_cleanup_dialog_unavailable)
-            plan.targets.none { it.target != null } -> stringResource(R.string.storage_cleanup_no_files)
-            else -> stringResource(R.string.storage_cleanup_selected_confirmation)
-        }
-        val containsDownloads = plan.targets.any { it.action == CleanupAction.DOWNLOADS && it.target != null }
-        val details = buildString {
-            append(context.getString(R.string.storage_cleanup_dialog_scope, plan.scopeLabel, description))
-            if (plan.global) {
-                val verifiedProfiles = plan.targets.filter { it.target != null }.mapNotNull { it.profile }
-                    .distinctBy { it.identity }
-                if (verifiedProfiles.isNotEmpty()) {
-                    append('\n')
-                    append(verifiedProfiles.joinToString("\n") { it.label })
-                }
-            }
-            append("\n\n")
-            append(plan.actions.joinToString("\n") { context.getString(it.selectionLabel()) })
-            plan.targets.forEach { item ->
-                val reason = item.blockedReason?.takeUnless { it == R.string.storage_cleanup_no_files } ?: return@forEach
-                append('\n')
-                append(context.getString(
-                    R.string.storage_cleanup_target_detail,
-                    item.profile?.label ?: context.getString(R.string.storage_breakdown_installation),
-                    context.getString(item.action.selectionLabel()),
-                    context.getString(reason),
-                ))
-            }
-            val restartNotice = when {
-                plan.targets.any { (it.target as? ConfirmedStorageTarget.ActiveDownloads)?.includesPlaying == true } ->
-                    R.string.storage_cleanup_media_restart_notice
-                plan.targets.any { it.target is ConfirmedStorageTarget.ActiveStreaming } ->
-                    R.string.storage_cleanup_streaming_restart_notice
-                else -> null
-            }
-            if (restartNotice != null) {
-                append("\n\n")
-                append(context.getString(restartNotice))
-            }
-            if (containsDownloads) {
-                append(' ')
-                append(context.getString(R.string.storage_cleanup_downloads_warning))
-            }
-        }
-        if (plan.targets.none { it.target != null }) {
-            DialogFrame(
-                onDismiss = { confirmation = null },
-                title = stringResource(R.string.storage_cleanup_picker_title),
-                footer = {
-                    ButtonRow(listOf(DialogButton(
-                        stringResource(R.string.common_action_close), { confirmation = null }, danger = true,
-                    )))
-                },
-            ) {
-                BasicText(
-                    details,
-                    style = typography().s.copy(color = colorPalette().text),
-                )
-            }
-        } else ConfirmationDialog(
-            title = stringResource(R.string.storage_cleanup_picker_title),
-            confirmText = stringResource(
-                R.string.common_action_clear,
-            ),
-            text = details,
-            bodyModifier = Modifier.testTag("data.storage.cleanup.confirmation"),
+        StorageCleanupConfirmation(
+            context = context,
+            plan = plan,
             onDismiss = { confirmation = null },
             onConfirm = {
                 confirmation = null
-                if (incompleteCleanupResult.value != null || !cleanupInProgress.compareAndSet(false, true)) {
-                    return@ConfirmationDialog
-                }
-                NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                    try {
-                        val targets = plan.targets.filter { it.target != null || it.blockedReason != R.string.storage_cleanup_no_files }
-                        val outcomes = runStorageCleanupOffMain {
-                            executeStorageCleanupTargets(context, targets, plan.targets, binder, restartPlayer)
-                        }
-                        if (outcomes.any { it == CleanupResult.SKIPPED || it == CleanupResult.FAILED || it == CleanupResult.TARGET_CHANGED }) {
-                            incompleteCleanupResult.value = targets.zip(outcomes) { item, outcome ->
-                                CleanupReportItem(item.profile?.label, item.action, outcome, item.blockedReason)
-                            }
-                        } else if (outcomes.any { it == CleanupResult.COMPLETED }) {
-                            Toaster.s(R.string.storage_cleanup_completed)
-                        }
-                        WaveformExtractor.refreshSignal.tryEmit(System.currentTimeMillis())
-                    } finally {
-                        cleanupRevision.value++
-                        cleanupInProgress.value = false
-                    }
-                }
+                beginConfirmedCleanup(context, plan, binder, restartPlayer)
             },
         )
     }
     DialogPresence(target = incompleteResult) { report ->
-        val result = stringResource(
-            R.string.storage_cleanup_result_counts,
-            report.count { it.result == CleanupResult.COMPLETED },
-            report.count { it.result == CleanupResult.SKIPPED || it.result == CleanupResult.TARGET_CHANGED },
-            report.count { it.result == CleanupResult.FAILED },
-        )
-        val dismiss: () -> Unit = { incompleteCleanupResult.compareAndSet(report, null) }
+        CleanupReportDialog(report)
+    }
+}
+
+private fun cleanupActions(global: Boolean): List<CleanupAction> =
+    CleanupAction.entries.filter { it != CleanupAction.ALL && (it != CleanupAction.THEMES || global) }
+
+private fun SettingsTargetRegistry.shouldOpenCleanup(
+    searchAction: CleanupAction?,
+    eligibleActions: List<CleanupAction>,
+    searchProfile: ProfileStorageIdentity?,
+    selected: ProfileStorageUsage?,
+    planning: Boolean,
+): Boolean = !storageCleanupOpened &&
+    (searchAction == CleanupAction.ALL || searchAction in eligibleActions) &&
+    storageEntryTarget == searchAction?.searchTargetId &&
+    (searchProfile == null || searchProfile == selected?.identity) && !planning &&
+    !cleanupInProgress.value && incompleteCleanupResult.value == null
+
+@UnstableApi
+@Composable
+private fun StorageCleanupConfirmation(
+    context: Context,
+    plan: StorageCleanupPlan,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val blocked = plan.targets.isNotEmpty() && plan.targets.none { it.target != null } &&
+        plan.targets.any { it.blockedReason != R.string.storage_cleanup_no_files }
+    val description = when {
+        blocked -> stringResource(R.string.storage_cleanup_dialog_unavailable)
+        plan.targets.none { it.target != null } -> stringResource(R.string.storage_cleanup_no_files)
+        else -> stringResource(R.string.storage_cleanup_selected_confirmation)
+    }
+    val containsDownloads = plan.targets.any { it.action == CleanupAction.DOWNLOADS && it.target != null }
+    val details = cleanupDescription(context, plan, description, containsDownloads)
+    if (plan.targets.none { it.target != null }) {
         DialogFrame(
-            onDismiss = dismiss,
-            title = stringResource(R.string.storage_breakdown_title),
+            onDismiss = onDismiss,
+            title = stringResource(R.string.storage_cleanup_picker_title),
             footer = {
                 ButtonRow(listOf(DialogButton(
-                    stringResource(R.string.common_action_close), dismiss, danger = true,
+                    stringResource(R.string.common_action_close), onDismiss, danger = true,
                 )))
             },
         ) {
-            val style = typography().s.copy(color = colorPalette().text)
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                BasicText(result, style = style)
-                report.forEach { item ->
-                    val reason = when (item.result) {
-                        CleanupResult.FAILED -> R.string.storage_cleanup_failed
-                        CleanupResult.TARGET_CHANGED -> R.string.storage_cleanup_target_changed
-                        CleanupResult.SKIPPED -> item.blockedReason ?: R.string.storage_cleanup_unverified
-                        else -> null
-                    }
-                    if (reason != null) {
-                        BasicText(
-                            stringResource(
-                                R.string.storage_cleanup_target_detail,
-                                item.profileLabel ?: stringResource(R.string.storage_breakdown_installation),
-                                stringResource(item.action.selectionLabel()),
-                                stringResource(reason),
-                            ),
-                            style = style,
-                        )
-                    }
+            BasicText(
+                details,
+                style = typography().s.copy(color = colorPalette().text),
+            )
+        }
+    } else ConfirmationDialog(
+        title = stringResource(R.string.storage_cleanup_picker_title),
+        confirmText = stringResource(
+            R.string.common_action_clear,
+        ),
+        text = details,
+        bodyModifier = Modifier.testTag("data.storage.cleanup.confirmation"),
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
+    )
+}
+
+@UnstableApi
+private fun cleanupDescription(
+    context: Context,
+    plan: StorageCleanupPlan,
+    description: String,
+    containsDownloads: Boolean,
+): String {
+    return buildString {
+        append(context.getString(R.string.storage_cleanup_dialog_scope, plan.scopeLabel, description))
+        if (plan.global) {
+            val verifiedProfiles = plan.targets.filter { it.target != null }.mapNotNull { it.profile }
+                .distinctBy { it.identity }
+            if (verifiedProfiles.isNotEmpty()) {
+                append('\n')
+                append(verifiedProfiles.joinToString("\n") { it.label })
+            }
+        }
+        append("\n\n")
+        append(plan.actions.joinToString("\n") { context.getString(it.selectionLabel()) })
+        appendBlockedReasons(context, plan)
+        appendCleanupWarnings(context, plan, containsDownloads)
+    }
+}
+
+private fun StringBuilder.appendBlockedReasons(context: Context, plan: StorageCleanupPlan) {
+    plan.targets.forEach { item ->
+        val reason = item.blockedReason?.takeUnless { it == R.string.storage_cleanup_no_files } ?: return@forEach
+        append('\n')
+        append(context.getString(
+            R.string.storage_cleanup_target_detail,
+            item.profile?.label ?: context.getString(R.string.storage_breakdown_installation),
+            context.getString(item.action.selectionLabel()),
+            context.getString(reason),
+        ))
+    }
+}
+
+@UnstableApi
+private fun StringBuilder.appendCleanupWarnings(
+    context: Context,
+    plan: StorageCleanupPlan,
+    containsDownloads: Boolean,
+) {
+    val restartNotice = when {
+        plan.targets.any { (it.target as? ConfirmedStorageTarget.ActiveDownloads)?.includesPlaying == true } ->
+            R.string.storage_cleanup_media_restart_notice
+        plan.targets.any { it.target is ConfirmedStorageTarget.ActiveStreaming } ->
+            R.string.storage_cleanup_streaming_restart_notice
+        else -> null
+    }
+    if (restartNotice != null) {
+        append("\n\n")
+        append(context.getString(restartNotice))
+    }
+    if (containsDownloads) {
+        append(' ')
+        append(context.getString(R.string.storage_cleanup_downloads_warning))
+    }
+}
+
+@UnstableApi
+private fun beginConfirmedCleanup(
+    context: Context,
+    plan: StorageCleanupPlan,
+    binder: PlayerServiceModern.Binder?,
+    restartPlayer: SettingsPlayerRestart?,
+) {
+    if (incompleteCleanupResult.value != null || !cleanupInProgress.compareAndSet(false, true)) {
+        return
+    }
+    NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
+        try {
+            val targets = plan.targets.filter { it.target != null || it.blockedReason != R.string.storage_cleanup_no_files }
+            val outcomes = runStorageCleanupOffMain {
+                executeStorageCleanupTargets(context, targets, plan.targets, binder, restartPlayer)
+            }
+            reportCleanupOutcomes(targets, outcomes)
+            WaveformExtractor.refreshSignal.tryEmit(System.currentTimeMillis())
+        } finally {
+            cleanupRevision.update { it + 1 }
+            cleanupInProgress.value = false
+        }
+    }
+}
+
+private fun reportCleanupOutcomes(targets: List<CleanupPlanItem>, outcomes: List<CleanupResult>) {
+    if (outcomes.any { it == CleanupResult.SKIPPED || it == CleanupResult.FAILED || it == CleanupResult.TARGET_CHANGED }) {
+        incompleteCleanupResult.value = targets.zip(outcomes) { item, outcome ->
+            CleanupReportItem(item.profile?.label, item.action, outcome, item.blockedReason)
+        }
+    } else if (outcomes.any { it == CleanupResult.COMPLETED }) {
+        Toaster.s(R.string.storage_cleanup_completed)
+    }
+}
+
+@Composable
+private fun CleanupReportDialog(report: List<CleanupReportItem>) {
+    val result = stringResource(
+        R.string.storage_cleanup_result_counts,
+        report.count { it.result == CleanupResult.COMPLETED },
+        report.count { it.result == CleanupResult.SKIPPED || it.result == CleanupResult.TARGET_CHANGED },
+        report.count { it.result == CleanupResult.FAILED },
+    )
+    val dismiss: () -> Unit = { incompleteCleanupResult.compareAndSet(report, null) }
+    DialogFrame(
+        onDismiss = dismiss,
+        title = stringResource(R.string.storage_breakdown_title),
+        footer = {
+            ButtonRow(listOf(DialogButton(
+                stringResource(R.string.common_action_close), dismiss, danger = true,
+            )))
+        },
+    ) {
+        val style = typography().s.copy(color = colorPalette().text)
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            BasicText(result, style = style)
+            report.forEach { item ->
+                val reason = when (item.result) {
+                    CleanupResult.FAILED -> R.string.storage_cleanup_failed
+                    CleanupResult.TARGET_CHANGED -> R.string.storage_cleanup_target_changed
+                    CleanupResult.SKIPPED -> item.blockedReason ?: R.string.storage_cleanup_unverified
+                    else -> null
+                }
+                if (reason != null) {
+                    BasicText(
+                        stringResource(
+                            R.string.storage_cleanup_target_detail,
+                            item.profileLabel ?: stringResource(R.string.storage_breakdown_installation),
+                            stringResource(item.action.selectionLabel()),
+                            stringResource(reason),
+                        ),
+                        style = style,
+                    )
                 }
             }
         }

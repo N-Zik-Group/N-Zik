@@ -41,7 +41,7 @@ import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.layout.modifiers.shimmerEffect
 import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.thumbnailShape
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
 import app.n_zik.android.feature.settings.components.common.controls.SettingsEntryVisibility
@@ -213,7 +213,7 @@ private fun StorageSectionBand(label: String, modifier: Modifier = Modifier) {
     BasicText(
         text = label,
         modifier = modifier.fillMaxWidth()
-            .glassChipBackground(palette.accent, thumbnailShape())
+            .glassChipBackground(palette.accent, uiRoundnessShape())
             .padding(horizontal = 8.dp, vertical = 4.dp),
         style = typography().xxs.semiBold.copy(color = palette.onAccent),
     )
@@ -262,5 +262,5 @@ internal fun StorageAmountRow(
 
 @Composable
 private fun StorageAmountPlaceholder() {
-    Spacer(Modifier.size(width = 42.dp, height = 10.dp).clip(thumbnailShape()).shimmerEffect())
+    Spacer(Modifier.size(width = 42.dp, height = 10.dp).clip(uiRoundnessShape()).shimmerEffect())
 }

@@ -15,20 +15,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.feature.settings.components.common.controls.SETTINGS_CARD_ENTER_MILLIS
-import app.n_zik.android.feature.settings.components.common.controls.SETTINGS_CARD_EXIT_MILLIS
-import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
-import app.n_zik.android.feature.settings.components.common.search.settingsEntrySearchIndex
-import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 import app.n_zik.android.data.settings.allowMobileDownloadsKey
 import app.n_zik.android.data.settings.autoDownloadSongKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenAlbumBookmarkedKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenLikedKey
 import app.n_zik.android.data.settings.autoDownloadSongWhenPlaylistBookmarkedKey
 import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.feature.settings.components.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.feature.settings.components.common.controls.SETTINGS_CARD_ENTER_MILLIS
+import app.n_zik.android.feature.settings.components.common.controls.SETTINGS_CARD_EXIT_MILLIS
+import app.n_zik.android.feature.settings.components.common.controls.SettingsSectionCard
+import app.n_zik.android.feature.settings.components.common.search.settingsEntrySearchIndex
+import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
 
 @Composable
 internal fun NetworkDownloadCard(query: String, searchTarget: String) {
@@ -87,50 +86,69 @@ internal fun NetworkDownloadCard(query: String, searchTarget: String) {
                 Column(
                     modifier = Modifier.padding(start = 16.dp)
                 ) {
-                    if (query.isBlank() || stringResource(R.string.settings_enable_autodownload_song_when_liked).contains(query, true) || stringResource(R.string.settings_downloads_on_like_description).contains(query, true)) {
-                        OtherSwitchSettingEntry(
-                            modifier = Modifier.settingsSearchTarget("network.download.settings_enable_autodownload_song_when_liked"),
-                            title = stringResource(R.string.settings_enable_autodownload_song_when_liked),
-                            text = stringResource(R.string.settings_downloads_on_like_description) + masterHint,
-                            isChecked = autoDownloadSongWhenLiked,
-                            enabled = autoDownloadSong,
-                            onCheckedChange = {
-                                autoDownloadSongWhenLiked = it
-                            },
-                            icon = R.drawable.heart
-                        )
-                    }
+                    AutoDownloadCategory(
+                        query = query,
+                        target = "network.download.settings_enable_autodownload_song_when_liked",
+                        title = stringResource(R.string.settings_enable_autodownload_song_when_liked),
+                        description = stringResource(R.string.settings_downloads_on_like_description),
+                        masterHint = masterHint,
+                        enabled = autoDownloadSong,
+                        checked = autoDownloadSongWhenLiked,
+                        icon = R.drawable.heart,
+                        onChange = { autoDownloadSongWhenLiked = it },
+                    )
 
-                    if (query.isBlank() || stringResource(R.string.settings_enable_autodownload_song_when_album_bookmarked).contains(query, true) || stringResource(R.string.settings_downloads_on_album_bookmark_description).contains(query, true)) {
-                        OtherSwitchSettingEntry(
-                            modifier = Modifier.settingsSearchTarget("network.download.settings_enable_autodownload_song_when_album_bookmarked"),
-                            title = stringResource(R.string.settings_enable_autodownload_song_when_album_bookmarked),
-                            text = stringResource(R.string.settings_downloads_on_album_bookmark_description) + masterHint,
-                            isChecked = autoDownloadSongWhenAlbumBookmarked,
-                            enabled = autoDownloadSong,
-                            onCheckedChange = {
-                                autoDownloadSongWhenAlbumBookmarked = it
-                            },
-                            icon = R.drawable.bookmark
-                        )
-                    }
+                    AutoDownloadCategory(
+                        query = query,
+                        target = "network.download.settings_enable_autodownload_song_when_album_bookmarked",
+                        title = stringResource(R.string.settings_enable_autodownload_song_when_album_bookmarked),
+                        description = stringResource(R.string.settings_downloads_on_album_bookmark_description),
+                        masterHint = masterHint,
+                        enabled = autoDownloadSong,
+                        checked = autoDownloadSongWhenAlbumBookmarked,
+                        icon = R.drawable.bookmark,
+                        onChange = { autoDownloadSongWhenAlbumBookmarked = it },
+                    )
 
-                    val playlistTitle = stringResource(R.string.settings_enable_autodownload_song_when_playlist_bookmarked)
-                    val playlistDescription = stringResource(R.string.settings_downloads_on_playlist_bookmark_description)
-                    if (query.isBlank() || playlistTitle.contains(query, true) || playlistDescription.contains(query, true)) {
-                        OtherSwitchSettingEntry(
-                            modifier = Modifier.settingsSearchTarget("network.download.settings_enable_autodownload_song_when_playlist_bookmarked"),
-                            title = playlistTitle,
-                            text = playlistDescription + masterHint,
-                            isChecked = autoDownloadSongWhenPlaylistBookmarked,
-                            enabled = autoDownloadSong,
-                            onCheckedChange = { autoDownloadSongWhenPlaylistBookmarked = it },
-                            icon = R.drawable.bookmark,
-                        )
-                    }
+                    AutoDownloadCategory(
+                        query = query,
+                        target = "network.download.settings_enable_autodownload_song_when_playlist_bookmarked",
+                        title = stringResource(R.string.settings_enable_autodownload_song_when_playlist_bookmarked),
+                        description = stringResource(R.string.settings_downloads_on_playlist_bookmark_description),
+                        masterHint = masterHint,
+                        enabled = autoDownloadSong,
+                        checked = autoDownloadSongWhenPlaylistBookmarked,
+                        icon = R.drawable.bookmark,
+                        onChange = { autoDownloadSongWhenPlaylistBookmarked = it },
+                    )
                 }
             }
         }
     )
 
+}
+
+@Composable
+private fun AutoDownloadCategory(
+    query: String,
+    target: String,
+    title: String,
+    description: String,
+    masterHint: String,
+    enabled: Boolean,
+    checked: Boolean,
+    icon: Int,
+    onChange: (Boolean) -> Unit,
+) {
+    if (query.isBlank() || title.contains(query, true) || description.contains(query, true)) {
+        OtherSwitchSettingEntry(
+            modifier = Modifier.settingsSearchTarget(target),
+            title = title,
+            text = description + masterHint,
+            isChecked = checked,
+            enabled = enabled,
+            onCheckedChange = onChange,
+            icon = icon,
+        )
+    }
 }

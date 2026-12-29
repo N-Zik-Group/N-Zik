@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
@@ -44,6 +45,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -56,6 +58,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
@@ -211,25 +214,11 @@ internal fun StorageChart(
         modifier = Modifier.fillMaxWidth()
             .onGloballyPositioned { origin = it.positionInRoot() }
             .pointerInput(Unit) {
-                fun categoryAt(position: Offset): StorageCategory? {
-                    val point = position + origin
-                    if (bar.height > 0f && point.y >= bar.top && point.y < bar.bottom + 6.dp.toPx()) {
-                        return latestSegments.categoryAt(point.x - bar.left, bar.width)
-                    }
-                    return rowBounds.entries.firstOrNull { it.key in latestCategories && point in it.value }?.key
-                }
-
-                var inspecting = false
-                detectDragGesturesAfterLongPress(
-                    onDragStart = {
-                        inspectedCategory = categoryAt(it)
-                        inspecting = inspectedCategory != null
+                inspectChart(
+                    categoryAt = { position ->
+                        chartCategoryAt(position + origin, bar, latestSegments, rowBounds, latestCategories)
                     },
-                    onDrag = { change, _ ->
-                        if (inspecting) categoryAt(change.position)?.let { inspectedCategory = it }
-                    },
-                    onDragEnd = { inspectedCategory = null },
-                    onDragCancel = { inspectedCategory = null },
+                    onSelect = { inspectedCategory = it },
                 )
             }
             .drawBehind {
@@ -238,32 +227,12 @@ internal fun StorageChart(
                     val progress = leaderProgress.getValue(category).value
                     if (progress <= 0f) continue
                     val marker = (markers[category] ?: rowBounds[category]?.centerLeft)?.minus(origin) ?: continue
-                    val start = segment.startX(bar.width)
-                    val end = segment.endX(bar.width)
-                    if (end <= start) continue
-                    val anchorX = bar.left - origin.x + (start + end) / 2f
-                    val anchorY = bar.bottom - origin.y
-                    val turnY = anchorY + 6.dp.toPx()
-                    val gutterX = marker.x + if (layoutDirection == LayoutDirection.Ltr) {
-                        -8.dp.toPx()
-                    } else {
-                        8.dp.toPx()
-                    }
-                    val path = Path().apply {
-                        moveTo(anchorX, anchorY)
-                        lineTo(anchorX, turnY)
-                        lineTo(gutterX, turnY)
-                        lineTo(gutterX, marker.y)
-                        lineTo(marker.x, marker.y)
-                    }
-                    val visiblePath = if (progress >= 1f) path else {
-                        val measure = PathMeasure().apply { setPath(path, false) }
-                        Path().also { measure.getSegment(0f, measure.length * progress, it, true) }
-                    }
-                    drawPath(
-                        path = visiblePath,
-                        color = category.color,
-                        style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    drawStorageLeader(
+                        segment = segment,
+                        bar = bar,
+                        origin = origin,
+                        marker = marker,
+                        progress = progress,
                     )
                 }
             },
@@ -316,4 +285,72 @@ internal fun StorageChart(
             }
         }
     }
+}
+
+private fun Density.chartCategoryAt(
+    point: Offset,
+    bar: Rect,
+    latestSegments: List<StorageChartSegment>,
+    rowBounds: Map<StorageCategory, Rect>,
+    latestCategories: Set<StorageCategory>,
+): StorageCategory? {
+    if (bar.height > 0f && point.y >= bar.top && point.y < bar.bottom + 6.dp.toPx()) {
+        return latestSegments.categoryAt(point.x - bar.left, bar.width)
+    }
+    return rowBounds.entries.firstOrNull { it.key in latestCategories && point in it.value }?.key
+}
+
+private suspend fun PointerInputScope.inspectChart(
+    categoryAt: (Offset) -> StorageCategory?,
+    onSelect: (StorageCategory?) -> Unit,
+) {
+    var inspecting = false
+    detectDragGesturesAfterLongPress(
+        onDragStart = {
+            val category = categoryAt(it)
+            onSelect(category)
+            inspecting = category != null
+        },
+        onDrag = { change, _ ->
+            if (inspecting) categoryAt(change.position)?.let(onSelect)
+        },
+        onDragEnd = { onSelect(null) },
+        onDragCancel = { onSelect(null) },
+    )
+}
+
+private fun DrawScope.drawStorageLeader(
+    segment: StorageChartSegment,
+    bar: Rect,
+    origin: Offset,
+    marker: Offset,
+    progress: Float,
+) {
+    val start = segment.startX(bar.width)
+    val end = segment.endX(bar.width)
+    if (end <= start) return
+    val anchorX = bar.left - origin.x + (start + end) / 2f
+    val anchorY = bar.bottom - origin.y
+    val turnY = anchorY + 6.dp.toPx()
+    val gutterX = marker.x + if (layoutDirection == LayoutDirection.Ltr) {
+        -8.dp.toPx()
+    } else {
+        8.dp.toPx()
+    }
+    val path = Path().apply {
+        moveTo(anchorX, anchorY)
+        lineTo(anchorX, turnY)
+        lineTo(gutterX, turnY)
+        lineTo(gutterX, marker.y)
+        lineTo(marker.x, marker.y)
+    }
+    val visiblePath = if (progress >= 1f) path else {
+        val measure = PathMeasure().apply { setPath(path, false) }
+        Path().also { measure.getSegment(0f, measure.length * progress, it, true) }
+    }
+    drawPath(
+        path = visiblePath,
+        color = segment.category.color,
+        style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
 }
