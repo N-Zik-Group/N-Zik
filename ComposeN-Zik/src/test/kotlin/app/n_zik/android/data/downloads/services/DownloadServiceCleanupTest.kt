@@ -4,6 +4,7 @@ import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -161,19 +162,7 @@ class DownloadServiceCleanupTest {
             service.onStartCommand(owner.intent(context, DownloadService.ACTION_PAUSE_DOWNLOADS), 0, 2)
             assertTrue(owner.isPaused(context))
             val resume = owner.intent(context, DownloadService.ACTION_RESUME_DOWNLOADS)
-            if (mixed) {
-                val change = owner.intent(context, DownloadService.ACTION_SET_STOP_REASON)
-                    .putExtra(DownloadService.KEY_CONTENT_ID, "other")
-                    .putExtra(DownloadService.KEY_STOP_REASON, 23)
-                service.onStartCommand(change, 0, 3)
-            }
-            if (remove) {
-                val removal = owner.intent(context, DownloadService.ACTION_REMOVE_DOWNLOAD)
-                    .putExtra(DownloadService.KEY_CONTENT_ID, "other")
-                    .putExtra(DOWNLOAD_REMOVE_TOKEN_EXTRA, "test-removal")
-                service.onStartCommand(removal, 0, 3)
-            }
-            if (unowned) service.onStartCommand(android.content.Intent(DownloadService.ACTION_REMOVE_DOWNLOAD), 0, 3)
+            sendInterleavedCommands(service, mixed, remove, unowned)
             if (resumeBeforeRelease || pauseAgain) service.onStartCommand(resume, 0, 3)
             if (pauseAgain) service.onStartCommand(owner.intent(context, DownloadService.ACTION_PAUSE_DOWNLOADS), 0, 4)
             last.close()
@@ -181,35 +170,9 @@ class DownloadServiceCleanupTest {
             main.idle()
             assertNull(MyDownloadHelper.activeCleanup)
             if (!resumeBeforeRelease) {
-                assertTrue(manager.downloadsPaused)
-                assertFalse(transitions.contains(false))
-                if (!remove) assertNull(starts.poll())
-                val expectedId = if (pauseAgain) 4 else if (mixed || remove || unowned) 3 else 2
-                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-                while (shadowOf(service).stopSelfResultId == 0 && System.nanoTime() < deadline) {
-                    main.idle()
-                    Thread.sleep(5)
-                }
-                assertEquals(expectedId, shadowOf(service).stopSelfResultId)
-                assertFalse(transitions.contains(false))
-                assertTrue(owner.isPaused(context))
-                assertEquals(DOWNLOAD_STARTUP_HOLD, disk.getDownload("held")?.stopReason)
+                assertHeldWhilePaused(service, transitions, remove, pauseAgain, mixed, unowned)
             }
-            if (mixed) {
-                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-                while (disk.getDownload("other")?.stopReason != 23 && System.nanoTime() < deadline) Thread.sleep(5)
-                assertEquals(23, disk.getDownload("other")?.stopReason)
-                main.idle()
-                assertFalse(transitions.contains(false))
-            }
-            if (remove) {
-                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-                while (disk.getDownload("other") != null && System.nanoTime() < deadline) Thread.sleep(5)
-                assertNull(disk.getDownload("other"))
-                main.idle()
-                assertFalse(transitions.contains(false))
-                assertEquals(DOWNLOAD_STARTUP_HOLD, disk.getDownload("held")?.stopReason)
-            }
+            assertInterleavedEffects(mixed, remove, transitions)
             if (lateResume) {
                 service.onStartCommand(resume, 0, 3)
                 main.idle()
@@ -225,6 +188,63 @@ class DownloadServiceCleanupTest {
             first.close()
             last.close()
             MyDownloadHelper.resumeDownloadCommands(context, owner)
+        }
+    }
+
+    private fun sendInterleavedCommands(service: MyDownloadService, mixed: Boolean, remove: Boolean, unowned: Boolean) {
+        if (mixed) {
+            val change = owner.intent(context, DownloadService.ACTION_SET_STOP_REASON)
+                .putExtra(DownloadService.KEY_CONTENT_ID, "other")
+                .putExtra(DownloadService.KEY_STOP_REASON, 23)
+            service.onStartCommand(change, 0, 3)
+        }
+        if (remove) {
+            val removal = owner.intent(context, DownloadService.ACTION_REMOVE_DOWNLOAD)
+                .putExtra(DownloadService.KEY_CONTENT_ID, "other")
+                .putExtra(DOWNLOAD_REMOVE_TOKEN_EXTRA, "test-removal")
+            service.onStartCommand(removal, 0, 3)
+        }
+        if (unowned) service.onStartCommand(Intent(DownloadService.ACTION_REMOVE_DOWNLOAD), 0, 3)
+    }
+
+    private fun assertHeldWhilePaused(
+        service: MyDownloadService,
+        transitions: List<Boolean>,
+        remove: Boolean,
+        pauseAgain: Boolean,
+        mixed: Boolean,
+        unowned: Boolean,
+    ) {
+        assertTrue(manager.downloadsPaused)
+        assertFalse(transitions.contains(false))
+        if (!remove) assertNull(starts.poll())
+        val expectedId = if (pauseAgain) 4 else if (mixed || remove || unowned) 3 else 2
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (shadowOf(service).stopSelfResultId == 0 && System.nanoTime() < deadline) {
+            main.idle()
+            Thread.sleep(5)
+        }
+        assertEquals(expectedId, shadowOf(service).stopSelfResultId)
+        assertFalse(transitions.contains(false))
+        assertTrue(owner.isPaused(context))
+        assertEquals(DOWNLOAD_STARTUP_HOLD, disk.getDownload("held")?.stopReason)
+    }
+
+    private fun assertInterleavedEffects(mixed: Boolean, remove: Boolean, transitions: List<Boolean>) {
+        if (mixed) {
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (disk.getDownload("other")?.stopReason != 23 && System.nanoTime() < deadline) Thread.sleep(5)
+            assertEquals(23, disk.getDownload("other")?.stopReason)
+            main.idle()
+            assertFalse(transitions.contains(false))
+        }
+        if (remove) {
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (disk.getDownload("other") != null && System.nanoTime() < deadline) Thread.sleep(5)
+            assertNull(disk.getDownload("other"))
+            main.idle()
+            assertFalse(transitions.contains(false))
+            assertEquals(DOWNLOAD_STARTUP_HOLD, disk.getDownload("held")?.stopReason)
         }
     }
 

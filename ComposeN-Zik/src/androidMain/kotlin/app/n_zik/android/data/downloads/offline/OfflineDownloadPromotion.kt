@@ -2,6 +2,7 @@ package app.n_zik.android.data.downloads.offline
 
 import java.io.EOFException
 import java.io.IOException
+import kotlin.coroutines.CoroutineContext
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -54,6 +55,15 @@ internal fun Cache.removeUnreferencedDownloadKey(index: DownloadIndex, key: Stri
     if (!referenced && mayRemove()) removeResource(key)
 }
 
+@UnstableApi
+private fun DownloadRequest.matchesRendition(length: Long, rendition: PlaybackRendition): Boolean =
+    length > 0L && rendition.format.songId == id && hasOwnedAttemptKey() &&
+        rendition.quality == downloadRequestEffectiveQuality(data)?.name
+
+@UnstableApi
+private fun Cache.verifiedCopy(key: String, length: Long, rendition: PlaybackRendition): Boolean =
+    DownloadValidator.hasValidDownload(this, key, length) && matchesSabrDigest(key, rendition.identity)
+
 /** Publishes a cache-only copy while its unique physical key is reserved. */
 @UnstableApi
 internal suspend fun copyOfflineDownload(
@@ -68,9 +78,7 @@ internal suspend fun copyOfflineDownload(
     val length = rendition.format.contentLength ?: return false
     val key = request.cacheKey
     val coroutine = currentCoroutineContext()
-    if (length <= 0L || rendition.format.songId != request.id || !request.hasOwnedAttemptKey() ||
-        rendition.quality != downloadRequestEffectiveQuality(request.data)?.name
-    ) return false
+    if (!request.matchesRendition(length, rendition)) return false
     val reservation = StreamingCacheReaders.reserveIdle(cache, setOf(key)) ?: return false
     return reservation.use stage@{
         if (!isCurrent() || cache.getCachedSpans(key).isNotEmpty()) return@stage false
@@ -79,39 +87,12 @@ internal suspend fun copyOfflineDownload(
         var published = false
         var holeHeld = true
         try {
-            val metadata = ContentMetadataMutations()
-                .set(OFFLINE_DOWNLOAD_STAGE_KEY, 1L)
-                .set(DOWNLOAD_CACHED_CLEANUP_KEY, 1L)
-                .set(DOWNLOAD_REPRESENTATION_KEY, rendition.identity)
-            ContentMetadataMutations.setContentLength(metadata, length)
-            cache.applyContentMetadataMutations(key, metadata)
-            cache.storeDownloadTechnicalFormat(key, rendition.identity, rendition.format)
+            cache.stageRendition(key, length, rendition)
 
-            val file = cache.startFile(key, 0L, length)
-            try {
-                file.outputStream().buffered().use { output ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                    var remaining = length
-                    while (remaining > 0) {
-                        coroutine.ensureActive()
-                        if (!isCurrent()) return@stage false
-                        val read = source.read(buffer, 0, minOf(remaining, buffer.size.toLong()).toInt())
-                        if (read <= 0) throw EOFException("Cached audio ended before the complete rendition was copied")
-                        output.write(buffer, 0, read)
-                        remaining -= read
-                    }
-                }
-                if (!isCurrent()) return@stage false
-                cache.commitFile(file, length)
-            } finally {
-                // Only files attached by commitFile belong to SimpleCache afterwards.
-                if (cache.getCachedSpans(key).none { it.file == file }) file.delete()
-            }
+            if (!cache.copyCompleteFile(key, length, source, coroutine, isCurrent)) return@stage false
             cache.releaseHoleSpan(hole)
             holeHeld = false
-            if (!canPublish() || !DownloadValidator.hasValidDownload(cache, key, length) ||
-                !cache.matchesSabrDigest(key, rendition.identity)
-            ) return@stage false
+            if (!canPublish() || !cache.verifiedCopy(key, length, rendition)) return@stage false
 
             val now = System.currentTimeMillis()
             publish(Download(
@@ -123,11 +104,7 @@ internal suspend fun copyOfflineDownload(
                 },
             )) {
                 published = true
-                try {
-                    cache.applyContentMetadataMutations(key, ContentMetadataMutations().remove(OFFLINE_DOWNLOAD_STAGE_KEY))
-                } catch (error: Exception) {
-                    Timber.tag("OfflineDownloadPromotion").w(error, "Unable to clear the published promotion marker")
-                }
+                cache.clearOfflineStage(key)
                 reservation.close()
             }
             published
@@ -136,6 +113,57 @@ internal suspend fun copyOfflineDownload(
             if (!published) cache.removeResource(key)
         }
     }
+}
+
+@UnstableApi
+private fun Cache.clearOfflineStage(key: String) {
+    try {
+        applyContentMetadataMutations(key, ContentMetadataMutations().remove(OFFLINE_DOWNLOAD_STAGE_KEY))
+    } catch (error: Exception) {
+        Timber.tag("OfflineDownloadPromotion").w(error, "Unable to clear the published promotion marker")
+    }
+}
+
+@UnstableApi
+private fun Cache.copyCompleteFile(
+    key: String,
+    length: Long,
+    source: DataSource,
+    coroutine: CoroutineContext,
+    isCurrent: () -> Boolean,
+): Boolean {
+    val file = startFile(key, 0L, length)
+    try {
+        file.outputStream().buffered().use { output ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            var remaining = length
+            while (remaining > 0) {
+                coroutine.ensureActive()
+                if (!isCurrent()) return false
+                val read = source.read(buffer, 0, minOf(remaining, buffer.size.toLong()).toInt())
+                if (read <= 0) throw EOFException("Cached audio ended before the complete rendition was copied")
+                output.write(buffer, 0, read)
+                remaining -= read
+            }
+        }
+        if (!isCurrent()) return false
+        commitFile(file, length)
+    } finally {
+        // Only files attached by commitFile belong to SimpleCache afterwards.
+        if (getCachedSpans(key).none { it.file == file }) file.delete()
+    }
+    return true
+}
+
+@UnstableApi
+private fun Cache.stageRendition(key: String, length: Long, rendition: PlaybackRendition) {
+    val metadata = ContentMetadataMutations()
+        .set(OFFLINE_DOWNLOAD_STAGE_KEY, 1L)
+        .set(DOWNLOAD_CACHED_CLEANUP_KEY, 1L)
+        .set(DOWNLOAD_REPRESENTATION_KEY, rendition.identity)
+    ContentMetadataMutations.setContentLength(metadata, length)
+    applyContentMetadataMutations(key, metadata)
+    storeDownloadTechnicalFormat(key, rendition.identity, rendition.format)
 }
 
 @UnstableApi

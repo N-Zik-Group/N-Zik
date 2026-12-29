@@ -128,42 +128,61 @@ internal suspend fun MyDownloadHelper.submitQualityRefresh(
     try {
         return withDownloadBatch(owner, targets.size, { submitted.size }) { batch ->
             withContext(batch) {
-                for (songId in targets) {
-                    if (!isNetworkConnected(context)) {
-                        if (submitted.isNotEmpty()) break
-                        Toaster.noInternet()
-                        return@withContext null
-                    }
-                    if (owner != ProfileDownloadCommands.capture(context) || quality != DownloadQualityFormat.High || downloadNetworkBlocked(context)) {
-                        if (submitted.isNotEmpty()) break
-                        Toaster.e(R.string.downloads_failed)
-                        return@withContext null
-                    }
-                    val request = try {
-                        submitTitle(songId)
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        Timber.tag("MyDownloadHelper").w(error, "Unable to submit a re-download request")
-                        null
-                    }
-                    if (request == null) continue
-                    submitted += request
-                }
-                submitted.size
+                submitQualityTargets(context, refresh, submitted, submitTitle)
             }
         }
     } finally {
-        if (submitted.isNotEmpty()) {
-            scope.launch {
-                for (request in submitted) {
-                    try {
-                        preloadDownloadMetadata(context, request, owner)
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        Timber.tag("MyDownloadHelper").w(error, "Unable to preload re-download metadata")
-                    }
+        preloadSubmitted(scope, context, owner, submitted)
+    }
+}
+
+private suspend fun submitQualityTargets(
+    context: Context,
+    refresh: MyDownloadHelper.QualityRefresh,
+    submitted: MutableList<DownloadRequest>,
+    submitTitle: suspend (String) -> DownloadRequest?,
+): Int? {
+    val (owner, quality, targets) = refresh
+    for (songId in targets) {
+        if (!isNetworkConnected(context)) {
+            if (submitted.isNotEmpty()) break
+            Toaster.noInternet()
+            return null
+        }
+        if (owner != ProfileDownloadCommands.capture(context) || quality != DownloadQualityFormat.High || downloadNetworkBlocked(context)) {
+            if (submitted.isNotEmpty()) break
+            Toaster.e(R.string.downloads_failed)
+            return null
+        }
+        val request = try {
+            submitTitle(songId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("MyDownloadHelper").w(error, "Unable to submit a re-download request")
+            null
+        }
+        if (request == null) continue
+        submitted += request
+    }
+    return submitted.size
+}
+
+private fun preloadSubmitted(
+    scope: CoroutineScope,
+    context: Context,
+    owner: ProfileDownloadCommands,
+    submitted: List<DownloadRequest>,
+) {
+    if (submitted.isNotEmpty()) {
+        scope.launch {
+            for (request in submitted) {
+                try {
+                    preloadDownloadMetadata(context, request, owner)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Timber.tag("MyDownloadHelper").w(error, "Unable to preload re-download metadata")
                 }
             }
         }

@@ -34,7 +34,17 @@ internal class DownloadHttpRangeDataSource(
         beforeOpen()
         remaining = C.LENGTH_UNSET.toLong()
         val bounded = dataSpec.customData is BoundedStreamRange
-        val opened = try {
+        val opened = openRange(dataSpec, bounded)
+        if (isVerifiedSabr()) return opened
+        val status = upstream.responseCode
+        if (bounded && status != HttpURLConnection.HTTP_PARTIAL) throw DownloadRepresentationMismatch()
+        if (!verifyResumedRanges && status != HttpURLConnection.HTTP_PARTIAL) return opened
+
+        return validatedLength(dataSpec, status, opened)
+    }
+
+    private fun openRange(dataSpec: DataSpec, bounded: Boolean): Long {
+        return try {
             source.open(dataSpec)
         } catch (error: IOException) {
             if ((bounded || verifyResumedRanges && dataSpec.position > 0L) &&
@@ -45,11 +55,9 @@ internal class DownloadHttpRangeDataSource(
             ) throw DownloadRepresentationMismatch(error)
             throw error
         }
-        if (isVerifiedSabr()) return opened
-        val status = upstream.responseCode
-        if (bounded && status != HttpURLConnection.HTTP_PARTIAL) throw DownloadRepresentationMismatch()
-        if (!verifyResumedRanges && status != HttpURLConnection.HTTP_PARTIAL) return opened
+    }
 
+    private fun validatedLength(dataSpec: DataSpec, status: Int, opened: Long): Long {
         val headers = source.responseHeaders
         fun header(name: String): String? {
             val values = headers.entries.filter { it.key.equals(name, ignoreCase = true) }.flatMap { it.value }
@@ -67,7 +75,10 @@ internal class DownloadHttpRangeDataSource(
             remaining = rangeLength
             return rangeLength
         }
+        return remainingFullBody(dataSpec, total, contentLength, opened)
+    }
 
+    private fun remainingFullBody(dataSpec: DataSpec, total: Long?, contentLength: Long?, opened: Long): Long {
         // OkHttp advances inside the full body but reports the requested length for bounded reads.
         if (total != null && contentLength != null && total != contentLength) throw DownloadRepresentationMismatch()
         val fullLength = total ?: contentLength ?: return opened

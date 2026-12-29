@@ -6,6 +6,8 @@ import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadIndex
+import androidx.media3.exoplayer.offline.DownloadRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -84,27 +86,11 @@ internal class OfflineDownloadCoordinator(
         val quality = context.preferences.getEnum(downloadQualityFormatKey, DownloadQualityFormat.Auto)
         val metered = context.isConnectionMetered()
         val admission = OfflineBatch(owner, targets.mapTo(mutableSetOf()) { it.mediaId })
-        synchronized(offlineLock) {
-            if (exiting || owner in pausedOfflineOwners || owner.isPaused(context)) return@withContext
-            admission.pending.removeAll { id -> offlineCleanups.any { it.matches(owner, id) } }
-            offlineBatches += admission
-        }
+        if (!admitBatch(context, owner, admission)) return@withContext
         try {
             var copied = 0
             ledger.forEachReady(targets, MediaItem::mediaId) { item ->
-                if (!requestAllowed() || owner != ProfileDownloadCommands.capture(context)) return@forEachReady
-                val id = item.mediaId
-                fun mayCopy() = requestAllowed() && synchronized(offlineLock) { id in admission.pending }
-                if (!mayCopy()) return@forEachReady
-                val accepted = ledger.withDownloadCommand(owner, id) {
-                    if (!mayCopy()) return@withDownloadCommand false
-                    promoteOfflineDownload(
-                        context, item, owner, announceRejection = false,
-                        requestedQuality = quality, metered = metered, requestAllowed = ::mayCopy,
-                    )
-                }
-                synchronized(offlineLock) { admission.pending.remove(id) }
-                if (accepted) copied++
+                if (copyBatchItem(context, owner, item, admission, quality, metered, requestAllowed)) copied++
             }
             if (!requestAllowed() || owner != ProfileDownloadCommands.capture(context)) return@withContext
             when (copied) {
@@ -115,6 +101,39 @@ internal class OfflineDownloadCoordinator(
         } finally {
             synchronized(offlineLock) { offlineBatches.remove(admission) }
         }
+    }
+
+    private fun admitBatch(context: Context, owner: ProfileDownloadCommands, admission: OfflineBatch): Boolean {
+        synchronized(offlineLock) {
+            if (exiting || owner in pausedOfflineOwners || owner.isPaused(context)) return false
+            admission.pending.removeAll { id -> offlineCleanups.any { it.matches(owner, id) } }
+            offlineBatches += admission
+        }
+        return true
+    }
+
+    private suspend fun copyBatchItem(
+        context: Context,
+        owner: ProfileDownloadCommands,
+        item: MediaItem,
+        admission: OfflineBatch,
+        quality: DownloadQualityFormat,
+        metered: Boolean,
+        requestAllowed: () -> Boolean,
+    ): Boolean {
+        if (!requestAllowed() || owner != ProfileDownloadCommands.capture(context)) return false
+        val id = item.mediaId
+        fun mayCopy() = requestAllowed() && synchronized(offlineLock) { id in admission.pending }
+        if (!mayCopy()) return false
+        val accepted = ledger.withDownloadCommand(owner, id) {
+            if (!mayCopy()) return@withDownloadCommand false
+            promoteOfflineDownload(
+                context, item, owner, announceRejection = false,
+                requestedQuality = quality, metered = metered, requestAllowed = ::mayCopy,
+            )
+        }
+        synchronized(offlineLock) { admission.pending.remove(id) }
+        return accepted
     }
 
     suspend fun promoteOfflineDownload(
@@ -137,26 +156,76 @@ internal class OfflineDownloadCoordinator(
             return false
         }
 
-        val token = UUID.randomUUID().toString()
-        val key = owner to id
-        val admission = OfflineCopy()
-        // Service admission checks the same locks in this order.
-        synchronized(helper) {
-            if (ledger.hasPendingAddOrRemoval(owner, id)) return false
-            synchronized(offlineLock) {
-                if (exiting || owner in pausedOfflineOwners || key in offlineCopies ||
-                    offlineCleanups.any { it.matches(owner, id) }
-                ) return false
-                offlineCopies[key] = admission
+        return OfflinePromotion(context, mediaItem, owner, announceRejection, requestAllowed)
+            .run(requestedQuality, metered)
+    }
+
+    private inner class OfflinePromotion(
+        private val context: Context,
+        private val mediaItem: MediaItem,
+        private val owner: ProfileDownloadCommands,
+        private val announceRejection: Boolean,
+        private val requestAllowed: () -> Boolean,
+    ) {
+        private val id = mediaItem.mediaId
+        private val token = UUID.randomUUID().toString()
+        private val key = owner to id
+        private val admission = OfflineCopy()
+        private var parentalAtPublication = false
+        private var blocked = false
+
+        suspend fun run(requestedQuality: DownloadQualityFormat?, metered: Boolean): Boolean {
+            if (!reserve()) return false
+            try {
+                return copyToIndex(requestedQuality, metered)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("MyDownloadHelper").w(error, "Unable to save the cached download")
+                if (announceRejection && isCurrent()) {
+                    if (error is Cache.CacheException) Toaster.e(R.string.downloads_failed) else Toaster.noInternet()
+                }
+                return false
+            } finally {
+                synchronized(offlineLock) { offlineCopies.remove(key, admission) }
             }
         }
-        fun isAdmitted(): Boolean = requestAllowed() && synchronized(offlineLock) { offlineCopies[key] === admission }
-        fun isCurrent(): Boolean = isAdmitted() && owner == ProfileDownloadCommands.capture(context) && !owner.isPaused(context)
 
-        try {
+        private suspend fun copyToIndex(requestedQuality: DownloadQualityFormat?, metered: Boolean): Boolean {
             val index = helper.getDownloadManager(context).downloadIndex
             if (!helper.isBoundDownloadOwner(owner) || !isCurrent()) return false
             val indexed = index.getDownload(id)
+            if (!canCopy(indexed)) return false
+            val request = createDownloadRequest(context, mediaItem, token, requestedQuality, metered)
+                .withCacheKey(downloadAttemptCacheKey(id, token))
+            val quality = downloadRequestEffectiveQuality(request.data)?.name ?: return false
+            val copied = copy(request, quality, index, indexed)
+            if (copied && owner == ProfileDownloadCommands.capture(context)) {
+                recordCopy(request, index)
+            } else if (announceRejection && !blocked && isCurrent()) {
+                Toaster.noInternet()
+            }
+            return copied
+        }
+
+        private fun reserve(): Boolean {
+            // Service admission checks the same locks in this order.
+            synchronized(helper) {
+                if (ledger.hasPendingAddOrRemoval(owner, id)) return false
+                synchronized(offlineLock) {
+                    if (exiting || owner in pausedOfflineOwners || key in offlineCopies ||
+                        offlineCleanups.any { it.matches(owner, id) }
+                    ) return false
+                    offlineCopies[key] = admission
+                }
+            }
+            return true
+        }
+
+        private fun isAdmitted(): Boolean = requestAllowed() && synchronized(offlineLock) { offlineCopies[key] === admission }
+        private fun isCurrent(): Boolean = isAdmitted() && owner == ProfileDownloadCommands.capture(context) && !owner.isPaused(context)
+
+        private suspend fun canCopy(indexed: Download?): Boolean {
             // Wait until Media3's terminal event is reflected in the app before replacing its failure.
             if (indexed != null && helper.downloads.value[id]?.matchesFailedDownload(indexed) != true) {
                 if (announceRejection && indexed.state != Download.STATE_COMPLETED) Toaster.noInternet()
@@ -168,75 +237,76 @@ internal class OfflineDownloadCoordinator(
                 if (announceRejection) Toaster.w(R.string.parental_control_is_enabled)
                 return false
             }
+            parentalAtPublication = parental
+            return true
+        }
 
-            val request = createDownloadRequest(context, mediaItem, token, requestedQuality, metered)
-                .withCacheKey(downloadAttemptCacheKey(id, token))
-            val quality = downloadRequestEffectiveQuality(request.data)?.name ?: return false
-            var parentalAtPublication = parental
-            var blocked = false
-            val copied = DownloadCachePromotion.withOfflineSource(context, id, quality) { source, rendition, ownsSource ->
-                copyOfflineDownload(helper.downloadCache, request, source, rendition, ::isAdmitted, canPublish = admission@{
-                    if (!isCurrent()) return@admission false
-                    parentalAtPublication = context.preferences.getBoolean(parentalControlEnabledKey, false)
-                    blocked = parentalAtPublication && (isExplicitDownloadItem(mediaItem) ||
-                        Database.songTable.findByIdDirect(id)?.title?.isExplicitPlaybackTitle() == true)
-                    if (blocked && announceRejection) Toaster.w(R.string.parental_control_is_enabled)
-                    !blocked
-                }) { download, onPublished ->
-                    fun mayPublish(): Boolean = isCurrent() && ownsSource() && parentalAtPublication ==
-                        context.preferences.getBoolean(parentalControlEnabledKey, false)
-                    val published = binding.publishOfflineCopy(download, ::mayPublish, previousFailure = indexed) {
-                        if (!mayPublish()) return@publishOfflineCopy false
-                        synchronized(offlineLock) {
-                            if (owner in pausedOfflineOwners || offlineCopies[key] !== admission) return@synchronized false
-                            admission.publicationClaimed = true
-                            true
-                        }
-                    }
-                    if (published) {
-                        onPublished()
-                        streamUrlCache.invalidate(id)
-                        if (owner == ProfileDownloadCommands.capture(context)) helper.syncDownloads(download, owner)
-                        indexed?.ownedFailedDownloadKey()?.let { retiredKey ->
-                            coroutineScope.launch {
-                                removeRetiredDownloadKey(
-                                    context, owner, index, helper.downloadCache, retiredKey, ::isCurrentPlaybackCacheKey,
-                                )
-                            }
-                        }
-                        val remove = synchronized(offlineLock) {
-                            offlineCopies.remove(key, admission)
-                            admission.removeAfterPublication
-                        }
-                        if (remove && owner == ProfileDownloadCommands.capture(context)) {
-                            ledger.removeDownloadInternal(context, id, owner)
-                        }
-                    }
+        private suspend fun copy(
+            request: DownloadRequest,
+            quality: String,
+            index: DownloadIndex,
+            indexed: Download?,
+        ): Boolean = DownloadCachePromotion.withOfflineSource(context, id, quality) { source, rendition, ownsSource ->
+            copyOfflineDownload(helper.downloadCache, request, source, rendition, ::isAdmitted, ::canPublish) { download, onPublished ->
+                publish(download, index, indexed, ownsSource, onPublished)
+            }
+        }
+
+        private suspend fun canPublish(): Boolean {
+            if (!isCurrent()) return false
+            parentalAtPublication = context.preferences.getBoolean(parentalControlEnabledKey, false)
+            blocked = parentalAtPublication && (isExplicitDownloadItem(mediaItem) ||
+                Database.songTable.findByIdDirect(id)?.title?.isExplicitPlaybackTitle() == true)
+            if (blocked && announceRejection) Toaster.w(R.string.parental_control_is_enabled)
+            return !blocked
+        }
+
+        private fun publish(
+            download: Download,
+            index: DownloadIndex,
+            indexed: Download?,
+            ownsSource: () -> Boolean,
+            onPublished: () -> Unit,
+        ) {
+            fun mayPublish(): Boolean = isCurrent() && ownsSource() && parentalAtPublication ==
+                context.preferences.getBoolean(parentalControlEnabledKey, false)
+            val published = binding.publishOfflineCopy(download, ::mayPublish, previousFailure = indexed) {
+                if (!mayPublish()) return@publishOfflineCopy false
+                synchronized(offlineLock) {
+                    if (owner in pausedOfflineOwners || offlineCopies[key] !== admission) return@synchronized false
+                    admission.publicationClaimed = true
+                    true
                 }
             }
-            if (copied && owner == ProfileDownloadCommands.capture(context)) {
-                insertDownloadSong(context, mediaItem, owner)
-                helper.downloads.value[id]?.takeIf { it.request == request && it.state == Download.STATE_COMPLETED }
-                    ?.let { download ->
-                        binding.publishDownloadFormat(context, download, owner, isCurrentIndexRow = {
-                            !ledger.isDownloadRemovalPending(owner, id) &&
-                                index.getDownload(id)?.let { it.state == Download.STATE_COMPLETED && it.request == request } == true
-                        })
-                    }
-            } else if (announceRejection && !blocked && isCurrent()) {
-                Toaster.noInternet()
+            if (!published) return
+            onPublished()
+            streamUrlCache.invalidate(id)
+            if (owner == ProfileDownloadCommands.capture(context)) helper.syncDownloads(download, owner)
+            indexed?.ownedFailedDownloadKey()?.let { retiredKey ->
+                coroutineScope.launch {
+                    removeRetiredDownloadKey(
+                        context, owner, index, helper.downloadCache, retiredKey, ::isCurrentPlaybackCacheKey,
+                    )
+                }
             }
-            return copied
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Timber.tag("MyDownloadHelper").w(error, "Unable to save the cached download")
-            if (announceRejection && isCurrent()) {
-                if (error is Cache.CacheException) Toaster.e(R.string.downloads_failed) else Toaster.noInternet()
+            val remove = synchronized(offlineLock) {
+                offlineCopies.remove(key, admission)
+                admission.removeAfterPublication
             }
-            return false
-        } finally {
-            synchronized(offlineLock) { offlineCopies.remove(key, admission) }
+            if (remove && owner == ProfileDownloadCommands.capture(context)) {
+                ledger.removeDownloadInternal(context, id, owner)
+            }
+        }
+
+        private suspend fun recordCopy(request: DownloadRequest, index: DownloadIndex) {
+            insertDownloadSong(context, mediaItem, owner)
+            helper.downloads.value[id]?.takeIf { it.request == request && it.state == Download.STATE_COMPLETED }
+                ?.let { download ->
+                    binding.publishDownloadFormat(context, download, owner, isCurrentIndexRow = {
+                        !ledger.isDownloadRemovalPending(owner, id) &&
+                            index.getDownload(id)?.let { it.state == Download.STATE_COMPLETED && it.request == request } == true
+                    })
+                }
         }
     }
 

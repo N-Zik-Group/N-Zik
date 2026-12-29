@@ -161,16 +161,9 @@ internal class DownloadSubmission(
         if (owner != ProfileDownloadCommands.capture(context)) return@withPermit null
 
         batch?.ensureAllowed()
-        val reserved = synchronized(helper) {
-            batchJob?.ensureActive()
-            val added = if (replacementQuality == null) {
-                ledger.reserveDownloadAdd(owner, mediaItem.mediaId, token, skipExisting, batchJob?.let { downloadRequest })
-            } else {
-                ledger.reserveQualityReplacement(owner, downloadRequest)
-            }
-            if (added && batchJob != null) helper.batchProgress.track(batchJob, token)
-            added
-        }
+        val reserved = reserveRequest(
+            owner, mediaItem, token, skipExisting, downloadRequest, replacementQuality, batchJob,
+        )
         if (!reserved) return@withPermit null
         var accepted = false
         try {
@@ -183,18 +176,7 @@ internal class DownloadSubmission(
             }
             currentCoroutineContext().ensureActive()
             batch?.ensureAllowed()
-            val submission = if (replacementQuality == null) {
-                helper.scheduleDownloadRequest(owner, context, downloadRequest)
-            } else {
-                owner.sendReplacement(context, downloadRequest, replacementQuality)
-            }
-            val error = submission.exceptionOrNull()
-            if (error is CancellationException) throw error
-            if (error != null) {
-                Timber.tag("MyDownloadHelper").e(error, "Unable to schedule download")
-                if (replacementQuality == null) Toaster.e(R.string.downloads_failed)
-                return@withPermit null
-            }
+            if (!submitRequest(owner, context, downloadRequest, replacementQuality)) return@withPermit null
             accepted = true
             downloadRequest
         } finally {
@@ -204,6 +186,48 @@ internal class DownloadSubmission(
                 else ledger.releaseRejectedQualityReplacement(downloadRequest)
             }
         }
+    }
+
+    private fun reserveRequest(
+        owner: ProfileDownloadCommands,
+        mediaItem: MediaItem,
+        token: String,
+        skipExisting: Boolean,
+        downloadRequest: DownloadRequest,
+        replacementQuality: DownloadQualityFormat?,
+        batchJob: Job?,
+    ): Boolean {
+        return synchronized(helper) {
+            batchJob?.ensureActive()
+            val added = if (replacementQuality == null) {
+                ledger.reserveDownloadAdd(owner, mediaItem.mediaId, token, skipExisting, batchJob?.let { downloadRequest })
+            } else {
+                ledger.reserveQualityReplacement(owner, downloadRequest)
+            }
+            if (added && batchJob != null) helper.batchProgress.track(batchJob, token)
+            added
+        }
+    }
+
+    private suspend fun submitRequest(
+        owner: ProfileDownloadCommands,
+        context: Context,
+        downloadRequest: DownloadRequest,
+        replacementQuality: DownloadQualityFormat?,
+    ): Boolean {
+        val submission = if (replacementQuality == null) {
+            helper.scheduleDownloadRequest(owner, context, downloadRequest)
+        } else {
+            owner.sendReplacement(context, downloadRequest, replacementQuality)
+        }
+        val error = submission.exceptionOrNull()
+        if (error is CancellationException) throw error
+        if (error != null) {
+            Timber.tag("MyDownloadHelper").e(error, "Unable to schedule download")
+            if (replacementQuality == null) Toaster.e(R.string.downloads_failed)
+            return false
+        }
+        return true
     }
 
     fun removeDownload(context: Context, mediaItem: MediaItem) {

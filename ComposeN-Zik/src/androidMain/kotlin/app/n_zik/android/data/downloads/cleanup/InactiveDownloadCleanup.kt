@@ -61,20 +61,28 @@ internal object InactiveDownloadCleanup {
         if (profileStorageIdentity(context, identity.id) != identity) return false
         val names = resolveProfileDataDirNames(identity.id, context.profileSharedItems(identity.id))
         val directoryName = if (kind == Kind.DOWNLOADS) names.downloadsDir else names.mediaCacheDir
-        fun File.isSpan(): Boolean = isSpanName(name) && isFile && canonicalFile == absoluteFile
-        if (baseRoots(context).any { base ->
-            val root = base.resolve(directoryName)
-            root.canonicalFile == root && root.listFiles().orEmpty().any { entry ->
-                entry.isSpan() || (entry.name.toIntOrNull() != null && entry.canonicalFile == entry &&
-                    entry.listFiles().orEmpty().any { it.isSpan() })
-            }
-        }) return true
+        if (containsMediaSpan(context, directoryName)) return true
         if (kind != Kind.DOWNLOADS) return false
         val index = context.getDatabasePath(names.downloadsIndexDb).let { file ->
             checkNotNull(file.parentFile).canonicalFile.resolve(file.name)
         }
         if (!index.isFile || index.canonicalFile != index) return false
 
+        return probeDownloadIndex(context, index)
+    }
+
+    private fun containsMediaSpan(context: Context, directoryName: String): Boolean {
+        fun File.isSpan(): Boolean = isSpanName(name) && isFile && canonicalFile == absoluteFile
+        return baseRoots(context).any { base ->
+            val root = base.resolve(directoryName)
+            root.canonicalFile == root && root.listFiles().orEmpty().any { entry ->
+                entry.isSpan() || (entry.name.toIntOrNull() != null && entry.canonicalFile == entry &&
+                    entry.listFiles().orEmpty().any { it.isSpan() })
+            }
+        }
+    }
+
+    private fun probeDownloadIndex(context: Context, index: File): Boolean {
         // An attached live WAL may create SHM even on a nominally read-only open. Query a private copy in that case.
         val recoveryFiles = indexFiles(index).filter { it.name.endsWith("-wal") || it.name.endsWith("-journal") }
         val stage = if (recoveryFiles.any(File::exists)) {

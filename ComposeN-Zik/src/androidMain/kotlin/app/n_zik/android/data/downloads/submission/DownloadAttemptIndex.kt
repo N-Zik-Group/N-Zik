@@ -163,6 +163,21 @@ internal class DownloadAttemptIndex(
             buildList { while (cursor.moveToNext()) add(cursor.download) }
         }
         val (cancelled, retained) = rows.partition(Download::hasNotificationCancellation)
+        reconcileCancelled(retained, cancelled)
+
+        val completedKeys = retained.asSequence()
+            .filter { it.state == Download.STATE_COMPLETED && it.request.replacementSongId() == null }
+            .map { it.request.cacheKey }.toHashSet()
+        for ((key, group) in retained.groupBy { it.request.progressiveCacheKey }) {
+            val protected = key in completedKeys
+            val exclusive = group.size == 1 && !protected
+            val removalFallback = if (group.size > 1 && !protected) fallbackRemovalForRejectedKey(key, group) else null
+            reconcileKey(group, key, exclusive, removalFallback)
+        }
+        recoverMetadata(retained)
+    }
+
+    private fun reconcileCancelled(retained: List<Download>, cancelled: List<Download>) {
         val retainedKeys = retained.mapTo(mutableSetOf()) { it.request.progressiveCacheKey }
         val removingKeys = mutableSetOf<String>()
         for (row in cancelled) {
@@ -174,38 +189,55 @@ internal class DownloadAttemptIndex(
                 index.removeDownload(request.id)
             }
         }
+    }
 
-        val completedKeys = retained.asSequence()
-            .filter { it.state == Download.STATE_COMPLETED && it.request.replacementSongId() == null }
-            .map { it.request.cacheKey }.toHashSet()
-        for ((key, group) in retained.groupBy { it.request.progressiveCacheKey }) {
-            val protected = key in completedKeys
-            val exclusive = group.size == 1 && !protected
-            val removalFallback = if (group.size > 1 && !protected) fallbackRemovalForRejectedKey(key, group) else null
-            for (row in group) {
-                val request = row.request
-                val staged = request.replacementSongId() != null
-                if (row.isTerminalState && !staged) continue
+    private fun reconcileKey(
+        group: List<Download>,
+        key: String,
+        exclusive: Boolean,
+        removalFallback: Download?,
+    ) {
+        for (row in group) {
+            val request = row.request
+            val staged = request.replacementSongId() != null
+            if (row.isTerminalState && !staged) continue
 
-                val ownsAttempt = request.hasOwnedAttemptKey()
-                val progressive = request.isProgressive()
-                val eligible = exclusive && ownsAttempt && progressive && request.id.matches(VIDEO_ID) &&
-                    downloadRequestQuality(request.data) != null && downloadRequestEffectiveQuality(request.data) != null &&
-                    cache.getContentMetadata(key).get(RETIRED_DOWNLOAD_KEY, 0L) != 1L
-                when {
-                    !staged && eligible && row.state in STARTUP_PENDING_STATES -> {
-                        restored[request] = false
-                        if (row.state != Download.STATE_STOPPED) {
-                            // DownloadService resumes its manager on first attach, before app commands are admitted.
-                            index.putDownload(row.withStartupState(Download.STATE_STOPPED, DOWNLOAD_STARTUP_HOLD))
-                        }
-                    }
-                    row.request.id == removalFallback?.request?.id || exclusive && progressive &&
-                        (staged || ownsAttempt || request.customCacheKey == request.id) -> markRemoving(row)
-                    else -> index.removeDownload(request.id)
+            val ownsAttempt = request.hasOwnedAttemptKey()
+            val progressive = request.isProgressive()
+            val eligible = exclusive && ownsAttempt && progressive && eligibleAtStartup(request, key)
+            when {
+                !staged && eligible && row.state in STARTUP_PENDING_STATES -> {
+                    holdForStartup(row)
                 }
+                row.request.id == removalFallback?.request?.id ||
+                    mayRetire(request, exclusive, progressive, staged, ownsAttempt) -> markRemoving(row)
+                else -> index.removeDownload(request.id)
             }
         }
+    }
+
+    private fun mayRetire(
+        request: DownloadRequest,
+        exclusive: Boolean,
+        progressive: Boolean,
+        staged: Boolean,
+        ownsAttempt: Boolean,
+    ): Boolean = exclusive && progressive && (staged || ownsAttempt || request.customCacheKey == request.id)
+
+    private fun holdForStartup(row: Download) {
+        restored[row.request] = false
+        if (row.state != Download.STATE_STOPPED) {
+            // DownloadService resumes its manager on first attach, before app commands are admitted.
+            index.putDownload(row.withStartupState(Download.STATE_STOPPED, DOWNLOAD_STARTUP_HOLD))
+        }
+    }
+
+    private fun eligibleAtStartup(request: DownloadRequest, key: String): Boolean =
+        request.id.matches(VIDEO_ID) &&
+            downloadRequestQuality(request.data) != null && downloadRequestEffectiveQuality(request.data) != null &&
+            cache.getContentMetadata(key).get(RETIRED_DOWNLOAD_KEY, 0L) != 1L
+
+    private fun recoverMetadata(retained: List<Download>) {
         if (mayRestore?.invoke() == true) {
             restoreMetadata?.invoke(retained.mapNotNull { row ->
                 val request = row.request
@@ -291,13 +323,14 @@ internal class DownloadAttemptIndex(
             return
         }
 
+        putReplacement(download, songId)
+    }
+
+    private fun putReplacement(download: Download, songId: String) {
+        val request = download.request
         val admission = admissions[request.id]
         val previous = index.getDownload(songId)
-        val metadata = cache.getContentMetadata(request.cacheKey)
-        val representation = metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
-        val expected = representation?.let { formatFromRepresentation(songId, it)?.contentLength }
-        val reported = download.contentLength.takeIf { it > 0L } ?: ContentMetadata.getContentLength(metadata)
-        val length = expected ?: reported
+        val (representation, reported, length) = replacementLength(download, songId)
         if (admission == null || !admission.isOwnerCurrent() || previous == null || previous.state != Download.STATE_COMPLETED ||
             previous.request != admission.previous || length <= 0L || (reported > 0L && reported != length) ||
             !DownloadValidator.hasValidDownload(cache, request.cacheKey, length)
@@ -305,22 +338,7 @@ internal class DownloadAttemptIndex(
             index.putDownload(download.asFailed())
             return
         }
-        // A fallback or a changed source can differ from the format seen before confirmation.
-        val old = cache.playbackDownloadLength(previous)?.let {
-            cache.playbackDownloadFormat(songId, previous.request.cacheKey, it)
-        }
-        val candidate = cache.playbackDownloadFormat(songId, request.cacheKey, length)
-        if (old == null || candidate?.isAudioUpgradeOver(old) != true) {
-            index.putDownload(download.asFailed())
-            return
-        }
-        val verified = try {
-            cache.matchesSabrDigest(request.cacheKey, representation)
-        } catch (_: InterruptedIOException) {
-            Timber.tag("DownloadAttemptIndex").d("Replacement verification was interrupted")
-            false
-        }
-        if (!verified || !admission.isOwnerCurrent()) {
+        if (!verifyUpgrade(songId, request, previous, length, representation, admission)) {
             index.putDownload(download.asFailed())
             return
         }
@@ -341,6 +359,44 @@ internal class DownloadAttemptIndex(
             return
         }
         cache.markCachedCleanupPending(request.cacheKey)
+        commitReplacement(request, admission, published)
+        promotions[request.id] = Promotion(previousKey, published)
+    }
+
+    private data class ReplacementLength(val representation: String?, val reported: Long, val expected: Long)
+
+    private fun replacementLength(download: Download, songId: String): ReplacementLength {
+        val metadata = cache.getContentMetadata(download.request.cacheKey)
+        val representation = metadata.get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+        val expected = representation?.let { formatFromRepresentation(songId, it)?.contentLength }
+        val reported = download.contentLength.takeIf { it > 0L } ?: ContentMetadata.getContentLength(metadata)
+        return ReplacementLength(representation, reported, expected ?: reported)
+    }
+
+    private fun verifyUpgrade(
+        songId: String,
+        request: DownloadRequest,
+        previous: Download,
+        length: Long,
+        representation: String?,
+        admission: Admission,
+    ): Boolean {
+        // A fallback or a changed source can differ from the format seen before confirmation.
+        val old = cache.playbackDownloadLength(previous)?.let {
+            cache.playbackDownloadFormat(songId, previous.request.cacheKey, it)
+        }
+        val candidate = cache.playbackDownloadFormat(songId, request.cacheKey, length)
+        if (old == null || candidate?.isAudioUpgradeOver(old) != true) return false
+        val verified = try {
+            cache.matchesSabrDigest(request.cacheKey, representation)
+        } catch (_: InterruptedIOException) {
+            Timber.tag("DownloadAttemptIndex").d("Replacement verification was interrupted")
+            false
+        }
+        return verified && admission.isOwnerCurrent()
+    }
+
+    private fun commitReplacement(request: DownloadRequest, admission: Admission, published: Download) {
         try {
             val database = databaseProvider.writableDatabase
             database.beginTransaction()
@@ -357,7 +413,6 @@ internal class DownloadAttemptIndex(
         } catch (error: SQLiteException) {
             throw IOException("Unable to publish the completed replacement", error)
         }
-        promotions[request.id] = Promotion(previousKey, published)
     }
 
     private fun Download.asFailed(): Download = Download(

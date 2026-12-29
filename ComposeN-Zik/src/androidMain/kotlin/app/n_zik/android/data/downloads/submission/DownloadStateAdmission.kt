@@ -9,6 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadIndex
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import kotlinx.coroutines.ensureActive
@@ -42,29 +43,10 @@ internal suspend fun DownloadRequest.retryUncertainDownload(
     return try {
         lease.use {
             if (!synchronized(helper) { isCurrent() }) return null
-            val (indexed, next) = withContext(NzikDispatchers.DATA) {
-                val indexed = index.getDownload(id) ?: return@withContext null
-                if (!indexed.matchesCompletedAttempt(previous)) return@withContext null
-                val expected = DownloadValidator.expectedDownloadLength(cache, indexed)
-                val complete = expected != null && DownloadValidator.hasValidDownload(cache, key, expected) &&
-                    cache.verifySabrDigest(key)
-                ensureActive()
-                if (!index.getDownload(id).matchesCompletedAttempt(indexed) || !ownsStorage()) return@withContext null
-                if (complete) return@withContext indexed to null
-                // Never merge uncertain spans into a new transfer or ask Media3 to remove them.
-                val nextKey = downloadAttemptCacheKey(id, downloadAddToken(data) ?: UUID.randomUUID().toString())
-                if (nextKey == key) return@withContext null
-                indexed to withCacheKey(nextKey)
-            } ?: return null
+            val (indexed, next) = inspectCompletedAttempt(previous, index, cache, key, ownsStorage) ?: return null
             if (next != null) {
                 if (!synchronized(helper) { isCurrent() }) return null
-                val marked = withContext(NzikDispatchers.DATA) {
-                    if (!index.getDownload(id).matchesCompletedAttempt(indexed)) return@withContext false
-                    ensureActive()
-                    cache.applyContentMetadataMutations(key, ContentMetadataMutations().set(UNCERTAIN_DOWNLOAD_OWNER, id))
-                    index.getDownload(id).matchesCompletedAttempt(indexed) && ownsStorage()
-                }
-                if (!marked) return null
+                if (!markUncertainOwner(indexed, index, cache, key, ownsStorage)) return null
             }
             synchronized(helper) {
                 if (!isCurrent()) return null
@@ -80,6 +62,46 @@ internal suspend fun DownloadRequest.retryUncertainDownload(
     } catch (_: SecurityException) {
         Timber.tag("DownloadRecovery").w("Retry cache inaccessible")
         null
+    }
+}
+
+@UnstableApi
+private suspend fun DownloadRequest.inspectCompletedAttempt(
+    previous: Download,
+    index: DownloadIndex,
+    cache: Cache,
+    key: String,
+    ownsStorage: () -> Boolean,
+): Pair<Download, DownloadRequest?>? {
+    return withContext(NzikDispatchers.DATA) {
+        val indexed = index.getDownload(id) ?: return@withContext null
+        if (!indexed.matchesCompletedAttempt(previous)) return@withContext null
+        val expected = DownloadValidator.expectedDownloadLength(cache, indexed)
+        val complete = expected != null && DownloadValidator.hasValidDownload(cache, key, expected) &&
+            cache.verifySabrDigest(key)
+        ensureActive()
+        if (!index.getDownload(id).matchesCompletedAttempt(indexed) || !ownsStorage()) return@withContext null
+        if (complete) return@withContext indexed to null
+        // Never merge uncertain spans into a new transfer or ask Media3 to remove them.
+        val nextKey = downloadAttemptCacheKey(id, downloadAddToken(data) ?: UUID.randomUUID().toString())
+        if (nextKey == key) return@withContext null
+        indexed to withCacheKey(nextKey)
+    }
+}
+
+@UnstableApi
+private suspend fun DownloadRequest.markUncertainOwner(
+    indexed: Download,
+    index: DownloadIndex,
+    cache: Cache,
+    key: String,
+    ownsStorage: () -> Boolean,
+): Boolean {
+    return withContext(NzikDispatchers.DATA) {
+        if (!index.getDownload(id).matchesCompletedAttempt(indexed)) return@withContext false
+        ensureActive()
+        cache.applyContentMetadataMutations(key, ContentMetadataMutations().set(UNCERTAIN_DOWNLOAD_OWNER, id))
+        index.getDownload(id).matchesCompletedAttempt(indexed) && ownsStorage()
     }
 }
 

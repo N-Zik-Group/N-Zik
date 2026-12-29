@@ -144,56 +144,10 @@ internal object ActiveDownloadCleanup {
             val reserved = indexed.groupBy { it.cacheKey }
                 .mapNotNull { (_, entries) -> reserveIndexed(cache, entries)?.let { entries to it } }
             if (reserved.isEmpty() && copies.isEmpty()) return@withContext Outcome.SKIPPED
-            val idle = CompletableDeferred<Unit>()
-            val remaining = mutableSetOf<String>()
-            val finished = CompletableDeferred<Boolean>()
-            var changed = false
-            var submitted = false
-            var abandoned = false
-            val cleanupPause = MyDownloadHelper.offlinePause.holdForCleanup(manager) {
-                target.commands == ProfileDownloadCommands.capture(context) &&
-                    !target.commands.isPaused(context) && !downloadNetworkBlocked(context)
-            }
-            fun release() {
-                reserved.forEach { (_, reservation) -> reservation.close() }
-                cleanupPause.close()
-            }
-            val listener = object : DownloadManager.Listener {
-                override fun onDownloadChanged(
-                    downloadManager: DownloadManager,
-                    download: Download,
-                    finalException: Exception?,
-                ) {
-                    changed = true
-                }
-
-                override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) {
-                    changed = true
-                    remaining.remove(download.request.id)
-                    if (submitted && remaining.isEmpty()) finish(downloadManager, true)
-                }
-
-                override fun onIdle(downloadManager: DownloadManager) {
-                    if (submitted) finish(downloadManager, remaining.isEmpty()) else idle.complete(Unit)
-                }
-
-                private fun finish(downloadManager: DownloadManager, success: Boolean) {
-                    downloadManager.removeListener(this)
-                    if (abandoned) release()
-                    finished.complete(success)
-                }
-            }
+            val listener = pauseForRemoval(manager, target, context, reserved)
             manager.addListener(listener)
             try {
-                if (!manager.isIdle && withTimeoutOrNull(5_000L) { idle.await(); true } != true) {
-                    return@withContext Outcome.SKIPPED
-                }
-                changed = false
-                val current = capture(context, target.commands.consumer, target.protectedMediaId)
-                // Compare and enqueue on the same looper turn. Reject mutations during the disk read.
-                if (current == null || current.root != target.root || current.rootIdentity != target.rootIdentity ||
-                    changed || !manager.isIdle || target.commands != ProfileDownloadCommands.capture(context)
-                ) return@withContext Outcome.SKIPPED
+                val current = recaptureIdleTarget(context, target, manager, listener) ?: return@withContext Outcome.SKIPPED
 
                 // A transfer may have flushed new data while stopping. Preserve every changed
                 // entry and any other request sharing its physical cache key.
@@ -201,58 +155,151 @@ internal object ActiveDownloadCleanup {
                 val eligible = reserved.flatMap { (entries, _) -> entries.filter(unchanged::contains) }
                 val retained = copies.filter(unchanged::contains)
 
-                for (entry in eligible) {
-                    val id = entry.request.id
-                    manager.removeDownload(id)
-                    remaining.add(id)
-                    submitted = true
-                }
-                if (submitted && withTimeoutOrNull(30_000L) { finished.await() } != true) {
-                    return@withContext Outcome.FAILED
-                }
-                val ids = eligible.map { it.request.id }.toSet()
-                val keys = eligible.map { it.cacheKey }.toSet()
-                val incomplete = withContext(NzikDispatchers.DATA) {
-                    val remainingRows = manager.downloadIndex.getDownloads().use { rows ->
-                        var found = false
-                        while (!found && rows.moveToNext()) found = rows.download.request.id in ids
-                        found
-                    }
-                    val spansRemain = keys.any { cache.getCachedSpans(it).isNotEmpty() }
-                    remainingRows || spansRemain || eligible.any { it.spans.any { span -> span.file.exists() } }
-                }
-                if (incomplete) return@withContext Outcome.FAILED
+                if (!listener.removeIndexed(manager, eligible)) return@withContext Outcome.FAILED
+                if (hasRemainingData(manager, cache, eligible)) return@withContext Outcome.FAILED
 
                 // A legacy cache key can also be the ID reserved for the failed replacement.
                 reserved.forEach { (_, reservation) -> reservation.close() }
-                var removed = 0
-                for (entry in retained) {
-                    if (isPlaying(entry.request, currentMediaId())) continue
-                    val result = withContext(NzikDispatchers.DATA) {
-                        removeCopy(cache, manager.downloadIndex, target.root, entry) {
-                            rootIdentity(target.root) == target.rootIdentity &&
-                                target.commands == ProfileDownloadCommands.capture(context) &&
-                                !LegacyMediaAccess.isProtected(context, target.commands.owner.id, ProfileDataItem.DOWNLOADS)
-                        }
-                    }
-                    when (result) {
-                        Outcome.COMPLETED -> removed++
-                        Outcome.FAILED -> return@withContext Outcome.FAILED
-                        Outcome.SKIPPED -> Unit
-                    }
-                }
-
-                if (eligible.size + removed == confirmed.size) Outcome.COMPLETED else Outcome.SKIPPED
+                removeCopies(
+                    retained, currentMediaId, cache, manager, target, context, eligible.size, confirmed.size,
+                )
             } finally {
                 // The manager can still be deleting after the UI timeout or cancellation.
-                if (!submitted || finished.isCompleted) {
+                if (!listener.submitted || listener.finished.isCompleted) {
                     manager.removeListener(listener)
-                    release()
+                    listener.release()
                 } else {
-                    abandoned = true
+                    listener.abandoned = true
                 }
             }
         }
+
+    private fun pauseForRemoval(
+        manager: DownloadManager,
+        target: Target,
+        context: Context,
+        reserved: List<Pair<List<Entry>, Closeable>>,
+    ): RemovalProgress {
+        val cleanupPause = MyDownloadHelper.offlinePause.holdForCleanup(manager) {
+            target.commands == ProfileDownloadCommands.capture(context) &&
+                !target.commands.isPaused(context) && !downloadNetworkBlocked(context)
+        }
+        fun release() {
+            reserved.forEach { (_, reservation) -> reservation.close() }
+            cleanupPause.close()
+        }
+        return RemovalProgress(::release)
+    }
+
+    private suspend fun recaptureIdleTarget(
+        context: Context,
+        target: Target,
+        manager: DownloadManager,
+        listener: RemovalProgress,
+    ): Target? {
+        if (!manager.isIdle && !listener.awaitIdle()) {
+            return null
+        }
+        listener.changed = false
+        val current = capture(context, target.commands.consumer, target.protectedMediaId)
+        // Compare and enqueue on the same looper turn. Reject mutations during the disk read.
+        if (current == null || current.root != target.root || current.rootIdentity != target.rootIdentity ||
+            listener.changed || !manager.isIdle || target.commands != ProfileDownloadCommands.capture(context)
+        ) return null
+        return current
+    }
+
+    private class RemovalProgress(val release: () -> Unit) : DownloadManager.Listener {
+        private val idle = CompletableDeferred<Unit>()
+        private val remaining = mutableSetOf<String>()
+        val finished = CompletableDeferred<Boolean>()
+        var changed = false
+        var submitted = false
+        var abandoned = false
+
+        override fun onDownloadChanged(
+            downloadManager: DownloadManager,
+            download: Download,
+            finalException: Exception?,
+        ) {
+            changed = true
+        }
+
+        override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) {
+            changed = true
+            remaining.remove(download.request.id)
+            if (submitted && remaining.isEmpty()) finish(downloadManager, true)
+        }
+
+        override fun onIdle(downloadManager: DownloadManager) {
+            if (submitted) finish(downloadManager, remaining.isEmpty()) else idle.complete(Unit)
+        }
+
+        private fun finish(downloadManager: DownloadManager, success: Boolean) {
+            downloadManager.removeListener(this)
+            if (abandoned) release()
+            finished.complete(success)
+        }
+
+        suspend fun awaitIdle(): Boolean = withTimeoutOrNull(5_000L) {
+            idle.await()
+            true
+        } == true
+
+        suspend fun removeIndexed(manager: DownloadManager, eligible: List<Entry>): Boolean {
+            for (entry in eligible) {
+                val id = entry.request.id
+                manager.removeDownload(id)
+                remaining.add(id)
+                submitted = true
+            }
+            return !submitted || withTimeoutOrNull(30_000L) { finished.await() } == true
+        }
+    }
+
+    private suspend fun hasRemainingData(manager: DownloadManager, cache: Cache, eligible: List<Entry>): Boolean {
+        val ids = eligible.map { it.request.id }.toSet()
+        val keys = eligible.map { it.cacheKey }.toSet()
+        return withContext(NzikDispatchers.DATA) {
+            val remainingRows = manager.downloadIndex.getDownloads().use { rows ->
+                var found = false
+                while (!found && rows.moveToNext()) found = rows.download.request.id in ids
+                found
+            }
+            val spansRemain = keys.any { cache.getCachedSpans(it).isNotEmpty() }
+            remainingRows || spansRemain || eligible.any { it.spans.any { span -> span.file.exists() } }
+        }
+    }
+
+    private suspend fun removeCopies(
+        retained: List<Entry>,
+        currentMediaId: () -> String?,
+        cache: Cache,
+        manager: DownloadManager,
+        target: Target,
+        context: Context,
+        indexedCount: Int,
+        confirmedCount: Int,
+    ): Outcome {
+        var removed = 0
+        for (entry in retained) {
+            if (isPlaying(entry.request, currentMediaId())) continue
+            val result = withContext(NzikDispatchers.DATA) {
+                removeCopy(cache, manager.downloadIndex, target.root, entry) {
+                    rootIdentity(target.root) == target.rootIdentity &&
+                        target.commands == ProfileDownloadCommands.capture(context) &&
+                        !LegacyMediaAccess.isProtected(context, target.commands.owner.id, ProfileDataItem.DOWNLOADS)
+                }
+            }
+            when (result) {
+                Outcome.COMPLETED -> removed++
+                Outcome.FAILED -> return Outcome.FAILED
+                Outcome.SKIPPED -> Unit
+            }
+        }
+
+        return if (indexedCount + removed == confirmedCount) Outcome.COMPLETED else Outcome.SKIPPED
+    }
 
     internal fun reserveIndexed(cache: Cache, entries: List<Entry>): Closeable? {
         val key = entries.first().cacheKey

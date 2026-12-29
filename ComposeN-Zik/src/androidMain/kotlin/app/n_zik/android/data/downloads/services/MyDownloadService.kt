@@ -214,71 +214,12 @@ class MyDownloadService : DownloadService(
         var admittedIntent = intent
         when (intent?.action) {
             ACTION_RESTORE_QUEUE -> {
-                val target = commands
-                if (target != null && target.matches(intent) && target == captureDownloadOwner(this) &&
-                    !target.isPaused(this)
-                ) {
-                    releaseStartupTransfers(target)
-                }
+                restoreQueue(intent)
                 admittedIntent = Intent(intent).setAction(ACTION_INIT)
             }
             ACTION_CANCEL_ONGOING, ACTION_PAUSE_DOWNLOADS, ACTION_RESUME_DOWNLOADS,
             ACTION_ADD_DOWNLOAD, ACTION_REMOVE_DOWNLOAD, ACTION_SET_STOP_REASON, ACTION_SET_REQUIREMENTS -> {
-                val target = commands
-                val owner = if (intent.action == ACTION_ADD_DOWNLOAD) {
-                    withContext(NzikDispatchers.DATA) { captureDownloadOwner(this@MyDownloadService) }
-                } else captureDownloadOwner(this)
-                if (target == null || !target.matches(intent) || target != owner) {
-                    return rejectStart(intent, startId)
-                }
-                if (intent.intersectsCleanup()) return rejectStart(intent, startId)
-                when (intent.action) {
-                    ACTION_CANCEL_ONGOING -> {
-                        MyDownloadHelper.cancelNotificationDownloads(applicationContext, target)
-                        admittedIntent = Intent(intent).setAction(ACTION_INIT)
-                    }
-                    ACTION_PAUSE_DOWNLOADS -> MyDownloadHelper.pauseDownloadCommands(this, target)
-                    ACTION_RESUME_DOWNLOADS -> {
-                        MyDownloadHelper.resumeDownloadCommands(this, target)
-                        if (MyDownloadHelper.offlinePause.deferResumeForCleanup() ||
-                            MyDownloadHelper.suspendForDownloadNetwork(this, MyDownloadHelper.getDownloadManager(this))
-                        ) {
-                            admittedIntent = Intent(intent).setAction(ACTION_INIT)
-                        }
-                        releaseStartupTransfers(target)
-                    }
-                    ACTION_ADD_DOWNLOAD -> {
-                        @Suppress("DEPRECATION")
-                        val request = intent.getParcelableExtra<DownloadRequest>(KEY_DOWNLOAD_REQUEST)
-                            ?: return rejectStart(intent, startId)
-                        if (request.replacementSongId() != null) return rejectStart(intent, startId)
-                        val replacementQuality = intent.getStringExtra(DOWNLOAD_REPLACEMENT_QUALITY_EXTRA)
-                        val prepared = if (replacementQuality == null) {
-                            MyDownloadHelper.prepareManualDownload(this, target, request, MyDownloadHelper.getDownloadManager(this)) {
-                                target.consumer.id == getActiveProfile(this) && pendingStarts.none {
-                                    val later = it.intent
-                                    later != null && target.matches(later) && (later.action == ACTION_CANCEL_ONGOING ||
-                                        later.action == ACTION_REMOVE_DOWNLOAD && later.getStringExtra(KEY_CONTENT_ID) == request.id)
-                                }
-                            }
-                        } else {
-                            prepareDownloadReplacement(request, target, replacementQuality)
-                        } ?: return rejectStart(intent, startId)
-                        admittedIntent = Intent(intent).putExtra(KEY_DOWNLOAD_REQUEST, prepared)
-                    }
-                    ACTION_REMOVE_DOWNLOAD -> {
-                        val mediaId = intent.getStringExtra(KEY_CONTENT_ID) ?: return rejectStart(intent, startId)
-                        if (MyDownloadHelper.cancelOfflineDownloadCopy(target, mediaId)) {
-                            releaseRejectedCommand(intent)
-                            admittedIntent = Intent(intent).setAction(ACTION_INIT)
-                        } else if (!intent.hasExtra(DOWNLOAD_REMOVE_TOKEN_EXTRA)) {
-                            MyDownloadHelper.queueRawDownloadRemoval(applicationContext, mediaId, target)
-                            admittedIntent = Intent(intent).setAction(ACTION_INIT)
-                        } else {
-                            MyDownloadHelper.cancelQualityReplacements(MyDownloadHelper.getDownloadManager(this), mediaId)
-                        }
-                    }
-                }
+                admittedIntent = admitCommand(intent) ?: return rejectStart(intent, startId)
             }
         }
         if (!downloadManagerStarted) {
@@ -287,6 +228,80 @@ class MyDownloadService : DownloadService(
         }
         dispatchedStart = true
         return super.onStartCommand(admittedIntent, flags, startId)
+    }
+
+    private fun restoreQueue(intent: Intent) {
+        val target = commands
+        if (target != null && target.matches(intent) && target == captureDownloadOwner(this) &&
+            !target.isPaused(this)
+        ) {
+            releaseStartupTransfers(target)
+        }
+    }
+
+    private suspend fun admitCommand(intent: Intent): Intent? {
+        val target = commands
+        val owner = if (intent.action == ACTION_ADD_DOWNLOAD) {
+            withContext(NzikDispatchers.DATA) { captureDownloadOwner(this@MyDownloadService) }
+        } else captureDownloadOwner(this)
+        if (target == null || !target.matches(intent) || target != owner) {
+            return null
+        }
+        if (intent.intersectsCleanup()) return null
+        var admittedIntent = intent
+        when (intent.action) {
+            ACTION_CANCEL_ONGOING -> {
+                MyDownloadHelper.cancelNotificationDownloads(applicationContext, target)
+                admittedIntent = Intent(intent).setAction(ACTION_INIT)
+            }
+            ACTION_PAUSE_DOWNLOADS -> MyDownloadHelper.pauseDownloadCommands(this, target)
+            ACTION_RESUME_DOWNLOADS -> {
+                MyDownloadHelper.resumeDownloadCommands(this, target)
+                if (MyDownloadHelper.offlinePause.deferResumeForCleanup() ||
+                    MyDownloadHelper.suspendForDownloadNetwork(this, MyDownloadHelper.getDownloadManager(this))
+                ) {
+                    admittedIntent = Intent(intent).setAction(ACTION_INIT)
+                }
+                releaseStartupTransfers(target)
+            }
+            ACTION_ADD_DOWNLOAD -> return prepareAddIntent(intent, target)
+            ACTION_REMOVE_DOWNLOAD -> return prepareRemovalIntent(intent, target)
+        }
+        return admittedIntent
+    }
+
+    private suspend fun prepareAddIntent(intent: Intent, target: ProfileDownloadCommands): Intent? {
+        @Suppress("DEPRECATION")
+        val request = intent.getParcelableExtra<DownloadRequest>(KEY_DOWNLOAD_REQUEST)
+            ?: return null
+        if (request.replacementSongId() != null) return null
+        val replacementQuality = intent.getStringExtra(DOWNLOAD_REPLACEMENT_QUALITY_EXTRA)
+        val prepared = if (replacementQuality == null) {
+            MyDownloadHelper.prepareManualDownload(this, target, request, MyDownloadHelper.getDownloadManager(this)) {
+                target.consumer.id == getActiveProfile(this) && pendingStarts.none {
+                    val later = it.intent
+                    later != null && target.matches(later) && (later.action == ACTION_CANCEL_ONGOING ||
+                        later.action == ACTION_REMOVE_DOWNLOAD && later.getStringExtra(KEY_CONTENT_ID) == request.id)
+                }
+            }
+        } else {
+            prepareDownloadReplacement(request, target, replacementQuality)
+        } ?: return null
+        return Intent(intent).putExtra(KEY_DOWNLOAD_REQUEST, prepared)
+    }
+
+    private fun prepareRemovalIntent(intent: Intent, target: ProfileDownloadCommands): Intent? {
+        val mediaId = intent.getStringExtra(KEY_CONTENT_ID) ?: return null
+        if (MyDownloadHelper.cancelOfflineDownloadCopy(target, mediaId)) {
+            releaseRejectedCommand(intent)
+            return Intent(intent).setAction(ACTION_INIT)
+        } else if (!intent.hasExtra(DOWNLOAD_REMOVE_TOKEN_EXTRA)) {
+            MyDownloadHelper.queueRawDownloadRemoval(applicationContext, mediaId, target)
+            return Intent(intent).setAction(ACTION_INIT)
+        } else {
+            MyDownloadHelper.cancelQualityReplacements(MyDownloadHelper.getDownloadManager(this), mediaId)
+        }
+        return intent
     }
 
     private fun releaseStartupTransfers(target: ProfileDownloadCommands) {

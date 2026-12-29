@@ -142,11 +142,7 @@ internal class DownloadManagerBinding(
                 restoreMetadata = { requests ->
                     if (commandOwner != null) {
                         restoreDownloadMetadata(context, commandOwner, requests) { request ->
-                            val current = attemptIndex.getDownload(request.id)
-                            current?.request == request && current.state != Download.STATE_REMOVING &&
-                                current.state != Download.STATE_FAILED && !current.hasNotificationCancellation() &&
-                                !ledger.isDownloadRemovalPending(commandOwner, request.id) &&
-                                !notificationCancellation.isPending(request.id)
+                            canRestoreRequest(commandOwner, request)
                         }
                     }
                 },
@@ -177,74 +173,7 @@ internal class DownloadManagerBinding(
                 }
 
                 addListener(notificationCancellation)
-                addListener(
-                    object : DownloadManager.Listener {
-
-                        override fun onDownloadChanged(
-                            downloadManager: DownloadManager,
-                            download: Download,
-                            finalException: Exception?
-                        ) = run {
-                            val replacementId = download.request.replacementSongId()
-                            val completed = download.state == Download.STATE_COMPLETED
-                            if (!completed) SabrIntegrity.invalidate(cache, download.request.cacheKey, download = true)
-                            if (commandOwner != null &&
-                                (download.state == Download.STATE_FAILED || download.state == Download.STATE_REMOVING ||
-                                    download.hasNotificationCancellation())
-                            ) {
-                                forgetDownloadMetadata(commandOwner, download.request)
-                            }
-                            if (commandOwner != null && (download.state == Download.STATE_DOWNLOADING || completed) &&
-                                isOwnerCurrent() && prepareDownloadMetadataResume(
-                                    commandOwner, download.request, attemptIndex.claimRestoredMetadata(download.request),
-                                )
-                            ) {
-                                coroutineScope.launch(NzikDispatchers.DATA) {
-                                    try {
-                                        resumeDownloadMetadata(context, commandOwner, download.request)
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (error: Exception) {
-                                        Timber.tag("MyDownloadHelper").w(error, "Unable to resume download metadata")
-                                    }
-                                }
-                            }
-                            if (replacementId != null) {
-                                onReplacementChanged(context, downloadManager, download, replacementId, commandOwner, cache)
-                                return@run
-                            }
-                            // Invalidate in-flight online resolutions before exposing the offline completion.
-                            if (download.state == Download.STATE_COMPLETED) {
-                                streamUrlCache.invalidate(download.request.id)
-                            }
-                            helper.syncDownloads(download, commandOwner)
-                            if (download.state == Download.STATE_DOWNLOADING) {
-                                progressTicker.onTransferStarted()
-                            }
-                            when (download.state) {
-                                Download.STATE_COMPLETED -> publishDownloadFormat(context, download, commandOwner)
-                                Download.STATE_FAILED -> resolvedDownloadFormats.remove(download.request)
-                            }
-                        }
-
-                        override fun onDownloadRemoved(
-                            downloadManager: DownloadManager,
-                            download: Download
-                        ) = run {
-                            SabrIntegrity.invalidate(cache, download.request.cacheKey, download = true)
-                            resolvedDownloadFormats.remove(download.request)
-                            val replacementId = download.request.replacementSongId()
-                            if (commandOwner != null) forgetDownloadMetadata(commandOwner, download.request)
-                            if (replacementId != null) {
-                                attemptIndex.finish(download.request.id)
-                                ledger.releaseDownloadAdd(download.request.copyWithId(replacementId))
-                                return@run
-                            }
-                            helper.syncDownloads(download, commandOwner, removed = true)
-                            progressTracker.remove(download.request.id)
-                        }
-                    }
-                )
+                addListener(TransferListener(context, commandOwner, cache, isOwnerCurrent, progressTicker))
             }
 
             val manager = downloadManager
@@ -259,50 +188,153 @@ internal class DownloadManagerBinding(
                 helper.getDownloads()
                 // File checks cost one stat per span and must stay off Media3's application looper.
                 if (!protected) coroutineScope.launch(NzikDispatchers.DATA) {
-                    startupManager.first { it != null }
-                    val verified = revalidateCompletedDownloads(context, manager, isOwnerCurrent)
-                    if (commandOwner != null) {
-                        for ((download, length) in verified) {
-                            scheduleCachedCleanup(context, download, commandOwner)
-                            try {
-                                recoverCompletedDownloadFormat(cache, manager.downloadIndex, download, length) {
-                                    isOwnerCurrent() && !ledger.isDownloadRemovalPending(commandOwner, download.request.id)
-                                }
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (error: Exception) {
-                                Timber.tag("MyDownloadHelper").w(error, "Unable to repair completed download metadata")
-                            }
-                        }
-                        // Completed rows never emit a fresh transfer callback after process death.
-                        for (download in verified.keys) {
-                            if (!isOwnerCurrent()) break
-                            try {
-                                resumeDownloadMetadata(context, commandOwner, download.request)
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (error: Exception) {
-                                Timber.tag("MyDownloadHelper").w(error, "Unable to restore download metadata")
-                            }
-                        }
-                    }
+                    recoverDownloads(context, manager, cache, commandOwner, isOwnerCurrent)
                 }
             } catch (error: Exception) {
                 Timber.tag("MyDownloadHelper").w(error, "Unable to seed the download library from the index")
             }
-            Handler(manager.applicationLooper).post {
-                manager.whenInitialized {
-                    // A cleanup callback cannot arrive for rejected rows removed directly from the index.
-                    val pending = manager.currentDownloads.asSequence()
-                        .filter { it.request.replacementSongId() == null && it.state != Download.STATE_REMOVING }
-                        .associate { it.request.id to it.forDownloadQueue() }
-                    helper.downloads.update { rows -> rows.filterValues { it.isTerminalState } + pending }
-                    startupManager.value = manager
-                    if (!protected && commandOwner != null) coroutineScope.launch {
-                        recoverAbandonedDownloads(
-                            context, commandOwner, manager.downloadIndex, cache, coroutineScope, ::isCurrentPlaybackCacheKey, ledger.uncertainCopies,
-                        )
+            observeInitialization(context, manager, cache, protected, commandOwner)
+        }
+    }
+
+    private fun canRestoreRequest(commandOwner: ProfileDownloadCommands, request: DownloadRequest): Boolean {
+        val current = attemptIndex.getDownload(request.id)
+        return current?.request == request && current.state != Download.STATE_REMOVING &&
+            current.state != Download.STATE_FAILED && !current.hasNotificationCancellation() &&
+            !ledger.isDownloadRemovalPending(commandOwner, request.id) &&
+            !notificationCancellation.isPending(request.id)
+    }
+
+    private inner class TransferListener(
+        private val context: Context,
+        private val commandOwner: ProfileDownloadCommands?,
+        private val cache: Cache,
+        private val isOwnerCurrent: () -> Boolean,
+        private val progressTicker: DownloadProgressTicker,
+    ) : DownloadManager.Listener {
+        override fun onDownloadChanged(
+            downloadManager: DownloadManager,
+            download: Download,
+            finalException: Exception?
+        ) {
+            val replacementId = download.request.replacementSongId()
+            val completed = download.state == Download.STATE_COMPLETED
+            if (!completed) SabrIntegrity.invalidate(cache, download.request.cacheKey, download = true)
+            if (commandOwner != null) updateMetadata(download, completed, commandOwner)
+            if (replacementId != null) {
+                onReplacementChanged(context, downloadManager, download, replacementId, commandOwner, cache)
+                return
+            }
+            // Invalidate in-flight online resolutions before exposing the offline completion.
+            if (download.state == Download.STATE_COMPLETED) {
+                streamUrlCache.invalidate(download.request.id)
+            }
+            helper.syncDownloads(download, commandOwner)
+            if (download.state == Download.STATE_DOWNLOADING) {
+                progressTicker.onTransferStarted()
+            }
+            when (download.state) {
+                Download.STATE_COMPLETED -> publishDownloadFormat(context, download, commandOwner)
+                Download.STATE_FAILED -> resolvedDownloadFormats.remove(download.request)
+            }
+        }
+
+        private fun updateMetadata(download: Download, completed: Boolean, commandOwner: ProfileDownloadCommands) {
+            if (download.state == Download.STATE_FAILED || download.state == Download.STATE_REMOVING ||
+                download.hasNotificationCancellation()
+            ) {
+                forgetDownloadMetadata(commandOwner, download.request)
+            }
+            if ((download.state == Download.STATE_DOWNLOADING || completed) &&
+                isOwnerCurrent() && prepareDownloadMetadataResume(
+                    commandOwner, download.request, attemptIndex.claimRestoredMetadata(download.request),
+                )
+            ) {
+                coroutineScope.launch(NzikDispatchers.DATA) {
+                    try {
+                        resumeDownloadMetadata(context, commandOwner, download.request)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Timber.tag("MyDownloadHelper").w(error, "Unable to resume download metadata")
                     }
+                }
+            }
+        }
+
+        override fun onDownloadRemoved(
+            downloadManager: DownloadManager,
+            download: Download
+        ) {
+            SabrIntegrity.invalidate(cache, download.request.cacheKey, download = true)
+            resolvedDownloadFormats.remove(download.request)
+            val replacementId = download.request.replacementSongId()
+            if (commandOwner != null) forgetDownloadMetadata(commandOwner, download.request)
+            if (replacementId != null) {
+                attemptIndex.finish(download.request.id)
+                ledger.releaseDownloadAdd(download.request.copyWithId(replacementId))
+                return
+            }
+            helper.syncDownloads(download, commandOwner, removed = true)
+            progressTracker.remove(download.request.id)
+        }
+    }
+
+    private suspend fun recoverDownloads(
+        context: Context,
+        manager: DownloadManager,
+        cache: Cache,
+        commandOwner: ProfileDownloadCommands?,
+        isOwnerCurrent: () -> Boolean,
+    ) {
+        startupManager.first { it != null }
+        val verified = revalidateCompletedDownloads(context, manager, isOwnerCurrent)
+        if (commandOwner != null) {
+            for ((download, length) in verified) {
+                scheduleCachedCleanup(context, download, commandOwner)
+                try {
+                    recoverCompletedDownloadFormat(cache, manager.downloadIndex, download, length) {
+                        isOwnerCurrent() && !ledger.isDownloadRemovalPending(commandOwner, download.request.id)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Timber.tag("MyDownloadHelper").w(error, "Unable to repair completed download metadata")
+                }
+            }
+            // Completed rows never emit a fresh transfer callback after process death.
+            for (download in verified.keys) {
+                if (!isOwnerCurrent()) break
+                try {
+                    resumeDownloadMetadata(context, commandOwner, download.request)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Timber.tag("MyDownloadHelper").w(error, "Unable to restore download metadata")
+                }
+            }
+        }
+    }
+
+    private fun observeInitialization(
+        context: Context,
+        manager: DownloadManager,
+        cache: Cache,
+        protected: Boolean,
+        commandOwner: ProfileDownloadCommands?,
+    ) {
+        Handler(manager.applicationLooper).post {
+            manager.whenInitialized {
+                // A cleanup callback cannot arrive for rejected rows removed directly from the index.
+                val pending = manager.currentDownloads.asSequence()
+                    .filter { it.request.replacementSongId() == null && it.state != Download.STATE_REMOVING }
+                    .associate { it.request.id to it.forDownloadQueue() }
+                helper.downloads.update { rows -> rows.filterValues { it.isTerminalState } + pending }
+                startupManager.value = manager
+                if (!protected && commandOwner != null) coroutineScope.launch {
+                    recoverAbandonedDownloads(
+                        context, commandOwner, manager.downloadIndex, cache, coroutineScope, ::isCurrentPlaybackCacheKey, ledger.uncertainCopies,
+                    )
                 }
             }
         }

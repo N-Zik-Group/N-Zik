@@ -208,18 +208,7 @@ private suspend fun resumeDownloadMetadata(
         pending.mutex.withLock { pending.retryDelayMs }
     } else pending.retryDelayMs
     pending.started = true
-    fun eligible(): Boolean {
-        if (pendingMetadata[key] !== pending) return false
-        if (owner != ProfileDownloadCommands.capture(context)) {
-            pendingMetadata.remove(key, pending)
-            return false
-        }
-        if (!pending.isCurrent()) {
-            discardMetadata(key, pending)
-            return false
-        }
-        return !downloadNetworkBlocked(context)
-    }
+    fun eligible() = canResumeMetadata(context, key, pending)
     // Transfer events can race the initial dispatch. Only a later policy event admits a retry.
     if (retryDelay > 0) {
         if (!policyChanged || !eligible()) return
@@ -227,32 +216,70 @@ private suspend fun resumeDownloadMetadata(
     }
     pending.mutex.withLock {
         if (pending.retryDelayMs != retryDelay) return
-        try {
-            if (!eligible()) return
-            val item = pending.item ?: qualityRefreshMediaItem(songId).also { pending.item = it }
-            if (pending.stage == DownloadMetadataStage.LYRICS) {
-                if (!eligible()) return
-                downloadSyncedLyrics(item.asSong, ::eligible)
-                checkpointMetadata(key, pending, DownloadMetadataStage.ARTWORK)
-            }
-            if (!eligible()) return
-            when (ImageCacheFactory.preloadImage(item.mediaMetadata.artworkUri?.toString(), eligible = ::eligible)) {
-                ArtworkPreloadResult.INTERRUPTED -> return
-                ArtworkPreloadResult.RETRY -> pending.stage.retry()?.let {
-                    pending.retryDelayMs = if (it == DownloadMetadataStage.ARTWORK_RETRY) 1_000L else 2_000L
-                    checkpointMetadata(key, pending, it)
-                    return
-                }
-                ArtworkPreloadResult.FINISHED -> Unit
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: LyricsPreloadInterrupted) {
-            return
-        } catch (failure: Exception) {
-            discardMetadata(key, pending)
-            throw failure
-        }
-        discardMetadata(key, pending, durable = true)
+        resumeMetadataStages(key, pending, ::eligible)
     }
+}
+
+@UnstableApi
+private suspend fun resumeMetadataStages(
+    key: Pair<ProfileDownloadCommands, String>,
+    pending: MetadataPreload,
+    eligible: () -> Boolean,
+) {
+    try {
+        if (!eligible()) return
+        val item = pending.item ?: qualityRefreshMediaItem(key.second).also { pending.item = it }
+        if (pending.stage == DownloadMetadataStage.LYRICS) {
+            if (!eligible()) return
+            downloadSyncedLyrics(item.asSong, eligible)
+            checkpointMetadata(key, pending, DownloadMetadataStage.ARTWORK)
+        }
+        if (!eligible()) return
+        if (!preloadPendingArtwork(item, key, pending, eligible)) return
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: LyricsPreloadInterrupted) {
+        return
+    } catch (failure: Exception) {
+        discardMetadata(key, pending)
+        throw failure
+    }
+    discardMetadata(key, pending, durable = true)
+}
+
+@UnstableApi
+private fun canResumeMetadata(
+    context: Context,
+    key: Pair<ProfileDownloadCommands, String>,
+    pending: MetadataPreload,
+): Boolean {
+    if (pendingMetadata[key] !== pending) return false
+    if (key.first != ProfileDownloadCommands.capture(context)) {
+        pendingMetadata.remove(key, pending)
+        return false
+    }
+    if (!pending.isCurrent()) {
+        discardMetadata(key, pending)
+        return false
+    }
+    return !downloadNetworkBlocked(context)
+}
+
+@UnstableApi
+private suspend fun preloadPendingArtwork(
+    item: MediaItem,
+    key: Pair<ProfileDownloadCommands, String>,
+    pending: MetadataPreload,
+    eligible: () -> Boolean,
+): Boolean {
+    when (ImageCacheFactory.preloadImage(item.mediaMetadata.artworkUri?.toString(), eligible = eligible)) {
+        ArtworkPreloadResult.INTERRUPTED -> return false
+        ArtworkPreloadResult.RETRY -> pending.stage.retry()?.let {
+            pending.retryDelayMs = if (it == DownloadMetadataStage.ARTWORK_RETRY) 1_000L else 2_000L
+            checkpointMetadata(key, pending, it)
+            return false
+        }
+        ArtworkPreloadResult.FINISHED -> Unit
+    }
+    return true
 }
