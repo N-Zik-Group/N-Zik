@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
@@ -53,7 +54,7 @@ internal fun ProfileCardSurface(
         else interactionModifier
     // Opaque legacy modifiers retain their original card semantics/mask. Real profile
     // owners use the explicit callback so the skin can relinquish accessibility safely.
-    if (settings.needsControlOverflow() && (onClick != null || interactionModifier == Modifier)) {
+    if (settings.needsControlOverflow(onClick, interactionModifier)) {
         val accessible = profileCardSemantics(onClick, enabled)
         GlassMaterialContainerScope(
             modifier = Modifier,
@@ -67,13 +68,13 @@ internal fun ProfileCardSurface(
                 Modifier.shadow(4.dp, shape, spotColor = palette.accent.copy(alpha = 0.2f))
                     .glassSettingsCardRim(settings, shape, glassTint(settings))
             GlassControlOverflowSurface(modifier.then(accessible), shape, surface = {
-                Card(
+                ProfileCard(
                     modifier = Modifier.matchParentSize().then(surfaceModifier)
                         .then(if (onClick != null) Modifier.clearAndSetSemantics { } else Modifier)
                         .then(interaction),
                     shape = shape,
-                    colors = CardDefaults.cardColors(containerColor = if (material) Color.Transparent else fill),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    material = material,
+                    fill = fill,
                 ) { }
             }, content = {
                 CompositionLocalProvider(LocalGlassMaterialSource provides LocalGlassContainerBackdrop.current) {
@@ -89,8 +90,19 @@ internal fun ProfileCardSurface(
         Modifier.shadow(4.dp, shape, spotColor = palette.accent.copy(alpha = 0.2f))
             .glassSettingsCardRim(settings, shape, glassTint(settings))
     }
+    ProfileCard(modifier.then(surfaceModifier).then(interaction), shape, material, fill, content)
+}
+
+@Composable
+private fun ProfileCard(
+    modifier: Modifier,
+    shape: Shape,
+    material: Boolean,
+    fill: Color,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Card(
-        modifier = modifier.then(surfaceModifier).then(interaction),
+        modifier = modifier,
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = if (material) Color.Transparent else fill),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -98,8 +110,10 @@ internal fun ProfileCardSurface(
     )
 }
 
-private fun GlassSettings.needsControlOverflow(): Boolean =
-    usesGlassMaterial(GlassArea.ActionButtons) || enabled && mode(GlassArea.Switches) != GlassAreaMode.Disabled
+private fun GlassSettings.needsControlOverflow(onClick: (() -> Unit)?, interaction: Modifier): Boolean {
+    val controls = usesGlassMaterial(GlassArea.ActionButtons) || enabled && mode(GlassArea.Switches) != GlassAreaMode.Disabled
+    return controls && (onClick != null || interaction == Modifier)
+}
 
 private fun profileCardSemantics(onClick: (() -> Unit)?, enabled: Boolean): Modifier {
     if (onClick == null) return Modifier

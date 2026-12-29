@@ -84,17 +84,24 @@ import app.n_zik.android.data.settings.otherLanguageAppUpdateKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.styling.secondary
 
+/** Displays updates and release notes for the current build. */
 @Composable
 fun UpdateScreen(navController: NavController, settingsTarget: String = "") {
     UpdaterGlassScope { UpdateScreenContent(settingsTarget) }
 }
 
 @Composable
+private fun updaterDownloadState(): UpdateDownloadManager.DownloadState =
+    if (BuildConfig.IS_AUTOUPDATE) UpdateDownloadManager.downloadState.collectAsStateWithLifecycle().value
+    else UpdateDownloadManager.DownloadState.Idle
+
+private fun isReinstallingCurrentVersion(state: UpdateDownloadManager.DownloadState, version: String): Boolean =
+    state !is UpdateDownloadManager.DownloadState.Idle && UpdateDownloadManager.downloadingVersion == version
+
+@Composable
 private fun UpdateScreenContent(settingsTarget: String) {
     val context = LocalContext.current
-    val downloadState = if (BuildConfig.IS_AUTOUPDATE) {
-        UpdateDownloadManager.downloadState.collectAsStateWithLifecycle().value
-    } else UpdateDownloadManager.DownloadState.Idle
+    val downloadState = updaterDownloadState()
     val colorPaletteMode by rememberPreference(colorPaletteModeKey, ColorPaletteMode.Dark)
 
     val checkUpdatePreference = rememberPreference(checkUpdateStateKey, CheckUpdateState.Enabled)
@@ -235,8 +242,7 @@ private fun UpdateScreenContent(settingsTarget: String) {
                 val headerModifier = changelogHeaderModifier(settingsTarget)
                 UpdaterReleaseNotes(
                     headerModifier = headerModifier,
-                    isReinstalling = downloadState !is UpdateDownloadManager.DownloadState.Idle &&
-                        UpdateDownloadManager.downloadingVersion == currentVersion,
+                    isReinstalling = isReinstallingCurrentVersion(downloadState, currentVersion),
                     hasUpdate = hasUpdate,
                     currentVersion = currentVersion,
                     newVersion = newVersion,

@@ -336,6 +336,28 @@ private suspend fun exportRescueThemes(
 }
 
 @Composable
+private fun RescueThemeSelectionStatus(
+    exporting: Boolean,
+    omittedProfiles: Boolean,
+    busy: Boolean,
+    noOptions: Boolean,
+) {
+    Text(
+        text = stringResource(
+            if (exporting) R.string.backup_export_themes_description
+            else R.string.backup_import_themes_description,
+        ),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    if (omittedProfiles) {
+        Text(stringResource(R.string.recovery_theme_backup_no_match), style = MaterialTheme.typography.bodySmall)
+    }
+    if (exporting && !busy && noOptions) {
+        Text(stringResource(R.string.theme_backup_no_downloads))
+    }
+}
+
+@Composable
 private fun RescueThemeSelection(
     profiles: Map<String, String>,
     options: Map<String, List<ThemeCollectionEntry>>,
@@ -362,19 +384,7 @@ private fun RescueThemeSelection(
         },
     ) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            Text(
-                text = stringResource(
-                    if (exporting) R.string.backup_export_themes_description
-                    else R.string.backup_import_themes_description,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            if (omittedProfiles) {
-                Text(stringResource(R.string.recovery_theme_backup_no_match), style = MaterialTheme.typography.bodySmall)
-            }
-            if (exporting && !busy && options.isEmpty()) {
-                Text(stringResource(R.string.theme_backup_no_downloads))
-            }
+            RescueThemeSelectionStatus(exporting, omittedProfiles, busy, options.isEmpty())
             if (all.size > 1) {
                 BackupDetailOption(stringResource(R.string.theme_backup_select_all), all == selected, !busy) {
                     select { _ -> if (it) all else emptySet() }

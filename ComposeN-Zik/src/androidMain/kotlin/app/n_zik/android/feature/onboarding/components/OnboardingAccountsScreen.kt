@@ -72,6 +72,11 @@ fun accountsStepInitialAction(
     if (youtubeConnected && lastFmConnected && discordConnected) OnboardingAccountsStepAction.AUTO_ADVANCE
     else OnboardingAccountsStepAction.SHOW
 
+private fun restoredYouTubeName(loggedIn: Boolean): String = if (loggedIn) ytAccountName() else ""
+
+private fun hasLastFmConfiguration(): Boolean =
+    BuildConfig.LASTFM_API_KEY.isNotEmpty() && BuildConfig.LASTFM_API_SECRET.isNotEmpty()
+
 /** Connects optional accounts between import and profile setup. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,29 +84,23 @@ fun OnboardingAccountsScreen(
     modifier: Modifier = Modifier,
     onComplete: () -> Unit,
 ) {
-    // YouTube state - the same secure prefs as the Accounts tab card
     var loginYoutube by remember { mutableStateOf(false) }
     // Imported credentials may already be available at first composition.
     var ytLoggedIn by remember { mutableStateOf(isYouTubeLoggedIn()) }
-    var ytName by remember { mutableStateOf(if (ytLoggedIn) ytAccountName() else "") }
+    var ytName by remember { mutableStateOf(restoredYouTubeName(ytLoggedIn)) }
 
-    // Last.fm state - the same encrypted prefs as the Accounts tab card
     var lastfmSession by rememberEncryptedPreference(lastfmSessionKey, "")
     var lastfmUsername by rememberEncryptedPreference(lastfmUsernameKey, "")
     var lastfmAvatarUrl by rememberEncryptedPreference(lastfmAvatarUrlKey, "")
     var loginLastfm by remember { mutableStateOf(false) }
     val lastfmCardScope = rememberCoroutineScope()
 
-    // Discord state - the same encrypted prefs as the Accounts tab card
     var discordToken by rememberEncryptedPreference(discordPersonalAccessTokenKey, "")
     var discordUsername by rememberEncryptedPreference(discordUsernameKey, "")
     var discordAvatar by rememberEncryptedPreference(discordAvatarKey, "")
     var loginDiscord by remember { mutableStateOf(false) }
 
-    // Like the Accounts tab card: render nothing for Last.fm when the API keys
-    // are not configured
-    val lastfmConfigured =
-        !BuildConfig.LASTFM_API_KEY.isEmpty() && !BuildConfig.LASTFM_API_SECRET.isEmpty()
+    val lastfmConfigured = hasLastFmConfiguration()
 
     // Onboarding sign-out preserves previously synced data.
     fun logOffYouTube() {
@@ -134,12 +133,9 @@ fun OnboardingAccountsScreen(
             color = colorPalette().text
         )
 
-        // No screen-level description: the three cards each carry their own, and the
-        // removed one predates the YouTube card (it only listed Last.fm + Discord)
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Plain Column: three cards at most, no recycling needed - and the screen
-        // column scrolls, so a nested lazy list would fight it for the gesture
+        // The parent already owns vertical scrolling.
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OnboardingYouTubeCard(ytLoggedIn, ytName) {
                 if (ytLoggedIn) logOffYouTube() else loginYoutube = true
@@ -194,7 +190,6 @@ fun OnboardingAccountsScreen(
         )
     }
 
-    // YouTube login sheet - the same wrapper as the old name step's sheet
     CustomModalBottomSheet(
         showSheet = loginYoutube,
         onDismissRequest = {
@@ -222,7 +217,6 @@ fun OnboardingAccountsScreen(
         )
     }
 
-    // Last.fm login sheet - the same wrapper as the Accounts tab card
     if (lastfmConfigured) {
         LastFmLoginSheet(loginLastfm, onDismiss = { loginLastfm = false }) { sessionKey, username ->
             loginLastfm = false
@@ -238,7 +232,6 @@ fun OnboardingAccountsScreen(
         }
     }
 
-    // Discord login sheet - the same wrapper as the Accounts tab card
     CustomModalBottomSheet(
         showSheet = loginDiscord,
         onDismissRequest = {
@@ -271,7 +264,7 @@ fun OnboardingAccountsScreen(
 
 }
 
-/** Action button of an onboarding account card (same look as the other onboarding buttons): the label is bounded by [OnboardingActionLabel] so it can never push the card off-screen on small screens / large fonts. */
+/** Keeps the account action label within the card at large font scales. */
 @Composable
 private fun OnboardingYouTubeCard(ytLoggedIn: Boolean, ytName: String, onClick: () -> Unit) {
     OnboardingActionCard(

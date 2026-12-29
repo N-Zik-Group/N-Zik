@@ -3,11 +3,13 @@ package app.n_zik.android.feature.maintenance.logs.dialog
 import java.io.File
 import java.io.IOException
 import java.io.Serializable
+
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,26 +45,26 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.frame.ButtonRow
-import app.n_zik.android.design.dialog.common.frame.ContentFramedDialog
-import app.n_zik.android.design.dialog.common.frame.DialogButton
-import app.n_zik.android.design.dialog.common.frame.DialogFrame
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.core.clipboard.textCopyToClipboard
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.debug.debugLogFiles
 import app.n_zik.android.core.debug.profileDiagnosticsDir
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.data.settings.logDebugEnabledKey
 import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.dialog.common.frame.ButtonRow
+import app.n_zik.android.design.dialog.common.frame.ContentFramedDialog
+import app.n_zik.android.design.dialog.common.frame.DialogButton
+import app.n_zik.android.design.dialog.common.frame.DialogFrame
+import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.semiBold
-import app.n_zik.android.core.clipboard.textCopyToClipboard
-import androidx.compose.foundation.layout.ColumnScope
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.toast.Toaster
 
 /** Reads debug (0), crash (1) or both logs (2) from [logsDir]. */
 internal fun readLogContent(logsDir: File, option: Int): String? {
@@ -93,14 +95,14 @@ internal suspend fun loadLogContent(
     read: (File, Int) -> String? = ::readLogContent
 ): String? = withContext(NzikDispatchers.DATA) { read(logsDir, option) }
 
-/** The SAF export file name for a given export [option] (0 = debug, 1 = crash, anything else = both): pinned here so the dialog's launcher and the tests share one mapping. */
+/** File name shared by the picker and the export task. */
 internal fun logExportFileName(option: Int): String = when (option) {
     0 -> "N-Zik_debug_log.txt"
     1 -> "N-Zik_crash_log.txt"
     else -> "N-Zik_logs.txt"
 }
 
-/** Whether an export [option] is greyed out (not selectable) for the given debug-log state: the "debug log" (0) and "both logs" (2) options are meaningless while debug logging is off (its file is purged on disable), so only the "crash log" (1) option stays selectable. */
+/** Disabling debug logging purges the debug file, leaving only the crash log. */
 internal fun isLogExportOptionDisabled(option: Int, debugLogEnabled: Boolean): Boolean =
     option != 1 && !debugLogEnabled
 
@@ -127,6 +129,21 @@ private suspend fun readExportLog(context: Context, request: LogExportRequest): 
         check(ProfileWorkOwner.isBound(context, request.owner)) { "Log export profile changed" }
         request.readFrom { profileDiagnosticsDir(context, it) }
     }
+
+private suspend fun prepareLogExport(
+    context: Context,
+    profile: String,
+    option: Int,
+    noLogAvailable: String,
+    onReady: (LogExportRequest) -> Unit,
+) {
+    val request = captureLogRequest(context, profile, option)
+    if (readExportLog(context, request).isNullOrBlank()) {
+        Toaster.w(noLogAvailable)
+        return
+    }
+    onReady(request)
+}
 
 object CopyLogsDialog : ContentFramedDialog {
 
@@ -226,13 +243,10 @@ internal fun LogExportDialogBody(
                             checkingExport = true
                             coroutineScope.launch {
                                 try {
-                                    val request = captureLogRequest(context, currentProfile, currentOption)
-                                    if (readExportLog(context, request).isNullOrBlank()) {
-                                        Toaster.w(noLogAvailable)
-                                        return@launch
+                                    prepareLogExport(context, currentProfile, currentOption, noLogAvailable) { request ->
+                                        pendingExport = request
+                                        launcher.launch(logExportFileName(request.option))
                                     }
-                                    pendingExport = request
-                                    launcher.launch(logExportFileName(request.option))
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (failure: Exception) {
@@ -256,8 +270,6 @@ internal fun LogExportDialogBody(
             }
         }
 
-        // The selected option's log content, scrollable - the "complete" view
-        // (empty file / no file answers the standard "Log unavailable" sentence)
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
