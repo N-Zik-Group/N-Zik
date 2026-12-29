@@ -9,7 +9,10 @@ import kotlinx.coroutines.flow.first
 
 import app.n_zik.android.R
 import app.n_zik.android.core.device.PathUtils
+import app.n_zik.android.core.formatting.durationToMillis
 import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.LibrarySongRow
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.metadata.hasExplicitPrefix
 import app.n_zik.android.data.ondevice.getProfileLocalSongs
@@ -87,7 +90,9 @@ class SongsBrowseHandler : BrowseHandler {
             val folders = homeCategoryOrder(context, homeSongsOrderKey, songsDefaultOrder).mapNotNull { key ->
                 val folder = categories[key]?.takeIf { it.visible } ?: return@mapNotNull null
                 val count = countAutoFolder(folder.id) {
-                    val songs = loadAutoHomeSongs(context, database, downloadHelper, binder, folder.id, excludedIds)
+                    val songs = loadAutoHomeSongs(
+                        context, database, downloadHelper, binder, folder.id, excludedIds, countOnly = true,
+                    )
                     if (folder.id == AutoSessionConstants.ID_SONGS_ALL) songs.size else access.availableSongs(songs).size
                 }
                 browsableMediaItem(folder.id, context.getString(folder.label), count,
@@ -197,13 +202,19 @@ internal suspend fun loadAutoHomeSongs(
     parentId: String,
     excludedIds: Set<String>,
     queueAction: Boolean = false,
+    countOnly: Boolean = false,
 ): List<Song> {
     val prefs = context.preferences
     val category = autoOriginParent(parentId)
     if (!autoSongCategoryVisible(context, category)) return emptyList()
     val explicitOrigin = autoOriginSelection(parentId)
     if (category != parentId && (explicitOrigin == null || !autoOriginAvailable(category))) return emptyList()
-    val sort = autoSongSort(context, prefs, category, explicitOrigin)
+    // History and Top can depend on the ordering before eligibility and limits are applied.
+    val sort = if (countOnly && category != AutoSessionConstants.ID_SONGS_HISTORY &&
+        category != AutoSessionConstants.ID_SONGS_TOP
+    ) {
+        AutoSongSort(category, SongSortBy.DateAdded, SortOrder.Ascending, historyFilter = false, groupByDevice = false)
+    } else autoSongSort(context, prefs, category, explicitOrigin)
     val downloadedIds = if (sort.byDownload || category == AutoSessionConstants.ID_SONGS_DOWNLOADED) {
         downloadHelper.getDownloadManager(context)
         downloadHelper.autoDownloads(binder?.downloadCache ?: downloadHelper.boundDownloadCache()).keys
@@ -223,7 +234,7 @@ internal suspend fun loadAutoHomeSongs(
             .availableSongs(eligibleSongs)
             .eligibleTopSongs(count, prefs.getEnum(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled), parentalControl)
     } else eligibleSongs
-    return sort.orderedSongs(filtered, prefs, useDeviceTracks, localIds, downloadedIds)
+    return if (countOnly) filtered else sort.orderedSongs(filtered, prefs, useDeviceTracks, localIds, downloadedIds)
 }
 
 private fun songSortKeys(category: String) = when (category) {
@@ -296,8 +307,7 @@ private suspend fun AutoSongSort.loadSongs(
     ).first()
     AutoSessionConstants.ID_SONGS_CACHED -> database.songTable.cachedCandidates(baseSort, baseOrder)
         .first().filter { binder?.cache?.autoCached(it.id) == true }
-    AutoSessionConstants.ID_SONGS_DOWNLOADED -> database.songTable.sortAll(baseSort, baseOrder).first()
-        .filter { it.id in downloadedIds }
+    AutoSessionConstants.ID_SONGS_DOWNLOADED -> database.songTable.autoDownloadedSongs(downloadedIds, baseSort, baseOrder)
     AutoSessionConstants.ID_SONGS_TOP -> database.eventTable.findSongsMostPlayedBetween(
         from = prefs.getEnum(Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.key,
             Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.default).timeStampInMillis(),
@@ -307,6 +317,34 @@ private suspend fun AutoSongSort.loadSongs(
     } else database.eventTable.findSongsLastPlayed().first()
     AutoSessionConstants.ID_SONGS_ONDEVICE -> loadDeviceSongs(context, database).keys.toList()
     else -> null
+}
+
+private const val DOWNLOAD_QUERY_LIMIT = 900
+
+internal suspend fun SongTable.autoDownloadedSongs(
+    ids: Set<String>,
+    sort: SongSortBy,
+    order: SortOrder,
+): List<Song> {
+    if (ids.isEmpty()) return emptyList()
+    // These orders require aggregate, album or event joins from the library DAO.
+    if (sort == SongSortBy.PlayCount || sort == SongSortBy.DatePlayed || sort == SongSortBy.AlbumName) {
+        return sortAll(sort, order).first().filter { it.id in ids }
+    }
+    val rows = ids.chunked(DOWNLOAD_QUERY_LIMIT).flatMap { findLibraryRows(it) }
+    val songs = if (ids.size <= DOWNLOAD_QUERY_LIMIT) rows.map(LibrarySongRow::song)
+        else rows.sortedBy(LibrarySongRow::insertionOrder).map(LibrarySongRow::song)
+    val sorted = when (sort) {
+        SongSortBy.DateAdded -> songs
+        SongSortBy.Artist -> songs.sortedBy(Song::cleanArtistsText)
+        SongSortBy.DateLiked -> songs.sortedBy(Song::likedAt)
+        SongSortBy.Duration -> songs.sortedBy { durationToMillis(it.durationText ?: "0:0") }
+        SongSortBy.PlayTime -> songs.sortedBy(Song::totalPlayTimeMs)
+        SongSortBy.RelativePlayTime -> songs.sortedBy(Song::relativePlayTime)
+        SongSortBy.Custom -> songs.sortedWith(compareBy<Song> { it.position == -1 }.thenBy { it.position })
+        else -> songs.sortedBy(Song::cleanTitle)
+    }
+    return if (order == SortOrder.Descending) sorted.asReversed() else sorted
 }
 
 private fun eligibleHomeSongs(

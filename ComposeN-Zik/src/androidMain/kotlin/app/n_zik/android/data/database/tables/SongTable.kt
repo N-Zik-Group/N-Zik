@@ -1,5 +1,21 @@
 package app.n_zik.android.data.database.tables
 
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Embedded
+import androidx.room.Insert
+import androidx.room.Junction
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Relation
+import androidx.room.RewriteQueriesToDropUnusedColumns
+import androidx.room.Transaction
+import androidx.room.Update
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+import app.n_zik.android.core.formatting.durationToMillis
 import app.n_zik.android.data.database.queries.CLEAR_ALL_DISLIKED_SONGS
 import app.n_zik.android.data.database.queries.FIND_LIKED_SONG_IDS
 import app.n_zik.android.data.database.queries.IS_SONG_LIKED
@@ -16,32 +32,18 @@ import app.n_zik.android.data.database.queries.TOGGLE_SONG_LIKE
 import app.n_zik.android.data.database.queries.dispatchAllSongs
 import app.n_zik.android.data.database.queries.dispatchCachedSongs
 import app.n_zik.android.data.database.queries.dispatchFavoriteSongs
-
-import androidx.room.Dao
-import androidx.room.Delete
-import androidx.room.Embedded
-import androidx.room.Insert
-import androidx.room.Junction
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
-import androidx.room.Relation
-import androidx.room.RewriteQueriesToDropUnusedColumns
-import androidx.room.Update
-import androidx.room.Upsert
-import androidx.room.Transaction
-import app.n_zik.android.feature.library.options.SongSortBy
+import app.n_zik.android.data.database.state.SongLikeState
 import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.feature.library.options.SongSortBy
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongAlbumMap
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.core.formatting.durationToMillis
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
-import app.n_zik.android.data.database.state.SongLikeState
+/** Preserves insertion order across bounded ID queries, including ties in the final sort. */
+data class LibrarySongRow(val insertionOrder: Long, @Embedded val song: Song)
 
 data class SongArtistCredit(val songId: String, val artistId: String, val name: String?)
 
@@ -79,10 +81,10 @@ interface SongTable {
 
     /** all records from this table */
     @Query("""
-        SELECT DISTINCT * 
-        FROM Song 
+        SELECT DISTINCT *
+        FROM Song
         WHERE CASE WHEN :dislikedOnly THEN likedAt < 0 ELSE totalPlayTimeMs >= :excludeHidden END
-        ORDER BY ROWID 
+        ORDER BY ROWID
         LIMIT :limit
     """)
     fun all(
@@ -97,16 +99,16 @@ interface SongTable {
 
     /** all records that have [Song.id] start with [LOCAL_KEY_PREFIX] */
     @Query("""
-        SELECT DISTINCT * 
-        FROM Song 
+        SELECT DISTINCT *
+        FROM Song
         WHERE id LIKE '$LOCAL_KEY_PREFIX%'
         LIMIT :limit
     """)
     fun allOnDevice( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
 
     @Query("""
-        SELECT DISTINCT * 
-        FROM Song 
+        SELECT DISTINCT *
+        FROM Song
         WHERE likedAt IS NOT NULL AND likedAt > 0
         ORDER BY ROWID
         LIMIT :limit
@@ -114,8 +116,8 @@ interface SongTable {
     fun allFavorites( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
 
     @Query("""
-        SELECT DISTINCT * 
-        FROM Song 
+        SELECT DISTINCT *
+        FROM Song
         WHERE likedAt IS NOT NULL AND likedAt < 0
         ORDER BY ROWID
         LIMIT :limit
@@ -155,6 +157,10 @@ interface SongTable {
     @Query("SELECT DISTINCT * FROM Song WHERE id IN (:songIds)")
     suspend fun findByIdsDirect( songIds: List<String> ): List<Song>
 
+    /** Matches the visible library rows used by sortAll with excludeHidden disabled. */
+    @Query("SELECT ROWID AS insertionOrder, * FROM Song WHERE id IN (:ids) AND totalPlayTimeMs >= 0 ORDER BY ROWID")
+    suspend fun findLibraryRows(ids: List<String>): List<LibrarySongRow>
+
     /** Observes metadata for a bounded batch of menu song identities. */
     @Query("SELECT DISTINCT * FROM Song WHERE id IN (:songIds)")
     fun findByIds(songIds: List<String>): Flow<List<Song>>
@@ -177,8 +183,8 @@ interface SongTable {
 
     /** Case-insensitive containment of [searchTerm] in [Song.title] or [Song.artistsText] (I.E.: `name` matches `1name_to`). */
     @Query("""
-        SELECT DISTINCT * 
-        FROM Song 
+        SELECT DISTINCT *
+        FROM Song
         WHERE title LIKE '%' || :searchTerm || '%' COLLATE NOCASE
         OR artistsText LIKE '%' || :searchTerm || '%' COLLATE NOCASE
     """)
@@ -246,20 +252,14 @@ interface SongTable {
     @Query(SONG_LIKE_STATES)
     fun getLikeStatesForSongs( songIds: List<String> ): Flow<List<SongLikeState>>
 
-    /**
-     * Rotates [Song.likedAt]: neutral (NULL) → liked (timestamp) → disliked (-1)
-     * → neutral (NULL). Returns the number of rows affected.
-     */
+    /** Cycle between neutral, liked and disliked states. */
     @Query(ROTATE_SONG_LIKE_STATE)
     suspend fun rotateLikeState( songId: String ): Int
 
     @Query(CLEAR_ALL_DISLIKED_SONGS)
     suspend fun clearAllDisliked(): Int
 
-    /**
-     * Toggles dislike: neutral (NULL) or liked (timestamp) → disliked (-1),
-     * disliked (-1) → neutral (NULL). Returns the number of rows affected.
-     */
+    /** Toggle dislike, clearing any previous like. */
     @Query(TOGGLE_SONG_DISLIKE)
     suspend fun toggleDislike( songId: String ): Int
 
@@ -271,31 +271,15 @@ interface SongTable {
     @Query(SET_SONG_LIKE_STATE)
     suspend fun likeState( songId: String, likeState: Boolean? ): Int
 
-    /**
-     * Set [Song.likedAt] to a specific timestamp value.
-     *
-     * @param songId of song to be updated
-     * @param likedAt timestamp to set (in milliseconds)
-     * @return number of rows affected
-     */
+    /** Set a song like timestamp and return the affected row count. */
     @Query(SET_SONG_LIKED_AT)
     suspend fun likeState( songId: String, likedAt: Long ): Int
 
-    /**
-     * Get the raw [Song.likedAt] value for a song.
-     *
-     * @param songId of song to query
-     * @return the raw likedAt value (Long?)
-     */
+    /** Read the raw like timestamp or dislike marker. */
     @Query(SONG_LIKED_AT)
     suspend fun getLikedAt(songId: String): Long?
 
-    /**
-     * @param songId identifier of [Song]
-     * @param title new name of this song
-     *
-     * @return number of albums affected by this operation
-     */
+    /** Rename a song and return the affected row count. */
     @Query("UPDATE Song SET title = :title WHERE id = :songId")
     suspend fun updateTitle( songId: String, title: String ): Int
 
@@ -306,8 +290,8 @@ interface SongTable {
         UPDATE Song
         SET thumbnailUrl = :thumbnailUrl
         WHERE id IN (
-            SELECT songId 
-            FROM SongAlbumMap 
+            SELECT songId
+            FROM SongAlbumMap
             WHERE albumId = :albumId
         )
     """)
@@ -316,20 +300,15 @@ interface SongTable {
     @Query("UPDATE Song SET position = :position WHERE id = :songId")
     suspend fun updatePosition( songId: String, position: Int ): Int
 
-    /**
-     * @param songId identifier of [Song]
-     * @param artistsText artists to display
-     *
-     * @return number of albums affected by this operation
-     */
+    /** Update the artist label and return the affected row count. */
     @Query("UPDATE Song SET artistsText = :artistsText WHERE id = :songId")
     suspend fun updateArtists( songId: String, artistsText: String ): Int
 
-    /** Set [Song.totalPlayTimeMs] to [value] (hard set when [isIncrement] is `false`, otherwise sum with the existing value). @param songId song to update @return number of rows affected */
+    /** Replace or increment the stored playback time. */
     @Query(
         """
-        UPDATE Song 
-        SET totalPlayTimeMs = 
+        UPDATE Song
+        SET totalPlayTimeMs =
             CASE
                 WHEN :isIncrement = 0 THEN :value
                 ELSE totalPlayTimeMs + :value
@@ -384,16 +363,7 @@ interface SongTable {
     @Query(SongOrderQueries.SORT_ALL_BY_ALBUM_NAME)
     fun sortAllByAlbumName(limit: Int = Int.MAX_VALUE, excludeHidden: Boolean = false, dislikedOnly: Boolean = false): Flow<List<Song>>
 
-    /**
-     * All songs sorted by [sortBy] (a [SongSortBy] property) and [sortOrder]
-     * (alphabetical / numerical direction); [excludeHidden] drops user-hidden
-     * songs (their `totalPlayTimeMs` is -1).
-     *
-     * @param sortBy which song property to sort by
-     * @param sortOrder the sort direction
-     * @param excludeHidden whether to exclude hidden songs
-     * @param dislikedOnly use the disliked collection, including hidden songs, as the source
-     */
+    /** Sort library songs or the disliked collection, including hidden dislikes. */
     fun sortAll(
         sortBy: SongSortBy,
         sortOrder: SortOrder,
@@ -465,14 +435,7 @@ interface SongTable {
     @Query(SongOrderQueries.SORT_FAVORITES_BY_ALBUM_NAME)
     fun sortFavoritesByAlbumName( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
 
-    /**
-     * All favorite songs sorted by [sortBy] (a [SongSortBy] property) and
-     * [sortOrder] (alphabetical / numerical direction), trimmed to [limit].
-     *
-     * @param sortBy which song property to sort by
-     * @param sortOrder the sort direction
-     * @param limit stop the query once the result count reaches this number
-     */
+    /** Sort the favorites collection in the requested direction. */
     fun sortFavorites(
         sortBy: SongSortBy,
         sortOrder: SortOrder,
