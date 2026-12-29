@@ -90,7 +90,7 @@ work = "2.12.0"
 carapp = "1.4.0"
 innertubex = "v0.14.0"
 bouncyCastle = "1.85"
-wire = "6.4.5"
+wire = "7.2.2"
 
 [libraries]
 # Constraints for build tools, separate from Android runtime dependencies.
