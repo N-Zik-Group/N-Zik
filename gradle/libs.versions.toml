@@ -109,7 +109,7 @@ rhino = { module = "org.mozilla:rhino", version = "1.7.14.1" }
 java-websocket = { module = "org.java-websocket:Java-WebSocket", version = "1.5.0" }
 wire-runtime = { module = "com.squareup.wire:wire-runtime", version.ref = "wire" }
 wire-jvm = { module = "com.squareup.wire:wire-runtime-jvm", version.ref = "wire" }
-android-json = { module = "org.json:json", version = "20260719" }
+android-json = { module = "org.json:json", version = "20261213" }
 maintenance-detekt = { module = "io.gitlab.arturbosch.detekt:detekt-cli", version.ref = "detektCli" }
 maintenance-ktlint = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlintCli" }
 ucrop = { module = "com.github.yalantis:ucrop", version.ref = "ucrop" }
