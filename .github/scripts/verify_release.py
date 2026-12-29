@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 from urllib.error import HTTPError
 from urllib.parse import quote
@@ -30,6 +31,15 @@ def full_sha(value):
     if not re.fullmatch(r"[0-9a-f]{40}", value):
         raise ValueError("Expected a full lowercase Git commit SHA")
     return value
+
+
+def verify_source(trigger, version_sha):
+    expected = full_sha(trigger)
+    if full_sha(version_sha) != expected:
+        raise ValueError("Version job resolved a different source revision")
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    if head != expected:
+        raise ValueError("Checkout differs from the triggering revision")
 
 
 def verify_apk(path, sha, variant):
@@ -93,6 +103,8 @@ def verify_tag(repository, tag, sha, get=github_get):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    source = commands.add_parser("source")
+    source.add_argument("--version-sha", required=True, type=full_sha)
     apk = commands.add_parser("apk")
     apk.add_argument("--sha", required=True, type=full_sha)
     apk.add_argument("--variant", required=True, choices=ABIS)
@@ -102,7 +114,9 @@ def main():
     tag.add_argument("--repository", required=True)
     tag.add_argument("--tag", required=True)
     args = parser.parse_args()
-    if args.command == "apk":
+    if args.command == "source":
+        verify_source(os.environ["GITHUB_SHA"], args.version_sha)
+    elif args.command == "apk":
         paths = sorted(args.directory.glob("*.apk"))
         if not paths:
             raise ValueError(f"No APKs found in {args.directory}")

@@ -76,19 +76,19 @@ test('each stable variant uploads its verified APK and signs only those artifact
   for (const variant of variants) {
     const job = all['build-' + variant];
     assert.match(job, /needs: \[versioning, verify-version\]/);
-    assert.match(job, /ref: \$\{\{ needs\.versioning\.outputs\.sha \}\}/);
+    assert.match(job, /ref: \$\{\{ github\.sha \}\}/);
     assert.match(job, /submodules: true/);
     assert.match(job, /uses: \.\/\.github\/actions\/build-stable-flavor\s+id: flavor/);
     assert.ok(job.includes('variant: ' + variant));
     assert.ok(job.includes('gradle-task: assemble' + variant[0].toUpperCase() + variant.slice(1)));
-    assert.match(job, /source-sha: \$\{\{ needs\.versioning\.outputs\.sha \}\}/);
+    assert.match(job, /version-sha: \$\{\{ needs\.versioning\.outputs\.sha \}\}/);
     assert.match(job, /artifact-id: \$\{\{ steps\.flavor\.outputs\.artifact-id \}\}/);
     assert.ok(sign.includes('- build-' + variant));
     assert.ok(sign.includes('${{ needs.build-' + variant + '.outputs.artifact-id }}'));
   }
   assert.equal((sign.match(/\.outputs\.artifact-id/g) || []).length, variants.length);
   assert.match(sign, /test -s "N-Zik-\$variant\.apk"[\s\S]*uses: Tlaster\/android-sign@/);
-  assert.match(all['upload-to-release'], /verify_release\.py tag[\s\S]*target_commitish: \$\{\{ needs\.versioning\.outputs\.sha \}\}/);
+  assert.match(all['upload-to-release'], /verify_release\.py tag[\s\S]*target_commitish: \$\{\{ github\.sha \}\}/);
 });
 
 test('beta and dev verify the source, sign only the two recorded artifacts and publish at that revision', () => {
@@ -110,11 +110,11 @@ test('beta and dev verify the source, sign only the two recorded artifacts and p
     for (const bits of [32, 64]) {
       const variant = kind + bits;
       const build = all['build-' + variant];
-      assert.match(build, /ref: \$\{\{ needs\.versioning\.outputs\.sha \}\}/);
+      assert.match(build, /ref: \$\{\{ github\.sha \}\}/);
       assert.match(build, /uses: \.\/\.github\/actions\/build-stable-flavor\s+id: flavor/);
       assert.ok(build.includes('variant: ' + variant));
       assert.ok(build.includes('gradle-task: assemble' + variant[0].toUpperCase() + variant.slice(1)));
-      assert.match(build, /source-sha: \$\{\{ needs\.versioning\.outputs\.sha \}\}/);
+      assert.match(build, /version-sha: \$\{\{ needs\.versioning\.outputs\.sha \}\}/);
       assert.match(build, /artifact-id: \$\{\{ steps\.flavor\.outputs\.artifact-id \}\}/);
       assert.equal(/dev-date: \$\{\{ needs\.build_time\.outputs\.date \}\}/.test(build), kind === 'dev');
       assert.ok(signingJob.includes('needs.build-' + variant + '.outputs.artifact-id'));
@@ -126,7 +126,7 @@ test('beta and dev verify the source, sign only the two recorded artifacts and p
     assert.match(signingJob, /artifact-id: \$\{\{ steps\.signed\.outputs\.artifact-id \}\}/);
     assert.match(release, /artifact-ids: \$\{\{ needs\.sign-apks\.outputs\.artifact-id \}\}/);
     assert.match(release, /fail_on_unmatched_files: true/);
-    assert.match(release, /verify_release\.py tag[\s\S]*target_commitish: \$\{\{ needs\.versioning\.outputs\.sha \}\}/);
+    assert.match(release, /verify_release\.py tag[\s\S]*target_commitish: \$\{\{ github\.sha \}\}/);
     assert.equal(release.match(/RELEASE_TAG: (.+)/)[1], release.match(/tag_name: (.+)/)[1]);
   }
 });

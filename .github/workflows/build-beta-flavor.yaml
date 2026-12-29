@@ -37,6 +37,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.sha }}
 
       - name: Get downstream (local) version
         id: downstream
@@ -74,6 +75,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.sha }}
       - name: Check if changelog exists
         run: |
           if [ ! -f "Updater/changelogs/${{ needs.versioning.outputs.code }}.txt" ]; then
@@ -95,7 +97,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.versioning.outputs.sha }}
+          ref: ${{ github.sha }}
           submodules: true
       - uses: ./.github/actions/build-stable-flavor
         id: flavor
@@ -103,7 +105,7 @@ jobs:
           variant: beta64
           gradle-task: assembleBeta64
           version-code: ${{ needs.versioning.outputs.code }}
-          source-sha: ${{ needs.versioning.outputs.sha }}
+          version-sha: ${{ needs.versioning.outputs.sha }}
 
   build-beta32:
     needs: [versioning, verify-version]
@@ -119,7 +121,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.versioning.outputs.sha }}
+          ref: ${{ github.sha }}
           submodules: true
       - uses: ./.github/actions/build-stable-flavor
         id: flavor
@@ -127,7 +129,7 @@ jobs:
           variant: beta32
           gradle-task: assembleBeta32
           version-code: ${{ needs.versioning.outputs.code }}
-          source-sha: ${{ needs.versioning.outputs.sha }}
+          version-sha: ${{ needs.versioning.outputs.sha }}
 
   sign-apks:
     name: Sign APK
@@ -192,13 +194,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: ${{ needs.versioning.outputs.sha }}
+          ref: ${{ github.sha }}
           sparse-checkout: .github/scripts
+      - name: Verify release checkout and version job
+        env:
+          VERSION_SHA: ${{ needs.versioning.outputs.sha }}
+        run: python3 .github/scripts/verify_release.py source --version-sha "$VERSION_SHA"
       - name: Reject an existing release tag at a different revision
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: v${{ needs.versioning.outputs.downstream }}-beta
-          SOURCE_SHA: ${{ needs.versioning.outputs.sha }}
+          SOURCE_SHA: ${{ github.sha }}
         run: python3 .github/scripts/verify_release.py tag --repository "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --sha "$SOURCE_SHA"
       - name: Download signed APK
         uses: actions/download-artifact@v8.0.2
@@ -217,7 +223,7 @@ jobs:
             release-artifacts/N-Zik-beta32.apk
           name: v${{ needs.versioning.outputs.downstream }}-beta-${{ needs.build_time.outputs.date }} | 🚀 BETA Build
           tag_name: v${{ needs.versioning.outputs.downstream }}-beta
-          target_commitish: ${{ needs.versioning.outputs.sha }}
+          target_commitish: ${{ github.sha }}
           prerelease: true
           make_latest: false
           body: |

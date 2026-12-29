@@ -28,6 +28,10 @@ jobs:
             build-mode: none
           - language: javascript-typescript
             build-mode: none
+          - language: python
+            build-mode: none
+          - language: c-cpp
+            build-mode: none
           - language: java-kotlin
             build-mode: manual
 
@@ -35,9 +39,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          # N-Zik depends on its 3 submodules (discordrpc, nextvisualizer,
-          # betterlyrics) — without them the Gradle build cannot resolve the
-          # module variants and the analysis fails.
+          persist-credentials: false
           submodules: true
 
       - name: Set up Java 21
@@ -57,10 +59,7 @@ jobs:
         if: matrix.language == 'java-kotlin'
         run: |
           mkdir -p ComposeN-Zik/src/androidMain/res/raw
-          # release_notes.txt is NOT tracked in git — it is generated at build
-          # time (same step in build-dev.yml). Without it, R.release_notes in
-          # UpdateScreen.kt is unresolved and the build fails on a fresh
-          # checkout. Copy the latest released changelog as its content.
+          # The Android build reads untracked release notes.
           if ls Updater/changelogs/*.txt >/dev/null 2>&1; then
             cp "$(ls Updater/changelogs/*.txt | sort -V | tail -n 1)" \
                ComposeN-Zik/src/androidMain/res/raw/release_notes.txt
@@ -73,9 +72,6 @@ jobs:
         shell: bash
         run: |
           chmod +x gradlew
-          # assembleDebug is the daily build variant: it compiles the app and
-          # all module main sources without the custom build types (release64,
-          # release32, minified64, beta64, ...) or the unit-test sources.
           ./gradlew --no-daemon :ComposeN-Zik:assembleDebug
 
       - name: Perform CodeQL Analysis

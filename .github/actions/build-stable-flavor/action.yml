@@ -14,8 +14,8 @@ inputs:
     description: UTC build date for a daily dev APK (YYYYMMDD).
     default: ""
     required: false
-  source-sha:
-    description: Expected source revision embedded in the APK.
+  version-sha:
+    description: Source revision reported by the version job.
     required: true
 outputs:
   artifact-id:
@@ -24,6 +24,12 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Verify the checkout before running build code
+      shell: bash
+      env:
+        VERSION_SHA: ${{ inputs.version-sha }}
+      run: python3 .github/scripts/verify_release.py source --version-sha "$VERSION_SHA"
+
     - name: Copy changelogs into res/raw
       shell: bash
       env:
@@ -66,7 +72,7 @@ runs:
     - name: Verify APK source revision and native ABIs
       shell: bash
       env:
-        SOURCE_SHA: ${{ inputs.source-sha }}
+        SOURCE_SHA: ${{ github.sha }}
         VARIANT: ${{ inputs.variant }}
       run: python3 .github/scripts/verify_release.py apk --sha "$SOURCE_SHA" --variant "$VARIANT" --directory "ComposeN-Zik/build/outputs/apk/$VARIANT"
 

@@ -11,6 +11,7 @@ on:
       - '.github/workflows/android-checks.yml'
       - '.github/workflows/build-*.y*ml'
       - '.github/workflows/cache-builder.yaml'
+      - '.github/workflows/codeql.yml'
       - '.github/workflows/house-keeper.yaml'
       - '.github/workflows/mobile-roadmap.yml'
       - '.github/workflows/sync-metroproto.yml'
@@ -42,6 +43,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          submodules: true
       - run: python3 -B -m unittest discover -s .github/tests -v
       - run: node --test --test-concurrency=1 .github/tests/workflow-ci.test.cjs
       - run: python3 -B -m unittest discover -s .github/tests/maintenance -v

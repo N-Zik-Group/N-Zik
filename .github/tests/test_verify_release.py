@@ -4,6 +4,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 from zipfile import ZipFile
 
@@ -26,6 +27,38 @@ def fixture(path, abis, revision=SHA):
 
 
 class ReleaseVerificationTest(unittest.TestCase):
+    def test_trigger_checkout_and_version_must_agree(self):
+        for trigger, checkout, version in (
+            (SHA, SHA, OTHER), (SHA, OTHER, SHA), (OTHER, SHA, SHA), ("", "", ""),
+        ):
+            with self.subTest(trigger=trigger, checkout=checkout, version=version):
+                with patch.object(release.subprocess, "check_output", return_value=checkout + "\n"):
+                    with self.assertRaises(ValueError):
+                        release.verify_source(trigger, version)
+        with patch.object(release.subprocess, "check_output", return_value=SHA + "\n") as git:
+            release.verify_source(SHA, SHA)
+            git.assert_called_once_with(["git", "rev-parse", "HEAD"], text=True)
+
+    def test_every_release_checkout_and_target_uses_the_trigger(self):
+        github = SCRIPT.parents[1]
+        for workflow in (github / "workflows").glob("build-*"):
+            with self.subTest(workflow=workflow.name):
+                text = workflow.read_text(encoding="utf-8")
+                self.assertGreater(text.count("uses: actions/checkout@"), 0)
+                self.assertEqual(text.count("uses: actions/checkout@"), text.count("ref: ${{ github.sha }}"))
+                self.assertIn('test "$(git rev-parse HEAD)" = "$GITHUB_SHA"', text)
+                self.assertIn('verify_release.py source --version-sha "$VERSION_SHA"', text)
+                if "target_commitish:" in text:
+                    self.assertIn("target_commitish: ${{ github.sha }}", text)
+                    self.assertIn("SOURCE_SHA: ${{ github.sha }}", text)
+                    self.assertEqual(text.count("uses: ./.github/actions/build-stable-flavor"),
+                                     text.count("version-sha: ${{ needs.versioning.outputs.sha }}"))
+                self.assertNotIn("ref: ${{ needs.", text)
+        action = (github / "actions/build-stable-flavor/action.yml").read_text(encoding="utf-8")
+        self.assertLess(action.index("verify_release.py source"), action.index("./gradlew"))
+        self.assertLess(action.index("verify_release.py apk"), action.index("uses: actions/upload-artifact"))
+        self.assertIn("SOURCE_SHA: ${{ github.sha }}", action)
+
     def test_only_the_expected_abi_pair_may_reach_signing(self):
         with tempfile.TemporaryDirectory() as root:
             for kind in ("dev", "beta"):

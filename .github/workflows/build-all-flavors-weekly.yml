@@ -64,7 +64,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.versioning.outputs.sha }}
+          ref: ${{ github.sha }}
 
       - name: Check if version changed
         run: |
@@ -123,7 +123,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.versioning.outputs.sha }}
+          ref: ${{ github.sha }}
           submodules: true
 
       - uses: ./.github/actions/build-stable-flavor
@@ -132,7 +132,7 @@ jobs:
           variant: release64
           gradle-task: assembleRelease64
           version-code: ${{ needs.versioning.outputs.code }}
-          source-sha: ${{ needs.versioning.outputs.sha }}
+          version-sha: ${{ needs.versioning.outputs.sha }}
 
   build-release32:
     needs: [versioning, verify-version]
@@ -147,7 +147,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.versioning.outputs.sha }}
+          ref: ${{ github.sha }}
           submodules: true
 
       - uses: ./.github/actions/build-stable-flavor
@@ -156,7 +156,7 @@ jobs:
           variant: release32
           gradle-task: assembleRelease32
           version-code: ${{ needs.versioning.outputs.code }}
-          source-sha: ${{ needs.versioning.outputs.sha }}
+          version-sha: ${{ needs.versioning.outputs.sha }}
 
   build-minified64:
     needs: [versioning, verify-version]
@@ -171,7 +171,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.versioning.outputs.sha }}
+          ref: ${{ github.sha }}
           submodules: true
 
       - uses: ./.github/actions/build-stable-flavor
@@ -180,7 +180,7 @@ jobs:
           variant: minified64
           gradle-task: assembleMinified64
           version-code: ${{ needs.versioning.outputs.code }}
-          source-sha: ${{ needs.versioning.outputs.sha }}
+          version-sha: ${{ needs.versioning.outputs.sha }}
 
   build-minified32:
     needs: [versioning, verify-version]
@@ -195,7 +195,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.versioning.outputs.sha }}
+          ref: ${{ github.sha }}
           submodules: true
 
       - uses: ./.github/actions/build-stable-flavor
@@ -204,7 +204,7 @@ jobs:
           variant: minified32
           gradle-task: assembleMinified32
           version-code: ${{ needs.versioning.outputs.code }}
-          source-sha: ${{ needs.versioning.outputs.sha }}
+          version-sha: ${{ needs.versioning.outputs.sha }}
 
   build-foss:
     needs: [versioning, verify-version]
@@ -219,7 +219,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.versioning.outputs.sha }}
+          ref: ${{ github.sha }}
           submodules: true
 
       - uses: ./.github/actions/build-stable-flavor
@@ -228,7 +228,7 @@ jobs:
           variant: foss
           gradle-task: assembleFoss
           version-code: ${{ needs.versioning.outputs.code }}
-          source-sha: ${{ needs.versioning.outputs.sha }}
+          version-sha: ${{ needs.versioning.outputs.sha }}
 
   sign-apks:
     name: Sign all built APKs
@@ -293,12 +293,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.versioning.outputs.sha }}
+          ref: ${{ github.sha }}
+      - name: Verify release checkout and version job
+        env:
+          VERSION_SHA: ${{ needs.versioning.outputs.sha }}
+        run: python3 .github/scripts/verify_release.py source --version-sha "$VERSION_SHA"
       - name: Reject an existing release tag at a different revision
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: v${{ needs.versioning.outputs.downstream }}
-          SOURCE_SHA: ${{ needs.versioning.outputs.sha }}
+          SOURCE_SHA: ${{ github.sha }}
         run: python3 .github/scripts/verify_release.py tag --repository "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --sha "$SOURCE_SHA"
       - name: Download signed APKs
         uses: actions/download-artifact@v8.0.2
@@ -311,7 +315,7 @@ jobs:
           files: '*.apk'
           name: v${{ needs.versioning.outputs.downstream }}-${{ needs.build_time.outputs.date }} | 🛡️ STABLE Build
           tag_name: v${{ needs.versioning.outputs.downstream }}
-          target_commitish: ${{ needs.versioning.outputs.sha }}
+          target_commitish: ${{ github.sha }}
           make_latest: true
           body: |
             ## ✨ What's New in v${{ needs.versioning.outputs.downstream }}
