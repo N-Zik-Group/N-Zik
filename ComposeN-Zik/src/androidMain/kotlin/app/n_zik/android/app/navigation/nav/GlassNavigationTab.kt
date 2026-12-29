@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.constrainHeight
 import app.n_zik.android.app.navigation.options.NavigationBarPosition
 import app.n_zik.android.design.buttons.Button
 import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.design.styling.colorPalette
@@ -58,12 +59,7 @@ internal fun GlassNavigationTab(
     val nativeIndication = if (!settings.usesGlassMaterial(GlassArea.Nav)) LocalIndication.current else null
     val replica = LocalGlassTabReplica.current
     val scale = LocalGlassTabScale.current
-    val originalInk = if (replica) colorPalette().text else color
-    val surface = if (selected || replica) LocalGlassNavigationSelectedSurface.current
-        else LocalGlassNavigationSurface.current
-    val darkness = if (surface != null) glassSurfaceDarkness(settings) else 0f
-    val ink = surface?.let { glassPaneForeground(originalInk, it, IconContrast, darkness, glyph = true) } ?: originalInk
-    val labelInk = surface?.let { glassPaneForeground(originalInk, it, TextContrast, darkness) } ?: originalInk
+    val (ink, labelInk) = tabInk(replica, color, selected, settings)
     // The material owns its mask; magnified Glass glyphs need room beyond their resting slot.
     val tabModifier = (if (nativeIndication != null) Modifier.clip(uiRoundnessShape()) else Modifier)
             .then(if (replica) Modifier else Modifier
@@ -89,43 +85,7 @@ internal fun GlassNavigationTab(
         )
     }
     if (showLabel && (sidePosition == NavigationBarPosition.Left || sidePosition == NavigationBarPosition.Right)) {
-        Layout(
-            modifier = tabModifier,
-            content = {
-                Box(Modifier.testTag("sideNavigationTabIcon")) {
-                    Button(iconId, ink, 0.dp, 26.dp).Draw()
-                }
-                Box(Modifier.testTag("sideNavigationTabLabel")) {
-                    label(Modifier.layout { measurable, constraints ->
-                        // The word's width becomes its vertical extent inside the rail.
-                        val word = measurable.measure(Constraints(
-                            minWidth = constraints.minHeight, maxWidth = constraints.maxHeight,
-                            minHeight = constraints.minWidth, maxHeight = constraints.maxWidth,
-                        ))
-                        layout(word.height, word.width) {
-                            word.placeWithLayer((word.height - word.width) / 2, (word.width - word.height) / 2) {
-                                rotationZ = if (sidePosition == NavigationBarPosition.Right) 90f else -90f
-                            }
-                        }
-                    })
-                }
-            },
-        ) { measurables, constraints ->
-            val loose = constraints.copy(minWidth = 0, minHeight = 0)
-            val icon = measurables[0].measure(loose)
-            val gap = 2.dp.roundToPx()
-            val word = measurables[1].measure(loose.copy(maxWidth = (loose.maxWidth - icon.width - gap).coerceAtLeast(0)))
-            val width = constraints.constrainWidth(icon.width + gap + word.width)
-            val height = constraints.constrainHeight(maxOf(icon.height, word.height))
-            val start = (width - icon.width - gap - word.width) / 2
-            layout(width, height) {
-                // Absolute placement keeps physical Left/Right rails mirrored in RTL too.
-                val iconX = if (sidePosition == NavigationBarPosition.Right) start + word.width + gap else start
-                val wordX = if (sidePosition == NavigationBarPosition.Right) start else start + icon.width + gap
-                icon.place(iconX, (height - icon.height) / 2)
-                word.place(wordX, (height - word.height) / 2)
-            }
-        }
+        SideTabContent(tabModifier, iconId, ink, sidePosition, label)
         return
     }
     Column(
@@ -139,4 +99,67 @@ internal fun GlassNavigationTab(
         }
         if (showLabel && !labelAbove) label(Modifier)
     }
+}
+
+@Composable
+private fun SideTabContent(
+    tabModifier: Modifier,
+    iconId: Int,
+    ink: Color,
+    sidePosition: NavigationBarPosition,
+    label: @Composable (Modifier) -> Unit,
+) {
+    Layout(
+        modifier = tabModifier,
+        content = {
+            Box(Modifier.testTag("sideNavigationTabIcon")) {
+                Button(iconId, ink, 0.dp, 26.dp).Draw()
+            }
+            Box(Modifier.testTag("sideNavigationTabLabel")) {
+                label(Modifier.layout { measurable, constraints ->
+                    // The word's width becomes its vertical extent inside the rail.
+                    val word = measurable.measure(Constraints(
+                        minWidth = constraints.minHeight, maxWidth = constraints.maxHeight,
+                        minHeight = constraints.minWidth, maxHeight = constraints.maxWidth,
+                    ))
+                    layout(word.height, word.width) {
+                        word.placeWithLayer((word.height - word.width) / 2, (word.width - word.height) / 2) {
+                            rotationZ = if (sidePosition == NavigationBarPosition.Right) 90f else -90f
+                        }
+                    }
+                })
+            }
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val icon = measurables[0].measure(loose)
+        val gap = 2.dp.roundToPx()
+        val word = measurables[1].measure(loose.copy(maxWidth = (loose.maxWidth - icon.width - gap).coerceAtLeast(0)))
+        val width = constraints.constrainWidth(icon.width + gap + word.width)
+        val height = constraints.constrainHeight(maxOf(icon.height, word.height))
+        val start = (width - icon.width - gap - word.width) / 2
+        layout(width, height) {
+            // Absolute placement keeps physical Left/Right rails mirrored in RTL too.
+            val iconX = if (sidePosition == NavigationBarPosition.Right) start + word.width + gap else start
+            val wordX = if (sidePosition == NavigationBarPosition.Right) start else start + icon.width + gap
+            icon.place(iconX, (height - icon.height) / 2)
+            word.place(wordX, (height - word.height) / 2)
+        }
+    }
+}
+
+@Composable
+private fun tabInk(
+    replica: Boolean,
+    color: Color,
+    selected: Boolean,
+    settings: GlassSettings,
+): Pair<Color, Color> {
+    val originalInk = if (replica) colorPalette().text else color
+    val surface = if (selected || replica) LocalGlassNavigationSelectedSurface.current
+        else LocalGlassNavigationSurface.current
+    val darkness = if (surface != null) glassSurfaceDarkness(settings) else 0f
+    val ink = surface?.let { glassPaneForeground(originalInk, it, IconContrast, darkness, glyph = true) } ?: originalInk
+    val labelInk = surface?.let { glassPaneForeground(originalInk, it, TextContrast, darkness) } ?: originalInk
+    return ink to labelInk
 }

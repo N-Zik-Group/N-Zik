@@ -38,31 +38,10 @@ internal fun rememberMainActivityTopMiniPlayer(
     hasMedia: Boolean,
     isHomeDestination: Boolean,
 ): MainActivityTopMiniPlayer {
-    val basePlayerTopPadding: (() -> Dp)? = if (isTopPlayer) {
-        {
-            with(density) {
-                if (retainTopMiniBelowNavigation && hasAttachedMini) {
-                    miniPlayerTopDockPaddingPx(
-                        insetPx = playerLayout.topInsetPx.value,
-                        scrollOffsetPx = topBarOffset.value,
-                        headerHeightPx = playerLayout.headerHideRangePx,
-                        navHeightPx = topNavBarPx.toFloat(),
-                        miniHeightPx = playerLayout.dockGeometry().miniHeight.dp.toPx(),
-                        gapPx = MINI_PLAYER_TOP_GAP.toPx(),
-                        fold = dockProgress.value * dockPresence.value,
-                    ).toDp()
-                } else miniPlayerTopPaddingPx(
-                    insetPx = playerLayout.topInsetPx.value,
-                    scrollOffsetPx = topBarOffset.value,
-                    hideRangePx = playerLayout.headerHideRangePx,
-                    collapsedHeightPx = playerLayout.collapsedHeight.toPx(),
-                    retainedTopInsetPx = (playerLayout.topInsetPx.value - playerLayout.headerHideRangePx)
-                        .coerceAtLeast(playerLayout.statusBarTopPx.toFloat()),
-                    barsHidden = areBarsHidden,
-                ).toDp()
-            }
-        }
-    } else null
+    val basePlayerTopPadding = baseMiniPadding(
+        isTopPlayer, density, retainTopMiniBelowNavigation, hasAttachedMini, playerLayout,
+        topBarOffset, topNavBarPx, dockProgress, dockPresence, areBarsHidden,
+    )
 
     val homeTopMiniBase = rememberUpdatedState(
         if (hasMedia) basePlayerTopPadding else null
@@ -92,13 +71,9 @@ internal fun rememberMainActivityTopMiniPlayer(
     val homeMiniTopInset = remember(homeTopMiniAnchor, homeMiniPlacementKey, sideHomeMiniGap) {
         homeTopMiniAnchor.miniTopInsetProvider(panelGap = sideHomeMiniGap)
     }
-    val playerTopPadding: (() -> Dp)? = basePlayerTopPadding?.let { base ->
-        {
-            if (isHomeDestination && !retainTopMiniBelowNavigation && !areBarsHidden)
-                homeMiniTopInset() ?: base()
-            else base()
-        }
-    }
+    val playerTopPadding = resolveMiniPadding(
+        basePlayerTopPadding, isHomeDestination, retainTopMiniBelowNavigation, areBarsHidden, homeMiniTopInset,
+    )
     return MainActivityTopMiniPlayer(
         homeAnchor = homeTopMiniAnchor,
         topPadding = playerTopPadding,
@@ -106,4 +81,59 @@ internal fun rememberMainActivityTopMiniPlayer(
             isHomeDestination && isTopPlayer && !retainTopMiniBelowNavigation && !areBarsHidden
         },
     )
+}
+
+private fun resolveMiniPadding(
+    basePlayerTopPadding: (() -> Dp)?,
+    isHomeDestination: Boolean,
+    retainTopMiniBelowNavigation: Boolean,
+    areBarsHidden: Boolean,
+    homeMiniTopInset: () -> Dp?,
+): (() -> Dp)? {
+    return basePlayerTopPadding?.let { base ->
+        {
+            if (isHomeDestination && !retainTopMiniBelowNavigation && !areBarsHidden)
+                homeMiniTopInset() ?: base()
+            else base()
+        }
+    }
+}
+
+private fun baseMiniPadding(
+    isTopPlayer: Boolean,
+    density: Density,
+    retainTopMiniBelowNavigation: Boolean,
+    hasAttachedMini: Boolean,
+    playerLayout: MainActivityPlayerLayout,
+    topBarOffset: State<Float>,
+    topNavBarPx: Int,
+    dockProgress: State<Float>,
+    dockPresence: State<Float>,
+    areBarsHidden: Boolean,
+): (() -> Dp)? {
+    return if (isTopPlayer) {
+        {
+            with(density) {
+                if (retainTopMiniBelowNavigation && hasAttachedMini) {
+                    miniPlayerTopDockPaddingPx(
+                        insetPx = playerLayout.topInsetPx.value,
+                        scrollOffsetPx = topBarOffset.value,
+                        headerHeightPx = playerLayout.headerHideRangePx,
+                        navHeightPx = topNavBarPx.toFloat(),
+                        miniHeightPx = playerLayout.dockGeometry().miniHeight.dp.toPx(),
+                        gapPx = MINI_PLAYER_TOP_GAP.toPx(),
+                        fold = dockProgress.value * dockPresence.value,
+                    ).toDp()
+                } else miniPlayerTopPaddingPx(
+                    insetPx = playerLayout.topInsetPx.value,
+                    scrollOffsetPx = topBarOffset.value,
+                    hideRangePx = playerLayout.headerHideRangePx,
+                    collapsedHeightPx = playerLayout.collapsedHeight.toPx(),
+                    retainedTopInsetPx = (playerLayout.topInsetPx.value - playerLayout.headerHideRangePx)
+                        .coerceAtLeast(playerLayout.statusBarTopPx.toFloat()),
+                    barsHidden = areBarsHidden,
+                ).toDp()
+            }
+        }
+    } else null
 }

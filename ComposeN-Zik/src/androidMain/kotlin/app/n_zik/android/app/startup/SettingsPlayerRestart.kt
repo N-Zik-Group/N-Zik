@@ -9,12 +9,14 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.MainActivity
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.isCurrentProcessStorageProfile
 import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import app.n_zik.android.feature.listentogether.session.ListenTogetherManager
 import app.n_zik.android.feature.listentogether.session.playback.ListenTogetherPlayerBridge
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.lifecycle.SettingsRestartPlayback
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import kotlinx.coroutines.CancellationException
@@ -60,40 +62,9 @@ internal class SettingsPlayerRestart(
                 restarted = ListenTogetherPlayerBridge.withoutPlayerServiceBinding(
                     onReconnect = { ListenTogetherManager.getInstance()?.requestSync() },
                 ) {
-                    destructionPending = true
-                    val destroyed = try {
-                        service.stopForSettingsRestart(afterPlaybackStops)
-                        unbindLibraryUi()
-                        val destructionBegan = withTimeoutOrNull(2_000L) { service.awaitDestructionStarted() } != null
-                        if (destructionBegan) {
-                            service.awaitDestruction()
-                            if (isCurrentProcessStorageProfile(activity, owner)) {
-                                try {
-                                    afterServiceDestruction?.invoke()
-                                } catch (cancelled: CancellationException) {
-                                    currentCoroutineContext().ensureActive()
-                                    Timber.tag("MainActivity").w(cancelled, "Player restart cleanup was interrupted")
-                                } catch (error: Exception) {
-                                    Timber.tag("MainActivity").w(error, "Player restart cleanup failed")
-                                }
-                            }
-                        }
-                        destructionBegan
-                    } finally {
-                        destructionPending = false
-                    }
+                    val destroyed = destroyPlayer(service, owner, afterPlaybackStops, afterServiceDestruction)
                     if (destroyed) {
-                        val bindingRequested = activity.lifecycle.withStarted {
-                            if (!isCurrentProcessStorageProfile(activity, owner)) return@withStarted false
-                            bindLibraryUi()
-                            isLibraryUiBound()
-                        }
-                        bindingRequested && withTimeoutOrNull(5_000L) {
-                            val replacement = snapshotFlow { currentBinder() }.filterNotNull().first { it !== service }
-                            if (!isCurrentProcessStorageProfile(activity, owner)) return@withTimeoutOrNull false
-                            if (playback != null) replacement.restoreSettingsRestartPlayback(playback)
-                            true
-                        } == true
+                        reconnectPlayer(service, owner, playback)
                     } else {
                         Timber.tag("MainActivity").w("Player restart timed out waiting for service destruction")
                         service.cancelSettingsRestartStop()
@@ -114,5 +85,53 @@ internal class SettingsPlayerRestart(
                 onComplete(restarted)
             }
         }
+    }
+
+    private suspend fun destroyPlayer(
+        service: PlayerServiceModern.Binder,
+        owner: ProfileStorageIdentity,
+        afterPlaybackStops: ((ActiveStreamingCleanup.BoundCache?) -> Unit)?,
+        afterServiceDestruction: (suspend () -> Unit)?,
+    ): Boolean {
+        destructionPending = true
+        return try {
+            service.stopForSettingsRestart(afterPlaybackStops)
+            unbindLibraryUi()
+            val destructionBegan = withTimeoutOrNull(2_000L) { service.awaitDestructionStarted() } != null
+            if (destructionBegan) {
+                service.awaitDestruction()
+                if (isCurrentProcessStorageProfile(activity, owner)) {
+                    try {
+                        afterServiceDestruction?.invoke()
+                    } catch (cancelled: CancellationException) {
+                        currentCoroutineContext().ensureActive()
+                        Timber.tag("MainActivity").w(cancelled, "Player restart cleanup was interrupted")
+                    } catch (error: Exception) {
+                        Timber.tag("MainActivity").w(error, "Player restart cleanup failed")
+                    }
+                }
+            }
+            destructionBegan
+        } finally {
+            destructionPending = false
+        }
+    }
+
+    private suspend fun reconnectPlayer(
+        service: PlayerServiceModern.Binder,
+        owner: ProfileStorageIdentity,
+        playback: SettingsRestartPlayback?,
+    ): Boolean {
+        val bindingRequested = activity.lifecycle.withStarted {
+            if (!isCurrentProcessStorageProfile(activity, owner)) return@withStarted false
+            bindLibraryUi()
+            isLibraryUiBound()
+        }
+        return bindingRequested && withTimeoutOrNull(5_000L) {
+            val replacement = snapshotFlow { currentBinder() }.filterNotNull().first { it !== service }
+            if (!isCurrentProcessStorageProfile(activity, owner)) return@withTimeoutOrNull false
+            if (playback != null) replacement.restoreSettingsRestartPlayback(playback)
+            true
+        } == true
     }
 }

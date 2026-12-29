@@ -13,13 +13,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+
 import app.n_zik.android.design.glass.artwork.GlassArtworkTint
 import app.n_zik.android.design.glass.policy.LocalGlassArtworkTint
-import app.n_zik.android.feature.player.components.artwork.ArtworkDisplayColors
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.Typography
 import app.n_zik.android.design.styling.lerpTo
+import app.n_zik.android.feature.player.components.artwork.ArtworkDisplayColors
 
 /** Stable target that prevents scoped fades from restarting on global animation frames. */
 val LocalPaletteFadeTarget = compositionLocalOf<Appearance?> { null }
@@ -178,33 +179,14 @@ private fun AnimatedAppearanceProvider(
         AppearanceFrame(target, target.darkness, targetNativeSurfaceMix, targetArtworkTint, targetAmbientArtwork)
     }
     LaunchedAppearanceAnimationEffect(fadeFrom, endpoint) {
-        val previous = displayed
-        val transition = appearanceRetarget(previous?.appearance, fadeFrom, target)
-        val fromMix = previous?.nativeSurfaceMix
-        val changingSurface = fadeFrom != null && fromMix != null && targetNativeSurfaceMix != null && fromMix != targetNativeSurfaceMix
-        val fromTint = previous?.artworkTint ?: targetArtworkTint ?: GlassArtworkTint()
-        val changingTint = fadeFrom != null && targetArtworkTint != null && targetArtworkTint != fromTint
-        val fromArtwork = previous?.ambientArtwork
-        val changingArtwork = fadeFrom != null && targetAmbientArtwork != null && fromArtwork != null &&
-            targetAmbientArtwork != fromArtwork
-        if (transition.animateFrom == null && !changingSurface && !changingTint && !changingArtwork) {
+        val fade = AppearanceFade(displayed, fadeFrom, target, targetNativeSurfaceMix, targetArtworkTint, targetAmbientArtwork)
+        if (!fade.active) {
             displayed = endpoint
             if (fadeFrom != null) onFadeComplete()
             return@LaunchedAppearanceAnimationEffect
         }
-        val from = transition.animateFrom
-        val fromDarkness = previous?.darkness ?: from?.darkness ?: endpoint.darkness
         animateAppearanceFraction(durationMillis) { fraction ->
-            displayed = AppearanceFrame(
-                when {
-                    from == null || fraction >= 1f -> target
-                    else -> fadeAppearance(from, target, fraction)
-                },
-                fromDarkness + (endpoint.darkness - fromDarkness) * fraction,
-                targetNativeSurfaceMix?.let { if (changingSurface) fromMix.at(it, fraction) else it },
-                targetArtworkTint?.let { if (changingTint) fromTint.lerpTo(it, fraction) else it },
-                targetAmbientArtwork?.let { if (changingArtwork) fromArtwork.at(it, fraction) else it },
-            )
+            displayed = fade.frame(endpoint.darkness, fraction)
         }
         displayed = endpoint
         onFadeComplete()
@@ -232,4 +214,35 @@ private fun AnimatedAppearanceProvider(
     ) {
         content()
     }
+}
+
+private class AppearanceFade(
+    previous: AppearanceFrame?,
+    fadeFrom: Appearance?,
+    private val target: Appearance,
+    private val targetMix: NativeSurfaceMix?,
+    private val targetTint: GlassArtworkTint?,
+    private val targetArtwork: AmbientArtworkPaint?,
+) {
+    private val from = appearanceRetarget(previous?.appearance, fadeFrom, target).animateFrom
+    private val fromMix = fadeOrigin(previous?.nativeSurfaceMix, targetMix, fadeFrom != null)
+    private val fromTint = fadeOrigin(previous?.artworkTint, targetTint, fadeFrom != null)
+    private val fromArtwork = fadeOrigin(previous?.ambientArtwork, targetArtwork, fadeFrom != null)
+    private val fromDarkness = previous?.darkness ?: from?.darkness
+
+    val active = from != null || fromMix != null || fromTint != null || fromArtwork != null
+
+    fun frame(targetDarkness: Float, fraction: Float): AppearanceFrame {
+        val darkness = fromDarkness ?: targetDarkness
+        return AppearanceFrame(
+            if (from == null || fraction >= 1f) target else fadeAppearance(from, target, fraction),
+            darkness + (targetDarkness - darkness) * fraction,
+            targetMix?.let { fromMix?.at(it, fraction) ?: it },
+            targetTint?.let { fromTint?.lerpTo(it, fraction) ?: it },
+            targetArtwork?.let { fromArtwork?.at(it, fraction) ?: it },
+        )
+    }
+
+    private fun <T : Any> fadeOrigin(current: T?, target: T?, animate: Boolean): T? =
+        if (animate && target != null && current != target) current else null
 }

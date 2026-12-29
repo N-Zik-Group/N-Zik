@@ -10,17 +10,18 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import app.n_zik.android.feature.player.components.artwork.ARTWORK_METADATA_GRACE_MS
-import app.n_zik.android.feature.player.components.artwork.ArtworkColorSnapshot
-import app.n_zik.android.feature.player.components.artwork.ArtworkDisplayColors
+
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.colorPaletteModeKey
 import app.n_zik.android.data.settings.colorPaletteNameKey
 import app.n_zik.android.data.settings.getEnum
-import app.n_zik.android.design.theme.options.ColorPaletteMode
-import app.n_zik.android.design.theme.options.ColorPaletteName
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.ColorPalette
-import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.design.theme.options.ColorPaletteMode
+import app.n_zik.android.design.theme.options.ColorPaletteName
+import app.n_zik.android.feature.player.components.artwork.ARTWORK_METADATA_GRACE_MS
+import app.n_zik.android.feature.player.components.artwork.ArtworkColorSnapshot
+import app.n_zik.android.feature.player.components.artwork.ArtworkDisplayColors
 
 /** Owns current-artwork extraction and reversible live brightness updates. */
 internal class DynamicAppearanceOwner(
@@ -77,8 +78,8 @@ internal class DynamicAppearanceOwner(
         cancel()
         if (!isDynamic()) return
         val mode = preferences.getEnum(colorPaletteModeKey, ColorPaletteMode.Dark)
-        val dark = mode == ColorPaletteMode.Dark || (mode == ColorPaletteMode.PitchBlack || mode == ColorPaletteMode.PureBlack) ||
-            (mode == ColorPaletteMode.System && systemIsDark())
+        val dark = mode == ColorPaletteMode.Dark || mode == ColorPaletteMode.PitchBlack ||
+            mode == ColorPaletteMode.PureBlack || mode == ColorPaletteMode.System && systemIsDark()
         val artwork = Artwork(url, dark)
         currentArtwork = artwork
         if (loadArtwork != null || artwork != extractedArtwork) {
@@ -87,30 +88,12 @@ internal class DynamicAppearanceOwner(
             extractedSnapshot = null
         }
         if (url.isNullOrBlank() || url.contains("ic_launcher_box")) {
-            if (awaitArtworkMetadata) {
-                job = scope.launch {
-                    // Media3 may publish the artwork URI in a separate metadata event.
-                    delay(ARTWORK_METADATA_GRACE_MS)
-                    if (isDynamic()) publishPalette(dynamicArtworkFallback(dark), shouldAnimate())
-                }
-            } else {
-                publishPalette(dynamicArtworkFallback(dark), shouldAnimate())
-            }
+            useArtworkFallback(dark, awaitArtworkMetadata, shouldAnimate)
             return
         }
         val version = request
         job = scope.launch {
-            val (snapshot, raw) = try {
-                val snapshot = withContext(extractionDispatcher) { loadArtwork?.invoke(url) }
-                val raw = if (loadArtwork == null) withContext(extractionDispatcher) { loadPalette(url, dark) }
-                    else snapshot?.display(dark, false)?.palette
-                snapshot to raw
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.tag("DynamicAppearanceOwner").e(e, "Error loading appearance")
-                null to null
-            }
+            val (snapshot, raw) = extractArtwork(url, dark)
             coroutineContext.ensureActive()
             if (version != request || !isDynamic()) return@launch
             val palette = raw ?: dynamicArtworkFallback(dark)
@@ -119,6 +102,30 @@ internal class DynamicAppearanceOwner(
             extractedSnapshot = snapshot
             publishPalette(palette, shouldAnimate())
         }
+    }
+
+    private fun useArtworkFallback(dark: Boolean, awaitArtworkMetadata: Boolean, shouldAnimate: () -> Boolean) {
+        if (awaitArtworkMetadata) {
+            job = scope.launch {
+                // Media3 may publish the artwork URI in a separate metadata event.
+                delay(ARTWORK_METADATA_GRACE_MS)
+                if (isDynamic()) publishPalette(dynamicArtworkFallback(dark), shouldAnimate())
+            }
+        } else {
+            publishPalette(dynamicArtworkFallback(dark), shouldAnimate())
+        }
+    }
+
+    private suspend fun extractArtwork(url: String, dark: Boolean): Pair<ArtworkColorSnapshot?, ColorPalette?> = try {
+        val snapshot = withContext(extractionDispatcher) { loadArtwork?.invoke(url) }
+        val raw = if (loadArtwork == null) withContext(extractionDispatcher) { loadPalette(url, dark) }
+            else snapshot?.display(dark, false)?.palette
+        snapshot to raw
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.tag("DynamicAppearanceOwner").e(e, "Error loading appearance")
+        null to null
     }
 
     private fun isDynamic() =

@@ -60,6 +60,7 @@ import app.n_zik.android.design.glass.policy.glassRenderer
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.app.navigation.dock.FloatingDockDimensions
+import app.n_zik.android.app.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.app.navigation.dock.LocalFloatingDock
 import app.n_zik.android.app.navigation.dock.RegisterDockNavigation
 import app.n_zik.android.app.navigation.dock.floatingDockGeometry
@@ -87,6 +88,8 @@ import app.n_zik.android.data.settings.lastVersionCodeKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.seenChangelogsVersionKey
 import app.n_zik.android.design.state.effects.transition
+import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
+import app.n_zik.android.design.glass.policy.GlassSettings
 
 // THIS IS THE SCAFFOLD
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -108,8 +111,7 @@ fun Skeleton(
     val tabTransition = transition()
     val glassSettings = rememberGlassSettings()
     val contentBackdrop = rememberLayerBackdrop()
-    val captureGlass = capturePageGlassBackdrop && LocalIndependentGlassBackdrop.current == null &&
-        glassSettings.enabled && glassRenderer(glassSettings) != GlassRenderer.Tint
+    val captureGlass = shouldCapturePage(capturePageGlassBackdrop, glassSettings)
     val useGlassNav = glassSettings.usesGlassMaterial(GlassArea.Nav)
     val isFloating = navigationBarPosition.isFloating
     val isIconOnly = NavigationBarType.IconOnly.isCurrent()
@@ -127,7 +129,7 @@ fun Skeleton(
             VerticalNavigationBar( tabIndex, onTabChanged, navController )
 
     navigationBar.add( navBarContent )
-    
+
     // Phone in landscape on the Songs/Album/Artist/Library tabs: the nav bar is hidden until
     // the toggle button slides it in (and it slides out again on the next tap or scroll)
     val hideNavBar = hidePageBarsInLandscapeMobile()
@@ -135,69 +137,31 @@ fun Skeleton(
     // would recompose the whole screen every frame, and it only shows at the end of a list
     val hasNavBar = !hideNavBar && navigationBar.buttonList.size >= 2
     val topInset = topContentInsetProvider ?: rememberTopContentInsetProvider(hasNavBar)
-    val usesDock = isFloating || navigationBarPosition == NavigationBarPosition.Bottom ||
-        navigationBarPosition == NavigationBarPosition.Top
     val dock = LocalFloatingDock.current
-    // During a NavHost transition the ViewModel owner can already point at the incoming
-    // entry while the outgoing page still composes. Its saved-state owner remains page-local.
-    val pageEntry = currentPageNavigationEntry()
-    RegisterSearchOverlayPageBackdrop(pageEntry, contentBackdrop.takeIf { captureGlass })
-    val dockPageKey = pageEntry?.id ?: remember(navController) { navController.currentBackStackEntry?.id }
-    RegisterDockNavigation(dockPageKey, navigationBar.buttonList.size, visible = !hideNavBar) {
-        CompositionLocalProvider(
-            LocalGlassBackdrop provides contentBackdrop.takeIf { captureGlass },
-            LocalFloatingDock provides dock?.copy(pageKey = dockPageKey, pagePresence = usesDock && hasNavBar),
-        ) { if (usesDock) navigationBar.Draw() }
-    }
-
-    RegisterSideRailBody(
-        pageKey = dockPageKey,
-        enabled = hasNavBar && !navigationBarPosition.isHorizontal && !isFloating,
-    ) { surfaceBackdrop ->
-        CompositionLocalProvider(LocalGlassBackdrop provides contentBackdrop.takeIf { captureGlass }) {
-            (navigationBar as? VerticalNavigationBar)?.DrawTabs(surfaceBackdrop)
-        }
-    }
+    val backdrop = contentBackdrop.takeIf { captureGlass }
+    val pageDock = RegisterPageNavigation(
+        navController, navigationBar, navigationBarPosition, hideNavBar, hasNavBar, backdrop, dock,
+    )
 
     val navBarBottomPadding = Dimensions.navBarBottomPadding(isFloating)
     val miniPlayerHeight = Dimensions.miniPlayerHeight
 
     val modifiedInsets by remember(currentInsets, navigationBarPosition, isFloating, isIconOnly, isMiniPlayerActive, hasNavBar, navBarBottomPadding, miniPlayerHeight, useGlassNav, dock, density) {
         derivedStateOf {
-            if (isFloating && dock?.enabled == true && hasNavBar) {
-                val barHeight = FloatingDockDimensions.expandedHeight.dp
-                // Reserve the endpoint once; reading the animation here relayouts the entire page.
-                val geometry = floatingDockGeometry(0f, barHeight.value, FloatingDockDimensions.expandedMiniHeight,
-                    dock.hasBottomMini, dock.state.foldTarget)
-                currentInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
-                    .add(WindowInsets(bottom = geometry.combinedHeight.dp + navBarBottomPadding))
-            } else if (isFloating) {
-                val barHeight = if (!hasNavBar) 0.dp else if (useGlassNav) GlassNavigationBarHeight
-                    else if (isIconOnly) Dimensions.floatingNavBarIconOnlyHeight else Dimensions.floatingNavBarHeight
-                val visualGap = if (useGlassNav && hasNavBar) GlassNavigationPlayerGap else 10.dp
-                val extraBottom = barHeight + navBarBottomPadding + visualGap
-                currentInsets.add(WindowInsets(bottom = extraBottom))
-            } else {
-                val barHeight = if (!hasNavBar || !navigationBarPosition.isHorizontal) 0.dp else if (useGlassNav)
-                    GlassNavigationBarHeight else Dimensions.navigationBarHeight - 10.dp
-                currentInsets.add(WindowInsets(bottom = barHeight))
-            }
+            currentInsets.withPageNavigation(
+                navigationBarPosition, isIconOnly, hasNavBar, useGlassNav, navBarBottomPadding, dock,
+            )
         }
     }
 
     val inheritedSideRailInsets = LocalSideRailContentInsets.current
-    val sideRailContentInsets = if (hasNavBar && !navigationBarPosition.isHorizontal && !isFloating) {
-        WindowInsets(
-            left = if (navigationBarPosition == NavigationBarPosition.Left) Dimensions.navigationRailWidth else 0.dp,
-            right = if (navigationBarPosition == NavigationBarPosition.Right) Dimensions.navigationRailWidth else 0.dp,
-        )
-    } else inheritedSideRailInsets
+    val sideRailContentInsets = pageRailInsets(hasNavBar, navigationBarPosition, inheritedSideRailInsets)
 
     CompositionLocalProvider(
         LocalPlayerAwareWindowInsets provides if (hasNavBar) modifiedInsets.exclude(inheritedSideRailInsets).add(sideRailContentInsets) else modifiedInsets,
         LocalSideRailContentInsets provides sideRailContentInsets,
-        LocalGlassBackdrop provides if (captureGlass) contentBackdrop else null,
-        LocalFloatingDock provides dock?.copy(pageKey = dockPageKey, pagePresence = usesDock && hasNavBar),
+        LocalGlassBackdrop provides backdrop,
+        LocalFloatingDock provides pageDock,
     ) {
 
         val modifier: Modifier = Modifier
@@ -253,68 +217,158 @@ fun Skeleton(
             }
         }
         if (preview == null) {
-        if (BuildConfig.IS_AUTOUPDATE) {
-            NewUpdateAvailableDialog.Render(
-                onNavigateToUpdater = { navController.navigate(NavRoutes.updater.name) { launchSingleTop = true } }
-            )
-            CheckForUpdateDialog.Render()
-        }
-
-        val lastVersionCode = rememberPreference(lastVersionCodeKey, 0)
-        val lastBuildType = rememberPreference(lastBuildTypeKey, "")
-        val seenChangelogs = rememberPreference(seenChangelogsVersionKey, "")
-        val initialSeenChangelogs = remember { seenChangelogs.value }
-        
-        LaunchedEffect(Unit) {
-            val currentBuildType = MajorUpdateConfig.getCurrentBuildType()
-            
-            // Check for Build Type Transition (Stable <-> Beta)
-            val transition = MajorUpdateConfig.getTransitionType(lastBuildType.value)
-            if (transition != null) {
-                BuildTransitionWarningDialog.transitionType = transition
-                BuildTransitionWarningDialog.isActive = true
-            } else if (MajorUpdateConfig.shouldShowWarning(lastVersionCode.value, initialSeenChangelogs.isNotEmpty())) {
-                MajorUpdateWarningDialog.isActive = true
-            } else {
-                val currentCode = BuildConfig.VERSION_CODE
-                val lastCode = lastVersionCode.value
-                // If it's not a major update and it's a fresh install or a minor update,
-                // keep lastVersionCode in sync
-                if (lastCode != currentCode) {
-                    lastVersionCode.value = currentCode
-                }
-                
-                // Keep build type in sync if no transition warning shown
-                if (lastBuildType.value != currentBuildType) {
-                    lastBuildType.value = currentBuildType
-                }
-            }
-        }
-
-        MajorUpdateWarningDialog.Render(onConfirm = {
-            lastVersionCode.value = BuildConfig.VERSION_CODE
-            lastBuildType.value = MajorUpdateConfig.getCurrentBuildType()
-        })
-
-        BuildTransitionWarningDialog.Render(onConfirm = {
-            lastBuildType.value = MajorUpdateConfig.getCurrentBuildType()
-            // Also sync version code when confirmed
-            lastVersionCode.value = BuildConfig.VERSION_CODE
-        })
-
-        val check4UpdateState by rememberPreference( checkUpdateStateKey, CheckUpdateState.Enabled )
-        val checkBetaUpdates by rememberPreference( checkBetaUpdatesKey, Updater.isBetaFamily(BuildConfig.VERSION_NAME) )
-        
-        LaunchedEffect(check4UpdateState, checkBetaUpdates) {
-            Updater.reconcileUpdatePreferences(check4UpdateState, checkBetaUpdates)
-        }
-
-
-        LaunchedEffect(Unit) {
-            if (seenChangelogs.value != BuildConfig.VERSION_NAME) {
-                seenChangelogs.value = BuildConfig.VERSION_NAME
-            }
-        }
+            UpdateDialogs(navController)
         }
     }
+}
+
+@Composable
+private fun UpdateDialogs(navController: NavController) {
+    if (BuildConfig.IS_AUTOUPDATE) {
+        NewUpdateAvailableDialog.Render(
+            onNavigateToUpdater = { navController.navigate(NavRoutes.updater.name) { launchSingleTop = true } }
+        )
+        CheckForUpdateDialog.Render()
+    }
+
+    val lastVersionCode = rememberPreference(lastVersionCodeKey, 0)
+    val lastBuildType = rememberPreference(lastBuildTypeKey, "")
+    val seenChangelogs = rememberPreference(seenChangelogsVersionKey, "")
+    val initialSeenChangelogs = remember { seenChangelogs.value }
+
+    LaunchedEffect(Unit) {
+        val currentBuildType = MajorUpdateConfig.getCurrentBuildType()
+
+        // Check for Build Type Transition (Stable <-> Beta)
+        val transition = MajorUpdateConfig.getTransitionType(lastBuildType.value)
+        if (transition != null) {
+            BuildTransitionWarningDialog.transitionType = transition
+            BuildTransitionWarningDialog.isActive = true
+        } else if (MajorUpdateConfig.shouldShowWarning(lastVersionCode.value, initialSeenChangelogs.isNotEmpty())) {
+            MajorUpdateWarningDialog.isActive = true
+        } else {
+            val currentCode = BuildConfig.VERSION_CODE
+            val lastCode = lastVersionCode.value
+            // If it's not a major update and it's a fresh install or a minor update,
+            // keep lastVersionCode in sync
+            if (lastCode != currentCode) {
+                lastVersionCode.value = currentCode
+            }
+
+            // Keep build type in sync if no transition warning shown
+            if (lastBuildType.value != currentBuildType) {
+                lastBuildType.value = currentBuildType
+            }
+        }
+    }
+
+    MajorUpdateWarningDialog.Render(onConfirm = {
+        lastVersionCode.value = BuildConfig.VERSION_CODE
+        lastBuildType.value = MajorUpdateConfig.getCurrentBuildType()
+    })
+
+    BuildTransitionWarningDialog.Render(onConfirm = {
+        lastBuildType.value = MajorUpdateConfig.getCurrentBuildType()
+        // Also sync version code when confirmed
+        lastVersionCode.value = BuildConfig.VERSION_CODE
+    })
+
+    val check4UpdateState by rememberPreference( checkUpdateStateKey, CheckUpdateState.Enabled )
+    val checkBetaUpdates by rememberPreference( checkBetaUpdatesKey, Updater.isBetaFamily(BuildConfig.VERSION_NAME) )
+
+    LaunchedEffect(check4UpdateState, checkBetaUpdates) {
+        Updater.reconcileUpdatePreferences(check4UpdateState, checkBetaUpdates)
+    }
+
+
+    LaunchedEffect(Unit) {
+        if (seenChangelogs.value != BuildConfig.VERSION_NAME) {
+            seenChangelogs.value = BuildConfig.VERSION_NAME
+        }
+    }
+}
+
+private fun WindowInsets.withPageNavigation(
+    navigationBarPosition: NavigationBarPosition,
+    isIconOnly: Boolean,
+    hasNavBar: Boolean,
+    useGlassNav: Boolean,
+    navBarBottomPadding: Dp,
+    dock: FloatingDockEnvironment?,
+): WindowInsets {
+    val isFloating = navigationBarPosition.isFloating
+    return if (isFloating && dock?.enabled == true && hasNavBar) {
+        val barHeight = FloatingDockDimensions.expandedHeight.dp
+        // Reserve the endpoint once; reading the animation here relayouts the entire page.
+        val geometry = floatingDockGeometry(0f, barHeight.value, FloatingDockDimensions.expandedMiniHeight,
+            dock.hasBottomMini, dock.state.foldTarget)
+        only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+            .add(WindowInsets(bottom = geometry.combinedHeight.dp + navBarBottomPadding))
+    } else if (isFloating) {
+        val barHeight = if (!hasNavBar) 0.dp else if (useGlassNav) GlassNavigationBarHeight
+            else if (isIconOnly) Dimensions.floatingNavBarIconOnlyHeight else Dimensions.floatingNavBarHeight
+        val visualGap = if (useGlassNav && hasNavBar) GlassNavigationPlayerGap else 10.dp
+        val extraBottom = barHeight + navBarBottomPadding + visualGap
+        add(WindowInsets(bottom = extraBottom))
+    } else {
+        val barHeight = if (!hasNavBar || !navigationBarPosition.isHorizontal) 0.dp else if (useGlassNav)
+            GlassNavigationBarHeight else Dimensions.navigationBarHeight - 10.dp
+        add(WindowInsets(bottom = barHeight))
+    }
+}
+
+@Composable
+private fun pageRailInsets(
+    hasNavBar: Boolean,
+    navigationBarPosition: NavigationBarPosition,
+    inherited: WindowInsets,
+): WindowInsets {
+    return if (hasNavBar && !navigationBarPosition.isHorizontal && !navigationBarPosition.isFloating) {
+        WindowInsets(
+            left = if (navigationBarPosition == NavigationBarPosition.Left) Dimensions.navigationRailWidth else 0.dp,
+            right = if (navigationBarPosition == NavigationBarPosition.Right) Dimensions.navigationRailWidth else 0.dp,
+        )
+    } else inherited
+}
+
+@Composable
+private fun shouldCapturePage(enabled: Boolean, glassSettings: GlassSettings): Boolean {
+    return enabled && LocalIndependentGlassBackdrop.current == null &&
+        glassSettings.enabled && glassRenderer(glassSettings) != GlassRenderer.Tint
+}
+
+@Composable
+private fun RegisterPageNavigation(
+    navController: NavController,
+    navigationBar: AbstractNavigationBar,
+    navigationBarPosition: NavigationBarPosition,
+    hideNavBar: Boolean,
+    hasNavBar: Boolean,
+    backdrop: LayerBackdrop?,
+    dock: FloatingDockEnvironment?,
+): FloatingDockEnvironment? {
+    val isFloating = navigationBarPosition.isFloating
+    val usesDock = isFloating || navigationBarPosition == NavigationBarPosition.Bottom ||
+        navigationBarPosition == NavigationBarPosition.Top
+    // During a NavHost transition the ViewModel owner can already point at the incoming
+    // entry while the outgoing page still composes. Its saved-state owner remains page-local.
+    val pageEntry = currentPageNavigationEntry()
+    RegisterSearchOverlayPageBackdrop(pageEntry, backdrop)
+    val dockPageKey = pageEntry?.id ?: remember(navController) { navController.currentBackStackEntry?.id }
+    RegisterDockNavigation(dockPageKey, navigationBar.buttonList.size, visible = !hideNavBar) {
+        CompositionLocalProvider(
+            LocalGlassBackdrop provides backdrop,
+            LocalFloatingDock provides dock?.copy(pageKey = dockPageKey, pagePresence = usesDock && hasNavBar),
+        ) { if (usesDock) navigationBar.Draw() }
+    }
+
+    RegisterSideRailBody(
+        pageKey = dockPageKey,
+        enabled = hasNavBar && !navigationBarPosition.isHorizontal && !isFloating,
+    ) { surfaceBackdrop ->
+        CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+            (navigationBar as? VerticalNavigationBar)?.DrawTabs(surfaceBackdrop)
+        }
+    }
+    return dock?.copy(pageKey = dockPageKey, pagePresence = usesDock && hasNavBar)
 }

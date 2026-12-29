@@ -16,9 +16,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -102,33 +106,56 @@ internal fun ClassicBottomDockNavigation(
                 .blockFoldedTabs(folded)) {
                 tabs(Modifier.fillMaxSize(), backdrop)
             }
-            Box(Modifier.graphicsLayer { alpha = dock.navigationProgress }
-                .then(if (!folded) Modifier.clearAndSetSemantics {} else Modifier)) {
-                Box(Modifier.fillMaxSize().clip(actionShape)
-                    .then(if (folded) Modifier.clickable(role = Role.Button, onClick = dock.state::expand) else Modifier),
-                    contentAlignment = Alignment.Center) {
-                    Icon(painterResource(selectedTab?.first ?: R.drawable.floating_dock_home), selectedTab?.second ?: stringResource(R.string.home_title),
-                        Modifier.size(26.dp), tint = colorPalette().text)
-                }
-            }
+            ClassicDockAction(dock, folded, actionShape, selectedTab)
         },
     ) { children, constraints ->
-        val width = constraints.maxWidth
-        val row = rowHeight.roundToPx()
-        val bottom = bottomPadding.roundToPx().coerceAtLeast(0)
-        val compact = FloatingDockDimensions.compactHeight.dp.roundToPx().coerceAtMost(width)
-        val p = dock.navigationProgress.coerceIn(0f, 1f)
-        val inset = (if (glass) 4.dp else 16.dp).toPx()
-        val slot = (width - 2f * inset).coerceAtLeast(0f) / tabsCount.coerceAtLeast(1)
-        val sourceX = inset + slot * (selectedIndex + .5f) - compact / 2f
-        val homeX = lerp(sourceX, FloatingDockDimensions.outerMargin.dp.toPx(), p).roundToInt()
-        val surfacePlaceable = children[0].measure(Constraints.fixed(width, row + bottom))
-        val tabPlaceable = if (floatingDockTabsAlpha(p) > 0f) children[1].measure(Constraints.fixed(width, row)) else null
-        val home = children[2].measure(Constraints.fixed(compact, compact))
-        layout(width, row + bottom) {
-            surfacePlaceable.placeRelative(0, 0)
-            tabPlaceable?.placeRelative(0, 0)
-            if (p > 0f) home.placeRelative(homeX, (row - compact) / 2)
+        measureClassicDock(children, constraints, rowHeight, bottomPadding, dock, glass, tabsCount, selectedIndex)
+    }
+}
+
+@Composable
+private fun ClassicDockAction(
+    dock: FloatingDockEnvironment,
+    folded: Boolean,
+    actionShape: Shape,
+    selectedTab: Pair<Int, String>?,
+) {
+    Box(Modifier.graphicsLayer { alpha = dock.navigationProgress }
+        .then(if (!folded) Modifier.clearAndSetSemantics {} else Modifier)) {
+        Box(Modifier.fillMaxSize().clip(actionShape)
+            .then(if (folded) Modifier.clickable(role = Role.Button, onClick = dock.state::expand) else Modifier),
+            contentAlignment = Alignment.Center) {
+            Icon(painterResource(selectedTab?.first ?: R.drawable.floating_dock_home), selectedTab?.second ?: stringResource(R.string.home_title),
+                Modifier.size(26.dp), tint = colorPalette().text)
         }
+    }
+}
+
+private fun MeasureScope.measureClassicDock(
+    children: List<Measurable>,
+    constraints: Constraints,
+    rowHeight: Dp,
+    bottomPadding: Dp,
+    dock: FloatingDockEnvironment,
+    glass: Boolean,
+    tabsCount: Int,
+    selectedIndex: Int,
+): MeasureResult {
+    val width = constraints.maxWidth
+    val row = rowHeight.roundToPx()
+    val bottom = bottomPadding.roundToPx().coerceAtLeast(0)
+    val compact = FloatingDockDimensions.compactHeight.dp.roundToPx().coerceAtMost(width)
+    val p = dock.navigationProgress.coerceIn(0f, 1f)
+    val inset = (if (glass) 4.dp else 16.dp).toPx()
+    val slot = (width - 2f * inset).coerceAtLeast(0f) / tabsCount.coerceAtLeast(1)
+    val sourceX = inset + slot * (selectedIndex + .5f) - compact / 2f
+    val homeX = lerp(sourceX, FloatingDockDimensions.outerMargin.dp.toPx(), p).roundToInt()
+    val surfacePlaceable = children[0].measure(Constraints.fixed(width, row + bottom))
+    val tabPlaceable = if (floatingDockTabsAlpha(p) > 0f) children[1].measure(Constraints.fixed(width, row)) else null
+    val home = children[2].measure(Constraints.fixed(compact, compact))
+    return layout(width, row + bottom) {
+        surfacePlaceable.placeRelative(0, 0)
+        tabPlaceable?.placeRelative(0, 0)
+        if (p > 0f) home.placeRelative(homeX, (row - compact) / 2)
     }
 }

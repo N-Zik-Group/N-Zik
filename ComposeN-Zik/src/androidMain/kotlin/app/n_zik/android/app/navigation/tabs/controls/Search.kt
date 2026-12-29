@@ -27,9 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -212,19 +214,7 @@ class Search private constructor(
         val duration = if (motion) SearchMotionDurationMillis else 0
         val collapseDelay = if (motion) SearchMotionDurationMillis else 0
         visibility.targetState = isVisible
-        val isFirstRun = remember { mutableStateOf(true) }
-        LaunchedEffect(input.text) {
-            if (isFirstRun.value) {
-                isFirstRun.value = false
-                return@LaunchedEffect
-            }
-            lazyListState?.takeIf { it.firstVisibleItemIndex > 0 || it.firstVisibleItemScrollOffset > 0 }?.let {
-                if (motion) it.animateScrollToItem(0) else it.scrollToItem(0)
-            }
-            lazyGridState?.takeIf { it.firstVisibleItemIndex > 0 || it.firstVisibleItemScrollOffset > 0 }?.let {
-                if (motion) it.animateScrollToItem(0) else it.scrollToItem(0)
-            }
-        }
+        ScrollResultsToStart(motion)
 
         // Reserve animated height without clipping the bubbles' downward travel.
         with(columnScope) {
@@ -247,18 +237,7 @@ class Search private constructor(
                     ) + fadeOut(tween(duration, delayMillis = collapseDelay)),
                 ) {
                     var fieldFocused by remember { mutableStateOf(false) }
-                    // Request only after AnimatedVisibility has attached the field. Its initial
-                    // unfocused notification must not cancel a toolbar's pending focus request.
-                    LaunchedEffect(isVisible, isFocused, fieldFocused) {
-                        if (isVisible && isFocused && !fieldFocused) {
-                            snapshotFlow { visibility.isIdle && visibility.currentState }.first { it }
-                            focusRequester.requestFocus()
-                            keyboardController?.show()
-                        } else if ((!isVisible || !isFocused) && fieldFocused) {
-                            keyboardController?.hide()
-                            focusManager.clearFocus(force = true)
-                        }
-                    }
+                    UpdateSearchFocus(fieldFocused, visibility, focusRequester, keyboardController, focusManager)
                     Box(modifier = Modifier.padding(barPadding)) {
                         UnifiedSearchBar(
                             input = input,
@@ -289,6 +268,45 @@ class Search private constructor(
                         )
                     }
                 }
+            }
+        }
+    }
+
+    @Composable
+    private fun ScrollResultsToStart(motion: Boolean) {
+        val isFirstRun = remember { mutableStateOf(true) }
+        LaunchedEffect(input.text) {
+            if (isFirstRun.value) {
+                isFirstRun.value = false
+                return@LaunchedEffect
+            }
+            lazyListState?.takeIf { it.firstVisibleItemIndex > 0 || it.firstVisibleItemScrollOffset > 0 }?.let {
+                if (motion) it.animateScrollToItem(0) else it.scrollToItem(0)
+            }
+            lazyGridState?.takeIf { it.firstVisibleItemIndex > 0 || it.firstVisibleItemScrollOffset > 0 }?.let {
+                if (motion) it.animateScrollToItem(0) else it.scrollToItem(0)
+            }
+        }
+    }
+
+    @Composable
+    private fun UpdateSearchFocus(
+        fieldFocused: Boolean,
+        visibility: MutableTransitionState<Boolean>,
+        focusRequester: FocusRequester,
+        keyboardController: SoftwareKeyboardController?,
+        focusManager: FocusManager,
+    ) {
+        // Request only after AnimatedVisibility has attached the field. Its initial
+        // unfocused notification must not cancel a toolbar's pending focus request.
+        LaunchedEffect(isVisible, isFocused, fieldFocused) {
+            if (isVisible && isFocused && !fieldFocused) {
+                snapshotFlow { visibility.isIdle && visibility.currentState }.first { it }
+                focusRequester.requestFocus()
+                keyboardController?.show()
+            } else if ((!isVisible || !isFocused) && fieldFocused) {
+                keyboardController?.hide()
+                focusManager.clearFocus(force = true)
             }
         }
     }

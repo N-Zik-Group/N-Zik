@@ -57,6 +57,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.app.navigation.dock.FloatingDockDimensions
+import app.n_zik.android.app.navigation.dock.FloatingDockEnvironment
+import app.n_zik.android.app.navigation.dock.FloatingDockNavigation
+import app.n_zik.android.app.navigation.dock.LocalFloatingDock
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
+import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.styling.navigationSurfaceColor
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.app.navigation.options.NavigationBarPosition
@@ -70,6 +77,7 @@ import app.n_zik.android.app.navigation.header.LocalUnifiedTopGlassSurface
 import app.n_zik.android.feature.home.screen.header.LocalSharedHomeHeaderGlass
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.semiBold
+import androidx.compose.foundation.ScrollState
 
 /** Animate selection independently while reading colors from the currently displayed theme. */
 @Composable
@@ -249,83 +257,29 @@ class HorizontalNavigationBar(
 
         val isFloating = NavigationBarPosition.BottomFloating.isCurrent()
         val isIconOnly = NavigationBarType.IconOnly.isCurrent()
-        val dock = app.n_zik.android.app.navigation.dock.LocalFloatingDock.current
+        val dock = LocalFloatingDock.current
         if (isFloating && dock?.enabled == true) {
-            val dockOrder by app.n_zik.android.data.settings.rememberPreference(DockToolbarPreferences.orderKey, "")
-            val metadata = dockTabs.toList().toMap()
-            val orderedIds = DockToolbarPreferences.orderedIds(metadata.values.toList(), dockOrder)
-            val orderedIndices = tabIndices.toList().sortedBy { index ->
-                orderedIds.indexOf(metadata[index]).let { if (it < 0) Int.MAX_VALUE else it }
-            }
-            val allIndices = orderedIndices
-            val openSearch = { navController.navigate(NavRoutes.search.name) }
-            app.n_zik.android.app.navigation.dock.FloatingDockNavigation(
-                dock = dock,
-                expandedHeight = app.n_zik.android.app.navigation.dock.FloatingDockDimensions.expandedHeight.dp,
-                bottomPadding = bottomPadding(),
-                onSearch = openSearch,
-                showSearch = false,
-                selectedTab = selectedTab,
-                tabsCount = allIndices.size,
-                selectedIndex = allIndices.indexOf(tabIndex).coerceAtLeast(0),
-            ) { tabsModifier, surfaceBackdrop ->
-                GlassNavigationTabs(
-                    selectedIndex = tabIndex, indices = allIndices,
-                    onTabChanged = onTabChanged,
-                    settings = glassSettings.forArea(GlassArea.Nav), vertical = false, modifier = tabsModifier,
-                    drawContainer = false, externalSurfaceBackdrop = surfaceBackdrop,
-                ) {
-                    CompositionLocalProvider(LocalIsManyButtons provides (buttonList.size > 5)) {
-                        DrawButtons(orderedIndices)
-                    }
-
-                }
-            }
+            FloatingTabs(dock, glassSettings, selectedTab)
             return
         }
-        
+
         val isTop = NavigationBarPosition.Top.isCurrent()
         if ((NavigationBarPosition.Bottom.isCurrent() || isTop) && dock?.enabled == true) {
-            val indices = tabIndices.toList()
-            ClassicBottomDockNavigation(
-                dock = dock,
-                rowHeight = if (useGlass) GlassNavigationBarHeight else if (isTop) TOP_NAV_BAR_HEIGHT
-                    else Dimensions.navigationBarHeight - 10.dp,
-                bottomPadding = if (isTop) 0.dp else bottomPadding(),
-                selectedTab = selectedTab,
-                tabsCount = indices.size,
-                selectedIndex = indices.indexOf(tabIndex).coerceAtLeast(0),
-                modifier = modifier,
-                top = isTop,
-            ) { tabsModifier, backdrop ->
-                Row(tabsModifier, verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).fillMaxSize()) {
-                        if (useGlass) GlassNavigationTabs(
-                            selectedIndex = tabIndex, indices = indices, onTabChanged = onTabChanged,
-                            settings = glassSettings.forArea(GlassArea.Nav), vertical = false,
-                            modifier = Modifier.fillMaxSize(), drawContainer = false,
-                            externalSurfaceBackdrop = backdrop,
-                        ) {
-                            CompositionLocalProvider(LocalIsManyButtons provides (buttonList.size > 5)) {
-                                DrawButtons()
-                            }
-                        } else Row(
-                            Modifier.fillMaxSize().padding(horizontal = 16.dp)
-                                .padding(bottom = if (isTop) 5.dp else 0.dp)
-                                .horizontalScroll(rememberScrollState()),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                        ) {
-                            CompositionLocalProvider(LocalIsManyButtons provides (buttonList.size > 5)) {
-                                DrawButtons()
-                            }
-                        }
-                    }
-                }
-            }
+            DockTabs(dock, glassSettings, useGlass, selectedTab, isTop)
             return
         }
 
+        StandaloneTabs(isFloating, isIconOnly, useGlass, glassSettings, unifiedTopSurface)
+    }
+
+    @Composable
+    private fun StandaloneTabs(
+        isFloating: Boolean,
+        isIconOnly: Boolean,
+        useGlass: Boolean,
+        glassSettings: GlassSettings,
+        unifiedTopSurface: LayerBackdrop?,
+    ) {
         val floatingHeight = if (isIconOnly) Dimensions.floatingNavBarIconOnlyHeight else Dimensions.floatingNavBarHeight
         val widthFraction = if (isIconOnly) {
             if (buttonList.size > 5) 0.95f else 0.85f
@@ -349,71 +303,163 @@ class HorizontalNavigationBar(
                     .then(if (isFloating) Modifier.fillMaxWidth(widthFraction) else Modifier.fillMaxWidth())
                     .height(if (useGlass) GlassNavigationBarHeight else if (isFloating) floatingHeight else Dimensions.navigationBarHeight - 10.dp + bottomPadding())
             ) {
-
-                val scrollState = rememberScrollState()
-                // Top navigation uses the same user-selected roundness as the dock.
-                val roundedCornerShape = when {
-                    NavigationBarPosition.Top.isCurrent() -> topNavigationBarShape(uiRoundnessShape())
-                    isFloating -> uiRoundnessShape()
-                    else -> bottomNavigationBarShape(uiRoundnessShape())
-                }
-
-
-                val nativeColor = navigationSurfaceColor(floating = isFloating && !useGlass)
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .trackBottomNavigationForToasts(NavigationBarPosition.current().isBottomType, Dimensions.navigationBarHeight - 10.dp)
-                        .padding(bottom = if (isFloating) 2.dp else 0.dp)
-                        .shadow(elevation = if (isFloating && !useGlass) 8.dp else 0.dp, shape = roundedCornerShape)
-                        .then(if (NavigationBarPosition.Top.isCurrent() && !useGlass)
-                            Modifier.background(colorPalette().background0) else Modifier)
-                        .then(if (useGlass) Modifier else Modifier.clip(roundedCornerShape))
-                        .then(if (useGlass) Modifier
-                              else Modifier.background(nativeColor)
-                                  .glassAreaContour(glassSettings, GlassArea.Nav, roundedCornerShape))
-                ) {
-
-
-                    if (useGlass) {
-                        GlassNavigationTabs(
-                            selectedIndex = tabIndex,
-                            indices = tabIndices.toList(),
-                            onTabChanged = onTabChanged,
-                            settings = glassSettings.forArea(GlassArea.Nav),
-                            vertical = false,
-                            modifier = Modifier.fillMaxWidth().height(GlassNavigationBarHeight),
-                            containerShape = roundedCornerShape,
-                            drawContainer = unifiedTopSurface == null,
-                            externalSurfaceBackdrop = unifiedTopSurface,
-                        ) {
-                            CompositionLocalProvider(LocalIsManyButtons provides (buttonList.size > 5)) {
-                                DrawButtons()
-                            }
-                        }
-                    } else Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .fillMaxSize()
-                            .padding(horizontal = if (isFloating && buttonList.size > 5) 8.dp else 16.dp)
-                            .padding(vertical = if (isFloating) 6.dp else 0.dp)
-                            .padding(bottom = if (!isFloating) bottomPadding() else 0.dp)
-                            .then(if (!isFloating) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)) else Modifier)
-                            .horizontalScroll(scrollState),
-                        content = { 
-                            val isManyButtons = buttonList.size > 5
-                            CompositionLocalProvider(LocalIsManyButtons provides isManyButtons) {
-                                DrawButtons()
-                            }
-                        }
-                    )
-                }
-
-
+                StandaloneTabSurface(isFloating, useGlass, glassSettings, unifiedTopSurface)
             }
         }
+    }
+
+    @Composable
+    private fun FloatingTabs(
+        dock: FloatingDockEnvironment,
+        glassSettings: GlassSettings,
+        selectedTab: Pair<Int, String>?,
+    ) {
+        val dockOrder by rememberPreference(DockToolbarPreferences.orderKey, "")
+        val metadata = dockTabs.toList().toMap()
+        val orderedIds = DockToolbarPreferences.orderedIds(metadata.values.toList(), dockOrder)
+        val orderedIndices = tabIndices.toList().sortedBy { index ->
+            orderedIds.indexOf(metadata[index]).let { if (it < 0) Int.MAX_VALUE else it }
+        }
+        val openSearch = { navController.navigate(NavRoutes.search.name) }
+        FloatingDockNavigation(
+            dock = dock,
+            expandedHeight = FloatingDockDimensions.expandedHeight.dp,
+            bottomPadding = bottomPadding(),
+            onSearch = openSearch,
+            showSearch = false,
+            selectedTab = selectedTab,
+            tabsCount = orderedIndices.size,
+            selectedIndex = orderedIndices.indexOf(tabIndex).coerceAtLeast(0),
+        ) { tabsModifier, surfaceBackdrop ->
+            GlassNavigationTabs(
+                selectedIndex = tabIndex, indices = orderedIndices,
+                onTabChanged = onTabChanged,
+                settings = glassSettings.forArea(GlassArea.Nav), vertical = false, modifier = tabsModifier,
+                drawContainer = false, externalSurfaceBackdrop = surfaceBackdrop,
+            ) {
+                CompositionLocalProvider(LocalIsManyButtons provides (buttonList.size > 5)) {
+                    DrawButtons(orderedIndices)
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun DockTabs(
+        dock: FloatingDockEnvironment,
+        glassSettings: GlassSettings,
+        useGlass: Boolean,
+        selectedTab: Pair<Int, String>?,
+        isTop: Boolean,
+    ) {
+        val indices = tabIndices.toList()
+        ClassicBottomDockNavigation(
+            dock = dock,
+            rowHeight = if (useGlass) GlassNavigationBarHeight else if (isTop) TOP_NAV_BAR_HEIGHT
+                else Dimensions.navigationBarHeight - 10.dp,
+            bottomPadding = if (isTop) 0.dp else bottomPadding(),
+            selectedTab = selectedTab,
+            tabsCount = indices.size,
+            selectedIndex = indices.indexOf(tabIndex).coerceAtLeast(0),
+            modifier = modifier,
+            top = isTop,
+        ) { tabsModifier, backdrop ->
+            Row(tabsModifier, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).fillMaxSize()) {
+                    if (useGlass) GlassNavigationTabs(
+                        selectedIndex = tabIndex, indices = indices, onTabChanged = onTabChanged,
+                        settings = glassSettings.forArea(GlassArea.Nav), vertical = false,
+                        modifier = Modifier.fillMaxSize(), drawContainer = false,
+                        externalSurfaceBackdrop = backdrop,
+                    ) {
+                        CompositionLocalProvider(LocalIsManyButtons provides (buttonList.size > 5)) {
+                            DrawButtons()
+                        }
+                    } else Row(
+                        Modifier.fillMaxSize().padding(horizontal = 16.dp)
+                            .padding(bottom = if (isTop) 5.dp else 0.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        CompositionLocalProvider(LocalIsManyButtons provides (buttonList.size > 5)) {
+                            DrawButtons()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun StandaloneTabSurface(
+        isFloating: Boolean,
+        useGlass: Boolean,
+        glassSettings: GlassSettings,
+        unifiedTopSurface: LayerBackdrop?,
+    ) {
+        val scrollState = rememberScrollState()
+        // Top navigation uses the same user-selected roundness as the dock.
+        val roundedCornerShape = when {
+            NavigationBarPosition.Top.isCurrent() -> topNavigationBarShape(uiRoundnessShape())
+            isFloating -> uiRoundnessShape()
+            else -> bottomNavigationBarShape(uiRoundnessShape())
+        }
+
+        val nativeColor = navigationSurfaceColor(floating = isFloating && !useGlass)
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .trackBottomNavigationForToasts(NavigationBarPosition.current().isBottomType, Dimensions.navigationBarHeight - 10.dp)
+                .padding(bottom = if (isFloating) 2.dp else 0.dp)
+                .shadow(elevation = if (isFloating && !useGlass) 8.dp else 0.dp, shape = roundedCornerShape)
+                .then(if (NavigationBarPosition.Top.isCurrent() && !useGlass)
+                    Modifier.background(colorPalette().background0) else Modifier)
+                .then(if (useGlass) Modifier else Modifier.clip(roundedCornerShape))
+                .then(if (useGlass) Modifier
+                      else Modifier.background(nativeColor)
+                          .glassAreaContour(glassSettings, GlassArea.Nav, roundedCornerShape))
+        ) {
+                if (useGlass) {
+                    GlassNavigationTabs(
+                        selectedIndex = tabIndex,
+                        indices = tabIndices.toList(),
+                        onTabChanged = onTabChanged,
+                        settings = glassSettings.forArea(GlassArea.Nav),
+                        vertical = false,
+                        modifier = Modifier.fillMaxWidth().height(GlassNavigationBarHeight),
+                        containerShape = roundedCornerShape,
+                        drawContainer = unifiedTopSurface == null,
+                        externalSurfaceBackdrop = unifiedTopSurface,
+                    ) {
+                        CompositionLocalProvider(LocalIsManyButtons provides (buttonList.size > 5)) {
+                            DrawButtons()
+                        }
+                    }
+                } else NativeTabRow(isFloating, scrollState)
+        }
+    }
+
+    @Composable
+    private fun NativeTabRow(isFloating: Boolean, scrollState: ScrollState) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxSize()
+                .padding(horizontal = if (isFloating && buttonList.size > 5) 8.dp else 16.dp)
+                .padding(vertical = if (isFloating) 6.dp else 0.dp)
+                .padding(bottom = if (!isFloating) bottomPadding() else 0.dp)
+                .then(if (!isFloating) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)) else Modifier)
+                .horizontalScroll(scrollState),
+            content = {
+                val isManyButtons = buttonList.size > 5
+                CompositionLocalProvider(LocalIsManyButtons provides isManyButtons) {
+                    DrawButtons()
+                }
+            }
+        )
     }
 }

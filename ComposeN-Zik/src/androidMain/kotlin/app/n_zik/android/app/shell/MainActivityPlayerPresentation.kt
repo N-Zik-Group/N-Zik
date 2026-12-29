@@ -37,21 +37,7 @@ internal fun MainActivity.MainActivityPlayerPresentation(
         val currentBinder = binder ?: return@DisposableEffect onDispose { }
         val player = currentBinder.player
 
-        // A valid notification token waits for the current player to receive media.
-        val heldOpenPlayerToken = openPlayerColdToken
-        var deployedNow = false
-        if (heldOpenPlayerToken != null) {
-            if (heldOpenPlayerToken != currentBinder.openPlayerToken) {
-                openPlayerColdToken = null
-            } else if (player.currentMediaItem != null) {
-                openPlayerColdToken = null
-                // A notification tap expands the sheet regardless of the minimized preference.
-                if (playerSheetState.value < playerSheetState.expandedBound) {
-                    coroutineScope.presentMiniplayerThenExpand(playerSheetState, onPresent = { restoreHiddenBars() })
-                }
-                deployedNow = true
-            }
-        }
+        val deployedNow = openHeldPlayer(currentBinder, player, playerSheetState, coroutineScope, restoreHiddenBars)
 
         if (!isPlayerInitialized) {
             isPlayerInitialized = true
@@ -67,17 +53,7 @@ internal fun MainActivity.MainActivityPlayerPresentation(
 
         val listener = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                if (settingsPlayerRestartInProgress) return
-                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && mediaItem != null) {
-                    if (mediaItem.mediaMetadata.extras?.getBoolean("isFromPersistentQueue") != true) {
-                        if (playerSheetState.isExpanded) return
-                        if (preferences.getBoolean(keepPlayerMinimizedKey, true)) {
-                            playerSheetState.presentMiniplayerCollapsed()
-                        } else {
-                            coroutineScope.presentMiniplayerThenExpand(playerSheetState, onPresent = { restoreHiddenBars() })
-                        }
-                    }
-                }
+                onPlayerTransition(mediaItem, reason, playerSheetState, coroutineScope, restoreHiddenBars)
             }
         }
 
@@ -85,6 +61,53 @@ internal fun MainActivity.MainActivityPlayerPresentation(
 
         onDispose {
             player.removeListener(listener)
+        }
+    }
+}
+
+@AndroidOptIn(UnstableApi::class)
+private fun MainActivity.openHeldPlayer(
+    currentBinder: PlayerServiceModern.Binder,
+    player: Player,
+    playerSheetState: PlayerSheetState,
+    coroutineScope: CoroutineScope,
+    restoreHiddenBars: () -> Unit,
+): Boolean {
+    // A valid notification token waits for the current player to receive media.
+    val heldOpenPlayerToken = openPlayerColdToken
+    var deployedNow = false
+    if (heldOpenPlayerToken != null) {
+        if (heldOpenPlayerToken != currentBinder.openPlayerToken) {
+            openPlayerColdToken = null
+        } else if (player.currentMediaItem != null) {
+            openPlayerColdToken = null
+            // A notification tap expands the sheet regardless of the minimized preference.
+            if (playerSheetState.value < playerSheetState.expandedBound) {
+                coroutineScope.presentMiniplayerThenExpand(playerSheetState, onPresent = { restoreHiddenBars() })
+            }
+            deployedNow = true
+        }
+    }
+    return deployedNow
+}
+
+@AndroidOptIn(UnstableApi::class)
+private fun MainActivity.onPlayerTransition(
+    mediaItem: MediaItem?,
+    reason: Int,
+    playerSheetState: PlayerSheetState,
+    coroutineScope: CoroutineScope,
+    restoreHiddenBars: () -> Unit,
+) {
+    if (settingsPlayerRestartInProgress) return
+    if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && mediaItem != null) {
+        if (mediaItem.mediaMetadata.extras?.getBoolean("isFromPersistentQueue") != true) {
+            if (playerSheetState.isExpanded) return
+            if (preferences.getBoolean(keepPlayerMinimizedKey, true)) {
+                playerSheetState.presentMiniplayerCollapsed()
+            } else {
+                coroutineScope.presentMiniplayerThenExpand(playerSheetState, onPresent = { restoreHiddenBars() })
+            }
         }
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
@@ -79,8 +80,7 @@ private fun DestinationChromeInsets(route: String?, content: @Composable () -> U
     val destination = route?.substringBefore('?')
     val playerInsets = destinationPlayerInsets(destination, inheritedPlayerInsets)
     val density = LocalDensity.current
-    val left = if (hasSideHeader && position == NavigationBarPosition.Left) Dimensions.navigationRailWidth else 0.dp
-    val right = if (hasSideHeader && position == NavigationBarPosition.Right) Dimensions.navigationRailWidth else 0.dp
+    val (left, right) = railPadding(position, hasSideHeader)
     val railInsets = if (ownsInsets) WindowInsets(left = left, right = right) else WindowInsets(0, 0, 0, 0)
 
     CompositionLocalProvider(
@@ -97,6 +97,13 @@ private fun DestinationChromeInsets(route: String?, content: @Composable () -> U
                 })
         ) { content() }
     }
+}
+
+@Composable
+private fun railPadding(position: NavigationBarPosition, hasSideHeader: Boolean): Pair<Dp, Dp> {
+    val left = if (hasSideHeader && position == NavigationBarPosition.Left) Dimensions.navigationRailWidth else 0.dp
+    val right = if (hasSideHeader && position == NavigationBarPosition.Right) Dimensions.navigationRailWidth else 0.dp
+    return left to right
 }
 
 @Composable

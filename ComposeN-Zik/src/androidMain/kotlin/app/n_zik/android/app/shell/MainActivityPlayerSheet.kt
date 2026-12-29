@@ -38,6 +38,7 @@ import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.MainActivity
 import app.n_zik.android.feature.library.songs.dialog.lyrics.PlayerLyricsDialogHost
 import app.n_zik.android.app.navigation.dock.FloatingDockEnvironment
+import app.n_zik.android.app.navigation.dock.FloatingDockGeometry
 import app.n_zik.android.app.navigation.dock.LocalCompactMiniPlayerProgressProvider
 import app.n_zik.android.app.navigation.dock.floatingMiniStandaloneInset
 import app.n_zik.android.app.navigation.graph.isMiniplayerHiddenRoute
@@ -95,25 +96,7 @@ internal fun MainActivity.MainActivityPlayerSheet(
     val ltGuestLocked by listenTogetherGuestLock
     checkIfAppIsRunningInBackground()
 
-    var mediaPresent by remember {
-        mutableStateOf(sheetPlayer?.currentMediaItem != null)
-    }
-
-    LaunchedEffect(sheetPlayer, currentMediaId, playerSheetState, settingsPlayerRestartInProgress) {
-        if (settingsPlayerRestartInProgress) return@LaunchedEffect
-        val presence = resolvePlayerSheetMediaPresence {
-            binder?.player?.takeIf { it === sheetPlayer }?.let { it.currentMediaItem != null }
-        } ?: return@LaunchedEffect
-        mediaPresent = presence
-        if (presence) {
-            playerSheetState.showMiniplayerIfDismissed()
-        } else {
-            if (!playerSheetState.isDismissed) {
-                playerSheetState.dismiss()
-            }
-            onClearQueueOverlay()
-        }
-    }
+    val mediaPresent = rememberSheetMedia(sheetPlayer, currentMediaId, playerSheetState, onClearQueueOverlay)
 
     // Full-screen routes have their own mini-player transition.
     val isMiniplayerHiddenRoute = isMiniplayerHiddenRoute(currentRoute)
@@ -176,20 +159,16 @@ internal fun MainActivity.MainActivityPlayerSheet(
                 collapsedContentHeight = Dimensions.collapsedPlayer,
                 collapsedHeightProvider = { playerLayout.dockGeometry().miniHeight.dp },
                 collapsedStartInsetProvider = {
-                    maxOf(playerLayout.startInset, playerLayout.safeStartInset -
-                        16.dp * (1f - floatingDockProgress.value)) +
-                        floatingMiniStandaloneInset(playerLayout.dockSafeWidth.value, floatingDockProgress.value, isLandscape).dp.let { standalone ->
-                            if (!floatingDockEnabled || !floatingDock.hasAttachedMini) standalone else standalone +
-                                (playerLayout.dockGeometry().miniSideInset.dp - standalone) * dockPresence.value
-                        }
+                    playerLayout.collapsedSideInset(
+                        playerLayout.startInset, playerLayout.safeStartInset, floatingDockProgress, isLandscape,
+                        floatingDockEnabled, floatingDock, dockPresence,
+                    ) { it.miniSideInset }
                 },
                 collapsedEndInsetProvider = {
-                    maxOf(playerLayout.endInset, playerLayout.safeEndInset -
-                        16.dp * (1f - floatingDockProgress.value)) +
-                        floatingMiniStandaloneInset(playerLayout.dockSafeWidth.value, floatingDockProgress.value, isLandscape).dp.let { standalone ->
-                            if (!floatingDockEnabled || !floatingDock.hasAttachedMini) standalone else standalone +
-                                (playerLayout.dockGeometry().miniEndInset.dp - standalone) * dockPresence.value
-                        }
+                    playerLayout.collapsedSideInset(
+                        playerLayout.endInset, playerLayout.safeEndInset, floatingDockProgress, isLandscape,
+                        floatingDockEnabled, floatingDock, dockPresence,
+                    ) { it.miniEndInset }
                 },
                 collapsedHorizontalPaddingProvider = { 16.dp * (1f - floatingDockProgress.value) },
                 disableDismiss = shouldDisablePlayerSheetDismiss(disableClosingPlayerSwipingDown, ltGuestLocked),
@@ -236,4 +215,52 @@ internal fun MainActivity.MainActivityPlayerSheet(
             }
         }
     }
+}
+
+@Composable
+@AndroidOptIn(UnstableApi::class)
+private fun MainActivity.rememberSheetMedia(
+    sheetPlayer: Media3Player?,
+    currentMediaId: String?,
+    playerSheetState: PlayerSheetState,
+    onClearQueueOverlay: () -> Unit,
+): Boolean {
+    var mediaPresent by remember {
+        mutableStateOf(sheetPlayer?.currentMediaItem != null)
+    }
+
+    LaunchedEffect(sheetPlayer, currentMediaId, playerSheetState, settingsPlayerRestartInProgress) {
+        if (settingsPlayerRestartInProgress) return@LaunchedEffect
+        val presence = resolvePlayerSheetMediaPresence {
+            binder?.player?.takeIf { it === sheetPlayer }?.let { it.currentMediaItem != null }
+        } ?: return@LaunchedEffect
+        mediaPresent = presence
+        if (presence) {
+            playerSheetState.showMiniplayerIfDismissed()
+        } else {
+            if (!playerSheetState.isDismissed) {
+                playerSheetState.dismiss()
+            }
+            onClearQueueOverlay()
+        }
+    }
+    return mediaPresent
+}
+
+private fun MainActivityPlayerLayout.collapsedSideInset(
+    inset: Dp,
+    safeInset: Dp,
+    floatingDockProgress: State<Float>,
+    isLandscape: Boolean,
+    floatingDockEnabled: Boolean,
+    floatingDock: FloatingDockEnvironment,
+    dockPresence: State<Float>,
+    side: (FloatingDockGeometry) -> Float,
+): Dp {
+    val base = maxOf(inset, safeInset - 16.dp * (1f - floatingDockProgress.value))
+    val standalone = floatingMiniStandaloneInset(dockSafeWidth.value, floatingDockProgress.value, isLandscape).dp
+    val dockInset = if (!floatingDockEnabled || !floatingDock.hasAttachedMini) standalone else {
+        standalone + (side(dockGeometry()).dp - standalone) * dockPresence.value
+    }
+    return base + dockInset
 }

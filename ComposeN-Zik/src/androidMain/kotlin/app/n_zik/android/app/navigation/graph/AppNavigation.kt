@@ -1,124 +1,106 @@
 package app.n_zik.android.app.navigation.graph
 
-import app.n_zik.android.design.layout.LANDSCAPE_BARS_ANIMATION_MS
-import app.n_zik.android.design.layout.hideBarsInLandscapeMobile
-import app.n_zik.android.design.layout.isLandscapeBarlessScreen
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.graphicsLayer
-import android.content.res.Configuration
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.media3.common.util.UnstableApi
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawing
 import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.animation.core.spring
-
+import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
+import app.n_zik.android.LocalBottomBarOffset
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.LocalTopBarOffset
+import app.n_zik.android.app.navigation.dock.LocalFloatingDock
+import app.n_zik.android.app.navigation.dock.PersistentHorizontalNavigation
+import app.n_zik.android.app.navigation.header.AppHeader
 import app.n_zik.android.app.navigation.header.AppHeaderOverlay
-import app.n_zik.android.app.navigation.header.LocalAppHeaderContentInset
-import app.n_zik.android.app.navigation.header.LocalAppHeaderInitialContentInset
-import app.n_zik.android.app.navigation.header.LocalAppHeaderOverlayInset
-import app.n_zik.android.app.navigation.header.appHeaderContentInsetPx
-import app.n_zik.android.app.navigation.header.appHeaderOverlayTopPx
+import app.n_zik.android.app.navigation.header.LocalHeaderProfileFace
+import app.n_zik.android.app.navigation.header.LocalSideHeaderMenuTrigger
+import app.n_zik.android.app.navigation.header.LocalSideHeaderSearchProgress
+import app.n_zik.android.app.navigation.header.LocalUnifiedTopGlassSurface
+import app.n_zik.android.app.navigation.header.headerSearchJoinProgress
 import app.n_zik.android.app.navigation.header.navigationStatusColor
-import app.n_zik.android.app.navigation.header.topNavigationStatusFill
+import app.n_zik.android.app.navigation.header.rememberHeaderProfileFace
+import app.n_zik.android.app.navigation.options.NavRoutes
+import app.n_zik.android.app.navigation.options.NavigationBarPosition
+import app.n_zik.android.app.navigation.policy.LocalSettingsBackNavigation
+import app.n_zik.android.app.navigation.policy.ScreenTransitions
+import app.n_zik.android.app.navigation.policy.SettingsBackNavigation
+import app.n_zik.android.app.navigation.policy.currentSearchShortcutRoute
+import app.n_zik.android.app.navigation.policy.shouldShowSearchShortcut
 import app.n_zik.android.app.navigation.rail.LocalSideRail
 import app.n_zik.android.app.navigation.rail.PersistentSideHeader
 import app.n_zik.android.app.navigation.rail.SideRailState
-import app.n_zik.android.design.glass.policy.LocalGlassScope
-import app.n_zik.android.design.glass.policy.glassScopeForRoute
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.feature.home.screen.header.HomeTopContentCover
-import app.n_zik.android.design.styling.navigationSurfaceColor
-import app.n_zik.android.LocalBottomBarOffset
-import app.n_zik.android.app.navigation.dock.LocalFloatingDock
-import app.n_zik.android.app.navigation.dock.PersistentHorizontalNavigation
-import app.n_zik.android.feature.player.components.miniplayer.APP_HEADER_HEIGHT
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.design.glass.policy.GlassRenderer
-import app.n_zik.android.design.glass.policy.glassRenderer
-import app.n_zik.android.design.glass.material.LocalGlassBackdrop
-import app.n_zik.android.design.glass.artwork.PublishGlassArtworkTint
-import app.n_zik.android.design.glass.overlay.GlassMenuHostState
-import app.n_zik.android.design.glass.overlay.GlassOverlayHost
-import app.n_zik.android.design.glass.dialog.GlassDialogOverlayHost
-import app.n_zik.android.design.glass.dialog.GlassModalContent
-import app.n_zik.android.design.glass.overlay.LocalGlassMenuHost
-import app.n_zik.android.design.glass.material.surfaces.GlassNavigationContent
-import app.n_zik.android.feature.player.options.PlayerPosition
-import app.n_zik.android.data.settings.playerPositionKey
-import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.app.navigation.policy.ScreenTransitions
-import app.n_zik.android.app.navigation.policy.LocalSettingsBackNavigation
-import app.n_zik.android.app.navigation.policy.SettingsBackNavigation
-import app.n_zik.android.feature.search.components.feedback.SearchResultsViewport
-import app.n_zik.android.design.theme.appearanceBackground
-import app.n_zik.android.app.navigation.header.AppHeader
-import app.n_zik.android.app.navigation.header.LocalHeaderProfileFace
-import app.n_zik.android.app.navigation.header.rememberHeaderProfileFace
-import app.n_zik.android.app.navigation.header.LocalSideHeaderMenuTrigger
-import app.n_zik.android.design.glass.menu.GlassMenuTriggerState
-import app.n_zik.android.app.navigation.header.LocalSideHeaderSearchProgress
-import app.n_zik.android.app.navigation.header.headerSearchJoinProgress
-import app.n_zik.android.app.navigation.policy.currentSearchShortcutRoute
-import app.n_zik.android.app.navigation.policy.shouldShowSearchShortcut
-import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.app.navigation.options.NavigationBarPosition
-import app.n_zik.android.design.theme.options.TransitionEffect
 import app.n_zik.android.data.ondevice.isDeviceArtistId
-import app.n_zik.android.integration.discord.settings.DiscordUiState
-import app.n_zik.android.feature.home.screen.header.LocalDrawHomeGlassPane
-import app.n_zik.android.feature.home.screen.header.LocalHomeGlassInAppHeader
-import app.n_zik.android.feature.home.screen.header.LocalHomeLandscapeTopCover
-import app.n_zik.android.feature.home.screen.header.LocalHomeTopCover
-import app.n_zik.android.app.navigation.header.LocalUnifiedTopGlassSurface
-import app.n_zik.android.feature.home.screen.header.LocalHomeTopDockFoldProgress
-import app.n_zik.android.feature.home.screen.header.LocalHomeTopMiniPlayerAnchor
 import app.n_zik.android.data.settings.clearPreference
+import app.n_zik.android.data.settings.disableNavigationBackStackKey
 import app.n_zik.android.data.settings.homeScreenTabIndexKey
+import app.n_zik.android.data.settings.playerPositionKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.transitionEffectKey
-import app.n_zik.android.data.settings.disableNavigationBackStackKey
-import app.n_zik.android.LocalTopBarOffset
+import app.n_zik.android.design.glass.artwork.PublishGlassArtworkTint
+import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.design.glass.dialog.GlassDialogOverlayHost
+import app.n_zik.android.design.glass.dialog.GlassModalContent
+import app.n_zik.android.design.glass.material.LocalGlassBackdrop
+import app.n_zik.android.design.glass.material.surfaces.GlassNavigationContent
+import app.n_zik.android.design.glass.menu.GlassMenuTriggerState
+import app.n_zik.android.design.glass.overlay.GlassMenuHostState
+import app.n_zik.android.design.glass.overlay.GlassOverlayHost
+import app.n_zik.android.design.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassRenderer
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.LocalGlassScope
+import app.n_zik.android.design.glass.policy.glassRenderer
+import app.n_zik.android.design.glass.policy.glassScopeForRoute
+import app.n_zik.android.design.glass.policy.rememberGlassSettings
+import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import app.n_zik.android.design.styling.navigationSurfaceColor
+import app.n_zik.android.design.theme.appearanceBackground
+import app.n_zik.android.design.theme.options.TransitionEffect
+import app.n_zik.android.feature.home.screen.header.HomeTopContentCover
+import app.n_zik.android.feature.home.screen.header.LocalDrawHomeGlassPane
+import app.n_zik.android.feature.home.screen.header.LocalHomeGlassInAppHeader
+import app.n_zik.android.feature.home.screen.header.LocalHomeTopDockFoldProgress
+import app.n_zik.android.feature.home.screen.header.LocalHomeTopMiniPlayerAnchor
 import app.n_zik.android.feature.home.screen.header.LocalSharedHomeHeaderGlass
+import app.n_zik.android.feature.home.screen.header.SharedHomeHeaderGlass
 import app.n_zik.android.feature.home.screen.header.rememberSharedHomeHeaderGlass
 import app.n_zik.android.feature.home.screen.header.usesSharedHomeHeaderGlass
+import app.n_zik.android.feature.player.options.PlayerPosition
+import app.n_zik.android.feature.search.components.feedback.SearchResultsViewport
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.integration.discord.settings.DiscordUiState
+import app.n_zik.android.app.navigation.dock.FloatingDockEnvironment
+import app.n_zik.android.feature.home.screen.header.HomeTopMiniPlayerAnchorState
 
 fun NavHostController.navigateClean(route: String, context: Context) {
     val disableBackStack = context.preferences.getBoolean(disableNavigationBackStackKey, false)
@@ -173,7 +155,144 @@ fun AppNavigation(
     val overlayBackdrop = rememberLayerBackdrop()
     val unifiedTopBackdrop = rememberLayerBackdrop()
     val currentEntry by navController.currentBackStackEntryAsState()
-    val route = currentEntry?.destination?.route
+    val captures = BindNavigationBackdrops(
+        glassSettings, glassMenuHost, parentGlassHost, pageBackdrop, overlayBackdrop,
+    )
+    val captureGlass = captures.page
+    val transitionEffect by rememberPreference(transitionEffectKey, TransitionEffect.Fade)
+
+    // Clearing homeScreenTabIndex in opening app.
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        if (preview == null) clearPreference(context, homeScreenTabIndexKey)
+    }
+
+    val transitions = remember(transitionEffect) { ScreenTransitions(transitionEffect) }
+
+    val disableBackStack by rememberPreference(disableNavigationBackStackKey, false)
+    val expectsDestinationTabs = expectsTabs(hasPageNavBar, currentEntry)
+    val settingsBackNavigation = remember(navController) {
+        SettingsBackNavigation { currentEntry?.destination?.route }
+    }
+    val isHome = currentEntry?.destination?.route?.startsWith(NavRoutes.home.name) ?: true
+    val home = rememberHomeHeader(isHome, navigationPosition, glassSettings)
+    val isRewind = isRewindRoute(currentEntry?.destination?.route)
+
+    val interceptBackToHome = disableBackStack && !isHome && !settingsBackNavigation.hasNestedBackStack
+    AppBackToHomeEffect(navController, settingsBackNavigation, currentEntry, interceptBackToHome)
+
+    val header = rememberNavigationHeader(hasSideNavBarVisible, isRewind)
+    val topBarOffsetState = header.topBarOffsetState
+    val navBaseColor = navigationSurfaceColor()
+    val homeTopMiniAnchor = LocalHomeTopMiniPlayerAnchor.current
+
+    CompositionLocalProvider(
+        LocalSideRail provides sideRail,
+        LocalHeaderProfileFace provides headerProfileFace,
+        LocalSideHeaderMenuTrigger provides sideHeaderMenuTrigger,
+        LocalSideHeaderSearchProgress provides sideHeaderSearchProgress,
+        LocalSettingsBackNavigation provides settingsBackNavigation,
+        LocalSharedHomeHeaderGlass provides home.glass,
+        LocalDrawHomeGlassPane provides home.useGlass,
+        LocalHomeGlassInAppHeader provides home.drawHeader,
+        LocalUnifiedTopGlassSurface provides unifiedTopBackdrop.takeIf {
+            hasTopNavBarVisible && glassSettings.usesGlassMaterial(GlassArea.Nav)
+        },
+        LocalGlassMenuHost provides glassMenuHost,
+        LocalHomeTopDockFoldProgress provides {
+            if (hasTopNavBarVisible) horizontalDock?.navigationProgress ?: 0f else 0f
+        },
+    ) {
+        header.ProvideHeaderInsets(hasSideNavBarVisible) {
+            NavigationFrame(
+                glassMenuHost, parentGlassHost == null, currentEntry?.id, captures, overlayBackdrop,
+                navigationPosition, pageBackdrop, navController, sideRail, { currentEntry?.id }, expectsDestinationTabs,
+            ) { overlayModifier, horizontal ->
+                AppHeaderOverlay(
+                    modifier = header.statusFill(
+                        overlayModifier, hasTopNavBarVisible, hasSideNavBarVisible, isHome, glassSettings, navBaseColor,
+                    ),
+                    headerClipBottomPx = if (hasTopNavBarVisible) header::top else null,
+                    navigation = {
+                        if (horizontal) CompositionLocalProvider(
+                            LocalGlassBackdrop provides pageBackdrop.takeIf { captureGlass },
+                        ) {
+                            PersistentHorizontalNavigation(
+                                position = navigationPosition,
+                                pageKey = { currentEntry?.id },
+                                expectsTabs = { expectsDestinationTabs },
+                                registration = { horizontalDock?.state?.registration(it) },
+                                hidden = header.hideTopBar,
+                                topPx = header::top,
+                                bottomOffsetPx = { horizontalBottomOffset.value },
+                            )
+                        }
+                    },
+                    // Expanded Top chrome covers the fixed mini-player gap. The compact dock
+                    // keeps its own surface and lets page content show around the capsule.
+                    topContentCover = {
+                        home.TopCover(
+                            glassSettings, pageBackdrop, header, homeTopMiniAnchor, horizontalDock,
+                            isHome, hasTopNavBarVisible,
+                        )
+                    },
+                    // Side rails own the controls; horizontal headers keep their layout-only scroll motion.
+                    header = {
+                        if (!hasSideNavBarVisible) CompositionLocalProvider(
+                            LocalTopBarOffset provides topBarOffsetState,
+                            LocalGlassBackdrop provides pageBackdrop.takeIf { captureGlass },
+                        ) {
+                            AppHeader(navController).Draw(
+                                backgroundOverride = if (hasTopNavBarVisible) navigationStatusColor(glassSettings) else null,
+                                statusBackgroundVisible = hasTopNavBarVisible,
+                            )
+                        }
+                    },
+                ) {
+                    SearchResultsViewport {
+                        CompositionLocalProvider(
+                            LocalGlassScope provides glassScopeForRoute(currentEntry?.destination?.route),
+                        ) {
+                            NavHost(
+                                modifier = Modifier.fillMaxSize()
+                                    .then(if (captureGlass) Modifier.graphicsLayer().layerBackdrop(pageBackdrop) else Modifier),
+                                navController = navController,
+                                startDestination = NavRoutes.home.name,
+                                enterTransition = transitions.enterTransition,
+                                exitTransition = transitions.exitTransition,
+                                popEnterTransition = transitions.popEnterTransition,
+                                popExitTransition = transitions.popExitTransition,
+                                predictivePopEnterTransition = transitions.predictivePopEnterTransition,
+                                predictivePopExitTransition = transitions.predictivePopExitTransition,
+                            ) {
+                                appNavigationGraph(
+                                    navController = navController,
+                                    miniPlayer = miniPlayer,
+                                    transitionEffect = { transitionEffect },
+                                    pendingShortcutTab = { pendingShortcutTab },
+                                    pendingShortcutDelivery = { pendingShortcutDelivery },
+                                    acknowledgeShortcut = { acknowledgeShortcut },
+                                    modalBottomSheetPage = { content -> navController.ModalBottomSheetPage(content) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@UnstableApi
+@Composable
+private fun BindNavigationBackdrops(
+    glassSettings: GlassSettings,
+    glassMenuHost: GlassMenuHostState,
+    parentGlassHost: GlassMenuHostState?,
+    pageBackdrop: LayerBackdrop,
+    overlayBackdrop: LayerBackdrop,
+): NavigationCaptures {
+    val preview = LocalThemePreview.current
     val captureGlass = glassSettings.enabled && glassRenderer(glassSettings) != GlassRenderer.Tint
     val playerPosition by rememberPreference(playerPositionKey, PlayerPosition.Bottom)
     // The bottom dock and mini-player can both sample the page directly. Recording
@@ -198,37 +317,43 @@ fun AppNavigation(
     // Crossfade replaces the player facade without replacing the service binder.
     val player = remember(binder, playerGeneration, preview) { preview?.player ?: binder?.player }
     PublishGlassArtworkTint(glassMenuHost, player, glassSettings.enabled || glassMenuHost.standaloneSettings)
-    val transitionEffect by rememberPreference(transitionEffectKey, TransitionEffect.Fade)
+    return NavigationCaptures(captureGlass, captureMiniChrome, captureNavigationOverlay)
+}
 
-    @Composable
-    fun modalBottomSheetPage(content: @Composable () -> Unit) {
-        NavigationSheetDestination(
-            onDismiss = {
-                if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED)
-                    navController.popBackStack()
-            },
-            content = content,
-        )
-    }
+private data class NavigationCaptures(val page: Boolean, val miniPlayer: Boolean, val overlay: Boolean)
 
-    // Clearing homeScreenTabIndex in opening app.
-    val context = LocalContext.current
-    LaunchedEffect(Unit) {
-        if (preview == null) clearPreference(context, homeScreenTabIndexKey)
-    }
+@Composable
+private fun NavHostController.ModalBottomSheetPage(content: @Composable () -> Unit) {
+    NavigationSheetDestination(
+        onDismiss = {
+            if (currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED)
+                popBackStack()
+        },
+        content = content,
+    )
+}
 
-    val transitions = remember(transitionEffect) { ScreenTransitions(transitionEffect) }
-
-    val disableBackStack by rememberPreference(disableNavigationBackStackKey, false)
-    val expectsDestinationTabs = hasPageNavBar && currentEntry?.let { entry ->
+private fun expectsTabs(hasPageNavBar: Boolean, currentEntry: NavBackStackEntry?): Boolean {
+    return hasPageNavBar && currentEntry?.let { entry ->
         !entry.destination.route.orEmpty().startsWith("${NavRoutes.artist.name}/") ||
             !isDeviceArtistId(entry.arguments?.getString("id").orEmpty())
     } != false
-    val settingsBackNavigation = remember(navController) {
-        SettingsBackNavigation { currentEntry?.destination?.route }
-    }
-    val isHome = currentEntry?.destination?.route?.startsWith(NavRoutes.home.name) ?: true
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+}
+
+private data class HomeHeader(
+    val quickPicks: Boolean,
+    val useGlass: Boolean,
+    val glass: SharedHomeHeaderGlass?,
+    val drawHeader: Boolean,
+)
+
+@Composable
+private fun rememberHomeHeader(
+    isHome: Boolean,
+    navigationPosition: NavigationBarPosition,
+    glassSettings: GlassSettings,
+): HomeHeader {
+    val preview = LocalThemePreview.current
     val currentHomeTab by if (preview == null) DiscordUiState.currentHomeTab.collectAsStateWithLifecycle()
         else preview.homeTab
     val isQuickPicks = isHome && (currentHomeTab == null || currentHomeTab == "quickpicks")
@@ -242,212 +367,81 @@ fun AppNavigation(
         keepHeaderSurface = keepHeaderSurface,
     )
     val drawSharedHeader = sharedHomeGlass != null && keepHeaderSurface
-    val isRewind = currentEntry?.destination?.route?.let { route ->
-        route == NavRoutes.rewind.name || route.startsWith("${NavRoutes.rewind.name}?")
-    } ?: false
+    return HomeHeader(isQuickPicks, useSharedHomeGlass, sharedHomeGlass, drawSharedHeader)
+}
 
-    val interceptBackToHome = disableBackStack && !isHome && !settingsBackNavigation.hasNestedBackStack
-    AppBackToHomeEffect(navController, settingsBackNavigation, currentEntry, interceptBackToHome)
+private fun isRewindRoute(route: String?): Boolean =
+    route == NavRoutes.rewind.name || route?.startsWith("${NavRoutes.rewind.name}?") == true
 
-    // Phone in landscape on the Songs/Album/Artist/Library tabs: the app header is hidden until
-    // the toggle button slides it in (and it slides out again on the next tap or scroll)
-    val isBarlessScreen = isLandscapeBarlessScreen() && !hasSideNavBarVisible
-    val hideTopBar = hideBarsInLandscapeMobile() && !hasSideNavBarVisible
-    // Kept as State objects and only read while laying out: the slide moves the content every
-    // frame, and reading it here in composition would recompose the whole nav graph each frame
-    val headerProgress = animateFloatAsState(
-        targetValue = if (hideTopBar) 0f else 1f,
-        animationSpec = tween(LANDSCAPE_BARS_ANIMATION_MS, easing = FastOutSlowInEasing),
-        label = "landscapeHeaderProgress"
+@Composable
+private fun HomeHeader.TopCover(
+    glassSettings: GlassSettings,
+    pageBackdrop: LayerBackdrop,
+    header: NavigationHeaderState,
+    homeTopMiniAnchor: HomeTopMiniPlayerAnchorState?,
+    horizontalDock: FloatingDockEnvironment?,
+    isHome: Boolean,
+    hasTopNavBarVisible: Boolean,
+) {
+    HomeTopContentCover(
+        sharedHomeGlass = glass.takeIf { drawHeader },
+        glassSettings = glassSettings,
+        pageBackdrop = pageBackdrop,
+        headerRowHeightPx = header.headerRowHeightPx,
+        statusBarTopPx = header.statusBarTopPx.toFloat(),
+        topBarOffsetState = header.topBarOffsetState,
+        homeTopMiniAnchor = homeTopMiniAnchor,
+        showCompactCover = isHome && !quickPicks && hasTopNavBarVisible,
+        navigationProgress = { horizontalDock?.navigationProgress ?: 0f },
     )
-    // Rewind is a full-screen deck: the header slides up out of the screen on a jelly spring
-    // (and slides back in with the same bounce when leaving the deck)
-    val rewindHeaderProgress = animateFloatAsState(
-        targetValue = if (isRewind) 0f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "rewindHeaderProgress"
-    )
-    val isBarlessScreenState = rememberUpdatedState(isBarlessScreen)
-    // Home chrome uses the same scroll offset in landscape as in portrait. The
-    // landscape toggle still controls the navigation tabs, not a second header clock.
-    val toggleDrivesHeader = remember {
-        derivedStateOf { isBarlessScreenState.value }
-    }
+}
 
-    val density = LocalDensity.current
-    val statusBarTopPx = WindowInsets.safeDrawing.getTop(density)
-    val statusBarLeftPx = WindowInsets.safeDrawing.getLeft(density, androidx.compose.ui.unit.LayoutDirection.Ltr)
-    val statusBarRightPx = WindowInsets.safeDrawing.getRight(density, androidx.compose.ui.unit.LayoutDirection.Ltr)
-    val headerRowHeightPx = with(density) { (if (hasSideNavBarVisible) 0.dp else APP_HEADER_HEIGHT).toPx() }
-    val headerHeightPx = with(density) { (if (hasSideNavBarVisible) 0.dp else APP_HEADER_HEIGHT).roundToPx() } + statusBarTopPx
-    val navBaseColor = navigationSurfaceColor()
-    val homeTopMiniAnchor = LocalHomeTopMiniPlayerAnchor.current
-    val scrollTopBarOffset = LocalTopBarOffset.current
-    val topBarOffsetState = remember(headerHeightPx, scrollTopBarOffset, hasSideNavBarVisible) {
-        derivedStateOf {
-            if (hasSideNavBarVisible) 0f
-            else if (toggleDrivesHeader.value) -(1f - headerProgress.value) * headerHeightPx
-            // Rewind slide is additive: 0 on every normal screen, -headerHeight on the deck
-            else scrollTopBarOffset.value - (1f - rewindHeaderProgress.value) * headerHeightPx
-        }
-    }
-
-    CompositionLocalProvider(
-        LocalSideRail provides sideRail,
-        LocalHeaderProfileFace provides headerProfileFace,
-        LocalSideHeaderMenuTrigger provides sideHeaderMenuTrigger,
-        LocalSideHeaderSearchProgress provides sideHeaderSearchProgress,
-        LocalSettingsBackNavigation provides settingsBackNavigation,
-        LocalSharedHomeHeaderGlass provides sharedHomeGlass,
-        LocalDrawHomeGlassPane provides useSharedHomeGlass,
-        LocalHomeGlassInAppHeader provides drawSharedHeader,
-        LocalUnifiedTopGlassSurface provides unifiedTopBackdrop.takeIf {
-            hasTopNavBarVisible && glassSettings.usesGlassMaterial(GlassArea.Nav)
-        },
-        LocalGlassMenuHost provides glassMenuHost,
-        LocalHomeTopCover provides (isBarlessScreen || hasSideNavBarVisible),
-        LocalHomeLandscapeTopCover provides isBarlessScreen,
-        LocalHomeTopDockFoldProgress provides {
-            if (hasTopNavBarVisible) horizontalDock?.navigationProgress ?: 0f else 0f
-        },
-        LocalAppHeaderInitialContentInset provides {
-            with(density) {
-                appHeaderContentInsetPx(
-                    headerRowHeightPx, statusBarTopPx.toFloat(), isBarlessScreen, 0f,
-                ).toDp()
-            }
-        },
-        LocalAppHeaderContentInset provides {
-            with(density) {
-                appHeaderContentInsetPx(
-                    headerRowHeightPx, statusBarTopPx.toFloat(), isBarlessScreen, headerProgress.value,
-                ).toDp()
-            }
-        },
-        LocalAppHeaderOverlayInset provides {
-            with(density) {
-                appHeaderOverlayTopPx(headerRowHeightPx, statusBarTopPx.toFloat(), topBarOffsetState.value).toDp()
-            }
-        },
-    ) {
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-    GlassModalContent(glassMenuHost, manageFocus = parentGlassHost == null, focusSessionKey = currentEntry?.id) {
-    GlassNavigationContent(glassMenuHost, enabled = captureMiniChrome, modifier = Modifier.appearanceBackground()) {
-    AppHeaderOverlay(
-        // The page-only capture cannot cover the header: a fully expanded menu would
-        // sample transparent pixels over the header and expose its unblurred icons.
-        // Keep this outer capture separate so header glass still samples pageBackdrop.
-        // The transparent header also needs the root appearance background inside
-        // the capture, or its gaps expose an abrupt optical boundary above the page.
-        modifier = Modifier.fillMaxSize()
-            .then(if (captureNavigationOverlay) Modifier.layerBackdrop(
-                overlayBackdrop,
-                frozen = { !glassMenuHost.hasOverlays },
-            ).appearanceBackground() else Modifier)
-            .topNavigationStatusFill(
-                visible = hasTopNavBarVisible && !glassSettings.usesGlassMaterial(GlassArea.Nav),
-                statusBarTopPx = statusBarTopPx.toFloat(),
-                horizontalStartInsetPx = statusBarLeftPx.toFloat(),
-                horizontalEndInsetPx = statusBarRightPx.toFloat(),
-                headerHeightPx = headerRowHeightPx,
-                color = navBaseColor,
-                headerColor = if (hasSideNavBarVisible || bannerMaterial ||
-                    (isHome && isLandscape)) null
-                    else if (hasTopNavBarVisible) navBaseColor else colorPalette().background0,
-                headerOffsetPx = { topBarOffsetState.value },
-            ),
-        headerClipBottomPx = if (hasTopNavBarVisible) {
-            { appHeaderOverlayTopPx(headerRowHeightPx, statusBarTopPx.toFloat(), topBarOffsetState.value).toInt() }
-        } else null,
-        navigation = {
-    if (navigationPosition.isHorizontal || navigationPosition.isFloating) CompositionLocalProvider(
-        LocalGlassBackdrop provides pageBackdrop.takeIf { captureGlass },
-    ) {
-        PersistentHorizontalNavigation(
-            position = navigationPosition,
-            pageKey = { currentEntry?.id },
-            expectsTabs = { expectsDestinationTabs },
-            registration = { horizontalDock?.state?.registration(it) },
-            hidden = hideTopBar,
-            topPx = { appHeaderOverlayTopPx(headerRowHeightPx, statusBarTopPx.toFloat(), topBarOffsetState.value).toInt() },
-            bottomOffsetPx = { horizontalBottomOffset.value },
-        )
-    }
-        },
-        // Expanded Top chrome covers the fixed mini-player gap. The compact dock
-        // keeps its own surface and lets page content show around the capsule.
-        topContentCover = {
-            HomeTopContentCover(
-                sharedHomeGlass = sharedHomeGlass.takeIf { drawSharedHeader },
-                glassSettings = glassSettings,
-                pageBackdrop = pageBackdrop,
-                headerRowHeightPx = headerRowHeightPx,
-                statusBarTopPx = statusBarTopPx.toFloat(),
-                topBarOffsetState = topBarOffsetState,
-                homeTopMiniAnchor = homeTopMiniAnchor,
-                showCompactCover = isHome && !isQuickPicks && hasTopNavBarVisible,
-                navigationProgress = { horizontalDock?.navigationProgress ?: 0f },
-            )
-        },
-        // Side rails own the controls; horizontal headers keep their layout-only scroll motion.
-        header = {
-            if (!hasSideNavBarVisible) CompositionLocalProvider(
-                LocalTopBarOffset provides topBarOffsetState,
-                LocalGlassBackdrop provides pageBackdrop.takeIf { captureGlass },
-            ) {
-                AppHeader(navController).Draw(
-                    backgroundOverride = if (hasTopNavBarVisible) navigationStatusColor(glassSettings) else null,
-                    statusBackgroundVisible = hasTopNavBarVisible,
+@UnstableApi
+@Composable
+private fun NavigationFrame(
+    glassMenuHost: GlassMenuHostState,
+    ownsHost: Boolean,
+    focusSessionKey: String?,
+    captures: NavigationCaptures,
+    overlayBackdrop: LayerBackdrop,
+    navigationPosition: NavigationBarPosition,
+    pageBackdrop: LayerBackdrop,
+    navController: NavHostController,
+    sideRail: SideRailState,
+    pageKey: () -> String?,
+    expectsDestinationTabs: Boolean,
+    content: @Composable (Modifier, Boolean) -> Unit,
+) {
+    val horizontal = navigationPosition.isHorizontal || navigationPosition.isFloating
+    Box(Modifier.fillMaxSize()) {
+        GlassModalContent(glassMenuHost, manageFocus = ownsHost, focusSessionKey = focusSessionKey) {
+            GlassNavigationContent(glassMenuHost, enabled = captures.miniPlayer, modifier = Modifier.appearanceBackground()) {
+                // The page-only capture cannot cover the header: a fully expanded menu would
+                // sample transparent pixels over the header and expose its unblurred icons.
+                // Keep this outer capture separate so header glass still samples pageBackdrop.
+                // The transparent header also needs the root appearance background inside
+                // the capture, or its gaps expose an abrupt optical boundary above the page.
+                val overlay = Modifier.fillMaxSize().then(
+                    if (captures.overlay) Modifier.layerBackdrop(
+                        overlayBackdrop,
+                        frozen = { !glassMenuHost.hasOverlays },
+                    ).appearanceBackground() else Modifier
                 )
+                content(overlay, horizontal)
+                if (!horizontal) CompositionLocalProvider(
+                    LocalGlassBackdrop provides pageBackdrop.takeIf { captures.page },
+                ) {
+                    PersistentSideHeader(
+                        navController, navigationPosition,
+                        pageKey = pageKey, expectsTabs = { expectsDestinationTabs },
+                        registration = sideRail::registration,
+                    )
+                }
             }
-        },
-    ) {
-    SearchResultsViewport {
-    CompositionLocalProvider(
-        LocalGlassScope provides
-            glassScopeForRoute(currentEntry?.destination?.route),
-    ) {
-    NavHost(
-        modifier = Modifier.fillMaxSize()
-            .then(if (captureGlass) Modifier.graphicsLayer().layerBackdrop(pageBackdrop) else Modifier),
-        navController = navController,
-        startDestination = NavRoutes.home.name,
-        enterTransition = transitions.enterTransition,
-        exitTransition = transitions.exitTransition,
-        popEnterTransition = transitions.popEnterTransition,
-        popExitTransition = transitions.popExitTransition,
-        predictivePopEnterTransition = transitions.predictivePopEnterTransition,
-        predictivePopExitTransition = transitions.predictivePopExitTransition,
-    ) {
-        appNavigationGraph(
-            navController = navController,
-            miniPlayer = miniPlayer,
-            transitionEffect = { transitionEffect },
-            pendingShortcutTab = { pendingShortcutTab },
-            pendingShortcutDelivery = { pendingShortcutDelivery },
-            acknowledgeShortcut = { acknowledgeShortcut },
-            modalBottomSheetPage = { content -> modalBottomSheetPage(content) },
-        )
-    }
-    } // end destination Glass scope
-    } // end SearchResultsViewport
-    }
-    if (!navigationPosition.isHorizontal && !navigationPosition.isFloating) CompositionLocalProvider(
-        LocalGlassBackdrop provides pageBackdrop.takeIf { captureGlass },
-    ) {
-        PersistentSideHeader(navController, navigationPosition,
-            pageKey = { currentEntry?.id }, expectsTabs = { expectsDestinationTabs },
-            registration = sideRail::registration)
-    }
-    }
-    if (parentGlassHost == null) {
-        GlassDialogOverlayHost(glassMenuHost)
-        GlassOverlayHost(glassMenuHost)
-    }
-    }
-    }
+            if (ownsHost) {
+                GlassDialogOverlayHost(glassMenuHost)
+                GlassOverlayHost(glassMenuHost)
+            }
+        }
     }
 }

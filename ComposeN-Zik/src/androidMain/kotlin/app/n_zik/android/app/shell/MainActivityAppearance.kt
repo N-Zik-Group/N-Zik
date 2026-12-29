@@ -71,7 +71,6 @@ internal fun MainActivity.rememberMainActivityAppearance(
 ): MainActivityAppearance {
     val isSystemInDarkTheme by systemDark
     var appearance by appearanceState
-    var hasInitializedAppearance by initializedAppearance
     fun computeAppearance(): Appearance = configuredAppearance(isSystemInDarkTheme)
 
     val fadeFrom = remember { mutableStateOf<Appearance?>(null) }
@@ -147,43 +146,11 @@ internal fun MainActivity.rememberMainActivityAppearance(
             awaitArtworkMetadata = artwork?.mediaId != null, shouldAnimate = shouldAnimate)
     }
 
-    val artworkColorGeneration by SharedArtworkColors.generation.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
-    val observedArtwork = playerArtwork.state.value
-    val artworkProfile = ImageCacheFactory.rememberArtworkProfile()
-    val sourceRevision = ImageCacheFactory.rememberArtworkRevision(observedArtwork?.uri, artworkProfile)
-    val colorRevision = rememberScopedArtworkColorRevision(observedArtwork?.uri, artworkProfile)
-    val artworkRevisions = Triple(artworkColorGeneration, sourceRevision, colorRevision)
-    var requestedArtworkRevisions by remember(playerArtwork, observedArtwork, artworkProfile) {
-        mutableStateOf(artworkRevisions)
-    }
-    LaunchedEffect(playerArtwork, observedArtwork, artworkRevisions) {
-        val player = playerArtwork.player ?: return@LaunchedEffect
-        if (requestedArtworkRevisions == artworkRevisions) return@LaunchedEffect
-        requestedArtworkRevisions = artworkRevisions
-        setDynamicPalette(player, animateTheme = true)
-    }
+    ObserveArtworkChanges(playerArtwork) { setDynamicPalette(it, animateTheme = true) }
 
-    LaunchedEffect(isSystemInDarkTheme) {
-        if (!hasInitializedAppearance) {
-            hasInitializedAppearance = true
-            // The binder may already have extracted/restored the dynamic accent.
-            // Do not replace it with the startup fallback just because this effect runs later.
-            val paletteName = preferences.getEnum(colorPaletteNameKey, ColorPaletteName.Dynamic)
-            updateAppearance(if (paletteName == ColorPaletteName.Dynamic) appearance else computeAppearance())
-            return@LaunchedEffect
-        }
-        val colorPaletteName = preferences.getEnum(colorPaletteNameKey, ColorPaletteName.Dynamic)
-        if (colorPaletteName == ColorPaletteName.Dynamic) {
-            binder?.player?.let { player ->
-                setDynamicPalette(player, animateTheme = true)
-            }
-        } else {
-            val computed = computeAppearance()
-            if (appearance.colorPalette != computed.colorPalette) {
-                updateAppearance(computed, animateGlobal = true)
-            }
-        }
-    }
+    ObserveThemeMode(
+        isSystemInDarkTheme, initializedAppearance, appearanceState, ::computeAppearance, ::updateAppearance,
+    ) { setDynamicPalette(it, animateTheme = true) }
 
     DisposableEffect(binder) {
         val listener = mainActivityPreferenceChanges(
@@ -222,6 +189,61 @@ internal fun MainActivity.rememberMainActivityAppearance(
         dynamicColors = dynamicColors,
         refreshPalette = { player, shouldAnimate -> setDynamicPalette(player, shouldAnimate = shouldAnimate) },
     )
+}
+
+@Composable
+@OptIn(UnstableApi::class)
+private fun ObserveArtworkChanges(playerArtwork: PlayerArtworkObservation, refresh: (Player) -> Unit) {
+    val artworkColorGeneration by SharedArtworkColors.generation.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
+    val observedArtwork = playerArtwork.state.value
+    val artworkProfile = ImageCacheFactory.rememberArtworkProfile()
+    val sourceRevision = ImageCacheFactory.rememberArtworkRevision(observedArtwork?.uri, artworkProfile)
+    val colorRevision = rememberScopedArtworkColorRevision(observedArtwork?.uri, artworkProfile)
+    val artworkRevisions = Triple(artworkColorGeneration, sourceRevision, colorRevision)
+    var requestedArtworkRevisions by remember(playerArtwork, observedArtwork, artworkProfile) {
+        mutableStateOf(artworkRevisions)
+    }
+    LaunchedEffect(playerArtwork, observedArtwork, artworkRevisions) {
+        val player = playerArtwork.player ?: return@LaunchedEffect
+        if (requestedArtworkRevisions == artworkRevisions) return@LaunchedEffect
+        requestedArtworkRevisions = artworkRevisions
+        refresh(player)
+    }
+}
+
+@Composable
+@OptIn(UnstableApi::class)
+private fun MainActivity.ObserveThemeMode(
+    isSystemInDarkTheme: Boolean,
+    initializedAppearance: MutableState<Boolean>,
+    appearanceState: MutableState<Appearance>,
+    computeAppearance: () -> Appearance,
+    updateAppearance: (Appearance, Boolean) -> Unit,
+    refresh: (Player) -> Unit,
+) {
+    var hasInitializedAppearance by initializedAppearance
+    val appearance by appearanceState
+    LaunchedEffect(isSystemInDarkTheme) {
+        if (!hasInitializedAppearance) {
+            hasInitializedAppearance = true
+            // The binder may already have extracted/restored the dynamic accent.
+            // Do not replace it with the startup fallback just because this effect runs later.
+            val paletteName = preferences.getEnum(colorPaletteNameKey, ColorPaletteName.Dynamic)
+            updateAppearance(if (paletteName == ColorPaletteName.Dynamic) appearance else computeAppearance(), false)
+            return@LaunchedEffect
+        }
+        val colorPaletteName = preferences.getEnum(colorPaletteNameKey, ColorPaletteName.Dynamic)
+        if (colorPaletteName == ColorPaletteName.Dynamic) {
+            binder?.player?.let { player ->
+                refresh(player)
+            }
+        } else {
+            val computed = computeAppearance()
+            if (appearance.colorPalette != computed.colorPalette) {
+                updateAppearance(computed, true)
+            }
+        }
+    }
 }
 
 @Composable

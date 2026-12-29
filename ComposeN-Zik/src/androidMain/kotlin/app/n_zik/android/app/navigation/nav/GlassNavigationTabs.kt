@@ -10,10 +10,13 @@ import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -75,6 +78,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
+import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 
 internal val LocalGlassTabReplica = staticCompositionLocalOf { false }
 internal val LocalGlassNavigationSurface = staticCompositionLocalOf<Color?> { null }
@@ -131,25 +135,122 @@ internal fun GlassNavigationTabs(
     if (indices.isEmpty()) return
     val count = indices.size
     val selected = indices.indexOf(selectedIndex).coerceAtLeast(0)
-    val currentSelected by rememberUpdatedState(selected)
-    val currentIndices by rememberUpdatedState(indices)
-    val currentCallback by rememberUpdatedState(onTabChanged)
     val density = LocalDensity.current
     val inset = with(density) { contentInset.roundToPx() }
     if (!settings.usesGlassMaterial(GlassArea.Nav)) {
-        val nativeShape = containerShape ?: uiRoundnessShape()
-        Box(modifier.then(if (drawContainer) Modifier.background(navigationSurfaceColor(), nativeShape)
-            .glassAreaContour(settings, GlassArea.Nav, nativeShape) else Modifier)) {
-            GlassTabLayout(vertical, inset, Modifier.fillMaxSize(), content)
-        }
+        NativeTabSurface(modifier, containerShape, drawContainer, settings, vertical, inset, content)
         return
     }
     val reverse = !vertical && LocalLayoutDirection.current == LayoutDirection.Rtl
     val motion = isGlassMotionAllowed()
+    val travel = rememberTabMotion(selected, indices, onTabChanged, vertical, reverse, motion, inset)
+    val animation = travel.animation
+    val panelOffset by travel.offset
+    val renderer = glassRenderer(settings)
+    val opticsProgress = glassOpticsProgress()
+    val optical = opticalTabs(renderer, opticsProgress)
+    val tabsBackdrop = rememberLayerBackdrop()
+    val ownSurfaceBackdrop = rememberLayerBackdrop()
+    val surfaceBackdrop = externalSurfaceBackdrop ?: ownSurfaceBackdrop
+    val shape = uiRoundnessShape()
+    val panelShape = containerShape ?: shape
+    val originalFilm = containerFilm ?: navigationSurfaceColor()
+    val wash = lerpColor(Color.White, Color.Black, paletteDarkness())
+        .copy(alpha = settings.indicatorOpacity.coerceIn(0f, 1f))
+    val foregroundSurface = effectiveSurfaceColor(surfaceBackdropColor(),
+        glassFilmColor(settings, originalFilm, menu = false))
+    val foregroundContent: @Composable () -> Unit = {
+        // Match the selector's draw order, including the backdrop crossfade and press shading.
+        val press = animation.pressProgress
+        val selectedSurface = if (optical) {
+            val behind = wash.copy(alpha = wash.alpha * (1f - opticsProgress)).compositeOver(foregroundSurface)
+            val sampled = foregroundSurface.copy(alpha = opticsProgress).compositeOver(behind)
+            val washed = wash.copy(alpha = wash.alpha * (1f - press) * opticsProgress).compositeOver(sampled)
+            Color.Black.copy(alpha = .03f * press * opticsProgress).compositeOver(washed)
+        } else wash.compositeOver(foregroundSurface)
+        CompositionLocalProvider(LocalGlassNavigationSurface provides foregroundSurface,
+            LocalGlassNavigationSelectedSurface provides selectedSurface, content = content)
+    }
+    val panelTranslation = Modifier.graphicsLayer {
+        if (vertical) translationY = panelOffset else translationX = panelOffset
+    }
+    val slotLens: BackdropEffectScope.() -> Unit = {
+        if (renderer == GlassRenderer.Refraction) {
+            val configured = glassTabOptics(settings, animation.pressProgress, opticsProgress)
+            val reach = size.minDimension * .45f
+            lens(configured.depthDp.dp.toPx().coerceAtMost(reach), configured.amountDp.dp.toPx().coerceAtMost(reach),
+                depthEffect = settings.depthEffect, dispersion = settings.dispersionAmount())
+        }
+    }
+    Box(modifier.onSizeChanged {
+        travel.extent.floatValue = (if (vertical) it.height else it.width).toFloat()
+    }) {
+        if (drawContainer) TabPanel(
+            panelTranslation, ownSurfaceBackdrop, settings, panelShape, originalFilm, vertical, travel,
+        )
+        GlassTabLayout(
+            vertical, inset,
+            // Departing glyphs may outlive a shrinking tab strip; the material keeps its own clip.
+            panelTranslation.fillMaxSize(),
+            foregroundContent,
+        )
+        if (optical) {
+            CompositionLocalProvider(
+                LocalGlassTabReplica provides true,
+                LocalGlassTabScale provides { lerp(1f, 1.2f, animation.pressProgress) },
+            ) {
+                GlassTabLayout(
+                    vertical, inset,
+                    Modifier.fillMaxSize().clearAndSetSemantics {}.alpha(0f)
+                        .layerBackdrop(tabsBackdrop).then(panelTranslation),
+                    foregroundContent,
+                )
+            }
+        }
+        DrawTabIndicator(
+            TabIndicator(settings, optical, opticsProgress, wash, shape, surfaceBackdrop, tabsBackdrop, slotLens),
+            travel, count, vertical, reverse, inset, dragSelectedTab, allowIndicatorOverflow,
+        )
+    }
+}
+
+private class TabMotion(
+    val extent: MutableFloatState,
+    val offset: State<Float>,
+    val animation: GlassTabDragAnimation,
+    val highlight: InteractiveHighlight,
+)
+
+private class TabIndicator(
+    val settings: GlassSettings,
+    val optical: Boolean,
+    val opticsProgress: Float,
+    val wash: Color,
+    val shape: Shape,
+    val surfaceBackdrop: Backdrop,
+    val tabsBackdrop: Backdrop,
+    val slotLens: BackdropEffectScope.() -> Unit,
+)
+
+@Composable
+private fun rememberTabMotion(
+    selected: Int,
+    indices: List<Int>,
+    onTabChanged: (Int) -> Unit,
+    vertical: Boolean,
+    reverse: Boolean,
+    motion: Boolean,
+    inset: Int,
+): TabMotion {
+    val count = indices.size
+    val currentSelected by rememberUpdatedState(selected)
+    val currentIndices by rememberUpdatedState(indices)
+    val currentCallback by rememberUpdatedState(onTabChanged)
+    val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val extent = remember { mutableFloatStateOf(0f) }
     val offsetAnimation = remember { Animatable(0f) }
-    val panelOffset by remember(density, motion) {
+    val panelOffset = remember(density, motion) {
         derivedStateOf {
             if (!motion || extent.floatValue <= 0f) 0f else {
                 val fraction = (offsetAnimation.value / extent.floatValue).coerceIn(-1f, 1f)
@@ -197,154 +298,121 @@ internal fun GlassNavigationTabs(
     val interactiveHighlight = remember(scope, animation, vertical, reverse, inset) {
         InteractiveHighlight(scope) { size, _ ->
             val step = (extent.floatValue - 2 * inset) / count
-            val center = (animation.value + 0.5f) * step + panelOffset
+            val center = (animation.value + 0.5f) * step + panelOffset.value
             if (vertical) Offset(size.width / 2f, center)
             else Offset(if (reverse) size.width - center else center, size.height / 2f)
         }
     }
-    val backdrop = LocalGlassBackdrop.current
-    val renderer = glassRenderer(settings)
-    val opticsProgress = glassOpticsProgress()
-    val optical = opticsProgress > 0f && backdrop != null && renderer != GlassRenderer.Tint
-    val tabsBackdrop = rememberLayerBackdrop()
-    val ownSurfaceBackdrop = rememberLayerBackdrop()
-    val surfaceBackdrop = externalSurfaceBackdrop ?: ownSurfaceBackdrop
-    val shape = uiRoundnessShape()
-    val panelShape = containerShape ?: shape
-    val originalFilm = containerFilm ?: navigationSurfaceColor()
-    val wash = lerpColor(Color.White, Color.Black, paletteDarkness())
-        .copy(alpha = settings.indicatorOpacity.coerceIn(0f, 1f))
-    val foregroundSurface = effectiveSurfaceColor(surfaceBackdropColor(),
-        glassFilmColor(settings, originalFilm, menu = false))
-    val foregroundContent: @Composable () -> Unit = {
-        // Match the selector's draw order, including the backdrop crossfade and press shading.
-        val press = animation.pressProgress
-        val selectedSurface = if (optical) {
-            val behind = wash.copy(alpha = wash.alpha * (1f - opticsProgress)).compositeOver(foregroundSurface)
-            val sampled = foregroundSurface.copy(alpha = opticsProgress).compositeOver(behind)
-            val washed = wash.copy(alpha = wash.alpha * (1f - press) * opticsProgress).compositeOver(sampled)
-            Color.Black.copy(alpha = .03f * press * opticsProgress).compositeOver(washed)
-        } else wash.compositeOver(foregroundSurface)
-        CompositionLocalProvider(LocalGlassNavigationSurface provides foregroundSurface,
-            LocalGlassNavigationSelectedSurface provides selectedSurface, content = content)
-    }
-    val panelTranslation = Modifier.graphicsLayer {
-        if (vertical) translationY = panelOffset else translationX = panelOffset
-    }
-    val slotLens: BackdropEffectScope.() -> Unit = {
-        if (renderer == GlassRenderer.Refraction) {
-            val configured = glassTabOptics(settings, animation.pressProgress, opticsProgress)
-            val reach = size.minDimension * .45f
-            lens(configured.depthDp.dp.toPx().coerceAtMost(reach), configured.amountDp.dp.toPx().coerceAtMost(reach),
-                depthEffect = settings.depthEffect, dispersion = settings.dispersionAmount())
-        }
-    }
-    Box(modifier.onSizeChanged {
-        extent.floatValue = (if (vertical) it.height else it.width).toFloat()
+    return TabMotion(extent, panelOffset, animation, interactiveHighlight)
+}
+
+@Composable
+private fun BoxScope.DrawTabIndicator(
+    indicator: TabIndicator,
+    travel: TabMotion,
+    count: Int,
+    vertical: Boolean,
+    reverse: Boolean,
+    inset: Int,
+    dragSelectedTab: Boolean,
+    allowIndicatorOverflow: Boolean,
+) {
+    val animation = travel.animation
+    val interactiveHighlight = travel.highlight
+    val slotPlacement = tabSlotPlacement(travel, count, vertical, reverse, inset)
+    val slotGrowth = tabSlotGrowth(animation, vertical)
+    val overlay = LocalGlassTabIndicatorOverlay.current.takeIf { allowIndicatorOverflow }
+    Box(Modifier.matchParentSize().glassTabIndicatorOverflow(overlay) {
+        animation.pressProgress != 0f || animation.scaleX != 1f || animation.scaleY != 1f
     }) {
-        // A sibling capture avoids sampling the selector into its own glass.
-        if (drawContainer) Box(
-            panelTranslation.fillMaxSize().layerBackdrop(ownSurfaceBackdrop)
-                .glassMaterial(
-                    settings, panelShape, highlightAlpha = .3f, filmColor = originalFilm,
-                    layerBlock = {
-                        val axisExtent = if (vertical) size.height else size.width
-                        val scale = lerp(1f, 1f + 16.dp.toPx() / axisExtent.coerceAtLeast(1f), animation.pressProgress)
-                        scaleX = scale
-                        scaleY = scale
-                    },
-                ).clip(panelShape)
-                .then(if (motion) interactiveHighlight.modifier else Modifier),
+        Box(
+            slotPlacement
+                .then(if (animation.motionAllowed && dragSelectedTab) interactiveHighlight.gestureModifier else Modifier)
+                .then(if (dragSelectedTab) animation.modifier else Modifier)
+                .then(slotGrowth)
+                .then(indicator.surface(animation)),
         )
-        GlassTabLayout(
-            vertical, inset,
-            // Departing glyphs may outlive a shrinking tab strip; the material keeps its own clip.
-            panelTranslation.fillMaxSize(),
-            foregroundContent,
-        )
-        if (optical) {
-            CompositionLocalProvider(
-                LocalGlassTabReplica provides true,
-                LocalGlassTabScale provides { lerp(1f, 1.2f, animation.pressProgress) },
-            ) {
-                GlassTabLayout(
-                    vertical, inset,
-                    Modifier.fillMaxSize().clearAndSetSemantics {}.alpha(0f)
-                        .layerBackdrop(tabsBackdrop).then(panelTranslation),
-                    foregroundContent,
-                )
-            }
-        }
-        val slotPlacement = Modifier.layout { measurable, constraints ->
-            val width = constraints.maxWidth
-            val height = constraints.maxHeight
-            val inner = ((if (vertical) height else width) - 2 * inset).coerceAtLeast(count)
-            val step = inner.toFloat() / count
-            val child = measurable.measure(glassTabConstraints(vertical, width, height, inset, step))
-            layout(width, height) {
-                val physical = if (reverse) count - 1 - animation.value else animation.value
-                val position = inset + (physical * step + panelOffset).roundToInt()
-                child.place(if (vertical) inset else position, if (vertical) position else inset)
-            }
-        }
-        val slotGrowth = Modifier.layout { measurable, constraints ->
-            val width = constraints.maxWidth
-            val height = constraints.maxHeight
-            val scaleX = glassTabStretch(animation.scaleX, animation.velocity, !vertical)
-            val scaleY = glassTabStretch(animation.scaleY, animation.velocity, vertical)
-            val expandedWidth = (width * scaleX).roundToInt().coerceAtLeast(1)
-            val expandedHeight = (height * scaleY).roundToInt().coerceAtLeast(1)
-            val child = measurable.measure(Constraints.fixed(expandedWidth, expandedHeight))
-            layout(width, height) {
-                child.place((width - expandedWidth) / 2, (height - expandedHeight) / 2)
-            }
-        }
-        val overlay = LocalGlassTabIndicatorOverlay.current.takeIf { allowIndicatorOverflow }
-        Box(Modifier.matchParentSize().glassTabIndicatorOverflow(overlay) {
-            animation.pressProgress != 0f || animation.scaleX != 1f || animation.scaleY != 1f
-        }) {
-            Box(
-                slotPlacement
-                    .then(if (motion && dragSelectedTab) interactiveHighlight.gestureModifier else Modifier)
-                    .then(if (dragSelectedTab) animation.modifier else Modifier)
-                    .then(slotGrowth)
-                    .then(if (optical) Modifier.drawBackdrop(
-                        // The parent already contains its film; keep it beneath every press state.
-                        backdrop = surfaceBackdrop,
-                        shape = { shape },
-                        effects = {
-                            val configured = glassTabOptics(settings, animation.pressProgress, opticsProgress)
-                            colorControls(saturation = configured.saturation)
-                            if (configured.blurDp > 0f) blur(configured.blurDp.dp.toPx())
-                            slotLens()
-                        },
-                        highlight = if (settings.rim > 0f) ({ Highlight.Default.copy(alpha = opticsProgress * animation.pressProgress * (settings.rim / .55f).coerceIn(0f, 1f)) }) else null,
-                        shadow = { Shadow(alpha = animation.pressProgress * opticsProgress) },
-                        innerShadow = {
-                            InnerShadow(radius = 8.dp * animation.pressProgress, alpha = animation.pressProgress * opticsProgress)
-                        },
-                        onDrawBackdrop = { draw -> drawGlassOptics(opticsProgress, draw) },
-                        onDrawBehind = { drawRect(wash, alpha = 1f - opticsProgress) },
-                        onDrawSurface = {
-                            val progress = animation.pressProgress
-                            drawRect(wash, alpha = (1f - progress) * opticsProgress)
-                            drawRect(Color.Black.copy(alpha = 0.03f * progress * opticsProgress))
-                        },
-                    ) else Modifier.clip(shape).background(wash)),
-            )
-            if (optical) {
-                // The lit glyphs are refracted above the wash, as in Square's active component.
-                Box(slotPlacement.then(slotGrowth).drawBackdrop(
-                    backdrop = tabsBackdrop,
-                    shape = { shape },
-                    effects = slotLens,
-                    onDrawBackdrop = { draw -> drawGlassOptics(opticsProgress, draw) },
-                    highlight = null,
-                    shadow = null,
-                ))
-            }
+        if (indicator.optical) {
+            // The lit glyphs are refracted above the wash, as in Square's active component.
+            Box(slotPlacement.then(slotGrowth).drawBackdrop(
+                backdrop = indicator.tabsBackdrop,
+                shape = { indicator.shape },
+                effects = indicator.slotLens,
+                onDrawBackdrop = { draw -> drawGlassOptics(indicator.opticsProgress, draw) },
+                highlight = null,
+                shadow = null,
+            ))
         }
     }
+}
+
+private fun tabSlotPlacement(
+    travel: TabMotion,
+    count: Int,
+    vertical: Boolean,
+    reverse: Boolean,
+    inset: Int,
+): Modifier = Modifier.layout { measurable, constraints ->
+    val animation = travel.animation
+    val panelOffset by travel.offset
+    val width = constraints.maxWidth
+    val height = constraints.maxHeight
+    val inner = ((if (vertical) height else width) - 2 * inset).coerceAtLeast(count)
+    val step = inner.toFloat() / count
+    val child = measurable.measure(glassTabConstraints(vertical, width, height, inset, step))
+    layout(width, height) {
+        val physical = if (reverse) count - 1 - animation.value else animation.value
+        val position = inset + (physical * step + panelOffset).roundToInt()
+        child.place(if (vertical) inset else position, if (vertical) position else inset)
+    }
+}
+
+private fun tabSlotGrowth(animation: GlassTabDragAnimation, vertical: Boolean): Modifier =
+    Modifier.layout { measurable, constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val scaleX = glassTabStretch(animation.scaleX, animation.velocity, !vertical)
+        val scaleY = glassTabStretch(animation.scaleY, animation.velocity, vertical)
+        val expandedWidth = (width * scaleX).roundToInt().coerceAtLeast(1)
+        val expandedHeight = (height * scaleY).roundToInt().coerceAtLeast(1)
+        val child = measurable.measure(Constraints.fixed(expandedWidth, expandedHeight))
+        layout(width, height) {
+            child.place((width - expandedWidth) / 2, (height - expandedHeight) / 2)
+        }
+    }
+
+private fun TabIndicator.surface(animation: GlassTabDragAnimation): Modifier {
+    if (!optical) return Modifier.clip(shape).background(wash)
+    val rim: (() -> Highlight)? = if (settings.rim > 0f) {
+        {
+            Highlight.Default.copy(
+                alpha = opticsProgress * animation.pressProgress * (settings.rim / .55f).coerceIn(0f, 1f),
+            )
+        }
+    } else null
+    return Modifier.drawBackdrop(
+        // The parent already contains its film; keep it beneath every press state.
+        backdrop = surfaceBackdrop,
+        shape = { shape },
+        effects = {
+            val configured = glassTabOptics(settings, animation.pressProgress, opticsProgress)
+            colorControls(saturation = configured.saturation)
+            if (configured.blurDp > 0f) blur(configured.blurDp.dp.toPx())
+            slotLens()
+        },
+        highlight = rim,
+        shadow = { Shadow(alpha = animation.pressProgress * opticsProgress) },
+        innerShadow = {
+            InnerShadow(radius = 8.dp * animation.pressProgress, alpha = animation.pressProgress * opticsProgress)
+        },
+        onDrawBackdrop = { draw -> drawGlassOptics(opticsProgress, draw) },
+        onDrawBehind = { drawRect(wash, alpha = 1f - opticsProgress) },
+        onDrawSurface = {
+            val progress = animation.pressProgress
+            drawRect(wash, alpha = (1f - progress) * opticsProgress)
+            drawRect(Color.Black.copy(alpha = 0.03f * progress * opticsProgress))
+        },
+    )
 }
 
 @Composable
@@ -377,3 +445,53 @@ private fun glassTabConstraints(vertical: Boolean, width: Int, height: Int, inse
         if (vertical) (width - 2 * inset).coerceAtLeast(1) else step.roundToInt().coerceAtLeast(1),
         if (vertical) step.roundToInt().coerceAtLeast(1) else (height - 2 * inset).coerceAtLeast(1),
     )
+
+@Composable
+private fun NativeTabSurface(
+    modifier: Modifier,
+    containerShape: Shape?,
+    drawContainer: Boolean,
+    settings: GlassSettings,
+    vertical: Boolean,
+    inset: Int,
+    content: @Composable () -> Unit,
+) {
+    val nativeShape = containerShape ?: uiRoundnessShape()
+    Box(modifier.then(if (drawContainer) Modifier.background(navigationSurfaceColor(), nativeShape)
+        .glassAreaContour(settings, GlassArea.Nav, nativeShape) else Modifier)) {
+        GlassTabLayout(vertical, inset, Modifier.fillMaxSize(), content)
+    }
+}
+
+@Composable
+private fun TabPanel(
+    panelTranslation: Modifier,
+    ownSurfaceBackdrop: LayerBackdrop,
+    settings: GlassSettings,
+    panelShape: Shape,
+    originalFilm: Color,
+    vertical: Boolean,
+    travel: TabMotion,
+) {
+    val animation = travel.animation
+    // A sibling capture avoids sampling the selector into its own glass.
+    Box(
+        panelTranslation.fillMaxSize().layerBackdrop(ownSurfaceBackdrop)
+            .glassMaterial(
+                settings, panelShape, highlightAlpha = .3f, filmColor = originalFilm,
+                layerBlock = {
+                    val axisExtent = if (vertical) size.height else size.width
+                    val scale = lerp(1f, 1f + 16.dp.toPx() / axisExtent.coerceAtLeast(1f), animation.pressProgress)
+                    scaleX = scale
+                    scaleY = scale
+                },
+            ).clip(panelShape)
+            .then(if (animation.motionAllowed) travel.highlight.modifier else Modifier),
+    )
+}
+
+@Composable
+private fun opticalTabs(renderer: GlassRenderer, opticsProgress: Float): Boolean {
+    val backdrop = LocalGlassBackdrop.current
+    return opticsProgress > 0f && backdrop != null && renderer != GlassRenderer.Tint
+}

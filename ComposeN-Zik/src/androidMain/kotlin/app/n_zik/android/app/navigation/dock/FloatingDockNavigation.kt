@@ -108,18 +108,7 @@ internal fun FloatingDockNavigation(
             }.blockFoldedTabs(folded)) {
                 tabs(Modifier.fillMaxSize(), surfaceBackdrop)
             }
-            Box(Modifier.graphicsLayer { alpha = dock.navigationProgress }
-                .then(if (!folded) Modifier.clearAndSetSemantics {} else Modifier)) {
-                DockAction(selectedTab?.first ?: R.drawable.floating_dock_home, selectedTab?.second ?: stringResource(R.string.home_title), folded, dock.state::expand)
-            }
-            // Search belongs to the last tab at rest and becomes a square detached control.
-            if (showSearch) {
-                Box(Modifier.graphicsLayer { alpha = bottomMiniFraction * dock.navigationProgress }.then(surface))
-                Box(Modifier.graphicsLayer { alpha = dock.navigationProgress }
-                    .then(if (!folded) Modifier.clearAndSetSemantics {} else Modifier)) {
-                    DockAction(R.drawable.search, stringResource(R.string.search_title), folded, onSearch)
-                }
-            }
+            DockActions(dock, folded, selectedTab, showSearch, surface, onSearch) { bottomMiniFraction }
         },
     ) { children, constraints ->
         val width = constraints.maxWidth
@@ -152,6 +141,30 @@ internal fun FloatingDockNavigation(
                 if (bottomMiniFraction > 0f) searchSurface?.placeRelative(searchX, 0)
                 searchControl?.placeRelative(searchX, 0)
             }
+        }
+    }
+}
+
+@Composable
+private fun DockActions(
+    dock: FloatingDockEnvironment,
+    folded: Boolean,
+    selectedTab: Pair<Int, String>?,
+    showSearch: Boolean,
+    surface: Modifier,
+    onSearch: () -> Unit,
+    bottomMiniFraction: () -> Float,
+) {
+    Box(Modifier.graphicsLayer { alpha = dock.navigationProgress }
+        .then(if (!folded) Modifier.clearAndSetSemantics {} else Modifier)) {
+        DockAction(selectedTab?.first ?: R.drawable.floating_dock_home, selectedTab?.second ?: stringResource(R.string.home_title), folded, dock.state::expand)
+    }
+    // Search belongs to the last tab at rest and becomes a square detached control.
+    if (showSearch) {
+        Box(Modifier.graphicsLayer { alpha = bottomMiniFraction() * dock.navigationProgress }.then(surface))
+        Box(Modifier.graphicsLayer { alpha = dock.navigationProgress }
+            .then(if (!folded) Modifier.clearAndSetSemantics {} else Modifier)) {
+            DockAction(R.drawable.search, stringResource(R.string.search_title), folded, onSearch)
         }
     }
 }

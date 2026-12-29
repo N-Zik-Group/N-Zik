@@ -1,6 +1,7 @@
 package app.n_zik.android.app.shell
 
 import android.os.Build
+import androidx.annotation.OptIn as AndroidOptIn
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -81,6 +82,8 @@ import app.n_zik.android.app.navigation.policy.navigateToPickedPlaylist
 import app.n_zik.android.feature.player.options.PendingMiniPlayerAction
 import app.n_zik.android.feature.player.screen.components.clips.ClipPanelHost
 import app.n_zik.android.feature.player.screen.components.video.LocalPlayerMusicVideo
+import app.n_zik.android.feature.player.screen.components.video.PlayerMusicVideo
+import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.feature.player.screen.components.video.ManualVideoSearchSheet
 import app.n_zik.android.feature.player.screen.components.video.MusicVideoPresentation
 import app.n_zik.android.feature.player.components.queue.LocalQueueSmartShuffle
@@ -94,7 +97,7 @@ import app.n_zik.android.playback.controls.currentMediaItemIdAsState
 
 @Composable
 @RequiresApi(Build.VERSION_CODES.O)
-@androidx.annotation.OptIn(UnstableApi::class)
+@AndroidOptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 internal fun MainActivity.MainActivityScene(
     offlineMode: Boolean,
@@ -206,23 +209,7 @@ internal fun MainActivity.MainActivityScene(
                         ) {
                             playerQueue(miniQueueVisible, { miniQueueMounted = it }, sheetPlayer, currentMediaId)
 
-                            // Keep the fullscreen clip below the shared menu and dialog overlays.
-                            if (!pipState.value && !offlineMode && !MediaVisibility.hidden) {
-                                if (videoSession.selected && videoSession.fullscreen) {
-                                    MusicVideoPresentation(videoSession, binder?.player, inPip = false)
-                                }
-                                videoSession.clip?.let { ClipPanelHost(it, binder) }
-                            }
-
-                            ManualVideoSearchSheet(
-                                query = videoSession.manualSearchQuery.takeUnless { pipState.value || MediaVisibility.hidden },
-                                onDismiss = { videoSession.manualSearchQuery = null },
-                                onVideoMenu = { video ->
-                                    menuState.display {
-                                        VideoItemMenu(navController = navController, mediaItem = video).MenuComponent()
-                                    }
-                                },
-                            )
+                            VideoOverlays(videoSession, binder, offlineMode, menuState, navController)
 
                             val menuSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
                             AppAppearanceMenu(menuState, menuSheetState)
@@ -242,6 +229,36 @@ internal fun MainActivity.MainActivityScene(
             }
         }
     }
+}
+
+@Composable
+@RequiresApi(Build.VERSION_CODES.O)
+@AndroidOptIn(UnstableApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+private fun MainActivity.VideoOverlays(
+    videoSession: PlayerMusicVideo,
+    binder: PlayerServiceModern.Binder?,
+    offlineMode: Boolean,
+    menuState: MenuState,
+    navController: NavHostController,
+) {
+    // Keep the fullscreen clip below the shared menu and dialog overlays.
+    if (!pipState.value && !offlineMode && !MediaVisibility.hidden) {
+        if (videoSession.selected && videoSession.fullscreen) {
+            MusicVideoPresentation(videoSession, binder?.player, inPip = false)
+        }
+        videoSession.clip?.let { ClipPanelHost(it, binder) }
+    }
+
+    ManualVideoSearchSheet(
+        query = videoSession.manualSearchQuery.takeUnless { pipState.value || MediaVisibility.hidden },
+        onDismiss = { videoSession.manualSearchQuery = null },
+        onVideoMenu = { video ->
+            menuState.display {
+                VideoItemMenu(navController = navController, mediaItem = video).MenuComponent()
+            }
+        },
+    )
 }
 
 /** Read animated colors below the stable navigation, service and playback providers. */

@@ -77,9 +77,7 @@ internal fun rememberMainActivityPlayerLayout(
     val playerPadBottom = rememberUpdatedState(targetPlayerPadBottom)
 
     val isTopPlayer = playerPos == PlayerPosition.Top
-    val settingsFooterClearance = if (!isTopPlayer && settingsFooterHeight != null) {
-        with(density) { settingsFooterHeight.toDp() } + SettingsFooterMiniPlayerGap
-    } else 0.dp
+    val settingsFooterClearance = footerClearance(isTopPlayer, settingsFooterHeight, density)
     val dockExpandedNavHeight = FloatingDockDimensions.expandedHeight.dp
     val dockSafeWidth = maxWidth - with(density) {
         (safeDrawingInsets.getLeft(density, LayoutDirection.Ltr) +
@@ -109,20 +107,8 @@ internal fun rememberMainActivityPlayerLayout(
     }
     val playerTopInsetPx = rememberUpdatedState(targetPlayerTopInsetPx)
     val collapsedPlayerHeight = Dimensions.collapsedPlayer
-    val railWidth = if (areBarsHidden) 0.dp else Dimensions.navigationRailWidth
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val leftSafeInset = with(density) { safeDrawingInsets.getLeft(density, LayoutDirection.Ltr).toDp() }
-    val rightSafeInset = with(density) { safeDrawingInsets.getRight(density, LayoutDirection.Ltr).toDp() }
-    val playerSafeStartInset = if (isRtl) rightSafeInset else leftSafeInset
-    val playerSafeEndInset = if (isRtl) leftSafeInset else rightSafeInset
-    val playerStartInset = miniPlayerSideInset(
-        railWidth = if ((if (isRtl) NavigationBarPosition.Right else NavigationBarPosition.Left).isCurrent()) railWidth else 0.dp,
-        safeInset = playerSafeStartInset,
-    )
-    val playerEndInset = miniPlayerSideInset(
-        railWidth = if ((if (isRtl) NavigationBarPosition.Left else NavigationBarPosition.Right).isCurrent()) railWidth else 0.dp,
-        safeInset = playerSafeEndInset,
-    )
+    val (playerSafeStartInset, playerSafeEndInset, playerStartInset, playerEndInset) =
+        playerHorizontalInsets(density, safeDrawingInsets, areBarsHidden)
     // Only the header leaves; the top navigation row remains below the status bar.
     val headerHideRangePx = with(density) { appHeaderHeight.toPx() }
     return MainActivityPlayerLayout(
@@ -141,4 +127,35 @@ internal fun rememberMainActivityPlayerLayout(
         dockSafeWidth = dockSafeWidth,
         dockGeometry = dockGeometry,
     )
+}
+
+@Composable
+private fun playerHorizontalInsets(
+    density: Density,
+    safeDrawingInsets: WindowInsets,
+    areBarsHidden: Boolean,
+): PlayerHorizontalInsets {
+    val railWidth = if (areBarsHidden) 0.dp else Dimensions.navigationRailWidth
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val leftSafeInset = with(density) { safeDrawingInsets.getLeft(density, LayoutDirection.Ltr).toDp() }
+    val rightSafeInset = with(density) { safeDrawingInsets.getRight(density, LayoutDirection.Ltr).toDp() }
+    val playerSafeStartInset = if (isRtl) rightSafeInset else leftSafeInset
+    val playerSafeEndInset = if (isRtl) leftSafeInset else rightSafeInset
+    val playerStartInset = miniPlayerSideInset(
+        railWidth = if ((if (isRtl) NavigationBarPosition.Right else NavigationBarPosition.Left).isCurrent()) railWidth else 0.dp,
+        safeInset = playerSafeStartInset,
+    )
+    val playerEndInset = miniPlayerSideInset(
+        railWidth = if ((if (isRtl) NavigationBarPosition.Left else NavigationBarPosition.Right).isCurrent()) railWidth else 0.dp,
+        safeInset = playerSafeEndInset,
+    )
+    return PlayerHorizontalInsets(playerSafeStartInset, playerSafeEndInset, playerStartInset, playerEndInset)
+}
+
+private data class PlayerHorizontalInsets(val safeStart: Dp, val safeEnd: Dp, val start: Dp, val end: Dp)
+
+private fun footerClearance(isTopPlayer: Boolean, settingsFooterHeight: Int?, density: Density): Dp {
+    return if (!isTopPlayer && settingsFooterHeight != null) {
+        with(density) { settingsFooterHeight.toDp() } + SettingsFooterMiniPlayerGap
+    } else 0.dp
 }

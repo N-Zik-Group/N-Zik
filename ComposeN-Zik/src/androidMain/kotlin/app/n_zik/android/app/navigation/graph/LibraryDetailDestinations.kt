@@ -80,6 +80,19 @@ internal fun NavGraphBuilder.libraryDetailDestinations(
         }
     }
 
+    insightsDestinations(navController)
+
+    collectionDestinations(navController)
+}
+
+@OptIn(
+    ExperimentalAnimationApi::class,
+    ExperimentalFoundationApi::class,
+    ExperimentalComposeUiApi::class,
+    ExperimentalTextApi::class,
+)
+@UnstableApi
+private fun NavGraphBuilder.insightsDestinations(navController: NavHostController) {
     chromeComposable(
         route = "artistInsights/{id}",
         arguments = listOf(
@@ -121,7 +134,16 @@ internal fun NavGraphBuilder.libraryDetailDestinations(
             albumArtistId = navBackStackEntry.arguments?.getString("artistId"),
         )
     }
+}
 
+@OptIn(
+    ExperimentalAnimationApi::class,
+    ExperimentalFoundationApi::class,
+    ExperimentalComposeUiApi::class,
+    ExperimentalTextApi::class,
+)
+@UnstableApi
+private fun NavGraphBuilder.collectionDestinations(navController: NavHostController) {
     chromeComposable(
         route = "${NavRoutes.playlist.name}/{id}?params={params}&$COLLECTION_SOURCE_ONLY_ARGUMENT={sourceOnly}",
         arguments = listOf(

@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -98,7 +99,6 @@ internal fun rememberScaffoldScrollConnection(
             scaffoldBars.animationJob.value = null
         }
     }
-    val offsetAnimationJob = scaffoldBars.animationJob
     val revealScaffoldOnNavigation = remember(scaffoldBars, coroutineScope, headerTravel) {
         {
             headerTravel.reset()
@@ -175,55 +175,12 @@ internal fun rememberScaffoldScrollConnection(
         collapsePx,
         isLandscapeBarless, isLandscape, isScrollableRoute, density, showQueueOverlay, glassMenuHost,
     ) {
-        object : NestedScrollConnection {
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (sideRailScrollOrigin.take() || collapsePx <= 0f) return Offset.Zero
-                if (isPlayerSheetExpanded.value || showQueueOverlay || glassMenuHost.hasOverlays) return Offset.Zero
-                val deltaY = chromeScrollDelta(
-                    consumed.y, available.y,
-                    topBarOffset < 0f || floatingDockState.foldTarget > 0f,
-                )
-                val hasRoom = homeHeaderMotionRegistry.hasScrollRoom()
-                if (hasRoom == false) {
-                    floatingDockState.expand()
-                } else if (deltaY != 0f) {
-                    floatingDockState.onScroll(deltaY, if (deltaY < 0f) collapsePx else revealPx)
-                }
-                if (!sideNavigationHeaderActive.value && (isScrollableRoute || isLandscape)) {
-                    val headerHeight = with(density) { APP_HEADER_HEIGHT.toPx() }
-                    val headerDelta = headerTravel.delta(
-                        consumed.y, available.y, topBarOffset, collapsePx, hasRoom,
-                    )
-                    if (headerDelta != 0f) {
-                        offsetAnimationJob.value?.cancel()
-                        offsetAnimationJob.value = null
-                        homeHeaderMotionRegistry.scrollBy(headerDelta, headerHeight)
-                    }
-                }
-                if (deltaY != 0f && isLandscapeBarless && source == NestedScrollSource.UserInput) {
-                    LandscapeBars.hide()
-                }
-                return Offset.Zero
-            }
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                if (collapsePx <= 0f || sideNavigationHeaderActive.value || isPlayerSheetExpanded.value ||
-                    showQueueOverlay || glassMenuHost.hasOverlays
-                ) return Velocity.Zero
-                if (homeHeaderMotionRegistry.hasScrollRoom() == false) return Velocity.Zero
-                val height = with(density) { APP_HEADER_HEIGHT.toPx() }
-                val target = if (topBarOffset < -height / 2f) -height else 0f
-                if (target == topBarOffset) return Velocity.Zero
-                offsetAnimationJob.value?.cancel()
-                offsetAnimationJob.value = coroutineScope.launch {
-                    Animatable(topBarOffset).animateTo(target, tween(200, easing = FastOutSlowInEasing)) {
-                        topBarOffset = value
-                        homeHeaderMotionRegistry.sync()
-                    }
-                }
-                return Velocity.Zero
-            }
-        }.excludingGlassOverlays(glassMenuHost)
+        ScaffoldScrollHandler(
+            scaffoldBars, coroutineScope, density, collapsePx, revealPx,
+            isLandscapeBarless, isLandscape, isScrollableRoute, showQueueOverlay,
+            glassMenuHost, isPlayerSheetExpanded, sideNavigationHeaderActive,
+            sideRailScrollOrigin, floatingDockState, homeHeaderMotionRegistry, headerTravel,
+        ).excludingGlassOverlays(glassMenuHost)
     }
 
     return ScaffoldScrollState(
@@ -235,6 +192,80 @@ internal fun rememberScaffoldScrollConnection(
         revealOnNavigation = revealScaffoldOnNavigation,
         sideNavigationHeaderActive = sideNavigationHeaderActive,
     )
+}
+
+private class ScaffoldScrollHandler(
+    bars: ScaffoldBarVisibilityState,
+    private val coroutineScope: CoroutineScope,
+    private val density: Density,
+    private val collapsePx: Float,
+    private val revealPx: Float,
+    private val isLandscapeBarless: Boolean,
+    private val isLandscape: Boolean,
+    private val isScrollableRoute: Boolean,
+    private val showQueueOverlay: Boolean,
+    private val glassMenuHost: GlassMenuHostState,
+    private val isPlayerSheetExpanded: State<Boolean>,
+    private val sideNavigationHeaderActive: State<Boolean>,
+    private val sideRailScrollOrigin: SideRailScrollOrigin,
+    private val floatingDockState: FloatingDockState,
+    private val homeHeaderMotionRegistry: HomeHeaderMotionRegistry,
+    private val headerTravel: HeaderScrollTravel,
+) : NestedScrollConnection {
+    private var topBarOffset by bars.topOffset
+    private val offsetAnimationJob = bars.animationJob
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (sideRailScrollOrigin.take() || collapsePx <= 0f) return Offset.Zero
+        if (isPlayerSheetExpanded.value || showQueueOverlay || glassMenuHost.hasOverlays) return Offset.Zero
+        val deltaY = chromeScrollDelta(
+            consumed.y, available.y,
+            topBarOffset < 0f || floatingDockState.foldTarget > 0f,
+        )
+        val hasRoom = homeHeaderMotionRegistry.hasScrollRoom()
+        if (hasRoom == false) {
+            floatingDockState.expand()
+        } else if (deltaY != 0f) {
+            floatingDockState.onScroll(deltaY, if (deltaY < 0f) collapsePx else revealPx)
+        }
+        updateHeader(consumed, available, hasRoom)
+        if (deltaY != 0f && isLandscapeBarless && source == NestedScrollSource.UserInput) {
+            LandscapeBars.hide()
+        }
+        return Offset.Zero
+    }
+
+    private fun updateHeader(consumed: Offset, available: Offset, hasRoom: Boolean?) {
+        if (!sideNavigationHeaderActive.value && (isScrollableRoute || isLandscape)) {
+            val headerHeight = with(density) { APP_HEADER_HEIGHT.toPx() }
+            val headerDelta = headerTravel.delta(
+                consumed.y, available.y, topBarOffset, collapsePx, hasRoom,
+            )
+            if (headerDelta != 0f) {
+                offsetAnimationJob.value?.cancel()
+                offsetAnimationJob.value = null
+                homeHeaderMotionRegistry.scrollBy(headerDelta, headerHeight)
+            }
+        }
+    }
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        if (collapsePx <= 0f || sideNavigationHeaderActive.value || isPlayerSheetExpanded.value ||
+            showQueueOverlay || glassMenuHost.hasOverlays
+        ) return Velocity.Zero
+        if (homeHeaderMotionRegistry.hasScrollRoom() == false) return Velocity.Zero
+        val height = with(density) { APP_HEADER_HEIGHT.toPx() }
+        val target = if (topBarOffset < -height / 2f) -height else 0f
+        if (target == topBarOffset) return Velocity.Zero
+        offsetAnimationJob.value?.cancel()
+        offsetAnimationJob.value = coroutineScope.launch {
+            Animatable(topBarOffset).animateTo(target, tween(200, easing = FastOutSlowInEasing)) {
+                topBarOffset = value
+                homeHeaderMotionRegistry.sync()
+            }
+        }
+        return Velocity.Zero
+    }
 }
 
 // Keep the dock and mini on one clock, with no front-loaded burst of movement.

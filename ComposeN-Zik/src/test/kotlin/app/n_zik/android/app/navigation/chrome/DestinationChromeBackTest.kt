@@ -164,16 +164,7 @@ class DestinationChromeBackTest {
                         popExitTransition = { fadeOut(tween(160)) }) {
                         routes.forEach { route ->
                             chromeComposable(route) {
-                                if (route == "home" || route == "playlist" || route == "artist" || route == "search") {
-                                    val topInset = rememberTopContentInsetProvider(hasNavBar = route != "playlist")
-                                    Skeleton(controller, topInsetHandledByContent = true, topContentInsetProvider = topInset,
-                                        navBarContent = { item ->
-                                            item(0, "Songs", R.drawable.musical_notes)
-                                            if (route != "playlist") item(1, "Albums", R.drawable.album)
-                                        }) {
-                                        Rows(route, topInset, observedInsets)
-                                    }
-                                } else Rows(route, null, observedInsets)
+                                Destination(route, controller, observedInsets)
                             }
                         }
                     }
@@ -193,17 +184,7 @@ class DestinationChromeBackTest {
                 val actual = geometry(route) ?: return@forEach
                 val previous = expected.putIfAbsent(route, actual)
                 if (previous != null) assertEquals("$position glass=$glass page=$route target=${controller.currentDestination?.route}", previous, actual)
-                if (pageOwnsChromeInsets(route)) {
-                    val leftRail = if (position == NavigationBarPosition.Left) Dimensions.navigationRailWidth else 0.dp
-                    val rightRail = if (position == NavigationBarPosition.Right) Dimensions.navigationRailWidth else 0.dp
-                    assertEquals(leftRail, actual.insets.left)
-                    assertEquals(rightRail, actual.insets.right)
-                    assertEquals((7.dp + leftRail).value.toInt(), actual.insets.playerLeft)
-                    assertEquals((11.dp + rightRail).value.toInt(), actual.insets.playerRight)
-                    assertEquals(sceneWidth.value, actual.viewport.width, 0f)
-                    assertEquals(sceneHeight.value, actual.viewport.height, 0f)
-                    assertTrue(actual.insets.bottom >= 80.dp)
-                }
+                assertChromeInsets(route, actual, position, sceneWidth, sceneHeight)
             }
         }
         compose.waitForIdle()
@@ -246,15 +227,61 @@ class DestinationChromeBackTest {
         if (landscape) {
             for (route in listOf("artist", "search")) {
                 transition { controller.navigate(route) }
-                val home = requireNotNull(expected["home"])
-                val detail = requireNotNull(expected[route])
-                if (position == NavigationBarPosition.Top) {
-                    assertTrue("Detail keeps its top tabs while Home hides them", detail.insets.top > home.insets.top)
-                } else {
-                    assertTrue("Detail keeps its bottom tabs while Home hides them", detail.insets.bottom > home.insets.bottom)
-                }
+                assertDetailInsets(route, expected, position)
                 transition { controller.popBackStack() }
             }
+        }
+    }
+
+    private fun assertChromeInsets(
+        route: String,
+        actual: Geometry,
+        position: NavigationBarPosition,
+        sceneWidth: Dp,
+        sceneHeight: Dp,
+    ) {
+        if (pageOwnsChromeInsets(route)) {
+            val leftRail = if (position == NavigationBarPosition.Left) Dimensions.navigationRailWidth else 0.dp
+            val rightRail = if (position == NavigationBarPosition.Right) Dimensions.navigationRailWidth else 0.dp
+            assertEquals(leftRail, actual.insets.left)
+            assertEquals(rightRail, actual.insets.right)
+            assertEquals((7.dp + leftRail).value.toInt(), actual.insets.playerLeft)
+            assertEquals((11.dp + rightRail).value.toInt(), actual.insets.playerRight)
+            assertEquals(sceneWidth.value, actual.viewport.width, 0f)
+            assertEquals(sceneHeight.value, actual.viewport.height, 0f)
+            assertTrue(actual.insets.bottom >= 80.dp)
+        }
+    }
+
+    @Composable
+    private fun Destination(
+        route: String,
+        controller: NavHostController,
+        observedInsets: MutableMap<String, Insets>,
+    ) {
+        if (route == "home" || route == "playlist" || route == "artist" || route == "search") {
+            val topInset = rememberTopContentInsetProvider(hasNavBar = route != "playlist")
+            Skeleton(controller, topInsetHandledByContent = true, topContentInsetProvider = topInset,
+                navBarContent = { item ->
+                    item(0, "Songs", R.drawable.musical_notes)
+                    if (route != "playlist") item(1, "Albums", R.drawable.album)
+                }) {
+                Rows(route, topInset, observedInsets)
+            }
+        } else Rows(route, null, observedInsets)
+    }
+
+    private fun assertDetailInsets(
+        route: String,
+        expected: Map<String, Geometry>,
+        position: NavigationBarPosition,
+    ) {
+        val home = requireNotNull(expected["home"])
+        val detail = requireNotNull(expected[route])
+        if (position == NavigationBarPosition.Top) {
+            assertTrue("Detail keeps its top tabs while Home hides them", detail.insets.top > home.insets.top)
+        } else {
+            assertTrue("Detail keeps its bottom tabs while Home hides them", detail.insets.bottom > home.insets.bottom)
         }
     }
 

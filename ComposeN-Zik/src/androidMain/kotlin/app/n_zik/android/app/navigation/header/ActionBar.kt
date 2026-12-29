@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,7 @@ import app.n_zik.android.design.glass.actions.LocalGlassActionCellSize
 import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
 import app.n_zik.android.design.glass.menu.glassMenuTrigger
 import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassContour
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
@@ -77,6 +79,7 @@ import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.surfaceColor
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.glass.menu.GlassMenuTriggerState
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
@@ -106,52 +109,15 @@ fun ActionBar(
     val showHeaderSearch = shouldShowSearchShortcut(currentRoute)
     val sideSearchProgress = LocalSideHeaderSearchProgress.current ?: headerSearchJoinProgress(showHeaderSearch)
     val occupiedActions = actions.filter { it != ToolbarAction.SEARCH || sideSearchProgress.value > 0f }
-    val profileIndex = occupiedActions.indexOf(ToolbarAction.PROFILE_MENU)
-    val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var unread by remember { mutableStateOf(0) }
-    val isPreview = LocalThemePreview.current != null
-    val showNotifications = ToolbarAction.NOTIFICATIONS in actions
-    LaunchedEffect(context, lifecycle, isPreview, showNotifications) {
-        if (!isPreview && showNotifications) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            val manager = context.getSystemService(NotificationManager::class.java)
-            val preferences = context.getSharedPreferences(InboxPreferences, 0)
-            while (true) {
-                val read = preferences.getStringSet(InboxReadKey, emptySet()).orEmpty()
-                unread = manager.activeNotifications.toList().inboxEntries().count { it.inboxIdentity() !in read }
-                delay(1_000)
-            }
-        }
-    }
+    val unread by rememberUnreadCount(ToolbarAction.NOTIFICATIONS in actions)
     val openNotifications: () -> Unit = {
         navController.navigate(NavRoutes.notifications.name) { launchSingleTop = true }
     }
     val notificationLabel = stringResource(R.string.notification_inbox_title)
     val searchLabel = stringResource(R.string.search_title)
-    val notificationInformation = toolbarInformation(notificationLabel)
-    val searchInformation = toolbarInformation(searchLabel)
     val profileInformation = toolbarInformation(profileLabel)
     val notificationIcon: @Composable () -> Unit = {
-        val palette = colorPalette()
-        val iconSize = if (useGlass) GlassActionIconSize else HeaderNativeActionIconSize
-        Box(Modifier.size(HeaderActionCanvasSize), contentAlignment = Alignment.Center) {
-            ToolbarGlyph(painterResource(R.drawable.notification2), notificationLabel,
-                modifier = Modifier.size(iconSize), tint = LocalContentColor.current)
-            if (unread > 0) {
-                val label = stringResource(R.string.notification_inbox_unread, unread)
-                BasicText(
-                    text = if (unread > 99) "99+" else unread.toString(),
-                    modifier = Modifier.align(Alignment.TopEnd)
-                        .offset(x = (-5).dp, y = 5.dp)
-                        .zIndex(1f)
-                        .defaultMinSize(minWidth = 14.dp)
-                        .background(palette.accent, CircleShape)
-                        .padding(horizontal = 3.dp)
-                        .semantics { contentDescription = label },
-                    style = typography().xxs.copy(color = palette.onAccent, textAlign = TextAlign.Center),
-                )
-            }
-        }
+        NotificationBadge(useGlass, notificationLabel, unread)
     }
     val profileContent: @Composable () -> Unit = {
         val face = activeFace
@@ -172,66 +138,13 @@ fun ActionBar(
             key(action) {
                 val index = occupiedActions.indexOf(action)
                 when (action) {
-                    ToolbarAction.NOTIFICATIONS -> if (vertical || useGlass) {
-                        GlassActionGroupItem(
-                            onClick = openNotifications,
-                            onLongClick = notificationInformation,
-                            onLongClickLabel = notificationLabel,
-                            groupIndex = index.takeUnless { vertical },
-                            nativeIndication = !useGlass,
-                        ) { notificationIcon() }
-                    } else {
-                        GlassActionGroupNativeItem(index) {
-                            GlassActionGroupItem(
-                                onClick = openNotifications,
-                                onLongClick = notificationInformation,
-                                onLongClickLabel = notificationLabel,
-                                nativeIndication = true,
-                            ) { notificationIcon() }
-                        }
-                    }
+                    ToolbarAction.NOTIFICATIONS -> HeaderNotification(
+                        vertical, useGlass, index, openNotifications, notificationLabel, notificationIcon,
+                    )
                     ToolbarAction.SEARCH -> {
-                        val searchContent: @Composable () -> Unit = {
-                            if (vertical || useGlass) {
-                                GlassActionGroupItem(
-                                    onClick = openSearch,
-                                    onLongClick = searchInformation,
-                                    onLongClickLabel = searchLabel,
-                                    groupIndex = index.takeIf { !vertical && it >= 0 },
-                                    enabled = showHeaderSearch,
-                                    nativeIndication = !useGlass,
-                                ) {
-                                    ToolbarGlyph(
-                                        painterResource(R.drawable.search),
-                                        searchLabel,
-                                        modifier = Modifier.size(GlassActionIconSize),
-                                        tint = LocalContentColor.current,
-                                    )
-                                }
-                            } else {
-                                GlassActionGroupNativeItem(index.coerceAtLeast(0)) {
-                                    val shape = uiRoundnessShape()
-                                    GlassActionGroupItem(
-                                        onClick = openSearch,
-                                        modifier = Modifier.glassAreaContour(glass, GlassArea.Header, shape),
-                                        enabled = showHeaderSearch,
-                                        nativeIndication = true,
-                                        onLongClick = searchInformation,
-                                        onLongClickLabel = searchLabel,
-                                        shape = shape,
-                                    ) {
-                                        ToolbarGlyph(
-                                            painterResource(R.drawable.search),
-                                            searchLabel,
-                                            modifier = Modifier.size(HeaderNativeActionIconSize),
-                                            tint = LocalContentColor.current,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        if (vertical) VerticalHeaderSearchVisibility(sideSearchProgress, fade = !useGlass, content = searchContent)
-                        else HorizontalHeaderSearchVisibility(sideSearchProgress, fade = !useGlass, content = searchContent)
+                        HeaderSearch(
+                            vertical, glass, sideSearchProgress, index, showHeaderSearch, openSearch, searchLabel,
+                        )
                     }
                     ToolbarAction.PROFILE_MENU -> if (vertical || useGlass) {
                         GlassActionGroupItem(
@@ -269,6 +182,174 @@ fun ActionBar(
             }
         }
     }
+    HeaderActionGroup(
+        vertical, glass, actions, occupiedActions, sideSearchProgress, menuTrigger, renderActions,
+    )
+    Box(modifier = Modifier, contentAlignment = Alignment.Center) {
+        val onItemClick: (NavRoutes) -> Unit = {
+            expanded = false
+            navController.navigate(it.name) { launchSingleTop = true }
+        }
+        val onDismissRequest: () -> Unit = { expanded = false }
+        HamburgerMenu(
+            expanded = expanded,
+            navController = navController,
+            onItemClick = onItemClick,
+            onDismissRequest = onDismissRequest,
+            trigger = menuTrigger,
+            onSearchClick = if (showHeaderSearch) {
+                {
+                    onDismissRequest()
+                    openSearch()
+                }
+            } else null,
+            forcedShortcuts = BurgerMenuSettingsDialog.forcedShortcuts(actions),
+            onItemConsumed = { expanded = false }
+        )
+    }
+}
+
+@Composable
+private fun rememberUnreadCount(showNotifications: Boolean): State<Int> {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val unread = remember { mutableStateOf(0) }
+    val isPreview = LocalThemePreview.current != null
+    LaunchedEffect(context, lifecycle, isPreview, showNotifications) {
+        if (!isPreview && showNotifications) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val preferences = context.getSharedPreferences(InboxPreferences, 0)
+            while (true) {
+                val read = preferences.getStringSet(InboxReadKey, emptySet()).orEmpty()
+                unread.value = manager.activeNotifications.toList().inboxEntries().count { it.inboxIdentity() !in read }
+                delay(1_000)
+            }
+        }
+    }
+    return unread
+}
+
+@Composable
+private fun NotificationBadge(useGlass: Boolean, notificationLabel: String, unread: Int) {
+    val palette = colorPalette()
+    val iconSize = if (useGlass) GlassActionIconSize else HeaderNativeActionIconSize
+    Box(Modifier.size(HeaderActionCanvasSize), contentAlignment = Alignment.Center) {
+        ToolbarGlyph(painterResource(R.drawable.notification2), notificationLabel,
+            modifier = Modifier.size(iconSize), tint = LocalContentColor.current)
+        if (unread > 0) {
+            val label = stringResource(R.string.notification_inbox_unread, unread)
+            BasicText(
+                text = if (unread > 99) "99+" else unread.toString(),
+                modifier = Modifier.align(Alignment.TopEnd)
+                    .offset(x = (-5).dp, y = 5.dp)
+                    .zIndex(1f)
+                    .defaultMinSize(minWidth = 14.dp)
+                    .background(palette.accent, CircleShape)
+                    .padding(horizontal = 3.dp)
+                    .semantics { contentDescription = label },
+                style = typography().xxs.copy(color = palette.onAccent, textAlign = TextAlign.Center),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeaderSearch(
+    vertical: Boolean,
+    glass: GlassSettings,
+    sideSearchProgress: State<Float>,
+    index: Int,
+    showHeaderSearch: Boolean,
+    openSearch: () -> Unit,
+    searchLabel: String,
+) {
+    val useGlass = glass.usesGlassMaterial(GlassArea.Header)
+    val searchInformation = toolbarInformation(searchLabel)
+    val searchContent: @Composable () -> Unit = {
+        if (vertical || useGlass) {
+            GlassActionGroupItem(
+                onClick = openSearch,
+                onLongClick = searchInformation,
+                onLongClickLabel = searchLabel,
+                groupIndex = index.takeIf { !vertical && it >= 0 },
+                enabled = showHeaderSearch,
+                nativeIndication = !useGlass,
+            ) {
+                ToolbarGlyph(
+                    painterResource(R.drawable.search),
+                    searchLabel,
+                    modifier = Modifier.size(GlassActionIconSize),
+                    tint = LocalContentColor.current,
+                )
+            }
+        } else {
+            GlassActionGroupNativeItem(index.coerceAtLeast(0)) {
+                val shape = uiRoundnessShape()
+                GlassActionGroupItem(
+                    onClick = openSearch,
+                    modifier = Modifier.glassAreaContour(glass, GlassArea.Header, shape),
+                    enabled = showHeaderSearch,
+                    nativeIndication = true,
+                    onLongClick = searchInformation,
+                    onLongClickLabel = searchLabel,
+                    shape = shape,
+                ) {
+                    ToolbarGlyph(
+                        painterResource(R.drawable.search),
+                        searchLabel,
+                        modifier = Modifier.size(HeaderNativeActionIconSize),
+                        tint = LocalContentColor.current,
+                    )
+                }
+            }
+        }
+    }
+    if (vertical) VerticalHeaderSearchVisibility(sideSearchProgress, fade = !useGlass, content = searchContent)
+    else HorizontalHeaderSearchVisibility(sideSearchProgress, fade = !useGlass, content = searchContent)
+}
+
+@Composable
+private fun HeaderNotification(
+    vertical: Boolean,
+    useGlass: Boolean,
+    index: Int,
+    openNotifications: () -> Unit,
+    notificationLabel: String,
+    notificationIcon: @Composable () -> Unit,
+) {
+    val notificationInformation = toolbarInformation(notificationLabel)
+    if (vertical || useGlass) {
+        GlassActionGroupItem(
+            onClick = openNotifications,
+            onLongClick = notificationInformation,
+            onLongClickLabel = notificationLabel,
+            groupIndex = index.takeUnless { vertical },
+            nativeIndication = !useGlass,
+        ) { notificationIcon() }
+    } else {
+        GlassActionGroupNativeItem(index) {
+            GlassActionGroupItem(
+                onClick = openNotifications,
+                onLongClick = notificationInformation,
+                onLongClickLabel = notificationLabel,
+                nativeIndication = true,
+            ) { notificationIcon() }
+        }
+    }
+}
+
+@Composable
+private fun HeaderActionGroup(
+    vertical: Boolean,
+    glass: GlassSettings,
+    actions: List<ToolbarAction>,
+    occupiedActions: List<ToolbarAction>,
+    sideSearchProgress: State<Float>,
+    menuTrigger: GlassMenuTriggerState,
+    renderActions: @Composable () -> Unit,
+) {
+    val useGlass = glass.usesGlassMaterial(GlassArea.Header)
+    val profileIndex = occupiedActions.indexOf(ToolbarAction.PROFILE_MENU)
     CompositionLocalProvider(LocalGlassActionCellSize provides HeaderActionCellSize) {
         if (vertical) {
             val cellHeight = with(LocalDensity.current) { HeaderActionCellSize.height.roundToPx() }
@@ -295,27 +376,5 @@ fun ActionBar(
                 filmColor = if (useGlass) surfaceColor(colorPalette().background1) else null,
             ) { renderActions() }
         }
-    }
-    Box(modifier = Modifier, contentAlignment = Alignment.Center) {
-        val onItemClick: (NavRoutes) -> Unit = {
-            expanded = false
-            navController.navigate(it.name) { launchSingleTop = true }
-        }
-        val onDismissRequest: () -> Unit = { expanded = false }
-        HamburgerMenu(
-            expanded = expanded,
-            navController = navController,
-            onItemClick = onItemClick,
-            onDismissRequest = onDismissRequest,
-            trigger = menuTrigger,
-            onSearchClick = if (showHeaderSearch) {
-                {
-                    onDismissRequest()
-                    openSearch()
-                }
-            } else null,
-            forcedShortcuts = BurgerMenuSettingsDialog.forcedShortcuts(actions),
-            onItemConsumed = { expanded = false }
-        )
     }
 }

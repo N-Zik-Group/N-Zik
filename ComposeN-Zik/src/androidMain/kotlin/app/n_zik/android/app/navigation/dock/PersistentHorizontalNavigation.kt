@@ -1,6 +1,8 @@
 package app.n_zik.android.app.navigation.dock
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -92,10 +94,8 @@ private fun HorizontalNavigationPresentation(
         // Keep the landscape placement animation independent of route changes.
         AnimatedVisibility(
             visible = !hidden,
-            enter = if (top) expandVertically(tween(LANDSCAPE_BARS_ANIMATION_MS, easing = FastOutSlowInEasing), clip = false) + fadeIn()
-                else slideInVertically(tween(LANDSCAPE_BARS_ANIMATION_MS, easing = FastOutSlowInEasing)) { it } + fadeIn(),
-            exit = if (top) shrinkVertically(tween(LANDSCAPE_BARS_ANIMATION_MS, easing = FastOutSlowInEasing), clip = false) + fadeOut()
-                else slideOutVertically(tween(LANDSCAPE_BARS_ANIMATION_MS, easing = FastOutSlowInEasing)) { it } + fadeOut(),
+            enter = navigationEnter(top),
+            exit = navigationExit(top),
             modifier = Modifier.align(if (top) Alignment.TopCenter else Alignment.BottomCenter)
                 .offset { IntOffset(0, if (top) topPx() else 0) },
         ) {
@@ -117,6 +117,14 @@ private fun HorizontalNavigationPresentation(
         }
     }
 }
+
+private fun navigationEnter(top: Boolean): EnterTransition =
+    if (top) expandVertically(tween(LANDSCAPE_BARS_ANIMATION_MS, easing = FastOutSlowInEasing), clip = false) + fadeIn()
+        else slideInVertically(tween(LANDSCAPE_BARS_ANIMATION_MS, easing = FastOutSlowInEasing)) { it } + fadeIn()
+
+private fun navigationExit(top: Boolean): ExitTransition =
+    if (top) shrinkVertically(tween(LANDSCAPE_BARS_ANIMATION_MS, easing = FastOutSlowInEasing), clip = false) + fadeOut()
+        else slideOutVertically(tween(LANDSCAPE_BARS_ANIMATION_MS, easing = FastOutSlowInEasing)) { it } + fadeOut()
 
 /** Preserve page-local owners while presenting its controls at the stable navigation root. */
 @Composable
