@@ -3223,3 +3223,40 @@ Other:
   - Scope token permissions to the jobs that use them. Roadmap automation runs trusted workflow code for fork submissions and checks the event before acting.
 - chore(maintenance): simplify the repository inspection scripts
   - Compare organization and optimization inventories on identical source trees. Preserve existing decisions and the protected Android resource list.
+
+Fixed:
+- fix(player): center the transport controls between the Glass panels
+  - PlayerPortraitArtworkLayout and PlayerTransportLayout use the available space between track information and actions to position all five controls. Keep the existing button sizes and touch targets.
+  - PlayerGlassTransportCenterTest checks three screen heights. On the Xperia, the center of the play button had 132 px of clear space on each side vertically.
+- fix(ui): match press feedback to the visible control
+  - GlassActionGroup and GlassToolbarButtons distribute the available pixels across adjacent targets. Album and artist presses fill their own rounded regions without lighting the neighboring action.
+  - InsetPressFeedback and MediaArtworkShape follow the configured UI, artist and thumbnail shapes. Include visible artwork corners while keeping the rest of the gutter clear.
+  - Use the Glass indication where enabled and retain native feedback elsewhere. Keep selection clicks active while dialog controls animate.
+- fix(player): propagate cancellation when the mini player opens
+  - MiniPlayer skips a redundant swipe reset when already settled. Interrupted resets propagate cancellation and genuine reset failures still produce a tagged diagnostic.
+  - MiniPlayerSwipeSettlementTest checks all three paths. Opening and closing the player after a short horizontal gesture preserves the paused position and the title alignment.
+
+Refactor:
+- refactor(playback): separate playback, queue and rendering decisions
+  - Split stream resolution, crossfade handoff and Android Auto browsing into focused helpers. Keep automatic account synchronization disabled and retain the profile accent in Auto.
+  - Separate queue ordering, clip playback, mini player controls and karaoke text layers. Share the circular band path between the bar and polygon renderers in Next-Visualizer.
+- refactor(library): isolate browsing, playlist and storage operations
+  - Separate Home feed sections, local and online playlist actions and search results. Keep the existing filters, item order and individual profile boundaries.
+  - Extract album year updates, download restart logic, backup handling and storage cleanup. Restore the original profile and release test locks between database restore and CSV import scenarios.
+- refactor(settings): separate preview, submission and account flows
+  - Isolate catalog loading, theme reviews, submission actions and creator publication checks. Keep preference lookup and preview state scoped to their existing owners.
+  - Separate navigation, account sign-in, widget and maintenance controls from presentation logic. Preserve the existing updater and localization contracts.
+
+Other:
+- chore(build): constrain transitive tooling and test dependencies
+  - Align Mobile, Better-Lyrics, DiscordRPC and Next-Visualizer dependency selection across Android Lint, Room, KSP, multiplatform targets and instrumented tests.
+  - Constrain the existing HttpClient dependency to 4.5.14 in build tooling. Verify the selected versions in the standalone and integrated dependency graphs.
+- chore(ci): restore CodeQL coverage and verify the checked out revision
+  - Add Python and native source analysis to Mobile. Keep manual Kotlin builds and configure the relevant workflow checks in the three Android submodules.
+  - Use the triggering revision for release checkouts. verify_release.py checks the version job output and local Git revision before accepting the build source.
+- chore(roadmap): reconcile pull requests on a schedule
+  - Workspace discovers pull requests every 15 minutes for all seven repositories. Keep immediate issue events and manual reconciliation available.
+  - Verify the current item before applying changes and recover interrupted initialization without replacing a later manual status.
+- fix(catalog): validate the current submission and bound preview decoding
+  - Theme Store checks the base revision, submitted commit, maintainer decisions and validation history before publishing. Recheck the latest candidate when the base branch advances.
+  - Decode the exact image bytes checked by the catalog with pyvips. Enforce image dimensions, frame count and total pixel limits for current and historical previews. Keep Stock previews static.
