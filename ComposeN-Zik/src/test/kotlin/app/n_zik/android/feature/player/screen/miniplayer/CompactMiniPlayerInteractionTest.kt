@@ -416,7 +416,7 @@ class CompactMiniPlayerInteractionTest {
                 ),
                 // Keep the fallback fixed in this regression: only the production provider drives the fold.
                 LocalCompactMiniPlayerProgress provides if (dockProvider) 0f else progress,
-                LocalCompactMiniPlayerProgressProvider provides if (dockProvider) ({ progress }) else null,
+                LocalCompactMiniPlayerProgressProvider provides if (dockProvider) { { progress } } else null,
                 LocalPlayerServiceBinder provides binder,
                 LocalQualitySession provides qualitySession,
                 LocalPlayerSheetState provides sheet,

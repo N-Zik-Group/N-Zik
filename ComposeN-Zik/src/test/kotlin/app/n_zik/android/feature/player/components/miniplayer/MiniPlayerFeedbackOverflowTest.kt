@@ -103,7 +103,7 @@ class MiniPlayerFeedbackOverflowTest {
                 Box(Modifier.size(300.dp).background(Color.Black).testTag("scene")) {
                     Box(Modifier.fillMaxSize().clickable { navigationClicks++ })
                     CustomBottomSheet(sheet, bottomPadding = { 60.dp },
-                        topPadding = if (top) ({ 60.dp }) else null,
+                        topPadding = if (top) { { 60.dp } } else null,
                         collapsedContent = {
                             Box(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                                 Box(Modifier.fillMaxSize().background(Color.DarkGray, shape))

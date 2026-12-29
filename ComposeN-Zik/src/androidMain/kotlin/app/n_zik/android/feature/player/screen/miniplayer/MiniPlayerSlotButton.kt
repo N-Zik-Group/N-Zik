@@ -1,4 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package app.n_zik.android.feature.player.screen.miniplayer
 
 import android.content.Context
@@ -6,29 +5,22 @@ import android.content.Intent
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
-import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -37,47 +29,12 @@ import androidx.navigation.NavController
 import app.n_zik.android.LocalIsShowingLyrics
 import app.n_zik.android.LocalIsShowingVisualizer
 import app.n_zik.android.R
-import app.n_zik.android.design.glass.queue.LocalEmbeddedQueueMini
-import app.n_zik.android.feature.player.components.actions.PlayerChangingAction
-import app.n_zik.android.feature.player.components.actions.isActivePlayerDownload
-import app.n_zik.android.feature.player.components.actions.playerDownloadActionEnabled
-import app.n_zik.android.feature.player.components.actions.playerDownloadActionVisible
-import app.n_zik.android.feature.player.components.actions.playerDownloadLabelRes
-import app.n_zik.android.feature.player.components.controls.rememberPlayerSkipAvailability
-import app.n_zik.android.feature.player.components.miniplayer.GlassMiniPlayerIconButton
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.app.navigation.tabs.playback.toggleExplicitRadio
-import app.n_zik.android.design.icons.discoverButtonIconRes
-import app.n_zik.android.design.icons.radioButtonIcon
-import app.n_zik.android.design.icons.shuffleButtonIcon
-import app.n_zik.android.app.navigation.policy.LocalMiniPlayerQueueRequest
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.feature.player.options.MiniPlayerButton
 import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.feature.player.options.PendingMiniPlayerAction
-import app.n_zik.android.feature.player.options.QueueLoopType
-import app.n_zik.android.feature.listentogether.session.guest.guestLockedAlpha
-import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock as guestLockState
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.audio.AudioOutputManager
-import app.n_zik.android.playback.services.audio.AudioOutputManager.AudioDevice
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.utils.playNextIfAvailable
-import app.n_zik.android.playback.utils.seekPreviousIfAvailable
-import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
-import app.n_zik.android.feature.player.components.queue.LocalQueueSmartShuffle
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.favoritesIcon
-import app.n_zik.android.data.downloads.DOWNLOAD_STATE_ABSENT
-import app.n_zik.android.data.settings.autoLoadSongsInQueueKey
-import app.n_zik.android.data.settings.discoverKey
-import app.n_zik.android.design.icons.getDislikedIcon
-import app.n_zik.android.data.downloads.getDownloadState
-import app.n_zik.android.design.icons.getLikedIcon
-import app.n_zik.android.design.icons.getUnlikedIcon
-import app.n_zik.android.app.intents.entry.intent
+import app.n_zik.android.app.navigation.policy.LocalMiniPlayerQueueRequest
 import app.n_zik.android.core.network.connectivity.isNetworkAvailableComposable
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.downloads.DOWNLOAD_STATE_ABSENT
+import app.n_zik.android.data.downloads.getDownloadState
 import app.n_zik.android.data.downloads.isStreamingCached
 import app.n_zik.android.data.downloads.manageDownload
 import app.n_zik.android.data.settings.rememberPreference
@@ -85,11 +42,31 @@ import app.n_zik.android.data.settings.saveLyricsStateKey
 import app.n_zik.android.data.settings.saveVisualizerStateKey
 import app.n_zik.android.data.settings.showLyricsStateKey
 import app.n_zik.android.data.settings.showVisualizerStateKey
-import app.n_zik.android.playback.controls.shuffleQueue
 import app.n_zik.android.data.settings.visualizerEnabledKey
+import app.n_zik.android.design.glass.queue.LocalEmbeddedQueueMini
+import app.n_zik.android.design.icons.getDislikedIcon
+import app.n_zik.android.design.icons.getLikedIcon
+import app.n_zik.android.design.icons.getUnlikedIcon
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.favoritesIcon
+import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
+import app.n_zik.android.feature.listentogether.session.guest.guestLockedAlpha
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock as guestLockState
+import app.n_zik.android.feature.player.components.actions.PlayerChangingAction
+import app.n_zik.android.feature.player.components.actions.isActivePlayerDownload
+import app.n_zik.android.feature.player.components.actions.playerDownloadActionEnabled
+import app.n_zik.android.feature.player.components.actions.playerDownloadActionVisible
+import app.n_zik.android.feature.player.components.actions.playerDownloadLabelRes
+import app.n_zik.android.feature.player.components.miniplayer.GlassMiniPlayerIconButton
+import app.n_zik.android.feature.player.options.MiniPlayerButton
+import app.n_zik.android.feature.player.options.PendingMiniPlayerAction
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.audio.AudioOutputManager
+import app.n_zik.android.playback.services.audio.AudioOutputManager.AudioDevice
+import app.n_zik.android.playback.services.isLocal
 
 @androidx.annotation.OptIn(UnstableApi::class)
-@OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalTextApi::class)
 @Composable
 internal fun MiniPlayerSlotButton(
     button: MiniPlayerButton?,
@@ -112,316 +89,327 @@ internal fun MiniPlayerSlotButton(
 ) {
     if (button == null) return
     val controlsColorText = controlsColorTextState.value
-    val requestQueue = LocalMiniPlayerQueueRequest.current
-
-    // The guest lock leaves play and pause available.
-    val listenTogetherGuestLock by guestLockState
-    val guestLockAlpha = guestLockedAlpha(listenTogetherGuestLock)
-    val skipAvailability by rememberPlayerSkipAvailability(player)
-
-    fun rotateIfEnabled() {
+    val rotateIfEnabled: () -> Unit = {
         if (effectRotationEnabled) onRotatedChange(!isRotated)
     }
 
     when (button) {
-        MiniPlayerButton.SkipBack, MiniPlayerButton.SkipForward -> {
-            val previous = button == MiniPlayerButton.SkipBack
-            val available = if (previous) skipAvailability.previous else skipAvailability.next
-            val enabled = !listenTogetherGuestLock && available
-            GlassMiniPlayerIconButton(
-                icon = button.iconRes,
-                color = controlsColorText,
-                contentDescription = stringResource(button.labelRes),
-                enabled = enabled,
-                onClick = {
-                    if (!listenTogetherGuestLock) {
-                        val moved = if (previous) player.seekPreviousIfAvailable() else player.playNextIfAvailable()
-                        if (moved) rotateIfEnabled()
-                    }
-                },
-                rotationAngle = rotationAngle,
-                alpha = if (enabled) 1f else 0.38f,
-            )
-        }
-        MiniPlayerButton.Shuffle -> {
-            val enabled = !listenTogetherGuestLock && skipAvailability.shuffle
-            GlassMiniPlayerIconButton(
-                contentDescription = stringResource(button.labelRes),
-                preserveNativeGeometry = true,
-                icon = shuffleButtonIcon(),
-                color = controlsColorText,
-                enabled = enabled,
-                onClick = {
-                    if (enabled && player.shuffleQueue()) {
-                        binder?.triggerShuffleOkFlash()
-                        rotateIfEnabled()
-                    }
-                },
-                rotationAngle = rotationAngle,
-                alpha = guestLockedAlpha(!enabled)
-            )
-        }
-        MiniPlayerButton.SmartShuffle -> {
-            val smartShuffle = LocalQueueSmartShuffle.current.takeIf { LocalThemePreview.current == null }
-            GlassMiniPlayerIconButton(
-                icon = button.iconRes,
-                color = if (smartShuffle?.active == true || smartShuffle?.loading == true) {
-                    controlsColorText
-                } else colorPalette().textDisabled,
-                contentDescription = stringResource(button.labelRes),
-                enabled = smartShuffle?.enabled == true && !listenTogetherGuestLock && !smartShuffle.loading,
-                onClick = { smartShuffle?.toggle?.invoke() },
-                rotationAngle = rotationAngle,
-                alpha = guestLockAlpha,
-                preserveNativeGeometry = true,
-                loading = smartShuffle?.loading == true,
-                selected = smartShuffle?.active ?: false,
-            )
-        }
-        MiniPlayerButton.Repeat -> {
-            var currentRepeatMode by remember(player) { mutableIntStateOf(player.repeatMode) }
-            DisposableEffect(player) {
-                val listener = object : Player.Listener {
-                    override fun onRepeatModeChanged(repeatMode: Int) { currentRepeatMode = repeatMode }
-                }
-                player.addListener(listener)
-                onDispose { player.removeListener(listener) }
-            }
-            val queueLoopType = QueueLoopType.from(currentRepeatMode)
-            GlassMiniPlayerIconButton(
-                contentDescription = stringResource(button.labelRes),
-                preserveNativeGeometry = true,
-                icon = queueLoopType.iconId,
-                color = if (queueLoopType != QueueLoopType.Default) controlsColorText else colorPalette().textDisabled,
-                enabled = !listenTogetherGuestLock,
-                onClick = {
-                    if (!listenTogetherGuestLock) {
-                        val next = queueLoopType.next()
-                        player.repeatMode = next.type
-                        currentRepeatMode = player.repeatMode
-                        if (currentRepeatMode == next.type) {
-                            rotateIfEnabled()
-                        } else Toaster.e(R.string.common_error_title)
-                    }
-                },
-                rotationAngle = rotationAngle,
-                alpha = guestLockAlpha
-            )
-        }
-        MiniPlayerButton.Like -> {
-            GlassMiniPlayerIconButton(
-                contentDescription = stringResource(button.labelRes),
-                preserveNativeGeometry = true,
-                icon = when(likeState) {
-                    false -> getDislikedIcon()
-                    null -> getUnlikedIcon()
-                    else -> getLikedIcon()
-                },
-                color = when(likeState) {
-                    false -> colorPalette().red
-                    else -> colorPalette().favoritesIcon
-                },
-                onClick = onLikeClick,
-                rotationAngle = rotationAngle
-            )
-        }
-        MiniPlayerButton.AddToPlaylist -> {
-            val picker = mediaItem?.let { PlaylistsMenu.forSong(it, navController, onClosePlayer) }
-            GlassMiniPlayerIconButton(
-                contentDescription = stringResource(button.labelRes),
-                preserveNativeGeometry = true,
-                icon = button.iconRes,
-                color = controlsColorText,
-                onClick = {
-                    picker?.openMenu()
-                    rotateIfEnabled()
-                },
-                rotationAngle = rotationAngle
-            )
-        }
-        MiniPlayerButton.Download -> {
-            val offlineMode by OfflineMode.rememberEnabled()
-            val candidate = mediaItem?.takeUnless { it.isLocal }
-            val currentState = candidate?.let { getDownloadState(it.mediaId) } ?: DOWNLOAD_STATE_ABSENT
-            val online = candidate != null && !offlineMode && (LocalThemePreview.current != null || isNetworkAvailableComposable())
-            val cached = candidate != null && !online && currentState == DOWNLOAD_STATE_ABSENT &&
-                isStreamingCached(binder, candidate.mediaId)
-            val downloadable = candidate?.takeIf { playerDownloadActionVisible(currentState, offlineMode, cached) }
-            val visible = downloadable != null
-            val visibility = remember { MutableTransitionState(visible) }.apply { targetState = visible }
-            var previousItem by remember { mutableStateOf(downloadable) }
-            if (downloadable != null) SideEffect { previousItem = downloadable }
-            PlayerChangingAction(visibility) {
-                val state = if (downloadable != null) currentState else {
-                    previousItem?.let { getDownloadState(it.mediaId) } ?: DOWNLOAD_STATE_ABSENT
-                }
-                val isDownloaded = state == Download.STATE_COMPLETED
-                val enabled = visible && playerDownloadActionEnabled(state, online, canCancelActive = false, cached = cached)
-                GlassMiniPlayerIconButton(
-                    contentDescription = stringResource(playerDownloadLabelRes(state)),
-                    preserveNativeGeometry = true,
-                    icon = if (isDownloaded) R.drawable.downloaded else R.drawable.download,
-                    color = if (isDownloaded) colorPalette().accent else controlsColorText,
-                    enabled = enabled,
-                    alpha = if (enabled) 1f else 0.38f,
-                    loading = isActivePlayerDownload(state),
-                    keepGlyphContrast = true,
-                    onClick = {
-                        downloadable?.let { manageDownload(context, it, isDownloaded) }
-                        rotateIfEnabled()
-                    },
-                    rotationAngle = rotationAngle,
-                )
-            }
-        }
-        MiniPlayerButton.Share -> {
-            val shareItem = mediaItem?.takeUnless { it.isLocal }
-            GlassMiniPlayerIconButton(
-                contentDescription = stringResource(button.labelRes),
-                preserveNativeGeometry = true,
-                icon = R.drawable.share_social,
-                color = controlsColorText,
-                enabled = shareItem != null,
-                onClick = {
-                    shareItem?.let { item ->
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${item.mediaId}")
-                        }
-                        context.startActivity(Intent.createChooser(intent, null))
-                    }
-                    rotateIfEnabled()
-                },
-                rotationAngle = rotationAngle,
-                alpha = if (shareItem != null) 1f else 0.38f,
-            )
-        }
-        MiniPlayerButton.Radio -> {
-            val isRadioActive = binder?.isRadioActive == true
-            val offlineMode by OfflineMode.rememberEnabled()
-            val radioSeed = mediaItem?.takeUnless { offlineMode || it.isLocal }
-            val radioAvailable = binder != null && (isRadioActive || radioSeed != null)
-            GlassMiniPlayerIconButton(
-                contentDescription = stringResource(if (isRadioActive) R.string.radio_action_stop else R.string.radio_action_start),
-                preserveNativeGeometry = true,
-                icon = radioButtonIcon(),
-                color = if (isRadioActive) controlsColorText else colorPalette().textDisabled,
-                enabled = !listenTogetherGuestLock && radioAvailable,
-                onClick = {
-                    if (binder?.toggleExplicitRadio { radioSeed } == true && effectRotationEnabled) {
-                        onRotatedChange(!isRotated)
-                    }
-                },
-                rotationAngle = rotationAngle,
-                alpha = guestLockAlpha
-            )
-        }
-        MiniPlayerButton.AudioOutput -> MiniPlayerAudioOutput(controlsColorText, rotationAngle, onAudioOutputClick)
-        MiniPlayerButton.SleepTimer -> {
-            GlassMiniPlayerIconButton(
-                contentDescription = stringResource(button.labelRes),
-                preserveNativeGeometry = true,
-                icon = R.drawable.sleep,
-                color = if (listenTogetherGuestLock) colorPalette().textDisabled else controlsColorText,
-                // A sleep timer stops playback for the whole room.
-                enabled = !listenTogetherGuestLock,
-                onClick = {
-                    if (listenTogetherGuestLock) return@GlassMiniPlayerIconButton
-                    pendingAction?.value = PendingMiniPlayerAction.SleepTimer
-                    onShowPlayer()
-                    rotateIfEnabled()
-                },
-                rotationAngle = rotationAngle,
-                alpha = guestLockAlpha
-            )
-        }
-        MiniPlayerButton.Lyrics -> {
-            var isLyricsActive by LocalIsShowingLyrics.current
-            var savedLyricsState by rememberPreference(saveLyricsStateKey, false)
-            val shouldRememberLyricsState by rememberPreference(showLyricsStateKey, false)
-
-            GlassMiniPlayerIconButton(
-                contentDescription = stringResource(button.labelRes),
-                preserveNativeGeometry = true,
-                icon = R.drawable.song_lyrics,
-                color = if (isLyricsActive) controlsColorText else colorPalette().textDisabled,
-                onClick = {
-                    if (isLyricsActive) {
-                        isLyricsActive = false
-                        if (shouldRememberLyricsState) savedLyricsState = false
-                    } else {
-                        pendingAction?.value = PendingMiniPlayerAction.Lyrics
-                        onShowPlayer()
-                    }
-                    rotateIfEnabled()
-                },
-                rotationAngle = rotationAngle
-            )
-        }
-        MiniPlayerButton.Visualizer -> {
-            var isVisualizerActive by LocalIsShowingVisualizer.current
-            val visualizerEnabled by rememberPreference(visualizerEnabledKey, false)
-            var savedVisualizerState by rememberPreference(saveVisualizerStateKey, false)
-            val shouldRememberVisualizerState by rememberPreference(showVisualizerStateKey, false)
-
-            GlassMiniPlayerIconButton(
-                contentDescription = stringResource(button.labelRes),
-                preserveNativeGeometry = true,
-                icon = R.drawable.sound_effect,
-                enabled = visualizerEnabled,
-                color = if (visualizerEnabled && isVisualizerActive) controlsColorText else colorPalette().textDisabled,
-                onClick = {
-                    if (isVisualizerActive) {
-                        isVisualizerActive = false
-                        if (shouldRememberVisualizerState) savedVisualizerState = false
-                    } else {
-                        pendingAction?.value = PendingMiniPlayerAction.Visualizer
-                        onShowPlayer()
-                    }
-                    rotateIfEnabled()
-                },
-                rotationAngle = rotationAngle
-            )
-        }
-        MiniPlayerButton.Queue -> {
-            GlassMiniPlayerIconButton(
-                contentDescription = stringResource(
-                    if (LocalEmbeddedQueueMini.current) R.string.common_action_close else button.labelRes
-                ),
-                preserveNativeGeometry = true,
-                icon = R.drawable.reorder,
-                color = controlsColorText,
-                onClick = {
-                    requestQueue?.invoke() ?: navController?.navigate(NavRoutes.queue.name)
-                    rotateIfEnabled()
-                },
-                rotationAngle = rotationAngle
-            )
-        }
-        MiniPlayerButton.Discover -> {
-            val offlineMode by OfflineMode.rememberEnabled()
-            if (offlineMode) return
-            val discoverIsEnabled by rememberPreference(discoverKey, false)
-            val isAutoFillEnabled by rememberPreference(autoLoadSongsInQueueKey, true)
-            val isDiscoverClickable = binder != null && (binder.isRadioActive || isAutoFillEnabled)
-
-            GlassMiniPlayerIconButton(
-                contentDescription = stringResource(button.labelRes),
-                preserveNativeGeometry = true,
-                icon = discoverButtonIconRes(discoverIsEnabled),
-                color = if (discoverIsEnabled && isDiscoverClickable) controlsColorText else colorPalette().textDisabled,
-                enabled = !listenTogetherGuestLock && isDiscoverClickable,
-                onClick = {
-                    binder?.service?.toggleDiscover()
-                    rotateIfEnabled()
-                },
-                onLongClick = { Toaster.i(R.string.queue_discover_description) },
-                rotationAngle = rotationAngle,
-                alpha = (if (isDiscoverClickable) 1f else 0.4f) * guestLockAlpha
-            )
-        }
-        else -> {}
+        MiniPlayerButton.SkipBack, MiniPlayerButton.SkipForward -> MiniPlayerSkipButton(
+            button, controlsColorText, rotationAngle, player, rotateIfEnabled,
+        )
+        MiniPlayerButton.Shuffle -> MiniPlayerShuffleButton(
+            controlsColorText, rotationAngle, player, binder, rotateIfEnabled,
+        )
+        MiniPlayerButton.SmartShuffle -> MiniPlayerSmartShuffleButton(
+            controlsColorText, rotationAngle,
+        )
+        MiniPlayerButton.Repeat -> MiniPlayerRepeatButton(
+            controlsColorText, rotationAngle, player, rotateIfEnabled,
+        )
+        MiniPlayerButton.Like -> MiniPlayerLikeButton(
+            likeState, rotationAngle, onLikeClick,
+        )
+        MiniPlayerButton.AddToPlaylist -> MiniPlayerAddToPlaylistButton(
+            controlsColorText, rotationAngle, mediaItem, navController, onClosePlayer, rotateIfEnabled,
+        )
+        MiniPlayerButton.Download -> MiniPlayerDownloadButton(
+            controlsColorText, rotationAngle, mediaItem, context, binder, rotateIfEnabled,
+        )
+        MiniPlayerButton.Share -> MiniPlayerShareButton(
+            controlsColorText, rotationAngle, mediaItem, context, rotateIfEnabled,
+        )
+        MiniPlayerButton.Radio -> MiniPlayerRadioButton(
+            controlsColorText, rotationAngle, mediaItem, binder, rotateIfEnabled,
+        )
+        MiniPlayerButton.Discover -> MiniPlayerDiscoverButton(
+            controlsColorText, rotationAngle, binder, rotateIfEnabled,
+        )
+        else -> MiniPlayerPanelButton(
+            button, controlsColorText, rotationAngle, pendingAction, navController, onAudioOutputClick, onShowPlayer, rotateIfEnabled,
+        )
     }
+}
+
+@Composable
+private fun MiniPlayerPanelButton(
+    button: MiniPlayerButton,
+    controlsColorText: Color,
+    rotationAngle: Float,
+    pendingAction: MutableState<PendingMiniPlayerAction?>?,
+    navController: NavController?,
+    onAudioOutputClick: () -> Unit,
+    onShowPlayer: () -> Unit,
+    rotateIfEnabled: () -> Unit,
+) {
+    when (button) {
+        MiniPlayerButton.AudioOutput -> MiniPlayerAudioOutput(controlsColorText, rotationAngle, onAudioOutputClick)
+        MiniPlayerButton.SleepTimer -> MiniPlayerSleepTimerButton(
+            controlsColorText, rotationAngle, pendingAction, onShowPlayer, rotateIfEnabled,
+        )
+        MiniPlayerButton.Lyrics -> MiniPlayerLyricsButton(
+            controlsColorText, rotationAngle, pendingAction, onShowPlayer, rotateIfEnabled,
+        )
+        MiniPlayerButton.Visualizer -> MiniPlayerVisualizerButton(
+            controlsColorText, rotationAngle, pendingAction, onShowPlayer, rotateIfEnabled,
+        )
+        MiniPlayerButton.Queue -> MiniPlayerQueueButton(
+            controlsColorText, rotationAngle, navController, rotateIfEnabled,
+        )
+        else -> Unit
+    }
+}
+
+@Composable
+private fun MiniPlayerLikeButton(
+    likeState: Boolean?,
+    rotationAngle: Float,
+    onLikeClick: () -> Unit,
+) {
+    GlassMiniPlayerIconButton(
+        contentDescription = stringResource(MiniPlayerButton.Like.labelRes),
+        preserveNativeGeometry = true,
+        icon = when (likeState) {
+            false -> getDislikedIcon()
+            null -> getUnlikedIcon()
+            else -> getLikedIcon()
+        },
+        color = when (likeState) {
+            false -> colorPalette().red
+            else -> colorPalette().favoritesIcon
+        },
+        onClick = onLikeClick,
+        rotationAngle = rotationAngle
+    )
+}
+
+@Composable
+private fun MiniPlayerAddToPlaylistButton(
+    controlsColorText: Color,
+    rotationAngle: Float,
+    mediaItem: MediaItem?,
+    navController: NavController?,
+    onClosePlayer: () -> Unit,
+    rotateIfEnabled: () -> Unit,
+) {
+    val picker = mediaItem?.let { PlaylistsMenu.forSong(it, navController, onClosePlayer) }
+    GlassMiniPlayerIconButton(
+        contentDescription = stringResource(MiniPlayerButton.AddToPlaylist.labelRes),
+        preserveNativeGeometry = true,
+        icon = MiniPlayerButton.AddToPlaylist.iconRes,
+        color = controlsColorText,
+        onClick = {
+            picker?.openMenu()
+            rotateIfEnabled()
+        },
+        rotationAngle = rotationAngle
+    )
+}
+
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun MiniPlayerDownloadButton(
+    controlsColorText: Color,
+    rotationAngle: Float,
+    mediaItem: MediaItem?,
+    context: Context,
+    binder: PlayerServiceModern.Binder?,
+    rotateIfEnabled: () -> Unit,
+) {
+    val offlineMode by OfflineMode.rememberEnabled()
+    val candidate = mediaItem?.takeUnless { it.isLocal }
+    val currentState = candidate?.let { getDownloadState(it.mediaId) } ?: DOWNLOAD_STATE_ABSENT
+    val online = candidate != null && !offlineMode &&
+        (LocalThemePreview.current != null || isNetworkAvailableComposable())
+    val cached = candidate != null && !online && currentState == DOWNLOAD_STATE_ABSENT &&
+        isStreamingCached(binder, candidate.mediaId)
+    val downloadable = candidate?.takeIf { playerDownloadActionVisible(currentState, offlineMode, cached) }
+    val visible = downloadable != null
+    val visibility = remember { MutableTransitionState(visible) }.apply { targetState = visible }
+    var previousItem by remember { mutableStateOf(downloadable) }
+    if (downloadable != null) SideEffect { previousItem = downloadable }
+    PlayerChangingAction(visibility) {
+        val state = if (downloadable != null) currentState else {
+            previousItem?.let { getDownloadState(it.mediaId) } ?: DOWNLOAD_STATE_ABSENT
+        }
+        MiniPlayerDownloadIcon(
+            controlsColorText, rotationAngle, state, visible, online, cached,
+            onClick = { isDownloaded ->
+                downloadable?.let { manageDownload(context, it, isDownloaded) }
+                rotateIfEnabled()
+            },
+        )
+    }
+}
+
+@Composable
+private fun MiniPlayerDownloadIcon(
+    controlsColorText: Color,
+    rotationAngle: Float,
+    state: Int,
+    visible: Boolean,
+    online: Boolean,
+    cached: Boolean,
+    onClick: (Boolean) -> Unit,
+) {
+    val isDownloaded = state == Download.STATE_COMPLETED
+    val enabled = visible && playerDownloadActionEnabled(state, online, canCancelActive = false, cached = cached)
+    GlassMiniPlayerIconButton(
+        contentDescription = stringResource(playerDownloadLabelRes(state)),
+        preserveNativeGeometry = true,
+        icon = if (isDownloaded) R.drawable.downloaded else R.drawable.download,
+        color = if (isDownloaded) colorPalette().accent else controlsColorText,
+        enabled = enabled,
+        alpha = if (enabled) 1f else 0.38f,
+        loading = isActivePlayerDownload(state),
+        keepGlyphContrast = true,
+        onClick = { onClick(isDownloaded) },
+        rotationAngle = rotationAngle,
+    )
+}
+
+@Composable
+private fun MiniPlayerShareButton(
+    controlsColorText: Color,
+    rotationAngle: Float,
+    mediaItem: MediaItem?,
+    context: Context,
+    rotateIfEnabled: () -> Unit,
+) {
+    val shareItem = mediaItem?.takeUnless { it.isLocal }
+    GlassMiniPlayerIconButton(
+        contentDescription = stringResource(MiniPlayerButton.Share.labelRes),
+        preserveNativeGeometry = true,
+        icon = R.drawable.share_social,
+        color = controlsColorText,
+        enabled = shareItem != null,
+        onClick = {
+            shareItem?.let { item ->
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${item.mediaId}")
+                }
+                context.startActivity(Intent.createChooser(intent, null))
+            }
+            rotateIfEnabled()
+        },
+        rotationAngle = rotationAngle,
+        alpha = if (shareItem != null) 1f else 0.38f,
+    )
+}
+
+@Composable
+private fun MiniPlayerSleepTimerButton(
+    controlsColorText: Color,
+    rotationAngle: Float,
+    pendingAction: MutableState<PendingMiniPlayerAction?>?,
+    onShowPlayer: () -> Unit,
+    rotateIfEnabled: () -> Unit,
+) {
+    val listenTogetherGuestLock by guestLockState
+    val guestLockAlpha = guestLockedAlpha(listenTogetherGuestLock)
+    GlassMiniPlayerIconButton(
+        contentDescription = stringResource(MiniPlayerButton.SleepTimer.labelRes),
+        preserveNativeGeometry = true,
+        icon = R.drawable.sleep,
+        color = if (listenTogetherGuestLock) colorPalette().textDisabled else controlsColorText,
+        // A sleep timer stops playback for the whole room.
+        enabled = !listenTogetherGuestLock,
+        onClick = {
+            if (listenTogetherGuestLock) return@GlassMiniPlayerIconButton
+            pendingAction?.value = PendingMiniPlayerAction.SleepTimer
+            onShowPlayer()
+            rotateIfEnabled()
+        },
+        rotationAngle = rotationAngle,
+        alpha = guestLockAlpha
+    )
+}
+
+@Composable
+private fun MiniPlayerLyricsButton(
+    controlsColorText: Color,
+    rotationAngle: Float,
+    pendingAction: MutableState<PendingMiniPlayerAction?>?,
+    onShowPlayer: () -> Unit,
+    rotateIfEnabled: () -> Unit,
+) {
+    var isLyricsActive by LocalIsShowingLyrics.current
+    var savedLyricsState by rememberPreference(saveLyricsStateKey, false)
+    val shouldRememberLyricsState by rememberPreference(showLyricsStateKey, false)
+
+    GlassMiniPlayerIconButton(
+        contentDescription = stringResource(MiniPlayerButton.Lyrics.labelRes),
+        preserveNativeGeometry = true,
+        icon = R.drawable.song_lyrics,
+        color = if (isLyricsActive) controlsColorText else colorPalette().textDisabled,
+        onClick = {
+            if (isLyricsActive) {
+                isLyricsActive = false
+                if (shouldRememberLyricsState) savedLyricsState = false
+            } else {
+                pendingAction?.value = PendingMiniPlayerAction.Lyrics
+                onShowPlayer()
+            }
+            rotateIfEnabled()
+        },
+        rotationAngle = rotationAngle
+    )
+}
+
+@Composable
+private fun MiniPlayerVisualizerButton(
+    controlsColorText: Color,
+    rotationAngle: Float,
+    pendingAction: MutableState<PendingMiniPlayerAction?>?,
+    onShowPlayer: () -> Unit,
+    rotateIfEnabled: () -> Unit,
+) {
+    var isVisualizerActive by LocalIsShowingVisualizer.current
+    val visualizerEnabled by rememberPreference(visualizerEnabledKey, false)
+    var savedVisualizerState by rememberPreference(saveVisualizerStateKey, false)
+    val shouldRememberVisualizerState by rememberPreference(showVisualizerStateKey, false)
+
+    GlassMiniPlayerIconButton(
+        contentDescription = stringResource(MiniPlayerButton.Visualizer.labelRes),
+        preserveNativeGeometry = true,
+        icon = R.drawable.sound_effect,
+        enabled = visualizerEnabled,
+        color = if (visualizerEnabled && isVisualizerActive) controlsColorText else colorPalette().textDisabled,
+        onClick = {
+            if (isVisualizerActive) {
+                isVisualizerActive = false
+                if (shouldRememberVisualizerState) savedVisualizerState = false
+            } else {
+                pendingAction?.value = PendingMiniPlayerAction.Visualizer
+                onShowPlayer()
+            }
+            rotateIfEnabled()
+        },
+        rotationAngle = rotationAngle
+    )
+}
+
+@Composable
+private fun MiniPlayerQueueButton(
+    controlsColorText: Color,
+    rotationAngle: Float,
+    navController: NavController?,
+    rotateIfEnabled: () -> Unit,
+) {
+    val requestQueue = LocalMiniPlayerQueueRequest.current
+    GlassMiniPlayerIconButton(
+        contentDescription = stringResource(
+            if (LocalEmbeddedQueueMini.current) R.string.common_action_close else MiniPlayerButton.Queue.labelRes
+        ),
+        preserveNativeGeometry = true,
+        icon = R.drawable.reorder,
+        color = controlsColorText,
+        onClick = {
+            requestQueue?.invoke() ?: navController?.navigate(NavRoutes.queue.name)
+            rotateIfEnabled()
+        },
+        rotationAngle = rotationAngle
+    )
 }
 
 /** A car can use a built-in endpoint. Only the first active route drives the button. */

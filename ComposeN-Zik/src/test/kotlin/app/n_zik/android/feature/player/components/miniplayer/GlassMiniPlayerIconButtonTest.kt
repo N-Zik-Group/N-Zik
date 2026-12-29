@@ -102,7 +102,7 @@ class GlassMiniPlayerIconButtonTest {
                 LocalAppearance provides appearance,
                 LocalCompactMiniPlayerProgress provides if (presentation.value.second) 0f else presentation.value.first,
                 LocalCompactMiniPlayerProgressProvider provides
-                    if (presentation.value.second) ({ presentation.value.first }) else null,
+                    if (presentation.value.second) { { presentation.value.first } } else null,
             ) {
                 GlassMiniPlayerPlayPauseButton(
                     onClick = { clicks++ },

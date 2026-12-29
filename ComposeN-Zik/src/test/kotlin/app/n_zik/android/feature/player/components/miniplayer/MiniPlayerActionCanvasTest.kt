@@ -84,7 +84,7 @@ class MiniPlayerActionCanvasTest {
             val current = state.value
             CompositionLocalProvider(LocalAppearance provides appearance,
                 LocalCompactMiniPlayerProgress provides if (current.dock) 0f else current.fold,
-                LocalCompactMiniPlayerProgressProvider provides if (current.dock) ({ current.fold }) else null) {
+                LocalCompactMiniPlayerProgressProvider provides if (current.dock) { { current.fold } } else null) {
                 Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
                     val settings = GlassSettings(enabled = current.glass)
                     if (current.action == 3) GlassMiniPlayerIconButton(Icons.Filled.Computer, Color.White,

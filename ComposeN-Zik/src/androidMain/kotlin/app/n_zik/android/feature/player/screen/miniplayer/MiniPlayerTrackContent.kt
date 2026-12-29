@@ -15,44 +15,46 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import app.n_zik.android.feature.player.components.information.LocalPlayerTitleArtworkTransitionRunning
-import app.n_zik.android.data.settings.miniPlayerQualityKey
-import app.n_zik.android.feature.player.screen.stats.PlaybackQualitySlot
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.feature.player.screen.stats.playbackQualityText
-import androidx.compose.runtime.key
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import kotlinx.coroutines.delay
 
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.feature.player.components.information.PlayerTitleBadges
-import app.n_zik.android.feature.player.components.information.rememberPlayerTitleBadgeTransition
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
-import app.n_zik.android.design.styling.thumbnailShape
-import app.n_zik.android.design.styling.typography
+import app.n_zik.android.core.media.isExplicit
+import app.n_zik.android.data.settings.miniPlayerQualityKey
+import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.buttons.icon.HeaderIconButton
-import app.n_zik.android.design.items.NowPlayingSongIndicator
-import app.n_zik.android.design.styling.favoritesIcon
-import app.n_zik.android.design.layout.modifiers.conditional
 import app.n_zik.android.design.icons.getDislikedIcon
 import app.n_zik.android.design.icons.getLikedIcon
-import app.n_zik.android.core.media.isExplicit
+import app.n_zik.android.design.items.NowPlayingSongIndicator
+import app.n_zik.android.design.layout.modifiers.conditional
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.favoritesIcon
 import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.thumbnailShape
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.feature.player.components.information.LocalPlayerTitleArtworkTransitionRunning
+import app.n_zik.android.feature.player.components.information.PlayerTitleBadges
+import app.n_zik.android.feature.player.components.information.rememberPlayerTitleBadgeTransition
+import app.n_zik.android.feature.player.screen.stats.PlaybackQualitySlot
+import app.n_zik.android.feature.player.screen.stats.playbackQualityText
+import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 
 @Composable
 internal fun RowScope.MiniPlayerTrackContent(
@@ -71,54 +73,9 @@ internal fun RowScope.MiniPlayerTrackContent(
     contentHeight: () -> Dp,
     artworkPadding: PaddingValues,
 ) {
-    if (showArtwork()) Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier.miniFoldSize(height = contentHeight)
-            .padding(artworkPadding)
-    ) {
-        val isCustomImage = artworkUrl?.let {
-            it.startsWith("file://") || it.contains("app_covers") || it.startsWith("modified:")
-        } == true
-
-        Box(
-            modifier = Modifier.miniFoldSize(width = { 48.dp - 12.dp * foldProgress() }, square = true)
-        ) {
-            key(artworkUrl) {
-                ImageCacheFactory.Thumbnail(
-                    shape = thumbnailShape(),
-                    thumbnailUrl = artworkUrl,
-                    fallbackIfAbsent = true,
-                    onArtworkDrawn = onArtworkDrawn,
-                    contentScale = if (isCustomImage) ContentScale.Crop else ContentScale.FillHeight,
-                    modifier = Modifier.clip(thumbnailShape()).fillMaxSize(),
-                )
-            }
-
-            // Preserve the original animation geometry, then scale its dots and gaps
-            // together with the artwork instead of squeezing a fixed-width row.
-            Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-                Box(Modifier.requiredSize(48.dp).graphicsLayer {
-                    val scale = 1f - .25f * foldProgress()
-                    scaleX = scale
-                    scaleY = scale
-                }) {
-                    NowPlayingSongIndicator(mediaItem.mediaId, player, containerSize = 48.dp)
-                }
-            }
-
-            if (likeState() != null)
-                HeaderIconButton(
-                    onClick = {},
-                    icon = if (likeState() == true) getLikedIcon() else getDislikedIcon(),
-                    color = if (likeState() == false) colorPalette().red else colorPalette().favoritesIcon,
-                    iconSize = 10.dp,
-                    placementModifier = Modifier.align( Alignment.BottomStart )
-                                       .absoluteOffset( x = (-5).dp )
-                )
-        }
-    }
-
-
+    if (showArtwork()) MiniTrackArtwork(
+        mediaItem, player, artworkUrl, onArtworkDrawn, likeState, foldProgress, contentHeight, artworkPadding,
+    )
     val badgeSize = 18.dp
     if (showSongInfo()) Column(
         verticalArrangement = Arrangement.Center,
@@ -179,6 +136,65 @@ internal fun RowScope.MiniPlayerTrackContent(
     }
 }
 
+@Composable
+private fun MiniTrackArtwork(
+    mediaItem: MediaItem,
+    player: Player,
+    artworkUrl: String?,
+    onArtworkDrawn: () -> Unit,
+    likeState: () -> Boolean?,
+    foldProgress: () -> Float,
+    contentHeight: () -> Dp,
+    artworkPadding: PaddingValues,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.miniFoldSize(height = contentHeight)
+            .padding(artworkPadding)
+    ) {
+        val isCustomImage = artworkUrl?.let {
+            it.startsWith("file://") || it.contains("app_covers") || it.startsWith("modified:")
+        } == true
+
+        Box(
+            modifier = Modifier.miniFoldSize(width = { 48.dp - 12.dp * foldProgress() }, square = true)
+        ) {
+            key(artworkUrl) {
+                ImageCacheFactory.Thumbnail(
+                    shape = thumbnailShape(),
+                    thumbnailUrl = artworkUrl,
+                    fallbackIfAbsent = true,
+                    onArtworkDrawn = onArtworkDrawn,
+                    contentScale = if (isCustomImage) ContentScale.Crop else ContentScale.FillHeight,
+                    modifier = Modifier.clip(thumbnailShape()).fillMaxSize(),
+                )
+            }
+
+            // Preserve the original animation geometry, then scale its dots and gaps
+            // together with the artwork instead of squeezing a fixed-width row.
+            Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                Box(Modifier.requiredSize(48.dp).graphicsLayer {
+                    val scale = 1f - .25f * foldProgress()
+                    scaleX = scale
+                    scaleY = scale
+                }) {
+                    NowPlayingSongIndicator(mediaItem.mediaId, player, containerSize = 48.dp)
+                }
+            }
+
+            if (likeState() != null)
+                HeaderIconButton(
+                    onClick = {},
+                    icon = if (likeState() == true) getLikedIcon() else getDislikedIcon(),
+                    color = if (likeState() == false) colorPalette().red else colorPalette().favoritesIcon,
+                    iconSize = 10.dp,
+                    placementModifier = Modifier.align( Alignment.BottomStart )
+                                       .absoluteOffset( x = (-5).dp )
+                )
+        }
+    }
+}
+
 /** Let a skip finish its first layout before starting the same badge transitions as the player. */
 @Composable
 internal fun rememberMiniBadgeHold(id: String, artworkPending: Boolean, qualityPending: Boolean): Boolean {
@@ -186,11 +202,11 @@ internal fun rememberMiniBadgeHold(id: String, artworkPending: Boolean, qualityP
     if (presented.value == id) return false
     // A cached cover can be ready before the stream. Bound the wait by track, not by each update.
     LaunchedEffect(id) {
-        kotlinx.coroutines.delay(400)
+        delay(400)
         presented.value = id
     }
     if (!artworkPending && !qualityPending) LaunchedEffect(id, Unit) {
-        repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+        repeat(2) { withFrameNanos { } }
         presented.value = id
     }
     return true
