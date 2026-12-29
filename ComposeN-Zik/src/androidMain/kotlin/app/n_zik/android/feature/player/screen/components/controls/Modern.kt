@@ -2,7 +2,7 @@
 
 package app.n_zik.android.feature.player.screen.components.controls
 
-import androidx.compose.foundation.layout.BoxScope
+import androidx.annotation.OptIn as AndroidOptIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -11,6 +11,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -35,7 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -45,17 +44,31 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
+import app.n_zik.android.data.settings.colorPaletteModeKey
+import app.n_zik.android.data.settings.colorPaletteNameKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.buttons.text.CustomElevatedButton
 import app.n_zik.android.design.glass.material.surfaces.TextContrast
 import app.n_zik.android.design.glass.material.surfaces.playerControlGlyphColor
 import app.n_zik.android.design.glass.material.surfaces.surfaceGlyphColor
-import app.n_zik.android.design.glass.material.surfaces.surfaceSourcePalette
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassScope
+import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.inScope
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.feature.player.components.artwork.LocalCarouselButtonNavigation
-import app.n_zik.android.feature.player.components.artwork.monochromeControlsColor
+import app.n_zik.android.design.icons.nativeControlIndication
+import app.n_zik.android.design.layout.modifiers.doubleShadowDrop
+import app.n_zik.android.design.state.saveable.TolerantBoolStateSaver
+import app.n_zik.android.design.styling.ColorPalette
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.theme.LocalNativeSurfaceMix
+import app.n_zik.android.design.theme.options.ColorPaletteMode
+import app.n_zik.android.design.theme.options.ColorPaletteName
+import app.n_zik.android.design.toolbar.toolbarInformation
 import app.n_zik.android.feature.player.components.artwork.playerTransportGlyph
 import app.n_zik.android.feature.player.components.artwork.playerTransportPlate
 import app.n_zik.android.feature.player.components.background.LocalPlayerArtworkUnderControls
@@ -69,33 +82,10 @@ import app.n_zik.android.feature.player.components.controls.playerTransportNativ
 import app.n_zik.android.feature.player.components.controls.playerTransportOuterShadow
 import app.n_zik.android.feature.player.components.controls.playerTransportPlayShape
 import app.n_zik.android.feature.player.components.controls.playerTransportSurface
-import app.n_zik.android.feature.player.components.controls.rememberPlayerSkipAvailability
-import app.n_zik.android.design.theme.LocalNativeSurfaceMix
-import app.n_zik.android.design.icons.nativeControlIndication
-import app.n_zik.android.design.toolbar.toolbarInformation
-import app.n_zik.android.design.theme.options.ColorPaletteMode
-import app.n_zik.android.design.theme.options.ColorPaletteName
-import app.n_zik.android.feature.player.options.PlayerControlsColors
 import app.n_zik.android.feature.player.options.PlayerPlayButtonType
-import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.design.buttons.text.CustomElevatedButton
-import app.n_zik.android.design.state.saveable.TolerantBoolStateSaver
-import app.n_zik.android.design.styling.ColorPalette
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.settings.colorPaletteModeKey
-import app.n_zik.android.data.settings.colorPaletteNameKey
-import app.n_zik.android.design.layout.modifiers.doubleShadowDrop
-import app.n_zik.android.data.settings.effectRotationKey
-import app.n_zik.android.data.settings.jumpPreviousKey
-import app.n_zik.android.data.settings.playerControlsColorsKey
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.styling.semiBold
-import app.n_zik.android.feature.player.components.controls.trySkip
 
-@androidx.annotation.OptIn(UnstableApi::class)
+@AndroidOptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ControlsModern(
@@ -123,91 +113,26 @@ fun ControlsModern(
     val (measurePlayGlyph, playBackdrop) = rememberPlayerControlBackdrop(
         transportSettings.enabled || LocalPlayerArtworkUnderControls.current, playDecisionFilm,
     )
-    val playerControlsColors by rememberPreference(playerControlsColorsKey, PlayerControlsColors.Monochrome)
-    val controlsColorText = when (playerControlsColors) {
-        PlayerControlsColors.Cover -> dynamicColorPalette.accent
-        // Monochrome follows the effective palette tone, not a hardcoded white
-        // (spec-achromatic-ramp-luminance-cap)
-        PlayerControlsColors.Monochrome -> monochromeControlsColor(surfaceSourcePalette())
-        else -> colorPalette().accent
-    }
-    val controlsColorAccent = when (playerControlsColors) {
-        PlayerControlsColors.Cover -> dynamicColorPalette.accent
-        // Monochrome follows the effective palette tone, not a hardcoded white
-        // (spec-achromatic-ramp-luminance-cap)
-        PlayerControlsColors.Monochrome -> monochromeControlsColor(surfaceSourcePalette())
-        else -> colorPalette().accent
-    }
-    var effectRotationEnabled by rememberPreference(effectRotationKey, false)
-    // Issue #881 (gh-881): tolerant saver (spec M5).
-    var isRotated by rememberSaveable(saver = TolerantBoolStateSaver("modern.controls.isRotated")) { mutableStateOf(false) }
+    val controlsColorText = transportControlColor(dynamicColorPalette)
+    val isRotated = rememberSaveable(saver = TolerantBoolStateSaver("modern.controls.isRotated")) { mutableStateOf(false) }
     val rotationAngle by animateFloatAsState(
-        targetValue = if (isRotated) 360F else 0f,
+        targetValue = if (isRotated.value) 360F else 0f,
         animationSpec = tween(durationMillis = 200), label = ""
     )
-    val jumpPrevious by rememberPreference(jumpPreviousKey, "3")
-    // Listen Together guest lock (spec-listen-together): guests in a room cannot
-    // skip tracks; play/pause stays available.
-
-    // Locked controls are also visibly disabled (spec-listen-together-guest-lock-hardening).
-    val listenTogetherGuestLock by app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
-    val context = LocalContext.current
-    val skipAvailability by rememberPlayerSkipAvailability(player)
-    val previousEnabled = !listenTogetherGuestLock && skipAvailability.previous
-    val nextEnabled = !listenTogetherGuestLock && skipAvailability.next
-    val carouselNavigation = LocalCarouselButtonNavigation.current
+    val actions = transportControlActions(player, binder, shouldBePlaying, isRotated, onShowSpeedPlayerDialog)
+    val previousEnabled = actions.previousEnabled
+    val nextEnabled = actions.nextEnabled
     val previousLabel = stringResource(R.string.player_action_previous)
     val playPauseLabel = stringResource(
         if (shouldBePlaying) R.string.player_notification_pause else R.string.player_action_play,
     )
     val nextLabel = stringResource(R.string.player_action_next)
 
-    fun skip(forward: Boolean) {
-        val accepted = skipAvailability.trySkip(player, forward, listenTogetherGuestLock, carouselNavigation) {
-            jumpPrevious
-        }
-        if (accepted && effectRotationEnabled) isRotated = !isRotated
-    }
-
-    val togglePlayback: () -> Unit = {
-        if (shouldBePlaying) {
-            if (binder == null) player.pause() else binder.gracefulPause()
-        } else {
-            if (binder == null) player.play() else binder.gracefulPlay()
-        }
-        if (effectRotationEnabled) isRotated = !isRotated
-    }
-    // A guest may play or pause but cannot change playback speed.
-    val showSpeedDialog: () -> Unit = {
-        if (listenTogetherGuestLock) ListenTogetherGuestGuardPlayer.reportUiBlockedOp(context)
-        else onShowSpeedPlayerDialog()
-    }
-
   if (playerPlayButtonType != PlayerPlayButtonType.Disabled) {
-      CustomElevatedButton(
-          glassTransport = true,
-          enabled = previousEnabled,
-          onLongClick = toolbarInformation(previousLabel),
-          backgroundColor = playerTransportNativeFill(transportFilm, transportSettings),
-          onClick = { skip(forward = false) },
-          modifier = Modifier
-              .size(55.dp)
-              .then(if (transportGlass) Modifier.playerTransportOuterShadow() else Modifier.doubleShadowDrop(uiRoundnessShape(), 4.dp, 8.dp))
-              .clip(uiRoundnessShape())
-              .playerTransportAction(previousLabel)
-              .alpha(if (previousEnabled) 1f else 0.38f)
-              .playerTransportSurface(transportFilm, settings = transportSettings, drawShadow = false)
-      ) {
-          Image(
-              painter = painterResource(R.drawable.play_skip_back),
-              contentDescription = null,
-              colorFilter = ColorFilter.tint(playerTransportGlyph(controlsColorText, transportSettings, transportFilm, enabled = previousEnabled)),
-              modifier = Modifier
-                  .padding(10.dp)
-                  .size(26.dp)
-                  .rotate(rotationAngle)
-          )
-      }
+        ModernSkipButton(
+            previousEnabled, previousLabel, R.drawable.play_skip_back, rotationAngle,
+            transportFilm, transportSettings, transportGlass, controlsColorText,
+        ) { actions.skip(false) }
 
       if (playerPlayButtonType == PlayerPlayButtonType.CircularRibbed){
           val playShape = playerTransportPlayShape(playerPlayButtonType, rotationAngle)
@@ -220,10 +145,9 @@ fun ControlsModern(
                  .combinedClickable(
                      indication = playerTransportIndication(nativeControlIndication()),
                      interactionSource = playInteraction,
-                     onClick = togglePlayback,
-                     onLongClick = showSpeedDialog
+                     onClick = actions.togglePlayback,
+                     onLongClick = actions.showSpeedDialog
                  )
-
 
           ) {
               ModernRibbedPlayContent(
@@ -245,8 +169,8 @@ fun ControlsModern(
           CustomElevatedButton(
           glassTransport = true,
               backgroundColor = playerTransportNativeFill(playFilm, transportSettings),
-              onClick = togglePlayback,
-              onLongClick = showSpeedDialog,
+              onClick = actions.togglePlayback,
+              onLongClick = actions.showSpeedDialog,
               modifier = Modifier
                   .then(if (transportGlass) Modifier.playerTransportOuterShadow() else Modifier.doubleShadowDrop(uiRoundnessShape(), 4.dp, 8.dp))
                   .clip(uiRoundnessShape())
@@ -269,31 +193,10 @@ fun ControlsModern(
           }
       }
 
-    CustomElevatedButton(
-          glassTransport = true,
-        enabled = nextEnabled,
-        onLongClick = toolbarInformation(nextLabel),
-        backgroundColor = playerTransportNativeFill(transportFilm, transportSettings),
-        onClick = { skip(forward = true) },
-        modifier = Modifier
-            .size(55.dp)
-            .then(if (transportGlass) Modifier.playerTransportOuterShadow() else Modifier.doubleShadowDrop(uiRoundnessShape(), 4.dp, 8.dp))
-            .clip(uiRoundnessShape())
-            .playerTransportAction(nextLabel)
-            .alpha(if (nextEnabled) 1f else 0.38f)
-            .playerTransportSurface(transportFilm, settings = transportSettings, drawShadow = false)
-
-      ) {
-          Image(
-              painter = painterResource(R.drawable.play_skip_forward),
-              contentDescription = null,
-              colorFilter = ColorFilter.tint(playerTransportGlyph(controlsColorText, transportSettings, transportFilm, enabled = nextEnabled)),
-              modifier = Modifier
-                  .padding(10.dp)
-                  .size(26.dp)
-                  .rotate(rotationAngle)
-          )
-      }
+        ModernSkipButton(
+            nextEnabled, nextLabel, R.drawable.play_skip_forward, rotationAngle,
+            transportFilm, transportSettings, transportGlass, controlsColorText,
+        ) { actions.skip(true) }
   }
 
   if (playerPlayButtonType == PlayerPlayButtonType.Disabled) {
@@ -304,38 +207,10 @@ fun ControlsModern(
           modifier = Modifier
               .fillMaxWidth()
       ) {
-          PlayerTransportControlMotion(previousInteraction, modifier = Modifier.alpha(if (previousEnabled) 1f else 0.38f), enabled = previousEnabled)
-          {
-              Icon(
-                  painter = painterResource(R.drawable.play_skip_back),
-                  contentDescription = null,
-                  modifier = Modifier
-                      .offset(x = 8.dp, y = 8.dp)
-                      .blur(4.dp)
-                      .size(38.dp)
-                      .rotate(rotationAngle),
-                  tint = Color.Black
-              )
-              Image(
-                  painter = painterResource(R.drawable.play_skip_back),
-                  contentDescription = null,
-                  colorFilter = ColorFilter.tint(playerControlGlyphColor(controlsColorAccent, enabled = previousEnabled)),
-                  modifier = Modifier
-                      .padding(10.dp)
-                      .size(34.dp)
-                      .rotate(rotationAngle)
-                      .playerTransportAction(previousLabel)
-                      .playerTransportFeedback(previousInteraction, enabled = previousEnabled)
-                      .clip(uiRoundnessShape()).combinedClickable(
-                          interactionSource = previousInteraction,
-                          indication = null,
-                          enabled = previousEnabled,
-                          onClick = { skip(forward = false) },
-                          onLongClick = toolbarInformation(previousLabel),
-                          onLongClickLabel = previousLabel,
-                      )
-              )
-          }
+            ModernBareSkip(
+                previousInteraction, previousEnabled, previousLabel, R.drawable.play_skip_back,
+                controlsColorText, rotationAngle,
+            ) { actions.skip(false) }
 
           PlayerTransportControlMotion(playInteraction,
               modifier = Modifier) {
@@ -352,7 +227,7 @@ fun ControlsModern(
               Image(
                   painter = painterResource(if (shouldBePlaying) R.drawable.pause else R.drawable.play),
                   contentDescription = null,
-                  colorFilter = ColorFilter.tint(playerControlGlyphColor(controlsColorAccent, measuredBackdrop = playBackdrop)),
+                  colorFilter = ColorFilter.tint(playerControlGlyphColor(controlsColorText, measuredBackdrop = playBackdrop)),
                   modifier = Modifier
                       .rotate(rotationAngle)
                       .size(44.dp)
@@ -363,51 +238,104 @@ fun ControlsModern(
                       .clip(uiRoundnessShape()).combinedClickable(
                           interactionSource = playInteraction,
                           indication = null,
-                          onClick = togglePlayback,
-                          onLongClick = showSpeedDialog
+                          onClick = actions.togglePlayback,
+                          onLongClick = actions.showSpeedDialog
                       )
               )
 
           }
 
-          PlayerTransportControlMotion(nextInteraction, modifier = Modifier.alpha(if (nextEnabled) 1f else 0.38f), enabled = nextEnabled) {
-              Icon(
-                  painter = painterResource(R.drawable.play_skip_forward),
-                  contentDescription = null,
-                  modifier = Modifier
-                      .offset(x = 8.dp, y = 8.dp)
-                      .blur(4.dp)
-                      .size(38.dp)
-                      .rotate(rotationAngle),
-                  tint = Color.Black
-              )
-              Image(
-                  painter = painterResource(R.drawable.play_skip_forward),
-                  contentDescription = null,
-                  colorFilter = ColorFilter.tint(playerControlGlyphColor(controlsColorAccent, enabled = nextEnabled)),
-                  modifier = Modifier
-                      .padding(10.dp)
-                      .size(34.dp)
-                      .rotate(rotationAngle)
-                      .playerTransportAction(nextLabel)
-                      .playerTransportFeedback(nextInteraction, enabled = nextEnabled)
-                      .clip(uiRoundnessShape()).combinedClickable(
-                          interactionSource = nextInteraction,
-                          indication = null,
-                          enabled = nextEnabled,
-                          onClick = { skip(forward = true) },
-                          onLongClick = toolbarInformation(nextLabel),
-                          onLongClickLabel = nextLabel,
-                      )
-              )
-          }
+            ModernBareSkip(
+                nextInteraction, nextEnabled, nextLabel, R.drawable.play_skip_forward,
+                controlsColorText, rotationAngle,
+            ) { actions.skip(true) }
       }
   }
 
-
-
 }
 
+@Composable
+private fun ModernSkipButton(
+    enabled: Boolean,
+    label: String,
+    icon: Int,
+    rotationAngle: Float,
+    transportFilm: Color,
+    transportSettings: GlassSettings,
+    transportGlass: Boolean,
+    controlsColorText: Color,
+    onClick: () -> Unit,
+) {
+  CustomElevatedButton(
+      glassTransport = true,
+      enabled = enabled,
+      onLongClick = toolbarInformation(label),
+      backgroundColor = playerTransportNativeFill(transportFilm, transportSettings),
+      onClick = onClick,
+      modifier = Modifier
+          .size(55.dp)
+          .then(if (transportGlass) Modifier.playerTransportOuterShadow() else Modifier.doubleShadowDrop(uiRoundnessShape(), 4.dp, 8.dp))
+          .clip(uiRoundnessShape())
+          .playerTransportAction(label)
+          .alpha(if (enabled) 1f else 0.38f)
+          .playerTransportSurface(transportFilm, settings = transportSettings, drawShadow = false)
+  ) {
+      Image(
+          painter = painterResource(icon),
+          contentDescription = null,
+          colorFilter = ColorFilter.tint(playerTransportGlyph(controlsColorText, transportSettings, transportFilm, enabled = enabled)),
+          modifier = Modifier
+              .padding(10.dp)
+              .size(26.dp)
+              .rotate(rotationAngle)
+      )
+  }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ModernBareSkip(
+    interaction: MutableInteractionSource,
+    enabled: Boolean,
+    label: String,
+    icon: Int,
+    controlsColorText: Color,
+    rotationAngle: Float,
+    onClick: () -> Unit,
+) {
+  PlayerTransportControlMotion(interaction, modifier = Modifier.alpha(if (enabled) 1f else 0.38f), enabled = enabled)
+  {
+      Icon(
+          painter = painterResource(icon),
+          contentDescription = null,
+          modifier = Modifier
+              .offset(x = 8.dp, y = 8.dp)
+              .blur(4.dp)
+              .size(38.dp)
+              .rotate(rotationAngle),
+          tint = Color.Black
+      )
+      Image(
+          painter = painterResource(icon),
+          contentDescription = null,
+          colorFilter = ColorFilter.tint(playerControlGlyphColor(controlsColorText, enabled = enabled)),
+          modifier = Modifier
+              .padding(10.dp)
+              .size(34.dp)
+              .rotate(rotationAngle)
+              .playerTransportAction(label)
+              .playerTransportFeedback(interaction, enabled = enabled)
+              .clip(uiRoundnessShape()).combinedClickable(
+                  interactionSource = interaction,
+                  indication = null,
+                  enabled = enabled,
+                  onClick = onClick,
+                  onLongClick = toolbarInformation(label),
+                  onLongClickLabel = label,
+              )
+      )
+  }
+}
 @Composable
 internal fun BoxScope.TransportSpeedLabel(
     playbackSpeed: Float,

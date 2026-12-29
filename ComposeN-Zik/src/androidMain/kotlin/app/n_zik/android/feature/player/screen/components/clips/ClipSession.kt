@@ -2,6 +2,7 @@ package app.n_zik.android.feature.player.screen.components.clips
 
 import java.net.UnknownHostException
 import java.util.Locale
+
 import android.content.Context
 import android.net.ConnectivityManager
 import android.os.SystemClock
@@ -24,8 +25,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.R
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.metering.isConnectionMetered
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.data.settings.videoSubtitleLanguageKey
+import app.n_zik.android.data.settings.videoSubtitlesEnabledKey
 import app.n_zik.android.design.menu.state.MenuState
+import app.n_zik.android.feature.player.screen.components.video.PlayerMusicVideo
 import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
 import app.n_zik.android.playback.services.video.AutoVideoQuality
 import app.n_zik.android.playback.services.video.PlayerVideoSource
@@ -34,17 +42,11 @@ import app.n_zik.android.playback.services.video.VideoThroughput
 import app.n_zik.android.playback.services.video.createPlayerVideoMediaSource
 import app.n_zik.android.playback.services.video.videoHeightLimit
 import app.n_zik.android.playback.services.video.videoQualityForNetwork
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.metering.isConnectionMetered
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.settings.videoSubtitleLanguageKey
-import app.n_zik.android.data.settings.videoSubtitlesEnabledKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.clips.CaptionSelectionUnavailable
 import app.n_zik.innertube.requests.clips.ClipCaptions
 import app.n_zik.innertube.requests.clips.ClipCue
 import app.n_zik.innertube.requests.clips.clipCaptions
-import app.n_zik.android.feature.player.screen.components.video.PlayerMusicVideo
 
 internal fun Context.clipMetered(): Boolean? {
     val manager = getSystemService(ConnectivityManager::class.java) ?: return null
@@ -257,14 +259,7 @@ internal class ClipSession(
         val failed = stream
         renewing = true
         changing = true
-        // One renewal per clip, including quality changes and their rollback.
-        val direct = !renewalUsed && directExpired && failed.source is PlayerVideoSource.Direct
-        val sabr = !renewalUsed && failure != null && failed.source is PlayerVideoSource.Sabr
-        val renewed = if (direct || sabr) {
-            renewalUsed = true
-            Timber.tag("PlayerMusicVideo").d("Renewing clip transport")
-            failed.renew(if (direct) null else failure, activeQuality.limit)
-        } else null
+        val renewed = renewExpiredTransport(failed, directExpired, failure)
         if (!current() || stream !== failed) return
         val candidate = renewed ?: previous?.takeIf { awaitingFrame }
         val owned = candidate?.ownsSession() == true
@@ -283,6 +278,20 @@ internal class ClipSession(
         prepare(candidate)
     }
 
+    private suspend fun renewExpiredTransport(
+        failed: PlayerVideoStream,
+        directExpired: Boolean,
+        failure: SabrBootstrapExpiredException?,
+    ): PlayerVideoStream? {
+        // Only one renewal per clip, including quality changes and their rollback.
+        if (renewalUsed) return null
+        val direct = directExpired && failed.source is PlayerVideoSource.Direct
+        val sabr = failure != null && failed.source is PlayerVideoSource.Sabr
+        if (!direct && !sabr) return null
+        renewalUsed = true
+        Timber.tag("PlayerMusicVideo").d("Renewing clip transport")
+        return failed.renew(if (direct) null else failure, activeQuality.limit)
+    }
     fun confirmFrame() {
         if (renewing) return
         if (!awaitingFrame) return
@@ -327,24 +336,7 @@ internal fun ClipEffects(clip: ClipSession, session: PlayerMusicVideo, audio: Pl
     val target = clip.targetQuality(defaultQuality)
     LaunchedEffect(clip, target.setting == 0, audio, video) {
         if (target.setting != 0 || audio == null) return@LaunchedEffect
-        var checkNetworkAt = 0L
-        var restricted = clip.metered
-        fun current() = session.clip === clip && session.player === video && audio.currentMediaItem?.mediaId == clip.mediaId
-        while (current()) {
-            val now = SystemClock.elapsedRealtime()
-            if (now >= checkNetworkAt) {
-                restricted = context.clipMetered() ?: restricted
-                checkNetworkAt = now + 2_000L
-            }
-            val playing = audio.isPlaying && video.playWhenReady
-            if (clip.adapt(now, playing, video.playbackState == Player.STATE_BUFFERING, restricted)) {
-                clip.recoverVideo(null, ::current, session::unavailable) { replacement ->
-                    session.videoSize = VideoSize.UNKNOWN
-                    video.prepareClip(clip.mediaSource(), replacement, audio)
-                }
-            }
-            delay(250L)
-        }
+        adaptVideoQuality(context, session, clip, audio, video)
     }
     LaunchedEffect(clip.requested, target, clip.awaitingFrame, clip.renewing, clip.autoRetry) {
         if (audio == null) return@LaunchedEffect
@@ -357,7 +349,42 @@ internal fun ClipEffects(clip: ClipSession, session: PlayerMusicVideo, audio: Pl
             video.prepareClip(clip.mediaSource(), replacement, audio)
         }
     }
+    ClipCaptionEffects(clip, video)
+}
 
+@OptIn(UnstableApi::class)
+private suspend fun adaptVideoQuality(
+    context: Context,
+    session: PlayerMusicVideo,
+    clip: ClipSession,
+    audio: Player,
+    video: ExoPlayer,
+) {
+    var checkNetworkAt = 0L
+    var restricted = clip.metered
+    val current = {
+        session.clip === clip && session.player === video && audio.currentMediaItem?.mediaId == clip.mediaId
+    }
+    while (current()) {
+        val now = SystemClock.elapsedRealtime()
+        if (now >= checkNetworkAt) {
+            restricted = context.clipMetered() ?: restricted
+            checkNetworkAt = now + 2_000L
+        }
+        val playing = audio.isPlaying && video.playWhenReady
+        if (clip.adapt(now, playing, video.playbackState == Player.STATE_BUFFERING, restricted)) {
+            clip.recoverVideo(null, current, session::unavailable) { replacement ->
+                session.videoSize = VideoSize.UNKNOWN
+                video.prepareClip(clip.mediaSource(), replacement, audio)
+            }
+        }
+        delay(250L)
+    }
+}
+
+@Composable
+@OptIn(UnstableApi::class)
+private fun ClipCaptionEffects(clip: ClipSession, video: ExoPlayer) {
     val enabled by rememberPreference(videoSubtitlesEnabledKey, false)
     val preference by rememberPreference(videoSubtitleLanguageKey, "")
     val language = preference.ifBlank { Locale.getDefault().toLanguageTag() }
@@ -366,21 +393,7 @@ internal fun ClipEffects(clip: ClipSession, session: PlayerMusicVideo, audio: Pl
     var loaded by remember(clip) { mutableStateOf<Triple<String, String?, String?>?>(null) }
     LaunchedEffect(clip, needed, selection, clip.retry) {
         if (!needed || loaded == selection && clip.cues != null) return@LaunchedEffect
-        clip.cues = null
-        clip.cueError = null
-        clip.cueIndex = -1
-        val videoId = clip.stream.videoId
-        try {
-            val result = withContext(NzikDispatchers.DATA) {
-                Innertube.clipCaptions(videoId, language, selection.second, selection.third)
-            }
-            clip.captions = result
-            clip.cues = result.cues
-            loaded = selection
-        } catch (error: Exception) {
-            val message = clipError(error)
-            if (!clip.fallbackRestoredCaption(error)) clip.cueError = message
-        }
+        clip.loadCaptions(selection) { loaded = selection }
     }
     LaunchedEffect(needed, clip.cues, video) {
         val cues = clip.cues
@@ -389,5 +402,26 @@ internal fun ClipEffects(clip: ClipSession, session: PlayerMusicVideo, audio: Pl
             clip.cueIndex = cues.atPosition(video.currentPosition)
             delay(100)
         }
+    }
+}
+
+private suspend fun ClipSession.loadCaptions(
+    selection: Triple<String, String?, String?>,
+    onLoaded: () -> Unit,
+) {
+    cues = null
+    cueError = null
+    cueIndex = -1
+    val videoId = stream.videoId
+    try {
+        val result = withContext(NzikDispatchers.DATA) {
+            Innertube.clipCaptions(videoId, selection.first, selection.second, selection.third)
+        }
+        captions = result
+        cues = result.cues
+        onLoaded()
+    } catch (error: Exception) {
+        val message = clipError(error)
+        if (!fallbackRestoredCaption(error)) cueError = message
     }
 }

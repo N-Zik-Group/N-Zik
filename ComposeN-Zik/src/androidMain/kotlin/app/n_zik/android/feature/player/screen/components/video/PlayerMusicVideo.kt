@@ -2,8 +2,8 @@ package app.n_zik.android.feature.player.screen.components.video
 
 import kotlin.math.abs
 
+import android.content.Context
 import android.graphics.Rect
-import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -22,34 +22,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import timber.log.Timber
 
+import app.n_zik.android.core.formatting.durationTextToMillis
+import app.n_zik.android.data.settings.DEFAULT_VIDEO_QUALITY
 import app.n_zik.android.data.settings.MediaVisibility
 import app.n_zik.android.data.settings.MediaVisibilitySnapshot
-import app.n_zik.android.feature.player.options.PlayerOpeningMode
-import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
-import app.n_zik.android.playback.services.video.canResolvePlayerVideo
-import app.n_zik.android.playback.services.engine.isExpiredUrlError
-import app.n_zik.android.playback.services.video.resolvePlayerVideo
-import app.n_zik.android.playback.services.video.videoQualityForNetwork
-import app.n_zik.android.data.settings.DEFAULT_VIDEO_QUALITY
-import app.n_zik.android.core.formatting.durationTextToMillis
 import app.n_zik.android.data.settings.playerLastModeWasVideoKey
 import app.n_zik.android.data.settings.playerOpeningModeKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.videoQualityKey
+import app.n_zik.android.feature.player.options.PlayerOpeningMode
 import app.n_zik.android.feature.player.screen.components.clips.ClipEffects
 import app.n_zik.android.feature.player.screen.components.clips.ClipSession
 import app.n_zik.android.feature.player.screen.components.clips.clipMetered
-import app.n_zik.android.feature.player.screen.components.clips.prepareClip
+import app.n_zik.android.playback.services.video.canResolvePlayerVideo
+import app.n_zik.android.playback.services.video.resolvePlayerVideo
+import app.n_zik.android.playback.services.video.videoQualityForNetwork
 
 internal suspend inline fun awaitVideoAudioDuration(read: () -> Long): Long {
     // At a track transition the player can still be preparing its timeline.
@@ -175,7 +168,6 @@ internal fun rememberPlayerMusicVideo(
         lastModeWasVideo = it
     }
     val session = remember { PlayerMusicVideo { onModeChosen(it) } }
-    var openingModeApplied by remember { mutableStateOf(false) }
     var item by remember(audio) { mutableStateOf(audio?.currentMediaItem) }
     var revision by remember(audio) { mutableIntStateOf(0) }
     var started by remember { mutableStateOf(false) }
@@ -199,174 +191,20 @@ internal fun rememberPlayerMusicVideo(
         onDispose { audio?.removeListener(listener) }
     }
 
-    LaunchedEffect(enabled, audio, revision, collapsed, inPip, visibility) {
-        if (visibility.hidden) {
-            // Restoring visibility during this playback must not automatically reopen the clip.
-            openingModeApplied = !collapsed
-            session.selectVideo(false)
-        } else if (!enabled || collapsed && !inPip) {
-            openingModeApplied = false
-            session.selectVideo(false)
-            session.manualSearchQuery = null
-        } else if (!inPip && !openingModeApplied && item != null) {
-            openingModeApplied = true
-            session.applyOpeningMode(
-                openingMode.opensInVideo(lastModeWasVideo) && item?.let(::canResolvePlayerVideo) == true,
-            )
-        }
-        if (inPip) {
-            session.fullscreen = false
-            session.clip?.menu?.hide()
-        }
-    }
-
-    val active = !visibility.hidden && enabled && started && (!collapsed || inPip) && session.selected
+    VideoOpeningEffect(
+        session, enabled, audio, revision, collapsed, inPip, visibility,
+        hasItem = { item != null },
+        shouldOpen = { shouldOpenVideo(openingMode, lastModeWasVideo, item) },
+    )
+    val active = session.canPlayVideo(visibility, enabled, started, collapsed, inPip)
     LaunchedEffect(audio, item, revision, active, visibility) {
         val current = item ?: return@LaunchedEffect
         if (!active || audio == null) return@LaunchedEffect
-        if (!canResolvePlayerVideo(current)) {
-            session.unavailable()
-            return@LaunchedEffect
-        }
-        val duration = awaitVideoAudioDuration {
-            if (audio.currentMediaItem?.mediaId != current.mediaId || !session.selected) return@LaunchedEffect
-            audio.duration.takeIf { it > 0 } ?: audio.currentMediaItem?.mediaMetadata?.extras
-                ?.getString("durationText")?.let(::durationTextToMillis) ?: C.TIME_UNSET
-        }
-        val resolvedItem = audio.currentMediaItem?.takeIf { it.mediaId == current.mediaId } ?: return@LaunchedEffect
-        val initialQuality = session.initialQualityFor(current.mediaId, quality)
-        val metered = context.clipMetered() ?: false
-        val stream = resolvePlayerVideo(resolvedItem, duration) { videoId ->
-            videoQualityForNetwork(initialQuality(videoId), metered)
-        }
-        val owned = stream?.ownsSession() == true
-        if (!visibility.permitsMedia() || !started || !session.selected || current.mediaId != audio.currentMediaItem?.mediaId) return@LaunchedEffect
-        if (stream == null || !owned) {
-            session.unavailable()
-            return@LaunchedEffect
-        }
-        val clip = ClipSession(current.mediaId, stream, initialQuality(stream.videoId), metered)
-        val video = ExoPlayer.Builder(context.applicationContext).build()
-        fun currentClip() = visibility.permitsMedia() && started && session.selected && session.clip === clip &&
-            session.player === video && audio.currentMediaItem?.mediaId == clip.mediaId
-
-        val listener = object : Player.Listener {
-            override fun onRenderedFirstFrame() {
-                if (!currentClip() || clip.renewing) return
-                val rendered = clip.stream
-                launch {
-                    val valid = rendered.ownsSession()
-                    if (!currentClip() || clip.renewing || clip.stream !== rendered) return@launch
-                    if (!valid) {
-                        session.unavailable()
-                        return@launch
-                    }
-                    clip.confirmFrame()
-                    session.ready = true
-                    Timber.tag("PlayerMusicVideo").d("Rendered first frame (%s)", rendered.source.javaClass.simpleName)
-                }
-            }
-
-            override fun onVideoSizeChanged(videoSize: VideoSize) {
-                session.videoSize = videoSize
-            }
-
-            override fun onPlayerError(error: PlaybackException) {
-                Timber.tag("PlayerMusicVideo").w("Video playback failed (%d)", error.errorCode)
-                if (!currentClip() || clip.renewing) return
-                val expired = generateSequence<Throwable>(error) { it.cause }.take(16)
-                    .filterIsInstance<SabrBootstrapExpiredException>().firstOrNull()
-                session.ready = false
-                launch(start = CoroutineStart.UNDISPATCHED) {
-                    clip.recoverVideo(expired, ::currentClip, session::unavailable, directExpired = error.isExpiredUrlError()) { replacement ->
-                        session.videoSize = VideoSize.UNKNOWN
-                        video.prepareClip(clip.mediaSource(), replacement, audio)
-                    }
-                }
-            }
-        }
-        val driftPolicy = VideoDriftPolicy()
-        var heldPosition: Long? = null
-        fun synchronize(forceSeek: Boolean) {
-            val audioPosition = audio.currentPosition.coerceAtLeast(0)
-            val position = clip.stream.positionForAudio(audioPosition)
-            val hold = clip.stream.holdsFrameAt(audioPosition)
-            val alignBoundary = if (hold) heldPosition != position else heldPosition != null
-            heldPosition = position.takeIf { hold }
-            val nowMs = SystemClock.elapsedRealtime()
-            val driftMs = position - video.currentPosition
-            val audioPlaying = audio.isPlaying && !hold
-            val canCatchUp = audioPlaying && video.playbackState == Player.STATE_READY
-            val seek = driftPolicy.seekFor(nowMs, driftMs, canCatchUp, forceSeek, alignBoundary)
-            val audioParameters = audio.playbackParameters
-            if (seek != VideoSeek.None) {
-                clip.onSeek(nowMs)
-                video.seekTo(position)
-                driftPolicy.didSeek(nowMs, seek)
-                video.playbackParameters = audioParameters
-            } else {
-                val correction = videoSpeedCorrection(driftMs, canCatchUp)
-                video.playbackParameters = audioParameters.withSpeed(audioParameters.speed * (1f + correction))
-            }
-            video.playWhenReady = audioPlaying
-        }
-        val audioListener = object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                if (player.currentMediaItem?.mediaId != current.mediaId) {
-                    video.pause()
-                    return
-                }
-                val paused = events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) && !player.playWhenReady
-                synchronize(paused || events.contains(Player.EVENT_POSITION_DISCONTINUITY))
-            }
-        }
-
-        try {
-            video.volume = 0f
-            video.trackSelectionParameters = video.trackSelectionParameters.buildUpon()
-                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-                .build()
-            video.addListener(listener)
-            audio.addListener(audioListener)
-            video.playbackParameters = audio.playbackParameters
-            session.player = video
-            session.resumeClip(clip)
-            video.prepareClip(clip.mediaSource(), stream, audio)
-            var lastCheck = SystemClock.elapsedRealtime()
-            while (true) {
-                delay(if (clip.stream.hasMappedSegments && audio.isPlaying) 100L else 750L)
-                if (!currentClip()) break
-                val now = SystemClock.elapsedRealtime()
-                if (clip.firstFrameTimedOut(now, session.ready)) {
-                    clip.recoverVideo(null, ::currentClip, session::unavailable) { replacement ->
-                        session.videoSize = VideoSize.UNKNOWN
-                        video.prepareClip(clip.mediaSource(), replacement, audio)
-                    }
-                    if (!currentClip()) break
-                }
-                if (now - lastCheck >= 750L) {
-                    lastCheck = now
-                    val valid = clip.stream.ownsSession()
-                    if (!currentClip()) break
-                    if (!valid) {
-                        session.unavailable()
-                        break
-                    }
-                }
-                synchronize(forceSeek = false)
-            }
-        } finally {
-            audio.removeListener(audioListener)
-            video.removeListener(listener)
-            if (session.player === video) {
-                session.ready = false
-                session.player = null
-                if (session.clip === clip) session.suspendClip()
-                session.videoSize = VideoSize.UNKNOWN
-                session.sourceRect = null
-            }
-            video.release()
-        }
+        val clip = session.resolveClip(context, current, audio, { quality }) {
+            visibility.permitsMedia() && started
+        } ?: return@LaunchedEffect
+        PlayerClipPlayback(session, audio, clip, this) { visibility.permitsMedia() && started }
+            .play(context)
     }
     session.clip?.takeIf { active }?.let { clip ->
         key(clip) {
@@ -376,6 +214,53 @@ internal fun rememberPlayerMusicVideo(
     return session
 }
 
+private fun shouldOpenVideo(mode: PlayerOpeningMode, lastVideo: Boolean, item: MediaItem?): Boolean =
+    mode.opensInVideo(lastVideo) && item?.let(::canResolvePlayerVideo) == true
+
+private fun PlayerMusicVideo.canPlayVideo(
+    visibility: MediaVisibilitySnapshot,
+    enabled: Boolean,
+    started: Boolean,
+    collapsed: Boolean,
+    inPip: Boolean,
+): Boolean = !visibility.hidden && enabled && started && (!collapsed || inPip) && selected
+
+@OptIn(UnstableApi::class)
+private suspend fun PlayerMusicVideo.resolveClip(
+    context: Context,
+    current: MediaItem,
+    audio: Player,
+    quality: () -> Int,
+    visible: () -> Boolean,
+): ClipSession? {
+    if (!canResolvePlayerVideo(current)) {
+        unavailable()
+        return null
+    }
+    val duration = audio.videoAudioDuration(current.mediaId) { selected } ?: return null
+    val resolvedItem = audio.currentMediaItem?.takeIf { it.mediaId == current.mediaId } ?: return null
+    val initialQuality = initialQualityFor(current.mediaId, quality())
+    val metered = context.clipMetered() ?: false
+    val stream = resolvePlayerVideo(resolvedItem, duration) { videoId ->
+        videoQualityForNetwork(initialQuality(videoId), metered)
+    }
+    val owned = stream?.ownsSession() == true
+    if (!visible() || !selected || current.mediaId != audio.currentMediaItem?.mediaId) return null
+    if (stream == null || !owned) {
+        unavailable()
+        return null
+    }
+    return ClipSession(current.mediaId, stream, initialQuality(stream.videoId), metered)
+}
+
+@OptIn(UnstableApi::class)
+private suspend fun Player.videoAudioDuration(mediaId: String, selected: () -> Boolean): Long? {
+    return awaitVideoAudioDuration {
+        if (currentMediaItem?.mediaId != mediaId || !selected()) return null
+        duration.takeIf { it > 0 } ?: currentMediaItem?.mediaMetadata?.extras
+            ?.getString("durationText")?.let(::durationTextToMillis) ?: C.TIME_UNSET
+    }
+}
 internal enum class VideoSeek { None, Align, Automatic }
 
 /** A seek flushes the decoder. Allow one automatic seek per drift episode before using rate correction. */
@@ -403,3 +288,41 @@ internal class VideoDriftPolicy {
 
 internal fun videoSpeedCorrection(driftMs: Long, canCatchUp: Boolean): Float =
     if (canCatchUp && abs(driftMs) > 80L) (driftMs / 2_500f).coerceIn(-0.15f, 0.15f) else 0f
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun VideoOpeningEffect(
+    session: PlayerMusicVideo,
+    enabled: Boolean,
+    audio: Player?,
+    revision: Int,
+    collapsed: Boolean,
+    inPip: Boolean,
+    visibility: MediaVisibilitySnapshot,
+    hasItem: () -> Boolean,
+    shouldOpen: () -> Boolean,
+) {
+    var openingModeApplied by remember { mutableStateOf(false) }
+    LaunchedEffect(enabled, audio, revision, collapsed, inPip, visibility) {
+        when {
+            visibility.hidden -> {
+                // Restoring visibility during this playback must not automatically reopen the clip.
+                openingModeApplied = !collapsed
+                session.selectVideo(false)
+            }
+            !enabled || collapsed && !inPip -> {
+                openingModeApplied = false
+                session.selectVideo(false)
+                session.manualSearchQuery = null
+            }
+            !inPip && !openingModeApplied && hasItem() -> {
+                openingModeApplied = true
+                session.applyOpeningMode(shouldOpen())
+            }
+        }
+        if (inPip) {
+            session.fullscreen = false
+            session.clip?.menu?.hide()
+        }
+    }
+}

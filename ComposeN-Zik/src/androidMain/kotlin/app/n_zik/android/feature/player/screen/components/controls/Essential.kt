@@ -2,6 +2,7 @@
 
 package app.n_zik.android.feature.player.screen.components.controls
 
+import androidx.annotation.OptIn as AndroidOptIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -26,10 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -38,12 +39,31 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.launch
 
 import app.n_zik.android.R
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.colorPaletteModeKey
+import app.n_zik.android.data.settings.colorPaletteNameKey
+import app.n_zik.android.data.settings.playerBackgroundColorsKey
+import app.n_zik.android.data.settings.queueLoopTypeKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.data.sync.YouTubeSync
 import app.n_zik.android.design.glass.material.surfaces.playerControlGlyphColor
 import app.n_zik.android.design.glass.material.surfaces.surfaceSourcePalette
 import app.n_zik.android.design.glass.policy.GlassScope
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.feature.player.components.artwork.LocalCarouselButtonNavigation
-import app.n_zik.android.feature.player.components.artwork.monochromeControlsColor
+import app.n_zik.android.design.icons.getUnlikedIcon
+import app.n_zik.android.design.icons.nativeControlIndication
+import app.n_zik.android.design.state.saveable.TolerantBoolStateSaver
+import app.n_zik.android.design.styling.ColorPalette
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.favoritesIcon
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.theme.LocalNativeSurfaceMix
+import app.n_zik.android.design.theme.options.ColorPaletteMode
+import app.n_zik.android.design.theme.options.ColorPaletteName
+import app.n_zik.android.design.toolbar.toolbarInformation
+import app.n_zik.android.feature.listentogether.session.guest.guestLockedAlpha
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock as guestLockState
 import app.n_zik.android.feature.player.components.artwork.playerTransportGlyph
 import app.n_zik.android.feature.player.components.artwork.playerTransportPlate
 import app.n_zik.android.feature.player.components.background.LocalPlayerArtworkUnderControls
@@ -59,40 +79,13 @@ import app.n_zik.android.feature.player.components.controls.playerTransportIndic
 import app.n_zik.android.feature.player.components.controls.playerTransportPlayBackground
 import app.n_zik.android.feature.player.components.controls.playerTransportPlayShape
 import app.n_zik.android.feature.player.components.controls.playerTransportSurface
-import app.n_zik.android.feature.player.components.controls.rememberPlayerSkipAvailability
 import app.n_zik.android.feature.player.components.information.playerFavoriteIcon
-import app.n_zik.android.design.theme.LocalNativeSurfaceMix
-import app.n_zik.android.design.icons.nativeControlIndication
-import app.n_zik.android.design.toolbar.toolbarInformation
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.sync.YouTubeSync
-import app.n_zik.android.design.theme.options.ColorPaletteMode
-import app.n_zik.android.design.theme.options.ColorPaletteName
 import app.n_zik.android.feature.player.options.PlayerBackgroundColors
-import app.n_zik.android.feature.player.options.PlayerControlsColors
 import app.n_zik.android.feature.player.options.PlayerPlayButtonType
 import app.n_zik.android.feature.player.options.QueueLoopType
-import app.n_zik.android.feature.listentogether.session.guest.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.feature.listentogether.session.guest.guestLockedAlpha
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.design.state.saveable.TolerantBoolStateSaver
-import app.n_zik.android.design.styling.ColorPalette
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.favoritesIcon
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.settings.colorPaletteModeKey
-import app.n_zik.android.data.settings.colorPaletteNameKey
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.effectRotationKey
-import app.n_zik.android.design.icons.getUnlikedIcon
-import app.n_zik.android.data.settings.jumpPreviousKey
-import app.n_zik.android.data.settings.playerBackgroundColorsKey
-import app.n_zik.android.data.settings.playerControlsColorsKey
-import app.n_zik.android.data.settings.queueLoopTypeKey
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.feature.player.components.controls.trySkip
 
-@androidx.annotation.OptIn(UnstableApi::class)
+@AndroidOptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ControlsEssential(
@@ -108,39 +101,24 @@ fun ControlsEssential(
     dynamicColorPalette: ColorPalette
 ) {
     val transportSettings = rememberGlassSettings(GlassScope.PlayerTransport)
-    val playerControlsColors by rememberPreference(playerControlsColorsKey, PlayerControlsColors.Monochrome)
-    val controlsColor = when (playerControlsColors) {
-        PlayerControlsColors.Cover -> dynamicColorPalette.accent
-        // Monochrome follows the effective palette tone, not a hardcoded white
-        // (spec-achromatic-ramp-luminance-cap)
-        PlayerControlsColors.Monochrome -> monochromeControlsColor(surfaceSourcePalette())
-        else -> colorPalette().accent
-    }
-    // Listen Together guest lock (spec-listen-together-guest-lock-hardening): a guest in a
-    // room cannot skip, change speed, or repeat; play/pause stays available.
-
-    // Locked controls are non-interactive and visibly disabled.
-    val listenTogetherGuestLock by app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
+    val controlsColor = transportControlColor(dynamicColorPalette)
+    val listenTogetherGuestLock by guestLockState
     val guestLockAlpha = guestLockedAlpha(listenTogetherGuestLock)
-    val skipAvailability by rememberPlayerSkipAvailability(player)
-    val previousEnabled = !listenTogetherGuestLock && skipAvailability.previous
-    val nextEnabled = !listenTogetherGuestLock && skipAvailability.next
-    val carouselNavigation = LocalCarouselButtonNavigation.current
     val previousLabel = stringResource(R.string.player_action_previous)
     val playPauseLabel = stringResource(
         if (shouldBePlaying) R.string.player_notification_pause else R.string.player_action_play,
     )
     val nextLabel = stringResource(R.string.player_action_next)
-    val context = LocalContext.current
     val colorPaletteName by rememberPreference(colorPaletteNameKey, ColorPaletteName.Dynamic)
     val colorPaletteMode by rememberPreference(colorPaletteModeKey, ColorPaletteMode.Dark)
-    var effectRotationEnabled by rememberPreference(effectRotationKey, false)
-    // Issue #881 (gh-881): tolerant saver (spec M5).
-    var isRotated by rememberSaveable(saver = TolerantBoolStateSaver("essential.controls.isRotated")) { mutableStateOf(false) }
+    val isRotated = rememberSaveable(saver = TolerantBoolStateSaver("essential.controls.isRotated")) { mutableStateOf(false) }
     val rotationAngle by animateFloatAsState(
-        targetValue = if (isRotated) 360F else 0f,
+        targetValue = if (isRotated.value) 360F else 0f,
         animationSpec = tween(durationMillis = 200), label = ""
     )
+    val actions = transportControlActions(player, binder, shouldBePlaying, isRotated, onShowSpeedPlayerDialog)
+    val previousEnabled = actions.previousEnabled
+    val nextEnabled = actions.nextEnabled
     val transportPlayShape = playerTransportPlayShape(playerPlayButtonType, rotationAngle)
 
     var queueLoopType by rememberPreference(queueLoopTypeKey, defaultValue = QueueLoopType.Default)
@@ -149,17 +127,13 @@ fun ControlsEssential(
         playerPlayButtonType, colorPaletteName, colorPalette(), isGradientBackgroundEnabled, colorPaletteMode,
         blackCoverage = surfaceMix?.transportBlack,
     )
-    val nativePlayPlate = when (playerPlayButtonType) {
-        PlayerPlayButtonType.CircularRibbed -> playButtonNativeColor(colorPaletteName,
-            if (isGradientBackgroundEnabled) colorPalette().background1 else colorPalette().background2,
-            colorPaletteMode, blackCoverage = surfaceMix?.transportBlack,
-        )
-        else -> playContainer
-    }
-    val dynamicBlackAccent = surfaceMix?.dynamicTransportAccent ?: if (colorPaletteName == ColorPaletteName.Dynamic &&
-        (colorPaletteMode == ColorPaletteMode.PitchBlack || colorPaletteMode == ColorPaletteMode.PureBlack)) 1f else 0f
-    val playColor = if (playerPlayButtonType == PlayerPlayButtonType.Disabled) colorPalette().accent
-        else lerp(controlsColor, colorPalette().accent, dynamicBlackAccent)
+    val nativePlayPlate = essentialPlayPlate(
+        playerPlayButtonType, colorPaletteName, colorPaletteMode, playContainer, isGradientBackgroundEnabled,
+        surfaceMix?.transportBlack,
+    )
+    val playColor = essentialPlayColor(
+        playerPlayButtonType, colorPaletteName, colorPaletteMode, controlsColor, surfaceMix?.dynamicTransportAccent,
+    )
     val previousGlyph = playerTransportGlyph(controlsColor, transportSettings, enabled = previousEnabled)
     val nextGlyph = playerTransportGlyph(controlsColor, transportSettings, enabled = nextEnabled)
     val playPlate = playerTransportPlate(transportSettings, nativePlayPlate,
@@ -169,14 +143,6 @@ fun ControlsEssential(
     )
     val playGlyph = playerControlGlyphColor(playColor, playPlate, measuredBackdrop = playBackdrop)
     val playerBackgroundColors by rememberPreference(playerBackgroundColorsKey,PlayerBackgroundColors.AnimatedGradient)
-    val jumpPrevious by rememberPreference(jumpPreviousKey, "3")
-    fun skip(forward: Boolean) {
-        val accepted = skipAvailability.trySkip(player, forward, listenTogetherGuestLock, carouselNavigation) {
-            jumpPrevious
-        }
-        if (accepted && effectRotationEnabled) isRotated = !isRotated
-    }
-
     val currentMediaItem = player.currentMediaItem
 
     val likeInteraction = remember { MutableInteractionSource() }
@@ -200,7 +166,7 @@ fun ControlsEssential(
                     }
                 }
 
-                if (effectRotationEnabled) isRotated = !isRotated
+                actions.rotate()
             },
             modifier = Modifier
                 .size(26.dp)
@@ -217,30 +183,10 @@ fun ControlsEssential(
 
     }
 
-    Image(
-        painter = painterResource(R.drawable.play_skip_back),
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(previousGlyph),
-        modifier = Modifier
-            .playerTransportAction(previousLabel)
-            .alpha(if (previousEnabled) 1f else 0.38f)
-            .playerTransportFeedback(previousInteraction, uiRoundnessShape(), enabled = previousEnabled)
-            .clip(uiRoundnessShape()).combinedClickable(
-                indication = playerTransportIndication(nativeControlIndication()),
-                interactionSource = previousInteraction,
-                enabled = previousEnabled,
-                onClick = { skip(forward = false) },
-                onLongClick = toolbarInformation(previousLabel),
-                onLongClickLabel = previousLabel,
-            )
-            .rotate(rotationAngle)
-            .playerTransportSurface()
-            .padding(10.dp)
-            .size(26.dp)
-
-    )
-
-
+    EssentialSkipButton(
+        previousGlyph, previousLabel, previousEnabled, previousInteraction,
+        R.drawable.play_skip_back, rotationAngle,
+    ) { actions.skip(false) }
 
     Box(
         modifier = Modifier
@@ -249,20 +195,8 @@ fun ControlsEssential(
             .clip(transportPlayShape).combinedClickable(
                 indication = playerTransportIndication(nativeControlIndication()),
                 interactionSource = playInteraction,
-                onClick = {
-                    if (shouldBePlaying) {
-                        if (binder == null) player.pause() else binder.gracefulPause()
-                    } else {
-                        if (binder == null) player.play() else binder.gracefulPlay()
-                    }
-                    if (effectRotationEnabled) isRotated = !isRotated
-                },
-                // Speed dialog is a playback control: a locked guest gets the shared blocked
-                // toast instead of a silent no-op (the play button itself stays available)
-                onLongClick = {
-                    if (listenTogetherGuestLock) ListenTogetherGuestGuardPlayer.reportUiBlockedOp(context)
-                    else onShowSpeedPlayerDialog()
-                }
+                onClick = actions.togglePlayback,
+                onLongClick = actions.showSpeedDialog,
             )
 
             .clip(transportPlayShape)
@@ -302,31 +236,9 @@ fun ControlsEssential(
         TransportSpeedLabel(playbackSpeed, playPlate, playerPlayButtonType)
     }
 
-
-
-
-    Image(
-        painter = painterResource(R.drawable.play_skip_forward),
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(nextGlyph),
-        modifier = Modifier
-            .playerTransportAction(nextLabel)
-            .alpha(if (nextEnabled) 1f else 0.38f)
-            .playerTransportFeedback(nextInteraction, uiRoundnessShape(), enabled = nextEnabled)
-            .clip(uiRoundnessShape()).combinedClickable(
-                indication = playerTransportIndication(nativeControlIndication()),
-                interactionSource = nextInteraction,
-                enabled = nextEnabled,
-                onClick = { skip(forward = true) },
-                onLongClick = toolbarInformation(nextLabel),
-                onLongClickLabel = nextLabel,
-            )
-            .rotate(rotationAngle)
-            .playerTransportSurface()
-            .padding(10.dp)
-            .size(26.dp)
-
-    )
+    EssentialSkipButton(
+        nextGlyph, nextLabel, nextEnabled, nextInteraction, R.drawable.play_skip_forward, rotationAngle,
+    ) { actions.skip(true) }
 
     PlayerTransportSmallControl("repeat", surfaceAlpha = guestLockAlpha, interactionSource = repeatInteraction,
         enabled = !listenTogetherGuestLock) {
@@ -344,4 +256,69 @@ fun ControlsEssential(
             modifier = Modifier.size(26.dp).alpha(guestLockAlpha)
         )
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun EssentialSkipButton(
+    glyph: Color,
+    label: String,
+    enabled: Boolean,
+    interaction: MutableInteractionSource,
+    icon: Int,
+    rotationAngle: Float,
+    onClick: () -> Unit,
+) {
+    Image(
+        painter = painterResource(icon),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(glyph),
+        modifier = Modifier
+            .playerTransportAction(label)
+            .alpha(if (enabled) 1f else 0.38f)
+            .playerTransportFeedback(interaction, uiRoundnessShape(), enabled = enabled)
+            .clip(uiRoundnessShape()).combinedClickable(
+                indication = playerTransportIndication(nativeControlIndication()),
+                interactionSource = interaction,
+                enabled = enabled,
+                onClick = onClick,
+                onLongClick = toolbarInformation(label),
+                onLongClickLabel = label,
+            )
+            .rotate(rotationAngle)
+            .playerTransportSurface()
+            .padding(10.dp)
+            .size(26.dp)
+
+    )
+}
+
+@Composable
+private fun essentialPlayPlate(
+    playerPlayButtonType: PlayerPlayButtonType,
+    colorPaletteName: ColorPaletteName,
+    colorPaletteMode: ColorPaletteMode,
+    playContainer: Color,
+    isGradientBackgroundEnabled: Boolean,
+    blackCoverage: Float?,
+): Color = when (playerPlayButtonType) {
+    PlayerPlayButtonType.CircularRibbed -> playButtonNativeColor(colorPaletteName,
+        if (isGradientBackgroundEnabled) colorPalette().background1 else colorPalette().background2,
+        colorPaletteMode, blackCoverage = blackCoverage,
+    )
+    else -> playContainer
+}
+
+@Composable
+private fun essentialPlayColor(
+    playerPlayButtonType: PlayerPlayButtonType,
+    colorPaletteName: ColorPaletteName,
+    colorPaletteMode: ColorPaletteMode,
+    controlsColor: Color,
+    accent: Float?,
+): Color {
+    val dynamicBlackAccent = accent ?: if (colorPaletteName == ColorPaletteName.Dynamic &&
+        (colorPaletteMode == ColorPaletteMode.PitchBlack || colorPaletteMode == ColorPaletteMode.PureBlack)) 1f else 0f
+    return if (playerPlayButtonType == PlayerPlayButtonType.Disabled) colorPalette().accent
+        else lerp(controlsColor, colorPalette().accent, dynamicBlackAccent)
 }

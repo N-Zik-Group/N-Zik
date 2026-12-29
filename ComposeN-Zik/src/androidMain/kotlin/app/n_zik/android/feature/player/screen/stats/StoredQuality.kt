@@ -1,11 +1,16 @@
 package app.n_zik.android.feature.player.screen.stats
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.options.AudioQualityFormat
@@ -18,6 +23,7 @@ import app.n_zik.android.data.settings.audioQualityFormatKey
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.models.Format
+import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.metadata.numericRepresentation
 import app.n_zik.android.playback.services.metadata.withMissingPlaybackFields
 import app.n_zik.android.playback.services.streaming.PlaybackAudioSourceInfo
@@ -26,9 +32,6 @@ import app.n_zik.android.playback.services.streaming.audioQualityToInnerTubeX
 import app.n_zik.android.playback.services.streaming.completedDownload
 import app.n_zik.android.playback.services.streaming.playbackDownloadFormat
 import app.n_zik.android.playback.services.streaming.streamingRendition
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 /** A song can have several encodings. Never copy a previous stream's bitrate to another file. */
 internal fun Format.withStoredQuality(row: Format?): Format {
@@ -50,30 +53,7 @@ internal fun storedQuality(mediaId: String): PlaybackAudioSourceInfo? {
             if (binder.player.currentMediaItem?.mediaId?.substringAfterLast('/') != id) return@produceState
             val result = withContext(NzikDispatchers.DATA) {
                 try {
-                    val owner = binder.service.storedPlaybackMetadata ?: return@withContext null
-                    if (!owner.ownsStorage()) return@withContext null
-                    val download = completedDownload(id)
-                    val type: PlaybackSourceType
-                    val format: Format
-                    if (download != null) {
-                        val cacheKey = download.request.cacheKey
-                        val length = download.contentLength
-                        if (length <= 0 || !binder.downloadCache.isCached(cacheKey, 0, length)) return@withContext null
-                        format = binder.downloadCache.playbackDownloadFormat(id, cacheKey, length) ?: return@withContext null
-                        type = PlaybackSourceType.Downloaded
-                    } else {
-                        val saved = binder.cache.streamingRendition(id) ?: return@withContext null
-                        val length = saved.format.contentLength ?: return@withContext null
-                        if (length <= 0 || !binder.cache.isCached(id, 0, length)) return@withContext null
-                        val preference = context.preferences.getEnum(audioQualityFormatKey, AudioQualityFormat.Auto)
-                        val target = audioQualityToInnerTubeX(preference, context.isConnectionMetered()).name
-                        if (saved.quality != target && NetworkQualityHelper.isNetworkConnected(context)) return@withContext null
-                        format = saved.format
-                        type = PlaybackSourceType.Cached
-                    }
-                    val row = Database.formatTable.findBySongIdDirect(id)
-                    if (!owner.ownsStorage() || completedDownload(id)?.request != download?.request) return@withContext null
-                    PlaybackAudioSourceInfo(id, type, format.withStoredQuality(row))
+                    binder.readStoredQuality(context, id)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
@@ -85,4 +65,37 @@ internal fun storedQuality(mediaId: String): PlaybackAudioSourceInfo? {
         }
         hint
     }
+}
+
+@UnstableApi
+private suspend fun PlayerServiceModern.Binder.readStoredQuality(context: Context, id: String): PlaybackAudioSourceInfo? {
+    val owner = service.storedPlaybackMetadata ?: return null
+    if (!owner.ownsStorage()) return null
+    val download = completedDownload(id)
+    val type: PlaybackSourceType
+    val format: Format
+    if (download != null) {
+        val cacheKey = download.request.cacheKey
+        val length = download.contentLength
+        if (length <= 0 || !downloadCache.isCached(cacheKey, 0, length)) return null
+        format = downloadCache.playbackDownloadFormat(id, cacheKey, length) ?: return null
+        type = PlaybackSourceType.Downloaded
+    } else {
+        format = cachedStream(context, id) ?: return null
+        type = PlaybackSourceType.Cached
+    }
+    val row = Database.formatTable.findBySongIdDirect(id)
+    if (!owner.ownsStorage() || completedDownload(id)?.request != download?.request) return null
+    return PlaybackAudioSourceInfo(id, type, format.withStoredQuality(row))
+}
+
+@UnstableApi
+private suspend fun PlayerServiceModern.Binder.cachedStream(context: Context, id: String): Format? {
+    val saved = cache.streamingRendition(id) ?: return null
+    val length = saved.format.contentLength ?: return null
+    if (length <= 0 || !cache.isCached(id, 0, length)) return null
+    val preference = context.preferences.getEnum(audioQualityFormatKey, AudioQualityFormat.Auto)
+    val target = audioQualityToInnerTubeX(preference, context.isConnectionMetered()).name
+    if (saved.quality != target && NetworkQualityHelper.isNetworkConnected(context)) return null
+    return saved.format
 }

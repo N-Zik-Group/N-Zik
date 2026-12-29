@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.player.screen.components.video
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Indication
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -27,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -38,7 +40,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.nav.GlassNavigationTabs
+import app.n_zik.android.app.navigation.nav.LocalGlassTabReplica
+import app.n_zik.android.app.navigation.nav.LocalGlassTabScale
 import app.n_zik.android.design.glass.actions.GlassActionCellHeight
 import app.n_zik.android.design.glass.feedback.GlassRippleProvider
 import app.n_zik.android.design.glass.feedback.LocalGlassRippleActive
@@ -57,17 +63,15 @@ import app.n_zik.android.design.glass.policy.forArea
 import app.n_zik.android.design.glass.policy.mode
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.app.navigation.nav.GlassNavigationTabs
-import app.n_zik.android.app.navigation.nav.LocalGlassTabReplica
-import app.n_zik.android.app.navigation.nav.LocalGlassTabScale
+import app.n_zik.android.design.loading.InlineCircularLoader
+import app.n_zik.android.design.styling.ColorPalette
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.player.components.actions.LocalPlayerActionAvailable
 import app.n_zik.android.feature.player.components.actions.LocalPlayerActionToolbarBackdrop
 import app.n_zik.android.feature.player.components.actions.LocalPlayerToolbarScrolling
 import app.n_zik.android.feature.player.components.background.LocalPlayerBackdropSampling
-import app.n_zik.android.design.loading.InlineCircularLoader
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.uiRoundnessShape
 
 internal fun GlassSettings.audioVideoTabs(bottomToolbar: Boolean, scrollingToolbar: Boolean): GlassSettings {
     val tabs = copy(
@@ -104,55 +108,10 @@ internal fun PlayerAudioVideoToggle(
     val shape = uiRoundnessShape()
     val manualSearchLabel = stringResource(R.string.player_video_search_manually)
     val modeButton: @Composable (Boolean, Modifier) -> Unit = { video, slot ->
-        val selected = session.selected == video
-        val label = stringResource(if (video) R.string.player_video_mode else R.string.player_audio_mode)
-        val replica = LocalGlassTabReplica.current
-        val scale = LocalGlassTabScale.current
-        val indication = if (!useGlass || LocalGlassRippleActive.current) LocalIndication.current else null
-        val interaction = remember { MutableInteractionSource() }
-        val keepGlassGesture = bottomToolbar && useGlass && !scrollingToolbar && navbarGlass.jellyEnabled
-        val originalTint = when {
-            useGlass && (selected || replica) -> palette.text
-            useGlass -> palette.textSecondary
-            selected -> palette.onAccent
-            else -> palette.text
-        }
-        val glyphPlate = if (!useGlass && selected) palette.accent else toggleSurface ?: plate
-        val tint = surfaceGlyphColor(originalTint, glyphPlate)
-        val button = slot.then(if (useGlass) {
-            Modifier.graphicsLayer { scaleX = scale(); scaleY = scale() }.clip(shape)
-        } else {
-            Modifier.clip(shape).background(if (selected) palette.accent else Color.Transparent)
-        })
-        Box(
-            button.then(if (replica || !inputEnabled) Modifier else Modifier
-                .retainGlassButtonGesture(keepGlassGesture)
-                .glassGroupPressMotion(interaction, enabled = keepGlassGesture)
-                .combinedClickable(
-                    interactionSource = if (bottomToolbar) interaction else null,
-                    indication = indication,
-                    role = Role.RadioButton,
-                    onLongClickLabel = if (video) manualSearchLabel else label,
-                    onLongClick = if (video) onSearchManually else ({ Toaster.i(label) }),
-                    onClick = { session.chooseMode(video) },
-                )
-                .semantics {
-                    contentDescription = label
-                    this.selected = selected
-                }),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (video && selected && !session.ready) {
-                InlineCircularLoader(Modifier.size(16.dp), color = tint)
-            } else {
-                Image(
-                    painterResource(if (video) R.drawable.video else R.drawable.headphones),
-                    null,
-                    Modifier.size(20.dp),
-                    colorFilter = ColorFilter.tint(tint),
-                )
-            }
-        }
+        AudioVideoModeButton(
+            session, video, slot, bottomToolbar, scrollingToolbar, navbarGlass, inputEnabled,
+            palette, shape, toggleSurface, plate, manualSearchLabel, onSearchManually,
+        )
     }
     SurfaceForegroundContent(toggleSurface) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -196,5 +155,112 @@ internal fun PlayerAudioVideoToggle(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AudioVideoModeButton(
+    session: PlayerMusicVideo,
+    video: Boolean,
+    slot: Modifier,
+    bottomToolbar: Boolean,
+    scrollingToolbar: Boolean,
+    navbarGlass: GlassSettings,
+    inputEnabled: Boolean,
+    palette: ColorPalette,
+    shape: Shape,
+    toggleSurface: Color?,
+    plate: Color,
+    manualSearchLabel: String,
+    onSearchManually: () -> Unit,
+) {
+    val useGlass = navbarGlass.usesGlassMaterial(GlassArea.Nav)
+    val selected = session.selected == video
+    val label = stringResource(if (video) R.string.player_video_mode else R.string.player_audio_mode)
+    val replica = LocalGlassTabReplica.current
+    val scale = LocalGlassTabScale.current
+    val indication = if (!useGlass || LocalGlassRippleActive.current) LocalIndication.current else null
+    val interaction = remember { MutableInteractionSource() }
+    val keepGlassGesture = bottomToolbar && useGlass && !scrollingToolbar && navbarGlass.jellyEnabled
+    val tint = modeGlyphTint(useGlass, selected, replica, palette, toggleSurface, plate)
+    val button = slot.then(if (useGlass) {
+        Modifier.graphicsLayer { scaleX = scale(); scaleY = scale() }.clip(shape)
+    } else {
+        Modifier.clip(shape).background(if (selected) palette.accent else Color.Transparent)
+    })
+    Box(
+        button.then(
+            if (replica || !inputEnabled) Modifier else modeButtonInput(
+                keepGlassGesture, interaction, bottomToolbar, indication, video,
+                manualSearchLabel, label, onSearchManually, session, selected,
+            )
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        ModeGlyph(video, selected, session, tint)
+    }
+}
+
+@Composable
+private fun modeGlyphTint(
+    useGlass: Boolean,
+    selected: Boolean,
+    replica: Boolean,
+    palette: ColorPalette,
+    toggleSurface: Color?,
+    plate: Color,
+): Color {
+    val originalTint = when {
+        useGlass && (selected || replica) -> palette.text
+        useGlass -> palette.textSecondary
+        selected -> palette.onAccent
+        else -> palette.text
+    }
+    val glyphPlate = if (!useGlass && selected) palette.accent else toggleSurface ?: plate
+    return surfaceGlyphColor(originalTint, glyphPlate)
+}
+
+@Composable
+private fun modeButtonInput(
+    keepGlassGesture: Boolean,
+    interaction: MutableInteractionSource,
+    bottomToolbar: Boolean,
+    indication: Indication?,
+    video: Boolean,
+    manualSearchLabel: String,
+    label: String,
+    onSearchManually: () -> Unit,
+    session: PlayerMusicVideo,
+    selected: Boolean,
+): Modifier {
+    val showLabel: () -> Unit = { Toaster.i(label) }
+    return Modifier
+        .retainGlassButtonGesture(keepGlassGesture)
+        .glassGroupPressMotion(interaction, enabled = keepGlassGesture)
+        .combinedClickable(
+            interactionSource = if (bottomToolbar) interaction else null,
+            indication = indication,
+            role = Role.RadioButton,
+            onLongClickLabel = if (video) manualSearchLabel else label,
+            onLongClick = if (video) onSearchManually else showLabel,
+            onClick = { session.chooseMode(video) },
+        )
+        .semantics {
+            contentDescription = label
+            this.selected = selected
+        }
+}
+
+@Composable
+private fun ModeGlyph(video: Boolean, selected: Boolean, session: PlayerMusicVideo, tint: Color) {
+    if (video && selected && !session.ready) {
+        InlineCircularLoader(Modifier.size(16.dp), color = tint)
+    } else {
+        Image(
+            painterResource(if (video) R.drawable.video else R.drawable.headphones),
+            null,
+            Modifier.size(20.dp),
+            colorFilter = ColorFilter.tint(tint),
+        )
     }
 }

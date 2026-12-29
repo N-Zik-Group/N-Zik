@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.player.screen.stats
 
+import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -7,9 +8,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
@@ -17,28 +18,28 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.playback.services.streaming.PlaybackSourceType
 import app.n_zik.android.R
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.feature.player.screen.components.video.LocalPlayerMusicVideo
+import app.n_zik.android.design.styling.color
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.medium
 import app.n_zik.android.design.styling.onOverlay
 import app.n_zik.android.design.styling.overlay
-import app.n_zik.android.design.styling.color
-import app.n_zik.android.design.styling.medium
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.feature.player.screen.components.video.LocalPlayerMusicVideo
+import app.n_zik.android.playback.services.streaming.PlaybackSourceType
 
 @Composable
 internal fun StatsForNerdsOverlay(
@@ -85,82 +86,17 @@ internal fun StatsForNerdsOverlay(
                     horizontalAlignment = Alignment.Start,
                     modifier = Modifier.weight(1f)
                 ) {
-                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_media_id_label))
-                    if (remote) {
-                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_itag_label))
-                    }
-                    MarqueeFormatValue(false, stringResource(
-                        if (snapshot.isDownloaded) R.string.downloads_quality else R.string.settings_network_quality_title
-                    ))
-                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_bitrate_label))
-                    MarqueeFormatValue(false, stringResource(R.string.common_size_label))
-
-                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_source_label))
-                    if (remote) {
-                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_loudness_label))
-                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_perceptual_loudness_label))
-                    }
-                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_container_label))
-                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_codec_label))
-                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_sample_rate_label))
-                    MarqueeFormatValue(false, stringResource(R.string.player_statistics_audio_channels_label))
-                    if (snapshot.bitDepth != null) {
-                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_bit_depth_label))
-                    }
-                    if (snapshot.cachedSize != null) {
-                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_streaming_cache_label))
-                    }
-                    if (snapshot.streamClient != null) {
-                        MarqueeFormatValue(false, stringResource(R.string.network_stream_client))
-                    }
-                    if (remote) {
-                        MarqueeFormatValue(false, stringResource(R.string.player_statistics_volume_label))
-                    }
+                    StatsLabels(snapshot, remote)
                 }
 
                 Column(
                     horizontalAlignment = Alignment.Start,
                     modifier = Modifier.weight(1f)
                 ) {
-                    StatsText(snapshot.mediaId)
+                    StatsFormat(snapshot, remote, context)
 
-                    if (remote) {
-                        MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.itag?.toString()
-                                ?: stringResource(R.string.audio_quality_format_unknown))
-                    }
-                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.qualityText ?: stringResource(R.string.audio_quality_format_unknown))
-                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.bitrateText ?: stringResource(R.string.audio_quality_format_unknown))
-                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.contentLength?.let {
-                            if (it > 0) Formatter.formatShortFileSize(context, it)
-                            else stringResource(R.string.audio_quality_format_unknown)
-                        } ?: stringResource(R.string.audio_quality_format_unknown))
-
-                    if (snapshot.formatIsLocal) {
-                        StatsText(snapshot.sourceLabel)
-                    } else {
-                        MarqueeFormatValue(snapshot.showFormatShimmer, if (snapshot.sourceType == PlaybackSourceType.Cached || snapshot.isDownloaded) {
-                                stringResource(R.string.player_statistics_cache_status, snapshot.sourceLabel, snapshot.sourceSize)
-                            } else snapshot.sourceDetail)
-
-                        MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.loudnessDb?.let { stringResource(R.string.player_decibels_value, it) } ?: stringResource(R.string.audio_quality_format_unknown))
-                        MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.perceptualLoudnessDb?.let { stringResource(R.string.player_decibels_value, it) } ?: stringResource(R.string.audio_quality_format_unknown))
-                    }
-                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.let { getContainer(it) } ?: stringResource(R.string.audio_quality_format_unknown))
-                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.let { getCodec(it) } ?: stringResource(R.string.audio_quality_format_unknown))
-                    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.sampleRate)
-                    StatsText(snapshot.channels)
-                    if (snapshot.bitDepth != null) {
-                        StatsText(snapshot.bitDepth)
-                    }
-                    if (snapshot.cachedSize != null) {
-                        StatsText(snapshot.cachedSize)
-                    }
-                    if (snapshot.streamClient != null) {
-                        StatsText(snapshot.streamClient)
-                    }
-                    if (remote) {
-                        StatsText(snapshot.volume)
-                    }
+                    StatsSource(snapshot)
+                    StatsAudio(snapshot, remote)
                 }
             }
         }
@@ -196,4 +132,101 @@ private fun MarqueeFormatValue(loading: Boolean, text: String) {
         overflow = TextOverflow.Visible,
         style = typography().xs.medium.color(colorPalette().onOverlay).copy(textAlign = TextAlign.Start)
     )
+}
+
+@Composable
+private fun StatsLabels(
+    snapshot: StatsForNerdsSnapshot,
+    remote: Boolean,
+) {
+    MarqueeFormatValue(false, stringResource(R.string.player_statistics_media_id_label))
+    if (remote) {
+        MarqueeFormatValue(false, stringResource(R.string.player_statistics_itag_label))
+    }
+    MarqueeFormatValue(false, stringResource(
+        if (snapshot.isDownloaded) R.string.downloads_quality else R.string.settings_network_quality_title
+    ))
+    MarqueeFormatValue(false, stringResource(R.string.player_statistics_bitrate_label))
+    MarqueeFormatValue(false, stringResource(R.string.common_size_label))
+
+    MarqueeFormatValue(false, stringResource(R.string.player_statistics_source_label))
+    if (remote) {
+        MarqueeFormatValue(false, stringResource(R.string.player_statistics_loudness_label))
+        MarqueeFormatValue(false, stringResource(R.string.player_statistics_perceptual_loudness_label))
+    }
+    MarqueeFormatValue(false, stringResource(R.string.player_statistics_container_label))
+    MarqueeFormatValue(false, stringResource(R.string.player_statistics_codec_label))
+    MarqueeFormatValue(false, stringResource(R.string.player_statistics_sample_rate_label))
+    MarqueeFormatValue(false, stringResource(R.string.player_statistics_audio_channels_label))
+    if (snapshot.bitDepth != null) {
+        MarqueeFormatValue(false, stringResource(R.string.player_statistics_bit_depth_label))
+    }
+    if (snapshot.cachedSize != null) {
+        MarqueeFormatValue(false, stringResource(R.string.player_statistics_streaming_cache_label))
+    }
+    if (snapshot.streamClient != null) {
+        MarqueeFormatValue(false, stringResource(R.string.network_stream_client))
+    }
+    if (remote) {
+        MarqueeFormatValue(false, stringResource(R.string.player_statistics_volume_label))
+    }
+}
+
+@Composable
+private fun StatsFormat(
+    snapshot: StatsForNerdsSnapshot,
+    remote: Boolean,
+    context: Context,
+) {
+    StatsText(snapshot.mediaId)
+
+    if (remote) {
+        MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.itag?.toString()
+                ?: stringResource(R.string.audio_quality_format_unknown))
+    }
+    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.qualityText ?: stringResource(R.string.audio_quality_format_unknown))
+    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.bitrateText ?: stringResource(R.string.audio_quality_format_unknown))
+    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.contentLength?.let {
+            if (it > 0) Formatter.formatShortFileSize(context, it)
+            else stringResource(R.string.audio_quality_format_unknown)
+        } ?: stringResource(R.string.audio_quality_format_unknown))
+}
+
+@Composable
+private fun StatsSource(
+    snapshot: StatsForNerdsSnapshot,
+) {
+    if (snapshot.formatIsLocal) {
+        StatsText(snapshot.sourceLabel)
+    } else {
+        MarqueeFormatValue(snapshot.showFormatShimmer, if (snapshot.sourceType == PlaybackSourceType.Cached || snapshot.isDownloaded) {
+                stringResource(R.string.player_statistics_cache_status, snapshot.sourceLabel, snapshot.sourceSize)
+            } else snapshot.sourceDetail)
+
+        MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.loudnessDb?.let { stringResource(R.string.player_decibels_value, it) } ?: stringResource(R.string.audio_quality_format_unknown))
+        MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.perceptualLoudnessDb?.let { stringResource(R.string.player_decibels_value, it) } ?: stringResource(R.string.audio_quality_format_unknown))
+    }
+}
+
+@Composable
+private fun StatsAudio(
+    snapshot: StatsForNerdsSnapshot,
+    remote: Boolean,
+) {
+    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.let { getContainer(it) } ?: stringResource(R.string.audio_quality_format_unknown))
+    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.format?.let { getCodec(it) } ?: stringResource(R.string.audio_quality_format_unknown))
+    MarqueeFormatValue(snapshot.showFormatShimmer, snapshot.sampleRate)
+    StatsText(snapshot.channels)
+    if (snapshot.bitDepth != null) {
+        StatsText(snapshot.bitDepth)
+    }
+    if (snapshot.cachedSize != null) {
+        StatsText(snapshot.cachedSize)
+    }
+    if (snapshot.streamClient != null) {
+        StatsText(snapshot.streamClient)
+    }
+    if (remote) {
+        StatsText(snapshot.volume)
+    }
 }

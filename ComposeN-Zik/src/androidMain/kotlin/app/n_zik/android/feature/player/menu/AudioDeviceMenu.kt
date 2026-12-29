@@ -33,29 +33,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.bridge.ActiveDevice
 import app.n_zik.android.bridge.AudioOutput
-import app.n_zik.android.integration.bridge.server.BridgeServerController
-import app.n_zik.android.design.glass.material.surfaces.glassAwareContentSize
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.design.theme.options.MenuStyle
-import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.privacy.JournalPermission
 import app.n_zik.android.core.privacy.PermissionEventKind
 import app.n_zik.android.core.privacy.PermissionFeature
 import app.n_zik.android.core.privacy.PermissionUsageJournal
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.menuStyleKey
 import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.glass.material.surfaces.glassAwareContentSize
+import app.n_zik.android.design.theme.options.MenuStyle
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
+import app.n_zik.android.integration.bridge.server.BridgeServerController
 import app.n_zik.android.playback.audio.setMusicStreamVolumeLevel
+import app.n_zik.android.playback.services.PlayerServiceModern
 
 /** Adds the connected PC and clears local selections while it holds the output, matching `AudioOutputManager.withBridgePc` (contract §8.5). */
 
@@ -80,22 +83,9 @@ internal fun withBridgePcEntry(
 @Composable
 fun AudioDeviceMenu() {
     val context = LocalContext.current
-    var audioDevices by remember { mutableStateOf<List<AudioDevice>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
-
-    var currentVolume by remember {
-        mutableFloatStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat())
-    }
-    var isUserDragging by remember { mutableStateOf(false) }
-    var maxVolume by remember { mutableStateOf(audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)) }
+    val state = remember { AudioMenuState(audioManager) }
     val coroutineScope = rememberCoroutineScope()
-
-    fun refreshStreamVolume() {
-        currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
-        maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-    }
 
     val binder = LocalPlayerServiceBinder.current
     val service = binder?.service
@@ -106,9 +96,11 @@ fun AudioDeviceMenu() {
 
     val currentIsCarProjectionActive by rememberUpdatedState(isCarProjectionActive)
     val currentService by rememberUpdatedState(service)
-    var deviceRefresh by remember { mutableStateOf<Job?>(null) }
+    val refreshDevices = {
+        state.refreshDevices(context, coroutineScope, { currentService }, { currentIsCarProjectionActive })
+    }
 
-    // PC bridge (contract §8.5): the connected PC is one more output
+    val audioDevices = state.audioDevices
     val bridgePc by BridgeServerController.activeDevice.collectAsStateWithLifecycle()
     val bridgeOutput by BridgeServerController.audioOutput.collectAsStateWithLifecycle()
     val bridgePcFallbackName = stringResource(R.string.bridge_connected_pc)
@@ -116,20 +108,79 @@ fun AudioDeviceMenu() {
         withBridgePcEntry(audioDevices, bridgePc, bridgeOutput, bridgePcFallbackName)
     }
 
-    fun confirmOutput(name: String) {
-        Toaster.s(context.getString(R.string.common_setting_value_applied, context.getString(R.string.audio_output_title), name))
-    }
-    fun selectBridgeOutput(output: AudioOutput, name: String) {
-        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            if (BridgeServerController.selectAudioOutput(output)) confirmOutput(name)
-            else Toaster.w(R.string.bridge_audio_output_pc_unavailable)
-        }
+    val bluetoothLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        PermissionUsageJournal.result(context, PermissionFeature.AUDIO_DEVICES, Manifest.permission.BLUETOOTH_CONNECT, isGranted)
+        if (!isGranted) Toaster.w(R.string.audio_output_bluetooth_permission_description)
+        refreshDevices()
     }
 
-    fun refreshDevices() {
-        val serviceAtRequest = currentService
+    LaunchedEffect(service, service?.preferredDeviceId, carConnectionType) {
+        refreshDevices()
+    }
+
+    AudioMenuReceivers(context, audioManager, state, refreshDevices) {
+        bluetoothLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+    }
+
+    val menuStyle by rememberPreference(menuStyleKey, MenuStyle.List)
+    Column(modifier = Modifier.glassAwareContentSize()) {
+        AudioDeviceMenuOptions(
+            menuStyle = menuStyle,
+            isLoading = state.isLoading,
+            error = state.errorMessage,
+            shownDevices = shownDevices,
+            isCarProjectionActive = isCarProjectionActive,
+            currentVolume = state.currentVolume,
+            maxVolume = state.maxVolume.toFloat(),
+            selectDevice = { state.selectDevice(context, binder, it, coroutineScope, refreshDevices) },
+            onRetry = {
+                state.errorMessage = null
+                state.isLoading = true
+                refreshDevices()
+            },
+            onVolumeChange = state::changeVolume,
+            onVolumeChangeComplete = state::completeVolumeChange,
+        )
+    }
+}
+
+private class AudioMenuState(private val audioManager: AudioManager) {
+    var audioDevices by mutableStateOf<List<AudioDevice>>(emptyList())
+    var isLoading by mutableStateOf(true)
+    var errorMessage by mutableStateOf<String?>(null)
+    var currentVolume by mutableFloatStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat())
+    var isUserDragging by mutableStateOf(false)
+    var maxVolume by mutableStateOf(audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC))
+    private var deviceRefresh: Job? = null
+
+    fun refreshStreamVolume() {
+        currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
+        maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+    }
+
+    fun changeVolume(newVolume: Float) {
+        isUserDragging = true
+        audioManager.setMusicStreamVolumeLevel(newVolume, flags = 0)
+        refreshStreamVolume()
+    }
+
+    fun completeVolumeChange() {
+        isUserDragging = false
+        refreshStreamVolume()
+        Toaster.done()
+    }
+
+    fun refreshDevices(
+        context: Context,
+        coroutineScope: CoroutineScope,
+        service: () -> PlayerServiceModern?,
+        projectionActive: () -> Boolean,
+    ) {
+        val serviceAtRequest = service()
         val preferredId = serviceAtRequest?.preferredDeviceId
-        val carProjection = currentIsCarProjectionActive
+        val carProjection = projectionActive()
         deviceRefresh?.cancel()
         deviceRefresh = coroutineScope.launch {
             val (devices, failure) = withContext(NzikDispatchers.DATA) {
@@ -138,8 +189,8 @@ fun AudioDeviceMenu() {
                 loadDevices(context, preferredId, carProjection, onSuccess = { loaded = it }, onError = { error = it })
                 loaded to error
             }
-            if (currentService !== serviceAtRequest || currentService?.preferredDeviceId != preferredId ||
-                currentIsCarProjectionActive != carProjection
+            if (service() !== serviceAtRequest || service()?.preferredDeviceId != preferredId ||
+                projectionActive() != carProjection
             ) return@launch
             if (devices != null) {
                 audioDevices = devices
@@ -152,17 +203,15 @@ fun AudioDeviceMenu() {
         }
     }
 
-    val bluetoothLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        PermissionUsageJournal.result(context, PermissionFeature.AUDIO_DEVICES, Manifest.permission.BLUETOOTH_CONNECT, isGranted)
-        if (!isGranted) Toaster.w(R.string.audio_output_bluetooth_permission_description)
-        refreshDevices()
-    }
-
-    fun selectDevice(device: AudioDevice) {
+    fun selectDevice(
+        context: Context,
+        binder: PlayerServiceModern.Binder?,
+        device: AudioDevice,
+        coroutineScope: CoroutineScope,
+        refreshDevices: () -> Unit,
+    ) {
         if (device.type == AudioDeviceType.PC) {
-            selectBridgeOutput(AudioOutput.PC, device.name)
+            context.selectBridgeOutput(AudioOutput.PC, device.name)
             return
         }
         if (binder?.setPreferredAudioDevice(device.deviceId) != true) {
@@ -170,8 +219,8 @@ fun AudioDeviceMenu() {
             if (binder == null || !listenTogetherGuestLock.value) Toaster.w(R.string.audio_output_device_unavailable)
             return
         }
-        if (BridgeServerController.audioOutput.value == AudioOutput.PC) selectBridgeOutput(AudioOutput.PHONE, device.name)
-        else confirmOutput(device.name)
+        if (BridgeServerController.audioOutput.value == AudioOutput.PC) context.selectBridgeOutput(AudioOutput.PHONE, device.name)
+        else context.confirmOutput(device.name)
         refreshDevices()
         coroutineScope.launch {
             repeat(12) {
@@ -182,18 +231,34 @@ fun AudioDeviceMenu() {
             }
         }
     }
+}
 
-    LaunchedEffect(service, service?.preferredDeviceId, carConnectionType) {
-        refreshDevices()
+private fun Context.confirmOutput(name: String) {
+    Toaster.s(getString(R.string.common_setting_value_applied, getString(R.string.audio_output_title), name))
+}
+
+private fun Context.selectBridgeOutput(output: AudioOutput, name: String) {
+    NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
+        if (BridgeServerController.selectAudioOutput(output)) confirmOutput(name)
+        else Toaster.w(R.string.bridge_audio_output_pc_unavailable)
     }
+}
 
+@Composable
+private fun AudioMenuReceivers(
+    context: Context,
+    audioManager: AudioManager,
+    state: AudioMenuState,
+    refreshDevices: () -> Unit,
+    requestBluetooth: () -> Unit,
+) {
     DisposableEffect(Unit) {
         val volumeChangeReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action == "android.media.VOLUME_CHANGED_ACTION") {
                     val streamType = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1)
-                    if (streamType == AudioManager.STREAM_MUSIC && !isUserDragging) {
-                        refreshStreamVolume()
+                    if (streamType == AudioManager.STREAM_MUSIC && !state.isUserDragging) {
+                        state.refreshStreamVolume()
                     }
                 }
             }
@@ -224,11 +289,10 @@ fun AudioDeviceMenu() {
         if (!checkBluetoothPermission(context)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 PermissionUsageJournal.record(context, PermissionFeature.AUDIO_DEVICES, JournalPermission.BLUETOOTH, PermissionEventKind.REQUESTED)
-                bluetoothLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                requestBluetooth()
             }
         }
 
-        // Timers below; cancelled in onDispose.
         val timerScope = NzikDispatchers.fireAndForget(NzikDispatchers.UI)
 
         val audioDeviceCallback = object : AudioDeviceCallback() {
@@ -276,34 +340,5 @@ fun AudioDeviceMenu() {
                 Timber.tag("AudioDeviceMenu").d("Unable to unregister audio device receiver (%s)", error.javaClass.simpleName)
             }
         }
-    }
-
-    val menuStyle by rememberPreference(menuStyleKey, MenuStyle.List)
-    Column(modifier = Modifier.glassAwareContentSize()) {
-        AudioDeviceMenuOptions(
-            menuStyle = menuStyle,
-            isLoading = isLoading,
-            error = errorMessage,
-            shownDevices = shownDevices,
-            isCarProjectionActive = isCarProjectionActive,
-            currentVolume = currentVolume,
-            maxVolume = maxVolume.toFloat(),
-            selectDevice = ::selectDevice,
-            onRetry = {
-                errorMessage = null
-                isLoading = true
-                refreshDevices()
-            },
-            onVolumeChange = { newVolume ->
-                isUserDragging = true
-                audioManager.setMusicStreamVolumeLevel(newVolume, flags = 0)
-                refreshStreamVolume()
-            },
-            onVolumeChangeComplete = {
-                isUserDragging = false
-                refreshStreamVolume()
-                Toaster.done()
-            },
-        )
     }
 }

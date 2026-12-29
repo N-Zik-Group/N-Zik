@@ -17,28 +17,29 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+
+import app.n_zik.android.core.configuration.isLandscape
+import app.n_zik.android.data.settings.actionExpandedKey
+import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.glass.actions.GlassActionCellHeight
 import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.feature.player.menu.PlayerMenu
 import app.n_zik.android.design.menu.state.MenuState
+import app.n_zik.android.feature.player.components.actions.ActionBar
 import app.n_zik.android.feature.player.components.actions.PlayerActionSlot
 import app.n_zik.android.feature.player.components.actions.PlayerBottomActionCellHeight
-import app.n_zik.android.feature.settings.components.ui.ToolbarAction
-import app.n_zik.android.feature.settings.components.ui.visibleActions
-import app.n_zik.android.feature.player.options.QueueLoopType
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.feature.player.components.actions.ActionBar
 import app.n_zik.android.feature.player.components.actions.playerActionBarActions
+import app.n_zik.android.feature.player.menu.PlayerMenu
+import app.n_zik.android.feature.player.options.QueueLoopType
 import app.n_zik.android.feature.player.screen.artwork.PlayerArtworkTransition
 import app.n_zik.android.feature.player.screen.components.video.PlayerAudioVideoToggle
 import app.n_zik.android.feature.player.screen.controls.PlayerBottomActionsSurface
 import app.n_zik.android.feature.player.screen.controls.PlayerHeaderActions
 import app.n_zik.android.feature.player.screen.overlay.PlayerOverlayRendering
 import app.n_zik.android.feature.player.screen.overlay.PlayerOverlayState
-import app.n_zik.android.data.settings.actionExpandedKey
-import app.n_zik.android.core.configuration.isLandscape
+import app.n_zik.android.feature.settings.components.ui.ToolbarAction
+import app.n_zik.android.feature.settings.components.ui.visibleActions
 import app.n_zik.android.playback.controls.mediaItems
-import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.playback.services.PlayerServiceModern
 
 internal class PlayerSceneActions(
     val audioVideoAction: PlayerActionSlot?,
@@ -73,7 +74,6 @@ internal fun BoxScope.rememberPlayerSceneActions(
 ): PlayerSceneActions {
     val rotationAngle by rotationAngleState
 
-
     val showActionsInFullscreenLyrics by rememberPreference(actionExpandedKey, true)
 
     val topSlots = header.topSlots
@@ -83,9 +83,6 @@ internal fun BoxScope.rememberPlayerSceneActions(
     val movedActionIds = header.movedActionIds
     val showMenuInTopSlots = header.showMenuInTopSlots
     val showBottomAudioVideo = header.showBottomAudioVideo
-    val toggleSession = video.toggleSession
-    val showVideoMode = video.showVideoMode
-    val openManualVideoSearch = video.openManualSearch
     val showQueueState = overlays.showQueue
     val showLyricsState = overlays.showLyrics
     val showVisualizerState = overlays.showVisualizer
@@ -96,13 +93,7 @@ internal fun BoxScope.rememberPlayerSceneActions(
     val artworkTransitionRunning = transition.artworkTransitionRunning
     val mediaItems by queue.mediaItemsState
 
-    val audioVideoAction = if (showVideoMode && toggleSession != null) PlayerActionSlot(ToolbarAction.AUDIO_VIDEO.id) {
-        PlayerAudioVideoToggle(
-            toggleSession, onSearchManually = openManualVideoSearch, interactive = !preview,
-            height = if (showBottomAudioVideo) PlayerBottomActionCellHeight else GlassActionCellHeight,
-            bottomToolbar = showBottomAudioVideo,
-        )
-    } else null
+    val audioVideoAction = audioVideoSlot(video, showBottomAudioVideo, preview)
     val playerActions = playerActionBarActions(
         navController = navController,
         mediaItem = mediaItem,
@@ -172,4 +163,18 @@ internal fun BoxScope.rememberPlayerSceneActions(
     }
 
     return PlayerSceneActions(audioVideoAction, topActions, actionsBar)
+}
+
+@UnstableApi
+private fun audioVideoSlot(video: PlayerVideoState, showBottomAudioVideo: Boolean, preview: Boolean): PlayerActionSlot? {
+    val toggleSession = video.toggleSession
+    val showVideoMode = video.showVideoMode
+    val openManualVideoSearch = video.openManualSearch
+    return if (showVideoMode && toggleSession != null) PlayerActionSlot(ToolbarAction.AUDIO_VIDEO.id) {
+        PlayerAudioVideoToggle(
+            toggleSession, onSearchManually = openManualVideoSearch, interactive = !preview,
+            height = if (showBottomAudioVideo) PlayerBottomActionCellHeight else GlassActionCellHeight,
+            bottomToolbar = showBottomAudioVideo,
+        )
+    } else null
 }

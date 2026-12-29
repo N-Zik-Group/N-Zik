@@ -229,8 +229,9 @@ internal fun PlayerCarouselArtworkSlot(
                         player.playAtIndex(page)
                     }
                 },
-                onLongClick = if (pageIndex == pagerState.settledPage && thumbnailControls.available)
-                    ({ showThumbnailOffsetDialog = true }) else null,
+                onLongClick = if (pageIndex == pagerState.settledPage && thumbnailControls.available) {
+                    { showThumbnailOffsetDialog = true }
+                } else null,
             )
         },
         showCoverThumbnailAnimation = showCoverThumbnailAnimation,

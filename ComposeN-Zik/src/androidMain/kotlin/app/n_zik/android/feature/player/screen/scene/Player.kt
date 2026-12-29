@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -38,28 +38,40 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+
 import app.n_zik.android.LocalIsShowingLyrics
 import app.n_zik.android.LocalIsShowingVisualizer
 import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
-import app.n_zik.android.feature.player.dialog.ThumbnailLayoutControls
+import app.n_zik.android.core.configuration.isLandscape
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.PlayerTrackLinks
+import app.n_zik.android.core.media.playerTrackLinks
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.disablePlayerHorizontalSwipeKey
+import app.n_zik.android.data.settings.discoverKey
+import app.n_zik.android.data.settings.expandedplayerKey
+import app.n_zik.android.data.settings.queueLoopTypeKey
+import app.n_zik.android.data.settings.queueTypeKey
+import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.design.menu.state.LocalMenuState
+import app.n_zik.android.design.state.saveable.TolerantBoolStateSaver
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.feature.player.components.artwork.PlayerArtworkPageKeys
 import app.n_zik.android.feature.player.components.artwork.rememberPlayerArtworkPagerState
 import app.n_zik.android.feature.player.components.miniplayer.isPlayerHorizontalSwipeEnabled
 import app.n_zik.android.feature.player.components.queue.rememberPlayerQueueDuration
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.design.theme.options.ColorPaletteMode
+import app.n_zik.android.feature.player.dialog.ThumbnailLayoutControls
 import app.n_zik.android.feature.player.options.PlayerType
 import app.n_zik.android.feature.player.options.QueueLoopType
 import app.n_zik.android.feature.player.options.QueueType
-import app.n_zik.android.design.state.saveable.TolerantBoolStateSaver
 import app.n_zik.android.feature.player.screen.artwork.AnimatedPlayerBackgroundLayer
 import app.n_zik.android.feature.player.screen.artwork.PlayerArtworkGestures
+import app.n_zik.android.feature.player.screen.artwork.PlayerArtworkRouting
 import app.n_zik.android.feature.player.screen.artwork.PlayerCarouselArtworkState
 import app.n_zik.android.feature.player.screen.artwork.rememberPlayerArtworkBackground
 import app.n_zik.android.feature.player.screen.artwork.rememberPlayerArtworkLayers
@@ -71,6 +83,7 @@ import app.n_zik.android.feature.player.screen.controls.rememberPlayerHeaderActi
 import app.n_zik.android.feature.player.screen.fullscreen.PlayerFullscreenPreviewControls
 import app.n_zik.android.feature.player.screen.fullscreen.PlayerLandscapeFullscreenArtwork
 import app.n_zik.android.feature.player.screen.fullscreen.PlayerPortraitFullscreenArtwork
+import app.n_zik.android.feature.player.screen.overlay.PlayerOverlayRendering
 import app.n_zik.android.feature.player.screen.overlay.PlayerOverlayState
 import app.n_zik.android.feature.player.screen.overlay.PlayerSleepTimerDialog
 import app.n_zik.android.feature.player.screen.overlay.PlayerThumbnailOffsetDialog
@@ -78,20 +91,7 @@ import app.n_zik.android.feature.player.screen.overlay.rememberPlayerContentVisi
 import app.n_zik.android.feature.player.screen.overlay.rememberPlayerOverlayRendering
 import app.n_zik.android.feature.player.screen.queue.PlayerQueuePanel
 import app.n_zik.android.feature.player.screen.stats.StatsForNerds
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.core.media.PlayerTrackLinks
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.disablePlayerHorizontalSwipeKey
-import app.n_zik.android.data.settings.discoverKey
-import app.n_zik.android.data.settings.expandedplayerKey
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.core.configuration.isLandscape
-import app.n_zik.android.playback.controls.mediaItems
-import app.n_zik.android.core.media.playerTrackLinks
-import app.n_zik.android.playback.controls.positionAndDurationState
-import app.n_zik.android.data.settings.queueLoopTypeKey
-import app.n_zik.android.data.settings.queueTypeKey
-import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalTextApi
@@ -115,10 +115,7 @@ fun Player(
     val player = preview?.player ?: binder?.player ?: return
     val playerSheetState = LocalPlayerSheetState.current
     val disablePlayerHorizontalSwipePref by rememberPreference(disablePlayerHorizontalSwipeKey, false)
-    // Also off until the sheet is completely open: a horizontal drag on a half-open player (the
-    // finger stopped in the middle of the opening) must not skip songs.
-
-    // Held as derived State, because the pointer handlers below read it at drag time.
+    // Pointer handlers must read the sheet position at drag time, including interrupted openings.
     val currentPlayerSheetState by rememberUpdatedState(playerSheetState)
     val disablePlayerHorizontalSwipe = remember {
         derivedStateOf {
@@ -145,7 +142,7 @@ fun Player(
     val expandedplayer by expandPlayerState
     // Animate the bottom gradient start so it does not flash on expand/back.
     val playerGradientStartYState = animateFloatAsState(
-        targetValue = if ( playerInLandscape ) 600f else if ( expandedplayer ) 1300f else 950f,
+        targetValue = playerGradientStart(playerInLandscape, expandedplayer),
         label = "playerGradientStartY",
     )
 
@@ -179,34 +176,9 @@ fun Player(
     }
     var showThumbnailOffsetDialog by showThumbnailOffsetDialogState
 
-    var thumbnailSpacing by artworkPreferences.thumbnailSpacingState
-    var thumbnailSpacingL by artworkPreferences.thumbnailSpacingLState
-    var thumbnailFade by artworkPreferences.thumbnailFadeState
-    var thumbnailFadeEx by artworkPreferences.thumbnailFadeExState
-    var imageCoverSize by artworkPreferences.imageCoverSizeState
-    val fadingedge by artworkPreferences.fadingedgeState
-    val showCoverThumbnailAnimation by artworkPreferences.showCoverThumbnailAnimationState
-    val coverThumbnailAnimation by artworkPreferences.coverThumbnailAnimationState
-
-    val thumbnailControls = ThumbnailLayoutControls(
-        expanded = expandedplayer,
-        fadingEdge = fadingedge,
-        landscape = playerInLandscape,
-        animatedCover = showCoverThumbnailAnimation,
-        coverType = coverThumbnailAnimation,
-    )
-    LaunchedEffect(thumbnailControls.available) {
-        if (!thumbnailControls.available) showThumbnailOffsetDialog = false
-    }
-    PlayerThumbnailOffsetDialog(
-        visible = showThumbnailOffsetDialog && thumbnailControls.available,
-        controls = thumbnailControls,
+    val thumbnailControls = rememberThumbnailControls(
+        artworkPreferences, expandedplayer, playerInLandscape, showThumbnailOffsetDialog,
         onDismiss = { showThumbnailOffsetDialog = false },
-        spacingValue = { thumbnailSpacing = it },
-        spacingValueL = { thumbnailSpacingL = it },
-        fadeValue = { thumbnailFade = it },
-        fadeValueEx = { thumbnailFadeEx = it },
-        imageCoverSizeValue = { imageCoverSize = it },
     )
 
     val queue = observePlayerQueue(player, playerUpdateTrigger, track)
@@ -253,8 +225,7 @@ fun Player(
     val colorPaletteMode by artworkPreferences.colorPaletteModeState
     val playerBackgroundColors by artworkPreferences.playerBackgroundColorsState
     val color = colorPalette()
-    val lightTheme = colorPaletteMode == ColorPaletteMode.Light ||
-        (colorPaletteMode == ColorPaletteMode.System && !isSystemInDarkTheme())
+    val lightTheme = isLightPlayerTheme(colorPaletteMode)
 
     val video = rememberPlayerVideoState(preview != null, mediaItem, overlays)
     val routing = rememberPlayerArtworkRouting(
@@ -305,8 +276,7 @@ fun Player(
         player, artworkPreferences, overlays, scene, backdrop, preparedArtwork, paint, routing, gestures,
         playerGradientStartYState, color, backdropViewport, backdropFill,
     )
-    val controllerPreviewPage = if (artworkPreferences.showthumbnailState.value && artworkPreferences.playerTypeState.value == PlayerType.Modern &&
-        routing.coverArtworkVisible) pagerState.currentPage else routing.artworkPreviewPage
+    val controllerPreviewPage = controllerPreview(artworkPreferences, routing, pagerState)
     val overlayRendering = rememberPlayerOverlayRendering(
         binder, isLandscape, routing, artworkPreferences, overlays, video, queue.errorState.value, showStats,
     )
@@ -317,18 +287,10 @@ fun Player(
                 transition, artworkPreferences, overlays, overlayRendering, scene, routing, preparedArtwork,
             )
         },
-        onOpenInlineVideoNerds = if (overlayRendering.hasInlineVideoStatsSlot && overlayRendering.statsAllowed) {
-            { showStats.value = true }
-        } else null,
+        onOpenInlineVideoNerds = inlineStatsAction(overlayRendering, showStats),
         inlineVideoOverlay = {
             if (overlayRendering.hasInlineVideoStatsSlot) {
-                Box(Modifier.matchParentSize()) {
-                    StatsForNerds(
-                        mediaId = mediaItem.mediaId,
-                        isDisplayed = overlayRendering.statsAllowed && showStats.value,
-                        onDismiss = { showStats.value = false },
-                    )
-                }
+                SceneStats(mediaItem.mediaId, overlayRendering, showStats)
             }
         },
         controller = { displayItem, modifier, isBuffering, position, duration ->
@@ -372,11 +334,13 @@ fun Player(
                 .onSizeChanged { backdropViewport.value = it }
                 .then(if (backdrop.captureQueueUnderlay) Modifier.layerBackdrop(backdrop.queuePlayerBackdrop) else Modifier),
         ) {
+            val content = PlayerSceneContent(
+                player, mediaItem, queue, transport, artworkPreferences, informationPreferences, overlays,
+                overlayRendering, routing, transition, scene, video, gestures, backdrop, header, actions,
+                slots, carouselArtwork, controllerPreviewPage, expandedplayer, isLandscape,
+            )
             if (isLandscape) {
-                PlayerLandscapeScene(
-                    player, mediaItem, queue, transport, artworkPreferences, informationPreferences, overlays,
-                    overlayRendering, routing, transition, scene, video, gestures, backdrop, header, actions,
-                    slots, carouselArtwork, controllerPreviewPage, expandedplayer, isLandscape,
+                content.PlayerLandscapeScene(
                     fullScreenArtwork = {
                         PlayerLandscapeFullscreenArtwork(
                             player, playerUpdateTrigger, playerContentVisible, pagerStateFS, routing, scene,
@@ -389,10 +353,7 @@ fun Player(
                     surfaceModifier = surfaceModifier,
                 )
             } else {
-                PlayerPortraitScene(
-                    player, mediaItem, queue, transport, artworkPreferences, informationPreferences, overlays,
-                    overlayRendering, routing, transition, scene, video, gestures, backdrop, header, actions,
-                    slots, carouselArtwork, controllerPreviewPage, expandedplayer, isLandscape,
+                content.PlayerPortraitScene(
                     fullScreenArtwork = {
                         PlayerPortraitFullscreenArtwork(
                             player, playerUpdateTrigger, playerContentVisible, pagerStateFS, routing, scene,
@@ -419,13 +380,7 @@ fun Player(
                 )
             }
             if (overlayRendering.hasCenteredStatsSlot) {
-                Box(Modifier.matchParentSize()) {
-                    StatsForNerds(
-                        mediaId = mediaItem.mediaId,
-                        isDisplayed = overlayRendering.statsAllowed && showStats.value,
-                        onDismiss = { showStats.value = false },
-                    )
-                }
+                SceneStats(mediaItem.mediaId, overlayRendering, showStats)
             }
         }
 
@@ -445,4 +400,83 @@ fun Player(
         )
     }
 
+}
+
+@Composable
+private fun rememberThumbnailControls(
+    artworkPreferences: PlayerArtworkPreferences,
+    expandedplayer: Boolean,
+    playerInLandscape: Boolean,
+    showThumbnailOffsetDialog: Boolean,
+    onDismiss: () -> Unit,
+): ThumbnailLayoutControls {
+    var thumbnailSpacing by artworkPreferences.thumbnailSpacingState
+    var thumbnailSpacingL by artworkPreferences.thumbnailSpacingLState
+    var thumbnailFade by artworkPreferences.thumbnailFadeState
+    var thumbnailFadeEx by artworkPreferences.thumbnailFadeExState
+    var imageCoverSize by artworkPreferences.imageCoverSizeState
+    val fadingedge by artworkPreferences.fadingedgeState
+    val showCoverThumbnailAnimation by artworkPreferences.showCoverThumbnailAnimationState
+    val coverThumbnailAnimation by artworkPreferences.coverThumbnailAnimationState
+
+    val thumbnailControls = ThumbnailLayoutControls(
+        expanded = expandedplayer,
+        fadingEdge = fadingedge,
+        landscape = playerInLandscape,
+        animatedCover = showCoverThumbnailAnimation,
+        coverType = coverThumbnailAnimation,
+    )
+    LaunchedEffect(thumbnailControls.available) {
+        if (!thumbnailControls.available) onDismiss()
+    }
+    PlayerThumbnailOffsetDialog(
+        visible = showThumbnailOffsetDialog && thumbnailControls.available,
+        controls = thumbnailControls,
+        onDismiss = onDismiss,
+        spacingValue = { thumbnailSpacing = it },
+        spacingValueL = { thumbnailSpacingL = it },
+        fadeValue = { thumbnailFade = it },
+        fadeValueEx = { thumbnailFadeEx = it },
+        imageCoverSizeValue = { imageCoverSize = it },
+    )
+    return thumbnailControls
+}
+
+@Composable
+private fun isLightPlayerTheme(mode: ColorPaletteMode): Boolean =
+    mode == ColorPaletteMode.Light || mode == ColorPaletteMode.System && !isSystemInDarkTheme()
+
+private fun controllerPreview(
+    artworkPreferences: PlayerArtworkPreferences,
+    routing: PlayerArtworkRouting,
+    pagerState: PagerState,
+): Int? = if (artworkPreferences.showthumbnailState.value &&
+    artworkPreferences.playerTypeState.value == PlayerType.Modern && routing.coverArtworkVisible
+) pagerState.currentPage else routing.artworkPreviewPage
+
+private fun inlineStatsAction(overlay: PlayerOverlayRendering, showStats: MutableState<Boolean>): (() -> Unit)? {
+    if (!overlay.hasInlineVideoStatsSlot || !overlay.statsAllowed) return null
+    return { showStats.value = true }
+}
+
+@UnstableApi
+@Composable
+private fun BoxScope.SceneStats(
+    mediaId: String,
+    overlayRendering: PlayerOverlayRendering,
+    showStats: MutableState<Boolean>,
+) {
+    Box(Modifier.matchParentSize()) {
+        StatsForNerds(
+            mediaId = mediaId,
+            isDisplayed = overlayRendering.statsAllowed && showStats.value,
+            onDismiss = { showStats.value = false },
+        )
+    }
+}
+
+private fun playerGradientStart(landscape: Boolean, expanded: Boolean): Float = when {
+    landscape -> 600f
+    expanded -> 1300f
+    else -> 950f
 }

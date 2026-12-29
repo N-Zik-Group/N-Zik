@@ -21,75 +21,75 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.onGloballyPositioned
 
-import app.n_zik.android.feature.player.components.sheet.PlayerSheetState
 import app.n_zik.android.appRunningInBackground
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassScope
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.design.glass.material.surfaces.LocalForegroundSourcePalette
-import app.n_zik.android.design.glass.policy.LocalGlassArtworkTint
-import app.n_zik.android.design.glass.material.LocalGlassBackdrop
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
-import app.n_zik.android.design.glass.policy.LocalGlassOpticsEnabled
-import app.n_zik.android.design.glass.policy.LocalGlassOpticsTransitionProgress
-import app.n_zik.android.design.glass.overlay.LocalGlassOverlayBackdrop
-import app.n_zik.android.design.glass.policy.LocalGlassUnderlayCovered
-import app.n_zik.android.design.glass.material.surfaces.LocalNeutralForegroundTransition
-import app.n_zik.android.design.glass.material.surfaces.LocalPlayerFollowsPaletteInk
-import app.n_zik.android.design.glass.material.surfaces.LocalPlayerGlyphCorrection
-import app.n_zik.android.design.glass.material.surfaces.LocalSurfaceBackdropColor
+import app.n_zik.android.core.configuration.isLandscape
 import app.n_zik.android.design.glass.backdrop.Backdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberCombinedBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.design.glass.material.LocalGlassBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
+import app.n_zik.android.design.glass.material.surfaces.LocalForegroundSourcePalette
+import app.n_zik.android.design.glass.material.surfaces.LocalNeutralForegroundTransition
+import app.n_zik.android.design.glass.material.surfaces.LocalPlayerFollowsPaletteInk
+import app.n_zik.android.design.glass.material.surfaces.LocalPlayerGlyphCorrection
+import app.n_zik.android.design.glass.material.surfaces.LocalSurfaceBackdropColor
 import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
-import app.n_zik.android.design.glass.policy.forArea
 import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
+import app.n_zik.android.design.glass.material.surfaces.rememberNeutralForegroundForSurface
+import app.n_zik.android.design.glass.overlay.LocalGlassOverlayBackdrop
 import app.n_zik.android.design.glass.overlay.glassPlayerSceneSource
 import app.n_zik.android.design.glass.overlay.glassSceneOverlayBackdrop
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassScope
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.LocalGlassArtworkTint
+import app.n_zik.android.design.glass.policy.LocalGlassOpticsEnabled
+import app.n_zik.android.design.glass.policy.LocalGlassOpticsTransitionProgress
+import app.n_zik.android.design.glass.policy.LocalGlassUnderlayCovered
+import app.n_zik.android.design.glass.policy.forArea
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.design.glass.material.surfaces.rememberNeutralForegroundForSurface
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.design.glass.queue.usesQueueToolbarGlass
-import app.n_zik.android.feature.player.components.background.BlurAdjuster
-import app.n_zik.android.feature.player.components.background.GlassPlayerBackground
+import app.n_zik.android.design.styling.ColorPalette
+import app.n_zik.android.design.theme.PlayerSystemBarAppearance
+import app.n_zik.android.design.theme.options.AnimatedGradient
+import app.n_zik.android.design.theme.paletteDarkness
 import app.n_zik.android.feature.player.components.artwork.LocalCarouselButtonNavigation
-import app.n_zik.android.feature.player.components.background.LocalPlayerArtworkUnderControls
-import app.n_zik.android.feature.player.components.background.LocalPlayerBackdropSampling
 import app.n_zik.android.feature.player.components.artwork.LocalPlayerPaletteTransitioning
-import app.n_zik.android.feature.player.components.layout.LocalPlayerSheetGlassTransition
-import app.n_zik.android.feature.player.components.information.LocalPlayerTitleArtworkTransitionRunning
-import app.n_zik.android.feature.player.components.controls.LocalPlayerTransportGeometry
 import app.n_zik.android.feature.player.components.artwork.PlayerArtworkShadowOverflow
-import app.n_zik.android.feature.player.components.background.PlayerBackdropSampling
 import app.n_zik.android.feature.player.components.artwork.PlayerCoverFrame
 import app.n_zik.android.feature.player.components.artwork.PlayerCoverIdentity
-import app.n_zik.android.feature.player.components.background.PlayerFluidColors
-import app.n_zik.android.feature.player.components.controls.PlayerTransportGeometry
-import app.n_zik.android.feature.player.components.layout.playerGlassSceneCaptureActive
-import app.n_zik.android.feature.player.components.layout.playerGlassSourceCaptureActive
-import app.n_zik.android.feature.player.components.queue.playerQueueOpticsEnabled
-import app.n_zik.android.feature.player.components.queue.playerQueueUnderlayCovered
-import app.n_zik.android.feature.player.components.controls.playerTransportGeometryHost
-import app.n_zik.android.feature.player.components.background.rememberGlassPlayerBackground
 import app.n_zik.android.feature.player.components.artwork.rememberPlayerArtworkControlsBackdrop
 import app.n_zik.android.feature.player.components.artwork.rememberPlayerArtworkShadowOverflow
+import app.n_zik.android.feature.player.components.background.BlurAdjuster
+import app.n_zik.android.feature.player.components.background.GlassPlayerBackground
+import app.n_zik.android.feature.player.components.background.LocalPlayerArtworkUnderControls
+import app.n_zik.android.feature.player.components.background.LocalPlayerBackdropSampling
+import app.n_zik.android.feature.player.components.background.PlayerBackdropSampling
+import app.n_zik.android.feature.player.components.background.PlayerFluidColors
+import app.n_zik.android.feature.player.components.background.rememberGlassPlayerBackground
 import app.n_zik.android.feature.player.components.background.rememberPlayerBackdropSampling
-import app.n_zik.android.feature.player.components.layout.rememberPlayerControlsGlassSource
 import app.n_zik.android.feature.player.components.background.rememberPlayerDecorationsActive
+import app.n_zik.android.feature.player.components.controls.LocalPlayerTransportGeometry
+import app.n_zik.android.feature.player.components.controls.PlayerTransportGeometry
+import app.n_zik.android.feature.player.components.controls.playerTransportGeometryHost
+import app.n_zik.android.feature.player.components.information.LocalPlayerTitleArtworkTransitionRunning
+import app.n_zik.android.feature.player.components.layout.LocalPlayerSheetGlassTransition
+import app.n_zik.android.feature.player.components.layout.playerGlassSceneCaptureActive
+import app.n_zik.android.feature.player.components.layout.playerGlassSourceCaptureActive
+import app.n_zik.android.feature.player.components.layout.rememberPlayerControlsGlassSource
 import app.n_zik.android.feature.player.components.layout.rememberPlayerSheetGlassTransition
-import app.n_zik.android.design.theme.PlayerSystemBarAppearance
-import app.n_zik.android.design.theme.paletteDarkness
-import app.n_zik.android.design.theme.options.AnimatedGradient
+import app.n_zik.android.feature.player.components.queue.playerQueueOpticsEnabled
+import app.n_zik.android.feature.player.components.queue.playerQueueUnderlayCovered
+import app.n_zik.android.feature.player.components.sheet.PlayerSheetState
 import app.n_zik.android.feature.player.options.PlayerBackgroundColors
 import app.n_zik.android.feature.player.screen.artwork.PlayerArtworkPaintState
 import app.n_zik.android.feature.player.screen.artwork.PlayerArtworkRouting
 import app.n_zik.android.feature.player.screen.artwork.PlayerArtworkTransition
 import app.n_zik.android.feature.player.screen.artwork.PreparedPlayerArtwork
-import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.feature.player.screen.components.video.LocalPlayerMusicVideo
-import app.n_zik.android.core.configuration.isLandscape
 
 internal class PlayerSceneEnvironment(
     val playerExpanded: Boolean,
@@ -195,29 +195,18 @@ internal fun rememberPlayerSceneBackdrop(
     val playerExpanded = scene.playerExpanded
     val blurAdjuster = scene.blurAdjuster
     val waitForBlurredCover = scene.waitForBlurredCover
-    var settledBackdrop by scene.settledBackdropState
+    val settledBackdrop by scene.settledBackdropState
     val playerUnderlayCovered = scene.playerUnderlayCovered
     val playerTransition = scene.playerTransition
     val glassSettings = scene.glassSettings
     val inheritedOpticsEnabled = scene.inheritedOpticsEnabled
     val isQueuePanelVisible by scene.queuePanelVisibleState
-    val backgroundArtworkPager = transition.backgroundArtworkPager
-    val settledArtworkMatches = transition.settledArtworkMatches
     val gradientType = paint.gradientType
     val usesAnimatedBackground = paint.usesAnimatedBackground
-    val gradientSettled = paint.gradientSettled
-    val usesCoverFluidGradient = paint.usesCoverFluidGradient
     val targetFluidColors = paint.targetFluidColors
     val targetSwatches = paint.targetSwatches
-    val paletteReady = paint.paletteReady
-    val artworkPaint = paint.artworkPaint
-    val backdropSettled = paint.backdropSettled
     val sampledTheme = paint.sampledTheme
     val sampledCoverBackground = paint.sampledCoverBackground
-
-    val usesFlatCoverBackground =
-        playerBackgroundColors == PlayerBackgroundColors.CoverColor ||
-        playerBackgroundColors == PlayerBackgroundColors.CoverColorGradient
 
     // Key the recording to the final palette. Animated values would restart the sampler every frame.
     val contrastDecisionKey = listOf(backgroundArtwork.mediaId, backgroundArtwork.coverUrl, backgroundArtwork.coverRevision,
@@ -227,13 +216,10 @@ internal fun rememberPlayerSceneBackdrop(
         colorPaletteMode, gradientType, blackgradient, bottomgradient,
         blurAdjuster.strength, blurAdjuster.backdrop, settledBackdrop, carouselArtworkRevision)
     var contrastDecisionReady by remember(contrastDecisionKey, playerContentVisible) { mutableStateOf(false) }
-    val renderedBackdropReady = when {
-        waitForBlurredCover -> settledArtworkMatches && backgroundArtworkPager?.isScrollInProgress != true
-        expandedArtworkStack -> !preparedArtwork.waitingForCover && !pagerState.isScrollInProgress
-        else -> null
-    }
-    val backdropTransitioning = !gradientSettled || !backdropSettled || (sampledTheme != null && color != sampledTheme) ||
-        renderedBackdropReady == false || !paletteReady || LocalPlayerPaletteTransitioning.current
+    val renderedBackdropReady = renderedBackgroundReady(
+        waitForBlurredCover, expandedArtworkStack, transition, preparedArtwork, pagerState,
+    )
+    val backdropTransitioning = backdropIsTransitioning(paint, color, renderedBackdropReady)
     val canSamplePlayer = playerExpanded && playerContentVisible && !appRunningInBackground && !playerUnderlayCovered
     val samplePlayerBackground = canSamplePlayer && !backdropTransitioning
     val captureGlassSource = playerGlassSourceCaptureActive(
@@ -251,28 +237,7 @@ internal fun rememberPlayerSceneBackdrop(
     val artworkControlsSource = rememberPlayerArtworkControlsBackdrop(
         controlsSource, artworkShadowOverflow, captureGlassSource || expandedArtworkStack,
     )
-    val usesFlatThemeBackground = playerBackgroundColors == PlayerBackgroundColors.ThemeColor
-    val usesThemeFluidGradient = usesAnimatedBackground &&
-        (gradientType == AnimatedGradient.FluidThemeColorGradient || gradientType == AnimatedGradient.M3EMorphingTheme)
-    val displayedThemeSurface = rememberUpdatedState(
-        when {
-            usesThemeFluidGradient && gradientSettled ->
-                PlayerFluidColors(color.background0, color.background2, color.background1, color.accent).centerSurface()
-            usesFlatThemeBackground -> color.background1
-            else -> null
-        },
-    )
-    val provisionalCoverSurface = remember(
-        artworkPaint, usesCoverFluidGradient, usesFlatCoverBackground, usesFlatThemeBackground, gradientSettled,
-    ) {
-        derivedStateOf {
-            when {
-                usesCoverFluidGradient && gradientSettled -> artworkPaint.value.fluid?.centerSurface()
-                usesFlatCoverBackground -> artworkPaint.value.surface
-                else -> displayedThemeSurface.value
-            }
-        }
-    }
+    val provisionalCoverSurface = rememberProvisionalSurface(playerBackgroundColors, color, paint)
     val backgroundSampling = rememberPlayerBackdropSampling(artworkControlsSource, samplePlayerBackground,
         contrastDecisionKey,
         provisionalSurface = provisionalCoverSurface,
@@ -288,10 +253,7 @@ internal fun rememberPlayerSceneBackdrop(
     val queuePlayerBackdrop = rememberLayerBackdrop()
     val capturePlayerScene = playerGlassSceneCaptureActive(glassSettings, playerSheetState.isExpanded, captureGlassSource)
     val captureQueueUnderlay = capturePlayerScene && (showQueue || isQueuePanelVisible)
-    val blurredVeil = if (waitForBlurredCover && bottomgradient)
-        lerp(Color.White, Color.Black, paletteDarkness()) else Color.Transparent
-    val blurredVeilEnd = blurredVeil.copy(alpha = blurredVeil.alpha * if (isLandscape) .8f else .75f)
-    val blurredVeilBase = if (isLandscape) blurredVeil.copy(alpha = blurredVeil.alpha * .25f) else Color.Transparent
+    val (blurredVeilEnd, blurredVeilBase) = blurredVeilColors(waitForBlurredCover, bottomgradient, isLandscape)
 
     return PlayerSceneBackdrop(
         backdropTransitioning,
@@ -385,4 +347,83 @@ internal fun PlayerSceneBackdrop(
             }
         }
     }
+}
+
+private fun renderedBackgroundReady(
+    waitForBlurredCover: Boolean,
+    expandedArtworkStack: Boolean,
+    transition: PlayerArtworkTransition,
+    preparedArtwork: PreparedPlayerArtwork,
+    pagerState: PagerState,
+): Boolean? {
+    val backgroundArtworkPager = transition.backgroundArtworkPager
+    val settledArtworkMatches = transition.settledArtworkMatches
+    return when {
+        waitForBlurredCover -> settledArtworkMatches && backgroundArtworkPager?.isScrollInProgress != true
+        expandedArtworkStack -> !preparedArtwork.waitingForCover && !pagerState.isScrollInProgress
+        else -> null
+    }
+}
+
+@Composable
+private fun backdropIsTransitioning(
+    paint: PlayerArtworkPaintState,
+    color: ColorPalette,
+    renderedBackdropReady: Boolean?,
+): Boolean {
+    val sampledTheme = paint.sampledTheme
+    return !paint.gradientSettled || !paint.backdropSettled || (sampledTheme != null && color != sampledTheme) ||
+        renderedBackdropReady == false || !paint.paletteReady || LocalPlayerPaletteTransitioning.current
+}
+
+@Composable
+private fun rememberProvisionalSurface(
+    playerBackgroundColors: PlayerBackgroundColors,
+    color: ColorPalette,
+    paint: PlayerArtworkPaintState,
+): State<Color?> {
+    val gradientType = paint.gradientType
+    val usesAnimatedBackground = paint.usesAnimatedBackground
+    val gradientSettled = paint.gradientSettled
+    val usesCoverFluidGradient = paint.usesCoverFluidGradient
+    val artworkPaint = paint.artworkPaint
+    val usesFlatCoverBackground =
+        playerBackgroundColors == PlayerBackgroundColors.CoverColor ||
+        playerBackgroundColors == PlayerBackgroundColors.CoverColorGradient
+    val usesFlatThemeBackground = playerBackgroundColors == PlayerBackgroundColors.ThemeColor
+    val usesThemeFluidGradient = usesAnimatedBackground &&
+        (gradientType == AnimatedGradient.FluidThemeColorGradient || gradientType == AnimatedGradient.M3EMorphingTheme)
+    val displayedThemeSurface = rememberUpdatedState(
+        when {
+            usesThemeFluidGradient && gradientSettled ->
+                PlayerFluidColors(color.background0, color.background2, color.background1, color.accent).centerSurface()
+            usesFlatThemeBackground -> color.background1
+            else -> null
+        },
+    )
+    val provisionalCoverSurface = remember(
+        artworkPaint, usesCoverFluidGradient, usesFlatCoverBackground, usesFlatThemeBackground, gradientSettled,
+    ) {
+        derivedStateOf {
+            when {
+                usesCoverFluidGradient && gradientSettled -> artworkPaint.value.fluid?.centerSurface()
+                usesFlatCoverBackground -> artworkPaint.value.surface
+                else -> displayedThemeSurface.value
+            }
+        }
+    }
+    return provisionalCoverSurface
+}
+
+@Composable
+private fun blurredVeilColors(
+    waitForBlurredCover: Boolean,
+    bottomgradient: Boolean,
+    isLandscape: Boolean,
+): Pair<Color, Color> {
+    val blurredVeil = if (waitForBlurredCover && bottomgradient)
+        lerp(Color.White, Color.Black, paletteDarkness()) else Color.Transparent
+    val blurredVeilEnd = blurredVeil.copy(alpha = blurredVeil.alpha * if (isLandscape) .8f else .75f)
+    val blurredVeilBase = if (isLandscape) blurredVeil.copy(alpha = blurredVeil.alpha * .25f) else Color.Transparent
+    return blurredVeilEnd to blurredVeilBase
 }

@@ -2,7 +2,6 @@
 
 package app.n_zik.android.feature.player.menu
 
-import app.n_zik.android.design.menu.MenuSelectionIndicator
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -40,28 +39,30 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
-import app.n_zik.android.design.menu.GridMenu
-import app.n_zik.android.design.menu.ListMenu
-import app.n_zik.android.design.menu.entries.MenuSectionTitle
-import app.n_zik.android.design.theme.paletteDarkness
+import app.n_zik.android.core.media.options.AudioQualityFormat
+import app.n_zik.android.data.settings.audioQualityFormatKey
+import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.buttons.UiRetryButton
 import app.n_zik.android.design.icons.iconBadgeBackground
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
+import app.n_zik.android.design.loading.ItemTextPlaceholder
 import app.n_zik.android.design.loading.LazyShimmer
 import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.design.loading.rememberShimmerRows
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.core.media.options.AudioQualityFormat
-import app.n_zik.android.design.theme.options.MenuStyle
-import app.n_zik.android.design.loading.ItemTextPlaceholder
+import app.n_zik.android.design.menu.GridMenu
+import app.n_zik.android.design.menu.ListMenu
+import app.n_zik.android.design.menu.MenuSelectionIndicator
+import app.n_zik.android.design.menu.entries.MenuSectionTitle
 import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.semiBold
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.settings.audioQualityFormatKey
+import app.n_zik.android.design.theme.options.MenuStyle
+import app.n_zik.android.design.theme.paletteDarkness
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.playback.audio.getBottomSheetDeviceIcon
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.styling.semiBold
-import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 internal fun formatAudioDeviceBattery(context: Context, level: Int): String {
     val pattern = context.getString(R.string.audio_device_battery_format)
@@ -99,36 +100,19 @@ internal fun AudioDeviceMenuOptions(
         AudioQualityFormat.Low to stringResource(R.string.audio_quality_format_low)
     )
     val qualityTitle = stringResource(R.string.audio_quality_format)
-    fun selectQuality(format: AudioQualityFormat, label: String) {
-        if (audioQualityFormat == format) return
-        audioQualityFormat = format
-        Toaster.s(context.getString(R.string.common_setting_value_applied, qualityTitle, label))
+    val selectQuality: (AudioQualityFormat, String) -> Unit = { format, label ->
+        if (audioQualityFormat != format) {
+            audioQualityFormat = format
+            Toaster.s(context.getString(R.string.common_setting_value_applied, qualityTitle, label))
+        }
     }
     if (menuStyle == MenuStyle.List) {
         ListMenu.Menu(title = stringResource(R.string.audio_devices), showDragHandle = true) {
             AudioOutputTitle(isLoading)
-            ShimmerSlot(isLoading, placeholder = {
-                Column { AudioDeviceListLoadingRows() }
-            }) {
-                Column {
-                    if (error != null) {
-                        AudioDeviceRetry(error, onRetry)
-                    } else {
-                        shownDevices.forEach { dev ->
-                            ListMenu.Entry(
-                                text = dev.name,
-                                enabled = !isCarProjectionActive || dev.isActive || dev.isCar,
-                                icon = { DeviceOptionIcon(dev, isCarProjectionActive) },
-                                modifier = Modifier.audioOptionSelection(dev.isActive)
-                                    .then(if (dev.isActive) selectedRowBackground else Modifier),
-                                subtitle = if (dev.type == AudioDeviceType.PC) bridgePcSubtitle else dev.batteryLevel?.let { formatAudioDeviceBattery(context, it) },
-                                trailingContent = { MenuSelectionIndicator(dev.isActive) },
-                                onClick = { selectDevice(dev) }
-                            )
-                        }
-                    }
-                }
-            }
+            DeviceListRows(
+                context, isLoading, error, shownDevices, isCarProjectionActive,
+                selectedRowBackground, bridgePcSubtitle, selectDevice, onRetry,
+            )
             MenuSectionTitle(stringResource(R.string.player_statistics_volume_label))
             VolumeRow(
                 currentVolume = currentVolume,
@@ -138,28 +122,7 @@ internal fun AudioDeviceMenuOptions(
                 onVolumeChangeComplete = onVolumeChangeComplete,
             )
             MenuSectionTitle(stringResource(R.string.audio_quality_format))
-            qualityOptions.forEach { (format, label) ->
-                val isSelected = audioQualityFormat == format
-                ListMenu.Entry(
-                    text = label,
-                    icon = { QualityOptionIcon(isSelected) },
-                    modifier = Modifier.audioOptionSelection(isSelected)
-                        .then(if (isSelected) selectedRowBackground else Modifier),
-                    trailingContent = {
-                        if (isSelected) {
-                            RadioButton(
-                                selected = isSelected,
-                                onClick = null,
-                                colors = RadioButtonDefaults.colors(
-                                    selectedColor = colorPalette().accent,
-                                    unselectedColor = colorPalette().textSecondary
-                                )
-                            )
-                        }
-                    },
-                    onClick = { selectQuality(format, label) }
-                )
-            }
+            DeviceListQuality(qualityOptions, { audioQualityFormat }, selectedRowBackground, selectQuality)
             Spacer(modifier = Modifier.height(32.dp))
         }
     } else {
@@ -187,12 +150,12 @@ internal fun AudioDeviceMenuOptions(
                 val dev = shownDevices[index]
                 GridMenu.Entry(
                     text = dev.name,
-                    enabled = !isCarProjectionActive || dev.isActive || dev.isCar,
+                    enabled = dev.selectable(isCarProjectionActive),
                     modifier = rowFade.modifier(index).audioOptionSelection(dev.isActive),
                     iconHasOwnBackground = true,
                     selected = dev.isActive,
                     icon = { DeviceOptionIcon(dev, isCarProjectionActive) },
-                    subtitle = if (dev.type == AudioDeviceType.PC) bridgePcSubtitle else dev.batteryLevel?.let { formatAudioDeviceBattery(context, it) },
+                    subtitle = dev.subtitle(context, bridgePcSubtitle),
                     trailingContent = { MenuSelectionIndicator(dev.isActive) },
                     onClick = { selectDevice(dev) }
                 )
@@ -233,6 +196,77 @@ internal fun AudioDeviceMenuOptions(
     }
 }
 
+private fun AudioDevice.subtitle(context: Context, bridgePcSubtitle: String): String? =
+    if (type == AudioDeviceType.PC) bridgePcSubtitle else batteryLevel?.let { formatAudioDeviceBattery(context, it) }
+
+private fun AudioDevice.selectable(carProjection: Boolean): Boolean = !carProjection || isActive || isCar
+
+@Composable
+private fun DeviceListRows(
+    context: Context,
+    isLoading: Boolean,
+    error: String?,
+    shownDevices: List<AudioDevice>,
+    isCarProjectionActive: Boolean,
+    selectedRowBackground: Modifier,
+    bridgePcSubtitle: String,
+    selectDevice: (AudioDevice) -> Unit,
+    onRetry: () -> Unit,
+) {
+    ShimmerSlot(isLoading, placeholder = {
+        Column { AudioDeviceListLoadingRows() }
+    }) {
+        Column {
+            if (error != null) {
+                AudioDeviceRetry(error, onRetry)
+            } else {
+                shownDevices.forEach { dev ->
+                    ListMenu.Entry(
+                        text = dev.name,
+                        enabled = dev.selectable(isCarProjectionActive),
+                        icon = { DeviceOptionIcon(dev, isCarProjectionActive) },
+                        modifier = Modifier.audioOptionSelection(dev.isActive)
+                            .then(if (dev.isActive) selectedRowBackground else Modifier),
+                        subtitle = dev.subtitle(context, bridgePcSubtitle),
+                        trailingContent = { MenuSelectionIndicator(dev.isActive) },
+                        onClick = { selectDevice(dev) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceListQuality(
+    qualityOptions: List<Pair<AudioQualityFormat, String>>,
+    current: () -> AudioQualityFormat,
+    selectedRowBackground: Modifier,
+    selectQuality: (AudioQualityFormat, String) -> Unit,
+) {
+    qualityOptions.forEach { (format, label) ->
+        val isSelected = current() == format
+        ListMenu.Entry(
+            text = label,
+            icon = { QualityOptionIcon(isSelected) },
+            modifier = Modifier.audioOptionSelection(isSelected)
+                .then(if (isSelected) selectedRowBackground else Modifier),
+            trailingContent = {
+                if (isSelected) {
+                    RadioButton(
+                        selected = isSelected,
+                        onClick = null,
+                        colors = RadioButtonDefaults.colors(
+                            selectedColor = colorPalette().accent,
+                            unselectedColor = colorPalette().textSecondary
+                        )
+                    )
+                }
+            },
+            onClick = { selectQuality(format, label) }
+        )
+    }
+}
 @Composable
 private fun AudioDeviceRetry(error: String, onRetry: () -> Unit) {
     Column(

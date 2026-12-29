@@ -2,16 +2,17 @@ package app.n_zik.android.feature.player.screen.components.video
 
 import kotlin.math.roundToInt
 
+import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.graphics.Matrix
 import android.graphics.Rect
 import android.graphics.SurfaceTexture
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
+import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -24,25 +25,26 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -83,36 +85,37 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.data.settings.MediaVisibility
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassScope
-import app.n_zik.android.design.glass.material.LocalGlassBackdrop
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
-import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.feature.player.components.actions.rememberOverlayButtons
-import app.n_zik.android.data.settings.autoHideVideoButtonsKey
-import app.n_zik.android.design.layout.modifiers.conditional
-import app.n_zik.android.data.settings.disableScrollingTextKey
-import app.n_zik.android.design.state.persist.findActivityNullable
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.feature.player.options.PlayerTimelineSize
-import app.n_zik.android.data.models.ui.toUiMedia
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.feature.player.screen.stats.StatsForNerds
-import app.n_zik.android.feature.player.screen.controls.GetControls
-import app.n_zik.android.feature.player.components.timeline.GetSeekBar
 import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.playback.controls.playbackPositionClock
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.models.ui.toUiMedia
+import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.autoHideVideoButtonsKey
+import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.playerSwapControlsWithTimelineKey
 import app.n_zik.android.data.settings.playerTimelineSizeKey
 import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.design.glass.material.LocalGlassBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassScope
+import app.n_zik.android.design.glass.policy.rememberGlassSettings
+import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import app.n_zik.android.design.layout.modifiers.conditional
+import app.n_zik.android.design.state.persist.findActivityNullable
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.feature.player.components.actions.rememberOverlayButtons
+import app.n_zik.android.feature.player.components.timeline.GetSeekBar
+import app.n_zik.android.feature.player.options.PlayerTimelineSize
 import app.n_zik.android.feature.player.screen.components.clips.ClipSubtitle
+import app.n_zik.android.feature.player.screen.controls.GetControls
+import app.n_zik.android.feature.player.screen.stats.StatsForNerds
+import app.n_zik.android.playback.controls.PlaybackPositionClock
+import app.n_zik.android.playback.controls.playbackPositionClock
 
 // UI reference: Metrolist KMP (GPL-3.0), MusicVideoSurface.
 @Composable
@@ -296,13 +299,11 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
     val context = LocalContext.current
     val activity = context.findActivityNullable()
     var showControls by remember { mutableStateOf(true) }
-    var playing by remember(audio) { mutableStateOf(audio?.isPlaying == true) }
-    var shouldBePlaying by remember(audio) { mutableStateOf(audio?.playWhenReady == true) }
-    var buffering by remember(audio) { mutableStateOf(audio?.playbackState == Player.STATE_BUFFERING) }
-    var media by remember(audio) { mutableStateOf(audio?.currentMediaItem) }
+    val playback = remember(audio) { VideoPlayback(audio) }
+    val media = playback.media
     val statsMediaId = if (!inPip && LocalPlayerServiceBinder.current != null) media?.mediaId else null
     var showStats by remember(statsMediaId) { mutableStateOf(false) }
-    val openStats: (() -> Unit)? = if (statsMediaId != null) ({ showStats = true }) else null
+    val openStats: (() -> Unit)? = statsMediaId?.let { { showStats = true } }
     val positionClock = if (inPip) null else audio?.playbackPositionClock()
     var scrubbing by remember(audio) { mutableStateOf(false) }
 
@@ -310,57 +311,18 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
         if (showStats) showStats = false else session.fullscreen = false
     }
 
-    DisposableEffect(activity, inPip) {
-        val window = activity?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
-        val previousBehavior = controller?.systemBarsBehavior
-        val previousOrientation = activity?.requestedOrientation
-        if (!inPip) {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
-            controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller?.hide(WindowInsetsCompat.Type.systemBars())
-        }
-        onDispose {
-            if (!inPip && previousOrientation != null) activity.requestedOrientation = previousOrientation
-            if (!inPip && controller != null) {
-                if (previousBehavior != null) controller.systemBarsBehavior = previousBehavior
-                controller.show(WindowInsetsCompat.Type.systemBars())
-            }
-        }
-    }
-
-    DisposableEffect(audio, inPip) {
-        if (inPip || audio == null) return@DisposableEffect onDispose {}
-        fun syncPlaybackState(player: Player) {
-            playing = player.isPlaying
-            shouldBePlaying = player.playWhenReady
-            buffering = player.playbackState == Player.STATE_BUFFERING
-            media = player.currentMediaItem
-        }
-        val listener = object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                syncPlaybackState(player)
-            }
-        }
-        audio.addListener(listener)
-        syncPlaybackState(audio)
-        onDispose { audio.removeListener(listener) }
-    }
+    FullscreenWindow(activity, inPip)
+    ObserveVideoAudio(audio, playback, inPip)
 
     val menuOpen = session.clip?.menu?.isDisplayed == true
     val autoHide by rememberPreference(autoHideVideoButtonsKey, true)
     FullscreenControlsTimer(
         autoHide = autoHide,
-        active = !inPip && showControls && playing && !scrubbing && !showStats && !menuOpen,
+        active = playback.controlsCanHide(inPip, showControls, scrubbing, showStats, menuOpen),
     ) { showControls = false }
 
     val controlsInsets = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
-    val captureVideo = !inPip && (
-        rememberGlassSettings(GlassScope.PlayerActions).usesGlassMaterial(GlassArea.ActionButtons) ||
-            rememberGlassSettings(GlassScope.PlayerSeek).usesGlassMaterial(GlassArea.ActionButtons) ||
-            rememberGlassSettings(GlassScope.PlayerTransport).usesGlassMaterial(GlassArea.ActionButtons)
-        )
-    val videoBackdrop = if (captureVideo) rememberLayerBackdrop() else null
+    val videoBackdrop = rememberFullscreenBackdrop(inPip)
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         VideoTexture(session, Modifier.aspectRatio(session.ratio), backdrop = videoBackdrop)
         if (!inPip) CompositionLocalProvider(
@@ -379,41 +341,7 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
             )
             session.clip?.let { ClipSubtitle(it, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(controlsInsets).padding(bottom = if (showControls) 116.dp else 16.dp)) }
             AnimatedVisibility(visible = showControls, enter = fadeIn(), exit = fadeOut()) {
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
-                    Row(
-                        Modifier.align(Alignment.TopStart).fillMaxWidth().windowInsetsPadding(controlsInsets).padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        VideoFullscreenCloseButton(session)
-                        val scrollingDisabled by rememberPreference(disableScrollingTextKey, false)
-                        Text(
-                            media?.mediaMetadata?.title?.toString().orEmpty(),
-                            modifier = Modifier.weight(1f).conditional(!scrollingDisabled) {
-                                basicMarquee(iterations = Int.MAX_VALUE)
-                            },
-                            color = colorPalette().text,
-                            style = typography().s,
-                            maxLines = 1,
-                            overflow = if (scrollingDisabled) TextOverflow.Ellipsis else TextOverflow.Clip,
-                        )
-                        VideoWindowButtons(session, Modifier, openStats)
-                    }
-                    val currentMedia = media
-                    if (audio != null && currentMedia != null) {
-                        FullscreenVideoControls(
-                            session = session,
-                            audio = audio,
-                            media = currentMedia,
-                            shouldBePlaying = shouldBePlaying,
-                            isBuffering = buffering,
-                            position = { positionClock?.sample?.value?.positionMs ?: 0L },
-                            onScrubbingChanged = { scrubbing = it },
-                            modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(controlsInsets).padding(horizontal = 16.dp, vertical = 12.dp),
-                        )
-                    }
-                }
+                VideoControlsOverlay(session, audio, playback, positionClock, controlsInsets, openStats) { scrubbing = it }
             }
         }
         if (statsMediaId != null) key(statsMediaId) {
@@ -428,6 +356,118 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
     }
 }
 
+@Stable
+private class VideoPlayback(audio: Player?) : Player.Listener {
+    var playing by mutableStateOf(audio?.isPlaying == true)
+    var shouldBePlaying by mutableStateOf(audio?.playWhenReady == true)
+    var buffering by mutableStateOf(audio?.playbackState == Player.STATE_BUFFERING)
+    var media by mutableStateOf(audio?.currentMediaItem)
+
+    fun controlsCanHide(inPip: Boolean, controls: Boolean, scrubbing: Boolean, stats: Boolean, menu: Boolean) =
+        !inPip && controls && playing && !scrubbing && !stats && !menu
+
+    fun syncPlaybackState(player: Player) {
+        playing = player.isPlaying
+        shouldBePlaying = player.playWhenReady
+        buffering = player.playbackState == Player.STATE_BUFFERING
+        media = player.currentMediaItem
+    }
+
+    override fun onEvents(player: Player, events: Player.Events) {
+        syncPlaybackState(player)
+    }
+}
+
+@Composable
+private fun FullscreenWindow(activity: Activity?, inPip: Boolean) {
+    DisposableEffect(activity, inPip) {
+        val window = activity?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        val previousBehavior = controller?.systemBarsBehavior
+        val previousOrientation = activity?.requestedOrientation
+        if (!inPip) {
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+            controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller?.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            if (!inPip && previousOrientation != null) activity.requestedOrientation = previousOrientation
+            if (!inPip && controller != null) {
+                if (previousBehavior != null) controller.systemBarsBehavior = previousBehavior
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
+}
+
+@Composable
+private fun ObserveVideoAudio(audio: Player?, playback: VideoPlayback, inPip: Boolean) {
+    DisposableEffect(audio, inPip) {
+        if (inPip || audio == null) return@DisposableEffect onDispose {}
+        audio.addListener(playback)
+        playback.syncPlaybackState(audio)
+        onDispose { audio.removeListener(playback) }
+    }
+}
+
+@Composable
+private fun rememberFullscreenBackdrop(inPip: Boolean): LayerBackdrop? {
+    val captureVideo = !inPip && (
+        rememberGlassSettings(GlassScope.PlayerActions).usesGlassMaterial(GlassArea.ActionButtons) ||
+            rememberGlassSettings(GlassScope.PlayerSeek).usesGlassMaterial(GlassArea.ActionButtons) ||
+            rememberGlassSettings(GlassScope.PlayerTransport).usesGlassMaterial(GlassArea.ActionButtons)
+        )
+    return if (captureVideo) rememberLayerBackdrop() else null
+}
+
+@Composable
+@OptIn(UnstableApi::class)
+private fun VideoControlsOverlay(
+    session: PlayerMusicVideo,
+    audio: Player?,
+    playback: VideoPlayback,
+    positionClock: PlaybackPositionClock?,
+    controlsInsets: WindowInsets,
+    openStats: (() -> Unit)?,
+    onScrubbingChanged: (Boolean) -> Unit,
+) {
+    val media = playback.media
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+        Row(
+            Modifier.align(Alignment.TopStart).fillMaxWidth().windowInsetsPadding(controlsInsets).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            VideoFullscreenCloseButton(session)
+            val scrollingDisabled by rememberPreference(disableScrollingTextKey, false)
+            Text(
+                media?.mediaMetadata?.title?.toString().orEmpty(),
+                modifier = Modifier.weight(1f).conditional(!scrollingDisabled) {
+                    basicMarquee(iterations = Int.MAX_VALUE)
+                },
+                color = colorPalette().text,
+                style = typography().s,
+                maxLines = 1,
+                overflow = if (scrollingDisabled) TextOverflow.Ellipsis else TextOverflow.Clip,
+            )
+            VideoWindowButtons(session, Modifier, openStats)
+        }
+        val currentMedia = media
+        if (audio != null && currentMedia != null) {
+            FullscreenVideoControls(
+                session = session,
+                audio = audio,
+                media = currentMedia,
+                shouldBePlaying = playback.shouldBePlaying,
+                isBuffering = playback.buffering,
+                position = { positionClock?.sample?.value?.positionMs ?: 0L },
+                onScrubbingChanged = onScrubbingChanged,
+                modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(controlsInsets).padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+        }
+    }
+}
 @Composable
 @OptIn(UnstableApi::class)
 private fun FullscreenVideoControls(

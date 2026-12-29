@@ -3,6 +3,7 @@ package app.n_zik.android.feature.player.screen.components.clips
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -31,26 +32,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withContext
+
 import app.n_zik.android.R
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.youtube.actions.rememberYouTubeActionState
+import app.n_zik.android.design.collection.CollectionPageStatus
+import app.n_zik.android.design.collection.CollectionRetryStatus
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.feature.settings.dialog.shared.SettingsInputDialog
+import app.n_zik.android.design.feedback.insetPressIndication
 import app.n_zik.android.design.glass.controls.GlassDescriptionExpansion
 import app.n_zik.android.design.glass.controls.PageTextButton
 import app.n_zik.android.design.menu.MenuConstants
-import app.n_zik.android.design.collection.CollectionPageStatus
-import app.n_zik.android.design.collection.CollectionRetryStatus
-import app.n_zik.android.design.feedback.insetPressIndication
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.data.youtube.actions.rememberYouTubeActionState
 import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.feature.settings.dialog.shared.SettingsInputDialog
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.commands.YouTubeAction
 import app.n_zik.innertube.requests.clips.ClipComment
+import app.n_zik.innertube.requests.clips.ClipDiscussion
 import app.n_zik.innertube.requests.clips.CommentAction
 import app.n_zik.innertube.requests.clips.readDiscussion
 
@@ -91,71 +94,33 @@ private class DiscussionRequest(
 @Composable
 private fun ClipDiscussionList(videoId: String, account: YouTubeAction?) {
     var restart by remember { mutableIntStateOf(0) }
-    val requests = remember(restart) { Channel<DiscussionRequest>(Channel.RENDEZVOUS) }
-    var entries by remember(restart) { mutableStateOf(emptyList<ClipComment>()) }
-    var replies by remember(restart) { mutableStateOf(emptyMap<String, List<ClipComment>>()) }
-    var threads by remember(restart) { mutableStateOf(emptySet<String>()) }
-    var loading by remember(restart) { mutableStateOf(true) }
-    var error by remember(restart) { mutableStateOf<Int?>(null) }
-    var disabled by remember(restart) { mutableStateOf(false) }
-    var more by remember(restart) { mutableStateOf(false) }
-    var postingAvailable by remember(restart) { mutableStateOf(false) }
+    val discussion = remember(restart) { DiscussionState() }
+    val requests = discussion.requests
+    val entries by discussion::entries
+    val replies by discussion::replies
+    val threads by discussion::threads
+    val loading by discussion::loading
+    val error by discussion::error
+    val disabled by discussion::disabled
+    val more by discussion::more
     var notice by remember { mutableStateOf<Int?>(null) }
     var editing by remember { mutableStateOf(false) }
     var target by remember { mutableStateOf<ClipComment?>(null) }
     val drafts = remember { mutableMapOf<String?, String>() }
 
     LaunchedEffect(videoId, restart) {
-        try {
-            Innertube.readDiscussion(videoId, account) {
-                var request = DiscussionRequest()
-                while (true) {
-                    val parent = request.parent
-                    val kind = request.kind
-                    if (kind != null) {
-                        try {
-                            withContext(NzikDispatchers.DATA) { send(kind, request.entry, request.text) }
-                            if (request.text.isNotBlank()) drafts.remove(request.entry?.id)
-                            notice = R.string.clip_comments_confirmed
-                            restart++
-                        } catch (failure: Exception) {
-                            clipError(failure)
-                            error = R.string.clip_comments_uncertain
-                            loading = false
-                        }
-                        return@readDiscussion
-                    }
-                    val page = withContext(NzikDispatchers.DATA) { load(parent) }
-                    if (parent == null) {
-                        entries = (entries + page.entries).distinctBy(ClipComment::id)
-                        disabled = page.disabled
-                        more = hasMore()
-                        postingAvailable = canPost
-                    } else {
-                        val children = (replies[parent].orEmpty() + page.entries).distinctBy(ClipComment::id)
-                        replies = replies + (parent to children)
-                    }
-                    threads = entries.map(ClipComment::id).filter { hasMore(it) }.toSet()
-                    loading = false
-                    request = requests.receive()
-                    loading = true
-                    notice = null
-                }
-            }
-        } catch (failure: Exception) {
-            error = clipError(failure)
-            loading = false
-        }
+        discussion.collect(videoId, account, drafts, { notice = it }) { restart++ }
     }
 
     val enabled = !loading && error == null
-    fun act(kind: CommentAction, entry: ClipComment?) {
-        if (!enabled) return
-        if (kind == CommentAction.POST || kind == CommentAction.REPLY) {
-            target = entry
-            editing = true
-        } else {
-            requests.trySend(DiscussionRequest(kind = kind, entry = entry))
+    val act: (CommentAction, ClipComment?) -> Unit = { kind, entry ->
+        if (enabled) {
+            if (kind == CommentAction.POST || kind == CommentAction.REPLY) {
+                target = entry
+                editing = true
+            } else {
+                requests.trySend(DiscussionRequest(kind = kind, entry = entry))
+            }
         }
     }
 
@@ -179,35 +144,20 @@ private fun ClipDiscussionList(videoId: String, account: YouTubeAction?) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        notice?.let { CollectionRetryStatus(stringResource(it)) }
-        val failure = error
-        when {
-            failure != null -> CollectionRetryStatus(
-                stringResource(failure),
-                onRetry = { restart++ },
-                actionLabel = R.string.clip_comments_refresh,
-            )
-            loading -> ClipLoading()
-            disabled -> CollectionRetryStatus(stringResource(R.string.clip_comments_disabled))
-            postingAvailable && account != null -> ClipCommentButton(
-                label = stringResource(R.string.clip_comments_post, account.channel),
-                onClick = { act(CommentAction.POST, null) },
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-        }
+        DiscussionHeader(discussion, notice, account, { restart++ }) { act(CommentAction.POST, null) }
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(bottom = MenuConstants.CONTENT_BOTTOM_PADDING.dp),
         ) {
             entries.forEach { entry ->
                 item(key = "comment:" + entry.id, contentType = "comment") {
-                    CommentRow(entry, account != null, enabled, ::act)
+                    CommentRow(entry, account != null, enabled, act)
                 }
                 items(
                     replies[entry.id].orEmpty(),
                     key = { "reply:" + entry.id + ":" + it.id },
                     contentType = { "reply" },
-                ) { CommentRow(it, account != null, enabled, ::act, reply = true) }
+                ) { CommentRow(it, account != null, enabled, act, reply = true) }
                 if (entry.id in threads) {
                     item(key = "more:" + entry.id, contentType = "replies") {
                         ClipCommentButton(
@@ -236,6 +186,107 @@ private fun ClipDiscussionList(videoId: String, account: YouTubeAction?) {
 }
 
 @Composable
+private fun ColumnScope.DiscussionHeader(
+    discussion: DiscussionState,
+    notice: Int?,
+    account: YouTubeAction?,
+    refresh: () -> Unit,
+    post: () -> Unit,
+) {
+    notice?.let { CollectionRetryStatus(stringResource(it)) }
+    val failure = discussion.error
+    when {
+        failure != null -> CollectionRetryStatus(
+            stringResource(failure),
+            onRetry = refresh,
+            actionLabel = R.string.clip_comments_refresh,
+        )
+        discussion.loading -> ClipLoading()
+        discussion.disabled -> CollectionRetryStatus(stringResource(R.string.clip_comments_disabled))
+        discussion.postingAvailable && account != null -> ClipCommentButton(
+            label = stringResource(R.string.clip_comments_post, account.channel),
+            onClick = post,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+    }
+}
+
+private class DiscussionState {
+    val requests = Channel<DiscussionRequest>(Channel.RENDEZVOUS)
+    var entries by mutableStateOf(emptyList<ClipComment>())
+    var replies by mutableStateOf(emptyMap<String, List<ClipComment>>())
+    var threads by mutableStateOf(emptySet<String>())
+    var loading by mutableStateOf(true)
+    var error by mutableStateOf<Int?>(null)
+    var disabled by mutableStateOf(false)
+    var more by mutableStateOf(false)
+    var postingAvailable by mutableStateOf(false)
+
+    suspend fun collect(
+        videoId: String,
+        account: YouTubeAction?,
+        drafts: MutableMap<String?, String>,
+        notice: (Int?) -> Unit,
+        refresh: () -> Unit,
+    ) {
+        try {
+            Innertube.readDiscussion(videoId, account) {
+                var request = DiscussionRequest()
+                while (true) {
+                    val parent = request.parent
+                    val kind = request.kind
+                    if (kind != null) {
+                        submit(this, request, kind, drafts, notice, refresh)
+                        return@readDiscussion
+                    }
+                    loadPage(this, parent)
+                    request = requests.receive()
+                    loading = true
+                    notice(null)
+                }
+            }
+        } catch (failure: Exception) {
+            error = clipError(failure)
+            loading = false
+        }
+    }
+
+    private suspend fun submit(
+        discussion: ClipDiscussion,
+        request: DiscussionRequest,
+        kind: CommentAction,
+        drafts: MutableMap<String?, String>,
+        notice: (Int?) -> Unit,
+        refresh: () -> Unit,
+    ) {
+        try {
+            withContext(NzikDispatchers.DATA) { discussion.send(kind, request.entry, request.text) }
+            if (request.text.isNotBlank()) drafts.remove(request.entry?.id)
+            notice(R.string.clip_comments_confirmed)
+            refresh()
+        } catch (failure: Exception) {
+            clipError(failure)
+            error = R.string.clip_comments_uncertain
+            loading = false
+        }
+    }
+
+    private suspend fun loadPage(discussion: ClipDiscussion, parent: String?) {
+        val page = withContext(NzikDispatchers.DATA) { discussion.load(parent) }
+        if (parent == null) {
+            entries = (entries + page.entries).distinctBy(ClipComment::id)
+            disabled = page.disabled
+            more = discussion.hasMore()
+            postingAvailable = discussion.canPost
+        } else {
+            val children = (replies[parent].orEmpty() + page.entries).distinctBy(ClipComment::id)
+            replies = replies + (parent to children)
+        }
+        threads = entries.map(ClipComment::id).filter { discussion.hasMore(it) }.toSet()
+        loading = false
+    }
+}
+@Composable
 private fun CommentRow(
     entry: ClipComment,
     signedIn: Boolean,
@@ -251,11 +302,12 @@ private fun CommentRow(
         ),
     ) {
         entry.avatarUrl?.let { url ->
+            val shape = artistThumbnailShape()
             ImageCacheFactory.AsyncImage(
                 thumbnailUrl = url,
                 contentDescription = entry.author,
-                modifier = Modifier.padding(end = 12.dp).size(36.dp),
-                shape = artistThumbnailShape(),
+                modifier = Modifier.padding(end = 12.dp).size(36.dp).clip(shape),
+                shape = shape,
             )
         }
         Column {
