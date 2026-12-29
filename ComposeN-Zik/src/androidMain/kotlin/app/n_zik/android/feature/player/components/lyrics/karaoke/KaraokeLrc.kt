@@ -19,13 +19,13 @@ data class KaraokeWord(
     val hasExplicitEnd: Boolean = true
 )
 
-/** A single karaoke line: the text, its timestamp, word-level timings, and agent/background info for positioning. */
+/** A timed line with optional voice and backing-vocal placement. */
 @Immutable
 data class KaraokeLine(
     val timeMs: Long,
     val text: String,
     val words: List<KaraokeWord>,
-    val agent: String? = null,     // "v1", "v2", "v1000", etc.
+    val agent: String? = null,
     val isBackground: Boolean = false,
     val endMs: Long? = null
 )
@@ -90,18 +90,87 @@ private fun readKaraokeWords(lines: List<String>, start: Int, cleanText: String)
         }
         i++
     }
-    var searchIndex = 0
-    val words = parseWordTimings(wordsRawBuilder.toString()).map { w ->
-        val idx = cleanText.indexOf(w.text, searchIndex)
-        if (idx >= 0) {
-            searchIndex = idx + w.text.length
-            w.copy(charStartIndex = idx)
+    return alignKaraokeWords(cleanText, parseWordTimings(wordsRawBuilder.toString())) to i
+}
+
+internal fun alignKaraokeWords(text: CharSequence, words: List<KaraokeWord>): List<KaraokeWord> {
+    var cursor = 0
+    var misses: MutableSet<String>? = null
+    var lastStarts: Map<String, Int>? = null
+    return words.mapIndexed { index, word ->
+        if (word.text.length > text.length - cursor) return@mapIndexed word
+        if (word.text.isNotEmpty() && (lastStarts?.get(word.text) ?: Int.MAX_VALUE) < cursor) return@mapIndexed word
+        if (misses?.contains(word.text) == true) return@mapIndexed word
+        val start = text.indexOf(word.text, cursor)
+        if (start >= 0) {
+            cursor = start + word.text.length
+            word.copy(charStartIndex = start)
         } else {
-            w
+            // The cursor only advances. A miss remains absent even for words outside the trie budget.
+            val absent = misses ?: linkedSetOf<String>().also { misses = it }
+            if (absent.size == MAX_MISSED_WORDS) absent.remove(absent.first())
+            absent.add(word.text)
+            if (absent.size == 2 && words.lastIndex - index > 2) {
+                lastStarts = lastWordStarts(text, cursor, words.subList(index + 1, words.size))
+            }
+            word
         }
     }
-    return words to i
 }
+
+// Bound trie memory independently of imported file size. Other words keep exact sequential matching.
+private const val MAX_WORD_INDEX_CHARS = 8192
+private const val MAX_MISSED_WORDS = 64
+
+private class WordPrefix {
+    val children = mutableMapOf<Char, WordPrefix>()
+    var suffix: WordPrefix? = null
+    var lastEnd = -1
+
+    fun advance(char: Char): WordPrefix {
+        var prefix = this
+        while (true) {
+            prefix.children[char]?.let { return it }
+            prefix = prefix.suffix ?: return prefix
+        }
+    }
+}
+
+/** Aho-Corasick finds the last possible start for each remaining word in one scan. */
+private fun lastWordStarts(text: CharSequence, cursor: Int, words: List<KaraokeWord>): Map<String, Int> {
+    val root = WordPrefix()
+    val terminals = mutableMapOf<String, WordPrefix>()
+    var budget = MAX_WORD_INDEX_CHARS
+    for (word in words) {
+        val token = word.text
+        if (token.isEmpty() || token.length > budget || token.length > text.length - cursor || token in terminals) continue
+        budget -= token.length
+        terminals[token] = token.fold(root) { prefix, char -> prefix.children.getOrPut(char, ::WordPrefix) }
+    }
+    if (terminals.isEmpty()) return emptyMap()
+    val prefixes = mutableListOf(root)
+    var head = 0
+    while (head < prefixes.size) {
+        val prefix = prefixes[head++]
+        for ((char, child) in prefix.children) {
+            child.suffix = prefix.suffix?.advance(char) ?: root
+            prefixes.add(child)
+        }
+    }
+    var match = root
+    for (index in cursor until text.length) {
+        match = match.advance(text[index])
+        match.lastEnd = index + 1
+    }
+    // A longer match also ends every suffix represented by its failure links.
+    for (index in prefixes.lastIndex downTo 1) {
+        val prefix = prefixes[index]
+        val suffix = checkNotNull(prefix.suffix)
+        suffix.lastEnd = maxOf(suffix.lastEnd, prefix.lastEnd)
+    }
+    return terminals.mapValues { (word, prefix) -> prefix.lastEnd - word.length }
+}
+
 private val karaokeTimestamp = Regex("""(\d{1,9}):([0-5]\d)(?:[.:](\d{1,3}))?""")
 
 private fun parseLrcTime(timeStr: String): Long? {
@@ -111,14 +180,12 @@ private fun parseLrcTime(timeStr: String): Long? {
 }
 
 private fun parseWordTimings(line: String): List<KaraokeWord> {
-    // Format: <word1:startSec:endSec|word2:startSec:endSec>
     val imported = line.startsWith(LYRICSFILE_WORD_TIMINGS_PREFIX)
     val content = line.removePrefix(if (imported) LYRICSFILE_WORD_TIMINGS_PREFIX else "<").removeSuffix(">")
     if (content.isBlank()) return emptyList()
 
     return content.split("|").mapNotNull { part ->
-        // Handle words that may contain colons (unlikely but defensive)
-        // Format: text:startTime:endTime
+        // A word itself can contain colons.
         val lastColon = part.lastIndexOf(':')
         if (lastColon < 0) return@mapNotNull null
         val secondLastColon = part.lastIndexOf(':', lastColon - 1)

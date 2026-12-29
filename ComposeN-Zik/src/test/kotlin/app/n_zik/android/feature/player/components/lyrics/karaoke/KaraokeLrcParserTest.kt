@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.player.components.lyrics.karaoke
 
+import kotlin.random.Random
+
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -7,6 +9,84 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class KaraokeLrcParserTest {
+    private class CountedText(private val text: String) : CharSequence by text {
+        var reads = 0
+
+        override fun get(index: Int): Char {
+            reads++
+            return text[index]
+        }
+    }
+
+    @Test
+    fun `oversized words keep exact offsets without building an unbounded index`() {
+        val match = "x".repeat(16_384)
+        val tokens = listOf("bad", "xyz", "z".repeat(1_048_576), match, "end", match)
+        val words = tokens.map { KaraokeWord(it, 0, 1) }
+        for (line in listOf("a end", "a $match end")) {
+            assertEquals(sequentialAlignment(line, words), alignKaraokeWords(line, words))
+        }
+    }
+
+    @Test
+    fun `a saturated word index remembers repeated misses and preserves later offsets`() {
+        val line = "x".repeat(8192)
+        val tokens = listOf("a", "b", "z".repeat(8192)) + List(2048) { "absent" } +
+            listOf("xx", "absent", "xxx", "other", "absent", "x")
+        val actual = measuredAlignment(line, tokens, baselinePasses = 2000, maxPasses = 6)
+        assertEquals(listOf(0, 0, 2, 0, 0, 5), actual.takeLast(6).map(KaraokeWord::charStartIndex))
+    }
+
+    @Test
+    fun `mismatched timings skip repeated failures without consuming later words or suffix matches`() {
+        val line = "x".repeat(4096) + " she he"
+        val tokens = List(512) { "absent-$it" } + listOf("he", "she", "he", "he", "")
+        val actual = measuredAlignment(line, tokens, baselinePasses = 500, maxPasses = 5)
+        assertEquals(listOf(4098, 0, 4101, 0, 4103), actual.takeLast(5).map(KaraokeWord::charStartIndex))
+    }
+
+    private fun measuredAlignment(
+        line: String,
+        tokens: List<String>,
+        baselinePasses: Int,
+        maxPasses: Int,
+    ): List<KaraokeWord> {
+        val words = tokens.map { KaraokeWord(it, 0, 1) }
+        val baseline = CountedText(line)
+        val expected = sequentialAlignment(baseline, words)
+        val indexed = CountedText(line)
+        val actual = alignKaraokeWords(indexed, words)
+        assertEquals(expected, actual)
+        assertTrue(baseline.reads > baselinePasses * line.length, "Sequential reads: ${baseline.reads}")
+        assertTrue(indexed.reads <= maxPasses * line.length, "Indexed reads: ${indexed.reads}")
+        return actual
+    }
+
+    @Test
+    fun `indexed and sequential alignment agree on partial matches and repeated Unicode tokens`() {
+        val random = Random(606)
+        val alphabet = listOf("a", "ba", "aba", " ", "é", "音", "🎵", "")
+        repeat(150) {
+            val line = List(random.nextInt(35)) { alphabet.random(random) }.joinToString("")
+            val words = List(45) { index ->
+                val token = if (index % 7 == 0) "absent" else alphabet.random(random)
+                KaraokeWord(token, index.toLong(), index + 1L, hasExplicitEnd = index % 2 == 0)
+            }
+            assertEquals(sequentialAlignment(line, words), alignKaraokeWords(line, words))
+        }
+    }
+
+    private fun sequentialAlignment(text: CharSequence, words: List<KaraokeWord>): List<KaraokeWord> {
+        var cursor = 0
+        return words.map { word ->
+            val index = text.indexOf(word.text, cursor)
+            if (index < 0) word else {
+                cursor = index + word.text.length
+                word.copy(charStartIndex = index)
+            }
+        }
+    }
+
     @Test
     fun `unsorted duet windows compare against all later gaps including discarded ones`() {
         fun line(
@@ -29,7 +109,6 @@ class KaraokeLrcParserTest {
         assertEquals(9000L to 15000L, windows[2])
         assertEquals(15000L to 20000L, windows[5])
     }
-
 
     @Test
     fun `parseKaraokeLrc parses lines, word timings, agent and background tags`() {
@@ -78,10 +157,7 @@ class KaraokeLrcParserTest {
 
         assertEquals(0L, initialGap?.first)
         assertEquals(4350L, initialGap?.second)
-        // The last line always gets a synthetic trailing window (nextStartMs falls back to
-        // startMs + 10000L when there's no following line) — pre-existing behavior, unchanged
-
-        // by the #606 threading migration (same formula as the original inline implementation).
+        // The last line uses a synthetic trailing window.
         assertEquals(setOf(0), gapWindows.keys)
         assertEquals(6000L, gapWindows[0]?.first)
         assertEquals(14350L, gapWindows[0]?.second)
@@ -97,8 +173,6 @@ class KaraokeLrcParserTest {
         val (initialGap, gapWindows) = computeKaraokeGapWindows(lines)
 
         assertNull(initialGap)
-        // index 0: real gap to the next line (6000 - 2000 = 4000ms). index 1: synthetic trailing
-        // window for the last line (same pre-existing fallback as above).
         assertEquals(setOf(0, 1), gapWindows.keys)
         assertEquals(2000L, gapWindows[0]?.first)
         assertEquals(5350L, gapWindows[0]?.second)
@@ -116,10 +190,7 @@ class KaraokeLrcParserTest {
 
         val (_, gapWindows) = computeKaraokeGapWindows(lines)
 
-        // index 0's window (2000..5350) overlaps index 1's (1000..19350) and is dropped, keeping
-        // the later one. index 2 (last line) keeps its own synthetic trailing window, which does
-
-        // not overlap index 1's.
+        // The earlier overlapping gap is dropped and the independent trailing gap stays.
         assertEquals(setOf(1, 2), gapWindows.keys)
         assertEquals(1000L, gapWindows[1]?.first)
         assertEquals(19350L, gapWindows[1]?.second)
