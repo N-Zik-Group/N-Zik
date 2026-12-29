@@ -1,19 +1,9 @@
 package app.n_zik.android.app.navigation.nav
 
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.design.glass.policy.forArea
-import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
-import androidx.compose.ui.platform.LocalContext
-import app.n_zik.android.app.navigation.tabs.layout.NavigationButtonSlots
-import app.n_zik.android.app.navigation.dock.DockToolbarPreferences
-import app.n_zik.android.app.navigation.dock.ClassicBottomDockNavigation
-import app.n_zik.android.feature.player.components.miniplayer.TOP_NAV_BAR_HEIGHT
-import androidx.compose.runtime.CompositionLocalProvider
-import app.n_zik.android.design.styling.uiRoundnessShape
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -22,8 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,52 +22,63 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import app.n_zik.android.design.styling.colorPalette
+
+import app.n_zik.android.app.navigation.dock.ClassicBottomDockNavigation
+import app.n_zik.android.app.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.app.navigation.dock.FloatingDockDimensions
 import app.n_zik.android.app.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.app.navigation.dock.FloatingDockNavigation
 import app.n_zik.android.app.navigation.dock.LocalFloatingDock
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.design.styling.navigationSurfaceColor
+import app.n_zik.android.app.navigation.header.LocalUnifiedTopGlassSurface
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.app.navigation.options.NavigationBarPosition
 import app.n_zik.android.app.navigation.options.NavigationBarType
+import app.n_zik.android.app.navigation.tabs.layout.NavigationButtonSlots
+import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.buttons.Button
 import app.n_zik.android.design.buttons.icon.TextIconButton
-import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.toast.trackBottomNavigationForToasts
+import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
+import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.forArea
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.app.navigation.header.LocalUnifiedTopGlassSurface
-import app.n_zik.android.feature.home.screen.header.LocalSharedHomeHeaderGlass
-import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import app.n_zik.android.design.styling.Dimensions
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.navigationSurfaceColor
 import app.n_zik.android.design.styling.semiBold
-import androidx.compose.foundation.ScrollState
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.toast.trackBottomNavigationForToasts
+import app.n_zik.android.feature.home.screen.header.LocalSharedHomeHeaderGlass
+import app.n_zik.android.feature.player.components.miniplayer.TOP_NAV_BAR_HEIGHT
 
 /** Animate selection independently while reading colors from the currently displayed theme. */
 @Composable
@@ -392,6 +393,19 @@ class HorizontalNavigationBar(
     }
 
     @Composable
+    private fun Modifier.standaloneTabBackground(
+        useGlass: Boolean,
+        shape: Shape,
+        nativeColor: Color,
+        settings: GlassSettings,
+    ): Modifier {
+        val top = NavigationBarPosition.Top.isCurrent()
+        if (useGlass) return this
+        val base = if (top) background(colorPalette().background0) else this
+        return base.clip(shape).background(nativeColor).glassAreaContour(settings, GlassArea.Nav, shape)
+    }
+
+    @Composable
     private fun StandaloneTabSurface(
         isFloating: Boolean,
         useGlass: Boolean,
@@ -414,30 +428,25 @@ class HorizontalNavigationBar(
                 .trackBottomNavigationForToasts(NavigationBarPosition.current().isBottomType, Dimensions.navigationBarHeight - 10.dp)
                 .padding(bottom = if (isFloating) 2.dp else 0.dp)
                 .shadow(elevation = if (isFloating && !useGlass) 8.dp else 0.dp, shape = roundedCornerShape)
-                .then(if (NavigationBarPosition.Top.isCurrent() && !useGlass)
-                    Modifier.background(colorPalette().background0) else Modifier)
-                .then(if (useGlass) Modifier else Modifier.clip(roundedCornerShape))
-                .then(if (useGlass) Modifier
-                      else Modifier.background(nativeColor)
-                          .glassAreaContour(glassSettings, GlassArea.Nav, roundedCornerShape))
+                .standaloneTabBackground(useGlass, roundedCornerShape, nativeColor, glassSettings)
         ) {
-                if (useGlass) {
-                    GlassNavigationTabs(
-                        selectedIndex = tabIndex,
-                        indices = tabIndices.toList(),
-                        onTabChanged = onTabChanged,
-                        settings = glassSettings.forArea(GlassArea.Nav),
-                        vertical = false,
-                        modifier = Modifier.fillMaxWidth().height(GlassNavigationBarHeight),
-                        containerShape = roundedCornerShape,
-                        drawContainer = unifiedTopSurface == null,
-                        externalSurfaceBackdrop = unifiedTopSurface,
-                    ) {
-                        CompositionLocalProvider(LocalIsManyButtons provides (buttonList.size > 5)) {
-                            DrawButtons()
-                        }
+            if (useGlass) {
+                GlassNavigationTabs(
+                    selectedIndex = tabIndex,
+                    indices = tabIndices.toList(),
+                    onTabChanged = onTabChanged,
+                    settings = glassSettings.forArea(GlassArea.Nav),
+                    vertical = false,
+                    modifier = Modifier.fillMaxWidth().height(GlassNavigationBarHeight),
+                    containerShape = roundedCornerShape,
+                    drawContainer = unifiedTopSurface == null,
+                    externalSurfaceBackdrop = unifiedTopSurface,
+                ) {
+                    CompositionLocalProvider(LocalIsManyButtons provides (buttonList.size > 5)) {
+                        DrawButtons()
                     }
-                } else NativeTabRow(isFloating, scrollState)
+                }
+            } else NativeTabRow(isFloating, scrollState)
         }
     }
 

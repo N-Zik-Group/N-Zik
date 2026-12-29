@@ -3,9 +3,12 @@
 // Adapted from Square LiquidBottomTabs at 4cde83d, GPL-3.0; see NOTICE-square.txt.
 package app.n_zik.android.app.navigation.nav
 
-import app.n_zik.android.design.glass.policy.dispersionAmount
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sign
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -29,9 +32,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -39,46 +43,44 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import androidx.compose.ui.graphics.lerp as lerpColor
-import app.n_zik.android.design.theme.paletteDarkness
-import app.n_zik.android.design.glass.policy.GlassRenderer
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
-import app.n_zik.android.design.styling.navigationSurfaceColor
-import app.n_zik.android.design.glass.feedback.InteractiveHighlight
-import app.n_zik.android.design.glass.material.LocalGlassBackdrop
+import kotlinx.coroutines.launch
+
 import app.n_zik.android.design.glass.backdrop.Backdrop
-import app.n_zik.android.design.glass.backdrop.shaders.BackdropEffectScope
+import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.design.glass.backdrop.drawing.drawBackdrop
 import app.n_zik.android.design.glass.backdrop.effects.blur
-import app.n_zik.android.design.glass.backdrop.effects.lens
 import app.n_zik.android.design.glass.backdrop.effects.colorControls
+import app.n_zik.android.design.glass.backdrop.effects.lens
 import app.n_zik.android.design.glass.backdrop.highlight.Highlight
+import app.n_zik.android.design.glass.backdrop.shaders.BackdropEffectScope
 import app.n_zik.android.design.glass.backdrop.shadow.InnerShadow
 import app.n_zik.android.design.glass.backdrop.shadow.Shadow
+import app.n_zik.android.design.glass.feedback.InteractiveHighlight
+import app.n_zik.android.design.glass.material.LocalGlassBackdrop
 import app.n_zik.android.design.glass.material.glassMaterial
-import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
-import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
-import app.n_zik.android.design.glass.material.surfaces.surfaceBackdropColor
-import app.n_zik.android.design.glass.policy.glassOpticsProgress
-import app.n_zik.android.design.glass.policy.drawGlassOptics
-import app.n_zik.android.design.glass.policy.glassRenderer
 import app.n_zik.android.design.glass.material.glassSaturation
+import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
+import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
+import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
+import app.n_zik.android.design.glass.material.surfaces.surfaceBackdropColor
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassRenderer
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.dispersionAmount
+import app.n_zik.android.design.glass.policy.drawGlassOptics
+import app.n_zik.android.design.glass.policy.glassOpticsProgress
+import app.n_zik.android.design.glass.policy.glassRenderer
 import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
+import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import app.n_zik.android.design.styling.navigationSurfaceColor
 import app.n_zik.android.design.styling.uiRoundnessShape
-import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import kotlin.math.sign
-import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
+import app.n_zik.android.design.theme.paletteDarkness
 
 internal val LocalGlassTabReplica = staticCompositionLocalOf { false }
 internal val LocalGlassNavigationSurface = staticCompositionLocalOf<Color?> { null }
@@ -232,6 +234,11 @@ private class TabIndicator(
     val slotLens: BackdropEffectScope.() -> Unit,
 )
 
+private suspend fun Animatable<Float, AnimationVector1D>.resetPanelOffset(motion: Boolean) {
+    if (motion) animateTo(0f, spring(1f, 300f, 0.5f))
+    else snapTo(0f)
+}
+
 @Composable
 private fun rememberTabMotion(
     selected: Int,
@@ -272,18 +279,12 @@ private fun rememberTabMotion(
                 val target = glassSettledTab(targetValue, count)
                 animateToValue(target.toFloat())
                 if (target != currentSelected) currentCallback(currentIndices[target])
-                scope.launch {
-                    if (motion) offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
-                    else offsetAnimation.snapTo(0f)
-                }
+                scope.launch { offsetAnimation.resetPanelOffset(motion) }
             },
             onDragCancelled = {
                 // A consumed/cancelled pointer is not a selection commit.
                 updateValue(currentSelected.toFloat())
-                scope.launch {
-                    if (motion) offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
-                    else offsetAnimation.snapTo(0f)
-                }
+                scope.launch { offsetAnimation.resetPanelOffset(motion) }
             },
             onDrag = { _, amount ->
                 val delta = if (vertical) amount.y else amount.x

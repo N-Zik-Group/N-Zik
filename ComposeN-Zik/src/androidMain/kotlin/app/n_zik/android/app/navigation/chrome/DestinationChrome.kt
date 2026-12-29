@@ -66,7 +66,8 @@ internal fun DestinationChrome(route: String?, content: @Composable () -> Unit) 
 @Composable
 private fun DestinationChromeInsets(route: String?, content: @Composable () -> Unit) {
     // The Rewind deck owns its safe areas and must remain full screen during header motion.
-    if (route == "rewind" || route?.startsWith("rewind?") == true) {
+    val destination = route?.substringBefore('?')
+    if (destination == "rewind") {
         Box(Modifier.fillMaxSize()) { content() }
         return
     }
@@ -77,7 +78,6 @@ private fun DestinationChromeInsets(route: String?, content: @Composable () -> U
     val headerInset = LocalAppHeaderContentInset.current
     val headerOverlayInset = LocalAppHeaderOverlayInset.current
     val inheritedPlayerInsets = LocalPlayerAwareWindowInsets.current
-    val destination = route?.substringBefore('?')
     val playerInsets = destinationPlayerInsets(destination, inheritedPlayerInsets)
     val density = LocalDensity.current
     val (left, right) = railPadding(position, hasSideHeader)
@@ -91,13 +91,16 @@ private fun DestinationChromeInsets(route: String?, content: @Composable () -> U
     ) {
         Box(
             Modifier.fillMaxSize()
-                .absolutePadding(left = if (ownsInsets) 0.dp else left, right = if (ownsInsets) 0.dp else right)
+                .destinationRailPadding(ownsInsets, left, right)
                 .then(if (ownsTopInset) Modifier else Modifier.appHeaderViewport {
                     with(density) { headerInset().roundToPx() }
                 })
         ) { content() }
     }
 }
+
+private fun Modifier.destinationRailPadding(ownsInsets: Boolean, left: Dp, right: Dp): Modifier =
+    if (ownsInsets) absolutePadding(left = 0.dp, right = 0.dp) else absolutePadding(left = left, right = right)
 
 @Composable
 private fun railPadding(position: NavigationBarPosition, hasSideHeader: Boolean): Pair<Dp, Dp> {

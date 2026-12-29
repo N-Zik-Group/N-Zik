@@ -1,6 +1,7 @@
 package app.n_zik.android.design.glass.menu
 
 import kotlin.math.roundToInt
+
 import android.graphics.Color.TRANSPARENT
 import android.view.View
 import android.view.WindowManager
@@ -31,8 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import app.n_zik.android.design.glass.overlay.GlassMenuHostState
-import app.n_zik.android.design.glass.backdrop.Backdrop
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.layout
@@ -43,27 +42,32 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.flow.first
+
+import app.n_zik.android.data.settings.hideStatusBarKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.glass.backdrop.Backdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.design.glass.dialog.LocalGlassLiveFrame
 import app.n_zik.android.design.glass.dialog.NativeGlassOverlayCoverage
 import app.n_zik.android.design.glass.dialog.canHostGlassMenuSheet
 import app.n_zik.android.design.glass.dialog.rememberGlassModalLiveFrameIfEnabled
 import app.n_zik.android.design.glass.feedback.GlassRippleProvider
-import app.n_zik.android.design.glass.material.surfaces.GlassMaterialContainerColumn
 import app.n_zik.android.design.glass.material.LocalGlassBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
+import app.n_zik.android.design.glass.material.glassMaterial
+import app.n_zik.android.design.glass.material.surfaces.GlassMaterialContainerColumn
 import app.n_zik.android.design.glass.material.surfaces.LocalGlassInkDarkness
 import app.n_zik.android.design.glass.material.surfaces.LocalSurfaceBackdropColor
 import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
 import app.n_zik.android.design.glass.material.surfaces.TextContrast
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
 import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
 import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
 import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
-import app.n_zik.android.design.glass.material.glassMaterial
 import app.n_zik.android.design.glass.material.surfaces.glassPaneForeground
 import app.n_zik.android.design.glass.material.surfaces.neutralForeground
 import app.n_zik.android.design.glass.material.surfaces.surfaceBackdropColor
+import app.n_zik.android.design.glass.overlay.GlassMenuHostState
 import app.n_zik.android.design.glass.overlay.GlassOverlayPaintScope
 import app.n_zik.android.design.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.design.glass.overlay.LocalGlassOverlayBackdrop
@@ -93,8 +97,6 @@ import app.n_zik.android.design.menu.sheet.menuSheetHandleOverlayIdentity
 import app.n_zik.android.design.menu.sheet.rememberNativeMenuSheetDismiss
 import app.n_zik.android.design.menu.sheet.straightBottomMenuShape
 import app.n_zik.android.design.styling.surfaceColor
-import app.n_zik.android.data.settings.hideStatusBarKey
-import app.n_zik.android.data.settings.rememberPreference
 
 /** Hosts menu content with straight lower corners in native and shared windows. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -167,10 +169,7 @@ fun CustomModalBottomSheet(
         val nativeBackdrop = rememberCanvasBackdrop { if (!glassSheet) drawRect(sheetContainerColor) }
         val nativeScrim = nativeGlassSheetScrimColor(glass, scrimColor, BottomSheetDefaults.ScrimColor)
         val nativeUnderlay = effectiveSurfaceColor(surfaceBackdropColor(), Color.Transparent, nativeScrim)
-        val scheme = MaterialTheme.colorScheme
-        val nativeFill = if (sheetContainerColor == scheme.surface) scheme.surfaceColorAtElevation(tonalElevation)
-            else sheetContainerColor
-        val foregroundFill = if (glassSheet) glassFilmColor(glass.forArea(GlassArea.Menus), sheetContainerColor) else nativeFill
+        val foregroundFill = nativeSheetForegroundFill(glass, glassSheet, sheetContainerColor, tonalElevation)
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
             modifier = modifier,
@@ -198,6 +197,18 @@ fun CustomModalBottomSheet(
             )
         }
     }
+}
+
+@Composable
+private fun nativeSheetForegroundFill(
+    glass: GlassSettings,
+    glassSheet: Boolean,
+    container: Color,
+    tonalElevation: Dp,
+): Color {
+    val scheme = MaterialTheme.colorScheme
+    val nativeFill = if (container == scheme.surface) scheme.surfaceColorAtElevation(tonalElevation) else container
+    return if (glassSheet) glassFilmColor(glass.forArea(GlassArea.Menus), container) else nativeFill
 }
 
 @Composable
@@ -381,8 +392,6 @@ private fun NativeSheetSurface.NativeSheetBody(
         }
     }
 }
-
-
 
 /** Material dimming remains user-controlled even when the renderer needs a native window. */
 internal fun nativeGlassSheetScrimColor(settings: GlassSettings, scrimOverride: Color, native: Color): Color =

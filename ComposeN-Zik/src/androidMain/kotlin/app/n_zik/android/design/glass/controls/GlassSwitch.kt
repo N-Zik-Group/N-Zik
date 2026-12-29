@@ -1,6 +1,7 @@
 package app.n_zik.android.design.glass.controls
 
 import kotlin.math.abs
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateFloatAsState
@@ -33,9 +34,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.flow.first
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassSettings
+
 import app.n_zik.android.design.glass.backdrop.Backdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
@@ -44,17 +43,20 @@ import app.n_zik.android.design.glass.backdrop.backdrops.rememberCombinedBackdro
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.design.glass.feedback.LocalGlassGroupElevation
 import app.n_zik.android.design.glass.feedback.glassButtonFeedback
-import app.n_zik.android.design.glass.policy.interactionPolicy
-import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
 import app.n_zik.android.design.glass.material.capture.RenderedMaterialBackdrop
-import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
 import app.n_zik.android.design.glass.material.glassMaterial
+import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.interactionPolicy
+import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.exactUiRoundnessShape
 import app.n_zik.android.design.toggles.rememberSwitchGestureState
 import app.n_zik.android.design.toggles.switchInput
-import app.n_zik.android.design.styling.exactUiRoundnessShape
 
 // Geometry adapted from Kyant LiquidToggle (Apache-2.0), modified for shared NZik material and gestures.
 // https://github.com/Kyant0/AndroidLiquidGlass/blob/kmp/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidToggle.kt
@@ -73,7 +75,11 @@ internal fun GlassSwitch(
     val gesture = rememberSwitchGestureState(checked, enabled)
     val policy = settings.interactionPolicy()
     val jelly = if (motion) policy.jellyIntensity else 0f
-    val target = if (gesture.dragging) gesture.position else if (checked) 1f else 0f
+    val target = when {
+        gesture.dragging -> gesture.position
+        checked -> 1f
+        else -> 0f
+    }
     val position = rememberSwitchPosition(checked, target, motion)
     val held = pressed || gesture.dragging
     val press = rememberSwitchPress(position, target, held, motion)
@@ -88,20 +94,12 @@ internal fun GlassSwitch(
     SwitchElevation(expanded)
     val material = settings.usesGlassMaterial(GlassArea.Switches)
     val layers = rememberSwitchLayers(material)
-    val backdrop = layers.base
-    val trackBackdrop = layers.track
-    val thumbBackdrop = layers.thumb
     val input = Modifier.switchInput(checked, onCheckedChange, enabled, interactions, gesture, position.value, 20.dp)
     Box(modifier.then(input).zIndex(if (expanded) 3f else 0f), contentAlignment = Alignment.Center) {
         Box(Modifier.size(64.dp, 28.dp).alpha(if (enabled) 1f else .38f)) {
-            Box(Modifier.matchParentSize()
-                .then(if (trackBackdrop != null) Modifier.layerBackdrop(trackBackdrop) else Modifier)
-                .glassButtonFeedback(interactions, exactUiRoundnessShape(), enabled = enabled && onCheckedChange != null,
-                    animateMotion = false, settings = settings)
-                .background(track, CircleShape)
-                .then(if (material) Modifier.glassMaterial(settings, CircleShape,
-                    ownBackdrop = backdrop, filmColor = track, drawShadow = false)
-                    else Modifier.glassAreaContour(settings, GlassArea.Switches, CircleShape)))
+            Box(Modifier.matchParentSize().switchTrack(
+                layers, interactions, enabled && onCheckedChange != null, settings, material, track,
+            ))
             Box(Modifier.align(Alignment.CenterStart)
                 .offset(x = (2f + 20f * position.value).dp)
                 .size(40.dp, 24.dp)
@@ -109,14 +107,38 @@ internal fun GlassSwitch(
                     this.scaleX = (1f + (thumbScaleX - 1f) * jelly) / (1f - (velocity * .75f).coerceIn(-.2f, .2f) * jelly)
                     this.scaleY = (1f + (thumbScaleY - 1f) * jelly) * (1f - (velocity * .25f).coerceIn(-.2f, .2f) * jelly)
                 }
-                .then(if (material) Modifier.glassMaterial(settings, CircleShape,
-                    ownBackdrop = thumbBackdrop, filmColor = Color.White, drawShadow = false)
-                    else Modifier.glassAreaContour(settings, GlassArea.Switches, CircleShape))
+                .switchSurface(settings, material, layers.thumb, Color.White)
                 .background(Color.White.copy(alpha = if (material)
                     1f - pressProgress * maxOf(policy.rippleIntensity, jelly) else 1f), CircleShape))
         }
     }
 }
+
+@Composable
+private fun Modifier.switchTrack(
+    layers: SwitchLayers,
+    interactions: MutableInteractionSource,
+    feedbackEnabled: Boolean,
+    settings: GlassSettings,
+    material: Boolean,
+    color: Color,
+): Modifier = then(if (layers.track != null) Modifier.layerBackdrop(layers.track) else Modifier)
+    .glassButtonFeedback(interactions, exactUiRoundnessShape(), enabled = feedbackEnabled,
+        animateMotion = false, settings = settings)
+    .background(color, CircleShape)
+    .switchSurface(settings, material, layers.base, color)
+
+@Composable
+private fun Modifier.switchSurface(
+    settings: GlassSettings,
+    material: Boolean,
+    backdrop: Backdrop?,
+    color: Color,
+): Modifier = then(
+    if (material) Modifier.glassMaterial(settings, CircleShape,
+        ownBackdrop = backdrop, filmColor = color, drawShadow = false)
+    else Modifier.glassAreaContour(settings, GlassArea.Switches, CircleShape),
+)
 
 @Composable
 private fun rememberSwitchPress(

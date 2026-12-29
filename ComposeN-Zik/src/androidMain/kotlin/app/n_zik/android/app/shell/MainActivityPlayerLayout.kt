@@ -95,16 +95,9 @@ internal fun rememberMainActivityPlayerLayout(
             hasSearch = false)
     }
     val statusBarTopPx = safeDrawingInsets.getTop(density)
-    val targetPlayerTopInsetPx = with(density) {
-        miniPlayerTopInset(
-            statusBarTop = statusBarTopPx.toDp(),
-            barsHidden = areBarsHidden,
-            hasTopNavBar = NavigationBarPosition.Top.isCurrent() && hasNavBar,
-            headerHeight = appHeaderHeight,
-            topNavBarHeight = topNavBarPx.toDp(),
-            gap = if (hasSideNavBarVisible) 0.dp else MINI_PLAYER_TOP_GAP,
-        ).toPx()
-    }
+    val targetPlayerTopInsetPx = density.playerTopInsetPx(
+        statusBarTopPx, areBarsHidden, hasNavBar, appHeaderHeight, topNavBarPx, hasSideNavBarVisible,
+    )
     val playerTopInsetPx = rememberUpdatedState(targetPlayerTopInsetPx)
     val collapsedPlayerHeight = Dimensions.collapsedPlayer
     val (playerSafeStartInset, playerSafeEndInset, playerStartInset, playerEndInset) =
@@ -128,6 +121,23 @@ internal fun rememberMainActivityPlayerLayout(
         dockGeometry = dockGeometry,
     )
 }
+
+@Composable
+private fun Density.playerTopInsetPx(
+    statusBarTopPx: Int,
+    areBarsHidden: Boolean,
+    hasNavBar: Boolean,
+    appHeaderHeight: Dp,
+    topNavBarPx: Int,
+    hasSideNavBarVisible: Boolean,
+): Float = miniPlayerTopInset(
+    statusBarTop = statusBarTopPx.toDp(),
+    barsHidden = areBarsHidden,
+    hasTopNavBar = NavigationBarPosition.Top.isCurrent() && hasNavBar,
+    headerHeight = appHeaderHeight,
+    topNavBarHeight = topNavBarPx.toDp(),
+    gap = if (hasSideNavBarVisible) 0.dp else MINI_PLAYER_TOP_GAP,
+).toPx()
 
 @Composable
 private fun playerHorizontalInsets(
