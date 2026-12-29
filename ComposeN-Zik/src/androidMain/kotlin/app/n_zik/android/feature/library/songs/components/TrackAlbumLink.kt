@@ -5,24 +5,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.ondevice.isDeviceAlbumId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.isUserEditedPlaybackAlbumId
 import app.n_zik.android.core.media.localTrackTag
 import app.n_zik.android.core.media.selectOnlinePlaybackAlbumId
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.ondevice.isDeviceAlbumId
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.isLocal
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.playback.nextPage
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 internal data class TrackAlbumLink(val album: Album, val route: String = album.id) {
     fun menuRoute(): String {
@@ -42,11 +42,8 @@ internal suspend fun resolveTrackAlbumLink(
     val albums = Database.songAlbumMapTable.findAlbumsOfDirect(song.id)
     val edited = albums.singleOrNull { isDeviceAlbumId(it.id) == song.isLocal && isUserEditedPlaybackAlbumId(it.id) }
     if (explicit != null) {
-        val album = Database.findEditedAlbumLink(song.id, explicit)
-            ?: edited
-            ?: Database.albumTable.findByIdDirect(explicit)
-        if (!song.isLocal) return TrackAlbumLink(album ?: Album(explicit, albumTitle))
-        if (album != null && localTrackTag(album.title) != null) return TrackAlbumLink(album)
+        val link = explicitTrackAlbumLink(song, explicit, edited, albumTitle)
+        if (link != null) return link
     }
 
     if (song.isLocal) {
@@ -54,25 +51,7 @@ internal suspend fun resolveTrackAlbumLink(
     }
     edited?.let { return TrackAlbumLink(it) }
 
-    val exact = if (song.id.length == 11) {
-        val context = appContext()
-        if (!OfflineMode.enabled(context) && NetworkQualityHelper.isNetworkConnected(context)) {
-            onOnlineLookup()
-            Innertube.nextPage(videoId = song.id)
-                ?.onFailure {
-                    if (it is CancellationException) throw it
-                    Timber.tag("TrackAlbumLink").w(it, "Album lookup failed for ${song.id}")
-                }
-                ?.getOrNull()
-                ?.itemsPage?.items
-                ?.firstOrNull { it.info?.endpoint?.videoId == song.id }
-                ?.album?.takeIf { !it.endpoint?.browseId.isNullOrBlank() }
-                ?: if (albums.isEmpty()) searchExactTrackSongs(song).mapNotNull { it.album }
-                    .filter { it.endpoint?.browseId?.startsWith("MPRE") == true }
-                    .distinctBy { it.endpoint?.browseId }.singleOrNull()
-                else null
-        } else null
-    } else null
+    val exact = lookupTrackAlbum(song, albums, onOnlineLookup)
     val endpoint = exact?.endpoint
     val selectedId = selectOnlinePlaybackAlbumId(null, endpoint?.browseId, albums.map(Album::id)) ?: return null
     val selected = albums.firstOrNull { it.id == selectedId }
@@ -81,6 +60,44 @@ internal suspend fun resolveTrackAlbumLink(
     val params = endpoint?.params?.takeIf { selectedId == endpoint.browseId && it.isNotBlank() }
     return TrackAlbumLink(selected, if (params != null) "$selectedId?params=$params" else selectedId)
 }
+
+private suspend fun explicitTrackAlbumLink(
+    song: Song,
+    explicit: String,
+    edited: Album?,
+    albumTitle: String?,
+): TrackAlbumLink? {
+    val album = Database.findEditedAlbumLink(song.id, explicit)
+        ?: edited
+        ?: Database.albumTable.findByIdDirect(explicit)
+    if (!song.isLocal) return TrackAlbumLink(album ?: Album(explicit, albumTitle))
+    if (album != null && localTrackTag(album.title) != null) return TrackAlbumLink(album)
+    return null
+}
+
+private suspend fun lookupTrackAlbum(
+    song: Song,
+    albums: List<Album>,
+    onOnlineLookup: suspend () -> Unit,
+) = if (song.id.length == 11) {
+    val context = appContext()
+    if (!OfflineMode.enabled(context) && NetworkQualityHelper.isNetworkConnected(context)) {
+        onOnlineLookup()
+        Innertube.nextPage(videoId = song.id)
+            ?.onFailure {
+                if (it is CancellationException) throw it
+                Timber.tag("TrackAlbumLink").w("Album lookup failed (%s)", it.javaClass.simpleName)
+            }
+            ?.getOrNull()
+            ?.itemsPage?.items
+            ?.firstOrNull { it.info?.endpoint?.videoId == song.id }
+            ?.album?.takeIf { !it.endpoint?.browseId.isNullOrBlank() }
+            ?: if (albums.isEmpty()) searchExactTrackSongs(song).mapNotNull { it.album }
+                .filter { it.endpoint?.browseId?.startsWith("MPRE") == true }
+                .distinctBy { it.endpoint?.browseId }.singleOrNull()
+            else null
+    } else null
+} else null
 
 @Composable
 internal fun rememberTrackAlbumLink(

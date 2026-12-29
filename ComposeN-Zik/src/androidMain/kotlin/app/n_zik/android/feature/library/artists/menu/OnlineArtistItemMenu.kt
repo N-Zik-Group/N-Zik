@@ -22,19 +22,48 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.withContext
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.artists.dialog.ChangeArtistBrowseIdDialog
-import app.n_zik.android.feature.library.artists.dialog.ChangeArtistCoverDialog
-import app.n_zik.android.feature.library.artists.dialog.ChangeArtistTitleDialog
+import app.n_zik.android.app.navigation.graph.LibraryBrowseKind
+import app.n_zik.android.app.navigation.graph.rememberLibraryBrowseDestination
+import app.n_zik.android.app.navigation.options.NavRoutes
+import app.n_zik.android.app.navigation.tabs.playback.Radio
+import app.n_zik.android.app.navigation.tabs.playback.shuffleMenuQueueApplied
+import app.n_zik.android.app.navigation.tabs.toolbar.Button
+import app.n_zik.android.app.navigation.tabs.toolbar.Clickable
+import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
+import app.n_zik.android.app.navigation.tabs.toolbar.Menu
+import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.core.media.withHistorySource
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.metadata.PropUtils
+import app.n_zik.android.data.ondevice.isDeviceArtistId
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.disableScrollingTextKey
+import app.n_zik.android.data.settings.excludeDislikedArtistsKey
+import app.n_zik.android.data.settings.menuStyleKey
+import app.n_zik.android.data.settings.options.DislikeMode
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.buttons.icon.IconButton
 import app.n_zik.android.design.glass.material.indicators.GlassHorizontalSeparator
+import app.n_zik.android.design.icons.shuffleButtonIconRes
 import app.n_zik.android.design.menu.actions.OpenEntityMenuAction
 import app.n_zik.android.design.menu.actions.openExternalMenuLink
 import app.n_zik.android.design.menu.entries.MenuBookmarkBadge
@@ -49,47 +78,21 @@ import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.design.menu.state.ObserveMenuProfile
 import app.n_zik.android.design.menu.state.menuAllowsTrack
 import app.n_zik.android.design.menu.state.withMenuClick
-import app.n_zik.android.app.navigation.graph.LibraryBrowseKind
-import app.n_zik.android.app.navigation.graph.rememberLibraryBrowseDestination
-import app.n_zik.android.app.navigation.tabs.playback.Radio
-import app.n_zik.android.app.navigation.tabs.playback.shuffleMenuQueueApplied
-import app.n_zik.android.app.navigation.tabs.toolbar.Button
-import app.n_zik.android.app.navigation.tabs.toolbar.Clickable
-import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
-import app.n_zik.android.app.navigation.tabs.toolbar.Menu
-import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.design.icons.shuffleButtonIconRes
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.metadata.MODIFIED_PREFIX
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.data.ondevice.isDeviceArtistId
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.metadata.PropUtils
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.data.settings.options.DislikeMode
-import app.n_zik.android.design.theme.options.MenuStyle
-import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.design.buttons.icon.IconButton
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
+import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.design.toast.ToastRelay
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.media.asSong
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.disableScrollingTextKey
-import app.n_zik.android.data.settings.excludeDislikedArtistsKey
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.settings.menuStyleKey
-import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.core.media.withHistorySource
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.library.artists.dialog.ChangeArtistBrowseIdDialog
+import app.n_zik.android.feature.library.artists.dialog.ChangeArtistCoverDialog
+import app.n_zik.android.feature.library.artists.dialog.ChangeArtistTitleDialog
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.artist.ArtistPage
@@ -276,15 +279,7 @@ class OnlineArtistItemMenu private constructor(
         val changeId = ChangeArtistBrowseIdDialog(menuState = menuState, getArtist = artistProvider)
         val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
 
-        fun playableArtistItem(item: Innertube.Item) = when (item) {
-            is Innertube.SongItem -> item.asSong
-                .takeIf { menuAllowsTrack(it.title, parentalControlEnabled) }?.asMediaItem
-            is Innertube.VideoItem -> item
-                .takeUnless { parentalControlEnabled && it.explicit }
-                ?.takeIf { menuAllowsTrack(it.title.orEmpty(), parentalControlEnabled) }
-                ?.asMediaItem
-            else -> null
-        }?.withHistorySource("artist", entity.id, entity.cleanName(), entity.thumbnailUrl)
+        fun playableArtistItem(item: Innertube.Item) = playbackItem(item, entity) { parentalControlEnabled }
 
         val radioSeed = artistPage?.sections.orEmpty().asSequence()
             .flatMap { it.items.asSequence() }
@@ -293,54 +288,19 @@ class OnlineArtistItemMenu private constructor(
             savedSongs.takeIf { useSavedSongs }, artistPage?.let { radioSeed != null }, parentalControlEnabled,
         )
         val radioAction = Radio.fromMediaItem { radioSeed }
-        val playRadio = radioAction.withMenuClick(enabledWhen = { radioAction.active || tracksAvailable }) {
-            when {
-                radioAction.active || radioSeed != null -> radioAction.onShortClick()
-                isFetching -> ToastRelay.loadingWarning()
-                artistPage == null && !useSavedSongs -> Toaster.e(R.string.common_load_failed)
-                else -> Toaster.e(R.string.player_no_song_found)
-            }
-        }
-
-        val shuffle = object : MenuIcon, Descriptive, Clickable {
-            override val iconId: Int get() = shuffleButtonIconRes(binder)
-            override val isEnabled: Boolean
-                get() = binder != null && !listenTogetherGuestLock.value &&
-                    tracksAvailable
-            override val color: androidx.compose.ui.graphics.Color
-                @Composable
-                get() = colorPalette().text
-            override val messageId: Int = R.string.player_action_shuffle
-            @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
-            override fun onShortClick() {
-                if (!Shuffler.canStart()) return
-                if (!useSavedSongs && isFetching) {
-                    ToastRelay.loadingWarning()
-                } else if (!useSavedSongs && artistPage == null) {
-                    Toaster.e(R.string.common_load_failed)
-                } else {
-                    val allMediaItems = if (useSavedSongs) {
-                        savedSongs.filter { menuAllowsTrack(it.title, parentalControlEnabled) }.map {
-                            it.asMediaItem.withHistorySource("artist", entity.id, entity.cleanName(), entity.thumbnailUrl)
-                        }
-                    } else {
-                        artistPage?.sections.orEmpty().flatMap { section ->
-                            section.items.mapNotNull(::playableArtistItem)
-                        }
-                    }
-                    if (allMediaItems.isNotEmpty()) {
-                        val activeBinder = binder ?: return
-                        Shuffler.play(
-                            activeBinder,
-                            allMediaItems,
-                            onQueueApplied = menuState.shuffleMenuQueueApplied(activeBinder::triggerShuffleOkFlash),
-                        )
-                    } else {
-                        Toaster.e(R.string.player_no_song_found)
-                    }
+        val playRadio = artistRadio(
+            radioAction, tracksAvailable, radioSeed, useSavedSongs, { isFetching }, { artistPage },
+        )
+        val shuffle = artistShuffle(binder, tracksAvailable, useSavedSongs, { isFetching }, { artistPage }) {
+            if (useSavedSongs) {
+                savedSongs.filter { menuAllowsTrack(it.title, parentalControlEnabled) }.map {
+                    it.asMediaItem.withHistorySource("artist", entity.id, entity.cleanName(), entity.thumbnailUrl)
+                }
+            } else {
+                artistPage?.sections.orEmpty().flatMap { section ->
+                    section.items.mapNotNull(::playableArtistItem)
                 }
             }
-            override fun onLongClick() {}
         }
 
         val updatedButtons = listOf(
@@ -357,11 +317,22 @@ class OnlineArtistItemMenu private constructor(
         changeCover.Render()
         changeId.Render()
 
+        ArtistMenuSheet(updatedButtons, entity, listedArtist, { artistPage }) { isFetching && !offlineMode }
+    }
+
+    @Composable
+    private fun ArtistMenuSheet(
+        updatedButtons: List<Button?>,
+        entity: Artist,
+        listedArtist: Innertube.ArtistItem?,
+        artistPage: () -> ArtistPage?,
+        loading: () -> Boolean,
+    ) {
         MenuSheetSurface {
             ArtistItemDisplay(
                 entity = entity,
-                subscribersCount = artistPage?.artist?.subscribersCountText ?: listedArtist?.subscribersCountText,
-                loading = isFetching && !offlineMode,
+                subscribersCount = artistPage()?.artist?.subscribersCountText ?: listedArtist?.subscribersCountText,
+                loading = loading(),
             )
 
             if (menuStyle == MenuStyle.List)
@@ -369,6 +340,76 @@ class OnlineArtistItemMenu private constructor(
             else
                 ArtistActionGrid(updatedButtons, updatedButtons.getOrNull(5))
         }
+    }
+
+    private fun playbackItem(
+        item: Innertube.Item,
+        entity: Artist,
+        parentalControlEnabled: () -> Boolean,
+    ): MediaItem? = when (item) {
+        is Innertube.SongItem -> item.asSong
+            .takeIf { menuAllowsTrack(it.title, parentalControlEnabled()) }?.asMediaItem
+        is Innertube.VideoItem -> item
+            .takeUnless { parentalControlEnabled() && it.explicit }
+            ?.takeIf { menuAllowsTrack(it.title.orEmpty(), parentalControlEnabled()) }
+            ?.asMediaItem
+        else -> null
+    }?.withHistorySource("artist", entity.id, entity.cleanName(), entity.thumbnailUrl)
+
+    private fun artistRadio(
+        radioAction: Radio,
+        tracksAvailable: Boolean,
+        radioSeed: MediaItem?,
+        useSavedSongs: Boolean,
+        isFetching: () -> Boolean,
+        artistPage: () -> ArtistPage?,
+    ): MenuIcon = radioAction.withMenuClick(enabledWhen = { radioAction.active || tracksAvailable }) {
+        when {
+            radioAction.active || radioSeed != null -> radioAction.onShortClick()
+            isFetching() -> ToastRelay.loadingWarning()
+            artistPage() == null && !useSavedSongs -> Toaster.e(R.string.common_load_failed)
+            else -> Toaster.e(R.string.player_no_song_found)
+        }
+    }
+
+    private fun artistShuffle(
+        binder: PlayerServiceModern.Binder?,
+        tracksAvailable: Boolean,
+        useSavedSongs: Boolean,
+        isFetching: () -> Boolean,
+        artistPage: () -> ArtistPage?,
+        playbackItems: () -> List<MediaItem>,
+    ) = object : MenuIcon, Descriptive, Clickable {
+        override val iconId: Int get() = shuffleButtonIconRes(binder)
+        override val isEnabled: Boolean
+            get() = binder != null && !listenTogetherGuestLock.value &&
+                tracksAvailable
+        override val color: Color
+            @Composable
+            get() = colorPalette().text
+        override val messageId: Int = R.string.player_action_shuffle
+        @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
+        override fun onShortClick() {
+            if (!Shuffler.canStart()) return
+            if (!useSavedSongs && isFetching()) {
+                ToastRelay.loadingWarning()
+            } else if (!useSavedSongs && artistPage() == null) {
+                Toaster.e(R.string.common_load_failed)
+            } else {
+                val allMediaItems = playbackItems()
+                if (allMediaItems.isNotEmpty()) {
+                    val activeBinder = binder ?: return
+                    Shuffler.play(
+                        activeBinder,
+                        allMediaItems,
+                        onQueueApplied = menuState.shuffleMenuQueueApplied(activeBinder::triggerShuffleOkFlash),
+                    )
+                } else {
+                    Toaster.e(R.string.player_no_song_found)
+                }
+            }
+        }
+        override fun onLongClick() {}
     }
 
 }

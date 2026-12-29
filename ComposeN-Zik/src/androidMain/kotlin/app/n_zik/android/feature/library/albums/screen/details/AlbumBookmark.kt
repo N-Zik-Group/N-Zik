@@ -13,26 +13,27 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.data.sync.isYouTubeSyncEnabled
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.DualIcon
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.data.database.Database
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.sync.showFavoriteChange
-import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.data.settings.options.SyncDirection
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.excludeDislikedAlbumsKey
-import app.n_zik.android.data.sync.getSyncDirection
-import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.syncPushAlbumBookmarkKey
+import app.n_zik.android.data.sync.getSyncDirection
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.showFavoriteChange
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.models.Album
 import app.n_zik.innertube.YtMusic
 
 @Composable
@@ -74,59 +75,60 @@ fun AlbumBookmark(
 
     override fun onShortClick() {
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-            val previousState = likeState
-            val pushAlbumBookmark = appContext().preferences.getBoolean(syncPushAlbumBookmarkKey, false)
-            val syncDir = getSyncDirection()
-            val cachedAlbumFetch = Database.albumTable.findByIdDirect(albumId)?.lastFetch
-            val changed = try {
-                if (showDisliked) Database.albumTable.rotateLikeState(albumId)
-                else Database.albumTable.toggleBookmark(albumId)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Timber.tag("AlbumBookmark").w(error, "Unable to update the album bookmark")
-                0
-            }
-            if (changed == 0) {
-                Toaster.e(R.string.library_collection_favorites_update_failed)
-                return@launch
-            }
-            var remoteSyncFailed = false
-            // Only sync to YouTube if NOT disliked (dislike is local only)
-            if (!localOnly && previousState != false && isYouTubeSyncEnabled() && pushAlbumBookmark && syncDir != SyncDirection.YT_TO_APP) {
-                val playlistId = album?.shareUrl
-                    ?.substringAfter("list=")
-                    ?.takeIf { it.isNotBlank() }
-                if (playlistId != null) {
-                    remoteSyncFailed = if (!isNetworkConnected(appContext())) {
-                        true
-                    } else {
-                        val remote = if (previousState == true) YtMusic.removelikePlaylistOrAlbum(playlistId)
-                            else YtMusic.likePlaylistOrAlbum(playlistId)
-                        val error = remote.exceptionOrNull()
-                        if (error is CancellationException) throw error
-                        error != null
-                    }
-                }
-            }
-            if (!localOnly && Database.albumTable.isBookmarked(albumId).first()) {
-                MyDownloadHelper.downloadBookmarkedAlbum(appContext(), albumId, cachedAlbumFetch)
-            }
-            val newState = if (showDisliked) {
-                when(previousState) {
-                    true -> false // bookmarked → disliked
-                    false -> null // disliked → neutral
-                    null -> true  // neutral → bookmarked
-                }
-            } else {
-                when(previousState) {
-                    true -> null  // bookmarked → neutral
-                    false -> true // disliked → bookmarked
-                    null -> true  // neutral → bookmarked
-                }
-            }
-            if (remoteSyncFailed) Toaster.w(R.string.library_collection_favorites_sync_failed)
-            else showFavoriteChange(previousState, newState, album?.title)
+            updateAlbumBookmark(albumId, localOnly, showDisliked, likeState) { album }
         }
     }
 }
+
+private suspend fun updateAlbumBookmark(
+    albumId: String,
+    localOnly: Boolean,
+    showDisliked: Boolean,
+    previousState: Boolean?,
+    album: () -> Album?,
+) {
+    val pushAlbumBookmark = appContext().preferences.getBoolean(syncPushAlbumBookmarkKey, false)
+    val syncDir = getSyncDirection()
+    val cachedAlbumFetch = Database.albumTable.findByIdDirect(albumId)?.lastFetch
+    if (changeAlbumBookmark(albumId, showDisliked) == 0) {
+        Toaster.e(R.string.library_collection_favorites_update_failed)
+        return
+    }
+    val remoteSyncFailed = !localOnly && previousState != false && isYouTubeSyncEnabled() &&
+        pushAlbumBookmark && syncDir != SyncDirection.YT_TO_APP && pushBookmarkFailed(album(), previousState)
+    if (!localOnly && Database.albumTable.isBookmarked(albumId).first()) {
+        MyDownloadHelper.downloadBookmarkedAlbum(appContext(), albumId, cachedAlbumFetch)
+    }
+    val newState = nextAlbumState(previousState, showDisliked)
+    if (remoteSyncFailed) Toaster.w(R.string.library_collection_favorites_sync_failed)
+    else showFavoriteChange(previousState, newState, album()?.title)
+}
+
+private suspend fun changeAlbumBookmark(albumId: String, showDisliked: Boolean): Int = try {
+    if (showDisliked) Database.albumTable.rotateLikeState(albumId)
+    else Database.albumTable.toggleBookmark(albumId)
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (error: Exception) {
+    Timber.tag("AlbumBookmark").w(error, "Unable to update the album bookmark")
+    0
+}
+
+private suspend fun pushBookmarkFailed(album: Album?, previousState: Boolean?): Boolean {
+    val playlistId = album?.shareUrl?.substringAfter("list=")?.takeIf { it.isNotBlank() } ?: return false
+    if (!isNetworkConnected(appContext())) return true
+    val remote = if (previousState == true) YtMusic.removelikePlaylistOrAlbum(playlistId)
+        else YtMusic.likePlaylistOrAlbum(playlistId)
+    val error = remote.exceptionOrNull()
+    if (error is CancellationException) throw error
+    return error != null
+}
+
+private fun nextAlbumState(previousState: Boolean?, showDisliked: Boolean): Boolean? =
+    if (showDisliked) {
+        when (previousState) {
+            true -> false
+            false -> null
+            null -> true
+        }
+    } else if (previousState == true) null else true

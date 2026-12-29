@@ -59,7 +59,7 @@ abstract class MediaDownloadDialog(
         }
 
         onDismiss()
-        val start = if (online) ({ onBatchStart(songsToDownload.size) }) else null
+        val start: (() -> Unit)? = if (online) { { onBatchStart(songsToDownload.size) } } else null
         MyDownloadHelper.launchMediaBatch(owner, start) {
             runAdmittedDownloadBatch(context, songsToDownload, owner, online)
         }

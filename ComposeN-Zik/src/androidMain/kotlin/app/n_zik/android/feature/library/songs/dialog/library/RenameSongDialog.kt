@@ -30,8 +30,10 @@ import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.data.metadata.hasExplicitPrefix
 import app.n_zik.android.data.metadata.renamedSongTitle
 import app.n_zik.android.app.runtime.appTextResources
+import app.n_zik.android.design.feedback.shapedPressIndication
 import app.n_zik.android.models.Song
 import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.uiRoundnessShape
 
 class RenameSongDialog private constructor(
     activeState: MutableState<Boolean>,
@@ -89,6 +91,8 @@ class RenameSongDialog private constructor(
                     .padding(top = 8.dp)
                     .toggleable(
                         value = isExplicit,
+                        interactionSource = null,
+                        indication = shapedPressIndication(uiRoundnessShape()),
                         enabled = inputEnabled,
                         role = Role.Checkbox,
                         onValueChange = ::chooseExplicit,

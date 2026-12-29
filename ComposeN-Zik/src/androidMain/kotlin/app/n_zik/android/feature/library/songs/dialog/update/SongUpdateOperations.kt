@@ -1,30 +1,30 @@
 package app.n_zik.android.feature.library.songs.dialog.update
 
 import kotlin.coroutines.coroutineContext
-
+import android.content.Context
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
-
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.core.media.isGenericReleaseChannel
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.writes.ArtistMappingReconcile
+import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.data.metadata.modifiedTitleMarker
 import app.n_zik.android.data.metadata.renamedSongTitle
 import app.n_zik.android.data.migration.NameConvergence
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.data.downloads.services.ProfileDownloadCommands
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.core.media.asSong
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.core.media.isGenericReleaseChannel
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.endpoints.NavigationEndpoint
 import app.n_zik.innertube.requests.playback.song
@@ -130,7 +130,40 @@ internal suspend fun runSongUpdateCore(
         entry.id, selection.needsFetch, selection.playtime, selection.cache, selection.favorite
     )
 
-    // Fetch gate: only touch YTM when a fetch checkbox is ticked.
+    val metadata = fetchSelectedMetadata(entry, selection, progress)
+    val fetchedSong = metadata.song
+    if (getActiveProfile(context) != requestProfile) return progress.profileChanged()
+
+    progress.failureIssue = SongUpdateIssue.STORAGE
+    val committedSong = awaitSongUpdateCommit {
+        if (getActiveProfile(context) != requestProfile) return@awaitSongUpdateCommit null
+        val (committedRow, previousThumbnail) = commitSongMetadata(entry, selection, metadata)
+        progress.anyCompleted = selection.hasCommittedUpdate(fetchedSong)
+        // Files and caches cannot roll back with Room.
+        if (getActiveProfile(context) != requestProfile) return@awaitSongUpdateCommit null
+        if (!progress.resetSongStorage(context, entry, binder, selection, downloadOwner)) return@awaitSongUpdateCommit null
+        if (selection.thumbnail && !fetchedSong?.thumbnailUrl.isNullOrBlank()) {
+            progress.failureIssue = SongUpdateIssue.COVER_RESET
+            SongUpdateCoverReset.reset(context, entry.id, previousThumbnail, requestProfile, fetchedSong.thumbnailUrl)
+        }
+        committedRow
+    }
+    if (committedSong == null || getActiveProfile(context) != requestProfile) return progress.profileChanged()
+    progress.refreshPlayback(selection, fetchedSong, binder, committedSong, requestProfile)
+    return progress.issues.isEmpty()
+}
+
+private class FetchedMetadata(
+    val item: Innertube.SongItem?,
+    val song: Song?,
+    val parsedEntries: List<Pair<String, String?>>,
+)
+
+private suspend fun fetchSelectedMetadata(
+    entry: Song,
+    selection: SongUpdateSelection,
+    progress: SongUpdateProgress,
+): FetchedMetadata {
     val videoId = entry.id.takeIf { YOUTUBE_VIDEO_ID.matches(it) }
     val providerItem: Innertube.SongItem? = if (selection.needsFetch && videoId != null) {
         fetchSongUpdateItem(videoId, progress)
@@ -147,119 +180,128 @@ internal suspend fun runSongUpdateCore(
         )
     }
 
-    // Resolve artist rows in the commit so a user override cannot be restored
-    // from a stale pre-transaction snapshot.
-    val parsedEntries = if( selection.authors && fetchedItem != null ) {
-        ArtistMappingReconcile.parseAuthorEntries( fetchedItem.authors )
+    val parsedEntries = if (selection.authors && fetchedItem != null) {
+        ArtistMappingReconcile.parseAuthorEntries(fetchedItem.authors)
     } else {
         emptyList()
     }
     if (selection.authors && !fetchedSong?.artistsText.isNullOrBlank() &&
-        !shouldReconcileAuthors(true, parsedEntries.map { it.first }, fetchedItem?.authors)
+        !shouldReconcileAuthors(true, parsedEntries.map { it.first }, fetchedItem.authors)
     ) {
         progress.issues += SongUpdateIssue.INCOMPLETE_ARTISTS
     }
-    if (getActiveProfile(context) != requestProfile) return progress.profileChanged()
+    return FetchedMetadata(fetchedItem, fetchedSong, parsedEntries)
+}
 
-    progress.failureIssue = SongUpdateIssue.STORAGE
-    val committedSong = awaitSongUpdateCommit {
-        if (getActiveProfile(context) != requestProfile) return@awaitSongUpdateCommit null
-        var previousThumbnail: String? = null
-        var committedRow: Song? = null
-        transaction {
-            // Re-read the stored row before writing: the entry may be a 5-field
-            // MediaItem snapshot, so out-of-snapshot fields come from the DB.
-            val storedRow = songTable.findByIdDirect( entry.id ) ?: entry
-            previousThumbnail = storedRow.thumbnailUrl
-            val updatedRow = applySongUpdate( storedRow, fetchedSong, selection )
-            songTable.insertIgnore(storedRow)
-            songTable.updateReplace( updatedRow )
-            committedRow = updatedRow
-            Timber.tag("Database").d(
-                "update applied song=%s title=%b artistsText=%b thumbnail=%b playtimeReset=%b cacheWiped=%b favoriteReset=%b",
-                entry.id,
-                updatedRow.title != storedRow.title,
-                updatedRow.artistsText != storedRow.artistsText,
-                updatedRow.thumbnailUrl != storedRow.thumbnailUrl,
-                selection.playtime,
-                selection.cache,
-                selection.favorite
-            )
+private suspend fun Database.commitSongMetadata(
+    entry: Song,
+    selection: SongUpdateSelection,
+    metadata: FetchedMetadata,
+): Pair<Song?, String?> {
+    var previousThumbnail: String? = null
+    var committedRow: Song? = null
+    transaction {
+        // Playback snapshots may omit fields that must survive a partial update.
+        val storedRow = songTable.findByIdDirect(entry.id) ?: entry
+        previousThumbnail = storedRow.thumbnailUrl
+        val updatedRow = applySongUpdate(storedRow, metadata.song, selection)
+        songTable.insertIgnore(storedRow)
+        songTable.updateReplace(updatedRow)
+        committedRow = updatedRow
+        Timber.tag("Database").d(
+            "update applied song=%s title=%b artistsText=%b thumbnail=%b playtimeReset=%b cacheWiped=%b favoriteReset=%b",
+            entry.id,
+            updatedRow.title != storedRow.title,
+            updatedRow.artistsText != storedRow.artistsText,
+            updatedRow.thumbnailUrl != storedRow.thumbnailUrl,
+            selection.playtime,
+            selection.cache,
+            selection.favorite
+        )
 
-            if( shouldReconcileAuthors( selection.authors, parsedEntries.map { it.first }, fetchedItem?.authors ) ) {
-                val linkedIds = songArtistMapTable.findArtistsOfDirect(entry.id).map { it.id }.toSet()
-                val artists = parsedEntries.mapNotNull { (name, browseId) ->
-                    if (browseId == null) return@mapNotNull null
-                    val existing = artistTable.findByIdDirect(browseId)
-                    if (existing != null && browseId in linkedIds && existing.name?.startsWith(MODIFIED_PREFIX, true) == true) {
-                        // A song author edit also renames its linked artist. Undo that
-                        // override or the next playback would reapply the custom name.
-                        NameConvergence.propagateRename(this, browseId, existing.name.orEmpty(), name)
-                        existing.copy(name = name)
-                    } else {
-                        existing ?: Artist(id = browseId, name = name)
-                    }
-                }
-                val dropped = reconcileArtistLinks( entry.id, artists )
-                Timber.tag("Database").d(
-                    "update RECONCILE song=%s dropped=%d latestList=%d artists",
-                    entry.id, dropped, parsedEntries.size
-                )
-            }
-
-            // Expire related artist, album and lyrics data only after a successful metadata fetch.
-            // Skipped or failed fetches leave the related data's freshness unchanged.
-            if( fetchedItem != null ) {
-                val ttlArtistIds = songArtistMapTable.findArtistsOfDirect( entry.id ).map { it.id }
-                ttlArtistIds.forEach { artistTable.resetFetchTtl( it ) }
-                // A song can be mapped to several albums: reset every mapped
-                // album's TTL, not just one arbitrary row.
-                val ttlAlbums = songAlbumMapTable.findAlbumsOfDirect( entry.id )
-                    .filter { !it.id.isNullOrBlank() }
-                ttlAlbums.forEach { albumTable.resetFetchTtl( it.id ) }
-                val lyricsTtlRows = lyricsTable.resetFetchTtlBySongId( entry.id )
-                Timber.tag( "Database" ).d(
-                    "update TTL reset song=%s artists=%d album=%d lyricsRows=%d",
-                    entry.id, ttlArtistIds.size, ttlAlbums.size, lyricsTtlRows
-                )
-            }
+        if (shouldReconcileAuthors(selection.authors, metadata.parsedEntries.map { it.first }, metadata.item?.authors)) {
+            reconcileSongAuthors(entry, metadata.parsedEntries)
         }
-        // Count successful requested actions only after Room commits, even if values were already original.
-        progress.anyCompleted = selection.hasCommittedUpdate(fetchedSong)
-        // Files and caches cannot roll back with Room; remove them only after commit.
-        if (getActiveProfile(context) != requestProfile) return@awaitSongUpdateCommit null
-        if (selection.cache) {
-            progress.failureIssue = SongUpdateIssue.CACHE_CLEAR
-            binder?.cache?.removeResource(entry.id)
-            progress.anyCompleted = true
-            WaveformExtractor.deleteWaveformOrThrow(context, entry.id)
-        }
-        if (downloadOwner != null) {
-            if (downloadOwner != ProfileDownloadCommands.capture(context)) return@awaitSongUpdateCommit null
-            // Use the download manager to synchronize its file, index and observed state.
-            // Shared Format metadata still describes the source after either storage action.
-            progress.failureIssue = SongUpdateIssue.DOWNLOAD_REMOVE
-            downloadOwner.sendRemove(context, entry.id).getOrThrow()
-            progress.anyCompleted = true
-        }
-        if (selection.thumbnail && !fetchedSong?.thumbnailUrl.isNullOrBlank()) {
-            progress.failureIssue = SongUpdateIssue.COVER_RESET
-            SongUpdateCoverReset.reset(context, entry.id, previousThumbnail, requestProfile, fetchedSong?.thumbnailUrl)
-        }
-        committedRow
+        if (metadata.item != null) expireRelatedMetadata(entry)
     }
-    if (committedSong == null || getActiveProfile(context) != requestProfile) return progress.profileChanged()
+    return committedRow to previousThumbnail
+}
+
+private suspend fun Database.reconcileSongAuthors(entry: Song, parsedEntries: List<Pair<String, String?>>) {
+    val linkedIds = songArtistMapTable.findArtistsOfDirect(entry.id).map { it.id }.toSet()
+    val artists = parsedEntries.mapNotNull { (name, browseId) ->
+        if (browseId == null) return@mapNotNull null
+        val existing = artistTable.findByIdDirect(browseId)
+        if (existing != null && browseId in linkedIds && existing.name?.startsWith(MODIFIED_PREFIX, true) == true) {
+            // A song author edit also renames its linked artist. Undo that
+            // override or the next playback would reapply the custom name.
+            NameConvergence.propagateRename(this, browseId, existing.name.orEmpty(), name)
+            existing.copy(name = name)
+        } else {
+            existing ?: Artist(id = browseId, name = name)
+        }
+    }
+    val dropped = reconcileArtistLinks(entry.id, artists)
+    Timber.tag("Database").d(
+        "update RECONCILE song=%s dropped=%d latestList=%d artists",
+        entry.id, dropped, parsedEntries.size
+    )
+}
+
+private suspend fun Database.expireRelatedMetadata(entry: Song) {
+    val ttlArtistIds = songArtistMapTable.findArtistsOfDirect(entry.id).map { it.id }
+    ttlArtistIds.forEach { artistTable.resetFetchTtl(it) }
+    val ttlAlbums = songAlbumMapTable.findAlbumsOfDirect(entry.id)
+        .filter { !it.id.isNullOrBlank() }
+    ttlAlbums.forEach { albumTable.resetFetchTtl(it.id) }
+    val lyricsTtlRows = lyricsTable.resetFetchTtlBySongId(entry.id)
+    Timber.tag("Database").d(
+        "update TTL reset song=%s artists=%d album=%d lyricsRows=%d",
+        entry.id, ttlArtistIds.size, ttlAlbums.size, lyricsTtlRows
+    )
+}
+
+private suspend fun SongUpdateProgress.resetSongStorage(
+    context: Context,
+    entry: Song,
+    binder: PlayerServiceModern.Binder?,
+    selection: SongUpdateSelection,
+    downloadOwner: ProfileDownloadCommands?,
+): Boolean {
+    if (selection.cache) {
+        failureIssue = SongUpdateIssue.CACHE_CLEAR
+        binder?.cache?.removeResource(entry.id)
+        anyCompleted = true
+        WaveformExtractor.deleteWaveformOrThrow(context, entry.id)
+    }
+    if (downloadOwner != null) {
+        if (downloadOwner != ProfileDownloadCommands.capture(context)) return false
+        // Use the download manager to synchronize its file, index and observed state.
+        // Shared Format metadata still describes the source after either storage action.
+        failureIssue = SongUpdateIssue.DOWNLOAD_REMOVE
+        downloadOwner.sendRemove(context, entry.id).getOrThrow()
+        anyCompleted = true
+    }
+    return true
+}
+
+private suspend fun SongUpdateProgress.refreshPlayback(
+    selection: SongUpdateSelection,
+    fetchedSong: Song?,
+    binder: PlayerServiceModern.Binder?,
+    committedSong: Song,
+    requestProfile: String,
+) {
     val refreshedFields = selection.copy(
         title = selection.title && hasUsableSongUpdateTitle(fetchedSong?.title),
         authors = selection.authors && !fetchedSong?.artistsText.isNullOrBlank(),
         thumbnail = selection.thumbnail && !fetchedSong?.thumbnailUrl.isNullOrBlank(),
     )
     if (refreshedFields.needsFetch) {
-        progress.failureIssue = SongUpdateIssue.PLAYBACK_REFRESH
+        failureIssue = SongUpdateIssue.PLAYBACK_REFRESH
         SongUpdatePlaybackRefresh.publish(binder, committedSong, refreshedFields, requestProfile)
         if (refreshedFields.thumbnail) binder?.refreshArtworkWidgets(committedSong.id)
     }
-    return progress.issues.isEmpty()
 }
 
 private suspend fun fetchSongUpdateItem(

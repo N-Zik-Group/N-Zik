@@ -18,11 +18,31 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumAuthorsDialog
-import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumBrowseIdDialog
-import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumCoverDialog
-import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumTitleDialog
-import app.n_zik.android.feature.library.artists.dialog.ChangeArtistBrowseIdDialog
+import app.n_zik.android.app.navigation.options.NavRoutes
+import app.n_zik.android.app.navigation.tabs.playback.SongShuffler
+import app.n_zik.android.app.navigation.tabs.toolbar.Button
+import app.n_zik.android.app.navigation.tabs.toolbar.Clickable
+import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
+import app.n_zik.android.app.navigation.tabs.toolbar.Menu
+import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.withHistorySource
+import app.n_zik.android.core.media.withPlaybackAlbum
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.metadata.hasExplicitPrefix
+import app.n_zik.android.data.ondevice.DeviceLibraryResults
+import app.n_zik.android.data.ondevice.isDeviceAlbumId
+import app.n_zik.android.data.ondevice.isDeviceArtistId
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.menuStyleKey
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.dialog.common.downloads.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.design.dialog.common.downloads.DownloadAllSongsDialog
 import app.n_zik.android.design.menu.GridMenu
@@ -32,8 +52,8 @@ import app.n_zik.android.design.menu.actions.artistMoreFromTitle
 import app.n_zik.android.design.menu.actions.artistSearchMenuAction
 import app.n_zik.android.design.menu.actions.collectionQueueActions
 import app.n_zik.android.design.menu.actions.navigateToMenuEntity
-import app.n_zik.android.design.menu.entries.MenuSectionTitle
 import app.n_zik.android.design.menu.entries.ListMenuItems
+import app.n_zik.android.design.menu.entries.MenuSectionTitle
 import app.n_zik.android.design.menu.entries.gridMenuItems
 import app.n_zik.android.design.menu.sheet.MenuSheetSurface
 import app.n_zik.android.design.menu.state.EntityMenuSnapshot
@@ -42,39 +62,19 @@ import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.design.menu.state.ObserveEntityMenuSnapshot
 import app.n_zik.android.design.menu.state.withMenuClick
 import app.n_zik.android.design.menu.state.withMenuGuestLock
-import app.n_zik.android.app.navigation.tabs.playback.SongShuffler
-import app.n_zik.android.app.navigation.tabs.toolbar.Button
-import app.n_zik.android.app.navigation.tabs.toolbar.Clickable
-import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
-import app.n_zik.android.app.navigation.tabs.toolbar.Menu
-import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.data.metadata.MODIFIED_PREFIX
-import app.n_zik.android.data.metadata.hasExplicitPrefix
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.data.ondevice.DeviceLibraryResults
-import app.n_zik.android.data.ondevice.isDeviceAlbumId
-import app.n_zik.android.data.ondevice.isDeviceArtistId
-import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.design.theme.options.MenuStyle
-import app.n_zik.android.app.navigation.options.NavRoutes
+import app.n_zik.android.design.toast.ToastRelay
+import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumAuthorsDialog
+import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumBrowseIdDialog
+import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumCoverDialog
+import app.n_zik.android.feature.library.albums.dialog.ChangeAlbumTitleDialog
+import app.n_zik.android.feature.library.artists.dialog.ChangeArtistBrowseIdDialog
+import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
-import app.n_zik.android.design.toast.ToastRelay
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.settings.menuStyleKey
-import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.core.media.withHistorySource
-import app.n_zik.android.core.media.withPlaybackAlbum
 import app.n_zik.innertube.YtMusic
 
 @UnstableApi
@@ -162,37 +162,10 @@ class AlbumItemMenu private constructor(
         else ChangeAlbumCoverDialog { album }
         val changeId = ChangeAlbumBrowseIdDialog(menuState = menuState) { album }
 
-        // Fetch songs lazily when menu opens
-        val mappedSongs by remember(album.id) {
-            Database.songAlbumMapTable
-                    .allSongsOf( album.id )
-                    .distinctUntilChanged()
-        }.collectAsStateWithLifecycle<List<Song>?>(null, context = NzikDispatchers.DATA)
-
-        val deviceGroup = isDeviceAlbumId(album.id)
-        val profile = getActiveProfile(LocalContext.current)
-        val snapshot by remember(profile) { DeviceLibraryResults.forProfile(profile) }
-            .collectAsStateWithLifecycle(DeviceLibraryResults.current(profile))
-        val eligible = snapshot?.albumSongIds?.get(album.id).orEmpty()
-        val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
-        val availableSongs = mappedSongs?.takeUnless { deviceGroup && snapshot == null }
-            ?.filter { it.isLocal == deviceGroup && (!deviceGroup || it.id in eligible) }
+        val (deviceGroup, availableSongs, playbackSongs) = observeAlbumSongs()
         val songs = availableSongs.orEmpty()
-        val playbackSongs = albumMenuPlaybackSongs(availableSongs, parentalControlEnabled)
-        fun albumMediaItem(song: Song) = song.asMediaItem
-            .withHistorySource("album", album.id, album.cleanTitle(), album.thumbnailUrl)
-            .let { if (deviceGroup) it else it.withPlaybackAlbum(album.id, album.cleanTitle()) }
 
-        val headerArtists by produceState<List<Artist>?>(null, album.id, offlineMode) {
-            if (!deviceGroup && !offlineMode && !album.id.startsWith("LOCAL_ALBUM_")) {
-                value = withContext(NzikDispatchers.DATA) {
-                    YtMusic.getAlbum(album.id.removePrefix(MODIFIED_PREFIX), withSongs = false)
-                        .getOrNull()?.album?.authors.toAlbumCreditArtists()
-                }
-            } else {
-                value = emptyList()
-            }
-        }
+        val headerArtists by observeHeaderArtists(deviceGroup)
         val profilePreferences = LocalContext.current.preferences
         val creditedArtists by rememberAlbumMenuArtists(
             album.authorsText.takeUnless { deviceGroup },
@@ -210,15 +183,10 @@ class AlbumItemMenu private constructor(
         val changeArtistId = ChangeArtistBrowseIdDialog(menuState = menuState, allowInsert = true) { artistToEdit }
         val editArtistId = changeArtistId.takeIf { artistToEdit != null }
 
-        // Group actions (Download/Delete all)
-        fun whenSongsLoaded(action: MenuIcon): MenuIcon = action.withMenuClick {
-            if (availableSongs == null) ToastRelay.loadingWarning() else action.onShortClick()
-        }
-
         val downloadAll = DownloadAllSongsDialog.forCollection { playbackSongs.orEmpty() }
         val deleteAll = DeleteAllDownloadedSongsDialog { songs }
         val (playNext, enqueue) = collectionQueueActions(appContext(), menuState, { binder?.captureMenuQueueEdit() }, playbackSongs, queueAvailable = binder != null) {
-            albumMediaItem(it)
+            albumMediaItem(it, deviceGroup)
         }
         val addToPlaylist = PlaylistsMenu.init(
             navController = navController,
@@ -228,12 +196,13 @@ class AlbumItemMenu private constructor(
             finalAction = { menuState.hide() }
         )
 
-        val shuffle = SongShuffler.fromMediaItems { playbackSongs.orEmpty().map(::albumMediaItem) }
-            .withMenuGuestLock(enabled = binder != null && playbackSongs?.isEmpty() != true)
+        val shuffle = SongShuffler.fromMediaItems {
+            playbackSongs.orEmpty().map { albumMediaItem(it, deviceGroup) }
+        }.withMenuGuestLock(enabled = binder != null && playbackSongs?.isEmpty() != true)
 
         val onDevice = isDeviceAlbumId(album.id)
         val updatedButtons = buildList<Button> {
-            add(whenSongsLoaded(shuffle))
+            add(whenSongsLoaded(shuffle, availableSongs))
             add(playNext)
             add(enqueue)
             add(addToPlaylist.withMenuClick(enabledWhen = { !playbackSongs.isNullOrEmpty() }, onClick = addToPlaylist::onShortClick))
@@ -241,10 +210,10 @@ class AlbumItemMenu private constructor(
                 add(changeTitle)
                 add(changeCover)
             } else {
-                add(whenSongsLoaded(downloadAll))
-                add(whenSongsLoaded(deleteAll))
+                add(whenSongsLoaded(downloadAll, availableSongs))
+                add(whenSongsLoaded(deleteAll, availableSongs))
             }
-            
+
             add(OpenEntityMenuAction(
                 navController, menuState, NavRoutes.album, album.id, R.drawable.album, R.string.album_action_open,
             ))
@@ -300,6 +269,52 @@ class AlbumItemMenu private constructor(
                 GridMenu(updatedButtons, updatedTrailingManagementActions)
         }
     }
+
+    private fun albumMediaItem(song: Song, deviceGroup: Boolean) = song.asMediaItem
+        .withHistorySource("album", album.id, album.cleanTitle(), album.thumbnailUrl)
+        .let { if (deviceGroup) it else it.withPlaybackAlbum(album.id, album.cleanTitle()) }
+
+    private fun whenSongsLoaded(action: MenuIcon, availableSongs: List<Song>?): MenuIcon = action.withMenuClick {
+        if (availableSongs == null) ToastRelay.loadingWarning() else action.onShortClick()
+    }
+
+    private data class AlbumSongs(
+        val deviceGroup: Boolean,
+        val available: List<Song>?,
+        val playable: List<Song>?,
+    )
+
+    @Composable
+    private fun observeAlbumSongs(): AlbumSongs {
+        val mappedSongs by remember(album.id) {
+            Database.songAlbumMapTable
+                .allSongsOf(album.id)
+                .distinctUntilChanged()
+        }.collectAsStateWithLifecycle<List<Song>?>(null, context = NzikDispatchers.DATA)
+
+        val deviceGroup = isDeviceAlbumId(album.id)
+        val profile = getActiveProfile(LocalContext.current)
+        val snapshot by remember(profile) { DeviceLibraryResults.forProfile(profile) }
+            .collectAsStateWithLifecycle(DeviceLibraryResults.current(profile))
+        val eligible = snapshot?.albumSongIds?.get(album.id).orEmpty()
+        val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
+        val availableSongs = mappedSongs?.takeUnless { deviceGroup && snapshot == null }
+            ?.filter { it.isLocal == deviceGroup && (!deviceGroup || it.id in eligible) }
+        return AlbumSongs(deviceGroup, availableSongs, albumMenuPlaybackSongs(availableSongs, parentalControlEnabled))
+    }
+
+    @Composable
+    private fun observeHeaderArtists(deviceGroup: Boolean) =
+        produceState<List<Artist>?>(null, album.id, offlineMode) {
+            if (!deviceGroup && !offlineMode && !album.id.startsWith("LOCAL_ALBUM_")) {
+                value = withContext(NzikDispatchers.DATA) {
+                    YtMusic.getAlbum(album.id.removePrefix(MODIFIED_PREFIX), withSongs = false)
+                        .getOrNull()?.album?.authors.toAlbumCreditArtists()
+                }
+            } else {
+                value = emptyList()
+            }
+        }
 
 }
 

@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
@@ -28,8 +27,8 @@ import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.design.items.AlbumItem
 import app.n_zik.android.design.items.AlbumItemPlaceholder
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.design.styling.semiBold
 import app.n_zik.innertube.Innertube
@@ -75,7 +74,7 @@ internal fun AlbumAlternativeVersions(
                 observeBookmarkState = false,
                 modifier = Modifier
                     .animateItem(fadeInSpec = null)
-                    .clip(uiRoundnessShape()).combinedClickable(
+                    .clipMediaItem().combinedClickable(
                         onClick = {
                             navController.navigate(route = "${NavRoutes.album.name}/${album.key}")
                         },

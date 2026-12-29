@@ -2,7 +2,6 @@ package app.n_zik.android.feature.library.songs.dialog.metadata
 
 import java.io.File
 import kotlin.coroutines.coroutineContext
-
 import android.app.Activity
 import android.app.RecoverableSecurityException
 import android.content.ContentUris
@@ -22,7 +21,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,8 +39,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
+import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.app.runtime.appTextResources
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.design.dialog.common.cover.CoverEditTarget
 import app.n_zik.android.design.dialog.common.cover.StagedCoverDialog
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
@@ -50,16 +53,10 @@ import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.frame.InteractiveDialog
 import app.n_zik.android.design.dialog.common.input.InputDialog
 import app.n_zik.android.design.dialog.common.progress.FfmpegPreparation
-import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
-import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.app.runtime.appTextResources
 import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.models.Song
 import app.n_zik.android.integration.downloadable.catalog.ModuleState
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 
 class EditMetadataDialog internal constructor(
     activeState: MutableState<Boolean>,
@@ -211,9 +208,7 @@ class EditMetadataDialog internal constructor(
             return dialog
         }
 
-        /**
-         * Reads the confirmed, bounded editor result. The cover dialog calls this on DATA.
-         */
+        /** Reads the bounded editor result on DATA. */
         internal fun readCoverArtBytes(context: Context, uri: Uri): ByteArray? =
             context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
 
@@ -275,31 +270,15 @@ class EditMetadataDialog internal constructor(
         val song = dialogSong
         LaunchedEffect(isActive, generation) {
             if (!isActive || song == null) return@LaunchedEffect
-            // The FFmpeg module (spec-ffmpeg-extension-module) must be ready before
-            // ANY FFprobeKit/FFmpegKit touch
             val token = generation
-            val moduleState = ffmpegPreparation.awaitReady()
-            if (!currentTarget(token)) {
-                if (isActive && token == generation) hideDialog()
-                return@LaunchedEffect
-            }
-            if (moduleState !is ModuleState.READY) {
-                if (moduleState is ModuleState.FAILED) {
-                    Toaster.e(appTextResources().getString(R.string.modules_edit_unavailable, moduleState.message))
-                }
-                hideDialog()
-                return@LaunchedEffect
-            }
+            if (!prepareMetadataEditor(token)) return@LaunchedEffect
             opening = false
             fields.clear()
             coverArtBytes = null
             coverChanged = false
 
             val result = withContext(NzikDispatchers.DATA) { readTagsFromFile(context, song) }
-            if (!currentTarget(token)) {
-                if (isActive && token == generation) hideDialog()
-                return@LaunchedEffect
-            }
+            if (!keepEditing(token)) return@LaunchedEffect
 
             filePath = result.path
             result.error?.let { Toaster.e(it) }
@@ -311,6 +290,23 @@ class EditMetadataDialog internal constructor(
 
         if (!opening) super<InteractiveDialog>.Render()
         if (isActive) ffmpegPreparation.Render()
+    }
+
+    private suspend fun prepareMetadataEditor(token: Int): Boolean {
+        val moduleState = ffmpegPreparation.awaitReady()
+        if (!keepEditing(token)) return false
+        if (moduleState is ModuleState.READY) return true
+        if (moduleState is ModuleState.FAILED) {
+            Toaster.e(appTextResources().getString(R.string.modules_edit_unavailable, moduleState.message))
+        }
+        hideDialog()
+        return false
+    }
+
+    private fun keepEditing(token: Int): Boolean {
+        if (currentTarget(token)) return true
+        if (isActive && token == generation) hideDialog()
+        return false
     }
 
     @Composable
@@ -391,17 +387,7 @@ class EditMetadataDialog internal constructor(
             return
         }
         launchSave {
-            // The FFmpeg module (spec-ffmpeg-extension-module) must be ready before
-            // ANY FFprobeKit/FFmpegKit touch
-            val moduleState = ffmpegPreparation.awaitReady() ?: return@launchSave
-            if (moduleState !is ModuleState.READY) {
-                withContext(NzikDispatchers.UI) {
-                    val reason = (moduleState as? ModuleState.FAILED)?.message
-                        ?: appTextResources().getString(R.string.modules_not_available_arch)
-                    Toaster.e(appTextResources().getString(R.string.modules_save_failed, reason))
-                }
-                return@launchSave
-            }
+            if (!prepareMetadataSave()) return@launchSave
             val context = appContext()
             val cacheDir = context.cacheDir
             val originalFile = File(path)
@@ -421,26 +407,8 @@ class EditMetadataDialog internal constructor(
                 coroutineContext.ensureActive()
                 if (!currentTarget(request)) return@launchSave
                 if (mediaStoreUri != null) {
-                    Timber.tag("EditMetadata").i("Writing to MediaStore: $mediaStoreUri")
-                    try {
-                        writeMediaStoreFile(context, mediaStoreUri, tempFile) { currentTarget(request) }
-                        Timber.tag("EditMetadata").i("MediaStore write successful")
-                        onWriteSuccess(request)
-                    } catch (e: RecoverableSecurityException) {
-                        Timber.tag("EditMetadata").w("RecoverableSecurityException, requesting permission")
-                        withContext(NzikDispatchers.UI) {
-                            if (!currentTarget(request)) return@withContext
-                            val launcher = checkNotNull(writePermissionLauncher)
-                            pendingWrites.put(PendingMetadataWrite(request, tempFile, mediaStoreUri))
-                            awaitingWritePermission = true
-                            retainedForPermission = true
-                            try {
-                                launcher.launch(IntentSenderRequest.Builder(e.userAction.actionIntent.intentSender).build())
-                            } catch (error: Exception) {
-                                clearPendingWrite()
-                                throw error
-                            }
-                        }
+                    saveMediaStoreArtifact(context, request, mediaStoreUri, tempFile) {
+                        retainedForPermission = true
                     }
                 } else {
                     Timber.tag("EditMetadata").i("No MediaStore URI, writing directly to original file: $path")
@@ -458,6 +426,47 @@ class EditMetadataDialog internal constructor(
                 withContext(NzikDispatchers.UI) { Toaster.e(R.string.metadata_save_failed) }
             } finally {
                 artifact.release(retainedForPermission)
+            }
+        }
+    }
+
+    private suspend fun prepareMetadataSave(): Boolean {
+        val moduleState = ffmpegPreparation.awaitReady() ?: return false
+        if (moduleState is ModuleState.READY) return true
+        withContext(NzikDispatchers.UI) {
+            val reason = (moduleState as? ModuleState.FAILED)?.message
+                ?: appTextResources().getString(R.string.modules_not_available_arch)
+            Toaster.e(appTextResources().getString(R.string.modules_save_failed, reason))
+        }
+        return false
+    }
+
+    private suspend fun saveMediaStoreArtifact(
+        context: Context,
+        request: MetadataSaveRequest,
+        mediaStoreUri: Uri,
+        tempFile: File,
+        retainForPermission: () -> Unit,
+    ) {
+        Timber.tag("EditMetadata").i("Writing to MediaStore")
+        try {
+            writeMediaStoreFile(context, mediaStoreUri, tempFile) { currentTarget(request) }
+            Timber.tag("EditMetadata").i("MediaStore write successful")
+            onWriteSuccess(request)
+        } catch (e: RecoverableSecurityException) {
+            Timber.tag("EditMetadata").w("RecoverableSecurityException, requesting permission")
+            withContext(NzikDispatchers.UI) {
+                if (!currentTarget(request)) return@withContext
+                val launcher = checkNotNull(writePermissionLauncher)
+                pendingWrites.put(PendingMetadataWrite(request, tempFile, mediaStoreUri))
+                awaitingWritePermission = true
+                retainForPermission()
+                try {
+                    launcher.launch(IntentSenderRequest.Builder(e.userAction.actionIntent.intentSender).build())
+                } catch (error: Exception) {
+                    clearPendingWrite()
+                    throw error
+                }
             }
         }
     }

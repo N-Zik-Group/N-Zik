@@ -20,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -42,11 +41,11 @@ import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.design.items.PlaylistItem
 import app.n_zik.android.design.items.PlaylistItemPlaceholder
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.feature.search.components.paging.rememberItemsPageScope
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.rememberPreference
@@ -170,7 +169,7 @@ fun ArtistPlaylists(
                                 thumbnailSizeDp = thumbnailSizeDp,
                                 alternative = true,
                                 disableScrollingText = disableScrollingText,
-                                modifier = rowFade.modifier(0).clip(uiRoundnessShape()).clickable {
+                                modifier = rowFade.modifier(0).clipMediaItem().clickable {
                                     NavRoutes.playlist.navigateHere(navController, playlist.key)
                                 }
                             )

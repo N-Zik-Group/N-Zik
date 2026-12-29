@@ -18,7 +18,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import timber.log.Timber
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.header.TabToolBar
@@ -67,8 +66,8 @@ import app.n_zik.android.feature.library.songs.dialog.library.ChangeCoverDialog
 import app.n_zik.android.feature.library.songs.dialog.library.RenameSongDialog
 import app.n_zik.android.feature.library.songs.dialog.metadata.EditMetadataDialog
 import app.n_zik.android.feature.library.songs.dialog.update.UpdateSongDialog
-import app.n_zik.android.feature.player.menu.playerMenuMediaItem
 import app.n_zik.android.feature.player.menu.TrackMenuHeaderActions
+import app.n_zik.android.feature.player.menu.playerMenuMediaItem
 import app.n_zik.android.feature.player.menu.rememberItemWaveformRefreshAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
@@ -174,12 +173,6 @@ class SongItemMenu private constructor(
         val changeAuthor = ChangeAuthorDialog{ song }
         val changeCover = ChangeCoverDialog{ song }
         val editMetadata = EditMetadataDialog{ song }
-        fun mediaItemForPlayback(): MediaItem {
-            val item = (source?.let { playerMenuMediaItem(it, song) } ?: song.asMediaItem)
-                .withPodcastSource(podcastBrowseId)
-            val explicitAlbum = albumId?.takeUnless { song.isLocal }
-            return if (explicitAlbum != null) item.withPlaybackAlbum(explicitAlbum, albumTitle) else item
-        }
         val requiresMatching = song.isUnmatchedImport
         val startRadio = Radio.fromMediaItem {
             if (requiresMatching) {
@@ -206,7 +199,7 @@ class SongItemMenu private constructor(
         val addToFavorite = LikeComponent.forMediaItem(
             isVisible = { showAddToFavoritesShortcut(song.likedAt, showDisliked.isEnabled) },
         ) {
-            source?.let { playerMenuMediaItem(it, song) } ?: song.asMediaItem
+            favoriteMediaItem()
         }
         val addToPlaylist = PlaylistsMenu.init(
             navController = navController,
@@ -310,7 +303,7 @@ class SongItemMenu private constructor(
                             song = song,
                             isDislikeEnabled = { showDisliked.isEnabled },
                             onFavoriteClick = {
-                                val item = source?.let { playerMenuMediaItem(it, song) } ?: song.asMediaItem
+                                val item = favoriteMediaItem()
                                 val action = if (showDisliked.isEnabled) FavoriteAction.Rotate else FavoriteAction.Toggle
                                 YouTubeSync.launchFavoriteUpdate(context, listOf(item), action)
                             },
@@ -328,6 +321,14 @@ class SongItemMenu private constructor(
             else
                 GridMenu(updatedButtons, listenTogetherActions)
         }
+    }
+
+    private fun favoriteMediaItem(): MediaItem = source?.let { playerMenuMediaItem(it, song) } ?: song.asMediaItem
+
+    private fun mediaItemForPlayback(): MediaItem {
+        val item = favoriteMediaItem().withPodcastSource(podcastBrowseId)
+        val explicitAlbum = albumId?.takeUnless { song.isLocal }
+        return if (explicitAlbum != null) item.withPlaybackAlbum(explicitAlbum, albumTitle) else item
     }
 
 }

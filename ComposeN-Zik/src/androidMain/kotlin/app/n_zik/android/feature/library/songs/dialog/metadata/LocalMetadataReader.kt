@@ -3,7 +3,6 @@ package app.n_zik.android.feature.library.songs.dialog.metadata
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-
 import android.content.ContentUris
 import android.content.Context
 import android.media.MediaMetadataRetriever
@@ -12,8 +11,8 @@ import android.util.Base64
 import com.arthenica.ffmpegkit.FFprobeKit
 import com.arthenica.ffmpegkit.ReturnCode
 import kotlinx.coroutines.CancellationException
+import org.json.JSONObject
 import timber.log.Timber
-
 import app.n_zik.android.R
 import app.n_zik.android.feature.library.songs.dialog.metadata.EditMetadataDialog.EditableField
 import app.n_zik.android.models.Song
@@ -34,7 +33,7 @@ internal fun readTagsFromFile(context: Context, song: Song): LocalMetadataReadRe
         null
     } ?: return LocalMetadataReadResult(null, null, emptyList(), R.string.metadata_file_path_unavailable)
 
-    Timber.tag("EditMetadata").i("readTagsFromFile: song=${song.title}, path=$path")
+    Timber.tag("EditMetadata").i("Reading local audio tags")
 
     try {
         val result = mutableListOf<EditableField>()
@@ -52,40 +51,7 @@ internal fun readTagsFromFile(context: Context, song: Song): LocalMetadataReadRe
         }
 
         try {
-            val session = FFprobeKit.getMediaInformation(path)
-            check(ReturnCode.isSuccess(session.returnCode)) { "FFprobe could not read metadata" }
-            val info = requireNotNull(session.mediaInformation) { "No media information was returned" }
-            val tags = mutableMapOf<String, String>()
-
-            info.tags?.let { json ->
-                Timber.tag("EditMetadata").d("Global tags: ${json.length()} entries")
-                val keys = json.keys()
-                while (keys.hasNext()) {
-                    val key = keys.next()
-                    tags[key] = json.optString(key, "")
-                }
-            }
-
-            info.streams?.forEach { stream ->
-                stream.tags?.let { json ->
-                    Timber.tag("EditMetadata").d("Stream tags: ${json.length()} entries")
-                    val keys = json.keys()
-                    while (keys.hasNext()) {
-                        val key = keys.next()
-                        tags[key] = json.optString(key, "")
-                    }
-                }
-            }
-
-            Timber.tag("EditMetadata").i("Total raw tags from FFprobeKit: ${tags.size}")
-            tags.forEach { (key, value) ->
-                if (value.length < 200) {
-                    Timber.tag("EditMetadata").d("  [$key] = ${value.take(80)}")
-                } else {
-                    Timber.tag("EditMetadata").d("  [$key] = <${value.length} chars, skipped>")
-                }
-            }
-
+            val tags = readMetadataTags(path)
             appendEditableMetadataTags(tags, seen, result)
         } catch (e: CancellationException) {
             throw e
@@ -96,32 +62,10 @@ internal fun readTagsFromFile(context: Context, song: Song): LocalMetadataReadRe
 
         if (cover == null) {
             try {
-                if (hasOggMetadataExtension(File(path).extension)) {
-                    val session = FFprobeKit.getMediaInformation(path)
-                    val mbpTag = session.mediaInformation?.tags?.optString("METADATA_BLOCK_PICTURE", null)
-                        ?: session.mediaInformation?.streams?.firstOrNull()?.tags?.optString("METADATA_BLOCK_PICTURE", null)
-                    if (mbpTag != null) {
-                        val decoded = Base64.decode(mbpTag, Base64.DEFAULT)
-                        val buf = ByteBuffer.wrap(decoded).order(ByteOrder.BIG_ENDIAN)
-                        if (buf.remaining() < 32) throw Exception("METADATA_BLOCK_PICTURE too short")
-                        buf.getInt() // picture type
-                        val mimeLen = buf.getInt()
-                        if (buf.remaining() < mimeLen + 4) throw Exception("Truncated MIME in METADATA_BLOCK_PICTURE")
-                        buf.position(buf.position() + mimeLen) // skip MIME
-                        val descLen = buf.getInt()
-                        if (buf.remaining() < descLen + 20) throw Exception("Truncated description in METADATA_BLOCK_PICTURE")
-                        buf.position(buf.position() + descLen) // skip description
-                        buf.getInt() // width
-                        buf.getInt() // height
-                        buf.getInt() // color depth
-                        buf.getInt() // indexed colors
-                        val dataLen = buf.getInt()
-                        if (buf.remaining() < dataLen) throw Exception("Truncated image data in METADATA_BLOCK_PICTURE")
-                        val imgData = ByteArray(dataLen)
-                        buf.get(imgData)
-                        cover = imgData
-                        Timber.tag("EditMetadata").i("Cover art from METADATA_BLOCK_PICTURE: ${imgData.size} bytes")
-                    }
+                val image = readOggCover(path)
+                if (image != null) {
+                    cover = image
+                    Timber.tag("EditMetadata").i("Cover art from METADATA_BLOCK_PICTURE: ${image.size} bytes")
                 }
             } catch (e: Exception) {
                 Timber.tag("EditMetadata").w(e, "Failed to extract cover from METADATA_BLOCK_PICTURE")
@@ -131,7 +75,6 @@ internal fun readTagsFromFile(context: Context, song: Song): LocalMetadataReadRe
         appendDefaultMetadataFields(song, seen, result)
 
         Timber.tag("EditMetadata").i("Total fields: ${result.size}")
-        result.forEach { Timber.tag("EditMetadata").d("  [${it.key}] ${it.value.text.take(80)}") }
 
         return LocalMetadataReadResult(path, cover, result)
     } catch (e: CancellationException) {
@@ -140,6 +83,55 @@ internal fun readTagsFromFile(context: Context, song: Song): LocalMetadataReadRe
         Timber.tag("EditMetadata").e(e, "Failed to read tags")
         return LocalMetadataReadResult(null, null, emptyList(), R.string.common_load_failed)
     }
+}
+
+private fun readMetadataTags(path: String): Map<String, String> {
+    val session = FFprobeKit.getMediaInformation(path)
+    check(ReturnCode.isSuccess(session.returnCode)) { "FFprobe could not read metadata" }
+    val info = requireNotNull(session.mediaInformation) { "No media information was returned" }
+    val tags = mutableMapOf<String, String>()
+    info.tags?.let { tags.copyTags("Global", it) }
+    info.streams?.forEach { stream ->
+        stream.tags?.let { tags.copyTags("Stream", it) }
+    }
+    Timber.tag("EditMetadata").i("Total raw tags from FFprobeKit: ${tags.size}")
+    return tags
+}
+
+private fun MutableMap<String, String>.copyTags(source: String, json: JSONObject) {
+    Timber.tag("EditMetadata").d("%s tags: %d entries", source, json.length())
+    val keys = json.keys()
+    while (keys.hasNext()) {
+        val key = keys.next()
+        this[key] = json.optString(key, "")
+    }
+}
+
+private fun readOggCover(path: String): ByteArray? {
+    if (!hasOggMetadataExtension(File(path).extension)) return null
+    val session = FFprobeKit.getMediaInformation(path)
+    val mbpTag = session.mediaInformation?.tags?.optString("METADATA_BLOCK_PICTURE", null)
+        ?: session.mediaInformation?.streams?.firstOrNull()?.tags?.optString("METADATA_BLOCK_PICTURE", null)
+        ?: return null
+    val decoded = Base64.decode(mbpTag, Base64.DEFAULT)
+    val buf = ByteBuffer.wrap(decoded).order(ByteOrder.BIG_ENDIAN)
+    if (buf.remaining() < 32) throw Exception("METADATA_BLOCK_PICTURE too short")
+    buf.getInt() // picture type
+    val mimeLen = buf.getInt()
+    if (buf.remaining() < mimeLen + 4) throw Exception("Truncated MIME in METADATA_BLOCK_PICTURE")
+    buf.position(buf.position() + mimeLen) // skip MIME
+    val descLen = buf.getInt()
+    if (buf.remaining() < descLen + 20) throw Exception("Truncated description in METADATA_BLOCK_PICTURE")
+    buf.position(buf.position() + descLen) // skip description
+    buf.getInt() // width
+    buf.getInt() // height
+    buf.getInt() // color depth
+    buf.getInt() // indexed colors
+    val dataLen = buf.getInt()
+    if (buf.remaining() < dataLen) throw Exception("Truncated image data in METADATA_BLOCK_PICTURE")
+    val imgData = ByteArray(dataLen)
+    buf.get(imgData)
+    return imgData
 }
 
 private fun resolveFilePath(context: Context, songId: String): String? {

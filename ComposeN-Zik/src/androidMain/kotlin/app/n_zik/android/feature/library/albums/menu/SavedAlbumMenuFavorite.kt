@@ -2,27 +2,27 @@ package app.n_zik.android.feature.library.albums.menu
 
 import android.content.Context
 import android.net.Uri
-import app.n_zik.android.R
-import app.n_zik.android.feature.library.playlists.components.PlaylistBookmarkRequest
-import app.n_zik.android.data.sync.isYouTubeSyncEnabled
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.data.sync.showFavoriteChange
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.data.settings.options.SyncDirection
-import app.n_zik.android.models.Album
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.sync.getSyncDirection
-import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.syncPushAlbumBookmarkKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import app.n_zik.android.R
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.settings.options.SyncDirection
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.syncPushAlbumBookmarkKey
+import app.n_zik.android.data.sync.getSyncDirection
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.showFavoriteChange
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.library.playlists.components.PlaylistBookmarkRequest
+import app.n_zik.android.models.Album
 
 internal data class AlbumMenuFavoriteChange(val previous: Boolean?, val current: Boolean?, val previousFetch: Long?)
 
@@ -73,27 +73,11 @@ internal fun toggleAlbumMenuFavorite(
         albumMenuFavoriteLock.withLock {
             try {
                 if (!request.isCurrent()) return@withLock
-                val playlistId = sourcePlaylistId ?: album.shareUrl?.let {
-                    Uri.parse(it).takeIf(Uri::isHierarchical)?.getQueryParameter("list")
-                }?.takeIf(String::isNotBlank)
-                val previousOnlineState = if (onlineEntry) {
-                    Database.albumTable.insertIgnore(album)
-                    val previous = Database.albumTable.likeState(album.id).first()
-                    request.pushAlbumChange(playlistId, previous, allowDislike).getOrThrow()
-                    previous
-                } else null
-                val change = Database.awaitWriteBatch {
-                    if (!request.isCurrent()) return@awaitWriteBatch null
-                    changeSavedAlbumFavorite(album.id, allowDislike) { !onlineEntry || it == previousOnlineState }
-                }
+                val playlistId = sourcePlaylistId ?: album.sourcePlaylistId()
+                val change = request.updateAlbumFavorite(album, playlistId, allowDislike, onlineEntry)
                 if (!request.isCurrent()) return@withLock
                 if (change == null) return@withLock Toaster.e(R.string.library_collection_favorites_update_failed)
-                val syncFailed = if (onlineEntry) false else {
-                    request.pushAlbumChange(playlistId, change.previous, allowDislike).onFailure { error ->
-                        if (error is CancellationException) throw error
-                        Timber.tag("AlbumItemMenu").w(error, "Failed to push album bookmark")
-                    }.isFailure
-                }
+                val syncFailed = !onlineEntry && request.pushSavedFavoriteFailed(playlistId, change.previous, allowDislike)
                 if (!request.isCurrent()) return@withLock
                 if (change.current == true) MyDownloadHelper.downloadBookmarkedAlbum(request.app, album.id, change.previousFetch)
                 if (syncFailed) Toaster.w(R.string.library_collection_favorites_sync_failed)
@@ -107,3 +91,34 @@ internal fun toggleAlbumMenuFavorite(
         }
     }
 }
+
+private fun Album.sourcePlaylistId(): String? = shareUrl?.let {
+    Uri.parse(it).takeIf(Uri::isHierarchical)?.getQueryParameter("list")
+}?.takeIf(String::isNotBlank)
+
+private suspend fun PlaylistBookmarkRequest.updateAlbumFavorite(
+    album: Album,
+    playlistId: String?,
+    allowDislike: Boolean,
+    onlineEntry: Boolean,
+): AlbumMenuFavoriteChange? {
+    val previousOnlineState = if (onlineEntry) {
+        Database.albumTable.insertIgnore(album)
+        val previous = Database.albumTable.likeState(album.id).first()
+        pushAlbumChange(playlistId, previous, allowDislike).getOrThrow()
+        previous
+    } else null
+    return Database.awaitWriteBatch {
+        if (!isCurrent()) return@awaitWriteBatch null
+        changeSavedAlbumFavorite(album.id, allowDislike) { !onlineEntry || it == previousOnlineState }
+    }
+}
+
+private suspend fun PlaylistBookmarkRequest.pushSavedFavoriteFailed(
+    playlistId: String?,
+    previous: Boolean?,
+    allowDislike: Boolean,
+): Boolean = pushAlbumChange(playlistId, previous, allowDislike).onFailure { error ->
+    if (error is CancellationException) throw error
+    Timber.tag("AlbumItemMenu").w(error, "Failed to push album bookmark")
+}.isFailure

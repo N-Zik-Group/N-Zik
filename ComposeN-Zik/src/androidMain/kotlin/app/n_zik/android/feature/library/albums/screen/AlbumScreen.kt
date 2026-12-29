@@ -1,8 +1,11 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
 package app.n_zik.android.feature.library.albums.screen
 
+import android.content.Context
+import androidx.annotation.OptIn as AndroidOptIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -58,46 +61,47 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.albums.menu.toAlbumCreditArtists
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
-import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
-import app.n_zik.android.feature.settings.components.ui.ordered
+import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.app.navigation.tabs.toolbar.Button
-import app.n_zik.android.design.collection.CollectionButtonToolbar
-import app.n_zik.android.design.collection.CollectionPageStatus
-import app.n_zik.android.design.collection.CollectionRetryStatus
-import app.n_zik.android.design.state.persist.PersistMapCleanup
-import app.n_zik.android.design.state.persist.persist
-import app.n_zik.android.design.state.persist.persistList
+import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.artistEntryNames
 import app.n_zik.android.data.database.queries.storeAlbumSourceTracks
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.metadata.PropUtils
-import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.feature.player.options.PlayerPosition
-import app.n_zik.android.design.theme.options.TransitionEffect
-import app.n_zik.android.integration.musicbrainz.MBMetadataHelper
-import app.n_zik.android.models.Album
-import app.n_zik.android.design.items.SongItemPlaceholders
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.data.settings.playerPositionKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.transitionEffectKey
+import app.n_zik.android.design.collection.CollectionButtonToolbar
+import app.n_zik.android.design.collection.CollectionPageStatus
+import app.n_zik.android.design.collection.CollectionRetryStatus
+import app.n_zik.android.design.items.SongItemPlaceholders
+import app.n_zik.android.design.state.persist.PersistMapCleanup
+import app.n_zik.android.design.state.persist.persist
+import app.n_zik.android.design.state.persist.persistList
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.theme.options.TransitionEffect
+import app.n_zik.android.feature.library.albums.menu.toAlbumCreditArtists
+import app.n_zik.android.feature.library.albums.screen.details.AlbumDetails
+import app.n_zik.android.feature.player.options.PlayerPosition
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
+import app.n_zik.android.feature.settings.components.ui.ToolbarAction as ToolbarControl
+import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
+import app.n_zik.android.feature.settings.components.ui.ordered
+import app.n_zik.android.integration.musicbrainz.MBMetadataHelper
+import app.n_zik.android.models.Album
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.catalogue.AlbumPage
-import app.n_zik.android.feature.settings.components.ui.ToolbarAction as ToolbarControl
-import app.n_zik.android.feature.library.albums.screen.details.AlbumDetails
 
 @Composable
 internal fun OnlineAlbumToolbar(
@@ -154,7 +158,8 @@ internal fun albumTrackLoadFailed(
 ): Boolean = !loading && cachedCompleteAt == null && result != null &&
     result.getOrNull()?.songsComplete != true
 
-@OptIn(UnstableApi::class, ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)
+@AndroidOptIn(UnstableApi::class)
+@OptIn(ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)
 @ExperimentalTextApi
 @Composable
 fun AlbumScreen(
@@ -208,57 +213,7 @@ fun AlbumScreen(
             else YtMusic.getAlbum(cleanedBrowseId, onProgress = progress, canContinue = ownsBrowse)
         }
             .mapCatching { online ->
-                val onlineAlbum = online.album
-                val authorsText = onlineAlbum.authors.artistEntryNames().joinToString(", ").takeIf(String::isNotBlank)
-                val canonicalArtistId = onlineAlbum.authors.toAlbumCreditArtists().singleOrNull()?.id
-
-                Database.awaitWriteBatch {
-                    transaction {
-                        if (owner == null || !ownsBrowse() || !ProfileWorkOwner.isBound(app, owner)) return@transaction
-                        val now = System.currentTimeMillis()
-                        val current = albumTable.findByIdDirect(browseId)
-                        val inserted = albumTable.insertMetadata(
-                            id = browseId,
-                            title = onlineAlbum.title,
-                            thumbnailUrl = onlineAlbum.thumbnail?.url,
-                            year = onlineAlbum.year,
-                            authorsText = authorsText,
-                            shareUrl = online.url,
-                            timestamp = now,
-                            isYoutubeAlbum = false,
-                            position = -1,
-                            lastFetch = now.takeIf { online.songsComplete }
-                        )
-                        if (inserted == -1L) {
-                            albumTable.updateMetadata(
-                                id = browseId,
-                                title = PropUtils.retainIfModified(current?.title, onlineAlbum.title),
-                                thumbnailUrl = PropUtils.retainIfModified(current?.thumbnailUrl, onlineAlbum.thumbnail?.url),
-                                year = onlineAlbum.year ?: current?.year,
-                                authorsText = PropUtils.retainIfModified(current?.authorsText, authorsText ?: current?.authorsText),
-                                shareUrl = online.url,
-                                isYoutubeAlbum = current?.isYoutubeAlbum == true,
-                                position = current?.position ?: -1,
-                                lastFetch = if (online.songsComplete) now else current?.lastFetch
-                            )
-                        }
-
-                        if (online.songsComplete || current?.lastFetch == null) {
-                            storeAlbumSourceTracks(browseId, online)
-                        }
-
-                        // Store the YouTube description so the Insights page can reuse it
-                        // as a bio fallback without refetching the album page.
-                        val ytDescription = online.description?.takeIf { it.isNotBlank() }
-                        if (ytDescription != null) {
-                            albumTable.findByIdDirect(browseId)?.let { current ->
-                                if (current.description != ytDescription) {
-                                    albumTable.updateReplace(current.copy(description = ytDescription))
-                                }
-                            }
-                        }
-                    }
-                }
+                val canonicalArtistId = storeAlbumPage(app, owner, browseId, online, ownsBrowse)
 
                 if (!ownsBrowse()) throw CancellationException("Album browse access changed")
                 albumArtistId = canonicalArtistId
@@ -278,16 +233,7 @@ fun AlbumScreen(
         val albumEntity = album ?: return@LaunchedEffect
         mbSyncing = true
         try {
-            withContext(NzikDispatchers.DATA) {
-                val albumId = browseId.removePrefix(MODIFIED_PREFIX)
-                Database.transaction {
-                    val current = albumTable.findByIdDirect(albumEntity.id)
-                    if (current != null && current.youtubeAlbumId != albumId) {
-                        albumTable.updateReplace(current.copy(youtubeAlbumId = albumId))
-                    }
-                }
-                MBMetadataHelper.Default.onAlbumViewed(albumEntity.id)
-            }
+            syncAlbumMetadata(browseId, albumEntity)
         } finally {
             mbSyncing = false
             mbPausedSeconds = MBMetadataHelper.Default.circuitOpenRemainingSeconds()
@@ -306,71 +252,7 @@ fun AlbumScreen(
 
             AnimatedContent(
                 targetState = 0,
-                transitionSpec = {
-                    when (transitionEffect) {
-                        TransitionEffect.None ->
-                            EnterTransition.None togetherWith ExitTransition.None
-
-                        TransitionEffect.Expand ->
-                            expandIn(
-                                animationSpec = tween(
-                                    350,
-                                    easing = LinearOutSlowInEasing
-                                ),
-                                expandFrom = Alignment.BottomStart
-                            ).togetherWith(
-                                shrinkOut(
-                                    animationSpec = tween(
-                                        350,
-                                        easing = FastOutSlowInEasing
-                                    ),
-                                    shrinkTowards = Alignment.CenterStart
-                                )
-                            )
-
-                        TransitionEffect.Fade ->
-                            fadeIn(
-                                animationSpec = tween(350)
-                            ).togetherWith(
-                                fadeOut(
-                                    animationSpec = tween(350)
-                                )
-                            )
-
-                        TransitionEffect.Scale ->
-                            scaleIn(
-                                animationSpec = tween(350)
-                            ).togetherWith(
-                                scaleOut(
-                                    animationSpec = tween(350)
-                                )
-                            )
-
-                        TransitionEffect.SlideHorizontal,
-                        TransitionEffect.SlideVertical -> {
-                            val slideDirection = if (targetState > initialState) {
-                                if (transitionEffect == TransitionEffect.SlideHorizontal)
-                                    AnimatedContentTransitionScope.SlideDirection.Left
-                                else
-                                    AnimatedContentTransitionScope.SlideDirection.Up
-                            } else {
-                                if (transitionEffect == TransitionEffect.SlideHorizontal)
-                                    AnimatedContentTransitionScope.SlideDirection.Right
-                                else
-                                    AnimatedContentTransitionScope.SlideDirection.Down
-                            }
-
-                            val animationSpec = spring(
-                                dampingRatio = 0.9f,
-                                stiffness = Spring.StiffnessLow,
-                                visibilityThreshold = IntOffset.VisibilityThreshold
-                            )
-
-                            slideIntoContainer(slideDirection, animationSpec) togetherWith
-                                    slideOutOfContainer(slideDirection, animationSpec)
-                        }
-                    }
-                },
+                transitionSpec = { albumTransition { transitionEffect } },
                 label = "album",
                 modifier = Modifier
                     .fillMaxHeight()
@@ -419,3 +301,149 @@ fun AlbumScreen(
         }
     }
 }
+
+private suspend fun storeAlbumPage(
+    app: Context,
+    owner: ProfileStorageIdentity?,
+    browseId: String,
+    online: AlbumPage,
+    ownsBrowse: () -> Boolean,
+): String? {
+    val onlineAlbum = online.album
+    val authorsText = onlineAlbum.authors.artistEntryNames().joinToString(", ").takeIf(String::isNotBlank)
+    val canonicalArtistId = onlineAlbum.authors.toAlbumCreditArtists().singleOrNull()?.id
+
+    Database.awaitWriteBatch {
+        transaction {
+            if (owner == null || !ownsBrowse() || !ProfileWorkOwner.isBound(app, owner)) return@transaction
+            val now = System.currentTimeMillis()
+            val current = albumTable.findByIdDirect(browseId)
+            updateAlbumMetadata(browseId, online, authorsText, current, now)
+            if (online.songsComplete || current?.lastFetch == null) {
+                storeAlbumSourceTracks(browseId, online)
+            }
+            storeAlbumDescription(browseId, online.description)
+        }
+    }
+    return canonicalArtistId
+}
+
+private suspend fun Database.updateAlbumMetadata(
+    browseId: String,
+    online: AlbumPage,
+    authorsText: String?,
+    current: Album?,
+    now: Long,
+) {
+    val onlineAlbum = online.album
+    val inserted = albumTable.insertMetadata(
+        id = browseId,
+        title = onlineAlbum.title,
+        thumbnailUrl = onlineAlbum.thumbnail?.url,
+        year = onlineAlbum.year,
+        authorsText = authorsText,
+        shareUrl = online.url,
+        timestamp = now,
+        isYoutubeAlbum = false,
+        position = -1,
+        lastFetch = now.takeIf { online.songsComplete }
+    )
+    if (inserted == -1L) {
+        albumTable.updateMetadata(
+            id = browseId,
+            title = PropUtils.retainIfModified(current?.title, onlineAlbum.title),
+            thumbnailUrl = PropUtils.retainIfModified(current?.thumbnailUrl, onlineAlbum.thumbnail?.url),
+            year = onlineAlbum.year ?: current?.year,
+            authorsText = PropUtils.retainIfModified(current?.authorsText, authorsText ?: current?.authorsText),
+            shareUrl = online.url,
+            isYoutubeAlbum = current?.isYoutubeAlbum == true,
+            position = current?.position ?: -1,
+            lastFetch = if (online.songsComplete) now else current?.lastFetch
+        )
+    }
+}
+
+private suspend fun Database.storeAlbumDescription(browseId: String, description: String?) {
+    val text = description?.takeIf { it.isNotBlank() } ?: return
+    val current = albumTable.findByIdDirect(browseId) ?: return
+    if (current.description != text) albumTable.updateReplace(current.copy(description = text))
+}
+
+private suspend fun syncAlbumMetadata(browseId: String, albumEntity: Album) {
+    withContext(NzikDispatchers.DATA) {
+        val albumId = browseId.removePrefix(MODIFIED_PREFIX)
+        Database.transaction {
+            val current = albumTable.findByIdDirect(albumEntity.id)
+            if (current != null && current.youtubeAlbumId != albumId) {
+                albumTable.updateReplace(current.copy(youtubeAlbumId = albumId))
+            }
+        }
+        MBMetadataHelper.Default.onAlbumViewed(albumEntity.id)
+    }
+}
+
+@OptIn(ExperimentalAnimationApi::class)
+private fun AnimatedContentTransitionScope<Int>.albumTransition(transitionEffect: () -> TransitionEffect): ContentTransform =
+    when (transitionEffect()) {
+        TransitionEffect.None ->
+            EnterTransition.None togetherWith ExitTransition.None
+
+        TransitionEffect.Expand ->
+            expandIn(
+                animationSpec = tween(
+                    350,
+                    easing = LinearOutSlowInEasing
+                ),
+                expandFrom = Alignment.BottomStart
+            ).togetherWith(
+                shrinkOut(
+                    animationSpec = tween(
+                        350,
+                        easing = FastOutSlowInEasing
+                    ),
+                    shrinkTowards = Alignment.CenterStart
+                )
+            )
+
+        TransitionEffect.Fade ->
+            fadeIn(
+                animationSpec = tween(350)
+            ).togetherWith(
+                fadeOut(
+                    animationSpec = tween(350)
+                )
+            )
+
+        TransitionEffect.Scale ->
+            scaleIn(
+                animationSpec = tween(350)
+            ).togetherWith(
+                scaleOut(
+                    animationSpec = tween(350)
+                )
+            )
+
+        TransitionEffect.SlideHorizontal,
+        TransitionEffect.SlideVertical -> {
+            val slideDirection = if (targetState > initialState) {
+                if (transitionEffect() == TransitionEffect.SlideHorizontal)
+                    AnimatedContentTransitionScope.SlideDirection.Left
+                else
+                    AnimatedContentTransitionScope.SlideDirection.Up
+            } else {
+                if (transitionEffect() == TransitionEffect.SlideHorizontal)
+                    AnimatedContentTransitionScope.SlideDirection.Right
+                else
+                    AnimatedContentTransitionScope.SlideDirection.Down
+            }
+
+            val animationSpec = spring(
+                dampingRatio = 0.9f,
+                stiffness = Spring.StiffnessLow,
+                visibilityThreshold = IntOffset.VisibilityThreshold
+            )
+
+            slideIntoContainer(slideDirection, animationSpec) togetherWith
+                    slideOutOfContainer(slideDirection, animationSpec)
+        }
+    }

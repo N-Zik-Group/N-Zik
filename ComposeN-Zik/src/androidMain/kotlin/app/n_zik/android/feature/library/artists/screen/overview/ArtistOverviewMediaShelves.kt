@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.Dp
@@ -34,7 +33,7 @@ import app.n_zik.android.design.items.PlaylistItem
 import app.n_zik.android.design.items.PlaylistItemPlaceholder
 import app.n_zik.android.design.items.VideoItem
 import app.n_zik.android.design.items.VideoItemPlaceholder
-import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.playback.controls.forcePlay
@@ -75,7 +74,7 @@ internal fun LazyListScope.artistOverviewMediaShelves(
                         alternative = true,
                         thumbnailSizeDp = albumThumbnailSizeDp,
                         disableScrollingText = disableScrollingText,
-                        modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
+                        modifier = Modifier.animateItem().clipMediaItem().combinedClickable(
                             onClick = {
                                 navController.navigate("${NavRoutes.album.name}/${album.key}")
                             },
@@ -113,7 +112,7 @@ internal fun LazyListScope.artistOverviewMediaShelves(
                         alternative = true,
                         thumbnailSizeDp = albumThumbnailSizeDp,
                         disableScrollingText = disableScrollingText,
-                        modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
+                        modifier = Modifier.animateItem().clipMediaItem().combinedClickable(
                             onClick = { navController.navigate(onlinePlaylistRoute(playlist.key)) },
                             onLongClick = {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -151,7 +150,7 @@ internal fun LazyListScope.artistOverviewMediaShelves(
                         alternative = true,
                         likeState = videoLikeStatesMap[video.key],
                         disableScrollingText = disableScrollingText,
-                        modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
+                        modifier = Modifier.animateItem().clipMediaItem().combinedClickable(
                             onLongClick = {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                 menuState.display {
@@ -190,7 +189,7 @@ internal fun LazyListScope.artistOverviewMediaShelves(
                         alternative = true,
                         thumbnailSizeDp = albumThumbnailSizeDp,
                         disableScrollingText = disableScrollingText,
-                        modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
+                        modifier = Modifier.animateItem().clipMediaItem().combinedClickable(
                             onClick = { navController.navigate("${NavRoutes.artist.name}/${artist.key}") },
                             onLongClick = {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)

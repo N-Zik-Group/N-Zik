@@ -19,7 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -39,11 +38,11 @@ import app.n_zik.android.data.metadata.MODIFIED_PREFIX
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.design.items.AlbumItem
 import app.n_zik.android.design.items.albumGridPlaceholders
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.feature.search.components.paging.rememberItemsPageScope
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.rememberPreference
@@ -134,7 +133,7 @@ fun ArtistAlbums(
                             album = it,
                             thumbnailSizeDp = thumbnailSizeDp,
                             alternative = true,
-                            modifier = rowFade.modifier(0).clip(uiRoundnessShape()).combinedClickable(
+                            modifier = rowFade.modifier(0).clipMediaItem().combinedClickable(
                                 onClick = {
                                     NavRoutes.album.navigateHere(navController, it.key)
                                 },

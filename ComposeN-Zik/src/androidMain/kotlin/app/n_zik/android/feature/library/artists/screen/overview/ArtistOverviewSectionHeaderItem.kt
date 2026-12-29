@@ -12,10 +12,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.design.collection.CollectionRetryStatus
 import app.n_zik.android.feature.library.artists.screen.playback.ArtistPlaybackSource
-import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.innertube.Innertube
@@ -46,11 +46,7 @@ internal fun LazyListScope.artistOverviewSectionHeaderItem(
     val matchingSongs = if (query.isNotBlank() || itemSelector.isActive) {
         itemSelector.actionTargets(sectionSongs, Song::id, Song::id, selectionOrder = true)
     } else null
-    val playableItems = when {
-        itemSelector.isActive -> emptyList()
-        query.isBlank() -> section.playableOverviewItems(sectionItems)
-        else -> sectionItems
-    }
+    val playableItems = sectionPlaybackItems(itemSelector, query, section, sectionItems)
     item(key = "artist-section:${section.title}") {
         val context = LocalContext.current
         val sectionId = section.title
@@ -74,28 +70,8 @@ internal fun LazyListScope.artistOverviewSectionHeaderItem(
                     onSectionLoadingIdChange(if (it) sectionId else null)
                 }
             },
-            onMore = browseId?.let {
-                onMore@ {
-                    val params = section.moreEndpoint?.params?.takeIf(String::isNotBlank)
-                    val path = params?.let { value -> "$it?params=${Uri.encode(value)}" } ?: it
-
-                    val route: NavRoutes = if (section.items.fastAll { it is Innertube.SongItem })
-                        NavRoutes.playlist
-                    else if (section.items.fastAll { it is Innertube.AlbumItem })
-                        NavRoutes.artistAlbums
-                    else if (section.items.fastAll { it is Innertube.VideoItem })
-                        NavRoutes.artistVideos
-                    else if (section.items.fastAll { it is Innertube.PlaylistItem })
-                        NavRoutes.artistPlaylists
-                    else
-                        return@onMore
-
-                    if (route == NavRoutes.artistVideos) {
-                        navController.currentBackStackEntry?.savedStateHandle
-                            ?.set(ArtistPlaybackSource.VIDEO_ORIGIN, source.videoOrigin(it))
-                    }
-                    route.navigateHere(navController, path)
-                }
+            onMore = browseId?.let { id ->
+                { openArtistSection(section, id, navController, source) }
             },
         )
         if (query.isBlank() && section.continuation != null && section.moreEndpoint?.browseId.isNullOrBlank()) {
@@ -105,4 +81,41 @@ internal fun LazyListScope.artistOverviewSectionHeaderItem(
             )
         }
     }
+}
+
+private fun sectionPlaybackItems(
+    itemSelector: ItemSelector<Song>,
+    query: String,
+    section: ArtistSection,
+    sectionItems: List<Innertube.Item>,
+): List<Innertube.Item> = when {
+    itemSelector.isActive -> emptyList()
+    query.isBlank() -> section.playableOverviewItems(sectionItems)
+    else -> sectionItems
+}
+
+private fun openArtistSection(
+    section: ArtistSection,
+    browseId: String,
+    navController: NavController,
+    source: ArtistPlaybackSource,
+) {
+    val params = section.moreEndpoint?.params?.takeIf(String::isNotBlank)
+    val path = params?.let { value -> "$browseId?params=${Uri.encode(value)}" } ?: browseId
+    val route: NavRoutes = if (section.items.fastAll { it is Innertube.SongItem })
+        NavRoutes.playlist
+    else if (section.items.fastAll { it is Innertube.AlbumItem })
+        NavRoutes.artistAlbums
+    else if (section.items.fastAll { it is Innertube.VideoItem })
+        NavRoutes.artistVideos
+    else if (section.items.fastAll { it is Innertube.PlaylistItem })
+        NavRoutes.artistPlaylists
+    else
+        return
+
+    if (route == NavRoutes.artistVideos) {
+        navController.currentBackStackEntry?.savedStateHandle
+            ?.set(ArtistPlaybackSource.VIDEO_ORIGIN, source.videoOrigin(browseId))
+    }
+    route.navigateHere(navController, path)
 }

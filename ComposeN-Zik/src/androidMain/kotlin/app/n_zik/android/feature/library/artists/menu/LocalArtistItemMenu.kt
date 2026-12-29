@@ -32,14 +32,36 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.artists.dialog.ChangeArtistBrowseIdDialog
-import app.n_zik.android.feature.library.artists.dialog.ChangeArtistCoverDialog
-import app.n_zik.android.feature.library.artists.dialog.ChangeArtistTitleDialog
+import app.n_zik.android.app.navigation.options.NavRoutes
+import app.n_zik.android.app.navigation.tabs.playback.SongShuffler
+import app.n_zik.android.app.navigation.tabs.toolbar.Button
+import app.n_zik.android.app.navigation.tabs.toolbar.Clickable
+import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
+import app.n_zik.android.app.navigation.tabs.toolbar.Menu
+import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.app.runtime.appTextResources
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.ondevice.DeviceLibraryResults
+import app.n_zik.android.data.ondevice.isDeviceArtistId
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.disableScrollingTextKey
+import app.n_zik.android.data.settings.excludeDislikedArtistsKey
+import app.n_zik.android.data.settings.menuStyleKey
+import app.n_zik.android.data.settings.options.DislikeMode
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.buttons.icon.IconButton
 import app.n_zik.android.design.glass.material.indicators.GlassHorizontalSeparator
 import app.n_zik.android.design.menu.actions.OpenEntityMenuAction
 import app.n_zik.android.design.menu.actions.isCurrentMenu
@@ -56,43 +78,23 @@ import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.design.menu.state.ObserveEntityMenuSnapshot
 import app.n_zik.android.design.menu.state.menuAllowsTrack
 import app.n_zik.android.design.menu.state.withMenuGuestLock
-import app.n_zik.android.app.navigation.tabs.playback.SongShuffler
-import app.n_zik.android.app.navigation.tabs.toolbar.Button
-import app.n_zik.android.app.navigation.tabs.toolbar.Clickable
-import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
-import app.n_zik.android.app.navigation.tabs.toolbar.Menu
-import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.metadata.MODIFIED_PREFIX
-import app.n_zik.android.data.ondevice.DeviceLibraryResults
-import app.n_zik.android.data.ondevice.isDeviceArtistId
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.app.runtime.appTextResources
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.data.settings.options.DislikeMode
-import app.n_zik.android.design.theme.options.MenuStyle
-import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.design.buttons.icon.IconButton
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesIcon
+import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.design.toast.ToastRelay
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.disableScrollingTextKey
-import app.n_zik.android.data.settings.excludeDislikedArtistsKey
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.library.artists.dialog.ChangeArtistBrowseIdDialog
+import app.n_zik.android.feature.library.artists.dialog.ChangeArtistCoverDialog
+import app.n_zik.android.feature.library.artists.dialog.ChangeArtistTitleDialog
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.controls.excludeMediaItems
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.playback.controls.launchForcePlayAtIndex
-import app.n_zik.android.data.settings.menuStyleKey
-import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.isLocal
 
 @UnstableApi
 @OptIn(ExperimentalFoundationApi::class)
@@ -269,57 +271,10 @@ class LocalArtistItemMenu private constructor(
 
         val playbackAvailable = binder != null && (songsLoading || songs.isNotEmpty())
         val scope = rememberCoroutineScope()
-        var playPending by remember { mutableStateOf(false) }
-        val playAll = object : MenuIcon, Descriptive, Clickable {
-            override val iconId: Int = R.drawable.play
-            override val isEnabled: Boolean get() = playbackAvailable && !playPending && !listenTogetherGuestLock.value
-            override val messageId: Int = if (deviceGroup) {
-                R.string.artist_action_play_local_songs
-            } else {
-                R.string.artist_action_play_library_songs
-            }
-            @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
-            private val help = if (deviceGroup) R.string.artist_play_local_songs_help else R.string.artist_play_library_songs_help
-            override val menuLongClick: () -> Unit get() = ::onLongClick
-            @get:Composable override val menuLongClickLabel: String get() = stringResource(help)
-            override fun onShortClick() {
-                val activeBinder = binder ?: return
-                if (!isEnabled) return
-                if (songsLoading) {
-                    ToastRelay.loadingWarning()
-                    return
-                }
-                if (songs.isNotEmpty()) {
-                    val menuKey = menuState.transitionKey
-                    val player = activeBinder.player
-                    playPending = true
-                    scope.launch {
-                        try {
-                            val playable = withContext(NzikDispatchers.DATA) {
-                                player.excludeMediaItems(songs.map { it.asMediaItem }, appContext())
-                            }
-                            val count = player.playArtistMenuSongs(playable) {
-                                val allowed = menuState.isCurrentMenu(menuKey) && activeBinder.player === player &&
-                                    !listenTogetherGuestLock.value
-                                if (allowed) activeBinder.stopRadio()
-                                allowed
-                            }
-                            if (menuState.isCurrentMenu(menuKey)) {
-                                if (count > 0) {
-                                    Toaster.s(appTextResources().getQuantityString(R.plurals.artist_play_songs_queued, count, count))
-                                    menuState.hide()
-                                } else Toaster.e(R.string.artist_play_songs_failed)
-                            }
-                        } finally {
-                            playPending = false
-                        }
-                    }
-                } else {
-                    Toaster.e(R.string.player_no_song_found)
-                }
-            }
-            override fun onLongClick() = Toaster.i(help)
-        }
+        val playPending = remember { mutableStateOf(false) }
+        val playAll = artistPlayAction(
+            binder, playbackAvailable, songsLoading, deviceGroup, songs, scope, playPending,
+        )
 
         val shuffleAction = SongShuffler { songs }
         val shuffle = shuffleAction.withMenuGuestLock(enabled = playbackAvailable) {
@@ -350,6 +305,74 @@ class LocalArtistItemMenu private constructor(
                 ArtistActionList(updatedButtons, openArtist)
             else
                 ArtistActionGrid(updatedButtons, openArtist)
+        }
+    }
+
+    private fun artistPlayAction(
+        binder: PlayerServiceModern.Binder?,
+        playbackAvailable: Boolean,
+        songsLoading: Boolean,
+        deviceGroup: Boolean,
+        songs: List<Song>,
+        scope: CoroutineScope,
+        playPending: MutableState<Boolean>,
+    ) = object : MenuIcon, Descriptive, Clickable {
+        override val iconId: Int = R.drawable.play
+        override val isEnabled: Boolean get() = playbackAvailable && !playPending.value && !listenTogetherGuestLock.value
+        override val messageId: Int = if (deviceGroup) {
+            R.string.artist_action_play_local_songs
+        } else {
+            R.string.artist_action_play_library_songs
+        }
+        @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
+        private val help = if (deviceGroup) R.string.artist_play_local_songs_help else R.string.artist_play_library_songs_help
+        override val menuLongClick: () -> Unit get() = ::onLongClick
+        @get:Composable override val menuLongClickLabel: String get() = stringResource(help)
+        override fun onShortClick() {
+            val activeBinder = binder ?: return
+            if (!isEnabled) return
+            if (songsLoading) {
+                ToastRelay.loadingWarning()
+                return
+            }
+            if (songs.isNotEmpty()) {
+                playArtistSongs(activeBinder, songs, scope, playPending)
+            } else {
+                Toaster.e(R.string.player_no_song_found)
+            }
+        }
+        override fun onLongClick() = Toaster.i(help)
+    }
+
+    private fun playArtistSongs(
+        activeBinder: PlayerServiceModern.Binder,
+        songs: List<Song>,
+        scope: CoroutineScope,
+        playPending: MutableState<Boolean>,
+    ) {
+        val menuKey = menuState.transitionKey
+        val player = activeBinder.player
+        playPending.value = true
+        scope.launch {
+            try {
+                val playable = withContext(NzikDispatchers.DATA) {
+                    player.excludeMediaItems(songs.map { it.asMediaItem }, appContext())
+                }
+                val count = player.playArtistMenuSongs(playable) {
+                    val allowed = menuState.isCurrentMenu(menuKey) && activeBinder.player === player &&
+                        !listenTogetherGuestLock.value
+                    if (allowed) activeBinder.stopRadio()
+                    allowed
+                }
+                if (menuState.isCurrentMenu(menuKey)) {
+                    if (count > 0) {
+                        Toaster.s(appTextResources().getQuantityString(R.plurals.artist_play_songs_queued, count, count))
+                        menuState.hide()
+                    } else Toaster.e(R.string.artist_play_songs_failed)
+                }
+            } finally {
+                playPending.value = false
+            }
         }
     }
 
