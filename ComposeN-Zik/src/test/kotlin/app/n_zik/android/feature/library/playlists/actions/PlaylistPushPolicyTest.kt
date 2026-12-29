@@ -1,11 +1,21 @@
 package app.n_zik.android.feature.library.playlists.actions
 
-import app.n_zik.android.models.Playlist
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
 
 class PlaylistPushPolicyTest {
+    @Test
+    fun `remote copies do not consume another slot at the playlist limit`() {
+        val tracks = listOf(Song.makePlaceholder("one"), Song.makePlaceholder("two"))
+        assertTrue(fitsYouTubePlaylist(4999, tracks, setOf("one")))
+        assertFalse(fitsYouTubePlaylist(4999, tracks, emptySet()))
+        assertTrue(fitsYouTubePlaylist(5000, tracks, setOf("one", "two")))
+        assertFalse(fitsYouTubePlaylist(5000, tracks, setOf("two")))
+    }
+
     @Test
     fun membershipChecksTrackSourceEvenWhenTheTitleChanges() {
         val link = Playlist(name = "Original", browseId = "PLone", isYoutubePlaylist = true)

@@ -17,23 +17,24 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
-import app.n_zik.android.design.dialog.common.presence.AboveMenuDialogPresence
-import app.n_zik.android.design.menu.state.MenuState
-import app.n_zik.android.feature.library.playlists.components.canOfferPlaylistDeleteAction
-import app.n_zik.android.feature.library.playlists.components.launchLocalPlaylistDeletion
-import app.n_zik.android.feature.library.playlists.components.playlistDeletionConfirmationText
-import app.n_zik.android.feature.library.playlists.components.removeStoredPlaylistSongs
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.Dialog
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
+import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.design.dialog.common.presence.AboveMenuDialogPresence
+import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.library.playlists.components.PlaylistRemovalResult
+import app.n_zik.android.feature.library.playlists.components.canOfferPlaylistDeleteAction
+import app.n_zik.android.feature.library.playlists.components.launchLocalPlaylistDeletion
+import app.n_zik.android.feature.library.playlists.components.playlistDeletionConfirmationText
+import app.n_zik.android.feature.library.playlists.components.removeStoredPlaylistSongs
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.coroutines.NzikDispatchers
 
 /** Owns the screen's delete toolbar action and its confirmation target. */
 internal class LocalPlaylistDeletionAction private constructor(
@@ -158,16 +159,7 @@ private fun LocalPlaylistDeletionConfirmation(
                 coroutineScope.launch(NzikDispatchers.DATA) {
                     val result = removeStoredPlaylistSongs(target.playlist, songIds, owner)
                     withContext(NzikDispatchers.UI) {
-                        if (!ProfileWorkOwner.isBound(context, owner)) return@withContext
-                        if (result.removed > 0) {
-                            Toaster.s(context.getString(
-                                R.string.playlist_remove_songs_success_format,
-                                context.getString(R.string.common_delete_success),
-                                result.removed,
-                            ))
-                        }
-                        if (result.failed > 0) Toaster.e(R.string.playlist_remove_songs_failed)
-                        else if (result.removed > 0) target.completeSelection()
+                        target.reportRemoval(context, result)
                     }
                 }
             } else {
@@ -180,4 +172,17 @@ private fun LocalPlaylistDeletionConfirmation(
             }
         }
     )
+}
+
+private fun LocalPlaylistDeletionTarget.reportRemoval(context: Context, result: PlaylistRemovalResult) {
+    if (!ProfileWorkOwner.isBound(context, owner)) return
+    if (result.removed > 0) {
+        Toaster.s(context.getString(
+            R.string.playlist_remove_songs_success_format,
+            context.getString(R.string.common_delete_success),
+            result.removed,
+        ))
+    }
+    if (result.failed > 0) Toaster.e(R.string.playlist_remove_songs_failed)
+    else if (result.removed > 0) completeSelection()
 }

@@ -27,31 +27,31 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.n_zik.android.R
-import app.n_zik.android.design.glass.artwork.GlassArtworkBackdrop
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coil.artwork.resize
+import app.n_zik.android.core.configuration.isLandscape
+import app.n_zik.android.core.formatting.formatAsTime
+import app.n_zik.android.core.uri.ExternalUris
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.settings.disableScrollingTextKey
+import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.collection.CollectionArtworkShareButton
 import app.n_zik.android.design.collection.CollectionArtworkTopAction
 import app.n_zik.android.design.collection.CollectionSmartShuffleCount
+import app.n_zik.android.design.glass.artwork.GlassArtworkBackdrop
+import app.n_zik.android.design.layout.modifiers.fadingEdge
 import app.n_zik.android.design.loading.ArtworkShimmerPlaceholder
+import app.n_zik.android.design.loading.ItemTextPlaceholder
 import app.n_zik.android.design.loading.ShimmerFade
 import app.n_zik.android.design.loading.ShimmerSlot
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.coil.artwork.resize
-import app.n_zik.android.data.metadata.MODIFIED_PREFIX
-import app.n_zik.android.design.text.AutoResizeText
-import app.n_zik.android.design.text.FontSizeRange
-import app.n_zik.android.design.loading.ItemTextPlaceholder
-import app.n_zik.android.feature.library.playlists.screen.tracks.visibleRecommendationCount
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.core.uri.ExternalUris
-import app.n_zik.android.data.settings.disableScrollingTextKey
-import app.n_zik.android.design.layout.modifiers.fadingEdge
-import app.n_zik.android.core.formatting.formatAsTime
-import app.n_zik.android.core.configuration.isLandscape
 import app.n_zik.android.design.styling.medium
-import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.text.AutoResizeText
+import app.n_zik.android.design.text.FontSizeRange
+import app.n_zik.android.feature.library.playlists.screen.tracks.visibleRecommendationCount
 
 @Composable
 internal fun OnlinePlaylistHeader(
@@ -98,22 +98,7 @@ internal fun OnlinePlaylistHeader(
                         )
                     }
                 ShimmerFade(!isLandscape && showSongPlaceholders) { ArtworkShimmerPlaceholder(artworkFade) }
-                Image(
-                    painter = when {
-                        browseId.startsWith("SPOTIFY_IMPORT") -> painterResource(R.drawable.spotify)
-                        browseId.startsWith("RIPLAY_IMPORT") -> painterResource(R.drawable.riplay)
-                        browseId.isEmpty() -> painterResource(R.drawable.musical_notes)
-                        else -> painterResource(R.drawable.ytmusic)
-                    },
-                    contentDescription = null,
-                    colorFilter = when {
-                        browseId.startsWith("SPOTIFY_IMPORT") || browseId.startsWith("RIPLAY_IMPORT") -> null
-                        else -> ColorFilter.tint(Color.Red.copy(0.75f).compositeOver(Color.White))
-                    },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .offset(5.dp, 5.dp)
-                )
+                PlaylistSourceIcon(browseId)
 
                 val headerTitle = title()
                 AutoResizeText(
@@ -134,21 +119,9 @@ internal fun OnlinePlaylistHeader(
                         .padding(bottom = 20.dp)
                 )
 
-                val playlistSummary = when {
-                    isInitialLoading && checkedAlternativeEntries != null -> pluralStringResource(
-                        R.plurals.playlist_loading_alternative_count,
-                        checkedAlternativeEntries,
-                        checkedAlternativeEntries,
-                    )
-                    isInitialLoading && loadedEntries == 0 -> stringResource(R.string.common_loading_message)
-                    isInitialLoading -> pluralStringResource(R.plurals.playlist_loading_count, loadedEntries, loadedEntries)
-                    else -> pluralStringResource(
-                        R.plurals.library_song_count_with_duration,
-                        songCount,
-                        songCount,
-                        formatAsTime(visibleDuration),
-                    )
-                }
+                val playlistSummary = playlistSummaryText(
+                    isInitialLoading, checkedAlternativeEntries, loadedEntries, songCount, visibleDuration,
+                )
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     ShimmerSlot(
                         loading = !isInitialLoading && showSongPlaceholders,
@@ -188,4 +161,47 @@ internal fun OnlinePlaylistHeader(
             }
         }
     }
+}
+
+@Composable
+private fun PlaylistSourceIcon(browseId: String) {
+    Image(
+        painter = when {
+            browseId.startsWith("SPOTIFY_IMPORT") -> painterResource(R.drawable.spotify)
+            browseId.startsWith("RIPLAY_IMPORT") -> painterResource(R.drawable.riplay)
+            browseId.isEmpty() -> painterResource(R.drawable.musical_notes)
+            else -> painterResource(R.drawable.ytmusic)
+        },
+        contentDescription = null,
+        colorFilter = when {
+            browseId.startsWith("SPOTIFY_IMPORT") || browseId.startsWith("RIPLAY_IMPORT") -> null
+            else -> ColorFilter.tint(Color.Red.copy(0.75f).compositeOver(Color.White))
+        },
+        modifier = Modifier
+            .size(40.dp)
+            .offset(5.dp, 5.dp)
+    )
+}
+
+@Composable
+private fun playlistSummaryText(
+    isInitialLoading: Boolean,
+    checkedAlternativeEntries: Int?,
+    loadedEntries: Int,
+    songCount: Int,
+    visibleDuration: Long,
+): String = when {
+    isInitialLoading && checkedAlternativeEntries != null -> pluralStringResource(
+        R.plurals.playlist_loading_alternative_count,
+        checkedAlternativeEntries,
+        checkedAlternativeEntries,
+    )
+    isInitialLoading && loadedEntries == 0 -> stringResource(R.string.common_loading_message)
+    isInitialLoading -> pluralStringResource(R.plurals.playlist_loading_count, loadedEntries, loadedEntries)
+    else -> pluralStringResource(
+        R.plurals.library_song_count_with_duration,
+        songCount,
+        songCount,
+        formatAsTime(visibleDuration),
+    )
 }

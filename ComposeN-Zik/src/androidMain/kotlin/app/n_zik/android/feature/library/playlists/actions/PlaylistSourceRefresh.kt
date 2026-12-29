@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.library.playlists.actions
 
+import kotlin.coroutines.CoroutineContext
 import android.content.Context
 import androidx.media3.common.MediaItem
 import kotlinx.coroutines.CancellationException
@@ -13,42 +14,42 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import app.n_zik.android.data.database.readInBatches
-import app.n_zik.android.data.sync.writePlaylistSourceState
-import app.n_zik.android.data.sync.snapshot
-import app.n_zik.android.data.sync.readPlaylistSourceState
-import app.n_zik.android.data.sync.PlaylistSourceSnapshot
-import app.n_zik.android.data.sync.verifiedPlaylistMirrorAccountKey
-import app.n_zik.android.data.sync.youtubePlaylistMirrorLock
-import app.n_zik.android.data.sync.playlistSourceLock
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.playlists.components.loadCompletePodcastEpisodes
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.database.PlaylistSourceState
-import app.n_zik.android.data.database.mappings.canRefreshPlaylist
-import app.n_zik.android.data.database.mappings.isPodcastBrowseId
-import app.n_zik.android.data.database.mappings.isReadOnlyPlaylistSource
-import app.n_zik.android.data.metadata.MODIFIED_PREFIX
-import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.SongPlaylistMap
-import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.database.PlaylistSourceState
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.asPodcastMediaItem
 import app.n_zik.android.core.media.asSong
-import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.mappings.canRefreshPlaylist
+import app.n_zik.android.data.database.mappings.isPodcastBrowseId
+import app.n_zik.android.data.database.mappings.isReadOnlyPlaylistSource
+import app.n_zik.android.data.database.readInBatches
+import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
+import app.n_zik.android.data.sync.PlaylistSourceSnapshot
+import app.n_zik.android.data.sync.playlistSourceLock
+import app.n_zik.android.data.sync.playlistYouTubeAccount
+import app.n_zik.android.data.sync.readPlaylistSourceState
+import app.n_zik.android.data.sync.snapshot
+import app.n_zik.android.data.sync.verifiedPlaylistMirrorAccountKey
+import app.n_zik.android.data.sync.writePlaylistSourceState
+import app.n_zik.android.data.sync.youtubePlaylistMirrorLock
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.library.playlists.components.loadCompletePodcastEpisodes
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.SongPlaylistMap
+import app.n_zik.android.playback.services.isLocal
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.session.YouTubeSession
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.playlist.PlaylistContinuationPage
 import app.n_zik.innertube.requests.playlist.PlaylistPage
+import app.n_zik.innertube.session.YouTubeSession
 import app.n_zik.innertube.utils.collectPlaylistSongs
 import app.n_zik.innertube.utils.completed
 import app.n_zik.innertube.utils.hasCompleteMembership
-import app.n_zik.android.data.sync.playlistYouTubeAccount
 
 /** Fetches the complete source before permitting any local membership changes. */
 internal suspend fun loadPlaylistSource(browseId: String): List<MediaItem>? = readPlaylistSource(browseId)?.items
@@ -200,17 +201,11 @@ internal suspend fun syncYouTubePlaylistMirror(
     update: (Playlist, PlaylistPage) -> Playlist,
 ): PlaylistMirrorSyncResult = youtubePlaylistMirrorLock.withLock {
     if (!ProfileWorkOwner.isBound(context, owner) || !accountStillCurrent()) return@withLock PlaylistMirrorSyncResult.Failed
-    val generation = Innertube.browseSessionGeneration.value
-    val account = playlistYouTubeAccount()
-    fun ownsSession() = generation == Innertube.browseSessionGeneration.value && ProfileWorkOwner.isBound(context, owner) &&
-        playlistYouTubeAccount() == account && accountStillCurrent()
+    val refresh = PlaylistMirrorRefresh(context, owner, browseId, accountStillCurrent, automatic, update)
     val remoteId = browseId.removePrefix("VL")
     val mirror = mirrorAccountKey?.let { PlaylistMirrorIdentity(it, remoteId) }
     val existing = if (requested != null) {
-        val state = Database.playlistSourceStateTable.find(requested.id)
-        if (state?.mirrorAccountKey != null &&
-            (state.mirrorAccountKey != mirror?.accountKey || state.mirrorPlaylistId != remoteId)
-        ) return@withLock PlaylistMirrorSyncResult.Failed
+        if (!requested.acceptsMirror(mirror, remoteId)) return@withLock PlaylistMirrorSyncResult.Failed
         requested
     } else {
         if (mirror == null) return@withLock PlaylistMirrorSyncResult.Failed
@@ -221,29 +216,59 @@ internal suspend fun syncYouTubePlaylistMirror(
         return@withLock if (requested == null) PlaylistMirrorSyncResult.Skipped else PlaylistMirrorSyncResult.Failed
     }
     val caller = currentCoroutineContext()
+    suspend fun fetchAndPublish() = refresh.publish(existing, mirror.takeIf { requested == null }, caller, load)
 
-    suspend fun fetchAndPublish(): PlaylistMirrorSyncResult {
+    if (existing == null) fetchAndPublish()
+    else playlistSourceLock(owner, existing.id).withLock { fetchAndPublish() }
+}
+
+private suspend fun Playlist.acceptsMirror(mirror: PlaylistMirrorIdentity?, remoteId: String): Boolean {
+    val state = Database.playlistSourceStateTable.find(id)
+    return state?.mirrorAccountKey == null ||
+        (state.mirrorAccountKey == mirror?.accountKey && state.mirrorPlaylistId == remoteId)
+}
+
+private class PlaylistMirrorRefresh(
+    private val context: Context,
+    private val owner: ProfileStorageIdentity,
+    private val browseId: String,
+    private val accountStillCurrent: () -> Boolean,
+    private val automatic: Boolean,
+    private val update: (Playlist, PlaylistPage) -> Playlist,
+) {
+    private val generation = Innertube.browseSessionGeneration.value
+    private val account = playlistYouTubeAccount()
+
+    private fun ownsSession() = generation == Innertube.browseSessionGeneration.value && ProfileWorkOwner.isBound(context, owner) &&
+        playlistYouTubeAccount() == account && accountStillCurrent()
+
+    suspend fun publish(
+        existing: Playlist?,
+        mirror: PlaylistMirrorIdentity?,
+        caller: CoroutineContext,
+        load: suspend (String) -> PlaylistPage,
+    ): PlaylistMirrorSyncResult {
         if (!ownsSession()) return PlaylistMirrorSyncResult.Failed
         if (automatic && existing != null && Database.playlistTable.findById(existing.id).first()?.isAutoSync == false) {
             return PlaylistMirrorSyncResult.Skipped
         }
         val page = load(browseId)
         caller.ensureActive()
-        if (!page.hasCompleteMembership()) return PlaylistMirrorSyncResult.Failed
-        val items = page.songs.map(Innertube.SongItem::asMediaItem)
-        if ((items.isEmpty() && !page.explicitlyEmpty) || items.any { it.mediaId.isBlank() || it.isLocal }) {
-            return PlaylistMirrorSyncResult.Failed
-        }
+        val items = page.completeMirrorItems() ?: return PlaylistMirrorSyncResult.Failed
         return publishCompletePlaylistSource(context, owner, existing, items, {
             caller.isActive && ownsSession()
-        }, mirror = mirror.takeIf { requested == null }, automatic = automatic) { latest ->
+        }, mirror = mirror, automatic = automatic) { latest ->
             val base = latest ?: Playlist(name = "", browseId = browseId, isYoutubePlaylist = true, isEditable = false)
             update(base, page)
         }
     }
+}
 
-    if (existing == null) fetchAndPublish()
-    else playlistSourceLock(owner, existing.id).withLock { fetchAndPublish() }
+private fun PlaylistPage.completeMirrorItems(): List<MediaItem>? {
+    if (!hasCompleteMembership()) return null
+    val items = songs.map(Innertube.SongItem::asMediaItem)
+    if ((items.isEmpty() && !explicitlyEmpty) || items.any { it.mediaId.isBlank() || it.isLocal }) return null
+    return items
 }
 
 private suspend fun publishCompletePlaylistSource(
@@ -262,11 +287,7 @@ private suspend fun publishCompletePlaylistSource(
         var result = PlaylistMirrorSyncResult.Failed
         transaction {
             if (!requestAllowed()) return@transaction
-            val stored = expected?.let {
-                playlistTable.findById(it.id).first()?.takeIf { found ->
-                    found.browseId == it.browseId && found.isEditable == it.isEditable && canRefreshPlaylist(found)
-                } ?: return@transaction
-            }
+            val stored = expected?.let { refreshablePlaylist(it) ?: return@transaction }
             if (mirror != null && playlistSourceStateTable.findMirror(mirror.accountKey, mirror.remoteId)?.id != stored?.id) {
                 return@transaction
             }
@@ -274,20 +295,9 @@ private suspend fun publishCompletePlaylistSource(
                 result = PlaylistMirrorSyncResult.Skipped
                 return@transaction
             }
-            val target = if (update == null) checkNotNull(stored) else update(stored)
-            val latest = if (stored == null) target.copy(id = playlistTable.insert(target)) else {
-                if (target != stored) playlistTable.update(target)
-                target
-            }
-            val state = if (stored == null) {
-                PlaylistSourceState(
-                    playlistId = latest.id,
-                    sourceBrowseId = latest.browseId,
-                    provenance = null,
-                    mirrorAccountKey = mirror?.accountKey,
-                    mirrorPlaylistId = mirror?.remoteId,
-                )
-            } else readPlaylistSourceState(context, owner, latest)
+            val latest = storeRefreshedPlaylist(stored, update)
+            val state = if (stored == null) latest.initialSourceState(mirror)
+                else readPlaylistSourceState(context, owner, latest)
             val snapshot = state.snapshot()
             val preserveEdits = latest.isEditable || stored?.isEditable == true || snapshot.hasMembershipHistory()
             mergePlaylistSource(latest, sourceById, occurrences, snapshot, preserveEdits)
@@ -298,6 +308,30 @@ private suspend fun publishCompletePlaylistSource(
         result
     }
 }
+
+private suspend fun Database.refreshablePlaylist(expected: Playlist): Playlist? =
+    playlistTable.findById(expected.id).first()?.takeIf { found ->
+        found.browseId == expected.browseId && found.isEditable == expected.isEditable && canRefreshPlaylist(found)
+    }
+
+private suspend fun Database.storeRefreshedPlaylist(
+    stored: Playlist?,
+    update: ((Playlist?) -> Playlist)?,
+): Playlist {
+    val target = if (update == null) checkNotNull(stored) else update(stored)
+    if (stored == null) return target.copy(id = playlistTable.insert(target))
+    if (target != stored) playlistTable.update(target)
+    return target
+}
+
+private fun Playlist.initialSourceState(mirror: PlaylistMirrorIdentity?) =
+    PlaylistSourceState(
+        playlistId = id,
+        sourceBrowseId = browseId,
+        provenance = null,
+        mirrorAccountKey = mirror?.accountKey,
+        mirrorPlaylistId = mirror?.remoteId,
+    )
 
 private suspend fun Database.mergePlaylistSource(
     playlist: Playlist,

@@ -8,26 +8,27 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
 import timber.log.Timber
+import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
+import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.youtube.playlist.PlaylistBrowseScope
+import app.n_zik.android.data.youtube.playlist.completeImportTracks
+import app.n_zik.android.data.youtube.playlist.hasCompleteTracks
+import app.n_zik.android.design.menu.state.MenuState
+import app.n_zik.android.feature.library.playlists.components.launchLoadedPlaylistImport
 import app.n_zik.android.feature.library.playlists.dialog.ImportPlaylistDialog
 import app.n_zik.android.feature.library.playlists.menu.actions.CollectionImportStatus
 import app.n_zik.android.feature.library.playlists.menu.actions.PlaylistOwner
 import app.n_zik.android.feature.library.playlists.menu.actions.rememberCollectionAddAction
 import app.n_zik.android.feature.library.playlists.menu.actions.withSourcePlaylistOwner
-import app.n_zik.android.design.menu.state.MenuState
-import app.n_zik.android.feature.library.playlists.components.launchLoadedPlaylistImport
-import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
-import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
-import app.n_zik.android.data.youtube.playlist.PlaylistBrowseScope
-import app.n_zik.android.data.youtube.playlist.completeImportTracks
-import app.n_zik.android.data.youtube.playlist.hasCompleteTracks
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.media.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.playlist.PlaylistPage
 
@@ -63,10 +64,7 @@ internal fun rememberOnlinePlaylistAddAction(
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
         captureMediaItems = {
-            val items = if (ownsBrowse() && (itemSelector.isActive || canAddLoadedSongs)) {
-                selectedSongs().filterNot { it.key in unknownRatings }.map(Innertube.SongItem::asMediaItem)
-            } else emptyList()
-            if (items.isEmpty()) null else suspend { items.takeIf { ownsBrowse() } }
+            capturePlaylistItems(ownsBrowse, itemSelector, canAddLoadedSongs, selectedSongs, unknownRatings)
         },
         onFailure = { error, _ -> Timber.tag("PlaylistSongList").e(error, "Could not add items to playlist") },
         itemSelector = itemSelector,
@@ -80,14 +78,9 @@ internal fun rememberOnlinePlaylistAddAction(
     }
     val offlineMode by OfflineMode.rememberEnabled()
     val completeImportTracks = playlistPage?.completeImportTracks()
-    val canImportCollection = browseId.isNotBlank() && !inPreview && !forceSongPlaceholders
-    val importStatus = when {
-        !canImportCollection -> CollectionImportStatus.Unavailable
-        completeImportTracks?.isEmpty() == true -> CollectionImportStatus.Empty
-        completeImportTracks != null -> CollectionImportStatus.Ready
-        !offlineMode && (isInitialLoading || continuationLoading) -> CollectionImportStatus.Loading
-        else -> CollectionImportStatus.Unavailable
-    }
+    val importStatus = playlistImportStatus(
+        browseId, inPreview, forceSongPlaceholders, completeImportTracks, isInitialLoading, continuationLoading,
+    ) { offlineMode }
     val importPlaylistDialog = key(browseId) {
         ImportPlaylistDialog(
             initialValue = headerTitle.orEmpty(),
@@ -106,13 +99,55 @@ internal fun rememberOnlinePlaylistAddAction(
         importDialogOpen = importPlaylistDialog.isActive,
         openImport = importPlaylistDialog::open,
         openPicker = { onReturn ->
-            if (ownsBrowse()) {
-                val menuKey = menuState.transitionKey
-                addToPlaylist.openPicker(onReturn?.let { returnToSource -> { if (ownsBrowse()) returnToSource() } })
-                if (menuState.transitionKey != menuKey) scopedPickerEntry = menuState.presentationState.second
-            }
+            openScopedPicker(ownsBrowse, menuState, addToPlaylist, onReturn) { scopedPickerEntry = it }
         },
     )
 
     return OnlinePlaylistAddActionState(addAction, offlineMode, importStatus, completeImportTracks)
+}
+
+private fun capturePlaylistItems(
+    ownsBrowse: () -> Boolean,
+    itemSelector: ItemSelector<Song>,
+    canAddLoadedSongs: Boolean,
+    selectedSongs: () -> List<Innertube.SongItem>,
+    unknownRatings: Set<String>,
+): (suspend () -> List<MediaItem>?)? {
+    val items = if (ownsBrowse() && (itemSelector.isActive || canAddLoadedSongs)) {
+        selectedSongs().filterNot { it.key in unknownRatings }.map(Innertube.SongItem::asMediaItem)
+    } else emptyList()
+    return if (items.isEmpty()) null else suspend { items.takeIf { ownsBrowse() } }
+}
+
+private fun playlistImportStatus(
+    browseId: String,
+    inPreview: Boolean,
+    forceSongPlaceholders: Boolean,
+    completeImportTracks: List<Innertube.SongItem>?,
+    isInitialLoading: Boolean,
+    continuationLoading: Boolean,
+    offlineMode: () -> Boolean,
+): CollectionImportStatus {
+    val canImportCollection = browseId.isNotBlank() && !inPreview && !forceSongPlaceholders
+    return when {
+        !canImportCollection -> CollectionImportStatus.Unavailable
+        completeImportTracks?.isEmpty() == true -> CollectionImportStatus.Empty
+        completeImportTracks != null -> CollectionImportStatus.Ready
+        !offlineMode() && (isInitialLoading || continuationLoading) -> CollectionImportStatus.Loading
+        else -> CollectionImportStatus.Unavailable
+    }
+}
+
+private fun openScopedPicker(
+    ownsBrowse: () -> Boolean,
+    menuState: MenuState,
+    addToPlaylist: PlaylistsMenu,
+    onReturn: (() -> Unit)?,
+    onOpened: (MenuState.Entry?) -> Unit,
+) {
+    if (ownsBrowse()) {
+        val menuKey = menuState.transitionKey
+        addToPlaylist.openPicker(onReturn?.let { returnToSource -> { if (ownsBrowse()) returnToSource() } })
+        if (menuState.transitionKey != menuKey) onOpened(menuState.presentationState.second)
+    }
 }

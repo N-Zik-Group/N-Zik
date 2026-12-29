@@ -11,21 +11,23 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.PlaylistLinkKind
 import app.n_zik.android.data.database.mappings.playlistLinkKind
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.feature.library.playlists.actions.playlistPushAllowed
 import app.n_zik.android.data.sync.playlistYouTubeAccount
 import app.n_zik.android.data.sync.verifiedPlaylistMirrorAccountKey
 import app.n_zik.android.data.sync.youtubePlaylistMirrorLock
+import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.library.playlists.actions.playlistPushAllowed
+import app.n_zik.android.models.Playlist
 import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.session.YouTubeSession
 
 @Composable
 internal fun DeletePlaylistConfirmation(playlist: Playlist, onDismiss: () -> Unit, onConfirm: () -> Unit) {
@@ -66,65 +68,85 @@ internal fun launchLocalPlaylistDeletion(
     val owner = ProfileWorkOwner.capture(appContext) ?: return Toaster.e(R.string.playlist_deletion_failed)
     val account = playlistYouTubeAccount()
     NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-        suspend fun deleteConfirmedPlaylists() {
-            val accountKey = if (confirmedRemoteIds.isNotEmpty()) verifiedPlaylistMirrorAccountKey(account) else null
-            val deleted = Database.awaitWriteBatch {
-                if (!ProfileWorkOwner.isBound(appContext, owner)) return@awaitWriteBatch emptyList<String?>()
-                val deletedRows = mutableListOf<String?>()
-                transaction {
-                    for (id in playlistIds) {
-                        val playlist = playlistTable.findById(id).first() ?: continue
-                        // Read mirror ownership before the deletion cascades to its Room state.
-                        val remoteId = confirmedRemoteIds[id]?.takeIf { it == playlist.youtubeDeletionId() }
-                        val state = remoteId?.let { playlistSourceStateTable.find(id) }
-                        val allowedRemoteId = remoteId?.takeIf {
-                            state?.mirrorAccountKey == null ||
-                                (state.mirrorAccountKey == accountKey && state.mirrorPlaylistId == it)
-                        }
-                        if (playlistTable.delete(playlist) > 0) deletedRows += allowedRemoteId
-                    }
-                }
-                deletedRows
-            }
-            if (!ProfileWorkOwner.isBound(appContext, owner)) return
-            if (deleted.isEmpty()) {
-                Toaster.e(R.string.playlist_deletion_failed)
-                return
-            }
-            withContext(NzikDispatchers.UI) { onDeleted() }
-            if (deleted.size < playlistIds.size) {
-                Toaster.e(R.string.playlist_deletion_partial)
-            } else {
-                Toaster.s(R.string.playlist_deletion_local_success)
-            }
-            val remoteIds = deleted.filterNotNull().distinct()
-            if (remoteIds.isEmpty() || !playlistPushAllowed(appContext)) return
-
-            var failed = false
-            for (id in remoteIds) {
-                if (!ProfileWorkOwner.isBound(appContext, owner)) return
-                if (playlistYouTubeAccount() != account || !playlistPushAllowed(appContext) ||
-                    !isNetworkConnected(appContext)
-                ) {
-                    failed = true
-                    break
-                }
-                val response = YtMusic.deletePlaylist(id)
-                val error = response.exceptionOrNull()
-                if (error is CancellationException) throw error
-                if (response.isFailure) failed = true
-            }
-            if (failed) Toaster.e(R.string.playlist_deletion_remote_failed)
-            else Toaster.s(R.string.playlist_deletion_remote_success)
-        }
+        val deletion = PlaylistDeletion(appContext, owner, account, playlistIds, confirmedRemoteIds)
         try {
-            if (confirmedRemoteIds.isEmpty()) deleteConfirmedPlaylists()
-            else youtubePlaylistMirrorLock.withLock { deleteConfirmedPlaylists() }
+            if (confirmedRemoteIds.isEmpty()) deletion.delete(onDeleted)
+            else youtubePlaylistMirrorLock.withLock { deletion.delete(onDeleted) }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             Timber.tag("DeleteLocalPlaylists").e(error, "Playlist deletion failed")
             Toaster.e(R.string.playlist_deletion_failed)
         }
+    }
+}
+
+private class PlaylistDeletion(
+    private val appContext: Context,
+    private val owner: ProfileStorageIdentity,
+    private val account: YouTubeSession,
+    private val playlistIds: List<Long>,
+    private val confirmedRemoteIds: Map<Long, String>,
+) {
+    suspend fun delete(onDeleted: () -> Unit) {
+        val accountKey = if (confirmedRemoteIds.isNotEmpty()) verifiedPlaylistMirrorAccountKey(account) else null
+        val deleted = deleteRows(accountKey)
+        if (!ProfileWorkOwner.isBound(appContext, owner)) return
+        if (deleted.isEmpty()) {
+            Toaster.e(R.string.playlist_deletion_failed)
+            return
+        }
+        withContext(NzikDispatchers.UI) { onDeleted() }
+        if (deleted.size < playlistIds.size) {
+            Toaster.e(R.string.playlist_deletion_partial)
+        } else {
+            Toaster.s(R.string.playlist_deletion_local_success)
+        }
+        val remoteIds = deleted.filterNotNull().distinct()
+        if (remoteIds.isEmpty() || !playlistPushAllowed(appContext)) return
+        deleteRemote(remoteIds)
+    }
+
+    private suspend fun deleteRows(accountKey: String?): List<String?> = Database.awaitWriteBatch {
+        if (!ProfileWorkOwner.isBound(appContext, owner)) return@awaitWriteBatch emptyList<String?>()
+        val deletedRows = mutableListOf<String?>()
+        transaction {
+            for (id in playlistIds) {
+                val playlist = playlistTable.findById(id).first() ?: continue
+                // Read mirror ownership before the deletion cascades to its Room state.
+                val remoteId = verifiedDeletionId(playlist, accountKey)
+                if (playlistTable.delete(playlist) > 0) deletedRows += remoteId
+            }
+        }
+        deletedRows
+    }
+
+    private suspend fun Database.verifiedDeletionId(playlist: Playlist, accountKey: String?): String? {
+        val id = playlist.id
+        val remoteId = confirmedRemoteIds[id]?.takeIf { it == playlist.youtubeDeletionId() }
+        val state = remoteId?.let { playlistSourceStateTable.find(id) }
+        return remoteId?.takeIf {
+            state?.mirrorAccountKey == null ||
+                (state.mirrorAccountKey == accountKey && state.mirrorPlaylistId == it)
+        }
+    }
+
+    private suspend fun deleteRemote(remoteIds: List<String>) {
+        var failed = false
+        for (id in remoteIds) {
+            if (!ProfileWorkOwner.isBound(appContext, owner)) return
+            if (playlistYouTubeAccount() != account || !playlistPushAllowed(appContext) ||
+                !isNetworkConnected(appContext)
+            ) {
+                failed = true
+                break
+            }
+            val response = YtMusic.deletePlaylist(id)
+            val error = response.exceptionOrNull()
+            if (error is CancellationException) throw error
+            if (response.isFailure) failed = true
+        }
+        if (failed) Toaster.e(R.string.playlist_deletion_remote_failed)
+        else Toaster.s(R.string.playlist_deletion_remote_success)
     }
 }

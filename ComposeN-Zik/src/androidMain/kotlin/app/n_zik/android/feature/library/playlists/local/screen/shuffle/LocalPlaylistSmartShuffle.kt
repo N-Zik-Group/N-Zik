@@ -50,22 +50,10 @@ internal fun localPlaylistSmartShuffleAction(
         items.asSequence().filter(Song::isSmartShuffleSeed).map(Song::id).toSet()
     }
     val canStartRecommendations = podcastBrowseId == null && !onDeviceOnly && !offlineMode && networkAvailable &&
-        (recommendationSeedIds.isNotEmpty() || (suggestions != null && items.isNotEmpty()))
+        hasRecommendationSource(recommendationSeedIds, suggestions, items)
     val showRecommendationButton = podcastBrowseId == null && !onDeviceOnly
-    val recommendationButton = object : MenuIcon {
-        override val iconId = R.drawable.smart_shuffle
-        override val isEnabled get() = isRecommendationEnabled || canStartRecommendations
-        override val menuToggleState: Boolean get() = isRecommendationEnabled
-        override val menuIconTitle: String
-            @Composable get() = stringResource(R.string.recommendations_action_smart_shuffle)
-        override val color
-            @Composable get() = if (isRecommendationEnabled) colorPalette().accent else colorPalette().text
-        override fun onShortClick() {
-            if (isRecommendationEnabled || canStartRecommendations) {
-                isRecommendationEnabled = !isRecommendationEnabled
-                reportRecommendationResult = isRecommendationEnabled
-            }
-        }
+    val recommendationButton = SmartShuffleButton(enabledState, canStartRecommendations) {
+        reportRecommendationResult = it
     }
 
     LaunchedEffect(
@@ -104,4 +92,32 @@ internal fun localPlaylistSmartShuffleAction(
         }
     }
     return recommendationButton.takeIf { showRecommendationButton }
+}
+
+private fun hasRecommendationSource(
+    seedIds: Set<String>,
+    suggestions: YouTubePlaylistSuggestions?,
+    items: List<Song>,
+): Boolean = seedIds.isNotEmpty() || (suggestions != null && items.isNotEmpty())
+
+private class SmartShuffleButton(
+    enabledState: MutableState<Boolean>,
+    private val canStartRecommendations: Boolean,
+    private val onToggle: (Boolean) -> Unit,
+) : MenuIcon {
+    private var isRecommendationEnabled by enabledState
+
+    override val iconId = R.drawable.smart_shuffle
+    override val isEnabled get() = isRecommendationEnabled || canStartRecommendations
+    override val menuToggleState: Boolean get() = isRecommendationEnabled
+    override val menuIconTitle: String
+        @Composable get() = stringResource(R.string.recommendations_action_smart_shuffle)
+    override val color
+        @Composable get() = if (isRecommendationEnabled) colorPalette().accent else colorPalette().text
+    override fun onShortClick() {
+        if (isRecommendationEnabled || canStartRecommendations) {
+            isRecommendationEnabled = !isRecommendationEnabled
+            onToggle(isRecommendationEnabled)
+        }
+    }
 }

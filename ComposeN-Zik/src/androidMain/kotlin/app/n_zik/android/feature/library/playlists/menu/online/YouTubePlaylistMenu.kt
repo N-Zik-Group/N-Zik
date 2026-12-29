@@ -32,32 +32,35 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.tabs.toolbar.Clickable
+import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
+import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.youtube.actions.rememberYouTubeAction
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.frame.DialogFrame
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.feature.library.media.dialog.extractYouTubePlaylistId
+import app.n_zik.android.design.feedback.shapedPressIndication
 import app.n_zik.android.design.glass.controls.GlassTextField
-import app.n_zik.android.app.navigation.tabs.toolbar.Clickable
-import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
-import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.design.toggles.NzikCheckbox
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.data.youtube.actions.rememberYouTubeAction
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.design.toggles.NzikCheckbox
+import app.n_zik.android.feature.library.media.dialog.extractYouTubePlaylistId
+import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.commands.YouTubeAction
 import app.n_zik.innertube.commands.YouTubePlaylistEditor
-import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.commands.forPlaylistEditor
 
 private enum class Edit { Options, Select, Remove, Rename, Describe, Move, Copy, SetCover, RemoveCover, ClearDescription }
@@ -93,6 +96,87 @@ internal fun rememberPlaylistEditor(id: String, ownsSource: () -> Boolean, onEdi
     }
 }
 
+private class PlaylistEditorState(
+    val account: YouTubeAction,
+    val id: String,
+    private val scope: CoroutineScope,
+    private val current: () -> Boolean,
+    private val onEdited: () -> Unit,
+    val dismiss: () -> Unit,
+) {
+    var source by mutableStateOf<YouTubePlaylistEditor?>(null)
+    var destination by mutableStateOf<YouTubePlaylistEditor?>(null)
+    var edit by mutableStateOf(Edit.Options)
+    var input by mutableStateOf("")
+    var selection by mutableStateOf(emptySet<Int>())
+    var target by mutableStateOf("")
+    var selectedCover by mutableStateOf<Uri?>(null)
+    var busy by mutableStateOf(false)
+    var error by mutableStateOf<Int?>(null)
+
+    fun load(destinationId: String? = null, write: (suspend () -> Unit)? = null) {
+        if (busy) return
+        busy = true
+        val refreshConfirmed = error == R.string.playlist_youtube_changed
+        error = null
+        scope.launch {
+            var confirmed = false
+            try {
+                executeWrite(write)
+                if (!current()) return@launch
+                if (write != null) {
+                    confirmed = true
+                    if (destinationId == null) onEdited()
+                }
+                reload(destinationId, confirmed || refreshConfirmed)
+            } catch (cancelled: CancellationException) {
+                currentCoroutineContext().ensureActive()
+                dismiss()
+            } catch (failure: Exception) {
+                Timber.tag("YouTubePlaylist").w("Playlist request failed (%s)", failure.javaClass.simpleName)
+                error = editorError(confirmed || refreshConfirmed, write != null)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    private suspend fun executeWrite(write: (suspend () -> Unit)?) {
+        withContext(NzikDispatchers.DATA) {
+            check(current())
+            write?.invoke()
+        }
+    }
+
+    private suspend fun reload(destinationId: String?, confirmed: Boolean) {
+        val fresh = withContext(NzikDispatchers.DATA) {
+            YtMusic.openPlaylistEditor(account, destinationId ?: id)
+        }
+        if (!current()) return
+        if (destinationId == null) source = fresh else {
+            check(fresh.editable)
+            destination = fresh
+        }
+        if (confirmed) {
+            Toaster.done()
+            dismiss()
+        }
+    }
+
+    private fun editorError(changed: Boolean, writing: Boolean) = when {
+        changed -> R.string.playlist_youtube_changed
+        writing -> R.string.playlist_youtube_edit_error
+        else -> R.string.playlist_youtube_read_error
+    }
+
+    fun coverPicked(uri: Uri?) {
+        if (uri != null && source != null && !busy && error == null) {
+            selectedCover = uri
+            edit = Edit.SetCover
+        }
+    }
+}
+
 @Composable
 private fun PlaylistEditorDialog(
     account: YouTubeAction,
@@ -103,241 +187,230 @@ private fun PlaylistEditorDialog(
 ) {
     val scope = rememberCoroutineScope()
     val resolver = LocalContext.current.contentResolver
-    var source by remember { mutableStateOf<YouTubePlaylistEditor?>(null) }
-    var destination by remember { mutableStateOf<YouTubePlaylistEditor?>(null) }
-    var edit by remember { mutableStateOf(Edit.Options) }
-    var input by remember { mutableStateOf("") }
-    var selection by remember { mutableStateOf(emptySet<Int>()) }
-    var target by remember { mutableStateOf("") }
-    var selectedCover by remember { mutableStateOf<Uri?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<Int?>(null) }
-
-    fun load(destinationId: String? = null, write: (suspend () -> Unit)? = null) {
-        if (busy) return
-        busy = true
-        val refreshConfirmed = error == R.string.playlist_youtube_changed
-        error = null
-        scope.launch {
-            var confirmed = false
-            try {
-                withContext(NzikDispatchers.DATA) {
-                    check(current())
-                    write?.invoke()
-                }
-                if (!current()) return@launch
-                if (write != null) {
-                    confirmed = true
-                    if (destinationId == null) onEdited()
-                }
-                val fresh = withContext(NzikDispatchers.DATA) {
-                    YtMusic.openPlaylistEditor(account, destinationId ?: id)
-                }
-                if (!current()) return@launch
-                if (destinationId == null) source = fresh else {
-                    check(fresh.editable)
-                    destination = fresh
-                }
-                if (confirmed || refreshConfirmed) {
-                    Toaster.done()
-                    dismiss()
-                }
-            } catch (cancelled: CancellationException) {
-                currentCoroutineContext().ensureActive()
-                dismiss()
-            } catch (failure: Exception) {
-                Timber.tag("YouTubePlaylist").w("Playlist request failed (%s)", failure.javaClass.simpleName)
-                error = when {
-                    confirmed || refreshConfirmed -> R.string.playlist_youtube_changed
-                    write != null -> R.string.playlist_youtube_edit_error
-                    else -> R.string.playlist_youtube_read_error
-                }
-            } finally {
-                busy = false
-            }
+    val isCurrent by rememberUpdatedState(current)
+    val edited by rememberUpdatedState(onEdited)
+    val close by rememberUpdatedState(dismiss)
+    val editor = remember(scope, account, id) {
+        PlaylistEditorState(account, id, scope, { isCurrent() }, { edited() }, { close() })
+    }
+    LaunchedEffect(editor) { editor.load() }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), editor::coverPicked)
+    val page = editor.source
+    val issue = editor.error
+    if (!editor.busy && issue == null && page != null) {
+        when (editor.edit) {
+            Edit.Select -> return editor.SelectTracks(page)
+            Edit.Remove -> return editor.RemoveTracks(page)
+            Edit.RemoveCover, Edit.ClearDescription -> return editor.ClearDetails(page)
+            else -> Unit
         }
     }
+    editor.EditDetails(page, issue, resolver) { picker.launch(arrayOf("image/jpeg", "image/png")) }
+}
 
-    LaunchedEffect(Unit) { load() }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && source != null && !busy && error == null) {
-            selectedCover = uri
-            edit = Edit.SetCover
-        }
-    }
-    val page = source
-    val issue = error
-    val ready = !busy && issue == null && page != null
-    if (ready && edit == Edit.Select) {
-        DialogFrame(
-            title = stringResource(R.string.playlist_youtube_select, selection.size),
-            onDismiss = { edit = Edit.Options },
-            footer = {
-                ButtonRow(buildList {
-                    add(DialogButton(stringResource(R.string.common_action_back), { edit = Edit.Options }))
-                    if (page.canMove && selection.size < page.titles.size) {
-                        add(DialogButton(stringResource(R.string.playlist_youtube_move_group), {
-                            target = ""
-                            edit = Edit.Move
-                        }, enabled = selection.isNotEmpty()))
-                    }
-                    add(DialogButton(stringResource(R.string.playlist_youtube_copy_group), {
-                        input = ""
-                        edit = Edit.Copy
+@Composable
+private fun PlaylistEditorState.SelectTracks(page: YouTubePlaylistEditor) {
+    DialogFrame(
+        title = stringResource(R.string.playlist_youtube_select, selection.size),
+        onDismiss = { edit = Edit.Options },
+        footer = {
+            ButtonRow(buildList {
+                add(DialogButton(stringResource(R.string.common_action_back), { edit = Edit.Options }))
+                if (page.canMove && selection.size < page.titles.size) {
+                    add(DialogButton(stringResource(R.string.playlist_youtube_move_group), {
+                        target = ""
+                        edit = Edit.Move
                     }, enabled = selection.isNotEmpty()))
-                    if (page.editable) add(DialogButton(stringResource(R.string.common_action_remove),
-                        { edit = Edit.Remove }, danger = true, enabled = selection.isNotEmpty()))
-                })
-            },
-        ) {
-            EditorText(page.title)
-            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
-                itemsIndexed(page.titles, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, title ->
-                    val checked = index in selection
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox) {
-                            selection = if (it) selection + index else selection - index
-                        },
-                        verticalAlignment = Alignment.CenterVertically,
+                }
+                add(DialogButton(stringResource(R.string.playlist_youtube_copy_group), {
+                    input = ""
+                    edit = Edit.Copy
+                }, enabled = selection.isNotEmpty()))
+                if (page.editable) add(DialogButton(stringResource(R.string.common_action_remove),
+                    { edit = Edit.Remove }, danger = true, enabled = selection.isNotEmpty()))
+            })
+        },
+    ) {
+        EditorText(page.title)
+        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            itemsIndexed(page.titles, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, title ->
+                val checked = index in selection
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                        value = checked,
+                        interactionSource = null,
+                        indication = shapedPressIndication(uiRoundnessShape()),
+                        role = Role.Checkbox,
                     ) {
-                        NzikCheckbox(checked, onCheckedChange = null)
-                        EditorText(stringResource(R.string.playlist_youtube_row, index + 1, title))
-                    }
+                        selection = if (it) selection + index else selection - index
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NzikCheckbox(checked, onCheckedChange = null)
+                    EditorText(stringResource(R.string.playlist_youtube_row, index + 1, title))
                 }
             }
         }
-        return
     }
-    if (ready && edit == Edit.Remove) {
-        ConfirmationDialog(
-            title = stringResource(R.string.playlist_youtube_edit),
-            text = stringResource(R.string.playlist_youtube_remove_group, selection.size, page.title, account.channel),
-            confirmText = stringResource(R.string.common_action_remove),
-            onDismiss = { edit = Edit.Select },
-            dismissOnConfirm = false,
-            onConfirm = { load(write = { page.remove(selection) }) },
-        )
-        return
-    }
-    if (ready && (edit == Edit.RemoveCover || edit == Edit.ClearDescription)) {
-        val cover = edit == Edit.RemoveCover
-        ConfirmationDialog(
-            text = stringResource(
-                if (cover) R.string.playlist_youtube_cover_confirm else R.string.playlist_youtube_description_confirm,
-                page.title, account.channel,
-            ),
-            title = stringResource(R.string.playlist_youtube_edit),
-            confirmText = stringResource(R.string.common_action_remove),
-            onDismiss = { edit = Edit.Options },
-            dismissOnConfirm = false,
-            onConfirm = { load(write = { if (cover) page.removeCover() else page.describe("") }) },
-        )
-        return
-    }
+}
 
+@Composable
+private fun PlaylistEditorState.RemoveTracks(page: YouTubePlaylistEditor) {
+    ConfirmationDialog(
+        title = stringResource(R.string.playlist_youtube_edit),
+        text = stringResource(R.string.playlist_youtube_remove_group, selection.size, page.title, account.channel),
+        confirmText = stringResource(R.string.common_action_remove),
+        onDismiss = { edit = Edit.Select },
+        dismissOnConfirm = false,
+        onConfirm = { load(write = { page.remove(selection) }) },
+    )
+}
+
+@Composable
+private fun PlaylistEditorState.ClearDetails(page: YouTubePlaylistEditor) {
+    val cover = edit == Edit.RemoveCover
+    ConfirmationDialog(
+        text = stringResource(
+            if (cover) R.string.playlist_youtube_cover_confirm else R.string.playlist_youtube_description_confirm,
+            page.title, account.channel,
+        ),
+        title = stringResource(R.string.playlist_youtube_edit),
+        confirmText = stringResource(R.string.common_action_remove),
+        onDismiss = { edit = Edit.Options },
+        dismissOnConfirm = false,
+        onConfirm = { load(write = { if (cover) page.removeCover() else page.describe("") }) },
+    )
+}
+
+@Composable
+private fun PlaylistEditorState.EditDetails(
+    page: YouTubePlaylistEditor?,
+    issue: Int?,
+    resolver: ContentResolver,
+    chooseCover: () -> Unit,
+) {
     DefaultDialog(
         title = stringResource(R.string.playlist_youtube_edit),
         onDismiss = dismiss,
-        footer = {
-            val back = edit != Edit.Options && !busy
-            EditorButton(if (back) R.string.common_action_back else R.string.common_action_close) {
-                if (!back || issue == R.string.playlist_youtube_changed) dismiss() else {
-                    edit = if (selection.isEmpty()) Edit.Options else Edit.Select
-                    destination = null
-                    if (issue == R.string.playlist_youtube_read_error) error = null
-                }
-            }
-        },
+        footer = { EditorBackButton(issue) },
     ) {
         EditorText(account.channel)
         page?.let { EditorText(it.title) }
         when {
-            issue != null -> {
-                EditorText(stringResource(issue))
-                EditorButton(R.string.playlist_youtube_refresh) {
-                    val copyId = destination?.id.takeIf { issue == R.string.playlist_youtube_changed }
-                    selection = emptySet()
-                    destination = null
-                    edit = Edit.Options
-                    load(copyId)
-                }
-            }
+            issue != null -> EditorFailure(issue)
             busy || page == null -> EditorText(stringResource(R.string.common_loading_message))
-            edit == Edit.Options -> {
-                if (page.editable) {
-                    EditorButton(R.string.playlist_action_rename) {
-                        input = page.title
-                        edit = Edit.Rename
-                    }
-                    EditorButton(R.string.playlist_youtube_description) {
-                        input = page.description
-                        edit = Edit.Describe
-                    }
-                    EditorButton(R.string.playlist_youtube_cover) {
-                        picker.launch(arrayOf("image/jpeg", "image/png"))
-                    }
-                    EditorButton(R.string.playlist_youtube_cover_remove) { edit = Edit.RemoveCover }
-                }
-                if (page.canSelect) EditorButton(R.string.playlist_youtube_select_tracks) {
-                    selection = emptySet()
-                    edit = Edit.Select
-                }
-                EditorButton(R.string.playlist_youtube_copy) {
-                    selection = emptySet()
-                    input = ""
-                    edit = Edit.Copy
-                }
-            }
-            edit == Edit.SetCover -> {
-                val uri = selectedCover
-                EditorText(stringResource(R.string.playlist_youtube_cover_apply, page.title, account.channel))
-                EditorButton(R.string.common_action_save, uri != null) {
-                    if (uri != null) load(write = { page.setCover(readSelectedCover(resolver, uri)) })
-                }
-            }
-            edit == Edit.Copy -> {
-                val dest = destination
-                if (dest == null) {
-                    EditorField(input, stringResource(R.string.playlist_youtube_destination)) { input = it }
-                    val candidate = destinationPlaylistId(input, id)
-                    EditorButton(R.string.playlist_youtube_check, candidate != null) { candidate?.let { load(it) } }
-                } else {
-                    val partial = selection.isNotEmpty()
-                    val fits = dest.fitsCopy(if (partial) selection.size else page.titles.size)
-                    val confirmation = if (partial) {
-                        stringResource(R.string.playlist_youtube_copy_selection, selection.size, page.title, dest.title, account.channel)
-                    } else {
-                        stringResource(R.string.playlist_youtube_copy_confirm, page.title, dest.title, dest.titles.size, account.channel)
-                    }
-                    EditorText(confirmation)
-                    if (!fits) EditorText(stringResource(R.string.playlist_youtube_song_limit_message))
-                    EditorButton(R.string.common_action_confirm, fits) {
-                        load(dest.id) { if (partial) dest.copyFrom(page, selection) else dest.addFrom(page) }
-                    }
-                }
-            }
-            edit == Edit.Move -> {
-                val size = page.titles.size - selection.size + 1
-                val destinationIndex = playlistMoveIndex(target, size, selection)
-                EditorText(stringResource(R.string.playlist_youtube_select, selection.size))
-                EditorField(target, stringResource(R.string.playlist_youtube_to, size), number = true) { target = it }
-                EditorButton(R.string.common_action_save, destinationIndex != null) {
-                    if (destinationIndex != null) load(write = { page.move(selection, destinationIndex) })
-                }
-            }
-            else -> {
-                val rename = edit == Edit.Rename
-                val label = if (rename) R.string.playlist_action_rename else R.string.playlist_youtube_description
-                val text = input.trim()
-                val valid = if (rename) text.length in 1..100 && text != page.title
-                    else text.length <= 5000 && text != page.description
-                EditorField(input, stringResource(label), multiline = !rename) { input = it }
-                EditorButton(R.string.common_action_save, valid) {
-                    if (!rename && text.isEmpty()) edit = Edit.ClearDescription
-                    else load(write = { if (rename) page.rename(text) else page.describe(text) })
-                }
-            }
+            edit == Edit.Options -> EditorOptions(page, chooseCover)
+            edit == Edit.SetCover -> SetCover(page, resolver)
+            edit == Edit.Copy -> CopyTracks(page)
+            edit == Edit.Move -> MoveTracks(page)
+            else -> EditTextDetails(page)
         }
+    }
+}
+
+@Composable
+private fun PlaylistEditorState.EditorBackButton(issue: Int?) {
+    val back = edit != Edit.Options && !busy
+    EditorButton(if (back) R.string.common_action_back else R.string.common_action_close) {
+        if (!back || issue == R.string.playlist_youtube_changed) dismiss() else {
+            edit = if (selection.isEmpty()) Edit.Options else Edit.Select
+            destination = null
+            if (issue == R.string.playlist_youtube_read_error) error = null
+        }
+    }
+}
+
+@Composable
+private fun PlaylistEditorState.EditorFailure(issue: Int) {
+    EditorText(stringResource(issue))
+    EditorButton(R.string.playlist_youtube_refresh) {
+        val copyId = destination?.id.takeIf { issue == R.string.playlist_youtube_changed }
+        selection = emptySet()
+        destination = null
+        edit = Edit.Options
+        load(copyId)
+    }
+}
+
+@Composable
+private fun PlaylistEditorState.EditorOptions(page: YouTubePlaylistEditor, chooseCover: () -> Unit) {
+    if (page.editable) {
+        EditorButton(R.string.playlist_action_rename) {
+            input = page.title
+            edit = Edit.Rename
+        }
+        EditorButton(R.string.playlist_youtube_description) {
+            input = page.description
+            edit = Edit.Describe
+        }
+        EditorButton(R.string.playlist_youtube_cover, click = chooseCover)
+        EditorButton(R.string.playlist_youtube_cover_remove) { edit = Edit.RemoveCover }
+    }
+    if (page.canSelect) EditorButton(R.string.playlist_youtube_select_tracks) {
+        selection = emptySet()
+        edit = Edit.Select
+    }
+    EditorButton(R.string.playlist_youtube_copy) {
+        selection = emptySet()
+        input = ""
+        edit = Edit.Copy
+    }
+}
+
+@Composable
+private fun PlaylistEditorState.SetCover(page: YouTubePlaylistEditor, resolver: ContentResolver) {
+    val uri = selectedCover
+    EditorText(stringResource(R.string.playlist_youtube_cover_apply, page.title, account.channel))
+    EditorButton(R.string.common_action_save, uri != null) {
+        if (uri != null) load(write = { page.setCover(readSelectedCover(resolver, uri)) })
+    }
+}
+
+@Composable
+private fun PlaylistEditorState.CopyTracks(page: YouTubePlaylistEditor) {
+    val dest = destination
+    if (dest == null) {
+        EditorField(input, stringResource(R.string.playlist_youtube_destination)) { input = it }
+        val candidate = destinationPlaylistId(input, id)
+        EditorButton(R.string.playlist_youtube_check, candidate != null) { candidate?.let { load(it) } }
+    } else {
+        val partial = selection.isNotEmpty()
+        val fits = dest.fitsCopy(if (partial) selection.size else page.titles.size)
+        val confirmation = if (partial) {
+            stringResource(R.string.playlist_youtube_copy_selection, selection.size, page.title, dest.title, account.channel)
+        } else {
+            stringResource(R.string.playlist_youtube_copy_confirm, page.title, dest.title, dest.titles.size, account.channel)
+        }
+        EditorText(confirmation)
+        if (!fits) EditorText(stringResource(R.string.playlist_youtube_song_limit_message))
+        EditorButton(R.string.common_action_confirm, fits) {
+            load(dest.id) { if (partial) dest.copyFrom(page, selection) else dest.addFrom(page) }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistEditorState.MoveTracks(page: YouTubePlaylistEditor) {
+    val size = page.titles.size - selection.size + 1
+    val destinationIndex = playlistMoveIndex(target, size, selection)
+    EditorText(stringResource(R.string.playlist_youtube_select, selection.size))
+    EditorField(target, stringResource(R.string.playlist_youtube_to, size), number = true) { target = it }
+    EditorButton(R.string.common_action_save, destinationIndex != null) {
+        if (destinationIndex != null) load(write = { page.move(selection, destinationIndex) })
+    }
+}
+
+@Composable
+private fun PlaylistEditorState.EditTextDetails(page: YouTubePlaylistEditor) {
+    val rename = edit == Edit.Rename
+    val label = if (rename) R.string.playlist_action_rename else R.string.playlist_youtube_description
+    val text = input.trim()
+    val valid = if (rename) text.length in 1..100 && text != page.title
+        else text.length <= 5000 && text != page.description
+    EditorField(input, stringResource(label), multiline = !rename) { input = it }
+    EditorButton(R.string.common_action_save, valid) {
+        if (!rename && text.isEmpty()) edit = Edit.ClearDescription
+        else load(write = { if (rename) page.rename(text) else page.describe(text) })
     }
 }
 

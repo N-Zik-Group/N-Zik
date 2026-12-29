@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.library.playlists.dialog
 
+import android.content.Context
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
@@ -22,27 +23,29 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
+import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.app.runtime.appTextResources
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
+import app.n_zik.android.data.settings.options.SyncDirection
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.syncPushPlaylistKey
+import app.n_zik.android.data.sync.getSyncDirection
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
+import app.n_zik.android.data.sync.playlistYouTubeAccount
+import app.n_zik.android.data.sync.pushNewYouTubePlaylist
 import app.n_zik.android.design.dialog.common.input.InputDialogConstraints
 import app.n_zik.android.design.dialog.common.input.TextInputDialog
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.data.sync.isYouTubeSyncEnabled
-import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
-import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.app.runtime.appContext
-import app.n_zik.android.app.runtime.appTextResources
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.data.settings.options.SyncDirection
-import app.n_zik.android.models.Playlist
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.sync.getSyncDirection
-import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.data.sync.playlistYouTubeAccount
-import app.n_zik.android.data.sync.pushNewYouTubePlaylist
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.syncPushPlaylistKey
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.models.Playlist
+import app.n_zik.innertube.session.YouTubeSession
 
 class NewPlaylistDialog private constructor(
     activeState: MutableState<Boolean>,
@@ -137,7 +140,7 @@ class NewPlaylistDialog private constructor(
         if (!isActive) return
         val name = newValue.trim()
         super.onSet(name)
-        if( errorMessage.isNotEmpty() ) return
+        if (errorMessage.isNotEmpty()) return
 
         manualPlaylistNameError(name)?.let { message ->
             errorMessage = appTextResources().getString(message)
@@ -146,27 +149,34 @@ class NewPlaylistDialog private constructor(
 
         val context = appContext()
         val owner = ProfileWorkOwner.capture(context) ?: return
-        val createOnYouTube = !localOnly && isYouTubeSyncEnabled() &&
-            context.preferences.getBoolean(syncPushPlaylistKey, false) &&
-            getSyncDirection() != SyncDirection.YT_TO_APP && isNetworkConnected(context)
+        val createOnYouTube = canPublishPlaylist(context)
         val session = playlistYouTubeAccount()
         val onCreated = onPlaylistCreated()
         val ending = if (rendered && onCreated != null) CompletableDeferred<Unit>().also { exit = it } else null
         onCreationPending(true)
         hideDialog()
+        launchCreation(context, owner, session, name, createOnYouTube, ending, onCreated)
+    }
+
+    private fun canPublishPlaylist(context: Context): Boolean =
+        !localOnly && isYouTubeSyncEnabled() &&
+            context.preferences.getBoolean(syncPushPlaylistKey, false) &&
+            getSyncDirection() != SyncDirection.YT_TO_APP && isNetworkConnected(context)
+
+    private fun launchCreation(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        session: YouTubeSession,
+        name: String,
+        createOnYouTube: Boolean,
+        ending: CompletableDeferred<Unit>?,
+        onCreated: ((Playlist) -> Unit)?,
+    ) {
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
             try {
                 var publicationFailed = false
                 val playlist = withContext(NzikDispatchers.DATA) {
-                    val saved = Database.awaitWriteBatch {
-                        var created: Playlist? = null
-                        transaction {
-                            if (!ProfileWorkOwner.isBound(context, owner)) return@transaction
-                            val draft = Playlist(name = name)
-                            created = draft.copy(id = playlistTable.insert(draft))
-                        }
-                        created
-                    } ?: return@withContext null
+                    val saved = savePlaylist(context, owner, name) ?: return@withContext null
                     if (createOnYouTube) {
                         publicationFailed = !pushNewYouTubePlaylist(saved.id, owner, session)
                         if (!ProfileWorkOwner.isBound(context, owner)) return@withContext null
@@ -190,4 +200,15 @@ class NewPlaylistDialog private constructor(
             }
         }
     }
+
+    private suspend fun savePlaylist(context: Context, owner: ProfileStorageIdentity, name: String): Playlist? =
+        Database.awaitWriteBatch {
+            var created: Playlist? = null
+            transaction {
+                if (!ProfileWorkOwner.isBound(context, owner)) return@transaction
+                val draft = Playlist(name = name)
+                created = draft.copy(id = playlistTable.insert(draft))
+            }
+            created
+        }
 }

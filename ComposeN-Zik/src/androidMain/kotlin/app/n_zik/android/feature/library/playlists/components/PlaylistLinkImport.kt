@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.library.playlists.components
 
 import android.content.Context
+import androidx.annotation.OptIn as AndroidOptIn
 import androidx.annotation.StringRes
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CancellationException
@@ -12,24 +13,25 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.playlists.menu.online.loadOnlinePlaylistContent
-import app.n_zik.android.feature.library.playlists.menu.actions.withSourcePlaylistOwner
 import app.n_zik.android.app.navigation.graph.onlinePlaylistBrowseIdFromLink
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.data.profiles.storage.profileDataPrefs
-import app.n_zik.android.feature.rewind.data.RewindPlaylists.portablePlaylistName
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.Song
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.profileDataPrefs
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.sync.playlistYouTubeAccount
+import app.n_zik.android.data.sync.seedImportedPlaylistSource
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.playlists.actions.importSongsToPlaylist
 import app.n_zik.android.feature.library.playlists.actions.mergeCsvImportSongs
-import app.n_zik.android.data.sync.playlistYouTubeAccount
 import app.n_zik.android.feature.library.playlists.actions.saveImportedPlaylistSort
-import app.n_zik.android.data.sync.seedImportedPlaylistSource
-import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.feature.library.playlists.menu.actions.withSourcePlaylistOwner
+import app.n_zik.android.feature.library.playlists.menu.online.loadOnlinePlaylistContent
+import app.n_zik.android.feature.rewind.data.RewindPlaylists.portablePlaylistName
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
 
 /** Saves a copy of a complete collection already loaded by the detail screen. */
 internal fun launchLoadedPlaylistImport(
@@ -53,20 +55,7 @@ internal fun launchLoadedPlaylistImport(
 
     return NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
         try {
-            val importedId = Database.awaitWriteBatch {
-                var insertedInto: Long? = null
-                transaction {
-                    if (!ownsRequest()) return@transaction
-                    val destination = if (playlist.id == 0L) {
-                        playlist.copy(id = playlistTable.insert(playlist))
-                    } else playlist
-                    if (mapMissingPlaylistSongs(destination, songs) > 0) {
-                        if (playlist.id == 0L) seedImportedPlaylistSource(destination, songs)
-                        insertedInto = destination.id
-                    }
-                }
-                insertedInto
-            } ?: return@launch
+            val importedId = saveLoadedPlaylist(playlist, songs, ::ownsRequest) ?: return@launch
             if (playlist.id == 0L && ProfileWorkOwner.isBound(app, owner)) {
                 profileDataPrefs(app, owner.id).saveImportedPlaylistSort(listOf(importedId))
             }
@@ -80,6 +69,25 @@ internal fun launchLoadedPlaylistImport(
     }
 }
 
+private suspend fun saveLoadedPlaylist(
+    playlist: Playlist,
+    songs: List<Song>,
+    ownsRequest: () -> Boolean,
+): Long? = Database.awaitWriteBatch {
+    var insertedInto: Long? = null
+    transaction {
+        if (!ownsRequest()) return@transaction
+        val destination = if (playlist.id == 0L) {
+            playlist.copy(id = playlistTable.insert(playlist))
+        } else playlist
+        if (mapMissingPlaylistSongs(destination, songs) > 0) {
+            if (playlist.id == 0L) seedImportedPlaylistSource(destination, songs)
+            insertedInto = destination.id
+        }
+    }
+    insertedInto
+}
+
 internal enum class PlaylistLinkImportResult(@StringRes val error: Int?) {
     Imported(null),
     Offline(R.string.common_load_failed_no_connection),
@@ -90,7 +98,7 @@ internal enum class PlaylistLinkImportResult(@StringRes val error: Int?) {
 }
 
 /** Imports a complete source into the profile that submitted the link. */
-@androidx.annotation.OptIn(UnstableApi::class)
+@AndroidOptIn(UnstableApi::class)
 internal suspend fun importPlaylistLink(
     context: Context,
     playlistId: String,
@@ -105,9 +113,7 @@ internal suspend fun importPlaylistLink(
 
     return withContext(NzikDispatchers.DATA) {
         try {
-            val target = targetPlaylistId?.let {
-                checkNotNull(Database.playlistTable.findById(it).first()) { "Import target playlist no longer exists" }
-            }
+            val target = findImportTarget(targetPlaylistId)
             if (OfflineMode.enabled(app)) return@withContext PlaylistLinkImportResult.Offline
             val source = loadOnlinePlaylistContent(browseId, fetchAllowed = ::ownsSource)
             if (!ownsSource()) return@withContext PlaylistLinkImportResult.Failed
@@ -120,29 +126,11 @@ internal suspend fun importPlaylistLink(
             ensureActive()
             val imported = if (target != null) {
                 importSongsToPlaylist(target, songs, owner, requestAllowed = ::ownsSource)
-            } else withContext(NonCancellable) {
-                val created = Database.awaitWriteBatch {
-                    var committed: Playlist? = null
-                    transaction {
-                        if (!ownsSource()) return@transaction
-                        val playlist = Playlist(
-                            name = app.portablePlaylistName(source.title ?: app.getString(R.string.playlist_youtube_title)),
-                            browseId = browseId,
-                        ).withSourcePlaylistOwner(source.channel)
-                        val target = playlist.copy(id = playlistTable.insert(playlist))
-                        mergeCsvImportSongs(songs, replaceDislikesWithFavorites = likeImportedSongs)
-                        mapIgnore(target, *songs.toTypedArray())
-                        seedImportedPlaylistSource(target, songs)
-                        committed = target
-                    }
-                    committed
-                }
-                if (created != null) {
-                    if (ProfileWorkOwner.isBound(app, owner)) {
-                        app.preferences.saveImportedPlaylistSort(listOf(created.id))
-                    }
-                }
-                created != null
+            } else createLinkedPlaylist(app, owner, songs, likeImportedSongs, ::ownsSource) {
+                Playlist(
+                    name = app.portablePlaylistName(source.title ?: app.getString(R.string.playlist_youtube_title)),
+                    browseId = browseId,
+                ).withSourcePlaylistOwner(source.channel)
             }
             if (imported) PlaylistLinkImportResult.Imported else PlaylistLinkImportResult.Failed
         } catch (cancelled: CancellationException) {
@@ -152,4 +140,36 @@ internal suspend fun importPlaylistLink(
             PlaylistLinkImportResult.Failed
         }
     }
+}
+
+private suspend fun findImportTarget(targetPlaylistId: Long?): Playlist? =
+    targetPlaylistId?.let {
+        checkNotNull(Database.playlistTable.findById(it).first()) { "Import target playlist no longer exists" }
+    }
+
+private suspend fun createLinkedPlaylist(
+    app: Context,
+    owner: ProfileStorageIdentity,
+    songs: List<Song>,
+    likeImportedSongs: Boolean,
+    ownsSource: () -> Boolean,
+    draft: () -> Playlist,
+): Boolean = withContext(NonCancellable) {
+    val created = Database.awaitWriteBatch {
+        var committed: Playlist? = null
+        transaction {
+            if (!ownsSource()) return@transaction
+            val playlist = draft()
+            val target = playlist.copy(id = playlistTable.insert(playlist))
+            mergeCsvImportSongs(songs, replaceDislikesWithFavorites = likeImportedSongs)
+            mapIgnore(target, *songs.toTypedArray())
+            seedImportedPlaylistSource(target, songs)
+            committed = target
+        }
+        committed
+    }
+    if (created != null && ProfileWorkOwner.isBound(app, owner)) {
+        app.preferences.saveImportedPlaylistSort(listOf(created.id))
+    }
+    created != null
 }

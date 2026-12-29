@@ -37,25 +37,8 @@ internal fun launchSavedPlaylistBookmarkToggle(
         try {
             val updated = withContext(NzikDispatchers.DATA) {
                 youtubePlaylistMirrorLock.withLock {
-                    playlistSourceLock(request.owner, playlist.id).withLock row@{
-                        if (!request.isCurrent()) return@row null
-                        val current = Database.playlistTable.findById(playlist.id).first()
-                            ?.takeIf { it.browseId == browseId && isPlaylistBookmarked(it) == wasBookmarked }
-                            ?: return@row null
-                        val mirror = Database.playlistSourceStateTable.find(current.id)
-                        val remoteId = browseId.removePrefix("VL")
-                        val accountKey = request.accountKey()
-                        if (mirror?.mirrorAccountKey != null &&
-                            (mirror.mirrorPlaylistId != remoteId || mirror.mirrorAccountKey != accountKey)
-                        ) return@row null
-                        if (!request.isCurrent()) return@row null
-                        val push = accountKey != null && canPushPlaylistBookmark(app)
-                        if (push) request.changeRemote(remoteId, bookmarked).getOrThrow()
-                        commitSavedPlaylistBookmark(
-                            current, bookmarked,
-                            verifiedAccountKey = accountKey.takeIf { push && bookmarked && !current.isEditable },
-                            isCurrentProfile = request::isCurrent,
-                        )
+                    playlistSourceLock(request.owner, playlist.id).withLock {
+                        request.updateSavedBookmark(app, playlist, browseId, wasBookmarked, bookmarked)
                     }
                 }
             }
@@ -75,6 +58,43 @@ internal fun launchSavedPlaylistBookmarkToggle(
             onFinished()
         }
     }
+}
+
+private suspend fun PlaylistBookmarkRequest.updateSavedBookmark(
+    app: Context,
+    playlist: Playlist,
+    browseId: String,
+    wasBookmarked: Boolean,
+    bookmarked: Boolean,
+): Playlist? {
+    if (!isCurrent()) return null
+    val current = Database.playlistTable.findById(playlist.id).first()
+        ?.takeIf { it.browseId == browseId && isPlaylistBookmarked(it) == wasBookmarked }
+        ?: return null
+    val mirror = Database.playlistSourceStateTable.find(current.id)
+    val remoteId = browseId.removePrefix("VL")
+    val accountKey = accountKey()
+    if (mirror?.mirrorAccountKey != null &&
+        (mirror.mirrorPlaylistId != remoteId || mirror.mirrorAccountKey != accountKey)
+    ) return null
+    if (!isCurrent()) return null
+    return pushAndCommit(app, current, remoteId, bookmarked, accountKey)
+}
+
+private suspend fun PlaylistBookmarkRequest.pushAndCommit(
+    app: Context,
+    current: Playlist,
+    remoteId: String,
+    bookmarked: Boolean,
+    accountKey: String?,
+): Playlist? {
+    val push = accountKey != null && canPushPlaylistBookmark(app)
+    if (push) changeRemote(remoteId, bookmarked).getOrThrow()
+    return commitSavedPlaylistBookmark(
+        current, bookmarked,
+        verifiedAccountKey = accountKey.takeIf { push && bookmarked && !current.isEditable },
+        isCurrentProfile = this::isCurrent,
+    )
 }
 
 /** Updates the latest row without overwriting metadata changed during a remote request. */

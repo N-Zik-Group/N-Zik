@@ -1,27 +1,28 @@
 package app.n_zik.android.feature.library.playlists.import
 
+import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 import app.n_zik.android.R
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.formatting.formatAsDuration
+import app.n_zik.android.core.media.splitArtistNames
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.data.metadata.withoutUntrustedExplicitClearPrefix
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
+import app.n_zik.android.data.sync.playlistYouTubeAccount
+import app.n_zik.android.feature.library.playlists.actions.importServiceSongsToPlaylist
+import app.n_zik.android.feature.library.playlists.actions.importSongsToPlaylist
+import app.n_zik.android.feature.library.playlists.actions.recordServiceImportPositions
 import app.n_zik.android.feature.rewind.data.RewindPlaylists.portablePlaylistName
-import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.formatting.formatAsDuration
-import app.n_zik.android.feature.library.playlists.actions.importServiceSongsToPlaylist
-import app.n_zik.android.feature.library.playlists.actions.importSongsToPlaylist
-import app.n_zik.android.data.sync.playlistYouTubeAccount
-import app.n_zik.android.feature.library.playlists.actions.recordServiceImportPositions
-import app.n_zik.android.core.media.splitArtistNames
 
 internal suspend fun importPlaylistService(
     uri: Uri,
@@ -38,44 +39,12 @@ internal suspend fun importPlaylistService(
     val confirmedDestination = if (targetPlaylistId > 0L) {
         Database.playlistTable.findById(targetPlaylistId).first() ?: return false
     } else null
-    var fileName = uri.lastPathSegment ?: context.getString(R.string.playlist_import_default_name)
-    context.applicationContext.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-        if (cursor.moveToFirst() && nameIndex != -1) {
-            fileName = cursor.getString(nameIndex)
-        }
-    }
+    val fileName = serviceFileName(context, uri)
     var activePlaylistId = targetPlaylistId
-    var createPlaylist = false
-    val importedRows = mutableListOf<ImportedRow>()
     val beforeActions = mutableListOf<() -> Unit>()
-
-    checkNotNull(context.contentResolver.openInputStream(uri))
-        .use { inputStream ->
-
-            csvReader().open(inputStream) {
-                readAllWithHeaderAsSequence().forEachIndexed { index, row: Map<String, String> ->
-
-                    val isSpotifyFormat = row.containsKey("Track URI")
-                    val isRiplayFormat = row.containsKey("AlbumId") || row.containsKey("ArtistIds")
-                    val formatMatches = when (source?.removeSuffix("_HOMESONGS")) {
-                        "SPOTIFY_IMPORT" -> isSpotifyFormat
-                        "RIPLAY_IMPORT" -> isRiplayFormat && !isSpotifyFormat
-                        else -> true
-                    }
-                    require(formatMatches) { "CSV headers do not match the selected import source" }
-                    if (targetPlaylistId == 0L && (isSpotifyFormat || isRiplayFormat)) {
-                        createPlaylist = true
-                    }
-
-                    beforeActions += { beforeTransaction(index, row, fileName) }
-                    runCatching { parseServiceRow(row, isSpotifyFormat, likeImported) }
-                        .onSuccess { if (it != null) importedRows += it }
-                        .onFailure { Timber.tag("Import").w(it, "Skipping invalid service import row %d", index) }
-                }
-
-            }
-        }
+    val (importedRows, createPlaylist) = readServiceRows(context, uri, targetPlaylistId, source, likeImported) { index, row ->
+        beforeActions += { beforeTransaction(index, row, fileName) }
+    }
     if (importedRows.isEmpty()) return false
     val songs = importedRows.map { it.song }
     val onRecorded = { index: Int, position: Int ->
@@ -108,6 +77,55 @@ internal suspend fun importPlaylistService(
     }
     onImportComplete?.invoke(activePlaylistId)
     return true
+}
+
+private fun serviceFileName(context: Context, uri: Uri): String {
+    var fileName = uri.lastPathSegment ?: context.getString(R.string.playlist_import_default_name)
+    context.applicationContext.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (cursor.moveToFirst() && nameIndex != -1) {
+            fileName = cursor.getString(nameIndex)
+        }
+    }
+    return fileName
+}
+
+private fun readServiceRows(
+    context: Context,
+    uri: Uri,
+    targetPlaylistId: Long,
+    source: String?,
+    likeImported: Boolean,
+    onRow: (Int, Map<String, String>) -> Unit,
+): Pair<List<ImportedRow>, Boolean> {
+    var createPlaylist = false
+    val importedRows = mutableListOf<ImportedRow>()
+    checkNotNull(context.contentResolver.openInputStream(uri)).use { inputStream ->
+        csvReader().open(inputStream) {
+            readAllWithHeaderAsSequence().forEachIndexed { index, row: Map<String, String> ->
+                val isSpotifyFormat = row.containsKey("Track URI")
+                val isRiplayFormat = row.containsKey("AlbumId") || row.containsKey("ArtistIds")
+                validateServiceFormat(source, isSpotifyFormat, isRiplayFormat)
+                if (targetPlaylistId == 0L && (isSpotifyFormat || isRiplayFormat)) {
+                    createPlaylist = true
+                }
+                onRow(index, row)
+                runCatching { parseServiceRow(row, isSpotifyFormat, likeImported) }
+                    .onSuccess { if (it != null) importedRows += it }
+                    .onFailure { Timber.tag("Import").w(it, "Skipping invalid service import row %d", index) }
+            }
+        }
+    }
+    return importedRows to createPlaylist
+}
+
+private fun validateServiceFormat(source: String?, isSpotifyFormat: Boolean, isRiplayFormat: Boolean) {
+    val formatMatches = when (source?.removeSuffix("_HOMESONGS")) {
+        "SPOTIFY_IMPORT" -> isSpotifyFormat
+        "RIPLAY_IMPORT" -> isRiplayFormat && !isSpotifyFormat
+        else -> true
+    }
+    require(formatMatches) { "CSV headers do not match the selected import source" }
 }
 
 private data class ImportedRow(val song: Song, val album: Album, val artists: List<Artist>)

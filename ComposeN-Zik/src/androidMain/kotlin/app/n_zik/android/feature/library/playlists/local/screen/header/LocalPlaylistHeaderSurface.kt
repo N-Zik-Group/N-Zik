@@ -27,7 +27,6 @@ import app.n_zik.android.design.glass.policy.glassRenderer
 import app.n_zik.android.design.glass.policy.glassTint
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.styling.uiRoundnessShape
 
 private val LocalPlaylistHeaderInput = staticCompositionLocalOf<Backdrop?> { null }
@@ -36,8 +35,8 @@ private val LocalPlaylistHeaderInput = staticCompositionLocalOf<Backdrop?> { nul
 @Composable
 internal fun Modifier.localPlaylistHeaderSurface(settings: GlassSettings, exported: LayerBackdrop? = null): Modifier {
     val palette = colorPalette()
+    val shape = uiRoundnessShape()
     if (settings.usesGlassMaterial(GlassArea.SettingsCards)) {
-        val shape = uiRoundnessShape()
         return clip(shape).glassSettingsCardBackground(
             backgroundColor = palette.background0,
             cardColor = palette.background1,
@@ -47,7 +46,6 @@ internal fun Modifier.localPlaylistHeaderSurface(settings: GlassSettings, export
             sourceBackdrop = LocalPlaylistHeaderInput.current,
         )
     }
-    val shape = thumbnailShape()
     return background(palette.background1, shape)
         .glassSettingsCardRim(settings, shape, glassTint(settings))
 }

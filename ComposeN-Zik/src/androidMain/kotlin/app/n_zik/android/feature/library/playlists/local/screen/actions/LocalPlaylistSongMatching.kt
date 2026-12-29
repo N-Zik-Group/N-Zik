@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.library.playlists.local.screen.actions
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -14,22 +15,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-
-import app.n_zik.android.feature.search.dialog.SongMatchResultContent
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
+import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.matching.SongMatch
+import app.n_zik.android.data.matching.SongMatchRequest
+import app.n_zik.android.data.matching.SongMatchState
+import app.n_zik.android.data.matching.SongMatchStatus
+import app.n_zik.android.data.matching.openSongMatching
+import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.progress.InProgressDialog
-import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
-import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.data.matching.SongMatch
-import app.n_zik.android.data.matching.SongMatchRequest
-import app.n_zik.android.data.matching.SongMatchStatus
-import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.search.dialog.SongMatchResultContent
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.matching.openSongMatching
 
 internal data class LocalPlaylistMatchAction(
     val button: MenuIcon,
@@ -86,32 +87,55 @@ internal fun localPlaylistSongMatching(
 
     val runningMatch = songMatch?.takeIf { it.status == SongMatchStatus.Running }
     val showMatchProgress = runningMatch != null && runningMatch.requestId != hiddenMatchRequestId
+    PlaylistMatchProgress(songMatch, showMatchProgress) { hiddenMatchRequestId = songMatch?.requestId }
+    PlaylistMatchResults(songMatch, matchScopeKey, { !offlineMode && membershipEditable }, ::startMatch)
+
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val matchRunning = currentSongMatch?.status == SongMatchStatus.Running ||
+        currentSongMatch?.status == SongMatchStatus.Cancelling
+    val canStartAutomaticMatch = !inPreview && !onDeviceOnly && !offlineMode && membershipEditable &&
+        matchCandidates == null && !matchRunning && songMatch == null
+    MatchImportedSongs(lifecycle, canStartAutomaticMatch, items, matchScopeKey, context, playlistId)
+
+    val matchAlbumButton = remember {
+        object : MenuIcon, Descriptive {
+            override val iconId: Int = R.drawable.alert
+            override val messageId: Int = R.string.song_matching_action_open
+            @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
+            override fun onShortClick() { openMatch() }
+        }
+    }
+
+    return LocalPlaylistMatchAction(button = matchAlbumButton, isRunning = runningMatch != null)
+}
+
+@Composable
+private fun PlaylistMatchProgress(songMatch: SongMatchState?, showMatchProgress: Boolean, onDismiss: () -> Unit) {
     DialogPresence(visible = showMatchProgress) {
         InProgressDialog(
             total = songMatch?.total ?: 0,
             done = songMatch?.processed ?: 0,
             text = stringResource(R.string.song_matching_progress_title),
             message = stringResource(R.string.song_matching_background_message),
-            onDismiss = { hiddenMatchRequestId = songMatch?.requestId },
+            onDismiss = onDismiss,
             onCancel = { songMatch?.let { SongMatch.cancel(it.requestId) } },
         )
     }
+}
 
-    val matchResult = songMatch?.takeIf {
-        it.total > 0 && (
-            it.status == SongMatchStatus.Finished ||
-                it.status == SongMatchStatus.Cancelled ||
-                (it.status == SongMatchStatus.Failed && it.failedIds.isNotEmpty())
-            )
-    }
+@Composable
+private fun PlaylistMatchResults(
+    songMatch: SongMatchState?,
+    matchScopeKey: String,
+    canRetry: () -> Boolean,
+    startMatch: (List<Song>) -> Unit,
+) {
+    val matchResult = songMatch?.takeIf { it.hasVisibleResult() }
     DialogPresence(target = matchResult) { result ->
-        SongMatchResultContent(result, matchScopeKey, { !offlineMode && membershipEditable }, ::startMatch)
+        SongMatchResultContent(result, matchScopeKey, canRetry, startMatch)
     }
 
-    val unshownMatch = songMatch?.takeIf {
-        (it.status == SongMatchStatus.Failed && it.failedIds.isEmpty()) ||
-            (it.total == 0 && (it.status == SongMatchStatus.Finished || it.status == SongMatchStatus.Cancelled))
-    }
+    val unshownMatch = songMatch?.takeIf { it.shouldDismissResult() }
     LaunchedEffect(unshownMatch?.requestId) {
         if (unshownMatch != null) {
             if (unshownMatch.status == SongMatchStatus.Failed) {
@@ -120,12 +144,28 @@ internal fun localPlaylistSongMatching(
             SongMatch.dismiss(unshownMatch.requestId)
         }
     }
+}
 
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val matchRunning = currentSongMatch?.status == SongMatchStatus.Running ||
-        currentSongMatch?.status == SongMatchStatus.Cancelling
-    val canStartAutomaticMatch = !inPreview && !onDeviceOnly && !offlineMode && membershipEditable &&
-        matchCandidates == null && !matchRunning && songMatch == null
+private fun SongMatchState.hasVisibleResult(): Boolean =
+    total > 0 && (
+        status == SongMatchStatus.Finished ||
+            status == SongMatchStatus.Cancelled ||
+            (status == SongMatchStatus.Failed && failedIds.isNotEmpty())
+        )
+
+private fun SongMatchState.shouldDismissResult(): Boolean =
+    (status == SongMatchStatus.Failed && failedIds.isEmpty()) ||
+        (total == 0 && (status == SongMatchStatus.Finished || status == SongMatchStatus.Cancelled))
+
+@Composable
+private fun MatchImportedSongs(
+    lifecycle: Lifecycle,
+    canStartAutomaticMatch: Boolean,
+    items: List<Song>,
+    matchScopeKey: String,
+    context: Context,
+    playlistId: Long,
+) {
     val automaticMatchSongs = remember(canStartAutomaticMatch, items) {
         if (!canStartAutomaticMatch) emptyList()
         else items.filter { song ->
@@ -142,15 +182,4 @@ internal fun localPlaylistSongMatching(
             )
         }
     }
-
-    val matchAlbumButton = remember {
-        object : MenuIcon, Descriptive {
-            override val iconId: Int = R.drawable.alert
-            override val messageId: Int = R.string.song_matching_action_open
-            @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
-            override fun onShortClick() { openMatch() }
-        }
-    }
-
-    return LocalPlaylistMatchAction(button = matchAlbumButton, isRunning = runningMatch != null)
 }

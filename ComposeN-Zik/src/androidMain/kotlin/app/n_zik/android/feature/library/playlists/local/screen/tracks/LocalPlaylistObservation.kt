@@ -6,34 +6,33 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.isYouTubePlaylistSource
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.downloads.submission.completedDownloadRequestIds
 import app.n_zik.android.data.ondevice.DeviceLibraryResults
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.observeDeviceLibrary
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.data.downloads.submission.completedDownloadRequestIds
-import app.n_zik.android.feature.library.options.PlaylistSongSortBy
+import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.feature.library.options.PlaylistSongSortBy
+import app.n_zik.android.feature.library.playlists.local.screen.actions.PlaylistSongsSort
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.design.items.Playlist
-import app.n_zik.android.feature.library.playlists.local.screen.actions.PlaylistSongsSort
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.settings.preferences
 
 @Composable
 internal fun observeLocalPlaylist(
@@ -77,31 +76,9 @@ internal fun observeLocalPlaylistTracks(
         !isYouTubePlaylistSource(playlist.browseId, playlist.isYoutubePlaylist)
     val deviceSortOrder = sort.sortOrder.takeIf { sort.sortBy == PlaylistSongSortBy.OnDevice }
 
-    val loadedItemsState = remember( sort.sortBy, sort.sortOrder, preview ) {
-        if (preview != null) flowOf(ThemePreviewDemo.queue)
-        else if (sort.sortBy == PlaylistSongSortBy.Downloaded) {
-            val sortOrder = sort.sortOrder
-            val completedIds = MyDownloadHelper.visibleDownloads
-                .map { it.completedDownloadRequestIds() }
-                .distinctUntilChanged()
-            Database.songPlaylistMapTable
-                    .sortSongs( playlistId, PlaylistSongSortBy.Title, SortOrder.Ascending )
-                    .combine(completedIds) { list, downloaded ->
-                        if (sortOrder == SortOrder.Ascending) {
-                            list.sortedByDescending { it.id in downloaded }
-                        } else {
-                            list.sortedBy { it.id in downloaded }
-                        }
-                    }
-                    .flowOn( NzikDispatchers.DATA )
-                    .distinctUntilChanged()
-        } else {
-            Database.songPlaylistMapTable
-                    .sortSongs( playlistId, sort.sortBy, if (deviceSortOrder != null) SortOrder.Ascending else sort.sortOrder )
-                    .flowOn( NzikDispatchers.DATA )
-                    .distinctUntilChanged()
-        }
-    }.collectAsStateWithLifecycle( null, context = NzikDispatchers.DATA )
+    val loadedItemsState = remember(sort.sortBy, sort.sortOrder, preview) {
+        playlistTrackFlow(playlistId, preview, sort, deviceSortOrder)
+    }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
     val loadedItems by loadedItemsState
     val playlistTracks = loadedItems.orEmpty()
     val hasDeviceTracks = playlistTracks.any { it.isLocal }
@@ -125,15 +102,58 @@ internal fun observeLocalPlaylistTracks(
     }
     val sortPreferenceKey = "PlaylistSongsSortBy_$playlistId"
     LaunchedEffect(playlist, playlistTracks, preview) {
-        if (preview != null || playlist == null || playlistTracks.isEmpty()) return@LaunchedEffect
-        if (context.preferences.contains(sortPreferenceKey)) return@LaunchedEffect
-        val initialSort = defaultPlaylistSongSort(playlist.browseId, isRewindPlaylist, playlistTracks)
-        if (initialSort != PlaylistSongSortBy.Title) sort.sortBy = initialSort
+        applyInitialSort(context, playlist, playlistTracks, preview, sortPreferenceKey, isRewindPlaylist, sort)
     }
     return LocalPlaylistObservation(
         loadedItemsState, scanState, items, playlistTracks, deviceOnlyPlaylist,
         hasDeviceTracks, profileOwner, deviceSortOrder, needsDeviceScan, sortPreferenceKey,
     )
+}
+
+private fun playlistTrackFlow(
+    playlistId: Long,
+    preview: ThemePreviewSession?,
+    sort: PlaylistSongsSort,
+    deviceSortOrder: SortOrder?,
+): Flow<List<Song>> {
+    if (preview != null) return flowOf(ThemePreviewDemo.queue)
+    if (sort.sortBy == PlaylistSongSortBy.Downloaded) return downloadedTrackFlow(playlistId, sort.sortOrder)
+    return Database.songPlaylistMapTable
+        .sortSongs(playlistId, sort.sortBy, if (deviceSortOrder != null) SortOrder.Ascending else sort.sortOrder)
+        .flowOn(NzikDispatchers.DATA)
+        .distinctUntilChanged()
+}
+
+private fun downloadedTrackFlow(playlistId: Long, sortOrder: SortOrder): Flow<List<Song>> {
+    val completedIds = MyDownloadHelper.visibleDownloads
+        .map { it.completedDownloadRequestIds() }
+        .distinctUntilChanged()
+    return Database.songPlaylistMapTable
+        .sortSongs(playlistId, PlaylistSongSortBy.Title, SortOrder.Ascending)
+        .combine(completedIds) { list, downloaded ->
+            if (sortOrder == SortOrder.Ascending) {
+                list.sortedByDescending { it.id in downloaded }
+            } else {
+                list.sortedBy { it.id in downloaded }
+            }
+        }
+        .flowOn(NzikDispatchers.DATA)
+        .distinctUntilChanged()
+}
+
+private fun applyInitialSort(
+    context: Context,
+    playlist: Playlist?,
+    playlistTracks: List<Song>,
+    preview: ThemePreviewSession?,
+    sortPreferenceKey: String,
+    isRewindPlaylist: Boolean,
+    sort: PlaylistSongsSort,
+) {
+    if (preview != null || playlist == null || playlistTracks.isEmpty()) return
+    if (context.preferences.contains(sortPreferenceKey)) return
+    val initialSort = defaultPlaylistSongSort(playlist.browseId, isRewindPlaylist, playlistTracks)
+    if (initialSort != PlaylistSongSortBy.Title) sort.sortBy = initialSort
 }
 
 internal fun defaultPlaylistSongSort(

@@ -17,31 +17,32 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.playlists.menu.actions.PlaylistOwner
-import app.n_zik.android.feature.library.playlists.menu.online.canPushPlaylistBookmark
-import app.n_zik.android.feature.library.playlists.menu.actions.withSourcePlaylistOwner
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.findMusicBookmarkByBrowseId
 import app.n_zik.android.data.database.mappings.findMusicBookmarkRows
 import app.n_zik.android.data.database.mappings.isPlaylistBookmarked
 import app.n_zik.android.data.database.mappings.isPodcastBrowseId
+import app.n_zik.android.data.database.tables.MusicPlaylistBookmarkRow
+import app.n_zik.android.data.downloads.MyDownloadHelper
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.feature.rewind.data.RewindPlaylists.portablePlaylistName
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.data.sync.bindCreatedYouTubePlaylistMirror
 import app.n_zik.android.data.sync.playlistSourceLock
 import app.n_zik.android.data.sync.playlistYouTubeAccount
 import app.n_zik.android.data.sync.verifiedPlaylistMirrorAccountKey
 import app.n_zik.android.data.sync.youtubePlaylistMirrorLock
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.library.playlists.menu.actions.PlaylistOwner
+import app.n_zik.android.feature.library.playlists.menu.actions.withSourcePlaylistOwner
+import app.n_zik.android.feature.library.playlists.menu.online.canPushPlaylistBookmark
+import app.n_zik.android.feature.rewind.data.RewindPlaylists.portablePlaylistName
+import app.n_zik.android.models.Playlist
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.session.YouTubeSession
 import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.session.YouTubeSession
 
 /** Captures the account and profile that requested the bookmark change. */
 internal class PlaylistBookmarkRequest private constructor(
@@ -106,8 +107,32 @@ internal suspend fun toggleOnlinePlaylistBookmark(
     if (!request.isCurrent()) return@withLock null
     val first = Database.playlistTable.findMusicBookmarkRows(browseId, accountKey).first().firstOrNull()
 
-    suspend fun updateAndPush(): OnlinePlaylistBookmarkResult? {
-        val (updated, inserted) = Database.awaitWriteBatch {
+    val change = OnlineBookmarkChange(request, draft, browseId, remoteId, accountKey, wasBookmarked, completeTracks)
+
+    val target = first?.takeIf { wasBookmarked || it.isAccountMirror || !it.playlist.isEditable }
+    if (target == null) change.updateAndPush(first)
+    else playlistSourceLock(request.owner, target.playlist.id).withLock { change.updateAndPush(first) }
+}
+
+private class OnlineBookmarkChange(
+    private val request: PlaylistBookmarkRequest,
+    private val draft: Playlist,
+    private val browseId: String,
+    private val remoteId: String,
+    private val accountKey: String?,
+    private val wasBookmarked: Boolean,
+    private val completeTracks: List<MediaItem>?,
+) {
+    suspend fun updateAndPush(first: MusicPlaylistBookmarkRow?): OnlinePlaylistBookmarkResult? {
+        val (updated, inserted) = save(first) ?: return null
+        val remoteSyncFailed = if (inserted) {
+            playlistSourceLock(request.owner, updated.id).withLock { push(updated, inserted) }
+        } else push(updated, inserted)
+        return OnlinePlaylistBookmarkResult(updated, remoteSyncFailed)
+    }
+
+    private suspend fun save(first: MusicPlaylistBookmarkRow?): Pair<Playlist, Boolean>? =
+        Database.awaitWriteBatch {
             var saved: Pair<Playlist, Boolean>? = null
             transaction {
                 if (!request.isCurrent()) return@transaction
@@ -116,54 +141,60 @@ internal suspend fun toggleOnlinePlaylistBookmark(
                 if (preferred?.playlist?.id != first?.playlist?.id ||
                     isPlaylistBookmarked(preferred?.playlist) != wasBookmarked || !request.isCurrent()
                 ) return@transaction
-                if (wasBookmarked && preferred != null) {
-                    val affected = if (preferred.isAccountMirror) listOf(preferred) else rows
-                    affected.filter { it.playlist.isYoutubePlaylist }.forEach {
-                        playlistTable.update(it.playlist.copy(isYoutubePlaylist = false))
-                    }
-                    saved = preferred.playlist.copy(isYoutubePlaylist = false) to false
-                } else if (preferred != null && (preferred.isAccountMirror || !preferred.playlist.isEditable)) {
-                    val changed = preferred.playlist.copy(isYoutubePlaylist = true)
-                    if (playlistTable.update(changed) > 0) saved = changed to false
-                } else {
-                    val playlist = draft.copy(id = 0, browseId = "VL$remoteId", isYoutubePlaylist = true, isEditable = false)
-                    val created = playlist.copy(id = playlistTable.insert(playlist))
-                    if (!completeTracks.isNullOrEmpty()) mapIgnore(created, *completeTracks.toTypedArray())
-                    saved = created to true
-                }
+                saved = updateBookmark(preferred, rows)
             }
             saved
-        } ?: return null
-
-        suspend fun push(): Boolean {
-            if (accountKey == null || !request.isCurrent() || !canPushPlaylistBookmark(request.app)) return false
-            val latest = Database.playlistTable.findById(updated.id).first()
-            if (latest == null || latest.browseId != updated.browseId || latest.isYoutubePlaylist != updated.isYoutubePlaylist ||
-                !request.isCurrent()
-            ) return false
-            val pushed = request.changeRemote(remoteId, updated.isYoutubePlaylist)
-            val error = pushed.exceptionOrNull()
-            if (error is CancellationException) throw error
-            if (error != null) {
-                Timber.tag("PlaylistBookmark").w(error, "Could not push the playlist bookmark")
-            } else if (inserted || (!wasBookmarked && !updated.isEditable)) {
-                Database.transaction {
-                    val current = playlistTable.findById(updated.id).first()
-                    if (request.isCurrent() && current != null && current.browseId == updated.browseId && current.isYoutubePlaylist) {
-                        bindCreatedYouTubePlaylistMirror(current, accountKey)
-                    }
-                }
-            }
-            return error != null
         }
-        val remoteSyncFailed = if (inserted) playlistSourceLock(request.owner, updated.id).withLock { push() }
-            else push()
-        return OnlinePlaylistBookmarkResult(updated, remoteSyncFailed)
+
+    private suspend fun Database.updateBookmark(
+        preferred: MusicPlaylistBookmarkRow?,
+        rows: List<MusicPlaylistBookmarkRow>,
+    ): Pair<Playlist, Boolean>? {
+        if (wasBookmarked && preferred != null) {
+            val affected = if (preferred.isAccountMirror) listOf(preferred) else rows
+            affected.filter { it.playlist.isYoutubePlaylist }.forEach {
+                playlistTable.update(it.playlist.copy(isYoutubePlaylist = false))
+            }
+            return preferred.playlist.copy(isYoutubePlaylist = false) to false
+        }
+        if (preferred != null && (preferred.isAccountMirror || !preferred.playlist.isEditable)) {
+            val changed = preferred.playlist.copy(isYoutubePlaylist = true)
+            return if (playlistTable.update(changed) > 0) changed to false else null
+        }
+        val playlist = draft.copy(id = 0, browseId = "VL$remoteId", isYoutubePlaylist = true, isEditable = false)
+        val created = playlist.copy(id = playlistTable.insert(playlist))
+        if (!completeTracks.isNullOrEmpty()) mapIgnore(created, *completeTracks.toTypedArray())
+        return created to true
     }
 
-    val target = first?.takeIf { wasBookmarked || it.isAccountMirror || !it.playlist.isEditable }
-    if (target == null) updateAndPush()
-    else playlistSourceLock(request.owner, target.playlist.id).withLock { updateAndPush() }
+    private suspend fun push(updated: Playlist, inserted: Boolean): Boolean {
+        if (accountKey == null || !request.isCurrent() || !canPushPlaylistBookmark(request.app)) return false
+        if (!canStillPush(updated)) return false
+        val pushed = request.changeRemote(remoteId, updated.isYoutubePlaylist)
+        val error = pushed.exceptionOrNull()
+        if (error is CancellationException) throw error
+        if (error != null) {
+            Timber.tag("PlaylistBookmark").w(error, "Could not push the playlist bookmark")
+        } else if (inserted || (!wasBookmarked && !updated.isEditable)) {
+            bindMirror(updated, accountKey)
+        }
+        return error != null
+    }
+
+    private suspend fun canStillPush(updated: Playlist): Boolean {
+        val latest = Database.playlistTable.findById(updated.id).first()
+        return latest != null && latest.browseId == updated.browseId && latest.isYoutubePlaylist == updated.isYoutubePlaylist &&
+            request.isCurrent()
+    }
+
+    private suspend fun bindMirror(updated: Playlist, accountKey: String) {
+        Database.transaction {
+            val current = playlistTable.findById(updated.id).first()
+            if (request.isCurrent() && current != null && current.browseId == updated.browseId && current.isYoutubePlaylist) {
+                bindCreatedYouTubePlaylistMirror(current, accountKey)
+            }
+        }
+    }
 }
 
 @UnstableApi

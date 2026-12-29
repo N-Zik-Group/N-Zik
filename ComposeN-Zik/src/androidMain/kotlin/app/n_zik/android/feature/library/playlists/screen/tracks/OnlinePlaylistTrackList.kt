@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.library.playlists.screen.tracks
 
+import android.content.Context
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,30 +28,32 @@ import dev.rebelonion.translator.Translator
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.app.navigation.floating.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
+import app.n_zik.android.core.media.options.DownloadedStateMedia
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.settings.options.Languages
+import app.n_zik.android.data.settings.playlistSwipeLeftActionKey
+import app.n_zik.android.data.settings.playlistSwipeRightActionKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.data.settings.showFloatingIconKey
 import app.n_zik.android.design.collection.CollectionPageStatus
 import app.n_zik.android.design.collection.CollectionRetryStatus
 import app.n_zik.android.design.collection.CollectionSmartShuffle
 import app.n_zik.android.design.collection.LayoutWithAdaptiveThumbnail
 import app.n_zik.android.design.icons.shuffleButtonIcon
-import app.n_zik.android.design.loading.LazyShimmer
-import app.n_zik.android.design.loading.rememberShimmerRows
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.core.media.options.DownloadedStateMedia
-import app.n_zik.android.data.settings.options.Languages
-import app.n_zik.android.feature.library.options.PlaylistSwipeAction
-import app.n_zik.android.models.Song
-import app.n_zik.android.app.navigation.floating.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.design.items.SongItemPlaceholders
-import app.n_zik.android.feature.library.playlists.screen.loading.PlaylistTrackLoad
+import app.n_zik.android.design.loading.LazyShimmer
+import app.n_zik.android.design.loading.ShimmerRows
+import app.n_zik.android.design.loading.rememberShimmerRows
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.data.settings.playlistSwipeLeftActionKey
-import app.n_zik.android.data.settings.playlistSwipeRightActionKey
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.settings.showFloatingIconKey
+import app.n_zik.android.feature.library.options.PlaylistSwipeAction
+import app.n_zik.android.feature.library.playlists.screen.loading.PlaylistTrackLoad
+import app.n_zik.android.models.Song
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.playlist.PlaylistPage
 
 @UnstableApi
 @OptIn(ExperimentalAnimationApi::class)
@@ -100,8 +104,6 @@ internal fun OnlinePlaylistTrackList(
         showSongPlaceholders || continuationLoading,
         if (showSongPlaceholders) 0 else trackRows.size,
     )
-    val continuationStop = trackLoad.continuationStop
-
     LayoutWithAdaptiveThumbnail(
         thumbnailContent = thumbnailContent,
         thumbnailContentPadding = rememberPageChromeContentPadding(),
@@ -164,27 +166,11 @@ internal fun OnlinePlaylistTrackList(
                     )
 
                     val visibleCount = filteredPageSongs.orEmpty().size
-                    if (!forceSongPlaceholders && playlistPage != null &&
-                        (continuationLoading || continuationStop != null ||
-                            !isMix && (playlistPage.declaredSongCount != null || playlistPage.loadedEntries != visibleCount))
-                    ) {
-                        if (continuationLoading) {
-                            item("playlist-continuation-loading", contentType = "loading") {
-                                LazyShimmer(rowFade) { SongItemPlaceholders(count = 1) }
-                            }
-                        } else item("playlist-continuation", contentType = "status") {
-                            OnlinePlaylistContinuationFooter(
-                                modifier = if (showSongPlaceholders) Modifier else rowFade.modifier(trackRows.size),
-                                isMix = isMix,
-                                stop = continuationStop,
-                                loaded = playlistPage.loadedEntries,
-                                declared = playlistPage.declaredSongCount,
-                                visible = visibleCount,
-                                onRetry = if (offlineMode) null else {
-                                    { if (!OfflineMode.enabled(context)) trackLoad.retry() }
-                                },
-                            )
-                        }
+                    if (!forceSongPlaceholders && playlistPage != null) {
+                        playlistContinuation(
+                            playlistPage, trackLoad, continuationLoading, visibleCount, isMix, rowFade,
+                            showSongPlaceholders, trackRows, offlineMode, context,
+                        )
                     }
                 }
             }
@@ -192,25 +178,66 @@ internal fun OnlinePlaylistTrackList(
             val showFloatingIcon by rememberPreference(showFloatingIconKey, false)
             if (!showLoadFailure && showFloatingIcon) FloatingActionsContainerWithScrollToTop(
                 lazyListState = lazyListState,
-                // Issue #866 (gh-866): app-wide shuffle confirmation flash.
                 iconId = shuffleButtonIcon(),
                 actionEnabled = shuffleEnabled,
                 onClick = shuffleSelection
             )
             if (showLoadFailure) {
-                Box(rowFade.modifier(0)) {
-                    CollectionPageStatus {
-                        val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
-                        CollectionRetryStatus(
-                            message = stringResource(
-                                if (offlineMode || !isOnline) R.string.common_load_failed_no_connection
-                                else R.string.common_load_failed,
-                            ),
-                            onRetry = trackLoad.retry.takeUnless { offlineMode },
-                        )
-                    }
-                }
+                PlaylistLoadFailure(rowFade, context, offlineMode, trackLoad)
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalAnimationApi::class)
+private fun LazyListScope.playlistContinuation(
+    playlistPage: PlaylistPage,
+    trackLoad: PlaylistTrackLoad,
+    continuationLoading: Boolean,
+    visibleCount: Int,
+    isMix: Boolean,
+    rowFade: ShimmerRows,
+    showSongPlaceholders: Boolean,
+    trackRows: List<PlaylistDisplayRow>,
+    offlineMode: Boolean,
+    context: Context,
+) {
+    val continuationStop = trackLoad.continuationStop
+    if (continuationLoading || continuationStop != null ||
+        !isMix && (playlistPage.declaredSongCount != null || playlistPage.loadedEntries != visibleCount)
+    ) {
+        if (continuationLoading) {
+            item("playlist-continuation-loading", contentType = "loading") {
+                LazyShimmer(rowFade) { SongItemPlaceholders(count = 1) }
+            }
+        } else item("playlist-continuation", contentType = "status") {
+            OnlinePlaylistContinuationFooter(
+                modifier = if (showSongPlaceholders) Modifier else rowFade.modifier(trackRows.size),
+                isMix = isMix,
+                stop = continuationStop,
+                loaded = playlistPage.loadedEntries,
+                declared = playlistPage.declaredSongCount,
+                visible = visibleCount,
+                onRetry = if (offlineMode) null else {
+                    { if (!OfflineMode.enabled(context)) trackLoad.retry() }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlaylistLoadFailure(rowFade: ShimmerRows, context: Context, offlineMode: Boolean, trackLoad: PlaylistTrackLoad) {
+    Box(rowFade.modifier(0)) {
+        CollectionPageStatus {
+            val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
+            CollectionRetryStatus(
+                message = stringResource(
+                    if (offlineMode || !isOnline) R.string.common_load_failed_no_connection
+                    else R.string.common_load_failed,
+                ),
+                onRetry = trackLoad.retry.takeUnless { offlineMode },
+            )
         }
     }
 }
