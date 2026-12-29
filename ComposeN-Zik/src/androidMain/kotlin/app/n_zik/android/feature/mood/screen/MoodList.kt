@@ -41,32 +41,28 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.albums.menu.OnlineAlbumItemMenu
-import app.n_zik.android.feature.library.artists.menu.OnlineArtistItemMenu
-import app.n_zik.android.feature.library.playlists.menu.online.OnlinePlaylistItemMenu
-import app.n_zik.android.feature.library.songs.menu.SongItemMenu
-import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.feature.player.video.menu.VideoItemMenu
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
-import app.n_zik.android.design.collection.CollectionPageStatus
-import app.n_zik.android.design.loading.forceLoadingShimmerPreview
-import app.n_zik.android.design.loading.rememberShimmerTransition
-import app.n_zik.android.design.swipe.SwipeablePlaylistItem
-import app.n_zik.android.design.state.persist.persist
+import app.n_zik.android.app.navigation.options.NavRoutes
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.PlaybackSurface
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.core.media.fromSurface
+import app.n_zik.android.core.media.options.DownloadedStateMedia
+import app.n_zik.android.data.database.mappings.artistEntryNames
+import app.n_zik.android.data.database.mappings.isPodcastBrowseId
 import app.n_zik.android.data.database.state.BookmarkStateManager
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.PlaylistStateManager
-import app.n_zik.android.data.database.mappings.artistEntryNames
-import app.n_zik.android.data.database.mappings.isPodcastBrowseId
-import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.core.media.options.DownloadedStateMedia
-import app.n_zik.android.app.navigation.options.NavRoutes
-import app.n_zik.android.feature.library.options.PlaylistSwipeAction
+import app.n_zik.android.data.downloads.startPlaylistRowDownload
 import app.n_zik.android.data.models.library.Mood
-import app.n_zik.android.models.Song
+import app.n_zik.android.data.settings.disableScrollingTextKey
+import app.n_zik.android.data.settings.playlistSwipeLeftActionKey
+import app.n_zik.android.data.settings.playlistSwipeRightActionKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.collection.CollectionPageStatus
 import app.n_zik.android.design.header.HeaderWithIcon
-import app.n_zik.android.design.loading.ItemTextPlaceholder
 import app.n_zik.android.design.items.AlbumItem
 import app.n_zik.android.design.items.AlbumItemPlaceholder
 import app.n_zik.android.design.items.ArtistItem
@@ -77,26 +73,30 @@ import app.n_zik.android.design.items.SongItem
 import app.n_zik.android.design.items.SongItemPlaceholder
 import app.n_zik.android.design.items.VideoItem
 import app.n_zik.android.design.items.VideoItemPlaceholder
+import app.n_zik.android.design.items.clipMediaItem
+import app.n_zik.android.design.loading.ItemTextPlaceholder
+import app.n_zik.android.design.loading.forceLoadingShimmerPreview
+import app.n_zik.android.design.loading.rememberShimmerTransition
+import app.n_zik.android.design.menu.state.LocalMenuState
+import app.n_zik.android.design.state.persist.persist
 import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.core.media.PlaybackSurface
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.media.asSong
 import app.n_zik.android.design.styling.center
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.disableScrollingTextKey
-import app.n_zik.android.playback.controls.forcePlay
-import app.n_zik.android.core.media.fromSurface
-import app.n_zik.android.playback.controls.enqueueFromSwipe
-import app.n_zik.android.playback.controls.playNextFromSwipe
-import app.n_zik.android.data.settings.playlistSwipeLeftActionKey
-import app.n_zik.android.data.settings.playlistSwipeRightActionKey
-import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.secondary
 import app.n_zik.android.design.styling.semiBold
-import app.n_zik.android.data.downloads.startPlaylistRowDownload
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.swipe.SwipeablePlaylistItem
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.library.albums.menu.OnlineAlbumItemMenu
+import app.n_zik.android.feature.library.artists.menu.OnlineArtistItemMenu
+import app.n_zik.android.feature.library.options.PlaylistSwipeAction
+import app.n_zik.android.feature.library.playlists.menu.online.OnlinePlaylistItemMenu
+import app.n_zik.android.feature.library.songs.menu.SongItemMenu
+import app.n_zik.android.feature.player.video.menu.VideoItemMenu
+import app.n_zik.android.playback.controls.enqueueFromSwipe
+import app.n_zik.android.playback.controls.forcePlay
+import app.n_zik.android.playback.controls.playNextFromSwipe
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.catalogue.BrowseResult
 import app.n_zik.innertube.requests.catalogue.browseCategory
@@ -131,17 +131,11 @@ fun MoodList(
 
     val lazyListState = rememberLazyListState()
 
-
     val sectionTextModifier = Modifier
         .padding(horizontal = 16.dp)
         .padding(top = 24.dp, bottom = 8.dp)
 
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
-
-    val menuState = LocalMenuState.current
-    val hapticFeedback = LocalHapticFeedback.current
-    val context = LocalContext.current
-    val binder = LocalPlayerServiceBinder.current
 
     Box(
         modifier = Modifier
@@ -152,11 +146,12 @@ fun MoodList(
         val transition = rememberShimmerTransition(moodPage == null)
         transition.Content {
             moodPage?.getOrNull()?.let { moodResult ->
-                val moodSongIds = remember(moodResult) {
+                val moodSongs = remember(moodResult) {
                     moodResult.items.flatMap { section ->
-                        section.items.filterIsInstance<Innertube.SongItem>().mapNotNull { it.key }
-                    }.distinct()
+                        section.items.filterIsInstance<Innertube.SongItem>()
+                    }
                 }
+                val moodSongIds = remember(moodSongs) { moodSongs.mapNotNull { it.key }.distinct() }
                 val likeStatesMap by remember(moodSongIds) {
                     LikeStateManager.getLikeStates(moodSongIds)
                 }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
@@ -164,11 +159,6 @@ fun MoodList(
                     PlaylistStateManager.getPlaylistStates(moodSongIds)
                 }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-                val moodSongs = remember(moodResult) {
-                    moodResult.items.flatMap { section ->
-                        section.items.filterIsInstance<Innertube.SongItem>()
-                    }
-                }
                 val downloadsMapState by MyDownloadHelper.visibleDownloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.visibleDownloads.value, context = NzikDispatchers.DATA)
                 val downloadedIds by remember {
                     derivedStateOf {
@@ -177,11 +167,10 @@ fun MoodList(
                             .mapTo(HashSet()) { it.request.id }
                     }
                 }
-                val downloadStatesMap by remember {
-                    derivedStateOf {
-                        moodSongs.associate { song ->
-                            (song.key ?: "") to if ((song.key ?: "") in downloadedIds) DownloadedStateMedia.DOWNLOADED else DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
-                        }
+                val downloadStatesMap = remember(moodSongIds, downloadedIds) {
+                    moodSongIds.associateWith { key ->
+                        if (key in downloadedIds) DownloadedStateMedia.DOWNLOADED
+                        else DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
                     }
                 }
 
@@ -190,233 +179,46 @@ fun MoodList(
                 val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
 
                 CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
-                LazyColumn(
-                    contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
-                    state = lazyListState,
+                    LazyColumn(
+                        contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
+                        state = lazyListState,
 
-                    modifier = Modifier
-                        .background(colorPalette().background0)
-                        .fillMaxSize()
-                ) {
-                    item(
-                        key = "header",
-                        contentType = 0
+                        modifier = Modifier
+                            .background(colorPalette().background0)
+                            .fillMaxSize()
                     ) {
-                        MoodCategoryHeader(mood.name)
-                    }
-
-                    moodResult.items.filter { section -> section.items.any { it.key != defaultBrowseId } }.forEach { item ->
-                        item {
-                            BasicText(
-                                text = item.title,
-                                style = typography().m.semiBold,
-                                modifier = sectionTextModifier
-                            )
+                        item(
+                            key = "header",
+                            contentType = 0
+                        ) {
+                            MoodCategoryHeader(mood.name)
                         }
-                        item {
-                            val sectionAlbumKeys = remember(item) { item.items.filterIsInstance<Innertube.AlbumItem>().mapNotNull { it.key } }
-                            val sectionAlbumBookmarkStatesMap by remember(sectionAlbumKeys) {
-                                BookmarkStateManager.getAlbumBookmarkStates(sectionAlbumKeys)
-                            }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-                            val sectionArtistKeys = remember(item) { item.items.filterIsInstance<Innertube.ArtistItem>().mapNotNull { it.key } }
-                            val sectionArtistBookmarkStatesMap by remember(sectionArtistKeys) {
-                                BookmarkStateManager.getArtistBookmarkStates(sectionArtistKeys)
-                            }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-                            val sectionPlaylistKeys = remember(item) { item.items.filterIsInstance<Innertube.PlaylistItem>().mapNotNull { it.key } }
-                            val sectionPlaylistBookmarkStatesMap by remember(sectionPlaylistKeys) {
-                                BookmarkStateManager.getPlaylistBookmarkStates(sectionPlaylistKeys)
-                            }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-                            LazyRow {
-                                items(items = item.items, key = { it.key }) { childItem ->
-                                    if (childItem.key == defaultBrowseId) return@items
-                                    if (forceShimmer) {
-                                        when (childItem) {
-                                            is Innertube.AlbumItem -> AlbumItemPlaceholder(
-                                                thumbnailSizeDp, alternative = true,
-                                                metadataLines = if (childItem.year.isNullOrBlank()) 0 else 1,
-                                                title = childItem.title, metadata = childItem.year?.let(::listOf),
-                                            )
-                                            is Innertube.ArtistItem -> ArtistItemPlaceholder(
-                                                thumbnailSizeDp, alternative = true,
-                                                showSubscribers = childItem.subscribersCountText != null,
-                                                title = childItem.title, subscribers = childItem.subscribersCountText,
-                                            )
-                                            is Innertube.PlaylistItem -> PlaylistItemPlaceholder(
-                                                thumbnailSizeDp, alternative = true, showChannel = childItem.channel?.name != null,
-                                                title = childItem.title, channel = childItem.channel?.name,
-                                            )
-                                            is Innertube.SongItem -> SongItemPlaceholder(
-                                                Modifier.width(300.dp), title = childItem.title,
-                                                artist = childItem.authors.artistEntryNames().joinToString(", "),
-                                            )
-                                            is Innertube.VideoItem -> VideoItemPlaceholder(
-                                                72.dp, 128.dp, alternative = true,
-                                                video = childItem,
-                                            )
-                                            else -> Unit
-                                        }
-                                        return@items
-                                    }
-                                    when (childItem) {
-                                        is Innertube.AlbumItem -> AlbumItem(
-                                            album = childItem,
-                                            thumbnailSizeDp = thumbnailSizeDp,
-                                            alternative = true,
-                                            bookmarkState = sectionAlbumBookmarkStatesMap[childItem.key],
-                                            observeBookmarkState = false,
-                                            modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
-                                                onClick = {
-                                                    childItem.info?.endpoint?.browseId?.let {
-                                                        navController.navigate(route = "${NavRoutes.album.name}/$it")
-                                                    }
-                                                },
-                                                onLongClick = {
-                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    menuState.display {
-                                                        OnlineAlbumItemMenu(
-                                                            navController = navController,
-                                                            album = childItem
-                                                        ).MenuComponent()
-                                                    }
-                                                }
-                                            ),
-                                            disableScrollingText = disableScrollingText
-                                        )
-
-                                        is Innertube.ArtistItem -> ArtistItem(
-                                            artist = childItem,
-                                            thumbnailSizeDp = thumbnailSizeDp,
-                                            alternative = true,
-                                            bookmarkState = sectionArtistBookmarkStatesMap[childItem.key],
-                                            observeBookmarkState = false,
-                                            modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
-                                                onClick = {
-                                                    childItem.info?.endpoint?.browseId?.let {
-                                                        navController.navigate(route = "${NavRoutes.artist.name}/$it")
-                                                    }
-                                                },
-                                                onLongClick = {
-                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    menuState.display {
-                                                        OnlineArtistItemMenu(navController = navController, artist = childItem).MenuComponent()
-                                                    }
-                                                }
-                                            ),
-                                            disableScrollingText = disableScrollingText
-                                        )
-
-                                        is Innertube.PlaylistItem -> PlaylistItem(
-                                            playlist = childItem,
-                                            thumbnailSizeDp = thumbnailSizeDp,
-                                            alternative = true,
-                                            isBookmarked = sectionPlaylistBookmarkStatesMap[childItem.key],
-                                            modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
-                                                onClick = {
-                                                    childItem.info?.endpoint?.let { endpoint ->
-                                                        val route = if (isPodcastBrowseId(endpoint.browseId)) NavRoutes.podcast else NavRoutes.playlist
-                                                        navController.navigate(route = "${route.name}/${endpoint.browseId}")
-                                                    }
-                                                },
-                                                onLongClick = {
-                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    menuState.display {
-                                                        OnlinePlaylistItemMenu(
-                                                            navController = navController,
-                                                            playlist = childItem
-                                                        ).MenuComponent()
-                                                    }
-                                                }
-                                            ),
-                                            disableScrollingText = disableScrollingText
-                                        )
-
-                                        is Innertube.SongItem -> {
-                                            SwipeablePlaylistItem(
-                                                mediaItem = childItem.asMediaItem,
-                                                onPlayNext = { binder?.player.playNextFromSwipe(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods)) },
-                                                onDownload = { startPlaylistRowDownload(context, childItem.asMediaItem) },
-                                                onEnqueue = { binder?.player?.enqueueFromSwipe(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods)) },
-                                                downloadStateParam = downloadsMapState[childItem.key]?.state ?: Download.STATE_STOPPED,
-                                                downloadedStateMediaParam = downloadStatesMap[childItem.key] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
-                                                swipeLeftActionParam = playlistSwipeLeftAction,
-                                                swipeRightActionParam = playlistSwipeRightAction
-                                            ) {
-                                                SongItem(
-                                                    song = childItem.asMediaItem.asSong ?: Song.makePlaceholder(""),
-                                                    isLiked = likeStatesMap[childItem.key],
-                                                    inPlaylist = playlistStatesMap[childItem.key],
-                                                    navController = navController,
-                                                    modifier = Modifier.width(300.dp).clip(uiRoundnessShape()).combinedClickable(
-                                                        onClick = {
-                                                            binder?.stopRadio()
-                                                            binder?.player?.forcePlay(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods))
-                                                        },
-                                                        onLongClick = {
-                                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                            menuState.display {
-                                                                SongItemMenu(
-                                                                    navController = navController,
-                                                                    song = childItem.asMediaItem.asSong,
-                                                                    sourceMediaItem = { childItem.asMediaItem.fromSurface(PlaybackSurface.Moods) },
-                                                                ).MenuComponent()
-                                                            }
-                                                        }
-                                                    ),
-                                                    onClick = {
-                                                        binder?.stopRadio()
-                                                        binder?.player?.forcePlay(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods))
-                                                    }
-                                                )
-                                            }
-                                        }
-
-                                        is Innertube.VideoItem -> {
-                                            SwipeablePlaylistItem(
-                                                mediaItem = childItem.asMediaItem,
-                                                onPlayNext = { binder?.player.playNextFromSwipe(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods)) },
-                                                onDownload = { Toaster.w(R.string.search_video_download_unsupported_message) },
-                                                onEnqueue = { binder?.player?.enqueueFromSwipe(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods)) },
-                                                downloadStateParam = downloadsMapState[childItem.key]?.state ?: Download.STATE_STOPPED,
-                                                downloadedStateMediaParam = downloadStatesMap[childItem.key] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
-                                                swipeLeftActionParam = playlistSwipeLeftAction,
-                                                swipeRightActionParam = playlistSwipeRightAction
-                                            ) {
-                                                VideoItem(
-                                                    video = childItem,
-                                                    thumbnailWidthDp = 128.dp,
-                                                    thumbnailHeightDp = 72.dp,
-                                                    alternative = true,
-                                                    modifier = Modifier
-                                                        .background(colorPalette().background0)
-                                                        .clip(uiRoundnessShape()).combinedClickable(
-                                                            onClick = {
-                                                                binder?.stopRadio()
-                                                                binder?.player?.forcePlay(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods))
-                                                            },
-                                                            onLongClick = {
-                                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                                menuState.display {
-                                                                    VideoItemMenu(
-                                                                        navController = navController,
-                                                                        mediaItem = childItem.asMediaItem.fromSurface(PlaybackSurface.Moods)
-                                                                    ).MenuComponent()
-                                                                }
-                                                            }
-                                                        ),
-                                                    disableScrollingText = disableScrollingText
-                                                )
-                                            }
-                                        }
-
-                                        else -> {}
-                                    }
+                        moodResult.items.filter { section -> section.items.any { it.key != defaultBrowseId } }.forEach { item ->
+                            item {
+                                BasicText(
+                                    text = item.title,
+                                    style = typography().m.semiBold,
+                                    modifier = sectionTextModifier
+                                )
+                            }
+                            item {
+                                MoodSection(
+                                    item, thumbnailSizeDp, forceShimmer, disableScrollingText, navController,
+                                ) { child ->
+                                    MoodPlayableItem(
+                                        child, navController, disableScrollingText,
+                                        isLiked = likeStatesMap[child.key],
+                                        inPlaylist = playlistStatesMap[child.key],
+                                        downloadState = downloadsMapState[child.key]?.state ?: Download.STATE_STOPPED,
+                                        downloaded = downloadStatesMap[child.key] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
+                                        swipeLeft = playlistSwipeLeftAction,
+                                        swipeRight = playlistSwipeRightAction,
+                                    )
                                 }
                             }
                         }
                     }
-
-                }
                 }
             }
             if (moodPage?.exceptionOrNull() != null) {
@@ -442,6 +244,231 @@ fun MoodList(
                     MoodSectionPlaceholder(section, thumbnailSizeDp)
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
+@Composable
+private fun MoodSection(
+    item: BrowseResult.Item,
+    thumbnailSizeDp: Dp,
+    forceShimmer: Boolean,
+    disableScrollingText: Boolean,
+    navController: NavController,
+    playableItem: @Composable (Innertube.Item) -> Unit,
+) {
+    val menuState = LocalMenuState.current
+    val hapticFeedback = LocalHapticFeedback.current
+    val sectionAlbumKeys = remember(item) { item.items.filterIsInstance<Innertube.AlbumItem>().mapNotNull { it.key } }
+    val sectionAlbumBookmarkStatesMap by remember(sectionAlbumKeys) {
+        BookmarkStateManager.getAlbumBookmarkStates(sectionAlbumKeys)
+    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+    val sectionArtistKeys = remember(item) { item.items.filterIsInstance<Innertube.ArtistItem>().mapNotNull { it.key } }
+    val sectionArtistBookmarkStatesMap by remember(sectionArtistKeys) {
+        BookmarkStateManager.getArtistBookmarkStates(sectionArtistKeys)
+    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+    val sectionPlaylistKeys = remember(item) { item.items.filterIsInstance<Innertube.PlaylistItem>().mapNotNull { it.key } }
+    val sectionPlaylistBookmarkStatesMap by remember(sectionPlaylistKeys) {
+        BookmarkStateManager.getPlaylistBookmarkStates(sectionPlaylistKeys)
+    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+
+    LazyRow {
+        items(items = item.items, key = { it.key }, contentType = { it::class }) { childItem ->
+            if (childItem.key == defaultBrowseId) return@items
+            if (forceShimmer) {
+                MoodItemPlaceholder(childItem, thumbnailSizeDp)
+                return@items
+            }
+            when (childItem) {
+                is Innertube.AlbumItem -> AlbumItem(
+                    album = childItem,
+                    thumbnailSizeDp = thumbnailSizeDp,
+                    alternative = true,
+                    bookmarkState = sectionAlbumBookmarkStatesMap[childItem.key],
+                    observeBookmarkState = false,
+                    modifier = Modifier.clipMediaItem().combinedClickable(
+                        onClick = {
+                            childItem.info?.endpoint?.browseId?.let {
+                                navController.navigate(route = "${NavRoutes.album.name}/$it")
+                            }
+                        },
+                        onLongClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            menuState.display {
+                                OnlineAlbumItemMenu(
+                                    navController = navController,
+                                    album = childItem
+                                ).MenuComponent()
+                            }
+                        }
+                    ),
+                    disableScrollingText = disableScrollingText
+                )
+
+                is Innertube.ArtistItem -> ArtistItem(
+                    artist = childItem,
+                    thumbnailSizeDp = thumbnailSizeDp,
+                    alternative = true,
+                    bookmarkState = sectionArtistBookmarkStatesMap[childItem.key],
+                    observeBookmarkState = false,
+                    modifier = Modifier.clipMediaItem().combinedClickable(
+                        onClick = {
+                            childItem.info?.endpoint?.browseId?.let {
+                                navController.navigate(route = "${NavRoutes.artist.name}/$it")
+                            }
+                        },
+                        onLongClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            menuState.display {
+                                OnlineArtistItemMenu(navController = navController, artist = childItem).MenuComponent()
+                            }
+                        }
+                    ),
+                    disableScrollingText = disableScrollingText
+                )
+
+                is Innertube.PlaylistItem -> PlaylistItem(
+                    playlist = childItem,
+                    thumbnailSizeDp = thumbnailSizeDp,
+                    alternative = true,
+                    isBookmarked = sectionPlaylistBookmarkStatesMap[childItem.key],
+                    modifier = Modifier.clipMediaItem().combinedClickable(
+                        onClick = {
+                            childItem.info?.endpoint?.let { endpoint ->
+                                val route = if (isPodcastBrowseId(endpoint.browseId)) NavRoutes.podcast else NavRoutes.playlist
+                                navController.navigate(route = "${route.name}/${endpoint.browseId}")
+                            }
+                        },
+                        onLongClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            menuState.display {
+                                OnlinePlaylistItemMenu(
+                                    navController = navController,
+                                    playlist = childItem
+                                ).MenuComponent()
+                            }
+                        }
+                    ),
+                    disableScrollingText = disableScrollingText
+                )
+
+                is Innertube.SongItem, is Innertube.VideoItem -> playableItem(childItem)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoodItemPlaceholder(childItem: Innertube.Item, thumbnailSizeDp: Dp) {
+    when (childItem) {
+        is Innertube.AlbumItem -> AlbumItemPlaceholder(
+            thumbnailSizeDp, alternative = true,
+            metadataLines = if (childItem.year.isNullOrBlank()) 0 else 1,
+            title = childItem.title, metadata = childItem.year?.let(::listOf),
+        )
+        is Innertube.ArtistItem -> ArtistItemPlaceholder(
+            thumbnailSizeDp, alternative = true,
+            showSubscribers = childItem.subscribersCountText != null,
+            title = childItem.title, subscribers = childItem.subscribersCountText,
+        )
+        is Innertube.PlaylistItem -> PlaylistItemPlaceholder(
+            thumbnailSizeDp, alternative = true, showChannel = childItem.channel?.name != null,
+            title = childItem.title, channel = childItem.channel?.name,
+        )
+        is Innertube.SongItem -> SongItemPlaceholder(
+            Modifier.width(300.dp), title = childItem.title,
+            artist = childItem.authors.artistEntryNames().joinToString(", "),
+        )
+        is Innertube.VideoItem -> VideoItemPlaceholder(
+            72.dp, 128.dp, alternative = true,
+            video = childItem,
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
+@Composable
+private fun MoodPlayableItem(
+    childItem: Innertube.Item,
+    navController: NavController,
+    disableScrollingText: Boolean,
+    isLiked: Boolean?,
+    inPlaylist: Boolean?,
+    downloadState: Int,
+    downloaded: DownloadedStateMedia,
+    swipeLeft: PlaylistSwipeAction,
+    swipeRight: PlaylistSwipeAction,
+) {
+    val menuState = LocalMenuState.current
+    val hapticFeedback = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val binder = LocalPlayerServiceBinder.current
+    val media = when (childItem) {
+        is Innertube.SongItem -> childItem.asMediaItem
+        is Innertube.VideoItem -> childItem.asMediaItem
+        else -> return
+    }
+    fun play() {
+        binder?.stopRadio()
+        binder?.player?.forcePlay(media.fromSurface(PlaybackSurface.Moods))
+    }
+
+    SwipeablePlaylistItem(
+        mediaItem = media,
+        onPlayNext = { binder?.player.playNextFromSwipe(media.fromSurface(PlaybackSurface.Moods)) },
+        onDownload = {
+            if (childItem is Innertube.SongItem) startPlaylistRowDownload(context, media)
+            else Toaster.w(R.string.search_video_download_unsupported_message)
+        },
+        onEnqueue = { binder?.player?.enqueueFromSwipe(media.fromSurface(PlaybackSurface.Moods)) },
+        downloadStateParam = downloadState,
+        downloadedStateMediaParam = downloaded,
+        swipeLeftActionParam = swipeLeft,
+        swipeRightActionParam = swipeRight,
+    ) {
+        when (childItem) {
+            is Innertube.SongItem -> SongItem(
+                song = media.asSong,
+                isLiked = isLiked,
+                inPlaylist = inPlaylist,
+                navController = navController,
+                modifier = Modifier.width(300.dp).clip(uiRoundnessShape()).combinedClickable(
+                    onClick = ::play,
+                    onLongClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menuState.display {
+                            SongItemMenu(
+                                navController = navController,
+                                song = media.asSong,
+                                sourceMediaItem = { media.fromSurface(PlaybackSurface.Moods) },
+                            ).MenuComponent()
+                        }
+                    }
+                ),
+                onClick = ::play,
+            )
+            is Innertube.VideoItem -> VideoItem(
+                video = childItem,
+                thumbnailWidthDp = 128.dp,
+                thumbnailHeightDp = 72.dp,
+                alternative = true,
+                modifier = Modifier
+                    .background(colorPalette().background0)
+                    .clipMediaItem().combinedClickable(
+                        onClick = ::play,
+                        onLongClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            menuState.display {
+                                VideoItemMenu(
+                                    navController = navController,
+                                    mediaItem = media.fromSurface(PlaybackSurface.Moods)
+                                ).MenuComponent()
+                            }
+                        }
+                    ),
+                disableScrollingText = disableScrollingText
+            )
         }
     }
 }

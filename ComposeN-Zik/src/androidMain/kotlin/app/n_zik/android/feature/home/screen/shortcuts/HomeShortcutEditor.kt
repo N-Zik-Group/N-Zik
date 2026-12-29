@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import app.n_zik.android.data.metadata.displayTitle
-import app.n_zik.android.design.items.ExplicitBadge
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
@@ -34,30 +32,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.frame.ButtonRow
-import app.n_zik.android.design.dialog.common.frame.DialogButton
-import app.n_zik.android.design.dialog.common.frame.DialogFrame
-import app.n_zik.android.design.dialog.common.selection.ToggleItem
-import app.n_zik.android.design.dialog.common.selection.ToggleListDialog
-import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
-import app.n_zik.android.feature.search.components.bar.UnifiedSearchBar
-import app.n_zik.android.feature.home.screen.activity.HomeActivityData
-import app.n_zik.android.feature.home.screen.activity.allowedTitle
-import app.n_zik.android.feature.home.screen.activity.homeActivityFlow
-import app.n_zik.android.feature.home.screen.activity.homeShortcuts
-import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
-import app.n_zik.android.data.recommendations.HomeAccountIdentity
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.data.settings.pauseListenHistoryKey
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.styling.semiBold
-import app.n_zik.innertube.Innertube
 import app.n_zik.android.components.ui.screens.home.shortcuts.HOME_SHORTCUTS_KEY
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.components.ui.screens.home.shortcuts.QUICK_ACCESS_SIZE
@@ -67,6 +41,32 @@ import app.n_zik.android.components.ui.screens.home.shortcuts.currentPin
 import app.n_zik.android.components.ui.screens.home.shortcuts.forOwner
 import app.n_zik.android.components.ui.screens.home.shortcuts.saveShortcuts
 import app.n_zik.android.components.ui.screens.home.shortcuts.shortcutCollections
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.data.metadata.displayTitle
+import app.n_zik.android.data.recommendations.HomeAccountIdentity
+import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
+import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.pauseListenHistoryKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.dialog.common.frame.ButtonRow
+import app.n_zik.android.design.dialog.common.frame.DialogButton
+import app.n_zik.android.design.dialog.common.frame.DialogFrame
+import app.n_zik.android.design.dialog.common.selection.ToggleItem
+import app.n_zik.android.design.dialog.common.selection.ToggleListDialog
+import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.design.items.ExplicitBadge
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.feature.home.screen.activity.HomeActivityData
+import app.n_zik.android.feature.home.screen.activity.allowedTitle
+import app.n_zik.android.feature.home.screen.activity.homeActivityFlow
+import app.n_zik.android.feature.home.screen.activity.homeShortcuts
+import app.n_zik.android.feature.search.components.bar.UnifiedSearchBar
+import app.n_zik.innertube.Innertube
 
 @Composable
 internal fun ShortcutEditor(
@@ -166,34 +166,50 @@ internal fun ShortcutEditor(
             onDismiss()
         },
         bodyHeader = {
-            ButtonRow(listOf(DialogButton(
-                stringResource(R.string.home_shortcuts_mode_value, stringResource(draft.mode.label)),
-                { modePicker = true },
-            )))
-            val hint = when (draft.mode) {
-                ShortcutMode.Automatic -> R.string.home_shortcuts_auto_hint
-                ShortcutMode.Manual -> R.string.home_shortcuts_manual_hint
-                ShortcutMode.Mixed -> R.string.home_shortcuts_mixed_hint
-            }
-            BasicText(stringResource(hint), Modifier.padding(8.dp), style = typography().xs.copy(color = colorPalette().textSecondary))
-            ButtonRow(listOf(DialogButton(
-                if (draft.dormantFull) stringResource(R.string.home_shortcuts_edit)
-                else stringResource(R.string.home_shortcuts_count, count, QUICK_ACCESS_SIZE),
-                {
+            ShortcutEditorHeader(
+                draft, count,
+                onMode = { modePicker = true },
+                onAdd = {
                     replacing = null
                     if (draft.dormantFull) draft = draft.copy(mode = ShortcutMode.Mixed)
                     else choosing = true
                 },
-                enabled = count < QUICK_ACCESS_SIZE,
-            )))
-            if (draft.hidden.isNotEmpty()) {
-                ButtonRow(listOf(DialogButton(
-                    stringResource(R.string.home_shortcuts_hidden, draft.hidden.size),
-                    { restoring = true },
-                )))
-            }
+                onRestore = { restoring = true },
+            )
         },
     )
+}
+
+@Composable
+private fun ShortcutEditorHeader(
+    draft: ShortcutConfig,
+    count: Int,
+    onMode: () -> Unit,
+    onAdd: () -> Unit,
+    onRestore: () -> Unit,
+) {
+    ButtonRow(listOf(DialogButton(
+        stringResource(R.string.home_shortcuts_mode_value, stringResource(draft.mode.label)),
+        onMode,
+    )))
+    val hint = when (draft.mode) {
+        ShortcutMode.Automatic -> R.string.home_shortcuts_auto_hint
+        ShortcutMode.Manual -> R.string.home_shortcuts_manual_hint
+        ShortcutMode.Mixed -> R.string.home_shortcuts_mixed_hint
+    }
+    BasicText(stringResource(hint), Modifier.padding(8.dp), style = typography().xs.copy(color = colorPalette().textSecondary))
+    ButtonRow(listOf(DialogButton(
+        if (draft.dormantFull) stringResource(R.string.home_shortcuts_edit)
+        else stringResource(R.string.home_shortcuts_count, count, QUICK_ACCESS_SIZE),
+        onAdd,
+        enabled = count < QUICK_ACCESS_SIZE,
+    )))
+    if (draft.hidden.isNotEmpty()) {
+        ButtonRow(listOf(DialogButton(
+            stringResource(R.string.home_shortcuts_hidden, draft.hidden.size),
+            onRestore,
+        )))
+    }
 }
 
 @Immutable

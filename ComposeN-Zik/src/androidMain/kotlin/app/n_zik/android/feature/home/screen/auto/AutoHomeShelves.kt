@@ -16,7 +16,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
-
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.core.coroutines.NzikDispatchers
@@ -224,20 +223,7 @@ private suspend fun Context.fetchPages(owner: PageOwner, enabled: Set<String>): 
     val start = previous?.takeIf { it.owner == owner }?.cache ?: AutoPageCache()
     val old = start.fresh(SystemClock.elapsedRealtime())
     val pages = coroutineScope {
-        val home = async {
-            if (!old.home.needsAutoRetry() || enabled.none { it in youtubeShelves || it == "moods" || it == "generic_ytm_sections" }) {
-                return@async null
-            }
-            var partial: HomePage? = null
-            val fetched = boundedShelf("Home") {
-                val login = owner.account.useLoginForBrowse && isYouTubeLoggedIn()
-                YtMusic.getHomePage(setLogin = login, onProgress = {
-                    if (!current()) throw CancellationException("Home access changed")
-                    partial = it
-                }).getOrThrow()
-            } ?: partial ?: return@async null
-            old.home.recoverAutoHome(fetched)
-        }
+        val home = async { fetchAutoHome(owner, old, enabled, ::current) }
         val charts = async {
             if (old.charts == null && "charts" in enabled) boundedShelf("charts") {
                 Innertube.chartsPageComplete(owner.country.name).getOrThrow()
@@ -248,17 +234,7 @@ private suspend fun Context.fetchPages(owner: PageOwner, enabled: Set<String>): 
                 Innertube.discoverPage(forceRefresh = true).getOrThrow()
             } else null
         }
-        val related = async {
-            if (old.related == null && ("similar_artists" in enabled || "related_albums" in enabled)) boundedShelf("related") {
-                val source = owner.source
-                val history = QuickPicksRepository.previousHistory(source).ifEmpty {
-                    source.select(source.history(Database).first(), emptyList())
-                }
-                if (!current()) return@boundedShelf null
-                val login = owner.account.useLoginForBrowse && isYouTubeLoggedIn()
-                Innertube.relatedPage(QuickPicksRepository.relatedSeed(history), setLogin = login)?.getOrThrow()
-            } else null
-        }
+        val related = async { fetchAutoRelated(owner, old, enabled, ::current) }
         AutoHomePages(home.await()?.availableShelves(), discover.await(), charts.await(), related.await())
     }
     synchronized(publicationLock) {
@@ -270,12 +246,52 @@ private suspend fun Context.fetchPages(owner: PageOwner, enabled: Set<String>): 
         val updated = cache.fetched(start, pages, now)
         cachedPages = CachedPages(owner, updated)
         // Keep shelves admitted at request start if they expired while another shelf loaded.
-        val fresh = updated.fresh(now)
-        AutoHomePages(
-            fresh.home ?: old.home, fresh.discover ?: old.discover,
-            fresh.charts ?: old.charts, fresh.related ?: old.related,
-        )
+        updated.fresh(now).withPrevious(old)
     }
+}
+
+private fun AutoHomePages.withPrevious(old: AutoHomePages) = AutoHomePages(
+    home ?: old.home,
+    discover ?: old.discover,
+    charts ?: old.charts,
+    related ?: old.related,
+)
+
+private suspend fun fetchAutoHome(
+    owner: PageOwner,
+    old: AutoHomePages,
+    enabled: Set<String>,
+    current: () -> Boolean,
+): HomePage? {
+    if (!old.home.needsAutoRetry() || enabled.none { it in youtubeShelves || it == "moods" || it == "generic_ytm_sections" }) {
+        return null
+    }
+    var partial: HomePage? = null
+    val fetched = boundedShelf("Home") {
+        val login = owner.account.useLoginForBrowse && isYouTubeLoggedIn()
+        YtMusic.getHomePage(setLogin = login, onProgress = {
+            if (!current()) throw CancellationException("Home access changed")
+            partial = it
+        }).getOrThrow()
+    } ?: partial ?: return null
+    return old.home.recoverAutoHome(fetched)
+}
+
+private suspend fun fetchAutoRelated(
+    owner: PageOwner,
+    old: AutoHomePages,
+    enabled: Set<String>,
+    current: () -> Boolean,
+): Innertube.RelatedPage? {
+    return if (old.related == null && ("similar_artists" in enabled || "related_albums" in enabled)) boundedShelf("related") {
+        val source = owner.source
+        val history = QuickPicksRepository.previousHistory(source).ifEmpty {
+            source.select(source.history(Database).first(), emptyList())
+        }
+        if (!current()) return@boundedShelf null
+        val login = owner.account.useLoginForBrowse && isYouTubeLoggedIn()
+        Innertube.relatedPage(QuickPicksRepository.relatedSeed(history), setLogin = login)?.getOrThrow()
+    } else null
 }
 
 private val discoverIds = setOf("new_albums", "new_albums_artists", "moods_genres")
@@ -324,11 +340,7 @@ internal suspend fun autoHomeShelves(context: Context): Map<String, List<AutoHom
         if ("rewind" in enabled) boundedShelf("rewind") { localized.rewindCards() }.orEmpty() else emptyList()
     }
     val artists = async {
-        if ("new_albums_artists" in enabled && NetworkQualityHelper.isNetworkConnected(context)) {
-            boundedShelf("artists") {
-                Database.artistTable.sortFollowingByName().first().mapNotNull { it.name }.toSet()
-            }.orEmpty()
-        } else emptySet()
+        followedArtistsForAuto(context, enabled)
     }
     val pages = remote.await()
     val followed = artists.await()
@@ -337,16 +349,36 @@ internal suspend fun autoHomeShelves(context: Context): Map<String, List<AutoHom
     if (context.pageOwner() != owner) return@withContext emptyMap()
     val online = NetworkQualityHelper.isNetworkConnected(context)
     val parental = owner.source.parentalControl
-    buildMap {
-        for (id in enabled) {
-            if (!online && id !in localIds) continue
-            val title = localized.getString(defs.getValue(id).labelRes)
-            val rails = when (id) {
-                "my_top" -> listOfNotNull(autoRail(title, topCards, parental))
-                "rewind" -> listOfNotNull(autoRail(title, rewindCards, parental))
-                else -> pages.rails(id, title, parental, followed)
-            }
-            if (rails.isNotEmpty()) put(id, rails)
+    pages.autoRails(enabled, online, parental, followed, topCards, rewindCards) { id ->
+        localized.getString(defs.getValue(id).labelRes)
+    }
+}
+
+private suspend fun followedArtistsForAuto(context: Context, enabled: List<String>): Set<String> {
+    return if ("new_albums_artists" in enabled && NetworkQualityHelper.isNetworkConnected(context)) {
+        boundedShelf("artists") {
+            Database.artistTable.sortFollowingByName().first().mapNotNull { it.name }.toSet()
+        }.orEmpty()
+    } else emptySet()
+}
+
+private fun AutoHomePages.autoRails(
+    enabled: List<String>,
+    online: Boolean,
+    parental: Boolean,
+    followed: Set<String>,
+    topCards: List<HomeShortcut>,
+    rewindCards: List<HomeShortcut>,
+    titleFor: (String) -> String,
+): Map<String, List<AutoHomeRail>> = buildMap {
+    for (id in enabled) {
+        if (!online && id !in localIds) continue
+        val title = titleFor(id)
+        val rails = when (id) {
+            "my_top" -> listOfNotNull(autoRail(title, topCards, parental))
+            "rewind" -> listOfNotNull(autoRail(title, rewindCards, parental))
+            else -> rails(id, title, parental, followed)
         }
+        if (rails.isNotEmpty()) put(id, rails)
     }
 }

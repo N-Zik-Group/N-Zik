@@ -24,7 +24,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -46,11 +45,11 @@ import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.design.header.HeaderWithIcon
 import app.n_zik.android.design.items.AlbumItem
 import app.n_zik.android.design.items.albumGridPlaceholders
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.feature.mood.screen.retainLastDiscoveryResult
 import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.rememberPreference
@@ -91,19 +90,8 @@ internal fun <T> NewReleaseAlbumGrid(
     fetch: suspend () -> Result<T>,
     albumsFor: @Composable (T?) -> List<Innertube.AlbumItem>?,
 ) {
-    val generation = Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA).value
-    var discoverPage by key(generation) {
-        persist<Result<T>>("$tag/$generation")
-    }
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(LocalContext.current)
-    LaunchedEffect(generation, isOnline) {
-        if (isOnline) {
-            if (discoverPage?.isFailure == true) discoverPage = null
-            val result = withContext(NzikDispatchers.DATA) { fetch() }
-            if (generation != Innertube.browseSessionGeneration.value) return@LaunchedEffect
-            discoverPage = retainLastDiscoveryResult(discoverPage, result)
-        }
-    }
+    val discoverPage = rememberReleasePage(tag, isOnline, fetch)
     val forceShimmer = forceLoadingShimmerPreview()
 
     val thumbnailSizeDp = Dimensions.thumbnails.album + 24.dp
@@ -113,7 +101,6 @@ internal fun <T> NewReleaseAlbumGrid(
     val lazyGridState = rememberLazyGridState()
 
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
-
 
     Column(
         modifier = Modifier
@@ -191,7 +178,7 @@ internal fun <T> NewReleaseAlbumGrid(
                         alternative = true,
                         bookmarkState = bookmarkStatesMap[it.key],
                         observeBookmarkState = false,
-                        modifier = rowFade.modifier(0).clip(uiRoundnessShape()).clickable(onClick = {
+                        modifier = rowFade.modifier(0).clipMediaItem().clickable(onClick = {
                             navController.navigate(route = "${NavRoutes.album.name}/${it.key}")
                         }),
                         disableScrollingText = disableScrollingText
@@ -200,4 +187,21 @@ internal fun <T> NewReleaseAlbumGrid(
             }
         }
     }
+}
+
+@Composable
+private fun <T> rememberReleasePage(tag: String, isOnline: Boolean, fetch: suspend () -> Result<T>): Result<T>? {
+    val generation = Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA).value
+    var discoverPage by key(generation) {
+        persist<Result<T>>("$tag/$generation")
+    }
+    LaunchedEffect(generation, isOnline) {
+        if (isOnline) {
+            if (discoverPage?.isFailure == true) discoverPage = null
+            val result = withContext(NzikDispatchers.DATA) { fetch() }
+            if (generation != Innertube.browseSessionGeneration.value) return@LaunchedEffect
+            discoverPage = retainLastDiscoveryResult(discoverPage, result)
+        }
+    }
+    return discoverPage
 }

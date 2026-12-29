@@ -19,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -58,8 +57,8 @@ import app.n_zik.android.design.items.SongItem
 import app.n_zik.android.design.items.SongItemPlaceholders
 import app.n_zik.android.design.items.rememberSongRowArtistCredits
 import app.n_zik.android.design.items.rememberSongRowMetadata
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.coroutines.NzikDispatchers
@@ -188,7 +187,7 @@ fun RewindSection(
                                 thumbnailSizeDp = playlistThumbnailSizeDp,
                                 alternative = true,
                                 modifier = Modifier
-                                    .clip(uiRoundnessShape())
+                                    .clipMediaItem()
                                     .combinedClickable(
                                         onClick = {
                                             navController.navigate("${NavRoutes.localPlaylist.name}/${preview.playlist.id}")

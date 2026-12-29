@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
@@ -60,8 +59,8 @@ import app.n_zik.android.design.items.SongItemPlaceholder
 import app.n_zik.android.design.items.VideoItem
 import app.n_zik.android.design.items.rememberSongRowArtistCredits
 import app.n_zik.android.design.items.rememberSongRowMetadata
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.asSong
@@ -270,7 +269,7 @@ internal fun YtmShelfContent(
                                 alternative = true,
                                 showAuthors = true,
                                 modifier = Modifier
-                                    .clip(uiRoundnessShape())
+                                    .clipMediaItem()
                                     .combinedClickable(
                                         onClick = {
                                             binder?.stopRadio()
@@ -291,7 +290,7 @@ internal fun YtmShelfContent(
                                 bookmarkState = shelfStates.albums.value[item.key],
                                 observeBookmarkState = false,
                                 disableScrollingText = disableScrollingText,
-                                modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
+                                modifier = Modifier.clipMediaItem().combinedClickable(
                                     onClick = { onAlbumClick(item.key) },
                                     onLongClick = { menuState.display { OnlineAlbumItemMenu(navController = navController, album = item).MenuComponent() } }
                                 )
@@ -305,7 +304,7 @@ internal fun YtmShelfContent(
                                 bookmarkState = shelfStates.artists.value[item.key],
                                 observeBookmarkState = false,
                                 disableScrollingText = disableScrollingText,
-                                modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
+                                modifier = Modifier.clipMediaItem().combinedClickable(
                                     onClick = { onArtistClick(item.key) },
                                     onLongClick = { menuState.display { OnlineArtistItemMenu(navController = navController, artist = item).MenuComponent() } }
                                 )
@@ -318,7 +317,7 @@ internal fun YtmShelfContent(
                                 thumbnailSizeDp = playlistThumbnailSizeDp,
                                 isBookmarked = shelfStates.playlists.value[item.key],
                                 disableScrollingText = disableScrollingText,
-                                modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
+                                modifier = Modifier.clipMediaItem().combinedClickable(
                                     onClick = { onPlaylistClick(item.key) },
                                     onLongClick = { menuState.display { OnlinePlaylistItemMenu(navController = navController, playlist = item).MenuComponent() } }
                                 )
@@ -336,7 +335,7 @@ internal fun YtmShelfContent(
                                     alternative = true,
                                     showAuthors = true,
                                     modifier = Modifier
-                                        .clip(uiRoundnessShape())
+                                        .clipMediaItem()
                                         .combinedClickable(
                                             onClick = {
                                                 binder?.stopRadio()
@@ -354,7 +353,7 @@ internal fun YtmShelfContent(
                                     likeState = shelfStates.videoLikes.value[item.key],
                                     disableScrollingText = disableScrollingText,
                                     alternative = true,
-                                    modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
+                                    modifier = Modifier.clipMediaItem().combinedClickable(
                                         onClick = {
                                             binder?.stopRadio()
                                             binder?.player?.forcePlay(item.asMediaItem.fromSurface(PlaybackSurface.Home, historySection))

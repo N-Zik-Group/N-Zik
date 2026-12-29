@@ -1,7 +1,5 @@
-@file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.feature.home.screen.feed.content
 
-import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -20,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -41,63 +40,17 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.design.glass.actions.GlassFloatingActions
-import app.n_zik.android.design.glass.actions.glassFloatingActionContent
-import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.app.navigation.rail.LocalSideRailContentInsets
-import app.n_zik.android.app.navigation.header.TopOverlayContentPadding
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.design.loading.forceLoadingShimmerPreview
-import app.n_zik.android.design.loading.rememberShimmerAlpha
-import app.n_zik.android.feature.home.screen.activity.homeActivityShelves
-import app.n_zik.android.feature.home.screen.activity.homeShelfCoverSize
-import app.n_zik.android.feature.home.screen.feed.sections.ChartsSection
-import app.n_zik.android.feature.home.screen.feed.sections.MoodsAndGenresSection
-import app.n_zik.android.feature.home.screen.feed.sections.MoodsSection
-import app.n_zik.android.feature.home.screen.feed.sections.homeItemInset
-import app.n_zik.android.feature.home.screen.feed.sections.homeStatusItems
-import app.n_zik.android.feature.home.screen.feed.sections.moodCardInset
-import app.n_zik.android.feature.home.screen.feed.sections.myTopQuickPicksItem
-import app.n_zik.android.feature.home.screen.feed.sections.rememberHomeSectionOrder
-import app.n_zik.android.feature.home.screen.feed.sections.rememberQuickPicksFollowedArtists
-import app.n_zik.android.feature.home.screen.feed.sections.rememberQuickPicksRewindPlaylists
-import app.n_zik.android.feature.home.screen.feed.sections.rememberQuickPicksTopSongs
-import app.n_zik.android.feature.home.screen.feed.sections.rewindQuickPicksItem
-import app.n_zik.android.feature.home.screen.feed.state.HomeFeedOnlineEffects
-import app.n_zik.android.feature.home.screen.feed.state.HomeFeedState
-import app.n_zik.android.feature.home.screen.loading.ProgressiveShelfHost
-import app.n_zik.android.feature.home.screen.loading.ShelfSlots
-import app.n_zik.android.feature.home.screen.loading.shelfResponseArrived
-import app.n_zik.android.feature.home.screen.online.GenericYtmSections
-import app.n_zik.android.feature.home.screen.online.GenericYtmShelfPlaceholder
-import app.n_zik.android.feature.home.screen.online.HomeYtmShelves
-import app.n_zik.android.feature.home.screen.online.NewAlbumsOfYourArtistsSection
-import app.n_zik.android.feature.home.screen.online.NewAlbumsSection
-import app.n_zik.android.feature.home.screen.online.RelatedAlbumsSection
-import app.n_zik.android.feature.home.screen.online.SimilarArtistsSection
-import app.n_zik.android.feature.home.screen.online.availableShelves
-import app.n_zik.android.feature.home.screen.online.genericShelves
-import app.n_zik.android.feature.home.screen.online.genericYtmSectionItems
-import app.n_zik.android.feature.home.screen.online.homeShelvesPending
-import app.n_zik.android.feature.home.screen.quickpicks.recommendations.QuickPicksGrid
-import app.n_zik.android.feature.home.screen.quickpicks.recommendations.quickPicksTipsItems
-import app.n_zik.android.data.recommendations.visibleQuickPicksSlots
-import app.n_zik.android.feature.rewind.data.RewindPlaylists
-import app.n_zik.android.enums.Countries
-import app.n_zik.android.enums.PlayEventsType
-import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.app.navigation.floating.MultiFloatingActionsContainer
-import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.app.navigation.header.TopOverlayContentPadding
+import app.n_zik.android.app.navigation.rail.LocalSideRailContentInsets
+import app.n_zik.android.core.configuration.isLandscape
 import app.n_zik.android.core.media.PlaybackSurface
-import app.n_zik.android.design.toast.WelcomeMessage
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.asSong
-import app.n_zik.android.data.settings.disableScrollingTextKey
-import app.n_zik.android.playback.controls.forcePlay
 import app.n_zik.android.core.media.fromSurface
-import app.n_zik.android.core.configuration.isLandscape
+import app.n_zik.android.data.recommendations.visibleQuickPicksSlots
+import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.rememberDataStoreBooleanPreference
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.showAlbumsForYouKey
@@ -131,11 +84,61 @@ import app.n_zik.android.data.settings.showTrendingCommunityPlaylistsKey
 import app.n_zik.android.data.settings.showTrendingInShortsKey
 import app.n_zik.android.data.settings.showTrendingSongsForYouKey
 import app.n_zik.android.data.settings.showYourDailyDiscoverKey
+import app.n_zik.android.design.glass.actions.GlassFloatingActions
+import app.n_zik.android.design.glass.actions.glassFloatingActionContent
+import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
+import app.n_zik.android.design.loading.forceLoadingShimmerPreview
+import app.n_zik.android.design.loading.rememberShimmerAlpha
+import app.n_zik.android.design.styling.Dimensions
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.toast.WelcomeMessage
+import app.n_zik.android.enums.Countries
+import app.n_zik.android.enums.PlayEventsType
+import app.n_zik.android.feature.home.screen.activity.homeActivityShelves
+import app.n_zik.android.feature.home.screen.activity.homeShelfCoverSize
+import app.n_zik.android.feature.home.screen.feed.sections.ChartsSection
+import app.n_zik.android.feature.home.screen.feed.sections.MoodsAndGenresSection
+import app.n_zik.android.feature.home.screen.feed.sections.MoodsSection
+import app.n_zik.android.feature.home.screen.feed.sections.homeItemInset
+import app.n_zik.android.feature.home.screen.feed.sections.homeStatusItems
+import app.n_zik.android.feature.home.screen.feed.sections.moodCardInset
+import app.n_zik.android.feature.home.screen.feed.sections.myTopQuickPicksItem
+import app.n_zik.android.feature.home.screen.feed.sections.rememberHomeSectionOrder
+import app.n_zik.android.feature.home.screen.feed.sections.rememberQuickPicksFollowedArtists
+import app.n_zik.android.feature.home.screen.feed.sections.rememberQuickPicksRewindPlaylists
+import app.n_zik.android.feature.home.screen.feed.sections.rememberQuickPicksTopSongs
+import app.n_zik.android.feature.home.screen.feed.sections.rewindQuickPicksItem
+import app.n_zik.android.feature.home.screen.feed.state.HomeFeedOnlineEffects
+import app.n_zik.android.feature.home.screen.feed.state.HomeFeedState
+import app.n_zik.android.feature.home.screen.loading.ProgressiveShelfHost
+import app.n_zik.android.feature.home.screen.loading.ShelfSlots
+import app.n_zik.android.feature.home.screen.loading.shelfResponseArrived
+import app.n_zik.android.feature.home.screen.online.GenericYtmSections
+import app.n_zik.android.feature.home.screen.online.GenericYtmShelfPlaceholder
+import app.n_zik.android.feature.home.screen.online.HomeYtmShelves
+import app.n_zik.android.feature.home.screen.online.NewAlbumsOfYourArtistsSection
+import app.n_zik.android.feature.home.screen.online.NewAlbumsSection
+import app.n_zik.android.feature.home.screen.online.RelatedAlbumsSection
+import app.n_zik.android.feature.home.screen.online.SimilarArtistsSection
+import app.n_zik.android.feature.home.screen.online.availableShelves
+import app.n_zik.android.feature.home.screen.online.genericShelves
+import app.n_zik.android.feature.home.screen.online.genericYtmSectionItems
+import app.n_zik.android.feature.home.screen.online.homeShelvesPending
+import app.n_zik.android.feature.home.screen.quickpicks.recommendations.QuickPicksGrid
+import app.n_zik.android.feature.home.screen.quickpicks.recommendations.quickPicksTipsItems
+import app.n_zik.android.feature.rewind.data.RewindPlaylists
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.controls.forcePlay
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.isLocal
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.discovery.HomePage
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalTextApi
-@SuppressLint("SuspiciousIndentation")
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
 @ExperimentalComposeUiApi
@@ -171,15 +174,8 @@ fun HomeFeedContent(
 
     val home = state.homePageInit.value
     HomeFeedOnlineEffects(state, isOnline, isPreview = preview != null, refresh = refresh)
-    val homePending = preview == null && isOnline && home.homeShelvesPending(
-        refreshing = state.refreshing.value,
-        hasResult = state.homePageResult.value != null,
-    )
-    val chartsPending = preview == null && isOnline && state.chartsPageInit.value == null &&
-        state.chartsPageResult.value == null
-    val discoverPending = preview == null && isOnline && state.discoverPageInit.value == null &&
-        state.discoverPageResult.value == null
-    val relatedPending = preview == null && isOnline && state.relatedPageResult.value == null
+    val pending = state.pendingShelves(home, preview, isOnline)
+    val homePending = pending.home
 
     val railPadding = LocalSideRailContentInsets.current.asPaddingValues()
     val endPaddingValues = windowInsets.only(WindowInsetsSides.End)
@@ -196,7 +192,7 @@ fun HomeFeedContent(
         loading = shelfResponseArrived(home),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val itemInHorizontalGridWidth = maxWidth * if (isLandscape && maxWidth * 0.475f >= 320.dp) 0.375f else 0.7f
+            val itemInHorizontalGridWidth = quickPicksGridWidth(maxWidth)
             val gridDirection = LocalLayoutDirection.current
             val viewportWidth = maxWidth - endPaddingValues.calculateStartPadding(gridDirection) -
                 endPaddingValues.calculateEndPadding(gridDirection)
@@ -207,24 +203,9 @@ fun HomeFeedContent(
             val personalized = state.ytmQuickPicks.value
             val historyPending = !state.loadedQuickPicks.value
             val onlinePending = state.onlineRecommendationsPending(isOnline, currentYouTubeLoggedIn)
-            LaunchedEffect(state, history, related, personalized, historyPending, onlinePending, manualRevision, initialSlots, isOnline) {
-                if (preview != null) return@LaunchedEffect
-                val initial = state.initialRecommendations(isOnline)
-                val suggestions = if (isOnline) {
-                    personalized + related?.getOrNull()?.songs.orEmpty().map { it.asSong } +
-                        if (onlinePending || historyPending) initial else emptyList()
-                } else emptyList()
-                val slots = state.source.slots(
-                    previous = state.recommendations.value.ifEmpty { initial },
-                    history = history,
-                    suggestions = suggestions,
-                    historyPending = historyPending,
-                    onlinePending = onlinePending,
-                    revision = manualRevision,
-                    initialSlots = initialSlots,
-                )
-                state.publishRecommendations(manualRevision, slots, isOnline)
-            }
+            RecommendationSlots(
+                state, history, related, personalized, historyPending, onlinePending, manualRevision, initialSlots, isOnline, preview,
+            )
             val albumThumbnailSizeDp = homeShelfCoverSize
             val artistThumbnailSizeDp = 92.dp
             val playlistThumbnailSizeDp = 108.dp
@@ -235,18 +216,13 @@ fun HomeFeedContent(
             val availableHome = remember(home) { home?.availableShelves() }
             val activityShelves = homeActivityShelves(
                 availableHome, isOnline, parentalControlEnabled, railPadding, navController, disableScrollingText, manualRevision, state.shelfMemory,
-                trendingIds = remember(history, playEventType) {
-                    if (playEventType == PlayEventsType.CasualPlayed) emptySet()
-                    else history.mapTo(mutableSetOf()) { it.id }
-                },
+                trendingIds = rememberTrendingSongIds(history, playEventType),
             )
             val genericHome = remember(availableHome) { availableHome?.genericShelves() }
 
-            val genericPending = homePending || forceShimmer && genericHome?.sections.isNullOrEmpty()
+            val genericPending = pending.generic(genericHome, forceShimmer)
             val genericOpacity = rememberShimmerAlpha(genericPending || forceShimmer)
-            val retainGenericSlots by remember(genericOpacity) {
-                derivedStateOf { genericOpacity.value > 0f }
-            }
+            val retainGenericSlots by remember(genericOpacity) { derivedStateOf { genericOpacity.value > 0f } }
 
             val artistsResult = rememberQuickPicksFollowedArtists(preview, manualRevision)
             val artists = artistsResult.orEmpty()
@@ -338,6 +314,16 @@ fun HomeFeedContent(
                 displayedSectionTitles = displayedSectionTitles,
             )
 
+            val pageShelves = HomePageShelves(
+                state, home, pending, forceShimmer, selectedCountryCode, onSelectedCountryCodeChange,
+                navController, onPlaylistClick, onArtistClick, onAlbumClick, onMoodClick, onChipClick,
+                endPaddingValues, gridsContentPadding, itemInHorizontalGridWidth, albumThumbnailSizeDp,
+                artistThumbnailSizeDp, playlistThumbnailSizeDp, songThumbnailSizeDp, { disableScrollingText },
+                parentalControlEnabled, displayedSectionTitles, artistsResult, newReleaseAlbumsFiltered,
+                { showCharts }, { showRelatedAlbums }, { showSimilarArtists }, { showNewAlbumsArtists },
+                { showNewAlbums }, { showMoodsAndGenres }, { showMoods }, ytmShelves,
+            )
+
             val floatingBackdrop = rememberGlassFloatingActionBackdrop()
 
             LazyColumn(
@@ -352,7 +338,7 @@ fun HomeFeedContent(
                     Box(Modifier.padding(railPadding)) { WelcomeMessage() }
                 }
 
-                sectionOrder.filter { isOnline || it in localSectionIds }.forEach { sectionId ->
+                visibleSectionIds(sectionOrder, isOnline).forEach { sectionId ->
                     when (sectionId) {
                         "generic_ytm_sections" -> if (showGenericYtmSections) {
                             genericYtmSectionItems(
@@ -385,84 +371,10 @@ fun HomeFeedContent(
                                 isLoading = { isQuickPicksLoading },
                                 setLoading = { isQuickPicksLoading = it },
                             ) {
-                                QuickPicksGrid(
-                                    recommendations = state.recommendations.value,
-                                    trendingList = state.trendingList.value,
-                                    playEventType = playEventType,
-                                    itemInHorizontalGridWidth = itemInHorizontalGridWidth,
-                                    navController = navController,
-                                    endPaddingValues = endPaddingValues,
-                                    isLoading = preview == null && (historyPending || onlinePending),
-                                    initialSlots = initialSlots,
-                                    forcePlaceholder = forceShimmer,
-                                    onSongClick = { song ->
-                                        if (song.isLocal) {
-                                            binder?.stopRadio()
-                                            binder?.player?.forcePlay(song.asMediaItem.fromSurface(PlaybackSurface.QuickPicks))
-                                        } else {
-                                            binder?.startRadio(song.asMediaItem.fromSurface(PlaybackSurface.QuickPicks), true)
-                                        }
-                                    },
-                                    scrollToStartTrigger = state.refreshKey.value
+                                HomeQuickPicksGrid(
+                                    state, playEventType, itemInHorizontalGridWidth, navController, endPaddingValues,
+                                    preview, historyPending, onlinePending, initialSlots, forceShimmer, binder,
                                 )
-                            }
-                        }
-                        "charts" -> {
-                            item(key = "charts") {
-                                if (showCharts) {
-                                    ShelfSlots(forceShimmer || chartsPending, empty = state.chartsPageInit.value == null) { slots ->
-                                        ChartsSection(showCharts, state.chartsPageInit.value, selectedCountryCode, onSelectedCountryCodeChange, navController, onPlaylistClick, onArtistClick, endPaddingValues, playlistThumbnailSizeDp, songThumbnailSizeDp, disableScrollingText, parentalControlEnabled, displayedSectionTitles, itemInHorizontalGridWidth, forcePlaceholder = slots)
-                                    }
-                                }
-                            }
-                        }
-                        "related_albums" -> {
-                            val hasRelatedAlbums = state.relatedPageResult.value?.getOrNull()?.albums?.isNotEmpty() == true
-                            item(key = "related_albums") {
-                                if (showRelatedAlbums) {
-                                    ShelfSlots(forceShimmer || relatedPending, empty = !hasRelatedAlbums) { slots ->
-                                        RelatedAlbumsSection(state.relatedPageResult.value?.getOrNull(), showRelatedAlbums, onAlbumClick, navController, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, displayedSectionTitles, forcePlaceholder = slots)
-                                    }
-                                }
-                            }
-                        }
-                        "similar_artists" -> {
-                            val hasSimilarArtists = state.relatedPageResult.value?.getOrNull()?.artists?.isNotEmpty() == true
-                            item(key = "similar_artists") {
-                                if (showSimilarArtists) {
-                                    ShelfSlots(forceShimmer || relatedPending, empty = !hasSimilarArtists) { slots ->
-                                        SimilarArtistsSection(state.relatedPageResult.value?.getOrNull(), showSimilarArtists, onArtistClick, navController, artistThumbnailSizeDp, disableScrollingText, endPaddingValues, displayedSectionTitles, forcePlaceholder = slots)
-                                    }
-                                }
-                            }
-                        }
-                        "new_albums_artists" -> {
-                            val hasNewAlbumsArtists = newReleaseAlbumsFiltered.isNotEmpty()
-                            val newAlbumsArtistsPending = artistsResult == null ||
-                                (artists.isNotEmpty() && discoverPending)
-                            item(key = "new_albums_artists") {
-                                if (showNewAlbumsArtists) {
-                                    ShelfSlots(forceShimmer || newAlbumsArtistsPending, empty = !hasNewAlbumsArtists) { slots ->
-                                        NewAlbumsOfYourArtistsSection(state.discoverPageInit.value, artists, newReleaseAlbumsFiltered, showNewAlbumsArtists, onAlbumClick, navController, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, showTitle = true, forcePlaceholder = slots)
-                                    }
-                                }
-                            }
-                        }
-                        "new_albums" -> {
-                            val hasNewAlbums = state.discoverPageInit.value?.newReleaseAlbums?.isNotEmpty() == true
-                            item(key = "new_albums") {
-                                if (showNewAlbums) {
-                                    ShelfSlots(forceShimmer || discoverPending, empty = !hasNewAlbums) { slots ->
-                                        NewAlbumsSection(state.discoverPageInit.value, showNewAlbums, onAlbumClick, navController, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, displayedSectionTitles, showTitle = true, forcePlaceholder = slots)
-                                    }
-                                }
-                            }
-                        }
-                        "moods_genres" -> {
-                            item(key = "moods_genres") {
-                                if (showMoodsAndGenres) {
-                                    MoodsAndGenresSection(showMoodsAndGenres, state.discoverPageInit.value, onMoodClick, navController, gridsContentPadding, displayedSectionTitles, forcePlaceholder = forceShimmer || discoverPending)
-                                }
                             }
                         }
                         "my_top" -> myTopQuickPicksItem(
@@ -484,33 +396,237 @@ fun HomeFeedContent(
                             playlistThumbnailSizeDp = playlistThumbnailSizeDp,
                             disableScrollingText = { disableScrollingText },
                         )
-                        "moods" -> {
-                            val hasMoods = !home?.chips.isNullOrEmpty()
-                            item(key = "moods", contentType = "moods") {
-                                if (showMoods) {
-                                    MoodsSection(
-                                        home, onChipClick, gridsContentPadding, displayedSectionTitles,
-                                        pendingItems = homePending, forcePlaceholder = forceShimmer || (homePending && !hasMoods),
-                                    )
-                                }
-                            }
-                        }
-                        else -> ytmShelves.addItem(this, sectionId)
+                        else -> pageShelves.addItem(this, sectionId)
                     }
                 }
 
                 homeStatusItems(isOnline, state, currentYouTubeLoggedIn, refresh, onSettingsClick)
             }
 
-            GlassFloatingActions(floatingBackdrop) {
-                val showFloatingIcon by rememberPreference(showFloatingIconKey, false)
-                if (showFloatingIcon)
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        MultiFloatingActionsContainer(iconId = R.drawable.search, onClick = onSearchClick, onClickSettings = onSettingsClick, onClickSearch = onSearchClick)
-                    }
-            }
+            GlassFloatingActions(floatingBackdrop) { HomeFeedActions(onSearchClick, onSettingsClick) }
         }
     }
 }
+
+@Composable
+private fun rememberTrendingSongIds(history: List<Song>, playEventType: PlayEventsType): Set<String> =
+    remember(history, playEventType) {
+        if (playEventType == PlayEventsType.CasualPlayed) emptySet()
+        else history.mapTo(mutableSetOf()) { it.id }
+    }
+
+private data class PendingShelves(val home: Boolean, val charts: Boolean, val discover: Boolean, val related: Boolean)
+
+@UnstableApi
+private fun HomeFeedState.pendingShelves(home: HomePage?, preview: ThemePreviewSession?, isOnline: Boolean): PendingShelves {
+    val homePending = preview == null && isOnline && home.homeShelvesPending(
+        refreshing = refreshing.value,
+        hasResult = homePageResult.value != null,
+    )
+    val chartsPending = preview == null && isOnline && chartsPageInit.value == null &&
+        chartsPageResult.value == null
+    val discoverPending = preview == null && isOnline && discoverPageInit.value == null &&
+        discoverPageResult.value == null
+    val relatedPending = preview == null && isOnline && relatedPageResult.value == null
+    return PendingShelves(homePending, chartsPending, discoverPending, relatedPending)
+}
+
+@UnstableApi
+@Composable
+private fun RecommendationSlots(
+    state: HomeFeedState,
+    history: List<Song>,
+    related: Result<Innertube.RelatedPage?>?,
+    personalized: List<Song>,
+    historyPending: Boolean,
+    onlinePending: Boolean,
+    manualRevision: Int,
+    initialSlots: Int,
+    isOnline: Boolean,
+    preview: ThemePreviewSession?,
+) {
+    LaunchedEffect(state, history, related, personalized, historyPending, onlinePending, manualRevision, initialSlots, isOnline) {
+        if (preview != null) return@LaunchedEffect
+        val initial = state.initialRecommendations(isOnline)
+        val suggestions = if (isOnline) {
+            personalized + related?.getOrNull()?.songs.orEmpty().map { it.asSong } +
+                if (onlinePending || historyPending) initial else emptyList()
+        } else emptyList()
+        val slots = state.source.slots(
+            previous = state.recommendations.value.ifEmpty { initial },
+            history = history,
+            suggestions = suggestions,
+            historyPending = historyPending,
+            onlinePending = onlinePending,
+            revision = manualRevision,
+            initialSlots = initialSlots,
+        )
+        state.publishRecommendations(manualRevision, slots, isOnline)
+    }
+}
+
+@Composable
+private fun quickPicksGridWidth(maxWidth: Dp) =
+    maxWidth * if (isLandscape && maxWidth * 0.475f >= 320.dp) 0.375f else 0.7f
+
+@UnstableApi
+@Composable
+private fun HomeQuickPicksGrid(
+    state: HomeFeedState,
+    playEventType: PlayEventsType,
+    itemInHorizontalGridWidth: Dp,
+    navController: NavController,
+    endPaddingValues: PaddingValues,
+    preview: ThemePreviewSession?,
+    historyPending: Boolean,
+    onlinePending: Boolean,
+    initialSlots: Int,
+    forceShimmer: Boolean,
+    binder: PlayerServiceModern.Binder?,
+) {
+    QuickPicksGrid(
+        recommendations = state.recommendations.value,
+        trendingList = state.trendingList.value,
+        playEventType = playEventType,
+        itemInHorizontalGridWidth = itemInHorizontalGridWidth,
+        navController = navController,
+        endPaddingValues = endPaddingValues,
+        isLoading = preview == null && (historyPending || onlinePending),
+        initialSlots = initialSlots,
+        forcePlaceholder = forceShimmer,
+        onSongClick = { song ->
+            if (song.isLocal) {
+                binder?.stopRadio()
+                binder?.player?.forcePlay(song.asMediaItem.fromSurface(PlaybackSurface.QuickPicks))
+            } else {
+                binder?.startRadio(song.asMediaItem.fromSurface(PlaybackSurface.QuickPicks), true)
+            }
+        },
+        scrollToStartTrigger = state.refreshKey.value
+    )
+}
+
+@OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeFeedActions(onSearchClick: () -> Unit, onSettingsClick: () -> Unit) {
+    val showFloatingIcon by rememberPreference(showFloatingIconKey, false)
+    if (showFloatingIcon) Box(modifier = Modifier.fillMaxSize()) {
+        MultiFloatingActionsContainer(
+            iconId = R.drawable.search, onClick = onSearchClick, onClickSettings = onSettingsClick, onClickSearch = onSearchClick,
+        )
+    }
+}
+
+@UnstableApi
+private class HomePageShelves(
+    private val state: HomeFeedState,
+    private val home: HomePage?,
+    private val pending: PendingShelves,
+    private val forceShimmer: Boolean,
+    private val selectedCountryCode: Countries,
+    private val onSelectedCountryCodeChange: (Countries) -> Unit,
+    private val navController: NavController,
+    private val onPlaylistClick: (String) -> Unit,
+    private val onArtistClick: (String) -> Unit,
+    private val onAlbumClick: (String) -> Unit,
+    private val onMoodClick: (Innertube.Mood.Item) -> Unit,
+    private val onChipClick: (Innertube.Chip) -> Unit,
+    private val endPaddingValues: PaddingValues,
+    private val gridsContentPadding: PaddingValues,
+    private val itemInHorizontalGridWidth: Dp,
+    private val albumThumbnailSizeDp: Dp,
+    private val artistThumbnailSizeDp: Dp,
+    private val playlistThumbnailSizeDp: Dp,
+    private val songThumbnailSizeDp: Dp,
+    private val disableScrollingText: () -> Boolean,
+    private val parentalControlEnabled: Boolean,
+    private val displayedSectionTitles: MutableSet<String>,
+    private val artistsResult: List<Artist>?,
+    private val newReleaseAlbumsFiltered: List<Innertube.AlbumItem>,
+    private val showCharts: () -> Boolean,
+    private val showRelatedAlbums: () -> Boolean,
+    private val showSimilarArtists: () -> Boolean,
+    private val showNewAlbumsArtists: () -> Boolean,
+    private val showNewAlbums: () -> Boolean,
+    private val showMoodsAndGenres: () -> Boolean,
+    private val showMoods: () -> Boolean,
+    private val ytmShelves: HomeYtmShelves,
+) {
+    fun addItem(scope: LazyListScope, sectionId: String) {
+        when (sectionId) {
+            "charts" -> scope.pageShelf(sectionId, showCharts, pending.charts, { state.chartsPageInit.value == null }) { slots ->
+                ChartsSection(showCharts(), state.chartsPageInit.value, selectedCountryCode, onSelectedCountryCodeChange, navController, onPlaylistClick, onArtistClick, endPaddingValues, playlistThumbnailSizeDp, songThumbnailSizeDp, disableScrollingText(), parentalControlEnabled, displayedSectionTitles, itemInHorizontalGridWidth, forcePlaceholder = slots)
+            }
+            "related_albums" -> {
+                val hasRelatedAlbums = state.relatedPageResult.value?.getOrNull()?.albums?.isNotEmpty() == true
+                scope.pageShelf(sectionId, showRelatedAlbums, pending.related, { !hasRelatedAlbums }) { slots ->
+                    RelatedAlbumsSection(state.relatedPageResult.value?.getOrNull(), showRelatedAlbums(), onAlbumClick, navController, albumThumbnailSizeDp, disableScrollingText(), endPaddingValues, displayedSectionTitles, forcePlaceholder = slots)
+                }
+            }
+            "similar_artists" -> {
+                val hasSimilarArtists = state.relatedPageResult.value?.getOrNull()?.artists?.isNotEmpty() == true
+                scope.pageShelf(sectionId, showSimilarArtists, pending.related, { !hasSimilarArtists }) { slots ->
+                    SimilarArtistsSection(state.relatedPageResult.value?.getOrNull(), showSimilarArtists(), onArtistClick, navController, artistThumbnailSizeDp, disableScrollingText(), endPaddingValues, displayedSectionTitles, forcePlaceholder = slots)
+                }
+            }
+            "new_albums_artists" -> {
+                val artists = artistsResult.orEmpty()
+                val hasNewAlbumsArtists = newReleaseAlbumsFiltered.isNotEmpty()
+                val newAlbumsArtistsPending = artistsResult == null ||
+                    (artists.isNotEmpty() && pending.discover)
+                scope.pageShelf(sectionId, showNewAlbumsArtists, newAlbumsArtistsPending, { !hasNewAlbumsArtists }) { slots ->
+                    NewAlbumsOfYourArtistsSection(state.discoverPageInit.value, artists, newReleaseAlbumsFiltered, showNewAlbumsArtists(), onAlbumClick, navController, albumThumbnailSizeDp, disableScrollingText(), endPaddingValues, showTitle = true, forcePlaceholder = slots)
+                }
+            }
+            "new_albums" -> {
+                val hasNewAlbums = state.discoverPageInit.value?.newReleaseAlbums?.isNotEmpty() == true
+                scope.pageShelf(sectionId, showNewAlbums, pending.discover, { !hasNewAlbums }) { slots ->
+                    NewAlbumsSection(state.discoverPageInit.value, showNewAlbums(), onAlbumClick, navController, albumThumbnailSizeDp, disableScrollingText(), endPaddingValues, displayedSectionTitles, showTitle = true, forcePlaceholder = slots)
+                }
+            }
+            "moods_genres" -> moodsAndGenres(scope)
+            "moods" -> moods(scope)
+            else -> ytmShelves.addItem(scope, sectionId)
+        }
+    }
+
+    private fun moodsAndGenres(scope: LazyListScope) {
+        scope.item(key = "moods_genres") {
+            if (showMoodsAndGenres()) {
+                MoodsAndGenresSection(showMoodsAndGenres(), state.discoverPageInit.value, onMoodClick, navController, gridsContentPadding, displayedSectionTitles, forcePlaceholder = forceShimmer || pending.discover)
+            }
+        }
+    }
+
+    private fun moods(scope: LazyListScope) {
+        val hasMoods = !home?.chips.isNullOrEmpty()
+        scope.item(key = "moods", contentType = "moods") {
+            if (showMoods()) {
+                MoodsSection(
+                    home, onChipClick, gridsContentPadding, displayedSectionTitles,
+                    pendingItems = pending.home, forcePlaceholder = forceShimmer || (pending.home && !hasMoods),
+                )
+            }
+        }
+    }
+
+    private fun LazyListScope.pageShelf(
+        key: String,
+        show: () -> Boolean,
+        loading: Boolean,
+        empty: () -> Boolean,
+        content: @Composable (Boolean) -> Unit,
+    ) {
+        item(key = key) {
+            if (show()) ShelfSlots(forceShimmer || loading, empty(), content = content)
+        }
+    }
+}
+
+private fun visibleSectionIds(order: List<String>, online: Boolean) =
+    order.filter { online || it in localSectionIds }
+
+private fun PendingShelves.generic(homePage: HomePage?, forced: Boolean) =
+    home || forced && homePage?.sections.isNullOrEmpty()
 
 private val localSectionIds = setOf("quick_access", "tips", "history", "my_top", "rewind")

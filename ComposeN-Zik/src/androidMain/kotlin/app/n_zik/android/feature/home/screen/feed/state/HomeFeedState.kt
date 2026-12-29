@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.home.screen.feed.state
 
-import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
-import android.annotation.SuppressLint
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +26,7 @@ import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.recommendations.HomeAccountIdentity
 import app.n_zik.android.data.recommendations.QuickPicksRepository
+import app.n_zik.android.data.recommendations.currentHomeAccountIdentity
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.feature.home.screen.activity.HomeActivityData
@@ -80,7 +80,7 @@ internal class HomeFeedState(
 
         private val loads = HomeLoadCoordinator(loadScope)
 
-        @androidx.annotation.VisibleForTesting
+        @VisibleForTesting
         internal suspend fun awaitSharedLoad() = loads.awaitIdle()
 
         private val observations = HomeObservationOwner(loadScope)
@@ -154,7 +154,6 @@ internal class HomeFeedState(
         if (!isCurrentAccount()) throw error
     }
 
-    @SuppressLint("SuspiciousIndentation")
     suspend fun loadData(force: Boolean = false): Boolean {
         if (!isCurrentAccount()) return false
         observeLocalData()
@@ -175,50 +174,69 @@ internal class HomeFeedState(
         Timber.tag("HomeFeedState").d("Starting loadData... (online=$online)")
 
         runCatching {
-            if (online) supervisorScope {
-                if (loadCharts && chartsPageInit.value == null) chartsPageResult.value = null
-                if (loadDiscover && discoverPageInit.value == null) discoverPageResult.value = null
-                val charts = if (loadCharts) async(NzikDispatchers.DATA) {
-                    val result = runCatching { Innertube.chartsPageComplete(countryCode = selectedCountryCode.name) }
-                        .getOrElse { Result.failure(it) }
-                    result.exceptionOrNull()?.let { propagateLoadCancellation(it) }
-                    if (isCurrentAccount()) {
-                        chartsPageResult.value = result
-                        if (result.isSuccess) chartsPageInit.value = result.getOrNull()
-                    }
-                } else null
-                val discover = if (loadDiscover) async(NzikDispatchers.DATA) {
-                    val result = runCatching { Innertube.discoverPage(forceRefresh = force) }
-                        .getOrElse { Result.failure(it) }
-                    result.exceptionOrNull()?.let { propagateLoadCancellation(it) }
-                    if (isCurrentAccount()) {
-                        discoverPageResult.value = result
-                        if (result.isSuccess) discoverPageInit.value = result.getOrNull()
-                    }
-                } else null
-                if (loadHome) loadHomeShelves()
-                charts?.await()
-                discover?.await()
-            }
+            if (online) loadOnlineSections(loadCharts, loadDiscover, loadHome, force)
         }.onFailure { e ->
-            if (e is CancellationException) {
-                // Keep the cache flags consistent after cancellation.
-                Timber.tag("HomeFeedState").d("LoadData cancelled, flags reset")
-                loadedData.value = false
-                if (isCurrentAccount() && trendingList.value.isEmpty()) loadedQuickPicks.value = false
-                currentCoroutineContext().ensureActive()
-            } else {
-                Timber.tag("HomeFeedState").e(e, "Failed to load Quick Picks")
-                if (homePageInit.value?.isComplete != true) homePageResult.value = Result.failure(e)
-                if (chartsPageResult.value == null) chartsPageResult.value = Result.failure(e)
-                if (discoverPageResult.value == null) discoverPageResult.value = Result.failure(e)
-                loadedData.value = false
-            }
+            handleLoadFailure(e)
         }.onSuccess {
             // Missing online data must remain retryable; offline local loads count as done.
             loadedData.value = homePageInit.value?.isComplete == true || !online
         }
         return true
+    }
+
+    private suspend fun loadOnlineSections(
+        loadCharts: Boolean,
+        loadDiscover: Boolean,
+        loadHome: Boolean,
+        force: Boolean,
+    ) = supervisorScope {
+        if (loadCharts && chartsPageInit.value == null) chartsPageResult.value = null
+        if (loadDiscover && discoverPageInit.value == null) discoverPageResult.value = null
+        val charts = if (loadCharts) async(NzikDispatchers.DATA) {
+            loadChartsPage()
+        } else null
+        val discover = if (loadDiscover) async(NzikDispatchers.DATA) {
+            loadDiscoverPage(force)
+        } else null
+        if (loadHome) loadHomeShelves()
+        charts?.await()
+        discover?.await()
+    }
+
+    private suspend fun loadChartsPage() {
+        val result = runCatching { Innertube.chartsPageComplete(countryCode = selectedCountryCode.name) }
+            .getOrElse { Result.failure(it) }
+        result.exceptionOrNull()?.let { propagateLoadCancellation(it) }
+        if (isCurrentAccount()) {
+            chartsPageResult.value = result
+            if (result.isSuccess) chartsPageInit.value = result.getOrNull()
+        }
+    }
+
+    private suspend fun loadDiscoverPage(force: Boolean) {
+        val result = runCatching { Innertube.discoverPage(forceRefresh = force) }
+            .getOrElse { Result.failure(it) }
+        result.exceptionOrNull()?.let { propagateLoadCancellation(it) }
+        if (isCurrentAccount()) {
+            discoverPageResult.value = result
+            if (result.isSuccess) discoverPageInit.value = result.getOrNull()
+        }
+    }
+
+    private suspend fun handleLoadFailure(e: Throwable) {
+        if (e is CancellationException) {
+            // Keep the cache flags consistent after cancellation.
+            Timber.tag("HomeFeedState").d("LoadData cancelled, flags reset")
+            loadedData.value = false
+            if (isCurrentAccount() && trendingList.value.isEmpty()) loadedQuickPicks.value = false
+            currentCoroutineContext().ensureActive()
+        } else {
+            Timber.tag("HomeFeedState").e(e, "Failed to load Quick Picks")
+            if (homePageInit.value?.isComplete != true) homePageResult.value = Result.failure(e)
+            if (chartsPageResult.value == null) chartsPageResult.value = Result.failure(e)
+            if (discoverPageResult.value == null) discoverPageResult.value = Result.failure(e)
+            loadedData.value = false
+        }
     }
 
     @Synchronized

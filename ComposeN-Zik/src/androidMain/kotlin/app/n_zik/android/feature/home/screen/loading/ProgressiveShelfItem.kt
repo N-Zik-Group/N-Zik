@@ -1,9 +1,11 @@
 package app.n_zik.android.feature.home.screen.loading
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -18,11 +20,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import app.n_zik.android.core.coil.request.ArtworkLoadingGroup
+import app.n_zik.android.core.coil.request.LocalArtworkLoadingGroup
 import app.n_zik.android.design.loading.ShimmerHost
 import app.n_zik.android.design.loading.rememberShimmerAlpha
 import app.n_zik.android.design.loading.shimmerMotionEnabled
-import app.n_zik.android.core.coil.request.ArtworkLoadingGroup
-import app.n_zik.android.core.coil.request.LocalArtworkLoadingGroup
 
 internal fun pendingShelfSlots(received: Int, expected: Int, pending: Boolean): Int =
     if (pending) (expected - received).coerceAtLeast(0) else 0
@@ -121,15 +123,7 @@ internal fun ProgressiveShelfItem(
     val loading = group.pending
     // Only ready cards take a turn. A slow cover never holds up a later one.
     LaunchedEffect(loading, queue, motion) {
-        if (!loading && !revealed.value && cache != null) {
-            cache.queue.withLock {
-                if (motion) delay(70)
-                if (!group.pending) {
-                    cache.mark(id)
-                    revealed.value = true
-                }
-            }
-        }
+        revealShelfItem(id, loading, revealed, cache, motion, group)
     }
     val pending = !revealed.value && (loading || queue != null)
     val slot = LocalShelfAlpha.current
@@ -152,14 +146,43 @@ internal fun ProgressiveShelfItem(
             }
         }
         if (pending || fading.value) {
-            val overlay = if (pending) Modifier.pointerInput(Unit) {
-                awaitPointerEventScope { while (true) awaitPointerEvent() }
-            } else Modifier
-            Box(Modifier.matchParentSize().graphicsLayer {
-                alpha = if (pending) opacity.value else (2f * opacity.value - exitStart).coerceAtLeast(0f)
-            }.then(overlay).clearAndSetSemantics {}) {
-                ShimmerHost { placeholder() }
+            PendingShelfCover(pending, opacity, exitStart, placeholder)
+        }
+    }
+}
+
+private suspend fun revealShelfItem(
+    id: Any,
+    loading: Boolean,
+    revealed: MutableState<Boolean>,
+    cache: ShelfReveals?,
+    motion: Boolean,
+    group: ArtworkLoadingGroup,
+) {
+    if (!loading && !revealed.value && cache != null) {
+        cache.queue.withLock {
+            if (motion) delay(70)
+            if (!group.pending) {
+                cache.mark(id)
+                revealed.value = true
             }
         }
+    }
+}
+
+@Composable
+private fun BoxScope.PendingShelfCover(
+    pending: Boolean,
+    opacity: State<Float>,
+    exitStart: Float,
+    placeholder: @Composable () -> Unit,
+) {
+    val overlay = if (pending) Modifier.pointerInput(Unit) {
+        awaitPointerEventScope { while (true) awaitPointerEvent() }
+    } else Modifier
+    Box(Modifier.matchParentSize().graphicsLayer {
+        alpha = if (pending) opacity.value else (2f * opacity.value - exitStart).coerceAtLeast(0f)
+    }.then(overlay).clearAndSetSemantics {}) {
+        ShimmerHost { placeholder() }
     }
 }

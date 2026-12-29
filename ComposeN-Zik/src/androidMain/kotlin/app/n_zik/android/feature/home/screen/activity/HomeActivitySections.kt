@@ -15,11 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import app.n_zik.android.data.metadata.displayTitle
-import app.n_zik.android.design.items.ExplicitBadge
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,49 +41,52 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.frame.DialogActionList
-import app.n_zik.android.design.dialog.common.frame.DialogButton
-import app.n_zik.android.design.glass.material.backgrounds.glassMoodCardBackground
-import app.n_zik.android.design.glass.queue.glassNowPlayingRow
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.design.feedback.shapedPressIndication
-import app.n_zik.android.feature.home.screen.feed.sections.HomeSectionTitle
-import app.n_zik.android.feature.home.screen.feed.sections.homeItemInset
-import app.n_zik.android.feature.home.screen.loading.ProgressiveShelfItem
-import app.n_zik.android.feature.home.screen.playback.shortcutTracks
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.components.ui.screens.home.shortcuts.QUICK_ACCESS_SIZE
 import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutConfig
-import app.n_zik.android.feature.home.screen.shortcuts.ShortcutCover
 import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutMode
-import app.n_zik.android.feature.home.screen.shortcuts.coverShape
 import app.n_zik.android.components.ui.screens.home.shortcuts.currentPin
 import app.n_zik.android.components.ui.screens.home.shortcuts.forOwner
-import app.n_zik.android.feature.home.screen.shortcuts.rememberShortcutBadges
-import app.n_zik.android.models.Song
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.PlaybackSurface
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.fromSurface
+import app.n_zik.android.core.media.localHomeSection
+import app.n_zik.android.data.metadata.displayTitle
+import app.n_zik.android.design.dialog.common.frame.DialogActionList
+import app.n_zik.android.design.dialog.common.frame.DialogButton
+import app.n_zik.android.design.feedback.shapedPressIndication
+import app.n_zik.android.design.glass.material.backgrounds.glassMoodCardBackground
+import app.n_zik.android.design.glass.queue.glassNowPlayingRow
 import app.n_zik.android.design.items.AlbumItem
 import app.n_zik.android.design.items.AlbumItemPlaceholder
 import app.n_zik.android.design.items.ArtistItem
 import app.n_zik.android.design.items.ArtistItemPlaceholder
+import app.n_zik.android.design.items.ExplicitBadge
 import app.n_zik.android.design.items.SongText
+import app.n_zik.android.design.items.clipMediaItem
+import app.n_zik.android.design.layout.modifiers.conditional
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
+import app.n_zik.android.design.styling.Dimensions
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.favoritesOverlay
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.feature.history.screen.activity.AdditionBadge
 import app.n_zik.android.feature.history.screen.activity.HistoryActivity
 import app.n_zik.android.feature.history.screen.activity.caption
 import app.n_zik.android.feature.history.screen.activity.displaySourceTitle
-import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.favoritesOverlay
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.core.media.PlaybackSurface
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.design.layout.modifiers.conditional
-import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.feature.home.screen.feed.sections.HomeSectionTitle
+import app.n_zik.android.feature.home.screen.feed.sections.homeItemInset
+import app.n_zik.android.feature.home.screen.loading.ProgressiveShelfItem
+import app.n_zik.android.feature.home.screen.playback.shortcutTracks
+import app.n_zik.android.feature.home.screen.shortcuts.ShortcutCover
+import app.n_zik.android.feature.home.screen.shortcuts.coverShape
+import app.n_zik.android.feature.home.screen.shortcuts.rememberShortcutBadges
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.controls.currentMediaItemIdAsState
-import app.n_zik.android.core.media.fromSurface
-import app.n_zik.android.core.media.localHomeSection
-import app.n_zik.android.design.styling.semiBold
-import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 internal val quickPicksRowHeight = Dimensions.itemsVerticalPadding * 9
 internal val homeShelfCoverSize = 108.dp
@@ -121,57 +123,8 @@ internal fun QuickAccessSection(
     val choosingSlot = remember(pool, config, owner) { mutableStateOf(false) }
     val shape = uiRoundnessShape()
     pool.take(QUICK_ACCESS_SIZE).firstOrNull { it.key == pending.value }?.let { shortcut ->
-        val defaultPin = config.isDefaultPin(shortcut)
-        val pinned = config.mode != ShortcutMode.Automatic && config.pins.any { it.key == shortcut.key }
-        val close = {
-            pending.value = null
-            choosingSlot.value = false
-        }
-        if (choosingSlot.value && config.dormantFull) {
-            val known = pool.associateBy { it.key }
-            DialogActionList(
-                title = replace,
-                onDismiss = close,
-                actions = config.pins.mapIndexed { index, item ->
-                    val label = item.currentPin(known, owner)?.title
-                        ?.takeIf { allowedTitle(it, parental) } ?: stringResource(R.string.common_unknown)
-                    DialogButton("${index + 1}. $label", {
-                        onChange(config.pin(shortcut.forOwner(owner), item.key))
-                        close()
-                    })
-                },
-            )
-        } else DialogActionList(
-            title = shortcut.title.displayTitle().plainLabel,
-            onDismiss = close,
-            actions = buildList {
-                if (!pinned && !defaultPin && (config.dormantFull || config.pins.size < QUICK_ACCESS_SIZE)) {
-                    add(DialogButton(stringResource(R.string.home_shortcuts_pin), {
-                        if (config.dormantFull && config.pins.none { it.key == shortcut.key }) {
-                            choosingSlot.value = true
-                        } else {
-                            onChange(config.pin(shortcut.forOwner(owner)))
-                            close()
-                        }
-                    }))
-                }
-                if (!defaultPin) {
-                    add(DialogButton(replace, {
-                        if (pinned) onEdit?.invoke(shortcut.key) else onReplace(shortcut.key)
-                        close()
-                    }))
-                }
-                add(DialogButton(stringResource(R.string.home_shortcuts_hide), {
-                    onChange(config.remove(shortcut.key))
-                    close()
-                }, danger = true))
-                if (onEdit != null) {
-                    add(DialogButton(stringResource(R.string.home_shortcuts_edit), {
-                        onEdit(null)
-                        close()
-                    }))
-                }
-            },
+        QuickAccessDialog(
+            shortcut, pool, config, owner, parental, replace, pending, choosingSlot, onChange, onReplace, onEdit,
         )
     }
     Column {
@@ -180,7 +133,7 @@ internal fun QuickAccessSection(
             historySection = localHomeSection("quick_access"),
             onClick = onEdit?.let { edit -> { edit(null) } },
             settingsAction = true,
-            tracks = if (pool.isEmpty()) null else ({ shortcutTracks(pool.take(QUICK_ACCESS_SIZE), binder) }),
+            tracks = if (pool.isEmpty()) null else suspend { shortcutTracks(pool.take(QUICK_ACCESS_SIZE), binder) },
         )
         Column(
             modifier = Modifier.padding(padding).padding(horizontal = homeItemInset, vertical = Dimensions.itemsVerticalPadding),
@@ -256,6 +209,74 @@ internal fun QuickAccessSection(
     }
 }
 
+@Composable
+private fun QuickAccessDialog(
+    shortcut: HomeShortcut,
+    pool: List<HomeShortcut>,
+    config: ShortcutConfig,
+    owner: String?,
+    parental: Boolean,
+    replace: String,
+    pending: MutableState<String?>,
+    choosingSlot: MutableState<Boolean>,
+    onChange: (ShortcutConfig) -> Unit,
+    onReplace: (String) -> Unit,
+    onEdit: ((String?) -> Unit)?,
+) {
+    val defaultPin = config.isDefaultPin(shortcut)
+    val pinned = config.mode != ShortcutMode.Automatic && config.pins.any { it.key == shortcut.key }
+    val close = {
+        pending.value = null
+        choosingSlot.value = false
+    }
+    if (choosingSlot.value && config.dormantFull) {
+        val known = pool.associateBy { it.key }
+        DialogActionList(
+            title = replace,
+            onDismiss = close,
+            actions = config.pins.mapIndexed { index, item ->
+                val label = item.currentPin(known, owner)?.title
+                    ?.takeIf { allowedTitle(it, parental) } ?: stringResource(R.string.common_unknown)
+                DialogButton("${index + 1}. $label", {
+                    onChange(config.pin(shortcut.forOwner(owner), item.key))
+                    close()
+                })
+            },
+        )
+    } else DialogActionList(
+        title = shortcut.title.displayTitle().plainLabel,
+        onDismiss = close,
+        actions = buildList {
+            if (!pinned && !defaultPin && (config.dormantFull || config.pins.size < QUICK_ACCESS_SIZE)) {
+                add(DialogButton(stringResource(R.string.home_shortcuts_pin), {
+                    if (config.dormantFull && config.pins.none { it.key == shortcut.key }) {
+                        choosingSlot.value = true
+                    } else {
+                        onChange(config.pin(shortcut.forOwner(owner)))
+                        close()
+                    }
+                }))
+            }
+            if (!defaultPin) {
+                add(DialogButton(replace, {
+                    if (pinned) onEdit?.invoke(shortcut.key) else onReplace(shortcut.key)
+                    close()
+                }))
+            }
+            add(DialogButton(stringResource(R.string.home_shortcuts_hide), {
+                onChange(config.remove(shortcut.key))
+                close()
+            }, danger = true))
+            if (onEdit != null) {
+                add(DialogButton(stringResource(R.string.home_shortcuts_edit), {
+                    onEdit(null)
+                    close()
+                }))
+            }
+        },
+    )
+}
+
 internal data class ShortcutShape(val background: Shape, val cover: Shape) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val edge = with(density) { Dimensions.thumbnails.song.roundToPx().toFloat() }
@@ -312,7 +333,7 @@ internal fun HomeHistorySection(
                     },
                 ) {
                     val image = if (activity.added) song.thumbnailUrl else activity.sourceThumbnail ?: song.thumbnailUrl
-                    val modifier = Modifier.clip(uiRoundnessShape()).clickable { onPlay(song) }
+                    val modifier = Modifier.clipMediaItem().clickable { onPlay(song) }
                     if (artist) ArtistItem(
                         thumbnailUrl = image, name = title, subscribersCount = caption,
                         thumbnailSizeDp = size,

@@ -1,6 +1,5 @@
 package app.n_zik.android.feature.home.screen.feed.content
 
-import app.n_zik.android.feature.home.screen.online.YtmShelfContent
 import kotlin.random.Random
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -33,8 +32,9 @@ import app.n_zik.android.feature.home.screen.feed.sections.moodCardInset
 import app.n_zik.android.feature.home.screen.playback.shelfTracks
 import app.n_zik.android.design.loading.ItemTextPlaceholder
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.feature.home.screen.online.YtmShelfContent
 import app.n_zik.android.core.media.localHomeSection
 import app.n_zik.android.core.media.remoteHomeSection
 import app.n_zik.android.design.styling.semiBold
@@ -123,14 +123,18 @@ private fun BaseChipItemColored(
     modifier: Modifier = Modifier,
     shimmer: Boolean = false,
 ) {
+    val shape = uiRoundnessShape()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .moodCardBounds()
+            .padding(moodCardInset)
+            .width(160.dp)
+            .height(56.dp)
+            .clip(shape)
             .glassMoodCardBackground(
                 backgroundColor = colorPalette().background0,
                 cardColor = colorPalette().background4,
-                shape = thumbnailShape(),
+                shape = shape,
             )
             .clickable(enabled = !shimmer, onClick = onClick)
     ) {
@@ -147,6 +151,3 @@ private fun BaseChipItemColored(
 internal fun MoodCardPlaceholder(modifier: Modifier = Modifier, title: String? = null) {
     BaseChipItemColored(title, Color.Transparent, onClick = {}, modifier = modifier, shimmer = true)
 }
-
-@Composable
-private fun Modifier.moodCardBounds(): Modifier = padding(moodCardInset).width(160.dp).height(56.dp).clip(thumbnailShape())

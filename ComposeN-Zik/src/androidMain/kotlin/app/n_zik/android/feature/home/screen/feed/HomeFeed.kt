@@ -1,9 +1,6 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.feature.home.screen.feed
 
-import app.n_zik.android.design.state.saveable.TolerantEnumStateSaver
-
-import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -25,30 +22,31 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.withContext
 import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.design.pullrefresh.OfflineGatedPullRefresh
-import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.design.state.persist.LocalPersistMap
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.enums.Countries
-import app.n_zik.android.data.settings.options.LocalRecommendationsNumber
-import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.data.settings.options.LOCAL_RECOMMENDATIONS_NUMBER_KEY
+import app.n_zik.android.data.settings.options.LocalRecommendationsNumber
 import app.n_zik.android.data.settings.parentalControlEnabledKey
 import app.n_zik.android.data.settings.playEventsTypeKey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.selectedCountryCodeKey
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.playback.queue
+import app.n_zik.android.design.pullrefresh.OfflineGatedPullRefresh
+import app.n_zik.android.design.state.persist.LocalPersistMap
+import app.n_zik.android.design.state.saveable.TolerantEnumStateSaver
+import app.n_zik.android.enums.Countries
+import app.n_zik.android.enums.PlayEventsType
+import app.n_zik.android.feature.home.screen.feed.content.HomeFeedContent
+import app.n_zik.android.feature.home.screen.feed.state.HomeFeedState
 import app.n_zik.android.feature.home.screen.feed.state.quickPicksResetRevision
 import app.n_zik.android.feature.home.screen.feed.state.rememberHomeFeedState
 import app.n_zik.android.feature.home.screen.loading.HomeInitialLoadEffect
-import app.n_zik.android.feature.home.screen.feed.content.HomeFeedContent
-import app.n_zik.android.data.settings.options.LOCAL_RECOMMENDATIONS_NUMBER_KEY
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.integration.youtubelogin.isYouTubeLoggedIn
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.playback.queue
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalTextApi
-@SuppressLint("SuspiciousIndentation")
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
 @ExperimentalComposeUiApi
@@ -103,30 +101,7 @@ fun HomeFeed(
 
         val fetchedHome = state.homePageResult.value?.getOrNull()
         LaunchedEffect(state, state.loadedData.value, fetchedHome) {
-            val page = state.homePageInit.value ?: return@LaunchedEffect
-            if (!state.loadedData.value || !state.isCurrentAccount()) return@LaunchedEffect
-            val itemsToFetch = page.sections.flatMap { it.items }
-                .filterIsInstance<Innertube.VideoItem>()
-                .filter { it.durationText == null }
-                .map { it.key }
-                .distinct()
-            if (itemsToFetch.isEmpty()) return@LaunchedEffect
-
-            val durations = withContext(NzikDispatchers.DATA) {
-                Innertube.queue(videoIds = itemsToFetch)?.getOrNull()
-                    ?.associate { it.key to it.durationText }.orEmpty()
-            }
-            if (durations.isNotEmpty() && state.homePageInit.value === page && state.isCurrentAccount()) {
-                state.homePageInit.value = page.copy(sections = page.sections.map { section ->
-                    section.copy(items = section.items.map { item ->
-                        when (item) {
-                            is Innertube.VideoItem -> durations[item.key]?.let { item.copy(durationText = it) } ?: item
-                            is Innertube.SongItem -> durations[item.key]?.let { item.copy(durationText = it) } ?: item
-                            else -> item
-                        }
-                    })
-                })
-            }
+            state.fillMissingHomeDurations()
         }
 
         val scrollState = rememberLazyListState()
@@ -165,6 +140,34 @@ fun HomeFeed(
                 topContentInsetProvider = topContentInsetProvider,
             )
         }
+    }
+}
+
+@UnstableApi
+private suspend fun HomeFeedState.fillMissingHomeDurations() {
+    val page = homePageInit.value ?: return
+    if (!loadedData.value || !isCurrentAccount()) return
+    val itemsToFetch = page.sections.flatMap { it.items }
+        .filterIsInstance<Innertube.VideoItem>()
+        .filter { it.durationText == null }
+        .map { it.key }
+        .distinct()
+    if (itemsToFetch.isEmpty()) return
+
+    val durations = withContext(NzikDispatchers.DATA) {
+        Innertube.queue(videoIds = itemsToFetch)?.getOrNull()
+            ?.associate { it.key to it.durationText }.orEmpty()
+    }
+    if (durations.isNotEmpty() && homePageInit.value === page && isCurrentAccount()) {
+        homePageInit.value = page.copy(sections = page.sections.map { section ->
+            section.copy(items = section.items.map { item ->
+                when (item) {
+                    is Innertube.VideoItem -> durations[item.key]?.let { item.copy(durationText = it) } ?: item
+                    is Innertube.SongItem -> durations[item.key]?.let { item.copy(durationText = it) } ?: item
+                    else -> item
+                }
+            })
+        })
     }
 }
 

@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -39,8 +38,8 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.design.items.AlbumItem
 import app.n_zik.android.design.items.ArtistItem
 import app.n_zik.android.design.items.SongItemPlaceholders
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.localHomeSection
 import app.n_zik.innertube.Innertube
@@ -251,7 +250,7 @@ fun RelatedAlbumsSection(
                                 bookmarkState = relatedAlbumBookmarkStatesMap[album.key],
                                 observeBookmarkState = false,
                                 modifier = Modifier
-                                    .clip(uiRoundnessShape()).combinedClickable(
+                                    .clipMediaItem().combinedClickable(
                                         onClick = { onAlbumClick(album.key) },
                                         onLongClick = { menuState.display { OnlineAlbumItemMenu(navController = navController, album = album).MenuComponent() } }
                                     ),
@@ -320,7 +319,7 @@ fun SimilarArtistsSection(
                                 bookmarkState = similarArtistBookmarkStatesMap[artist.key],
                                 observeBookmarkState = false,
                                 modifier = Modifier
-                                    .clip(uiRoundnessShape()).combinedClickable(
+                                    .clipMediaItem().combinedClickable(
                                         onClick = { onArtistClick(artist.key) },
                                         onLongClick = { menuState.display { OnlineArtistItemMenu(navController = navController, artist = artist).MenuComponent() } }
                                     ),
@@ -373,7 +372,7 @@ private fun NewReleaseShelf(
                     alternative = true,
                     bookmarkState = filteredBookmarkStatesMap[it.key],
                     observeBookmarkState = false,
-                    modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
+                    modifier = Modifier.clipMediaItem().combinedClickable(
                         onClick = { onAlbumClick(it.key) },
                         onLongClick = { menuState.display { OnlineAlbumItemMenu(navController = navController, album = it).MenuComponent() } }
                     ),

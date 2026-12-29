@@ -21,23 +21,24 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.feature.home.screen.feed.state.HomeShelfMemory
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutConfig
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.PlaylistLinkKind
 import app.n_zik.android.data.database.mappings.isPodcastBrowseId
 import app.n_zik.android.data.database.mappings.playlistLinkKind
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.models.library.PlaylistPreview
+import app.n_zik.android.data.settings.pauseListenHistoryKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.feature.history.screen.activity.HistoryActivity
+import app.n_zik.android.feature.history.screen.activity.historyActivities
+import app.n_zik.android.feature.home.screen.feed.state.HomeShelfMemory
 import app.n_zik.android.feature.rewind.data.RewindPlaylists
 import app.n_zik.android.feature.rewind.data.RewindPlaylists.rewindDisplayName
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
-import app.n_zik.android.feature.history.screen.activity.HistoryActivity
-import app.n_zik.android.feature.history.screen.activity.historyActivities
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.pauseListenHistoryKey
-import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.discovery.HomePage
 
@@ -136,25 +137,7 @@ private fun homeActivityFlow(
             if (favorites.any { allowedTitle(it.title, parental) }) {
                 add(HomeShortcut("favorites", "", favoritesTitle))
             }
-            playlists.asReversed().forEach { (playlist, count) ->
-                if (!allowedTitle(playlist.name, parental)) return@forEach
-                val id = playlist.id.toString()
-                val name = playlist.cleanName()
-                val linked = playlist.browseId?.removePrefix(MODIFIED_PREFIX)
-                val podcast = isPodcastBrowseId(linked)
-                if (podcast || (selecting && playlistLinkKind(linked) == PlaylistLinkKind.YouTubePlaylist)) {
-                    val shortcut = HomeShortcut(if (podcast) "podcast" else "youtubePlaylist", linked.orEmpty(), name)
-                    add(shortcut)
-                    if (selecting) linkedPlaylistIds.putIfAbsent(shortcut.key, playlist.id)
-                }
-                when {
-                    podcast || count < 1 -> return@forEach
-                    RewindPlaylists.isReservedName(playlist.name) -> if (visibility.visibleInLibrary(name)) {
-                        add(HomeShortcut("rewindPlaylist", id, context.rewindDisplayName(name)))
-                    }
-                    else -> add(HomeShortcut("playlist", id, name))
-                }
-            }
+            addPlaylistShortcuts(playlists, context, parental, selecting, linkedPlaylistIds, visibility)
             albums.asReversed().forEach {
                 add(HomeShortcut("album", it.id, it.title.orEmpty(), it.thumbnailUrl))
             }
@@ -172,6 +155,35 @@ private fun homeActivityFlow(
     combine(activities, library, songs) { recent, entries, (resolved, tracks) ->
         entries.copy(recent = recent, pinnedSongs = tracks.map { it.asShortcut() }, resolvedConfig = resolved)
     }.collect { emit(it) }
+}
+
+private fun MutableList<HomeShortcut>.addPlaylistShortcuts(
+    playlists: List<PlaylistPreview>,
+    context: Context,
+    parental: Boolean,
+    selecting: Boolean,
+    linkedPlaylistIds: MutableMap<String, Long>,
+    visibility: RewindPlaylists.Visibility,
+) {
+    playlists.asReversed().forEach { (playlist, count) ->
+        if (!allowedTitle(playlist.name, parental)) return@forEach
+        val id = playlist.id.toString()
+        val name = playlist.cleanName()
+        val linked = playlist.browseId?.removePrefix(MODIFIED_PREFIX)
+        val podcast = isPodcastBrowseId(linked)
+        if (podcast || (selecting && playlistLinkKind(linked) == PlaylistLinkKind.YouTubePlaylist)) {
+            val shortcut = HomeShortcut(if (podcast) "podcast" else "youtubePlaylist", linked.orEmpty(), name)
+            add(shortcut)
+            if (selecting) linkedPlaylistIds.putIfAbsent(shortcut.key, playlist.id)
+        }
+        when {
+            podcast || count < 1 -> return@forEach
+            RewindPlaylists.isReservedName(playlist.name) -> if (visibility.visibleInLibrary(name)) {
+                add(HomeShortcut("rewindPlaylist", id, context.rewindDisplayName(name)))
+            }
+            else -> add(HomeShortcut("playlist", id, name))
+        }
+    }
 }
 
 internal fun Song.asShortcut() =
