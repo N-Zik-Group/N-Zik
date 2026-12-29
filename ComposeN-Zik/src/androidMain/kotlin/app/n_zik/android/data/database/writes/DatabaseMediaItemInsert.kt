@@ -3,29 +3,30 @@ package app.n_zik.android.data.database.writes
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import kotlinx.coroutines.flow.map
 import timber.log.Timber
-import app.n_zik.android.data.database.readInBatches
+
+import app.n_zik.android.core.formatting.durationTextToMillis
+import app.n_zik.android.core.media.ARTIST_LINKED_NAMES_EXTRA
+import app.n_zik.android.core.media.MediaItemArtistLinks
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.core.media.isUserEditedPlaybackAlbumId
+import app.n_zik.android.core.media.normalizedSongId
+import app.n_zik.android.core.media.readMediaItemArtistLinks
+import app.n_zik.android.core.media.usableTrackArtistName
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.trackBrowseIdOrigin
+import app.n_zik.android.data.database.readInBatches
 import app.n_zik.android.data.metadata.MODIFIED_PREFIX
+import app.n_zik.android.data.metadata.PropUtils
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.data.ondevice.isDeviceAlbumId
 import app.n_zik.android.data.ondevice.isDeviceArtistId
-import app.n_zik.android.data.metadata.PropUtils
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
-import app.n_zik.android.core.formatting.durationTextToMillis
-import app.n_zik.android.core.media.ARTIST_LINKED_NAMES_EXTRA
-import app.n_zik.android.core.media.MediaItemArtistLinks
-import app.n_zik.android.core.media.asSong
-import app.n_zik.android.core.media.isUserEditedPlaybackAlbumId
-import app.n_zik.android.core.media.readMediaItemArtistLinks
-import app.n_zik.android.core.media.usableTrackArtistName
 
 @OptIn(UnstableApi::class)
 internal suspend fun Database.insertMediaItem(
@@ -34,22 +35,37 @@ internal suspend fun Database.insertMediaItem(
     preparedArtwork: Map<String?, String?>?,
     reconcileExistingIdentity: Boolean,
 ) {
-    val cleanSongId = mediaItem.mediaId.split("/").lastOrNull() ?: mediaItem.mediaId
+    mergeMediaItem(
+        mediaItem, songTable.findByIdDirect(mediaItem.normalizedSongId), preparedArtwork, reconcileExistingIdentity,
+    ) { album ->
+        if (autoFix && album.year.isNullOrBlank()) fetchMissingAlbumYear(album.id, album)
+    }
+}
+
+/** Returns the final row so later entries in the same transaction see the aligned credits. */
+@OptIn(UnstableApi::class)
+internal suspend fun Database.mergeMediaItem(
+    mediaItem: MediaItem,
+    dbSong: Song?,
+    preparedArtwork: Map<String?, String?>?,
+    reconcileExistingIdentity: Boolean,
+    onAlbum: (Album) -> Unit,
+): Song {
+    val cleanSongId = mediaItem.normalizedSongId
     val isLocal = cleanSongId.startsWith(LOCAL_KEY_PREFIX)
     val newSong = mediaItem.asSong
-    val dbSong = songTable.findByIdDirect(cleanSongId)
     val artwork = LibraryInsertArtwork(mediaItem, cleanSongId, newSong.thumbnailUrl, preparedArtwork)
     val mergedSong = if (dbSong != null) {
         mergeStoredSong(cleanSongId, newSong, dbSong, artwork, isLocal, reconcileExistingIdentity)
     } else newSong.copy(thumbnailUrl = artwork.songThumbnail)
     songTable.upsert(mergedSong)
-    if (isLocal) return
+    if (isLocal) return mergedSong
     // Playback snapshots may have been queued before a committed relink.
-    if (!reconcileExistingIdentity && dbSong != null && dbSong.title.isNotBlank()) return
+    if (!reconcileExistingIdentity && dbSong != null && dbSong.title.isNotBlank()) return mergedSong
 
-    insertMediaAlbum(mediaItem, cleanSongId, artwork, autoFix)
+    insertMediaAlbum(mediaItem, cleanSongId, artwork, onAlbum)
 
-    insertMediaArtists(mediaItem, cleanSongId, dbSong, mergedSong)
+    return insertMediaArtists(mediaItem, cleanSongId, dbSong, mergedSong)
 }
 
 private fun mergeStoredSong(
@@ -101,7 +117,7 @@ private suspend fun Database.insertMediaAlbum(
     mediaItem: MediaItem,
     cleanSongId: String,
     artwork: LibraryInsertArtwork,
-    autoFix: Boolean,
+    onAlbum: (Album) -> Unit,
 ) {
     val albumId = mediaItem.mediaMetadata.extras?.getString("albumId")?.takeUnless(::isDeviceAlbumId)
     if (albumId != null && findEditedAlbumLink(cleanSongId, albumId) == null) {
@@ -129,7 +145,7 @@ private suspend fun Database.insertMediaAlbum(
         }
         if (dbAlbum != mergedAlbum) albumTable.upsert(mergedAlbum)
 
-        if (autoFix && mergedAlbum.year.isNullOrBlank()) fetchMissingAlbumYear(albumId, mergedAlbum)
+        onAlbum(mergedAlbum)
         songAlbumMapTable.map(cleanSongId, albumId)
     }
 }
@@ -140,7 +156,7 @@ private suspend fun Database.insertMediaArtists(
     cleanSongId: String,
     dbSong: Song?,
     mergedSong: Song,
-) {
+): Song {
     val extras = mediaItem.mediaMetadata.extras
     val artistsNames = extras?.getStringArrayList("artistNames").orEmpty()
     val parsedCredits = readMediaItemArtistLinks(
@@ -152,14 +168,11 @@ private suspend fun Database.insertMediaArtists(
         complete = parsedCredits.complete && parsedCredits.entries.all { usableTrackArtistName(it.name) != null },
     )
 
-    // Names of the artist rows the mapping below actually points to - the alignment
-    // target for artistsText (see the alignment after mapping).
     val resolvedArtistNames = mutableListOf<String>()
-    val customLinks = if (dbSong == null || (artistLinks.entries.isEmpty() && artistsNames.isEmpty())) emptyList() else {
-        artistTable.findBySongIdDirect(cleanSongId).filter(::isManuallyEditedArtistLink)
-    }
-
     if (artistLinks.entries.isNotEmpty()) {
+        val customLinks = if (dbSong == null) emptyList() else {
+            artistTable.findBySongIdDirect(cleanSongId).filter(::isManuallyEditedArtistLink)
+        }
         if (dbSong != null && artistLinks.complete) {
             logReconcileDrops(songArtistMapTable, artistTable, cleanSongId, mergedSong.title)
             val dropped = songArtistMapTable.deleteBySongId(cleanSongId)
@@ -171,7 +184,7 @@ private suspend fun Database.insertMediaArtists(
         mapArtists(cleanSongId, artistLinks, customLinks, resolvedArtistNames)
     }
 
-    alignArtistText(cleanSongId, mergedSong, resolvedArtistNames)
+    return alignArtistText(cleanSongId, mergedSong, resolvedArtistNames)
 }
 
 private suspend fun Database.mapArtists(
@@ -181,9 +194,15 @@ private suspend fun Database.mapArtists(
     resolvedArtistNames: MutableList<String>,
 ) {
     val mappedIds = mutableSetOf<String>()
+    val linked = resolveLinkedArtists(cleanSongId, artistLinks.entries.map { it.id }, customLinks)
     for ((id, name) in artistLinks.entries) {
         if (isDeviceArtistId(id)) continue
-        val artist = linkedArtist(cleanSongId, id, name, customLinks) ?: continue
+        val artist = linked[id] ?: usableTrackArtistName(name)?.let {
+            val created = Artist(id, it)
+            artistTable.insertIgnore(created)
+            linked[id] = created
+            created
+        } ?: continue
         if (mappedIds.add(artist.id)) {
             songArtistMapTable.insertIgnore(SongArtistMap(cleanSongId, artist.id))
             if (artistLinks.complete) {
@@ -201,24 +220,31 @@ private suspend fun Database.mapArtists(
     }
 }
 
-private suspend fun Database.linkedArtist(
+internal suspend fun Database.resolveLinkedArtists(
     cleanSongId: String,
-    id: String,
-    name: String?,
+    artistIds: List<String>,
     customLinks: List<Artist>,
-): Artist? {
-    return manualArtistOverrideFor(cleanSongId, id, customLinks)
-        ?: artistTable.findByIdDirect(id)
-        ?: usableTrackArtistName(name)?.let {
-            Artist(id, it).also { newArtist -> artistTable.insertIgnore(newArtist) }
-        }
+): MutableMap<String, Artist> {
+    val resolved = mutableMapOf<String, Artist>()
+    val unresolved = mutableListOf<String>()
+    for (id in artistIds.distinct()) {
+        if (isDeviceArtistId(id)) continue
+        val edited = manualArtistOverrideFor(cleanSongId, id, customLinks)
+        if (edited == null) unresolved.add(id) else resolved[id] = edited
+    }
+    if (unresolved.size == 1) {
+        artistTable.findByIdDirect(unresolved.single())?.let { resolved[it.id] = it }
+    } else {
+        unresolved.readInBatches(artistTable::findByIdsDirect).associateByTo(resolved, Artist::id)
+    }
+    return resolved
 }
 
 private suspend fun Database.alignArtistText(
     cleanSongId: String,
     mergedSong: Song,
     resolvedArtistNames: MutableList<String>,
-) {
+): Song {
     // Complete endpoint credits can replace a stale copy. Partial entries only
     // repair a missing name, retaining the byline and the surviving associations.
     if (resolvedArtistNames.isEmpty() && usableTrackArtistName(mergedSong.artistsText) == null) {
@@ -235,9 +261,12 @@ private suspend fun Database.alignArtistText(
             .takeIf { it.isNotBlank() }
             ?.let { PropUtils.retainIfModified(mergedSong.artistsText, it) }
         if (alignedArtistsText != null && alignedArtistsText != mergedSong.artistsText) {
-            songTable.upsert(mergedSong.copy(artistsText = alignedArtistsText).apply { playCount = mergedSong.playCount })
+            val aligned = mergedSong.copy(artistsText = alignedArtistsText).apply { playCount = mergedSong.playCount }
+            songTable.upsert(aligned)
+            return aligned
         }
     }
+    return mergedSong
 }
 
 internal fun manualArtistOverrideFor(songId: String, id: String, linkedOverrides: List<Artist>): Artist? =

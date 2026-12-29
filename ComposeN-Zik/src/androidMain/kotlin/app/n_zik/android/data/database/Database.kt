@@ -10,6 +10,7 @@ import app.n_zik.android.data.database.writes.insertMediaItem
 import app.n_zik.android.data.database.writes.insertMissingPlaylistMappings
 import app.n_zik.android.data.database.writes.isManuallyEditedArtistLink
 import app.n_zik.android.data.database.writes.manualArtistOverrideFor
+import app.n_zik.android.data.database.writes.resolveLinkedArtists
 
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
@@ -199,10 +200,11 @@ object Database {
         storedArtists: List<Artist>,
     ): List<Pair<String?, Artist?>> {
         val customLinks = storedArtists.filter(::isManuallyEditedArtistLink)
+        val artistIds = authorEntries.mapNotNull { it.second?.takeIf(String::isNotBlank) }
+        val linked = resolveLinkedArtists(song.id, artistIds, customLinks)
         return authorEntries.map { (name, browseId) ->
             val artist = browseId?.takeUnless { it.isBlank() || isDeviceArtistId(it) }?.let { id ->
-                manualArtistOverrideFor(song.id, id, customLinks) ?: artistTable.findByIdDirect(id)
-                    ?: usableTrackArtistName(name)?.let { Artist(id = id, name = it) }
+                linked[id] ?: usableTrackArtistName(name)?.let { Artist(id = id, name = it) }
             }
             (usableTrackArtistName(artist?.name) ?: usableTrackArtistName(name)) to artist
         }

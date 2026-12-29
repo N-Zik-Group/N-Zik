@@ -2,18 +2,27 @@ package app.n_zik.android.playback.radio
 
 import android.content.Context
 import androidx.media3.common.MediaItem
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.media.fromSurface
+import app.n_zik.android.core.media.normalizedSongId
 import app.n_zik.android.core.network.connectivity.isNetworkConnected
 import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.readInBatches
+import app.n_zik.android.data.database.writes.fetchMissingAlbumYear
+import app.n_zik.android.data.database.writes.mergeMediaItem
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.streaming.CommittedExplicitMarker
+import app.n_zik.android.playback.services.streaming.committedExplicitMarker
 import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
-import app.n_zik.android.playback.services.streaming.readCommittedPlaybackMarkers
 import app.n_zik.innertube.Innertube
 
 internal data class LoadedRadioPage(
@@ -62,20 +71,51 @@ internal suspend fun NZikRadio.fetchRadioPage(
 }
 
 internal fun storeRadioItems(context: Context, profile: String, mediaItems: List<MediaItem>) {
+    if (mediaItems.isEmpty()) return
     Database.asyncTransaction {
-        if (getActiveProfile(context) != profile || FILE_NAME != fileNameForProfile(profile)) return@asyncTransaction
-        val latest = readCommittedPlaybackMarkers(mediaItems.map(MediaItem::mediaId))
-        for (item in mediaItems) {
-            val wouldClearExplicit = latest[item.mediaId] == CommittedExplicitMarker.Explicit &&
-                item.provisionalExplicitMarker() != true
-            if (wouldClearExplicit) {
-                Database.insertIgnore(
-                    item, autoFix = true, preparedArtwork = null, reconcileExistingIdentity = false,
-                )
-            } else {
-                Database.insertIgnore(item)
-            }
+        insertRadioPage(mediaItems, isCurrent = {
+            !isClosed && getActiveProfile(context) == profile && FILE_NAME == fileNameForProfile(profile)
+        })
+    }
+}
+
+/** Only launch year lookups for the final missing years of a committed page. */
+internal suspend fun Database.insertRadioPage(
+    mediaItems: List<MediaItem>,
+    isCurrent: () -> Boolean = { true },
+    requestYear: (Album) -> Unit = { fetchMissingAlbumYear(it.id, it, isCurrent) },
+) {
+    if (mediaItems.isEmpty() || !isCurrent()) return
+    val missing = linkedMapOf<String, Album>()
+    transaction {
+        mergeRadioItems(mediaItems) { album ->
+            if (album.year.isNullOrBlank()) missing[album.id] = album else missing.remove(album.id)
         }
+    }
+    for (album in missing.values) {
+        currentCoroutineContext().ensureActive()
+        if (!isCurrent()) return
+        requestYear(album)
+    }
+}
+
+/** Marker decisions use the page's starting snapshot, while repeated tracks merge in source order. */
+private suspend fun Database.mergeRadioItems(mediaItems: List<MediaItem>, onAlbum: (Album) -> Unit) {
+    val ids = buildSet {
+        for (item in mediaItems) {
+            add(item.mediaId)
+            add(item.normalizedSongId)
+        }
+    }
+    val songs = ids.readInBatches(songTable::findByIdsDirect).associateByTo(mutableMapOf(), Song::id)
+    val explicit = songs.values.filter { it.title.committedExplicitMarker() == CommittedExplicitMarker.Explicit }
+        .mapTo(mutableSetOf(), Song::id)
+    for (item in mediaItems) {
+        val id = item.normalizedSongId
+        val wouldClearExplicit = item.mediaId in explicit && item.provisionalExplicitMarker() != true
+        songs[id] = mergeMediaItem(
+            item, songs[id], preparedArtwork = null, reconcileExistingIdentity = !wouldClearExplicit, onAlbum = onAlbum,
+        )
     }
 }
 

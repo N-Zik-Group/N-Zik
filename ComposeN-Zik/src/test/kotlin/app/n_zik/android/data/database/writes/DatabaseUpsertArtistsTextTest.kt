@@ -1,5 +1,7 @@
 package app.n_zik.android.data.database.writes
 
+import java.util.concurrent.CopyOnWriteArrayList
+
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -43,6 +45,7 @@ import app.n_zik.android.core.database.DatabaseInitializer
 class DatabaseUpsertArtistsTextTest {
 
     private lateinit var db: DatabaseInitializer
+    private val artistReads = CopyOnWriteArrayList<List<Any?>>()
     private val conjunctionsBackup = ArtistConjunctions.conjunctions
 
     @Before
@@ -52,6 +55,9 @@ class DatabaseUpsertArtistsTextTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, DatabaseInitializer::class.java)
             .allowMainThreadQueries()
+            .setQueryCallback({ sql, args ->
+                if ("FROM Artist WHERE id" in sql) artistReads.add(args.toList())
+            }, { it.run() })
             .build()
         // Redirect the lazy singleton to the in-memory database so the real
         // [Database.upsert] body runs against the DAOs (the Database object
@@ -95,6 +101,23 @@ class DatabaseUpsertArtistsTextTest {
 
     private fun insertLink(songId: String, artistId: String) = runBlocking<Unit> {
         db.songArtistMapTable.insertIgnore(SongArtistMap(songId, artistId))
+    }
+
+    @Test
+    fun `upsert reads each distinct artist once and keeps fallback names for each credit`() = runTest {
+        insertArtist("UC_known", "Resolved")
+        val credits = listOf(
+            author("First", "UC_known"),
+            author("Second", "UC_new"),
+            author("Third", "UC_known"),
+            author("Fourth", "UC_new"),
+        )
+        artistReads.clear()
+
+        Database.upsert(songItem("s1", "Track", credits))
+
+        assertEquals(listOf(listOf("UC_known", "UC_new")), artistReads.toList())
+        assertEquals("Resolved, Second, Resolved, Fourth", db.songTable.findByIdDirect("s1")?.artistsText)
     }
 
     @Test
