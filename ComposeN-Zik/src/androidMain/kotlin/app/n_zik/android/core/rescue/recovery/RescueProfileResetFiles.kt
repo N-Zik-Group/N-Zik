@@ -92,19 +92,7 @@ internal object RescueProfileResetFiles {
         }
 
         if (ProfileResetSnapshot.isVerifiedSnapshot(backup) || ProfileResetSnapshot.hasInterruptedRestore(backup)) {
-            ProfileResetSnapshot(backup).restore(
-                profileResetPaths(context, profileId), { faceEntries(context, profileId) },
-                missingAsAbsent = setOf(
-                    "github_account_profile_$profileId.xml",
-                    "github_account_profile_$profileId.xml.bak",
-                    "playlist-thumbnails",
-                ),
-            ) {
-                restoreFaceEntries(context, profileId, it)
-                check(context.writeProfileEntries(context.currentProfileEntries())) {
-                    "Could not update the profile registry after restore"
-                }
-            }
+            restoreSnapshot(context, profileId, backup)
             return
         }
 
@@ -117,6 +105,40 @@ internal object RescueProfileResetFiles {
             RescueFiles.swapDatabaseFiles(context.getDatabasePath(profileDatabaseName(profileId)), backupDb)
         }
 
+        restoreLegacyPreferences(context, profileId, backup, suffix)
+
+        // The face files: the backed-up dir replaces the live one.
+        val backupFace = File(backup, "profile")
+        if (backupFace.exists()) {
+            val faceDir = File(context.filesDir, "profiles/$profileId")
+            runCatching { faceDir.deleteRecursively() }
+            faceDir.parentFile?.mkdirs()
+            check(backupFace.renameTo(faceDir)) { "Could not restore the face files of $profileId" }
+        }
+
+        // The face entries — re-applied to the store.
+        restoreFaceEntries(context, profileId, File(backup, "face_entries.txt"))
+
+        restoreSeparateData(context, profileId, backup)
+    }
+
+    private fun restoreSnapshot(context: Context, profileId: String, backup: File) {
+        ProfileResetSnapshot(backup).restore(
+            profileResetPaths(context, profileId), { faceEntries(context, profileId) },
+            missingAsAbsent = setOf(
+                "github_account_profile_$profileId.xml",
+                "github_account_profile_$profileId.xml.bak",
+                "playlist-thumbnails",
+            ),
+        ) {
+            restoreFaceEntries(context, profileId, it)
+            check(context.writeProfileEntries(context.currentProfileEntries())) {
+                "Could not update the profile registry after restore"
+            }
+        }
+    }
+
+    private fun restoreLegacyPreferences(context: Context, profileId: String, backup: File, suffix: String) {
         // The settings XMLs replace the live ones (fresh default files created since
         // the reset are overwritten, like the database is swapped).
         val sharedPrefsDir = File(context.applicationInfo.dataDir, RescueFiles.SHARED_PREFS_DIR)
@@ -131,27 +153,10 @@ internal object RescueProfileResetFiles {
             val target = File(sharedPrefsDir, name)
             if (source.exists()) moveRescueFileReplacing(source, target) else ProfileResetSnapshot.deleteVerifiedTree(target)
         }
+    }
 
-        // The face files: the backed-up dir replaces the live one.
-        val backupFace = File(backup, "profile")
-        if (backupFace.exists()) {
-            val faceDir = File(context.filesDir, "profiles/$profileId")
-            runCatching { faceDir.deleteRecursively() }
-            faceDir.parentFile?.mkdirs()
-            check(backupFace.renameTo(faceDir)) { "Could not restore the face files of $profileId" }
-        }
-
-        // The face entries — re-applied to the store.
-        restoreFaceEntries(context, profileId, File(backup, "face_entries.txt"))
-
-        // The SEPARATE non-regenerable data dirs + the suffixed index — ping-pong
-        // (the data written since the reset becomes the new backup). An item the
-//
-        // profile SHARES now is not restored into the base location: its backup copy
-        // stays parked in [backup] (spec-profile-data-separation). The sharing flags
-//
-        // are NOT restored (they were cleared with the reset — the default separate
-        // matches the backed-up separate data).
+    private fun restoreSeparateData(context: Context, profileId: String, backup: File) {
+        // Shared items stay parked in the backup until the profile owns them again.
         if (profileId != DEFAULT_PROFILE_ID) {
             val shared = context.profileSharedItems(profileId)
             fun swapBackedDir(backupEntry: String, item: ProfileDataItem, live: File?) {

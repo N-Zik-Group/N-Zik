@@ -5,6 +5,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 import android.app.Activity
+import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.os.Process
@@ -167,59 +168,13 @@ fun RescueScreen() {
     var mainProcessRunning by remember { mutableStateOf<Boolean?>(null) }
     var killRequestGeneration by remember { mutableIntStateOf(0) }
     LaunchedEffect(killRequestGeneration) {
-        while (true) {
-            val likelyAlive = runCatching {
-                withContext(NzikDispatchers.DATA) { RescueProcess.isMainProcessLikelyAlive(context) }
-            }.getOrNull()
-            when {
-                // Detection failed: keep the last known state and retry - never cancel on unknown.
-                likelyAlive == null -> Unit
-                likelyAlive -> {
-                    // Android 12+ can retain a fresh marker for 15 seconds after the flag is consumed.
-                    val killPending =
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            runCatching {
-                                withContext(NzikDispatchers.DATA) { RescueProcess.hasKillRequest(context) }
-                            }.getOrDefault(true)
-                        } else {
-                            true
-                        }
-                    if (killPending) {
-                        mainProcessRunning = true
-                    } else {
-                        // The kill request was consumed: the kill landed - nothing left to stop.
-                        mainProcessRunning = false
-                        break
-                    }
-                }
-                else -> {
-                    // Discard the request so it cannot kill the next healthy launch.
-                    runCatching {
-                        withContext(NzikDispatchers.DATA) { RescueProcess.cancelKillRequest(context) }
-                    }
-                    mainProcessRunning = false
-                    break
-                }
-            }
-            delay(1_000L)
-        }
+        observeRescueProcess(context) { mainProcessRunning = it }
     }
 
     // Helper to show result
     fun showResult(result: Result<*>, successMsg: String? = null) {
         fileStateVersion++
-        result.onSuccess {
-            val msg = successMsg ?: context.getString(R.string.recovery_success)
-            Toasty.success(context, msg, Toast.LENGTH_SHORT, true).show()
-        }.onFailure { e ->
-            val messageRes = when (e) {
-                is RescueFiles.DatabaseBusyException -> R.string.recovery_error_database_busy
-                is RescueFiles.ActionUnavailableException -> e.messageRes
-                else -> R.string.recovery_action_failed
-            }
-            Toasty.error(context, context.getString(messageRes), Toast.LENGTH_LONG, true).show()
-            Timber.tag("RescueScreen").e(e, "Action failed (%s)", context.resources.getResourceEntryName(messageRes))
-        }
+        showRescueResult(context, result, successMsg)
     }
 
     // Same as showResult, plus a warning when encrypted credentials could not be processed
@@ -239,32 +194,7 @@ fun RescueScreen() {
         restore: (() -> Unit) -> Result<T>,
         successMessage: (T) -> String? = { null },
     ) {
-        if (restoreExitPending) return
-        restoreExitPending = true
-        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            var restoreStarted = false
-            try {
-                val result = withContext(NzikDispatchers.DATA) {
-                    restore {
-                        RescueFiles.requireSettingsReload()
-                        restoreStarted = true
-                    }
-                }
-                showResult(result, result.getOrNull()?.let(successMessage))
-            } finally {
-                if (restoreStarted) {
-                    // SharedPreferences must be reopened even if a restore fails after replacing a file.
-                    delay(PROCESS_EXIT_DELAY_MS)
-                    try {
-                        (context as? Activity)?.finishAndRemoveTask()
-                    } finally {
-                        Process.killProcess(Process.myPid())
-                    }
-                } else {
-                    restoreExitPending = false
-                }
-            }
-        }
+        restoreThenExit(context, restore, successMessage, ::showResult)
     }
 
     fun guardWrite(action: () -> Unit) {
@@ -319,38 +249,16 @@ fun RescueScreen() {
     )
 
     // Confirmation dialog
-    DialogPresence(target = confirmAction) { pending ->
-        RescueConfirmationDialog(
-            title = stringResource(pending.titleRes),
-            confirmText = stringResource(pending.titleRes),
-            text = stringResource(pending.messageRes),
-            onDismiss = { confirmAction = null },
-            onConfirm = {
-                val action = confirmAction
-                confirmAction = null
-                if (!restoreExitPending) action?.onConfirm?.invoke()
-            }
-        )
-    }
-
-    // Cross-profile warning: the picked file was created under a different profile
-    DialogPresence(target = crossProfilePending) { pending ->
-        RescueConfirmationDialog(
-            title = stringResource(R.string.backup_action_import),
-            confirmText = stringResource(R.string.common_action_import),
-            text = stringResource(
-                R.string.recovery_cross_profile_confirm,
-                pending.tag,
-                profileOptions.firstOrNull { it.id == targetProfile }?.label ?: targetProfile
-            ),
-            onDismiss = { crossProfilePending = null },
-            onConfirm = {
-                val action = crossProfilePending
-                crossProfilePending = null
-                if (!restoreExitPending) action?.onConfirm?.invoke()
-            }
-        )
-    }
+    RescuePendingDialogs(
+        confirmation = confirmAction,
+        crossProfile = crossProfilePending,
+        profiles = profileOptions,
+        targetProfile = targetProfile,
+        dismissConfirmation = { confirmAction = null },
+        dismissCrossProfile = { crossProfilePending = null },
+        consumeConfirmation = { confirmAction.also { confirmAction = null } },
+        consumeCrossProfile = { crossProfilePending.also { crossProfilePending = null } },
+    )
 
     // Credential toggles dialog for export settings
     DialogPresence(visible = showCredentialToggles) {
@@ -466,6 +374,137 @@ fun RescueScreen() {
             // column padding), so the last card settles above the transparent buttons.
             Spacer(modifier = Modifier.height(navBarBottom + 8.dp))
         }
+    }
+}
+
+private suspend fun observeRescueProcess(context: Context, report: (Boolean) -> Unit) {
+    while (true) {
+        val likelyAlive = runCatching {
+            withContext(NzikDispatchers.DATA) { RescueProcess.isMainProcessLikelyAlive(context) }
+        }.getOrNull()
+        when {
+            // Detection failed: keep the last known state and retry - never cancel on unknown.
+            likelyAlive == null -> Unit
+            likelyAlive -> {
+                // Android 12+ can retain a fresh marker for 15 seconds after the flag is consumed.
+                val killPending =
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        runCatching {
+                            withContext(NzikDispatchers.DATA) { RescueProcess.hasKillRequest(context) }
+                        }.getOrDefault(true)
+                    } else {
+                        true
+                    }
+                if (killPending) {
+                    report(true)
+                } else {
+                    // The kill request was consumed: the kill landed - nothing left to stop.
+                    report(false)
+                    break
+                }
+            }
+            else -> {
+                // Discard the request so it cannot kill the next healthy launch.
+                runCatching {
+                    withContext(NzikDispatchers.DATA) { RescueProcess.cancelKillRequest(context) }
+                }
+                report(false)
+                break
+            }
+        }
+        delay(1_000L)
+    }
+}
+
+private fun showRescueResult(context: Context, result: Result<*>, successMsg: String?) {
+    result.onSuccess {
+        val msg = successMsg ?: context.getString(R.string.recovery_success)
+        Toasty.success(context, msg, Toast.LENGTH_SHORT, true).show()
+    }.onFailure { e ->
+        val messageRes = when (e) {
+            is RescueFiles.DatabaseBusyException -> R.string.recovery_error_database_busy
+            is RescueFiles.ActionUnavailableException -> e.messageRes
+            else -> R.string.recovery_action_failed
+        }
+        Toasty.error(context, context.getString(messageRes), Toast.LENGTH_LONG, true).show()
+        Timber.tag("RescueScreen").e(e, "Action failed (%s)", context.resources.getResourceEntryName(messageRes))
+    }
+}
+
+private fun <T> restoreThenExit(
+    context: Context,
+    restore: (() -> Unit) -> Result<T>,
+    successMessage: (T) -> String?,
+    showResult: (Result<*>, String?) -> Unit,
+) {
+    if (restoreExitPending) return
+    restoreExitPending = true
+    NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
+        var restoreStarted = false
+        try {
+            val result = withContext(NzikDispatchers.DATA) {
+                restore {
+                    RescueFiles.requireSettingsReload()
+                    restoreStarted = true
+                }
+            }
+            showResult(result, result.getOrNull()?.let(successMessage))
+        } finally {
+            if (restoreStarted) {
+                // SharedPreferences must be reopened even if a restore fails after replacing a file.
+                delay(PROCESS_EXIT_DELAY_MS)
+                try {
+                    (context as? Activity)?.finishAndRemoveTask()
+                } finally {
+                    Process.killProcess(Process.myPid())
+                }
+            } else {
+                restoreExitPending = false
+            }
+        }
+    }
+}
+
+@Composable
+private fun RescuePendingDialogs(
+    confirmation: ConfirmAction?,
+    crossProfile: CrossProfilePending?,
+    profiles: List<ProfileOption>,
+    targetProfile: String,
+    dismissConfirmation: () -> Unit,
+    dismissCrossProfile: () -> Unit,
+    consumeConfirmation: () -> ConfirmAction?,
+    consumeCrossProfile: () -> CrossProfilePending?,
+) {
+    DialogPresence(target = confirmation) { pending ->
+        RescueConfirmationDialog(
+            title = stringResource(pending.titleRes),
+            confirmText = stringResource(pending.titleRes),
+            text = stringResource(pending.messageRes),
+            onDismiss = dismissConfirmation,
+            onConfirm = {
+                val action = consumeConfirmation()
+                if (!restoreExitPending) action?.onConfirm?.invoke()
+            }
+        )
+    }
+
+    // Cross-profile warning: the picked file was created under a different profile
+    DialogPresence(target = crossProfile) { pending ->
+        RescueConfirmationDialog(
+            title = stringResource(R.string.backup_action_import),
+            confirmText = stringResource(R.string.common_action_import),
+            text = stringResource(
+                R.string.recovery_cross_profile_confirm,
+                pending.tag,
+                profiles.firstOrNull { it.id == targetProfile }?.label ?: targetProfile
+            ),
+            onDismiss = dismissCrossProfile,
+            onConfirm = {
+                val action = consumeCrossProfile()
+                if (!restoreExitPending) action?.onConfirm?.invoke()
+            }
+        )
     }
 }
 

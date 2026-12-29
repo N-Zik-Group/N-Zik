@@ -50,14 +50,7 @@ internal object RescueSettingRows {
                 imported++
                 return@forEach
             }
-            if (ThemeStoreLibrary.isPublicationPreference(key)) {
-                // Older exporters used implementation names and ambiguous Set.toString() values.
-                require(type.endsWith("Set"))
-                return@forEach
-            }
-            if (SettingsPreferencesBridge.isSnapshotRecord(type)) return@forEach
-            if (RemovedSettingsMigration.isRemovedKey(key)) return@forEach
-            if (key in sessionRoutingKeys && ytCookieKey !in importedStrings) return@forEach
+            if (skipLegacyRow(type, key, sessionRoutingKeys, importedStrings)) return@forEach
             if (SettingsPreferencesBridge.isStorageSetting(key)) {
                 SettingsPreferencesBridge.validatePlainRow(type, key, value)
                 stageStorage(key, value)
@@ -83,25 +76,7 @@ internal object RescueSettingRows {
             }
 
             runCatching {
-                when (type.lowercase()) {
-                    "string" -> {
-                        if (key == ytCookieKey) {
-                            (sessionRoutingKeys + ytVisitorDataKey)
-                                .filterNot(importedStrings::contains)
-                                .forEach(targetEditor::remove)
-                        }
-                        targetEditor.putString(key, value)
-                    }
-                    "int", "integer" -> targetEditor.putInt(key, value.toInt())
-                    "long" -> targetEditor.putLong(key, value.toLong())
-                    "float" -> targetEditor.putFloat(key, value.toFloat().also { if (strictValues) require(it.isFinite()) })
-                    "boolean" -> targetEditor.putBoolean(key, if (strictValues) value.lowercase().toBooleanStrict() else value.toBoolean())
-                    else -> {
-                        Timber.tag(TAG).w("Unknown type '%s' for key '%s', skipping", type, key)
-                        return@forEach
-                    }
-                }
-                imported++
+                if (stageScalar(targetEditor, type, key, value, strictValues, importedStrings, sessionRoutingKeys)) imported++
             }.onFailure { e ->
                 // Neither the value nor the exception message: NumberFormatException quotes the
                 // input, and the value may be a credential (cookie, token).
@@ -111,5 +86,51 @@ internal object RescueSettingRows {
         }
 
         return SettingsImportStats(imported, encryptedSkipped)
+    }
+
+    private fun skipLegacyRow(
+        type: String,
+        key: String,
+        sessionRoutingKeys: Set<String>,
+        importedStrings: Set<String>,
+    ): Boolean {
+        if (ThemeStoreLibrary.isPublicationPreference(key)) {
+            // Older exporters used implementation names and ambiguous Set.toString() values.
+            require(type.endsWith("Set"))
+            return true
+        }
+        if (SettingsPreferencesBridge.isSnapshotRecord(type)) return true
+        if (RemovedSettingsMigration.isRemovedKey(key)) return true
+        return key in sessionRoutingKeys && ytCookieKey !in importedStrings
+    }
+
+    private fun stageScalar(
+        targetEditor: SharedPreferences.Editor,
+        type: String,
+        key: String,
+        value: String,
+        strictValues: Boolean,
+        importedStrings: Set<String>,
+        sessionRoutingKeys: Set<String>,
+    ): Boolean {
+        when (type.lowercase()) {
+            "string" -> {
+                if (key == ytCookieKey) {
+                    (sessionRoutingKeys + ytVisitorDataKey)
+                        .filterNot(importedStrings::contains)
+                        .forEach(targetEditor::remove)
+                }
+                targetEditor.putString(key, value)
+            }
+            "int", "integer" -> targetEditor.putInt(key, value.toInt())
+            "long" -> targetEditor.putLong(key, value.toLong())
+            "float" -> targetEditor.putFloat(key, value.toFloat().also { if (strictValues) require(it.isFinite()) })
+            "boolean" -> targetEditor.putBoolean(key, if (strictValues) value.lowercase().toBooleanStrict() else value.toBoolean())
+            else -> {
+                Timber.tag(TAG).w("Unknown type '%s' for key '%s', skipping", type, key)
+                return false
+            }
+        }
+        return true
     }
 }

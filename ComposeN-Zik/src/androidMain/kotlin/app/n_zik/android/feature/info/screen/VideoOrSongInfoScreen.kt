@@ -52,6 +52,7 @@ import app.n_zik.android.design.menu.info.informationMenuBodyColor
 import app.n_zik.android.design.menu.info.informationMenuHeaderColor
 import app.n_zik.android.design.menu.sheet.MenuSheetDragHandle
 import app.n_zik.android.design.menu.state.LocalMenuState
+import app.n_zik.android.design.menu.state.MenuState
 import app.n_zik.android.feature.library.songs.components.TrackMetadataSearch
 import app.n_zik.android.feature.library.songs.components.isArtistIdForSong
 import app.n_zik.android.feature.library.songs.components.openTrackMetadataSearch
@@ -101,18 +102,8 @@ internal suspend fun loadVideoOrSongInfo(
     source: MediaItem? = null,
 ): VideoOrSongInfoResult {
     val local = LOCAL_KEY_PREFIX in videoId
-    val info = if (local) null else runCatching {
-        Innertube.songInfo(videoId)?.getOrThrow()
-    }.onFailure { error ->
-        if (error is CancellationException) throw error
-        Timber.tag("VideoOrSongInfoScreen").w(error, "Could not load information for %s", videoId)
-    }.getOrNull()
-    val stored = runCatching {
-        Database.artistTable.findBySongIdDirect(videoId).map { Info(it.id, it.name) }
-    }.onFailure { error ->
-        if (error is CancellationException) throw error
-        Timber.tag("VideoOrSongInfoScreen").w(error, "Could not load artist credits for %s", videoId)
-    }.getOrDefault(emptyList())
+    val info = if (local) null else fetchSongInfo(videoId)
+    val stored = storedArtistCredits(videoId)
 
     val editedArtist = songArtist.startsWith(MODIFIED_PREFIX, ignoreCase = true)
     val credits = if (editedArtist || source == null) stored else {
@@ -135,6 +126,20 @@ internal suspend fun loadVideoOrSongInfo(
     val candidates = if (local) names.mapNotNull(::localTrackTag) else names
     return VideoOrSongInfoResult(info, linked + unlinkedArtistCredits(candidates, linked, linkedNames))
 }
+
+private suspend fun fetchSongInfo(videoId: String): VideoOrSongInfo? = runCatching {
+    Innertube.songInfo(videoId)?.getOrThrow()
+}.onFailure { error ->
+    if (error is CancellationException) throw error
+    Timber.tag("VideoOrSongInfoScreen").w("Could not load information (%s)", error.javaClass.simpleName)
+}.getOrNull()
+
+private suspend fun storedArtistCredits(videoId: String): List<Info> = runCatching {
+    Database.artistTable.findBySongIdDirect(videoId).map { Info(it.id, it.name) }
+}.onFailure { error ->
+    if (error is CancellationException) throw error
+    Timber.tag("VideoOrSongInfoScreen").w("Could not load artist credits (%s)", error.javaClass.simpleName)
+}.getOrDefault(emptyList())
 
 private fun linkedArtistCredits(credits: List<Info>, local: Boolean): List<Pair<String, String>> =
     credits.mapNotNull { credit ->
@@ -211,18 +216,8 @@ fun VideoOrSongInfoScreen(
 
     val shimmer = isLoading || forceLoadingShimmerPreview()
     val local = LOCAL_KEY_PREFIX in videoId
-    val artistTag = if (local) localTrackTag(songArtist).orEmpty() else songArtist
-    val artists = if (isLoading) {
-        cleanPrefix(artistTag).splitArtistNames().distinctBy { it.lowercase() }.map { "" to it }
-    } else finalArtists
-    val displayTitle = when {
-        local -> (localTrackTag(songTitle) ?: localTrackTag(source?.mediaMetadata?.title?.toString()))
-            ?.let(::cleanPrefix) ?: stringResource(R.string.metadata_unknown_title)
-        songTitle.startsWith(MODIFIED_PREFIX, ignoreCase = true) -> cleanPrefix(songTitle)
-        else -> info?.title?.takeIf(String::isNotBlank) ?: songTitle
-    }
-    val localAlbum = if (local) localTrackTag(albumTitle)?.let(::cleanPrefix) else null
-    val albumAction = navController != null && albumId.isNotBlank() && (!local || localAlbum != null)
+    val artists = if (isLoading) loadingArtistNames(local, songArtist) else finalArtists
+    val displayTitle = informationTitle(local, songTitle, source, info)
     val displayThumbnail = songThumbnailUrl.takeIf { it.isNotBlank() }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -280,58 +275,12 @@ fun VideoOrSongInfoScreen(
                             onClick = onPlay,
                         )
 
-                        artists.forEach { (artistId, artistName) ->
-                            Spacer(Modifier.height(8.dp))
-                            InfoRow(
-                                shimmer = shimmer,
-                                label = stringResource(R.string.library_artists_title),
-                                value = artistName,
-                                showArrow = navController != null && !isLoading,
-                                onClick = {
-                                    if (navController != null) {
-                                        if (artistId.isNotBlank()) {
-                                            if (navigateToMenuEntity(navController, menuState, NavRoutes.artist, artistId)) {
-                                                onEntityNavigation()
-                                            }
-                                        } else if (openTrackMetadataSearch(navController, artistName, TrackMetadataSearch.Artist, menuState)) {
-                                            onClose()
-                                            onEntityNavigation()
-                                        }
-                                    }
-                                },
-                            )
-                        }
-
-                        if (artists.isEmpty()) {
-                            Spacer(Modifier.height(8.dp))
-                            InfoRow(
-                                shimmer = shimmer,
-                                label = stringResource(R.string.library_artists_title),
-                                value = stringResource(R.string.metadata_unknown_artist),
-                                showArrow = false,
-                            )
-                        }
-
-                        if (local || albumId.isNotBlank()) {
-                            Spacer(Modifier.height(8.dp))
-                            InfoRow(
-                                shimmer = shimmer,
-                                label = stringResource(R.string.library_sort_album),
-                                value = when {
-                                    local -> localAlbum ?: stringResource(R.string.metadata_unknown_album)
-                                    !isLoading && cleanPrefix(albumTitle).isBlank() -> stringResource(R.string.metadata_unknown_album)
-                                    else -> albumTitle
-                                },
-                                showArrow = albumAction,
-                                onClick = if (albumAction) {
-                                    {
-                                        if (navigateToMenuEntity(navController, menuState, NavRoutes.album, albumId)) {
-                                            onEntityNavigation()
-                                        }
-                                    }
-                                } else null,
-                            )
-                        }
+                        InformationArtists(
+                            artists, navController, menuState, shimmer, isLoading, onClose, onEntityNavigation,
+                        )
+                        InformationAlbum(
+                            local, albumTitle, albumId, navController, menuState, shimmer, isLoading, onEntityNavigation,
+                        )
                     }
                 }
 
@@ -391,40 +340,137 @@ fun VideoOrSongInfoScreen(
 
                     val desc = info?.description
                     item(key = "description", contentType = "description") {
-                        Column(modifier = Modifier.padding(bottom = 8.dp)) {
-                            val heading = stringResource(R.string.metadata_description_title)
-                            ShimmerSlot(shimmer, placeholder = {
-                                MeasuredMetadataPlaceholder(heading, typography().m, Modifier.padding(bottom = 8.dp))
-                            }) {
-                                Text(
-                                    text = heading,
-                                    style = typography().m,
-                                    color = colorPalette().accent,
-                                    modifier = Modifier.padding(bottom = 8.dp)
-                                )
-                            }
-                            val description = desc?.takeIf(String::isNotBlank)
-                                ?: stringResource(R.string.common_description_unavailable)
-                            ShimmerSlot(shimmer, placeholder = {
-                                if (isLoading && desc.isNullOrBlank()) {
-                                    Column {
-                                        for (width in listOf(1f, 0.93f, 0.76f)) {
-                                            ItemTextPlaceholder(null, typography().xs, Modifier.padding(bottom = 3.dp), width)
-                                        }
-                                    }
-                                } else MeasuredMetadataPlaceholder(description, typography().xs)
-                            }) {
-                                Text(
-                                    text = description,
-                                    style = typography().xs,
-                                    color = colorPalette().text,
-                                    fontStyle = if (desc.isNullOrBlank()) FontStyle.Italic else null
-                                )
-                            }
-                        }
+                        InformationDescription(desc, isLoading, shimmer)
                     }
                 }
             }
+        }
+    }
+}
+
+private fun loadingArtistNames(local: Boolean, songArtist: String): List<Pair<String, String>> {
+    val artistTag = if (local) localTrackTag(songArtist).orEmpty() else songArtist
+    return cleanPrefix(artistTag).splitArtistNames().distinctBy { it.lowercase() }.map { "" to it }
+}
+
+@Composable
+private fun informationTitle(local: Boolean, songTitle: String, source: MediaItem?, info: VideoOrSongInfo?): String =
+    when {
+        local -> (localTrackTag(songTitle) ?: localTrackTag(source?.mediaMetadata?.title?.toString()))
+            ?.let(::cleanPrefix) ?: stringResource(R.string.metadata_unknown_title)
+        songTitle.startsWith(MODIFIED_PREFIX, ignoreCase = true) -> cleanPrefix(songTitle)
+        else -> info?.title?.takeIf(String::isNotBlank) ?: songTitle
+    }
+
+@Composable
+private fun InformationArtists(
+    artists: List<Pair<String, String>>,
+    navController: NavController?,
+    menuState: MenuState,
+    shimmer: Boolean,
+    isLoading: Boolean,
+    onClose: () -> Unit,
+    onEntityNavigation: () -> Unit,
+) {
+    artists.forEach { (artistId, artistName) ->
+        Spacer(Modifier.height(8.dp))
+        InfoRow(
+            shimmer = shimmer,
+            label = stringResource(R.string.library_artists_title),
+            value = artistName,
+            showArrow = navController != null && !isLoading,
+            onClick = {
+                if (navController != null) {
+                    if (artistId.isNotBlank()) {
+                        if (navigateToMenuEntity(navController, menuState, NavRoutes.artist, artistId)) {
+                            onEntityNavigation()
+                        }
+                    } else if (openTrackMetadataSearch(navController, artistName, TrackMetadataSearch.Artist, menuState)) {
+                        onClose()
+                        onEntityNavigation()
+                    }
+                }
+            },
+        )
+    }
+
+    if (artists.isEmpty()) {
+        Spacer(Modifier.height(8.dp))
+        InfoRow(
+            shimmer = shimmer,
+            label = stringResource(R.string.library_artists_title),
+            value = stringResource(R.string.metadata_unknown_artist),
+            showArrow = false,
+        )
+    }
+}
+
+@Composable
+private fun InformationAlbum(
+    local: Boolean,
+    albumTitle: String,
+    albumId: String,
+    navController: NavController?,
+    menuState: MenuState,
+    shimmer: Boolean,
+    isLoading: Boolean,
+    onEntityNavigation: () -> Unit,
+) {
+    val localAlbum = if (local) localTrackTag(albumTitle)?.let(::cleanPrefix) else null
+    val albumAction = navController != null && albumId.isNotBlank() && (!local || localAlbum != null)
+    if (local || albumId.isNotBlank()) {
+        Spacer(Modifier.height(8.dp))
+        InfoRow(
+            shimmer = shimmer,
+            label = stringResource(R.string.library_sort_album),
+            value = when {
+                local -> localAlbum ?: stringResource(R.string.metadata_unknown_album)
+                !isLoading && cleanPrefix(albumTitle).isBlank() -> stringResource(R.string.metadata_unknown_album)
+                else -> albumTitle
+            },
+            showArrow = albumAction,
+            onClick = if (albumAction) {
+                {
+                    if (navigateToMenuEntity(navController, menuState, NavRoutes.album, albumId)) {
+                        onEntityNavigation()
+                    }
+                }
+            } else null,
+        )
+    }
+}
+
+@Composable
+private fun InformationDescription(desc: String?, isLoading: Boolean, shimmer: Boolean) {
+    Column(modifier = Modifier.padding(bottom = 8.dp)) {
+        val heading = stringResource(R.string.metadata_description_title)
+        ShimmerSlot(shimmer, placeholder = {
+            MeasuredMetadataPlaceholder(heading, typography().m, Modifier.padding(bottom = 8.dp))
+        }) {
+            Text(
+                text = heading,
+                style = typography().m,
+                color = colorPalette().accent,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+        }
+        val description = desc?.takeIf(String::isNotBlank)
+            ?: stringResource(R.string.common_description_unavailable)
+        ShimmerSlot(shimmer, placeholder = {
+            if (isLoading && desc.isNullOrBlank()) {
+                Column {
+                    for (width in listOf(1f, 0.93f, 0.76f)) {
+                        ItemTextPlaceholder(null, typography().xs, Modifier.padding(bottom = 3.dp), width)
+                    }
+                }
+            } else MeasuredMetadataPlaceholder(description, typography().xs)
+        }) {
+            Text(
+                text = description,
+                style = typography().xs,
+                color = colorPalette().text,
+                fontStyle = if (desc.isNullOrBlank()) FontStyle.Italic else null
+            )
         }
     }
 }

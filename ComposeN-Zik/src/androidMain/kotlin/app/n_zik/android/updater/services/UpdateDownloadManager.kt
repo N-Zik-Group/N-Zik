@@ -26,6 +26,7 @@ import kotlinx.coroutines.CancellationException
 import app.n_zik.android.data.settings.checkBetaUpdatesKey
 import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.preferences
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.Call
 import okhttp3.Request
+import okhttp3.ResponseBody
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
@@ -137,71 +139,100 @@ object UpdateDownloadManager {
                     if (!withCurrentDownload(generation) { _downloadState.value = DownloadState.Downloading(0f) }) {
                         return@launch
                     }
-                    val contentLength = body.contentLength()
-                    body.byteStream().use { input ->
-                        FileOutputStream(file).use { output ->
-                            val buffer = ByteArray(8192)
-                            var bytesRead: Int
-                            var totalBytesRead = 0L
-                            var lastProgressPercent = 0
-                            while (input.read(buffer).also { bytesRead = it } != -1) {
-                                ensureActive()
-                                output.write(buffer, 0, bytesRead)
-                                totalBytesRead += bytesRead
-                                if (contentLength > 0) {
-                                    val progress = (totalBytesRead.toFloat() / contentLength).coerceIn(0f, 1f)
-                                    withCurrentDownload(generation) {
-                                        _downloadState.value = DownloadState.Downloading(progress)
-                                        val percent = (progress * 100).toInt()
-                                        if (percent != lastProgressPercent && percent % 2 == 0) {
-                                            lastProgressPercent = percent
-                                            notificationBuilder.setProgress(100, percent, false)
-                                            postDownloadNotification(context, notificationManager, notificationBuilder)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    writeDownload(context, body, file, generation, notificationBuilder, notificationManager)
                     ensureActive()
                     withCurrentDownload(generation) {
-                        val action = Intent(context, UpdateInstallActivity::class.java)
-                            .setData(apkUri(context, file))
-                            .putExtra(INSTALL_VERSION_EXTRA, version)
-                        val pendingIntent = PendingIntent.getActivity(
-                            context, 0, action,
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                        )
-                        installPendingIntent = pendingIntent
-                        val completedNotification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
-                            .setSmallIcon(R.drawable.update)
-                            .setContentTitle(context.getString(R.string.updates_download_completed))
-                            .setContentText(context.getString(R.string.updates_action_open_download))
-                            // A tap only opens the updater. Keep the download recoverable until installation is requested.
-                            .setAutoCancel(false)
-                            .setContentIntent(pendingIntent)
-                            .addExtras(Bundle().apply { putString(INSTALL_VERSION_EXTRA, version) })
-                        postDownloadNotification(context, notificationManager, completedNotification)
-                        _downloadState.value = DownloadState.Completed(file.absolutePath)
+                        notifyCompleted(context, file, version, notificationManager)
                         completed = true
                     }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                withCurrentDownload(generation) {
-                    Timber.tag("UpdateDownloadManager").e(error, "Update download failed")
-                    val failedNotification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
-                        .setSmallIcon(R.drawable.update)
-                        .setContentTitle(context.getString(R.string.updates_download_failed))
-                        .setContentText(context.getString(R.string.updates_download_failed))
-                    postDownloadNotification(context, notificationManager, failedNotification)
-                    _downloadState.value = DownloadState.Failed(context.getString(R.string.updates_download_failed))
-                }
+                notifyFailure(context, generation, error, notificationManager)
             } finally {
                 if (!completed) outputFile?.delete()
                 withCurrentDownload(generation) { activeCall = null }
             }
+        }
+    }
+
+    private fun CoroutineScope.writeDownload(
+        context: Context,
+        body: ResponseBody,
+        file: File,
+        generation: Long,
+        notificationBuilder: NotificationCompat.Builder,
+        notificationManager: NotificationManagerCompat,
+    ) {
+        val contentLength = body.contentLength()
+        body.byteStream().use { input ->
+            FileOutputStream(file).use { output ->
+                val buffer = ByteArray(8192)
+                var bytesRead: Int
+                var totalBytesRead = 0L
+                var lastProgressPercent = 0
+                while (input.read(buffer).also { bytesRead = it } != -1) {
+                    ensureActive()
+                    output.write(buffer, 0, bytesRead)
+                    totalBytesRead += bytesRead
+                    if (contentLength > 0) {
+                        val progress = (totalBytesRead.toFloat() / contentLength).coerceIn(0f, 1f)
+                        withCurrentDownload(generation) {
+                            _downloadState.value = DownloadState.Downloading(progress)
+                            val percent = (progress * 100).toInt()
+                            if (percent != lastProgressPercent && percent % 2 == 0) {
+                                lastProgressPercent = percent
+                                notificationBuilder.setProgress(100, percent, false)
+                                postDownloadNotification(context, notificationManager, notificationBuilder)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun notifyCompleted(
+        context: Context,
+        file: File,
+        version: String,
+        notificationManager: NotificationManagerCompat,
+    ) {
+        val action = Intent(context, UpdateInstallActivity::class.java)
+            .setData(apkUri(context, file))
+            .putExtra(INSTALL_VERSION_EXTRA, version)
+        val pendingIntent = PendingIntent.getActivity(
+            context, 0, action,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        installPendingIntent = pendingIntent
+        val completedNotification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+            .setSmallIcon(R.drawable.update)
+            .setContentTitle(context.getString(R.string.updates_download_completed))
+            .setContentText(context.getString(R.string.updates_action_open_download))
+            // A tap only opens the updater. Keep the download recoverable until installation is requested.
+            .setAutoCancel(false)
+            .setContentIntent(pendingIntent)
+            .addExtras(Bundle().apply { putString(INSTALL_VERSION_EXTRA, version) })
+        postDownloadNotification(context, notificationManager, completedNotification)
+        _downloadState.value = DownloadState.Completed(file.absolutePath)
+    }
+
+    private fun notifyFailure(
+        context: Context,
+        generation: Long,
+        error: Exception,
+        notificationManager: NotificationManagerCompat,
+    ) {
+        withCurrentDownload(generation) {
+            Timber.tag("UpdateDownloadManager").e(error, "Update download failed")
+            val failedNotification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+                .setSmallIcon(R.drawable.update)
+                .setContentTitle(context.getString(R.string.updates_download_failed))
+                .setContentText(context.getString(R.string.updates_download_failed))
+            postDownloadNotification(context, notificationManager, failedNotification)
+            _downloadState.value = DownloadState.Failed(context.getString(R.string.updates_download_failed))
         }
     }
 

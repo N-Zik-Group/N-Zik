@@ -121,15 +121,7 @@ private fun UpdateScreenContent(settingsTarget: String) {
 
     val installPreparation = if (BuildConfig.IS_AUTOUPDATE) rememberUpdateInstallPreparation() else null
 
-    // Preserve download results and any active download across screen exits.
-    DisposableEffect(Unit) {
-        onDispose {
-            val currentState = UpdateDownloadManager.downloadState.value
-            if (BuildConfig.IS_AUTOUPDATE && currentState is UpdateDownloadManager.DownloadState.Failed) {
-                UpdateDownloadManager.resetFailure(currentState)
-            }
-        }
-    }
+    ResetFailedUpdateOnExit()
 
     val currentVersion = BuildConfig.VERSION_NAME
     val release = Updater.githubRelease.takeIf { BuildConfig.IS_AUTOUPDATE }
@@ -137,14 +129,9 @@ private fun UpdateScreenContent(settingsTarget: String) {
     val newVersion = if (release != null) Updater.getDisplayVersion() else currentVersion
     val hasUpdate = release != null && Updater.availableRelease === release
     val isFoss = BuildConfig.BUILD_TYPE.equals("foss", ignoreCase = true)
-    val currentLabel = Updater.flavorLabel(currentVersion, isFoss) ?: Updater.FlavorLabel(R.string.updates_build_release_label)
-    val currentBuildTypeLabel = if (currentLabel.literal != null) currentLabel.literal
-    else stringResource(currentLabel.resId) + if (currentLabel.append32) " 32" else ""
-    val updateLabel = Updater.flavorLabel(newVersion, isFoss) ?: Updater.FlavorLabel(R.string.updates_build_release_label)
-    val updateBuildTypeLabel = if (updateLabel.literal != null) updateLabel.literal
-    else stringResource(updateLabel.resId) + if (updateLabel.append32) " 32" else ""
-    // Selection can clear after a failed re-check while the last APK remains cached.
-    val fileSize = if (hasUpdate) try { Updater.build.readableSize } catch (_: Exception) { "" } else ""
+    val currentBuildTypeLabel = buildLabel(currentVersion, isFoss)
+    val updateBuildTypeLabel = buildLabel(newVersion, isFoss)
+    val fileSize = updateSize(hasUpdate)
 
     val footerBackdrop = rememberLayerBackdrop()
     val updaterGlass = rememberGlassSettings()
@@ -234,137 +221,10 @@ private fun UpdateScreenContent(settingsTarget: String) {
                                     )
                                 }
 
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 40.dp, bottom = 32.dp, start = 16.dp, end = 16.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    val isReinstalling = downloadState !is UpdateDownloadManager.DownloadState.Idle && UpdateDownloadManager.downloadingVersion == currentVersion
-                                    if (hasUpdate || isReinstalling) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(64.dp)
-                                                .clip(uiRoundnessShape())
-                                                .iconBadgeBackground(colorPalette().accent.copy(alpha = 0.1f), uiRoundnessShape()),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(if (isReinstalling) R.drawable.download else R.drawable.arrow_up),
-                                                contentDescription = null,
-                                                tint = colorPalette().accent,
-                                                modifier = Modifier.size(32.dp)
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        BasicText(
-                                            text = if (isReinstalling) stringResource(R.string.updates_reinstalling_status) else stringResource(R.string.updates_channel_available_format, updateBuildTypeLabel),
-                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                                            maxLines = 1,
-                                            style = typography().l.bold.copy(color = colorPalette().text, textAlign = TextAlign.Center)
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        BasicText(
-                                            text = if (isReinstalling) currentVersion else newVersion,
-                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                                            maxLines = 1,
-                                            style = typography().s.copy(color = colorPalette().textSecondary, textAlign = TextAlign.Center)
-                                        )
-                                        if (fileSize.isNotEmpty()) {
-                                            Spacer(modifier = Modifier.height(2.dp))
-                                            BasicText(
-                                                text = stringResource(R.string.updates_file_size, fileSize),
-                                                style = typography().xs.copy(color = colorPalette().textSecondary)
-                                            )
-                                        }
-                                    } else if (release != null || noCompatibleRelease) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(64.dp)
-                                                .clip(uiRoundnessShape())
-                                                .iconBadgeBackground(colorPalette().accent.copy(alpha = 0.1f), uiRoundnessShape()),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.checkmark),
-                                                contentDescription = null,
-                                                tint = colorPalette().accent,
-                                                modifier = Modifier.size(32.dp)
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        BasicText(
-                                            text = stringResource(
-                                                if (noCompatibleRelease) R.string.updates_no_update_available else R.string.updates_up_to_date,
-                                            ),
-                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                                            maxLines = 1,
-                                            style = typography().l.bold.copy(color = colorPalette().text, textAlign = TextAlign.Center)
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        BasicText(
-                                            text = stringResource(R.string.updates_current_version_format, currentVersion),
-                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                                            maxLines = 1,
-                                            style = typography().s.copy(color = colorPalette().textSecondary, textAlign = TextAlign.Center)
-                                        )
-                                    } else {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(64.dp)
-                                                .clip(uiRoundnessShape())
-                                                .iconBadgeBackground(colorPalette().accent.copy(alpha = 0.1f), uiRoundnessShape()),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.information),
-                                                contentDescription = null,
-                                                tint = colorPalette().accent,
-                                                modifier = Modifier.size(32.dp)
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        BasicText(
-                                            text = BuildConfig.APP_NAME,
-                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                                            maxLines = 1,
-                                            style = typography().l.bold.copy(color = colorPalette().text, textAlign = TextAlign.Center)
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        val stateStr = when(effectiveCheckState) {
-                                            CheckUpdateState.Enabled -> stringResource(R.string.updates_check_mode_enabled_status)
-                                            CheckUpdateState.Ask -> stringResource(R.string.updates_check_mode_ask_status)
-                                            CheckUpdateState.Disabled -> stringResource(R.string.updates_check_mode_disabled_status)
-                                        }
-                                        BasicText(
-                                            text = stringResource(
-                                                R.string.updates_version_and_status,
-                                                stringResource(R.string.updates_current_version_format, currentVersion),
-                                                stateStr,
-                                            ),
-                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                                            maxLines = 1,
-                                            style = typography().s.copy(color = colorPalette().textSecondary, textAlign = TextAlign.Center)
-                                        )
-                                    }
-                                    if (BuildConfig.IS_AUTOUPDATE) {
-                                        val lastCheckTime by rememberPreference(lastUpdateCheckKey, 0L)
-                                        val sdf = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault())
-                                        val lastCheckStr = if (lastCheckTime > 0) sdf.format(Date(lastCheckTime)) else stringResource(R.string.updates_never_checked)
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        BasicText(
-                                            text = if (lastCheckTime > 0) stringResource(R.string.updates_last_check_format, lastCheckStr) else stringResource(R.string.updates_never_checked),
-                                            style = typography().xxs.secondary.copy(color = colorPalette().textSecondary.copy(alpha = 0.7f))
-                                        )
-                                    } else {
-                                        BasicText(
-                                            text = stringResource(R.string.updates_manual_update_install_source_message),
-                                            modifier = Modifier.padding(top = 8.dp),
-                                            style = typography().xxs.secondary.copy(textAlign = TextAlign.Center),
-                                        )
-                                    }
-                                }
+                                UpdateSummary(
+                                    downloadState, currentVersion, newVersion, hasUpdate, release != null,
+                                    noCompatibleRelease, updateBuildTypeLabel, fileSize, effectiveCheckState,
+                                )
                             }
                         }
                     }
@@ -372,21 +232,9 @@ private fun UpdateScreenContent(settingsTarget: String) {
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                val changelogRequester = remember { BringIntoViewRequester() }
-                var changelogPlaced by remember { mutableStateOf(false) }
-                var changelogTargetHandled by rememberSaveable(settingsTarget) { mutableStateOf(false) }
-                val targetChangelog = settingsTarget == UPDATER_CHANGELOG_TARGET && !changelogTargetHandled
-                LaunchedEffect(targetChangelog, changelogPlaced) {
-                    if (targetChangelog && changelogPlaced) {
-                        changelogRequester.bringIntoView()
-                        changelogTargetHandled = true
-                    }
-                }
+                val headerModifier = changelogHeaderModifier(settingsTarget)
                 UpdaterReleaseNotes(
-                    headerModifier = if (targetChangelog) Modifier
-                        .bringIntoViewRequester(changelogRequester)
-                        .onGloballyPositioned { changelogPlaced = it.size.height > 0 }
-                    else Modifier,
+                    headerModifier = headerModifier,
                     isReinstalling = downloadState !is UpdateDownloadManager.DownloadState.Idle &&
                         UpdateDownloadManager.downloadingVersion == currentVersion,
                     hasUpdate = hasUpdate,
@@ -407,6 +255,191 @@ private fun UpdateScreenContent(settingsTarget: String) {
             UpdateInstallPreparationDialogs(installPreparation)
         }
     }
+}
+
+@Composable
+private fun ResetFailedUpdateOnExit() {
+    // Preserve download results and any active download across screen exits.
+    DisposableEffect(Unit) {
+        onDispose {
+            val currentState = UpdateDownloadManager.downloadState.value
+            if (BuildConfig.IS_AUTOUPDATE && currentState is UpdateDownloadManager.DownloadState.Failed) {
+                UpdateDownloadManager.resetFailure(currentState)
+            }
+        }
+    }
+}
+
+@Composable
+private fun buildLabel(version: String, isFoss: Boolean): String {
+    val label = Updater.flavorLabel(version, isFoss) ?: Updater.FlavorLabel(R.string.updates_build_release_label)
+    return label.literal ?: (stringResource(label.resId) + if (label.append32) " 32" else "")
+}
+
+// Selection can clear after a failed re-check while the last APK remains cached.
+private fun updateSize(hasUpdate: Boolean): String {
+    if (!hasUpdate) return ""
+    return try {
+        Updater.build.readableSize
+    } catch (_: Exception) {
+        ""
+    }
+}
+
+@Composable
+private fun UpdateSummary(
+    downloadState: UpdateDownloadManager.DownloadState,
+    currentVersion: String,
+    newVersion: String,
+    hasUpdate: Boolean,
+    hasRelease: Boolean,
+    noCompatibleRelease: Boolean,
+    updateBuildTypeLabel: String,
+    fileSize: String,
+    effectiveCheckState: CheckUpdateState,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 40.dp, bottom = 32.dp, start = 16.dp, end = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        val isReinstalling = downloadState !is UpdateDownloadManager.DownloadState.Idle && UpdateDownloadManager.downloadingVersion == currentVersion
+        if (hasUpdate || isReinstalling) {
+            AvailableUpdate(isReinstalling, currentVersion, newVersion, updateBuildTypeLabel, fileSize)
+        } else if (hasRelease || noCompatibleRelease) {
+            UpdateStatusIcon(R.drawable.checkmark)
+            BasicText(
+                text = stringResource(
+                    if (noCompatibleRelease) R.string.updates_no_update_available else R.string.updates_up_to_date,
+                ),
+                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                maxLines = 1,
+                style = typography().l.bold.copy(color = colorPalette().text, textAlign = TextAlign.Center)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            BasicText(
+                text = stringResource(R.string.updates_current_version_format, currentVersion),
+                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                maxLines = 1,
+                style = typography().s.copy(color = colorPalette().textSecondary, textAlign = TextAlign.Center)
+            )
+        } else {
+            UpdateStatusIcon(R.drawable.information)
+            BasicText(
+                text = BuildConfig.APP_NAME,
+                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                maxLines = 1,
+                style = typography().l.bold.copy(color = colorPalette().text, textAlign = TextAlign.Center)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            val stateStr = when(effectiveCheckState) {
+                CheckUpdateState.Enabled -> stringResource(R.string.updates_check_mode_enabled_status)
+                CheckUpdateState.Ask -> stringResource(R.string.updates_check_mode_ask_status)
+                CheckUpdateState.Disabled -> stringResource(R.string.updates_check_mode_disabled_status)
+            }
+            BasicText(
+                text = stringResource(
+                    R.string.updates_version_and_status,
+                    stringResource(R.string.updates_current_version_format, currentVersion),
+                    stateStr,
+                ),
+                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                maxLines = 1,
+                style = typography().s.copy(color = colorPalette().textSecondary, textAlign = TextAlign.Center)
+            )
+        }
+        LastUpdateCheck()
+    }
+}
+
+@Composable
+private fun UpdateStatusIcon(icon: Int) {
+    Box(
+        modifier = Modifier
+            .size(64.dp)
+            .clip(uiRoundnessShape())
+            .iconBadgeBackground(colorPalette().accent.copy(alpha = 0.1f), uiRoundnessShape()),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = colorPalette().accent,
+            modifier = Modifier.size(32.dp)
+        )
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+}
+
+@Composable
+private fun AvailableUpdate(
+    isReinstalling: Boolean,
+    currentVersion: String,
+    newVersion: String,
+    updateBuildTypeLabel: String,
+    fileSize: String,
+) {
+    UpdateStatusIcon(if (isReinstalling) R.drawable.download else R.drawable.arrow_up)
+    BasicText(
+        text = if (isReinstalling) stringResource(R.string.updates_reinstalling_status) else stringResource(R.string.updates_channel_available_format, updateBuildTypeLabel),
+        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+        maxLines = 1,
+        style = typography().l.bold.copy(color = colorPalette().text, textAlign = TextAlign.Center)
+    )
+    Spacer(modifier = Modifier.height(4.dp))
+    BasicText(
+        text = if (isReinstalling) currentVersion else newVersion,
+        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+        maxLines = 1,
+        style = typography().s.copy(color = colorPalette().textSecondary, textAlign = TextAlign.Center)
+    )
+    if (fileSize.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(2.dp))
+        BasicText(
+            text = stringResource(R.string.updates_file_size, fileSize),
+            style = typography().xs.copy(color = colorPalette().textSecondary)
+        )
+    }
+}
+
+@Composable
+private fun LastUpdateCheck() {
+    if (BuildConfig.IS_AUTOUPDATE) {
+        val lastCheckTime by rememberPreference(lastUpdateCheckKey, 0L)
+        val sdf = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault())
+        val lastCheckStr = if (lastCheckTime > 0) sdf.format(Date(lastCheckTime)) else stringResource(R.string.updates_never_checked)
+        Spacer(modifier = Modifier.height(8.dp))
+        BasicText(
+            text = if (lastCheckTime > 0) stringResource(R.string.updates_last_check_format, lastCheckStr) else stringResource(R.string.updates_never_checked),
+            style = typography().xxs.secondary.copy(color = colorPalette().textSecondary.copy(alpha = 0.7f))
+        )
+    } else {
+        BasicText(
+            text = stringResource(R.string.updates_manual_update_install_source_message),
+            modifier = Modifier.padding(top = 8.dp),
+            style = typography().xxs.secondary.copy(textAlign = TextAlign.Center),
+        )
+    }
+}
+
+@Composable
+private fun changelogHeaderModifier(settingsTarget: String): Modifier {
+    val changelogRequester = remember { BringIntoViewRequester() }
+    var changelogPlaced by remember { mutableStateOf(false) }
+    var changelogTargetHandled by rememberSaveable(settingsTarget) { mutableStateOf(false) }
+    val targetChangelog = settingsTarget == UPDATER_CHANGELOG_TARGET && !changelogTargetHandled
+    LaunchedEffect(targetChangelog, changelogPlaced) {
+        if (targetChangelog && changelogPlaced) {
+            changelogRequester.bringIntoView()
+            changelogTargetHandled = true
+        }
+    }
+    return if (targetChangelog) Modifier
+        .bringIntoViewRequester(changelogRequester)
+        .onGloballyPositioned { changelogPlaced = it.size.height > 0 }
+    else Modifier
 }
 
 /** Clears update APKs on the caller's data dispatcher. */

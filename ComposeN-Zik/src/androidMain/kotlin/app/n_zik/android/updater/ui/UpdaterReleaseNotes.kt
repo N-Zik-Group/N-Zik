@@ -72,42 +72,11 @@ internal fun ColumnScope.UpdaterReleaseNotes(
     onChooseTranslationLanguage: () -> Unit,
     headerModifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(isReinstalling, hasUpdate) {
-        if (isReinstalling || !hasUpdate) {
-            Updater.loadCachedChangelog()
-            Updater.fetchCurrentChangelog()
-        }
-    }
-    var currentChangelog by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) {
-        currentChangelog = withContext(NzikDispatchers.DATA) { readLocalReleaseNotes() }
-    }
-    val changelogTextToDisplay = if (isReinstalling || !hasUpdate) {
-        Updater.currentChangelog?.takeIf { it.isNotBlank() }
-            ?: currentChangelog
-    } else {
-        Updater.latestChangelog?.takeIf { it.isNotBlank() } ?: if (Updater.isFetchingChangelog) "" else
-            Updater.githubRelease?.body?.takeIf { it.isNotBlank() } ?: currentChangelog
-    }
+    val changelogTextToDisplay = rememberChangelogText(isReinstalling, hasUpdate)
 
-    val translator = remember { Translator(NetworkClientFactory.getTranslatorClient()) }
-    var translatedText by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(changelogTextToDisplay, isTranslationActive, changelogTranslationTarget) {
-        translatedText = null
-        val destination = changelogTranslationTarget
-        if (isTranslationActive && changelogTextToDisplay.isNotBlank() &&
-            destination != null && destination != Language.ENGLISH
-        ) {
-            try {
-                translatedText = withContext(NzikDispatchers.DATA) {
-                    translator.translate(changelogTextToDisplay, destination, Language.ENGLISH).translatedText
-                }
-            } catch (e: Exception) {
-                Timber.tag("UpdateScreen").e(e, "Translation failed")
-            }
-        }
-    }
+    val translatedText = rememberChangelogTranslation(
+        changelogTextToDisplay, isTranslationActive, changelogTranslationTarget,
+    )
 
     if (changelogTextToDisplay.isNotBlank() || Updater.isFetchingChangelog) {
         AnimatedVisibility(
@@ -181,6 +150,54 @@ internal fun ColumnScope.UpdaterReleaseNotes(
             }
         }
     }
+}
+
+@Composable
+private fun rememberChangelogText(isReinstalling: Boolean, hasUpdate: Boolean): String {
+    LaunchedEffect(isReinstalling, hasUpdate) {
+        if (isReinstalling || !hasUpdate) {
+            Updater.loadCachedChangelog()
+            Updater.fetchCurrentChangelog()
+        }
+    }
+    var currentChangelog by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        currentChangelog = withContext(NzikDispatchers.DATA) { readLocalReleaseNotes() }
+    }
+    return if (isReinstalling || !hasUpdate) {
+        Updater.currentChangelog?.takeIf { it.isNotBlank() }
+            ?: currentChangelog
+    } else {
+        Updater.latestChangelog?.takeIf { it.isNotBlank() } ?: if (Updater.isFetchingChangelog) "" else
+            Updater.githubRelease?.body?.takeIf { it.isNotBlank() } ?: currentChangelog
+    }
+}
+
+@Composable
+private fun rememberChangelogTranslation(
+    changelogTextToDisplay: String,
+    isTranslationActive: Boolean,
+    changelogTranslationTarget: Language?,
+): String? {
+    val translator = remember { Translator(NetworkClientFactory.getTranslatorClient()) }
+    var translatedText by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(changelogTextToDisplay, isTranslationActive, changelogTranslationTarget) {
+        translatedText = null
+        val destination = changelogTranslationTarget
+        if (isTranslationActive && changelogTextToDisplay.isNotBlank() &&
+            destination != null && destination != Language.ENGLISH
+        ) {
+            try {
+                translatedText = withContext(NzikDispatchers.DATA) {
+                    translator.translate(changelogTextToDisplay, destination, Language.ENGLISH).translatedText
+                }
+            } catch (e: Exception) {
+                Timber.tag("UpdateScreen").e(e, "Translation failed")
+            }
+        }
+    }
+    return translatedText
 }
 
 internal val Languages.changelogTranslationTarget: Language?

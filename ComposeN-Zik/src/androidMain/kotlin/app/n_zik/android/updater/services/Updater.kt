@@ -301,21 +301,32 @@ object Updater {
         return NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
             if (!shouldCheck) return@launch
 
-            try {
-                if (shouldFetch) fetchUpdate(checkBetaUpdates, checkId)
-                withCurrentCheck(checkId) {
-                    if (!automatic || observedCheckMode == CheckUpdateState.Enabled) showCheckResult(isForced, showDialog)
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: Exception) {
-                withCurrentCheck(checkId) {
-                    if (!automatic || observedCheckMode == CheckUpdateState.Enabled) showCheckError(e)
-                }
-            } finally {
-                withCurrentCheck(checkId) {
-                    if (shouldFetch && automatic) automaticFetchGeneration = null
-                }
+            runUpdateCheck(checkId, checkBetaUpdates, shouldFetch, automatic, isForced, showDialog)
+        }
+    }
+
+    private fun runUpdateCheck(
+        checkId: Long,
+        checkBetaUpdates: Boolean,
+        shouldFetch: Boolean,
+        automatic: Boolean,
+        isForced: Boolean,
+        showDialog: Boolean,
+    ) {
+        try {
+            if (shouldFetch) fetchUpdate(checkBetaUpdates, checkId)
+            withCurrentCheck(checkId) {
+                if (!automatic || observedCheckMode == CheckUpdateState.Enabled) showCheckResult(isForced, showDialog)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            withCurrentCheck(checkId) {
+                if (!automatic || observedCheckMode == CheckUpdateState.Enabled) showCheckError(e)
+            }
+        } finally {
+            withCurrentCheck(checkId) {
+                if (shouldFetch && automatic) automaticFetchGeneration = null
             }
         }
     }
@@ -332,19 +343,7 @@ object Updater {
         observedCheckMode = mode
 
         val wasShowingUpdate = NewUpdateAvailableDialog.isActive
-        if (previousChannel == null || channelChanged) {
-            UpdateDownloadManager.reconcileUpdateDownload(appContext(), checkBetaUpdates, channelChanged)
-        }
-        if (channelChanged) {
-            ++checkGeneration
-            automaticFetchGeneration = null
-            clearRelease()
-            NewUpdateAvailableDialog.isCancelled = false
-        } else if (modeChanged && mode != CheckUpdateState.Enabled && automaticFetchGeneration == checkGeneration) {
-            ++checkGeneration
-            automaticFetchGeneration = null
-            clearRelease()
-        }
+        reconcileRelease(previousChannel, channelChanged, checkBetaUpdates, modeChanged, mode)
         if (modeChanged) {
             if (previousMode != null && mode == CheckUpdateState.Enabled) {
                 NewUpdateAvailableDialog.isCancelled = false
@@ -359,6 +358,28 @@ object Updater {
                 automatic = true,
             )
         } else null
+    }
+
+    private fun reconcileRelease(
+        previousChannel: Boolean?,
+        channelChanged: Boolean,
+        checkBetaUpdates: Boolean,
+        modeChanged: Boolean,
+        mode: CheckUpdateState,
+    ) {
+        if (previousChannel == null || channelChanged) {
+            UpdateDownloadManager.reconcileUpdateDownload(appContext(), checkBetaUpdates, channelChanged)
+        }
+        if (channelChanged) {
+            ++checkGeneration
+            automaticFetchGeneration = null
+            clearRelease()
+            NewUpdateAvailableDialog.isCancelled = false
+        } else if (modeChanged && mode != CheckUpdateState.Enabled && automaticFetchGeneration == checkGeneration) {
+            ++checkGeneration
+            automaticFetchGeneration = null
+            clearRelease()
+        }
     }
 
     private fun clearRelease() {

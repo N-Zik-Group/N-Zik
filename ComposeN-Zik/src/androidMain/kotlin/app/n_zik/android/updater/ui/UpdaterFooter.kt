@@ -2,6 +2,7 @@
 
 package app.n_zik.android.updater.ui
 
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
@@ -76,126 +77,10 @@ internal fun UpdaterFooter(
             is UpdateDownloadManager.DownloadState.Starting,
             is UpdateDownloadManager.DownloadState.Downloading,
             is UpdateDownloadManager.DownloadState.Completed -> {
-                UpdaterCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = colorPalette().background1),
-                    shape = uiRoundnessShape(),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                    drawSurface = !singleDownloadSurface,
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp)
-                    ) {
-                        if (state is UpdateDownloadManager.DownloadState.Downloading) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val downloadStr = if (hasUpdate) {
-                                    stringResource(R.string.updates_downloading_status)
-                                } else {
-                                    val extraInfo = if (fileSize.isNotEmpty()) "$currentBuildTypeLabel - $fileSize" else currentBuildTypeLabel
-                                    stringResource(R.string.updates_reinstalling_version_progress, currentVersion, extraInfo)
-                                }
-                                Box(modifier = Modifier.weight(1f)) {
-                                    BasicText(
-                                        text = downloadStr,
-                                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                                        maxLines = 1,
-                                        style = typography().s.bold.copy(color = colorPalette().text)
-                                    )
-                                }
-                                BasicText(
-                                    text = percentLabel((state.progress * 100).toInt()),
-                                    modifier = Modifier.padding(start = 8.dp).width(40.dp),
-                                    style = typography().s.copy(
-                                        color = colorPalette().accent,
-                                        textAlign = TextAlign.End
-                                    )
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            LinearWavyProgressIndicator(
-                                progress = { state.progress },
-                                modifier = Modifier.fillMaxWidth().height(8.dp).clip(uiRoundnessShape()),
-                                color = colorPalette().accent,
-                                trackColor = colorPalette().background2
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End
-                            ) {
-                                UpdaterIconAction(
-                                    onClick = {
-                                        Toaster.i(R.string.downloads_cancelled)
-                                        UpdateDownloadManager.cancelDownload(context)
-                                    },
-                                ) {
-                                    Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                        BasicText(
-                                            text = stringResource(R.string.common_action_cancel),
-                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                                            maxLines = 1,
-                                            style = typography().s.semiBold.copy(color = colorPalette().red)
-                                        )
-                                    }
-                                }
-                            }
-                        } else if (state is UpdateDownloadManager.DownloadState.Starting) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(modifier = Modifier.weight(1f)) {
-                                    BasicText(
-                                        text = stringResource(R.string.updates_starting_status),
-                                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                                        maxLines = 1,
-                                        style = typography().s.bold.copy(color = colorPalette().text)
-                                    )
-                                }
-                                CircularWavyProgressIndicator(
-                                    modifier = Modifier.padding(start = 8.dp).size(20.dp),
-                                    color = colorPalette().accent,
-                                )
-                            }
-                        } else if (state is UpdateDownloadManager.DownloadState.Completed) {
-                            UpdaterActionCard(
-                                onClick = { onInstall(state.filePath) },
-                                modifier = Modifier
-                                    .fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = colorPalette().accent),
-                                shape = uiRoundnessShape()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.checkmark),
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    BasicText(
-                                        text = stringResource(R.string.updates_action_install) +
-                                            UpdateDownloadManager.downloadedVersion(state)?.let { " ($it)" }.orEmpty(),
-                                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                                        maxLines = 1,
-                                        style = typography().s.bold.copy(color = Color.White)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                ActiveDownloadCard(
+                    context, state, singleDownloadSurface, hasUpdate, currentVersion,
+                    currentBuildTypeLabel, fileSize, onInstall,
+                )
             }
             else -> {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -320,6 +205,151 @@ internal fun UpdaterFooter(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActiveDownloadCard(
+    context: Context,
+    state: UpdateDownloadManager.DownloadState,
+    singleDownloadSurface: Boolean,
+    hasUpdate: Boolean,
+    currentVersion: String,
+    currentBuildTypeLabel: String,
+    fileSize: String,
+    onInstall: (String) -> Unit,
+) {
+    UpdaterCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colorPalette().background1),
+        shape = uiRoundnessShape(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        drawSurface = !singleDownloadSurface,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp)
+        ) {
+            if (state is UpdateDownloadManager.DownloadState.Downloading) {
+                DownloadProgress(context, state, hasUpdate, currentVersion, currentBuildTypeLabel, fileSize)
+            } else if (state is UpdateDownloadManager.DownloadState.Starting) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        BasicText(
+                            text = stringResource(R.string.updates_starting_status),
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                            maxLines = 1,
+                            style = typography().s.bold.copy(color = colorPalette().text)
+                        )
+                    }
+                    CircularWavyProgressIndicator(
+                        modifier = Modifier.padding(start = 8.dp).size(20.dp),
+                        color = colorPalette().accent,
+                    )
+                }
+            } else if (state is UpdateDownloadManager.DownloadState.Completed) {
+                UpdaterActionCard(
+                    onClick = { onInstall(state.filePath) },
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = colorPalette().accent),
+                    shape = uiRoundnessShape()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.checkmark),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        BasicText(
+                            text = stringResource(R.string.updates_action_install) +
+                                UpdateDownloadManager.downloadedVersion(state)?.let { " ($it)" }.orEmpty(),
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                            maxLines = 1,
+                            style = typography().s.bold.copy(color = Color.White)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadProgress(
+    context: Context,
+    state: UpdateDownloadManager.DownloadState.Downloading,
+    hasUpdate: Boolean,
+    currentVersion: String,
+    currentBuildTypeLabel: String,
+    fileSize: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val downloadStr = if (hasUpdate) {
+            stringResource(R.string.updates_downloading_status)
+        } else {
+            val extraInfo = if (fileSize.isNotEmpty()) "$currentBuildTypeLabel - $fileSize" else currentBuildTypeLabel
+            stringResource(R.string.updates_reinstalling_version_progress, currentVersion, extraInfo)
+        }
+        Box(modifier = Modifier.weight(1f)) {
+            BasicText(
+                text = downloadStr,
+                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                maxLines = 1,
+                style = typography().s.bold.copy(color = colorPalette().text)
+            )
+        }
+        BasicText(
+            text = percentLabel((state.progress * 100).toInt()),
+            modifier = Modifier.padding(start = 8.dp).width(40.dp),
+            style = typography().s.copy(
+                color = colorPalette().accent,
+                textAlign = TextAlign.End
+            )
+        )
+    }
+    Spacer(modifier = Modifier.height(12.dp))
+    LinearWavyProgressIndicator(
+        progress = { state.progress },
+        modifier = Modifier.fillMaxWidth().height(8.dp).clip(uiRoundnessShape()),
+        color = colorPalette().accent,
+        trackColor = colorPalette().background2
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End
+    ) {
+        UpdaterIconAction(
+            onClick = {
+                Toaster.i(R.string.downloads_cancelled)
+                UpdateDownloadManager.cancelDownload(context)
+            },
+        ) {
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                BasicText(
+                    text = stringResource(R.string.common_action_cancel),
+                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                    maxLines = 1,
+                    style = typography().s.semiBold.copy(color = colorPalette().red)
+                )
             }
         }
     }

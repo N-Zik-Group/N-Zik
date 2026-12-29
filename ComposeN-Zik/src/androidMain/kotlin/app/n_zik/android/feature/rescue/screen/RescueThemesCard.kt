@@ -135,15 +135,6 @@ internal fun rememberRescueExport(
     take: () -> Unit,
     release: (String) -> Unit,
 ): Boolean = synchronized(rescueGrantLock) {
-    fun releaseIfOwned(value: String, acquired: Long?) {
-        if (acquired == null || acquired < 0 || value in recent.all.values) return
-        try {
-            if (readGrant(value) == acquired) release(value)
-        } catch (error: SecurityException) {
-            Timber.tag("Rescue").d("Archive read grant could not be released")
-        }
-    }
-
     val previous = recent.getString(profile, null)
     val ownerKey = "owned:$uri"
     val oldTime = recent.getLong(ownerKey, -1)
@@ -164,17 +155,44 @@ internal fun rememberRescueExport(
         if (replaced != null && !shared) remove("owned:$replaced")
     }.commit()
     if (!saved) {
-        // A failed commit still changed SharedPreferences in memory.
-        recent.edit().putString(profile, previous).apply {
-            if (oldTime < 0) remove(ownerKey) else putLong(ownerKey, oldTime)
-            if (replaced != null && oldGrant != null && oldGrant >= 0) putLong("owned:$replaced", oldGrant)
-        }.commit()
-        releaseIfOwned(uri, acquired)
+        restoreRecentGrant(recent, profile, previous, ownerKey, oldTime, replaced, oldGrant)
+        releaseIfOwned(recent, uri, acquired, readGrant, release)
         Timber.tag("Rescue").w("Could not save recent theme archive")
         return@synchronized false
     }
-    if (replaced != null && !shared) releaseIfOwned(replaced, oldGrant)
+    if (replaced != null && !shared) releaseIfOwned(recent, replaced, oldGrant, readGrant, release)
     true
+}
+
+private fun releaseIfOwned(
+    recent: SharedPreferences,
+    value: String,
+    acquired: Long?,
+    readGrant: (String) -> Long?,
+    release: (String) -> Unit,
+) {
+    if (acquired == null || acquired < 0 || value in recent.all.values) return
+    try {
+        if (readGrant(value) == acquired) release(value)
+    } catch (error: SecurityException) {
+        Timber.tag("Rescue").d("Archive read grant could not be released")
+    }
+}
+
+// A failed commit still changed SharedPreferences in memory.
+private fun restoreRecentGrant(
+    recent: SharedPreferences,
+    profile: String,
+    previous: String?,
+    ownerKey: String,
+    oldTime: Long,
+    replaced: String?,
+    oldGrant: Long?,
+) {
+    recent.edit().putString(profile, previous).apply {
+        if (oldTime < 0) remove(ownerKey) else putLong(ownerKey, oldTime)
+        if (replaced != null && oldGrant != null && oldGrant >= 0) putLong("owned:$replaced", oldGrant)
+    }.commit()
 }
 
 private enum class RescueThemeAction { Import, Export, Restore }
@@ -227,8 +245,7 @@ private fun RescueThemesDialog(
         if (exporting) perform {
             selectOptions(withContext(NzikDispatchers.DATA) {
                 libraries.mapValues { (_, library) ->
-                    library.downloads().filter { it.theme != null && it.theme.themeId != BundledThemeId }
-                        .map { ThemeCollectionEntry(it.id, it.name) }
+                    exportableThemes(library)
                 }
             })
         }
@@ -257,17 +274,7 @@ private fun RescueThemesDialog(
             val picks = selected.groupBy({ it.first }, { it.second })
             scope.launch {
                 perform {
-                    withContext(NzikDispatchers.DATA) {
-                        val themes = picks.mapValues { (profile, ids) ->
-                            ids.map { checkNotNull(libraries.getValue(profile).download(it)) }
-                        }
-                        writeStagedThemeArchive(context, uri) {
-                            val networkProfiles = picks.keys.filterNot { profile ->
-                                profileDataPrefs(context, profile).getBoolean(fullOfflineModeKey, false)
-                            }.toSet()
-                            writeRescueThemeArchive(context, it, themes, themeStoreCatalog(context, offline = false), networkProfiles)
-                        }
-                    }
+                    exportRescueThemes(context, uri, picks, libraries)
                     onArchiveUsed(uri)
                     Toasty.success(context, context.getString(R.string.theme_backup_export_success), Toast.LENGTH_SHORT, true).show()
                     onDismiss()
@@ -299,6 +306,47 @@ private fun RescueThemesDialog(
         }
     }
 
+    RescueThemeSelection(
+        profiles, options, selected, omittedProfiles, busy, exporting, ::submit, onDismiss,
+        select = { change -> selected = change(selected) },
+    )
+}
+
+private fun exportableThemes(library: ThemeStoreLibrary): List<ThemeCollectionEntry> =
+    library.downloads().filter { it.theme != null && it.theme.themeId != BundledThemeId }
+        .map { ThemeCollectionEntry(it.id, it.name) }
+
+private suspend fun exportRescueThemes(
+    context: Context,
+    uri: Uri,
+    picks: Map<String, List<String>>,
+    libraries: Map<String, ThemeStoreLibrary>,
+) {
+    withContext(NzikDispatchers.DATA) {
+        val themes = picks.mapValues { (profile, ids) ->
+            ids.map { checkNotNull(libraries.getValue(profile).download(it)) }
+        }
+        writeStagedThemeArchive(context, uri) {
+            val networkProfiles = picks.keys.filterNot { profile ->
+                profileDataPrefs(context, profile).getBoolean(fullOfflineModeKey, false)
+            }.toSet()
+            writeRescueThemeArchive(context, it, themes, themeStoreCatalog(context, offline = false), networkProfiles)
+        }
+    }
+}
+
+@Composable
+private fun RescueThemeSelection(
+    profiles: Map<String, String>,
+    options: Map<String, List<ThemeCollectionEntry>>,
+    selected: Set<Pair<String, String>>,
+    omittedProfiles: Boolean,
+    busy: Boolean,
+    exporting: Boolean,
+    submit: () -> Unit,
+    onDismiss: () -> Unit,
+    select: ((Set<Pair<String, String>>) -> Set<Pair<String, String>>) -> Unit,
+) {
     val all = options.flatMap { (profile, themes) -> themes.map { profile to it.id } }.toSet()
     DialogFrame(
         onDismiss = { if (!busy) onDismiss() },
@@ -308,7 +356,7 @@ private fun RescueThemesDialog(
                 DialogButton(stringResource(R.string.common_action_cancel), onDismiss, enabled = !busy, danger = true),
                 DialogButton(
                     text = stringResource(if (exporting) R.string.common_action_export else R.string.common_action_import),
-                    onClick = ::submit, enabled = !busy && selected.isNotEmpty(), primary = true,
+                    onClick = submit, enabled = !busy && selected.isNotEmpty(), primary = true,
                 ),
             ))
         },
@@ -329,7 +377,7 @@ private fun RescueThemesDialog(
             }
             if (all.size > 1) {
                 BackupDetailOption(stringResource(R.string.theme_backup_select_all), all == selected, !busy) {
-                    selected = if (it) all else emptySet()
+                    select { _ -> if (it) all else emptySet() }
                 }
             }
             options.forEach { (profile, themes) ->
@@ -337,7 +385,7 @@ private fun RescueThemesDialog(
                 themes.forEach { theme ->
                     val entry = profile to theme.id
                     BackupDetailOption(theme.name, entry in selected, !busy) {
-                        selected = if (it) selected + entry else selected - entry
+                        select { current -> if (it) current + entry else current - entry }
                     }
                 }
             }
