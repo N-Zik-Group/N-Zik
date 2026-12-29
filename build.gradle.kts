@@ -5,6 +5,7 @@ buildscript {
             add("classpath", libs.tooling.bcpkix)
             add("classpath", libs.tooling.bcutil)
             add("classpath", libs.tooling.guava)
+            add("classpath", libs.tooling.httpclient)
             add("classpath", libs.tooling.jose4j)
             add("classpath", libs.tooling.jdom)
             add("classpath", libs.commons.lang3)

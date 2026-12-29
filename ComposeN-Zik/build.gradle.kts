@@ -21,7 +21,7 @@ plugins {
     alias(libs.plugins.kotlin.ksp)
     alias(libs.plugins.kotlin.serialization)
 
-    // Protobuf (Listen Together wire format — Metrolist port)
+    // Protobuf (Listen Together wire format - Metrolist port)
     alias(libs.plugins.protobuf)
 }
 
@@ -64,9 +64,6 @@ kotlin {
             implementation(libs.ktor.server.content.negotiation)
             implementation(libs.ktor.serialization.json)
             implementation(libs.zxing.android.embedded)
-
-            implementation(projects.discordrpc)
-            implementation(projects.nextvisualizer)
 
             // Related to built-in game, maybe removed in future?
             implementation(libs.compose.runtime.livedata)
@@ -175,7 +172,7 @@ android {
          */
         buildConfigField("Boolean", "IS_AUTOUPDATE", "true")
         buildConfigField("String", "APP_NAME", "\"$APP_NAME\"")
-        // Pinned version of the FFmpeg extension module (downloaded on first use — see FfmpegModule)
+        // Pinned version of the FFmpeg extension module (downloaded on first use - see FfmpegModule)
         buildConfigField("String", "FFMPEG_MODULE_VERSION", "\"${libs.versions.ffmpegkit.get()}\"")
 
         val localProperties = Properties()
@@ -387,6 +384,21 @@ protobuf {
     }
 }
 
+// AGP adds lint-gradle only while this configuration has no direct dependencies.
+configurations.configureEach {
+    if (name == "androidLintTool") {
+        val scope = name
+        project.dependencies.constraints {
+            add(scope, libs.tooling.bcprov)
+            add(scope, libs.tooling.bcpkix)
+            add(scope, libs.tooling.bcutil)
+            add(scope, libs.tooling.guava)
+            add(scope, libs.tooling.httpclient)
+            add(scope, libs.commons.lang3)
+        }
+    }
+}
+
 dependencies {
     implementation(libs.compose.activity)
     implementation(libs.compose.foundation)
@@ -402,7 +414,7 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.compose.animation)
     implementation(libs.kotlin.csv)
-    // FFmpegKit Java API for every build — the AAR's native .so are stripped
+    // FFmpegKit Java API for every build - the AAR's native .so are stripped
     // from every build (packaging.jniLibs.excludes) and dlopen'd at runtime
     // from the downloaded extension module (spec-ffmpeg-extension-module)
     implementation(libs.ffmpeg.kit.audio)
@@ -423,6 +435,12 @@ dependencies {
     implementation(libs.androidx.car.app)
     constraints {
         implementation(libs.guava.android)
+        add("androidMainImplementation", libs.guava.android)
+        add("kspAndroid", libs.tooling.guava)
+        for (scope in listOf("androidMainImplementation", "androidTestImplementation")) {
+            add(scope, libs.wire.runtime)
+            add(scope, libs.wire.jvm)
+        }
     }
 
     implementation(libs.room)
@@ -434,7 +452,10 @@ dependencies {
     implementation(projects.lrclib)
     implementation(projects.musicbrainz)
     implementation(projects.lastfm)
+    // Android libraries have no common Kotlin metadata variant.
     implementation(projects.betterlyrics)
+    implementation(projects.discordrpc)
+    implementation(projects.nextvisualizer)
 
 
     coreLibraryDesugaring(libs.desugaring.nio)

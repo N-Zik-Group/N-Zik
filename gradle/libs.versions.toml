@@ -93,10 +93,11 @@ bouncyCastle = "1.85"
 wire = "6.4.5"
 
 [libraries]
-# AGP classpath only. These constraints do not add dependencies to the APK.
+# Constraints for build tools, separate from Android runtime dependencies.
 tooling-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncyCastle" }
 tooling-bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncyCastle" }
 tooling-bcutil = { module = "org.bouncycastle:bcutil-jdk18on", version.ref = "bouncyCastle" }
+tooling-httpclient = { module = "org.apache.httpcomponents:httpclient", version = "4.5.14" }
 tooling-guava = { module = "com.google.guava:guava", version = "33.7.2-jre" }
 tooling-jose4j = { module = "org.bitbucket.b_c:jose4j", version = "0.9.6" }
 tooling-jdom = { module = "org.jdom:jdom2", version = "2.0.6.1" }
