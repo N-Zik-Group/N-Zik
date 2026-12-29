@@ -1,24 +1,6 @@
 package app.n_zik.android.integration.bridge.library
 
 import androidx.media3.common.MediaItem
-import app.n_zik.android.integration.bridge.pairing.AuthResult
-import app.n_zik.android.bridge.BridgeJson
-import app.n_zik.android.integration.bridge.server.BridgeServerCore
-import app.n_zik.android.bridge.settings.BridgeUiSettings
-import app.n_zik.android.integration.bridge.pairing.DeviceAuthenticator
-import app.n_zik.android.bridge.settings.UiSettingsDto
-import app.n_zik.android.bridge.command.ListAction
-import app.n_zik.android.bridge.command.ListCommandExecutor
-import app.n_zik.android.bridge.command.ListCommandResult
-import app.n_zik.android.bridge.command.ListItemResolver
-import app.n_zik.android.bridge.command.ListQueueExecutor
-import app.n_zik.android.bridge.command.PhoneQueue
-import app.n_zik.android.bridge.command.QueueListCommandBody
-import app.n_zik.android.integration.bridge.state.BridgeStateHub
-import app.n_zik.android.bridge.state.BridgeServerMessage
-import app.n_zik.android.bridge.state.ToastMessage
-import app.n_zik.android.bridge.state.TrackDto
-import app.n_zik.android.bridge.state.encodeServerMessage
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -40,8 +22,27 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+import app.n_zik.android.bridge.BridgeJson
+import app.n_zik.android.bridge.command.ListAction
+import app.n_zik.android.bridge.command.ListCommandExecutor
+import app.n_zik.android.bridge.command.ListCommandResult
+import app.n_zik.android.bridge.command.ListItemResolver
+import app.n_zik.android.bridge.command.ListQueueExecutor
+import app.n_zik.android.bridge.command.PhoneQueue
+import app.n_zik.android.bridge.command.QueueListCommandBody
+import app.n_zik.android.bridge.command.orderResolved
 import app.n_zik.android.bridge.library.ListKind
 import app.n_zik.android.bridge.library.ListRef
+import app.n_zik.android.bridge.settings.BridgeUiSettings
+import app.n_zik.android.bridge.settings.UiSettingsDto
+import app.n_zik.android.bridge.state.BridgeServerMessage
+import app.n_zik.android.bridge.state.ToastMessage
+import app.n_zik.android.bridge.state.TrackDto
+import app.n_zik.android.bridge.state.encodeServerMessage
+import app.n_zik.android.integration.bridge.pairing.AuthResult
+import app.n_zik.android.integration.bridge.pairing.DeviceAuthenticator
+import app.n_zik.android.integration.bridge.server.BridgeServerCore
+import app.n_zik.android.integration.bridge.state.BridgeStateHub
 
 private const val FULL_TOKEN = "valid-token"
 
@@ -283,7 +284,7 @@ class FullListRoutesTest {
         assertNull(ListQueueExecutor.parse("""{"list":{"kind":"songs"},"action":"next","commandId":"$longId"}"""))
         assertEquals(
             2,
-            ListQueueExecutor.startIndexOf(QueueListCommandBody(ListRef(ListKind.SONGS), ListAction.PLAY, startIndex = 0, startTrackId = "c"), listOf("a", "b", "c")),
+            ListQueueExecutor.startIndexOf(QueueListCommandBody(ListRef(ListKind.SONGS), ListAction.PLAY, startIndex = 0, startTrackId = "c"), listOf("a", "b", "c")) { it },
         )
     }
 
@@ -315,6 +316,16 @@ class OrderResolvedTest {
     @Test
     fun `batched resolution keeps the list order and skips unknown ids`() {
         val found = mapOf("b" to 2, "a" to 1)
-        assertEquals(listOf("a" to 1, "b" to 2, "a" to 1), app.n_zik.android.bridge.command.orderResolved(listOf("a", "x", "b", "a")) { found[it] })
+        var lookups = 0
+        val ids = List(3_000) { listOf("a", "x", "b")[it % 3] }
+        val result = orderResolved(ids) {
+            lookups++
+            found[it]
+        }
+        assertEquals(ids.mapNotNull { id -> found[id]?.let { id to it } }, result)
+        assertEquals(3, lookups)
+        assertEquals(listOf("a" to 1, "b" to 2, "a" to 1), orderResolved(listOf("a", "x", "b", "a")) { found[it] })
+        assertEquals(listOf("b" to 3), orderResolved(listOf("b")) { 3 })
+        assertTrue(orderResolved<Int>(emptyList()) { error("No lookup expected") }.isEmpty())
     }
 }

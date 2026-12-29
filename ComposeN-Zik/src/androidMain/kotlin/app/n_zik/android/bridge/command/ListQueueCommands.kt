@@ -16,25 +16,25 @@ import timber.log.Timber
 import app.n_zik.android.bridge.BridgeContract
 import app.n_zik.android.bridge.BridgeJson
 import app.n_zik.android.bridge.library.LibraryLists
-import app.n_zik.android.integration.bridge.library.LibraryProvider
-import app.n_zik.android.integration.bridge.library.LibraryQueries
 import app.n_zik.android.bridge.library.ListKind
 import app.n_zik.android.bridge.library.ListRef
 import app.n_zik.android.bridge.library.ListResolution
-import app.n_zik.android.integration.bridge.library.SongFilter
-import app.n_zik.android.integration.bridge.state.BridgeStateHub
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.utils.Shuffler
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.media.PlaybackSurface
 import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.playback.controls.forcePlayAtIndex
 import app.n_zik.android.core.media.fromSurface
+import app.n_zik.android.core.media.withHistorySource
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.integration.bridge.library.LibraryProvider
+import app.n_zik.android.integration.bridge.library.LibraryQueries
+import app.n_zik.android.integration.bridge.library.SongFilter
+import app.n_zik.android.integration.bridge.state.BridgeStateHub
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.controls.addNextOffMain
 import app.n_zik.android.playback.controls.enqueueOffMain
-import app.n_zik.android.core.media.withHistorySource
+import app.n_zik.android.playback.controls.forcePlayAtIndex
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.utils.Shuffler
 
 private const val TAG = "BridgeListCommands"
 private const val SONG_LOOKUP_CHUNK_SIZE = 900
@@ -62,7 +62,7 @@ internal data class QueueListCommandBody(
     val action: ListAction,
     /** `play` only: index of the clicked item in the client's list (the resolved full list). */
     val startIndex: Int = 0,
-    /** `play` only: id of the clicked item; when given, it wins over a stale [startIndex]. */
+    /** `play` only: id of the clicked item takes precedence over a stale [startIndex]. */
     val startTrackId: String? = null,
     val commandId: String? = null,
 )
@@ -87,21 +87,18 @@ internal fun interface ListCommandExecutor {
     }
 }
 
-/**
- * The phone's own queue entries a list command goes through (decision 2026-10-09: the phone
- * applies its own filters and toasts). `false` when no player service is bound.
- */
+/** A missing player returns false. The phone owns filtering and feedback. */
 internal interface PhoneQueue {
-    /** `stopRadio` then `forcePlayAtIndex` — the phone's click on a list item. */
+    /** `stopRadio` then `forcePlayAtIndex`, the phone's click on a list item. */
     suspend fun play(items: List<MediaItem>, index: Int): Boolean
 
-    /** `Shuffler.play` — the phone's shuffle button. */
+    /** `Shuffler.play`, the phone's shuffle button. */
     suspend fun shuffle(items: List<MediaItem>): Boolean
 
-    /** `addNextOffMain` — the phone's "play next". */
+    /** `addNextOffMain`, the phone's "play next". */
     suspend fun addNext(items: List<MediaItem>): Boolean
 
-    /** `enqueueOffMain` — the phone's "enqueue". */
+    /** `enqueueOffMain`, the phone's "enqueue". */
     suspend fun enqueue(items: List<MediaItem>): Boolean
 }
 
@@ -159,6 +156,7 @@ internal object DatabaseListItemResolver : ListItemResolver {
     override suspend fun resolve(trackIds: List<String>, list: ListRef?): List<Pair<String, MediaItem>> =
         withContext(NzikDispatchers.DATA) {
             val songs = loadQueueSongsById(trackIds)
+            if (songs.isEmpty()) return@withContext emptyList()
             val origin = list?.playbackSource()
             orderResolved(trackIds) { id ->
                 songs[id]?.asMediaItem?.let { item -> origin?.invoke(item) ?: item }
@@ -198,17 +196,15 @@ internal suspend fun ListRef.playbackSource(): (MediaItem) -> MediaItem = when (
     }
 }
 
-/** [trackIds] in order, each with its resolved item; ids that do not resolve are skipped. */
-internal fun <T> orderResolved(trackIds: List<String>, lookup: (String) -> T?): List<Pair<String, T>> =
-    trackIds.mapNotNull { id -> lookup(id)?.let { id to it } }
+/** Resolve each ID at most once per command, retaining repeats and skipping missing tracks. */
+internal fun <T> orderResolved(trackIds: List<String>, lookup: (String) -> T?): List<Pair<String, T>> {
+    val byId = HashMap<String, Pair<String, T>?>()
+    return trackIds.mapNotNull { id ->
+        if (id in byId) byId[id] else lookup(id)?.let { id to it }.also { byId[id] = it }
+    }
+}
 
-/**
- * `/queue/list` (contract §9, since 1.10.0): the phone resolves the WHOLE list named by the
- * client ([LibraryLists], the same reads as the paged list routes) and hands it to its own
- * queue entries ([PhoneQueue]), which apply its filters, its `maxSongsInQueue` cap and its
- * toasts. The answer never waits for the queue: `changed` is always `false` and the result
- * shows through the usual deltas (and the `toast` message, `ui.toasts`).
- */
+/** Resolve the complete list, then delegate filters, queue limits and notifications to the phone. */
 internal class ListQueueExecutor(
     private val library: LibraryProvider,
     private val queue: PhoneQueue,
@@ -227,12 +223,12 @@ internal class ListQueueExecutor(
             ListResolution.Unknown -> return@withLock ListCommandResult.NotFound
         }
         val resolved = items.resolve(tracks.map { it.id }, command.list)
+        val start = if (command.action == ListAction.PLAY) {
+            startIndexOf(command, resolved) { it.first } ?: return@withLock ListCommandResult.NotFound
+        } else 0
         val mediaItems = resolved.map { it.second }
         val applied = when (command.action) {
-            ListAction.PLAY -> {
-                val start = startIndexOf(command, resolved.map { it.first }) ?: return@withLock ListCommandResult.NotFound
-                queue.play(mediaItems, start)
-            }
+            ListAction.PLAY -> queue.play(mediaItems, start)
             // An empty list is the phone's own case: Shuffler answers with its no_song_to_shuffle toast
             ListAction.SHUFFLE -> queue.shuffle(mediaItems)
             ListAction.NEXT -> mediaItems.isEmpty() || queue.addNext(mediaItems)
@@ -254,9 +250,9 @@ internal class ListQueueExecutor(
         }
 
         /** [QueueListCommandBody.startTrackId] when it is in the list, else a valid [QueueListCommandBody.startIndex]. */
-        fun startIndexOf(command: QueueListCommandBody, ids: List<String>): Int? {
-            command.startTrackId?.let { id -> ids.indexOf(id).takeIf { it >= 0 }?.let { return it } }
-            return command.startIndex.takeIf { it in ids.indices && command.startTrackId == null }
+        inline fun <T> startIndexOf(command: QueueListCommandBody, tracks: List<T>, id: (T) -> String): Int? {
+            val target = command.startTrackId ?: return command.startIndex.takeIf { it in tracks.indices }
+            return tracks.indexOfFirst { id(it) == target }.takeIf { it >= 0 }
         }
     }
 }
