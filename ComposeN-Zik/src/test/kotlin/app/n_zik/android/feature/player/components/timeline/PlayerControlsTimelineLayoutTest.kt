@@ -1,8 +1,69 @@
 package app.n_zik.android.feature.player.components.timeline
 
-import app.n_zik.android.feature.player.screen.controls.GetControls
-import app.n_zik.android.feature.player.options.PlayerTimelineType
-import app.n_zik.android.feature.player.options.PlayerControlsType
+import android.app.Application
+import android.content.res.Configuration
+import androidx.annotation.OptIn as AndroidOptIn
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavController
+import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkAll
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.LocalPlayerSheetState
+import app.n_zik.android.R
+import app.n_zik.android.core.media.PlayerTrackLinks
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.FormatTable
+import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.data.settings.playerControlsTypeKey
 import app.n_zik.android.data.settings.playerInfoTypeKey
 import app.n_zik.android.data.settings.playerPlayButtonTypeKey
@@ -10,38 +71,11 @@ import app.n_zik.android.data.settings.playerSwapControlsWithTimelineKey
 import app.n_zik.android.data.settings.playerTimelineSizeKey
 import app.n_zik.android.data.settings.playerTimelineTypeKey
 import app.n_zik.android.data.settings.playerTypeKey
-import android.app.Application
-import android.content.res.Configuration
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshots.Snapshot
-import androidx.media3.common.Player
-import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.glassEnabledKey
+import app.n_zik.android.design.styling.DefaultDarkColorPalette
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.feature.player.components.actions.PlayerActionIcon
 import app.n_zik.android.feature.player.components.actions.PlayerActionSlot
 import app.n_zik.android.feature.player.components.actions.PlayerActionToolbar
@@ -51,48 +85,22 @@ import app.n_zik.android.feature.player.components.controls.PlayerTransportGeome
 import app.n_zik.android.feature.player.components.controls.playerTransportGeometryHost
 import app.n_zik.android.feature.player.components.information.PlayerInformationGlassBlock
 import app.n_zik.android.feature.player.components.layout.PlayerPortraitControlsScenarios
-import app.n_zik.android.feature.player.options.PlayerPlayButtonType
-import app.n_zik.android.feature.player.screen.controls.Controls
-import app.n_zik.android.design.styling.DefaultDarkColorPalette
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.design.glass.policy.glassEnabledKey
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.LocalPlayerSheetState
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
-import app.n_zik.android.core.media.PlayerTrackLinks
 import app.n_zik.android.feature.player.components.sheet.PlayerSheetState
-import app.n_zik.android.feature.player.options.PlayerType
+import app.n_zik.android.feature.player.options.PlayerControlsType
 import app.n_zik.android.feature.player.options.PlayerInfoType
+import app.n_zik.android.feature.player.options.PlayerPlayButtonType
 import app.n_zik.android.feature.player.options.PlayerTimelineSize
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.database.tables.FormatTable
-import app.n_zik.android.data.database.tables.SongTable
-import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
+import app.n_zik.android.feature.player.options.PlayerTimelineType
+import app.n_zik.android.feature.player.options.PlayerType
+import app.n_zik.android.feature.player.screen.controls.Controls
+import app.n_zik.android.feature.player.screen.controls.GetControls
 import app.n_zik.android.playback.services.PlayerServiceModern
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkAll
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.runner.RunWith
-import org.junit.Rule
-import org.junit.Test
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@AndroidOptIn(UnstableApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 class PlayerControlsTimelineLayoutTest {
     private val playerPortraitControlsScenarios by lazy {
         PlayerPortraitControlsScenarios(
@@ -194,15 +202,15 @@ class PlayerControlsTimelineLayoutTest {
     }
 
     @Test @Config(qualifiers = "w800dp-h400dp-land")
-    @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class,
-        androidx.compose.ui.text.ExperimentalTextApi::class)
+    @OptIn(ExperimentalAnimationApi::class,
+        ExperimentalTextApi::class)
     fun `actual landscape Controls reserves lower toolbar within short panel constraints`() {
         val panelHeight = mutableStateOf(320.dp)
         val playerType = mutableStateOf(PlayerType.Essential)
         val glass = mutableStateOf(false)
         val sheet = mockk<PlayerSheetState>(relaxed = true)
         every { sheet.progress } returns 1f
-        val nav = mockk<androidx.navigation.NavController>(relaxed = true)
+        val nav = mockk<NavController>(relaxed = true)
         val media = MediaItem.Builder().setMediaId("short-panel")
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Panel title").setArtist("Panel artist").build()).build()
         compose.setContent { playerPortraitControlsScenarios.AppearanceProvider {
@@ -211,12 +219,8 @@ class PlayerControlsTimelineLayoutTest {
                 Column(Modifier.size(360.dp, panelHeight.value).playerTransportGeometryHost().testTag("short.panel")
                     .padding(top = if (playerType.value == PlayerType.Essential) 40.dp else 20.dp)) {
                     if (playerType.value == PlayerType.Modern) Spacer(Modifier.weight(1f))
-                    Controls(
-                        navController = nav, onCollapse = {}, onBlurScaleChange = {},
-                        expandedplayer = false, titleExpanded = false, timelineExpanded = false,
-                        controlsExpanded = false, isShowingLyrics = false, mediaItem = media, links = PlayerTrackLinks(null, emptyList()), shouldBePlaying = false, isBuffering = false,
-                        position = { 30_000L }, duration = { 120_000L },
-                        dynamicColorPalette = DefaultDarkColorPalette,
+                    PanelControls(
+                        nav, media,
                         modifier = if (playerType.value == PlayerType.Essential)
                             Modifier.padding(vertical = 8.dp).fillMaxHeight().weight(1f).testTag("short.controls")
                         else Modifier.padding(vertical = 8.dp).weight(1f).testTag("short.controls"),
@@ -226,13 +230,13 @@ class PlayerControlsTimelineLayoutTest {
                     Column(Modifier.fillMaxWidth().requiredHeight(layout.hostHeight(50.dp))
                         .testTag("short.toolbar.host"), verticalArrangement = Arrangement.SpaceAround) {
                         PlayerActionToolbar(listOf("lyrics", "menu").map { id -> PlayerActionSlot(id) {
-                            PlayerActionIcon(app.n_zik.android.R.drawable.play, Color.White, {}, Modifier.size(24.dp))
+                            PlayerActionIcon(R.drawable.play, Color.White, {}, Modifier.size(24.dp))
                         } }, settings = settings, layout = layout, landscape = true)
                     }
                 }
             }
         } }
-        val nativeBounds = mutableMapOf<String, List<androidx.compose.ui.geometry.Rect>>()
+        val nativeBounds = mutableMapOf<String, List<Rect>>()
         for (height in listOf(320.dp, 360.dp)) for (type in listOf(PlayerType.Essential, PlayerType.Modern))
             for (info in PlayerInfoType.entries) for (size in PlayerTimelineSize.entries)
                 for (enabled in listOf(false, true, false)) {
@@ -245,44 +249,19 @@ class PlayerControlsTimelineLayoutTest {
                                 PlayerTimelineType.Default.name)
                             .putBoolean(glassEnabledKey, enabled).commit()
                     }
-                    val panel = compose.onNodeWithTag("short.panel").fetchSemanticsNode().boundsInRoot
-                    val toolbar = compose.onNodeWithTag("short.toolbar.host").fetchSemanticsNode().boundsInRoot
-                    val controls = compose.onNodeWithTag("short.controls").fetchSemanticsNode().boundsInRoot
-                    val context = "$height $type $info $size glass=$enabled panel=$panel controls=$controls toolbar=$toolbar"
-                    assertTrue("Controls leave the toolbar its own space $context",
-                        controls.bottom <= toolbar.top + 1f)
-                    assertTrue("Toolbar fits the actual viewport $context",
-                        toolbar.top >= panel.top && toolbar.bottom <= panel.bottom + 1f)
-                    if (enabled) {
-                        val surface = compose.onNodeWithTag("player.actionToolbar.material", useUnmergedTree = true)
-                            .fetchSemanticsNode().boundsInRoot
-                        assertTrue("Glass material fits its toolbar host $context surface=$surface",
-                            surface.top >= toolbar.top && surface.bottom <= toolbar.bottom + 1f)
-                        val plate = compose.onNodeWithTag("player.informationBlock.surface", useUnmergedTree = true)
-                            .fetchSemanticsNode().boundsInRoot
-                        assertTrue("Information plate stays inside the panel viewport $context plate=$plate",
-                            plate.top >= panel.top - 1f && plate.bottom <= panel.bottom + 1f)
-                        assertEquals("Information plate remains horizontally centered $context plate=$plate",
-                            panel.center.x, plate.center.x, 1f)
-                    } else {
-                        val key = "$height $type $info $size"
-                        val bounds = listOf(controls, toolbar) + compose.onAllNodes(hasClickAction())
-                            .fetchSemanticsNodes().map { it.boundsInRoot }
-                        val baseline = nativeBounds.putIfAbsent(key, bounds)
-                        if (baseline != null) assertEquals("Turning Glass off restores native layout exactly $key", baseline, bounds)
-                    }
+                    assertShortPanel(height, type, info, size, enabled, nativeBounds)
                 }
     }
 
     @Test @Config(qualifiers = "w800dp-h500dp-land")
-    @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
     fun `landscape transport balances visible gaps in both modes and timeline orders`() = verifyBalancedTransport(false)
 
     @Test @Config(qualifiers = "w800dp-h1200dp-port")
-    @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
     fun `portrait transport balances visible gaps in both modes and timeline orders`() = verifyBalancedTransport(true)
 
-    @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
     private fun verifyBalancedTransport(portrait: Boolean, focused: Boolean = false) {
         val glass = mutableStateOf(false)
         val translation = mutableStateOf(0f)
@@ -290,7 +269,7 @@ class PlayerControlsTimelineLayoutTest {
         val portraitLayout = mutableStateOf(portrait)
         val sheet = mockk<PlayerSheetState>(relaxed = true)
         every { sheet.progress } returns 1f
-        val nav = mockk<androidx.navigation.NavController>(relaxed = true)
+        val nav = mockk<NavController>(relaxed = true)
         val media = MediaItem.Builder().setMediaId("centered-panel")
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Panel title").setArtist("Panel artist").build()).build()
         compose.setContent { playerPortraitControlsScenarios.AppearanceProvider {
@@ -306,31 +285,23 @@ class PlayerControlsTimelineLayoutTest {
                 Column(Modifier.size(viewportSize.value.first, viewportSize.value.second)
                     .graphicsLayer { translationY = translation.value * 16.dp.toPx() }
                     .playerTransportGeometryHost().testTag("center.viewport")) {
-                    @Composable fun RealControls() {
-                        Controls(
-                            navController = nav, onCollapse = {}, onBlurScaleChange = {},
-                            expandedplayer = false, titleExpanded = false, timelineExpanded = false,
-                            controlsExpanded = false, isShowingLyrics = false, mediaItem = media, links = PlayerTrackLinks(null, emptyList()),
-                            shouldBePlaying = false, isBuffering = false, position = { 30_000L }, duration = { 120_000L },
-                            dynamicColorPalette = DefaultDarkColorPalette,
-                            modifier = if (currentPortrait) Modifier.fillMaxWidth()
-                                else Modifier.fillMaxHeight().weight(1f),
-                        )
-                    }
                     if (currentPortrait) PlayerInformationGlassBlock(Modifier.weight(1f)) {
-                        Column { Box(Modifier.weight(1f)) { RealControls() } }
-                    } else RealControls()
+                        Column {
+                            Box(Modifier.weight(1f)) { PanelControls(nav, media, Modifier.fillMaxWidth()) }
+                        }
+                    } else PanelControls(nav, media, Modifier.fillMaxHeight().weight(1f))
                     val layout = rememberPlayerActionToolbarLayout(GlassSettings(enabled = glass.value))
                     val settings = GlassSettings(enabled = glass.value)
                     Column(Modifier.fillMaxWidth().requiredHeight(layout.hostHeight(50.dp)),
                         verticalArrangement = Arrangement.SpaceAround) {
                         PlayerActionToolbar(listOf("lyrics", "menu").map { id -> PlayerActionSlot(id) {
-                            PlayerActionIcon(app.n_zik.android.R.drawable.play, Color.White, {}, Modifier.size(24.dp).testTag("center.lower.$id"))
+                            PlayerActionIcon(R.drawable.play, Color.White, {}, Modifier.size(24.dp).testTag("center.lower.$id"))
                         } }, settings = settings, layout = layout, landscape = !currentPortrait)
                     }
                 }
             }
         } }
+        val checks = PlayerTransportBalanceChecks(compose)
         for (size in if (focused) listOf(PlayerTimelineSize.Small) else PlayerTimelineSize.entries)
             for (info in if (focused) listOf(PlayerInfoType.Essential) else PlayerInfoType.entries)
             for (controls in if (focused) listOf(PlayerControlsType.Modern)
@@ -347,125 +318,84 @@ class PlayerControlsTimelineLayoutTest {
                             .putString(playerTimelineTypeKey,
                                 PlayerTimelineType.Default.name).commit()
                     }
-                    fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-                    val transport = bounds("player.transport.row")
-                    val timeline = bounds("player.informationRegion.timeline")
-                    val metadata = bounds("player.informationRegion.info")
-                    val toolbar = bounds(if (enabled) "player.actionToolbar.material" else "center.lower.lyrics")
-                    val padding = with(compose.density) { if (enabled) 10.dp.toPx() else 0f }
-                    val infoCapsules = compose.onAllNodes(hasTestTag("player.infoRail.surface"), useUnmergedTree = true)
-                        .fetchSemanticsNodes().map { it.boundsInRoot }
-                    val timeCapsules = compose.onAllNodes(hasTestTag("player.skipTime.material"), useUnmergedTree = true)
-                        .fetchSemanticsNodes().map { it.boundsInRoot }
-                    val above = if (swapped) maxOf(metadata.bottom, infoCapsules.maxOfOrNull { it.bottom } ?: metadata.bottom) + padding
-                        else if (enabled) bounds("player.informationBlock.surface").bottom else maxOf(metadata.bottom, timeline.bottom)
-                    val below = if (swapped) minOf(timeline.top, timeCapsules.minOfOrNull { it.top } ?: timeline.top) - padding
-                        else toolbar.top
-                    val context = "portrait=$portrait glass=$enabled size=$size info=$info controls=$controls swap=$swapped " +
-                        "above=$above below=$below transport=$transport toolbar=$toolbar"
-                    val duration = bounds("player.timeline.duration")
-                    val anchorAbove = when {
-                        swapped && portrait -> above - padding
-                        swapped -> above
-                        enabled -> bounds("player.informationBlock.surface").bottom
-                        else -> duration.center.y
-                    }
-                    val anchorBelow = when {
-                        swapped && portrait -> bounds("player.seekBar.track").center.y
-                        swapped && !enabled -> duration.center.y
-                        else -> below
-                    }
-                    val requestedTop = (anchorAbove + anchorBelow - transport.height) / 2f
-                    val expectedTop = if (below - transport.height >= above)
-                        requestedTop.coerceIn(above, below - transport.height) else requestedTop
-                    assertEquals("Transport balances against the information edge or time labels within collision bounds $context",
-                        expectedTop, transport.top, 2f)
-                    val transportButtons = compose.onAllNodes(hasClickAction(), useUnmergedTree = true)
-                        .fetchSemanticsNodes().map { it.boundsInRoot }.filter {
-                            it.center.y >= transport.top - 1f && it.center.y <= transport.bottom + 1f &&
-                                it.center.x >= bounds("center.viewport").left && it.center.x <= bounds("center.viewport").right
-                        }
-                    assertEquals("Actual transport click targets retain their configured count $context",
-                        if (controls == PlayerControlsType.Modern) 3 else 5, transportButtons.size)
-                    val visibleCenter = (transportButtons.minOf { it.top } + transportButtons.maxOf { it.bottom }) / 2f
-                    assertEquals("Actual transport glyph/button union is vertically centered $context",
-                        expectedTop + transport.height / 2f, visibleCenter, 2f)
-                    assertTrue("Transport stays between its configured neighbors $context",
-                        transport.top >= above - 1f && transport.bottom <= below + 1f)
-                    if (focused && !swapped) {
-                        compose.mainClock.autoAdvance = false
-                        for ((width, height) in listOf(700.dp to 420.dp, 360.dp to 700.dp,
-                            620.dp to 380.dp, 360.dp to 700.dp)) {
-                            compose.runOnIdle {
-                                viewportSize.value = width to height
-                                portraitLayout.value = width < height
-                                Snapshot.sendApplyNotifications()
-                            }
-                            compose.mainClock.advanceTimeByFrame()
-                            compose.waitForIdle()
-                            val firstFrameTransport = bounds("player.transport.row")
-                            val firstFrameDuration = bounds("player.timeline.duration")
-                            val firstFrameToolbar = bounds(if (enabled)
-                                "player.actionToolbar.material" else "center.lower.lyrics")
-                            val firstFrameReference = if (enabled)
-                                bounds("player.informationBlock.surface").bottom else firstFrameDuration.center.y
-                            val clearance = if (enabled) firstFrameReference else firstFrameDuration.bottom
-                            val desired = (firstFrameReference + firstFrameToolbar.top - firstFrameTransport.height) / 2f
-                            val expected = if (firstFrameToolbar.top - firstFrameTransport.height >= clearance)
-                                desired.coerceIn(clearance, firstFrameToolbar.top - firstFrameTransport.height) else desired
-                            assertEquals("First frame after player resize $width x $height glass=$enabled",
-                                expected, firstFrameTransport.top, 2f)
-                            assertTrue("First frame transport does not pile into metadata after resize",
-                                firstFrameTransport.top >= bounds("player.informationRegion.info").bottom - 1f)
-                            compose.mainClock.advanceTimeByFrame()
-                        }
-                        compose.mainClock.autoAdvance = true
-                    }
-                    if (size == PlayerTimelineSize.Small && info == PlayerInfoType.Essential &&
-                        controls == PlayerControlsType.Essential && !swapped) {
-                        val viewport = bounds("center.viewport")
-                        val before = transportButtons.map { it.translate(-viewport.left, -viewport.top) }
-                        for (progress in listOf(0f, .25f, .75f, 1f, .75f, .25f, 0f)) {
-                            compose.runOnIdle { translation.value = progress }
-                            val movedViewport = bounds("center.viewport")
-                            val movedTransport = bounds("player.transport.row")
-                            val movedButtons = compose.onAllNodes(hasClickAction(), useUnmergedTree = true)
-                                .fetchSemanticsNodes().map { it.boundsInRoot }.filter {
-                                    it.center.y >= movedTransport.top - 1f && it.center.y <= movedTransport.bottom + 1f &&
-                                        it.center.x >= movedViewport.left && it.center.x <= movedViewport.right
-                                }
-                            assertEquals("Opening/closing preserves all relative button rectangles progress=$progress $context",
-                                before, movedButtons.map { it.translate(-movedViewport.left, -movedViewport.top) })
-                            assertEquals("Only the player translation moves the actual buttons progress=$progress $context",
-                                transportButtons.first().top + with(compose.density) { (16.dp * progress).toPx() },
-                                movedButtons.first().top, 1f)
-                        }
-                    }
+                    checks.assertBalance(
+                        portrait, focused, controls, swapped, enabled, size, info,
+                        viewportSize, portraitLayout, translation,
+                    )
                 }
     }
 
     @Test @Config(qualifiers = "w800dp-h1200dp-port")
-    @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
     fun `real portrait controls keep artwork and metadata at identical positions across materials and dynamic budgets`() =
         playerPortraitControlsScenarios.verifyPortraitBudget(swappedPreset = false)
 
     @Test @Config(qualifiers = "w800dp-h1200dp-port")
-    @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
     fun `swapped Essential preset distributes extra portrait height around the timeline`() =
         playerPortraitControlsScenarios.verifyPortraitBudget(swappedPreset = true)
 
     @Test @Config(qualifiers = "w800dp-h1200dp-port")
-    @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
     fun `expanded Essential cover lyrics and AudioWaves retain original artwork metadata and lower action grouping`() =
         playerPortraitControlsScenarios.`expanded Essential cover lyrics and AudioWaves retain original artwork metadata and lower action grouping`()
 
     @Test @Config(qualifiers = "w800dp-h1200dp-port")
-    @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
     fun `information edge and native time labels remain the references through first frame orientation changes`() = verifyBalancedTransport(true, focused = true)
 
     @Test @Config(qualifiers = "w800dp-h1200dp-port")
-    @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
     fun `compact portrait respects timeline order and lyrics visibility in both themes`() =
         playerPortraitControlsScenarios.`compact portrait respects timeline order and lyrics visibility in both themes`()
+
+    private fun assertShortPanel(
+        height: Dp,
+        type: PlayerType,
+        info: PlayerInfoType,
+        size: PlayerTimelineSize,
+        enabled: Boolean,
+        nativeBounds: MutableMap<String, List<Rect>>,
+    ) {
+        val panel = compose.onNodeWithTag("short.panel").fetchSemanticsNode().boundsInRoot
+        val toolbar = compose.onNodeWithTag("short.toolbar.host").fetchSemanticsNode().boundsInRoot
+        val controls = compose.onNodeWithTag("short.controls").fetchSemanticsNode().boundsInRoot
+        val context = "$height $type $info $size glass=$enabled panel=$panel controls=$controls toolbar=$toolbar"
+        assertTrue("Controls leave the toolbar its own space $context",
+            controls.bottom <= toolbar.top + 1f)
+        assertTrue("Toolbar fits the actual viewport $context",
+            toolbar.top >= panel.top && toolbar.bottom <= panel.bottom + 1f)
+        if (enabled) {
+            val surface = compose.onNodeWithTag("player.actionToolbar.material", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue("Glass material fits its toolbar host $context surface=$surface",
+                surface.top >= toolbar.top && surface.bottom <= toolbar.bottom + 1f)
+            val plate = compose.onNodeWithTag("player.informationBlock.surface", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue("Information plate stays inside the panel viewport $context plate=$plate",
+                plate.top >= panel.top - 1f && plate.bottom <= panel.bottom + 1f)
+            assertEquals("Information plate remains horizontally centered $context plate=$plate",
+                panel.center.x, plate.center.x, 1f)
+        } else {
+            val key = "$height $type $info $size"
+            val bounds = listOf(controls, toolbar) + compose.onAllNodes(hasClickAction())
+                .fetchSemanticsNodes().map { it.boundsInRoot }
+            val baseline = nativeBounds.putIfAbsent(key, bounds)
+            if (baseline != null) assertEquals("Turning Glass off restores native layout exactly $key", baseline, bounds)
+        }
+    }
+
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
+    @Composable
+    private fun PanelControls(nav: NavController, media: MediaItem, modifier: Modifier) {
+        Controls(
+            navController = nav, onCollapse = {}, onBlurScaleChange = {},
+            expandedplayer = false, titleExpanded = false, timelineExpanded = false,
+            controlsExpanded = false, isShowingLyrics = false, mediaItem = media, links = PlayerTrackLinks(null, emptyList()),
+            shouldBePlaying = false, isBuffering = false, position = { 30_000L }, duration = { 120_000L },
+            dynamicColorPalette = DefaultDarkColorPalette,
+            modifier = modifier,
+        )
+    }
 
 }

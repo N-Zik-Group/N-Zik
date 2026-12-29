@@ -1,19 +1,10 @@
 package app.n_zik.android.feature.player.components.layout
 
-import app.n_zik.android.feature.player.options.PlayerTimelineType
-import app.n_zik.android.feature.player.options.PlayerControlsType
-import app.n_zik.android.data.settings.playerControlsTypeKey
-import app.n_zik.android.data.settings.playerInfoTypeKey
-import app.n_zik.android.data.settings.playerSwapControlsWithTimelineKey
-import app.n_zik.android.data.settings.playerTimelineSizeKey
-import app.n_zik.android.data.settings.playerTimelineTypeKey
-import app.n_zik.android.data.settings.playerTypeKey
-import app.n_zik.android.data.settings.showlyricsthumbnailKey
-import app.n_zik.android.data.settings.showthumbnailKey
-import kotlinx.coroutines.flow.MutableStateFlow
-
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import androidx.annotation.OptIn as AndroidOptIn
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,28 +24,49 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
+import androidx.navigation.NavController
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
+import app.n_zik.android.R
+import app.n_zik.android.core.media.PlayerTrackLinks
+import app.n_zik.android.data.settings.playerControlsTypeKey
+import app.n_zik.android.data.settings.playerInfoTypeKey
+import app.n_zik.android.data.settings.playerSwapControlsWithTimelineKey
+import app.n_zik.android.data.settings.playerTimelineSizeKey
+import app.n_zik.android.data.settings.playerTimelineTypeKey
+import app.n_zik.android.data.settings.playerTypeKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.showlyricsthumbnailKey
+import app.n_zik.android.data.settings.showthumbnailKey
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.glassEnabledKey
+import app.n_zik.android.design.styling.Appearance
+import app.n_zik.android.design.styling.DefaultDarkColorPalette
+import app.n_zik.android.design.styling.LocalAppearance
+import app.n_zik.android.design.styling.typographyOf
+import app.n_zik.android.design.theme.options.FontType
 import app.n_zik.android.feature.player.components.actions.PlayerActionIcon
 import app.n_zik.android.feature.player.components.actions.PlayerActionSlot
 import app.n_zik.android.feature.player.components.actions.PlayerActionToolbar
@@ -63,24 +75,19 @@ import app.n_zik.android.feature.player.components.controls.LocalPlayerTransport
 import app.n_zik.android.feature.player.components.controls.PlayerTransportGeometry
 import app.n_zik.android.feature.player.components.controls.playerTransportGeometryHost
 import app.n_zik.android.feature.player.components.information.PlayerInformationGlassBlock
-import app.n_zik.android.design.theme.options.FontType
+import app.n_zik.android.feature.player.components.sheet.PlayerSheetState
+import app.n_zik.android.feature.player.options.PlayerControlsType
 import app.n_zik.android.feature.player.options.PlayerInfoType
 import app.n_zik.android.feature.player.options.PlayerTimelineSize
+import app.n_zik.android.feature.player.options.PlayerTimelineType
 import app.n_zik.android.feature.player.options.PlayerType
+import app.n_zik.android.feature.player.screen.controls.Controls
 import app.n_zik.android.integration.audiobar.waveform.WaveformExtractor
 import app.n_zik.android.integration.audiobar.waveform.WaveformResult
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.feature.player.screen.controls.Controls
-import app.n_zik.android.feature.player.components.sheet.PlayerSheetState
-import app.n_zik.android.design.styling.Appearance
-import app.n_zik.android.design.styling.DefaultDarkColorPalette
-import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.design.styling.typographyOf
-import app.n_zik.android.core.media.PlayerTrackLinks
-import app.n_zik.android.data.settings.preferences
 
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@AndroidOptIn(UnstableApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 internal class PlayerPortraitControlsScenarios(
     private val compose: ComposeContentTestRule,
     private val binder: PlayerServiceModern.Binder,
@@ -91,18 +98,18 @@ internal class PlayerPortraitControlsScenarios(
         PlayerPortraitControlsBudgetScenarios(compose, binder, preferences, this)
     }
 
-    @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
     fun verifyPortraitBudget(swappedPreset: Boolean) =
         playerPortraitControlsBudgetScenarios.verifyPortraitBudget(swappedPreset)
 
-    @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
     fun `expanded Essential cover lyrics and AudioWaves retain original artwork metadata and lower action grouping`() {
         val glass = mutableStateOf(false)
         val expanded = mutableStateOf(true)
         var minimumControlsHeight = 0
         val sheet = mockk<PlayerSheetState>(relaxed = true)
         every { sheet.progress } returns 1f
-        val nav = mockk<androidx.navigation.NavController>(relaxed = true)
+        val nav = mockk<NavController>(relaxed = true)
         val media = MediaItem.Builder().setMediaId("expanded-essential")
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Panel title").setArtist("Panel artist").build()).build()
         val cache = mockk<Cache>(relaxed = true)
@@ -162,7 +169,7 @@ internal class PlayerPortraitControlsScenarios(
                                     Column(Modifier.fillMaxWidth().requiredHeight(toolbarLayout.hostHeight(50.dp))
                                         .testTag("exact.actions"), verticalArrangement = Arrangement.SpaceAround) {
                                         PlayerActionToolbar(listOf("lyrics", "menu").map { id -> PlayerActionSlot(id) {
-                                            PlayerActionIcon(app.n_zik.android.R.drawable.play, Color.White, {}, Modifier.size(24.dp).testTag("exact.lower.$id"))
+                                            PlayerActionIcon(R.drawable.play, Color.White, {}, Modifier.size(24.dp).testTag("exact.lower.$id"))
                                         } }, settings = GlassSettings(enabled = glass.value), layout = toolbarLayout, landscape = false)
                                     }
                             })
@@ -170,10 +177,9 @@ internal class PlayerPortraitControlsScenarios(
                     })
             }
         } }
-        fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         for (isExpanded in listOf(true, false, true)) {
             compose.runOnIdle { expanded.value = isExpanded }
-            val native = mutableMapOf<String, androidx.compose.ui.geometry.Rect>()
+            val native = mutableMapOf<String, Rect>()
             var nativeInformationTop = 0f
             for (enabled in listOf(false, true, false)) {
                 compose.runOnIdle {
@@ -202,55 +208,21 @@ internal class PlayerPortraitControlsScenarios(
                     bounds("exact.artworkSlot").height, 1f)
                 assertEquals("Only the exact surplus-funded Glass gap separates the groups $context", informationTop,
                     bounds("exact.controls").top, 1f)
-                assertTrue("Metadata retains its measured content $context", metadata.height > 0f)
-                assertTrue("Timeline retains its measured content $context", timeline.height > 0f)
-                assertTrue("Transport retains its measured content $context", transport.height > 0f)
-                assertTrue("Original large square cover remains visible $context artwork=$artwork",
-                    artwork.width >= viewport.width * .9f && artwork.height >= viewport.width * .9f)
-                assertEquals("Artwork keeps its aspect ratio $context", artwork.width, artwork.height, 1f)
-                assertTrue("Artwork owns a real slot instead of overdrawing a collapsed slot $context",
-                    bounds("exact.artworkSlot").height >= artwork.height - 1f)
-                assertTrue("Artwork stays below the header $context", artwork.top >= bounds("exact.header").bottom - 1f)
-                assertTrue("Metadata follows the cover $context", metadata.top >= artwork.bottom - 1f)
-                assertTrue("Metadata keeps the original cover grouping $context artwork=$artwork metadata=$metadata",
-                    metadata.top - artwork.bottom <= with(compose.density) { 48.dp.toPx() })
-                assertTrue("Timeline follows metadata $context", timeline.top >= metadata.bottom - 1f)
-                assertTrue("Controls stay below time labels $context", transport.top >= bounds("player.timeline.duration").bottom - 1f)
-                val visibleToolbar = bounds(if (enabled) "player.actionToolbar.material" else "exact.lower.lyrics")
-                assertTrue("Transport clears visible lower actions $context transport=$transport actions=$actions",
-                    transport.bottom <= visibleToolbar.top + 1f)
-                val duration = bounds("player.timeline.duration")
-                val reference = if (enabled) bounds("player.informationBlock.surface").bottom else duration.center.y
-                val clearance = if (enabled) reference else duration.bottom
-                val desired = (reference + visibleToolbar.top - transport.height) / 2f
-                val expected = if (visibleToolbar.top - transport.height >= clearance)
-                    desired.coerceIn(clearance, visibleToolbar.top - transport.height) else visibleToolbar.top - transport.height
-                assertEquals("Transport centers against the actual visible lower neighbor $context",
-                    expected, transport.top, 2f)
-                assertTrue("Actions remain inside the viewport $context", actions.bottom <= viewport.bottom + 1f)
-                for (tag in listOf("exact.artwork", "player.informationRegion.info", "player.informationRegion.timeline", "exact.actions")) {
-                    val actual = bounds(tag)
-                    val baseline = native.putIfAbsent(tag, actual)
-                    if (baseline != null) {
-                        val expected = when {
-                            tag.startsWith("player.") -> baseline.translate(0f, informationTop - nativeInformationTop)
-                            else -> baseline
-                        }
-                        assertEquals("Measured artwork budget and exact Glass gap retain the internal grouping $tag $context", expected, actual)
-                    }
-                }
+                assertCoverGrouping(context, metadata, timeline, transport, artwork, viewport)
+                assertLowerNeighbors(enabled, context, transport, actions, viewport)
+                assertNativeOffsets(native, informationTop, nativeInformationTop, context)
                 assertEquals("Both materials reserve the 50dp action host plus 32dp for the taller toolbar $context",
                     with(compose.density) { 82.dp.toPx() }, actions.height, .5f)
             }
         }
     }
 
-    @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalTextApi::class)
     fun `compact portrait respects timeline order and lyrics visibility in both themes`() {
         val lyrics = mutableStateOf(false)
         val showTimeline = mutableStateOf(true)
         val showControls = mutableStateOf(true)
-        val nav = mockk<androidx.navigation.NavController>(relaxed = true)
+        val nav = mockk<NavController>(relaxed = true)
         val media = MediaItem.Builder().setMediaId("compact-swap")
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Panel title").setArtist("Panel artist").build()).build()
         preferences.edit().putBoolean(showlyricsthumbnailKey, false)
@@ -309,4 +281,71 @@ internal class PlayerPortraitControlsScenarios(
             thumbnailShape = shape, uiRoundnessShape = shape, artistThumbnailShape = shape,
         ), content = content)
     }
+
+    private fun assertCoverGrouping(
+        context: String,
+        metadata: Rect,
+        timeline: Rect,
+        transport: Rect,
+        artwork: Rect,
+        viewport: Rect,
+    ) {
+        assertTrue("Metadata retains its measured content $context", metadata.height > 0f)
+        assertTrue("Timeline retains its measured content $context", timeline.height > 0f)
+        assertTrue("Transport retains its measured content $context", transport.height > 0f)
+        assertTrue("Original large square cover remains visible $context artwork=$artwork",
+            artwork.width >= viewport.width * .9f && artwork.height >= viewport.width * .9f)
+        assertEquals("Artwork keeps its aspect ratio $context", artwork.width, artwork.height, 1f)
+        assertTrue("Artwork owns a real slot instead of overdrawing a collapsed slot $context",
+            bounds("exact.artworkSlot").height >= artwork.height - 1f)
+        assertTrue("Artwork stays below the header $context", artwork.top >= bounds("exact.header").bottom - 1f)
+        assertTrue("Metadata follows the cover $context", metadata.top >= artwork.bottom - 1f)
+        assertTrue("Metadata keeps the original cover grouping $context artwork=$artwork metadata=$metadata",
+            metadata.top - artwork.bottom <= with(compose.density) { 48.dp.toPx() })
+        assertTrue("Timeline follows metadata $context", timeline.top >= metadata.bottom - 1f)
+        assertTrue("Controls stay below time labels $context", transport.top >= bounds("player.timeline.duration").bottom - 1f)
+    }
+
+    private fun assertLowerNeighbors(
+        enabled: Boolean,
+        context: String,
+        transport: Rect,
+        actions: Rect,
+        viewport: Rect,
+    ) {
+        val visibleToolbar = bounds(if (enabled) "player.actionToolbar.material" else "exact.lower.lyrics")
+        assertTrue("Transport clears visible lower actions $context transport=$transport actions=$actions",
+            transport.bottom <= visibleToolbar.top + 1f)
+        val duration = bounds("player.timeline.duration")
+        val reference = if (enabled) bounds("player.informationBlock.surface").bottom else duration.center.y
+        val clearance = if (enabled) reference else duration.bottom
+        val desired = (reference + visibleToolbar.top - transport.height) / 2f
+        val expected = if (visibleToolbar.top - transport.height >= clearance)
+            desired.coerceIn(clearance, visibleToolbar.top - transport.height) else visibleToolbar.top - transport.height
+        assertEquals("Transport centers against the actual visible lower neighbor $context",
+            expected, transport.top, 2f)
+        assertTrue("Actions remain inside the viewport $context", actions.bottom <= viewport.bottom + 1f)
+    }
+
+    private fun assertNativeOffsets(
+        native: MutableMap<String, Rect>,
+        informationTop: Float,
+        nativeInformationTop: Float,
+        context: String,
+    ) {
+        for (tag in listOf("exact.artwork", "player.informationRegion.info", "player.informationRegion.timeline", "exact.actions")) {
+            val actual = bounds(tag)
+            val baseline = native.putIfAbsent(tag, actual)
+            if (baseline != null) {
+                val expected = when {
+                    tag.startsWith("player.") -> baseline.translate(0f, informationTop - nativeInformationTop)
+                    else -> baseline
+                }
+                assertEquals("Measured artwork budget and exact Glass gap retain the internal grouping $tag $context", expected, actual)
+            }
+        }
+    }
+
+    private fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
 }

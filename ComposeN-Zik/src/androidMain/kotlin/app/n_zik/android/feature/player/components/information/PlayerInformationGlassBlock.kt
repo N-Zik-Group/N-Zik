@@ -1,62 +1,69 @@
 package app.n_zik.android.feature.player.components.information
 
+import kotlin.math.roundToInt
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import app.n_zik.android.design.glass.material.surfaces.LocalSurfaceBackdropColor
-import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
-import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
-import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
-import app.n_zik.android.design.glass.material.surfaces.surfaceForegroundScrim
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.feature.player.components.actions.playerActionToolbarWidth
-import app.n_zik.android.feature.player.components.actions.playerLandscapeInformationWidth
-import app.n_zik.android.feature.player.components.background.rememberPlayerBackdropRegionColor
-import app.n_zik.android.feature.player.components.controls.LocalPlayerTransportGeometry
+
 import app.n_zik.android.core.configuration.isLandscape
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberCombinedBackdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.design.glass.backdrop.Backdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.design.glass.policy.forArea
-import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
-import app.n_zik.android.design.glass.policy.glassContentCaptureEnabled
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberCombinedBackdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
 import app.n_zik.android.design.glass.material.glassMaterial
+import app.n_zik.android.design.glass.material.surfaces.LocalSurfaceBackdropColor
+import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
+import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
+import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
+import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
+import app.n_zik.android.design.glass.material.surfaces.surfaceForegroundScrim
+import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassScope
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.forArea
+import app.n_zik.android.design.glass.policy.glassContentCaptureEnabled
 import app.n_zik.android.design.glass.policy.inScope
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassContour
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.design.styling.searchBubbleShape
-import kotlin.math.roundToInt
+import app.n_zik.android.feature.player.components.actions.playerActionToolbarWidth
+import app.n_zik.android.feature.player.components.actions.playerLandscapeInformationWidth
+import app.n_zik.android.feature.player.components.background.rememberPlayerBackdropRegionColor
+import app.n_zik.android.feature.player.components.controls.LocalPlayerTransportGeometry
+import app.n_zik.android.feature.player.components.controls.PlayerTransportGeometry
 
 /** Vertical breathing room shared by the information plate and overlay canvas clearance. */
 val PlayerInformationVerticalPadding = 10.dp
@@ -180,17 +187,12 @@ fun PlayerInformationGlassBlock(
     }
     val plate = rememberLayerBackdrop()
     val contrastScrim = surfaceForegroundScrim()
-    val scrimLayer = if (material && parent != null && contrastScrim.alpha > 0f) rememberLayerBackdrop() else null
+    val scrimLayer = rememberInformationScrim(material, parent, contrastScrim)
     val underlay = if (parent != null && scrimLayer != null) rememberCombinedBackdrop(parent, scrimLayer) else parent
     val childBackdrop = if (material) {
         if (underlay != null) rememberCombinedBackdrop(underlay, plate) else plate
     } else parent
-    DisposableEffect(geometry, childBackdrop, material) {
-        if (geometry != null && material) geometry.informationBackdrop = childBackdrop
-        onDispose {
-            if (geometry?.informationBackdrop === childBackdrop) geometry?.informationBackdrop = null
-        }
-    }
+    BindInformationBackdrop(geometry, childBackdrop, material)
     // Build the plate against its parent before exposing the rendered surface to
     // children. The exported layer contains no child controls or seek lens.
     val surface = if (material) Modifier.glassMaterial(settings.forArea(GlassArea.ActionButtons), shape,
@@ -213,13 +215,7 @@ fun PlayerInformationGlassBlock(
                 }
                 content()
             }
-            if (hasSurface) Box(Modifier.testTag("player.informationBlock.surface")
-                .then(if (material) surface else if (contour)
-                    Modifier.glassAreaContour(settings, GlassArea.ActionButtons, shape) else Modifier))
-            if (contrastScrim.alpha > 0f) Box(
-                Modifier.then(if (scrimLayer != null) Modifier.layerBackdrop(scrimLayer) else Modifier)
-                    .background(contrastScrim, shape),
-            )
+            InformationPlates(hasSurface, material, contour, surface, settings, shape, contrastScrim, scrimLayer)
         }) { children, constraints ->
             val body = children[0].measure(constraints)
             val lookahead = isLookingAhead
@@ -229,26 +225,8 @@ fun PlayerInformationGlassBlock(
                 body.placeRelative(0, 0)
                 if (!lookahead) scope.update()
                 val bounds = if (lookahead) null else scope.surfaceBounds()
-                val origin = scope.host?.takeIf { it.isAttached }?.let { geometry?.bounds(it) }
-                val surfaceBounds = if (hasSurface) bounds?.let { rect ->
-                    origin?.let { rect.translate(it.left, it.top) }
-                } else null
-                val visibleTop = if (hasSurface) bounds?.top else scope.regions.values.minOfOrNull { it.top }
-                if (!lookahead) {
-                    geometry?.informationSurfaceTop = surfaceBounds?.top
-                    geometry?.informationSurfaceBounds = surfaceBounds
-                    geometry?.landscapeInformationTopOutset = if (landscape)
-                        visibleTop?.let { (-it).coerceAtLeast(0f) } else 0f
-                }
-                val scrimIndex = if (hasSurface) 2 else 1
-                children.getOrNull(scrimIndex)?.measure(Constraints.fixed(body.width, body.height))
-                    ?.placeRelative(0, 0, zIndex = -2f)
-                if (hasSurface) children.getOrNull(1)?.let { surface ->
-                    val pane = surface.measure(Constraints.fixed(
-                        bounds?.width?.roundToInt()?.coerceAtLeast(0) ?: 0,
-                        bounds?.height?.roundToInt()?.coerceAtLeast(0) ?: 0))
-                    pane.place(bounds?.left?.roundToInt() ?: 0, bounds?.top?.roundToInt() ?: 0, zIndex = -1f)
-                }
+                scope.publishBounds(geometry, hasSurface, landscape, lookahead, bounds)
+                placeInformationLayers(children, body, hasSurface, bounds)
             }
         }
     }
@@ -290,21 +268,7 @@ fun PlayerInformationGlassRegion(
     // sibling separately: an overflowing seek lens may sample its text/rail, but
     // information controls must never sample their own recording or the timeline.
     val parent = LocalGlassContainerBackdrop.current
-    val information = if (scope != null && key == "info" && parent != null) {
-        val seek = rememberGlassSettings(GlassScope.PlayerSeek)
-        val time = rememberGlassSettings(GlassScope.PlayerTime)
-        if (seek.capturesInformation() || time.capturesInformation()) rememberLayerBackdrop() else null
-    } else null
-    DisposableEffect(scope, information) {
-        if (information != null) scope?.informationBackdrop = information
-        onDispose {
-            scope?.let {
-                if (information != null && it.informationBackdrop === information)
-                    it.informationBackdrop = null
-            }
-        }
-    }
-    if (information != null) SideEffect { information.materialChanged() }
+    val information = rememberInformationCapture(scope, key, parent)
     val precedingInformation = if (key == "timeline") scope?.informationBackdrop else null
     val childBackdrop = if (precedingInformation != null && parent != null)
         rememberCombinedBackdrop(parent, precedingInformation) else parent
@@ -315,15 +279,7 @@ fun PlayerInformationGlassRegion(
         LocalGlassContainerBackdrop provides childBackdrop,
         LocalGlassMaterialSource provides if (precedingInformation != null) childBackdrop
             else LocalGlassMaterialSource.current) {
-        val film = LocalPlayerInformationFilm.current
-        val surface = rememberPlayerBackdropRegionColor(sampleRegion, useLocalSample = true, textFilm = film)
-            ?: LocalSurfaceBackdropColor.current?.let { effectiveSurfaceColor(it, film) }
-        val regionContent: @Composable () -> Unit = {
-            if (vertical) Column(capture) { content() } else Box(capture) { content() }
-        }
-        SurfaceForegroundContent(surface,
-            preferMeasuredText = true,
-            content = regionContent)
+        InformationRegionContent(capture, vertical, content, sampleRegion)
     }
 }
 
@@ -346,3 +302,114 @@ internal fun Modifier.playerInformationGlassVisualBounds(): Modifier {
 @Composable
 private fun GlassSettings.capturesInformation(): Boolean =
     usesGlassMaterial(GlassArea.ActionButtons) && glassContentCaptureEnabled(this)
+
+@Composable
+private fun BindInformationBackdrop(
+    geometry: PlayerTransportGeometry?,
+    childBackdrop: Backdrop?,
+    material: Boolean,
+) {
+    DisposableEffect(geometry, childBackdrop, material) {
+        if (geometry != null && material) geometry.informationBackdrop = childBackdrop
+        onDispose {
+            if (geometry?.informationBackdrop === childBackdrop) geometry?.informationBackdrop = null
+        }
+    }
+}
+
+@Composable
+private fun InformationRegionContent(
+    capture: Modifier,
+    vertical: Boolean,
+    content: @Composable () -> Unit,
+    sampleRegion: Rect?,
+) {
+    val film = LocalPlayerInformationFilm.current
+    val surface = rememberPlayerBackdropRegionColor(sampleRegion, useLocalSample = true, textFilm = film)
+        ?: LocalSurfaceBackdropColor.current?.let { effectiveSurfaceColor(it, film) }
+    val regionContent: @Composable () -> Unit = {
+        if (vertical) Column(capture) { content() } else Box(capture) { content() }
+    }
+    SurfaceForegroundContent(surface,
+        preferMeasuredText = true,
+        content = regionContent)
+}@Composable
+private fun rememberInformationCapture(scope: PlayerInformationBounds?, key: Any, parent: Backdrop?): LayerBackdrop? {
+    val information = if (scope != null && key == "info" && parent != null) {
+        val seek = rememberGlassSettings(GlassScope.PlayerSeek)
+        val time = rememberGlassSettings(GlassScope.PlayerTime)
+        if (seek.capturesInformation() || time.capturesInformation()) rememberLayerBackdrop() else null
+    } else null
+    DisposableEffect(scope, information) {
+        if (information != null) scope?.informationBackdrop = information
+        onDispose {
+            scope?.let {
+                if (information != null && it.informationBackdrop === information)
+                    it.informationBackdrop = null
+            }
+        }
+    }
+    if (information != null) SideEffect { information.materialChanged() }
+    return information
+}
+
+private fun Placeable.PlacementScope.placeInformationLayers(
+    children: List<Measurable>,
+    body: Placeable,
+    hasSurface: Boolean,
+    bounds: Rect?,
+) {
+    val scrimIndex = if (hasSurface) 2 else 1
+    children.getOrNull(scrimIndex)?.measure(Constraints.fixed(body.width, body.height))
+        ?.placeRelative(0, 0, zIndex = -2f)
+    if (hasSurface) children.getOrNull(1)?.let { surface ->
+        val pane = surface.measure(Constraints.fixed(
+            bounds?.width?.roundToInt()?.coerceAtLeast(0) ?: 0,
+            bounds?.height?.roundToInt()?.coerceAtLeast(0) ?: 0))
+        pane.place(bounds?.left?.roundToInt() ?: 0, bounds?.top?.roundToInt() ?: 0, zIndex = -1f)
+    }
+}
+
+private fun PlayerInformationBounds.publishBounds(
+    geometry: PlayerTransportGeometry?,
+    hasSurface: Boolean,
+    landscape: Boolean,
+    lookahead: Boolean,
+    bounds: Rect?,
+) {
+    val origin = host?.takeIf { it.isAttached }?.let { geometry?.bounds(it) }
+    val surfaceBounds = if (hasSurface) bounds?.let { rect ->
+        origin?.let { rect.translate(it.left, it.top) }
+    } else null
+    val visibleTop = if (hasSurface) bounds?.top else regions.values.minOfOrNull { it.top }
+    if (!lookahead) {
+        geometry?.informationSurfaceTop = surfaceBounds?.top
+        geometry?.informationSurfaceBounds = surfaceBounds
+        geometry?.landscapeInformationTopOutset = if (landscape)
+            visibleTop?.let { (-it).coerceAtLeast(0f) } else 0f
+    }
+}
+
+@Composable
+private fun rememberInformationScrim(material: Boolean, parent: Backdrop?, scrim: Color): LayerBackdrop? =
+    if (material && parent != null && scrim.alpha > 0f) rememberLayerBackdrop() else null
+
+@Composable
+private fun InformationPlates(
+    hasSurface: Boolean,
+    material: Boolean,
+    contour: Boolean,
+    surface: Modifier,
+    settings: GlassSettings,
+    shape: Shape,
+    contrastScrim: Color,
+    scrimLayer: LayerBackdrop?,
+) {
+    if (hasSurface) Box(Modifier.testTag("player.informationBlock.surface")
+        .then(if (material) surface else if (contour)
+            Modifier.glassAreaContour(settings, GlassArea.ActionButtons, shape) else Modifier))
+    if (contrastScrim.alpha > 0f) Box(
+        Modifier.then(if (scrimLayer != null) Modifier.layerBackdrop(scrimLayer) else Modifier)
+            .background(contrastScrim, shape),
+    )
+}

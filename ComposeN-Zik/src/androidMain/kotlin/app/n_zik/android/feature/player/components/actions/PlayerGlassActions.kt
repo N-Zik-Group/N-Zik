@@ -1,11 +1,12 @@
 @file:JvmName("PlayerGlassActionsKt")
 @file:JvmMultifileClass
 
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.n_zik.android.feature.player.components.actions
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -13,7 +14,9 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,7 +34,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.ripple
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -57,24 +60,32 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+import app.n_zik.android.core.configuration.isLandscape
+import app.n_zik.android.data.settings.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
+import app.n_zik.android.design.buttons.icon.IconButton
+import app.n_zik.android.design.buttons.icon.UiIconButton
 import app.n_zik.android.design.glass.actions.GlassActionCellHeight
 import app.n_zik.android.design.glass.actions.GlassActionGroup
 import app.n_zik.android.design.glass.actions.GlassFloatingActionIcon
 import app.n_zik.android.design.glass.backdrop.Backdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.design.glass.feedback.GlassActionGroupMotionHost
 import app.n_zik.android.design.glass.feedback.LocalGlassGroupPressMotion
 import app.n_zik.android.design.glass.feedback.glassButtonFeedback
+import app.n_zik.android.design.glass.feedback.glassControlIndication
 import app.n_zik.android.design.glass.feedback.glassGroupPressMotion
 import app.n_zik.android.design.glass.feedback.retainGlassButtonGesture
+import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.design.glass.material.glassMaterial
 import app.n_zik.android.design.glass.material.surfaces.LocalSurfaceBackdropColor
 import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
 import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
 import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
-import app.n_zik.android.design.glass.material.glassMaterial
 import app.n_zik.android.design.glass.material.surfaces.surfaceBackdropColor
 import app.n_zik.android.design.glass.material.surfaces.surfaceForegroundScrim
 import app.n_zik.android.design.glass.material.surfaces.surfaceGlyphColor
@@ -88,19 +99,15 @@ import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassContour
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import app.n_zik.android.design.loading.InlineCircularLoader
 import app.n_zik.android.design.menu.entries.menuToggleSemantics
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.toolbar.ToolbarGlyph
+import app.n_zik.android.design.toolbar.toolbarInformation
 import app.n_zik.android.feature.player.components.controls.playerInformationControlBackdrop
 import app.n_zik.android.feature.player.components.layout.PlayerReflowPlacement
 import app.n_zik.android.feature.player.components.layout.playerReflowPlacement
-import app.n_zik.android.design.buttons.icon.UiIconButton
-import app.n_zik.android.design.loading.InlineCircularLoader
-import app.n_zik.android.design.toolbar.ToolbarGlyph
-import app.n_zik.android.design.toolbar.toolbarInformation
 import app.n_zik.android.feature.player.options.PlayerActionBarWidth
-import app.n_zik.android.design.buttons.icon.IconButton
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.data.settings.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
-import app.n_zik.android.core.configuration.isLandscape
 
 internal val LocalPlayerActionAvailable = staticCompositionLocalOf { true }
 internal val LocalPlayerToolbarScrolling = staticCompositionLocalOf { false }
@@ -152,7 +159,7 @@ internal fun Modifier.playerActionTapFeedback(
     interaction == null -> this
     material -> glassButtonFeedback(interaction, shape, enabled = true, clipToBounds = true,
         retainPressUntilUp = false, animateMotion = false)
-    else -> clip(shape).indication(interaction, ripple())
+    else -> clip(shape).indication(interaction, glassControlIndication())
 }
 
 private data class PlayerToolbarStyle(
@@ -179,7 +186,7 @@ internal val LocalPlayerActionToolbarBackdrop = staticCompositionLocalOf<Backdro
 
 /** Upper controls can refract the passive information plate where their surfaces overlap. */
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 fun PlayerTopAction(
     @DrawableRes icon: Int,
     color: Color,
@@ -260,8 +267,7 @@ fun PlayerActionToolbar(
         return
     }
     val glass = settings.usesGlassMaterial(GlassArea.ActionButtons)
-    val ownedToolbarBackdrop = if (drawSurface && glass && actions.any { it.spansTwoCells })
-        rememberLayerBackdrop() else null
+    val ownedToolbarBackdrop = rememberOwnedToolbarBackdrop(drawSurface, glass, actions)
     val toolbarBackdrop = if (drawSurface) ownedToolbarBackdrop else LocalPlayerActionToolbarBackdrop.current
     val followLayout = actions.count { it.changingWidth } == 1
     val arrangement = playerBottomActionSpacing(actions, sparseBottomActionsSpacedEvenly)
@@ -273,21 +279,7 @@ fun PlayerActionToolbar(
     val slot: @Composable (Int) -> Unit = { index ->
         val action = actions[index]
         key(action.id) {
-            CompositionLocalProvider(
-                LocalPlayerSlotIndex provides index,
-                LocalGlassScope provides GlassScope.PlayerActions,
-            ) {
-                val slotStyle = LocalPlayerToolbar.current
-                Box(Modifier.onGloballyPositioned { coordinates ->
-                    slotStyle?.onBounds?.invoke(index, coordinates.boundsInParent())
-                }) {
-                    if (action.spansTwoCells) {
-                        CompositionLocalProvider(LocalPlayerActionToolbarBackdrop provides toolbarBackdrop) {
-                            action.content()
-                        }
-                    } else action.content()
-                }
-            }
+            PlayerToolbarSlot(index, action, toolbarBackdrop)
         }
     }
     val rowModifier = Modifier.playerActionToolbarWidth(landscape, widthPreset)
@@ -310,64 +302,20 @@ fun PlayerActionToolbar(
             val row: @Composable () -> Unit = {
                 CompositionLocalProvider(LocalPlayerActionSurface provides actionSurface) {
                     SurfaceForegroundContent(contrastBackdrop?.let { effectiveSurfaceColor(it, plate) }) {
-                        if (overflow) {
-                            Row(
-                                Modifier.fillMaxWidth().height(toolbarHeight)
-                                    .then(if (drawSurface) Modifier.clip(shape) else Modifier)
-                                    .horizontalScroll(rememberScrollState()).padding(horizontal = contentInset)
-                                    .testTag("player.actionToolbar.row"),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                actions.forEachIndexed { index, action ->
-                                    Box(
-                                        Modifier.width(action.bottomTouchWidth).fillMaxHeight(),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        slot(index)
-                                    }
-                                }
-                            }
-                        } else {
-                            Row(Modifier.fillMaxWidth().height(toolbarHeight).padding(horizontal = contentInset)
-                                .testTag("player.actionToolbar.row"), horizontalArrangement = arrangement,
-                                verticalAlignment = Alignment.CenterVertically) {
-                                actions.indices.forEach { slot(it) }
-                            }
-                        }
+                        PlayerToolbarRow(
+                            actions, overflow, toolbarHeight, drawSurface, shape, contentInset,
+                            arrangement, slot,
+                        )
                     }
                 }
             }
             val surface: @Composable () -> Unit = {
-                val treatment = when {
-                    !drawSurface -> Modifier
-                    glass -> Modifier.glassMaterial(settings.forArea(GlassArea.ActionButtons), shape,
-                        ownBackdrop = playerInformationControlBackdrop(), filmColor = nativeBackground,
-                        exportedBackdrop = ownedToolbarBackdrop)
-                    else -> Modifier.background(nativeBackground, shape)
-                        .glassAreaContour(settings, GlassArea.ActionButtons, shape)
-                }
-                Box(Modifier.matchParentSize().playerVisibleToolbarBounds(settings, nativeBackground, maxNativeHeight)
-                    .testTag(if (glass) "player.actionToolbar.material" else "player.actionToolbar.native")
-                    .then(if (drawSurface && contrastScrim.alpha > 0f) Modifier.background(contrastScrim, shape) else Modifier)
-                    .then(treatment)
-                    .playerActionTapFeedback(queueTapInteraction.takeIf { drawSurface }, shape, material = glass))
+                ToolbarPlate(
+                    style, drawSurface, glass, shape, ownedToolbarBackdrop, maxNativeHeight,
+                    queueTapInteraction,
+                )
             }
-            CompositionLocalProvider(LocalPlayerToolbar provides style, LocalPlayerToolbarScrolling provides overflow) {
-                if (!glass) {
-                    surface()
-                    row()
-                } else {
-                    GlassActionGroupMotionHost(!overflow && isGlassMotionAllowed(), Modifier.fillMaxWidth().height(toolbarHeight)) {
-                        surface()
-                        if (overflow) {
-                            row()
-                        } else {
-                            GlassActionGroup(settings, GlassArea.ActionButtons, modifier = Modifier.fillMaxWidth(),
-                                separatorBefore = emptySet(), drawSurface = false) { row() }
-                        }
-                    }
-                }
-            }
+            ToolbarGroup(style, overflow, glass, toolbarHeight, settings, surface, row)
         }
     }
 }
@@ -417,7 +365,7 @@ fun PlayerActionIcon(
 }
 
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 internal fun PlayerActionCell(
     enabled: Boolean,
     onClick: () -> Unit,
@@ -444,47 +392,192 @@ internal fun PlayerActionCell(
         // canvas fills the free space around them, keeping every glyph center fixed.
         Box(Modifier.testTag("player.actionSlot.$index").then(if (style.isTopAction || style.horizontalOverflow) Modifier
             else Modifier.playerReflowPlacement(placementMotion, style.settings, followLayout = style.followLayout))) {
-        Box(Modifier.layout { measurable, constraints ->
-            val width = playerActionTouchCanvasWidth(
-                index, style.bounds, style.actions, style.horizontalOverflow, requested, nativeSize,
-            )
-            val slot = if (style.isTopAction) GlassActionCellHeight.roundToPx() else nativeSize.roundToPx()
-            val canvas = measurable.measure(Constraints.fixed(width, requested.roundToPx()))
-            val slotWidth = slot.coerceIn(constraints.minWidth, constraints.maxWidth)
-            val slotHeight = slot.coerceIn(constraints.minHeight, constraints.maxHeight)
-            layout(slotWidth, slotHeight) {
-                // Center alignment rounds a half pixel toward the positive side. Its
-                // inverse must round down, including for an odd, larger touch canvas.
-                canvas.place(Math.floorDiv(slotWidth - canvas.width, 2), Math.floorDiv(slotHeight - canvas.height, 2))
+            Box(Modifier.actionTouchCanvas(style, index, requested, nativeSize)
+                .clip(shape).retainGlassButtonGesture(keepGlassGesture)
+                .glassGroupPressMotion(interaction, enabled = keepGlassGesture)
+                .combinedClickable(interactionSource = interaction,
+                indication = if (glass) null else glassControlIndication(), enabled = interactive,
+                onClick = onClick, onLongClick = onLongClick,
+                onLongClickLabel = onLongClickLabel), contentAlignment = Alignment.Center) {
+                Box(Modifier.matchParentSize().glassButtonFeedback(interaction, shape,
+                    enabled = interactive && glass, clipToBounds = true, retainPressUntilUp = keepGlassGesture,
+                    animateMotion = !style.horizontalOverflow && LocalGlassGroupPressMotion.current == null), contentAlignment = Alignment.Center) { content() }
             }
-        }.clip(shape).retainGlassButtonGesture(keepGlassGesture)
-            .glassGroupPressMotion(interaction, enabled = keepGlassGesture)
-            .combinedClickable(interactionSource = interaction,
-            indication = if (glass) null else ripple(), enabled = interactive,
-            onClick = onClick, onLongClick = onLongClick,
-            onLongClickLabel = onLongClickLabel), contentAlignment = Alignment.Center) {
-            Box(Modifier.matchParentSize().glassButtonFeedback(interaction, shape,
-                enabled = interactive && glass, clipToBounds = true, retainPressUntilUp = keepGlassGesture,
-                animateMotion = !style.horizontalOverflow && LocalGlassGroupPressMotion.current == null), contentAlignment = Alignment.Center) { content() }
-        }
         }
     }
     if (style.isTopAction) {
-        val placement = if (style.horizontalOverflow) Modifier else Modifier.playerReflowPlacement(
-            placementMotion, style.settings, followLayout = style.followLayout)
-        GlassActionGroupMotionHost(glass && !style.horizontalOverflow && isGlassMotionAllowed(), placement.layout { measurable, constraints ->
-            val surface = GlassActionCellHeight.roundToPx()
-            val nativeWidth = nativeSize.roundToPx().coerceIn(constraints.minWidth, constraints.maxWidth)
-            val child = measurable.measure(Constraints.fixed(surface, surface))
-            layout(nativeWidth, surface) { child.place(Math.floorDiv(nativeWidth - surface, 2), 0) }
-        }) {
-            Box(Modifier.matchParentSize().requiredSize(GlassActionCellHeight)
-                .testTag(if (glass) "player.actionToolbar.material" else "player.actionToolbar.native")
-                .background(style.contrastScrim, shape)
-                .then(if (glass) Modifier.glassMaterial(style.settings.forArea(GlassArea.ActionButtons), uiRoundnessShape(),
-                    ownBackdrop = playerInformationControlBackdrop(), filmColor = style.nativeBackground) else Modifier.background(style.nativeBackground, uiRoundnessShape())
-                    .glassAreaContour(style.settings, GlassArea.ActionButtons, uiRoundnessShape())))
-            cell()
-        }
+        TopActionPlate(style, placementMotion, nativeSize, shape, glass, cell)
     } else cell()
+}
+
+@Composable
+private fun PlayerToolbarSlot(
+    index: Int,
+    action: PlayerActionSlot,
+    toolbarBackdrop: Backdrop?,
+) {
+    CompositionLocalProvider(
+        LocalPlayerSlotIndex provides index,
+        LocalGlassScope provides GlassScope.PlayerActions,
+    ) {
+        val slotStyle = LocalPlayerToolbar.current
+        Box(Modifier.onGloballyPositioned { coordinates ->
+            slotStyle?.onBounds?.invoke(index, coordinates.boundsInParent())
+        }) {
+            if (action.spansTwoCells) {
+                CompositionLocalProvider(LocalPlayerActionToolbarBackdrop provides toolbarBackdrop) {
+                    action.content()
+                }
+            } else action.content()
+        }
+    }
+}
+
+@Composable
+private fun PlayerToolbarRow(
+    actions: List<PlayerActionSlot>,
+    overflow: Boolean,
+    toolbarHeight: Dp,
+    drawSurface: Boolean,
+    shape: Shape,
+    contentInset: Dp,
+    arrangement: Arrangement.Horizontal,
+    slot: @Composable (Int) -> Unit,
+) {
+    if (overflow) {
+        Row(
+            Modifier.fillMaxWidth().height(toolbarHeight)
+                .then(if (drawSurface) Modifier.clip(shape) else Modifier)
+                .horizontalScroll(rememberScrollState()).padding(horizontal = contentInset)
+                .testTag("player.actionToolbar.row"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            actions.forEachIndexed { index, action ->
+                Box(
+                    Modifier.width(action.bottomTouchWidth).fillMaxHeight(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    slot(index)
+                }
+            }
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().height(toolbarHeight).padding(horizontal = contentInset)
+            .testTag("player.actionToolbar.row"), horizontalArrangement = arrangement,
+            verticalAlignment = Alignment.CenterVertically) {
+            actions.indices.forEach { slot(it) }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.ToolbarPlate(
+    style: PlayerToolbarStyle,
+    drawSurface: Boolean,
+    glass: Boolean,
+    shape: Shape,
+    ownedToolbarBackdrop: LayerBackdrop?,
+    maxNativeHeight: Dp,
+    queueTapInteraction: MutableInteractionSource?,
+) {
+    val settings = style.settings
+    val nativeBackground = style.nativeBackground
+    val contrastScrim = style.contrastScrim
+    val treatment = when {
+        !drawSurface -> Modifier
+        glass -> Modifier.glassMaterial(settings.forArea(GlassArea.ActionButtons), shape,
+            ownBackdrop = playerInformationControlBackdrop(), filmColor = nativeBackground,
+            exportedBackdrop = ownedToolbarBackdrop)
+        else -> Modifier.background(nativeBackground, shape)
+            .glassAreaContour(settings, GlassArea.ActionButtons, shape)
+    }
+    Box(Modifier.matchParentSize().playerVisibleToolbarBounds(settings, nativeBackground, maxNativeHeight)
+        .testTag(if (glass) "player.actionToolbar.material" else "player.actionToolbar.native")
+        .then(if (drawSurface && contrastScrim.alpha > 0f) Modifier.background(contrastScrim, shape) else Modifier)
+        .then(treatment)
+        .playerActionTapFeedback(queueTapInteraction.takeIf { drawSurface }, shape, material = glass))
+}
+
+@Composable
+private fun ToolbarGroup(
+    style: PlayerToolbarStyle,
+    overflow: Boolean,
+    glass: Boolean,
+    toolbarHeight: Dp,
+    settings: GlassSettings,
+    surface: @Composable () -> Unit,
+    row: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalPlayerToolbar provides style, LocalPlayerToolbarScrolling provides overflow) {
+        if (!glass) {
+            surface()
+            row()
+        } else {
+            GlassActionGroupMotionHost(!overflow && isGlassMotionAllowed(), Modifier.fillMaxWidth().height(toolbarHeight)) {
+                surface()
+                if (overflow) {
+                    row()
+                } else {
+                    GlassActionGroup(settings, GlassArea.ActionButtons, modifier = Modifier.fillMaxWidth(),
+                        separatorBefore = emptySet(), drawSurface = false) { row() }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopActionPlate(
+    style: PlayerToolbarStyle,
+    placementMotion: PlayerReflowPlacement,
+    nativeSize: Dp,
+    shape: Shape,
+    glass: Boolean,
+    cell: @Composable () -> Unit,
+) {
+    val placement = if (style.horizontalOverflow) Modifier else Modifier.playerReflowPlacement(
+        placementMotion, style.settings, followLayout = style.followLayout)
+    GlassActionGroupMotionHost(glass && !style.horizontalOverflow && isGlassMotionAllowed(), placement.layout { measurable, constraints ->
+        val surface = GlassActionCellHeight.roundToPx()
+        val nativeWidth = nativeSize.roundToPx().coerceIn(constraints.minWidth, constraints.maxWidth)
+        val child = measurable.measure(Constraints.fixed(surface, surface))
+        layout(nativeWidth, surface) { child.place(Math.floorDiv(nativeWidth - surface, 2), 0) }
+    }) {
+        Box(Modifier.matchParentSize().requiredSize(GlassActionCellHeight)
+            .testTag(if (glass) "player.actionToolbar.material" else "player.actionToolbar.native")
+            .background(style.contrastScrim, shape)
+            .then(if (glass) Modifier.glassMaterial(style.settings.forArea(GlassArea.ActionButtons), uiRoundnessShape(),
+                ownBackdrop = playerInformationControlBackdrop(), filmColor = style.nativeBackground) else Modifier.background(style.nativeBackground, uiRoundnessShape())
+                .glassAreaContour(style.settings, GlassArea.ActionButtons, uiRoundnessShape())))
+        cell()
+    }
+}
+private fun Modifier.actionTouchCanvas(
+    style: PlayerToolbarStyle,
+    index: Int,
+    requested: Dp,
+    nativeSize: Dp,
+): Modifier = layout { measurable, constraints ->
+    val width = playerActionTouchCanvasWidth(
+        index, style.bounds, style.actions, style.horizontalOverflow, requested, nativeSize,
+    )
+    val slot = if (style.isTopAction) GlassActionCellHeight.roundToPx() else nativeSize.roundToPx()
+    val canvas = measurable.measure(Constraints.fixed(width, requested.roundToPx()))
+    val slotWidth = slot.coerceIn(constraints.minWidth, constraints.maxWidth)
+    val slotHeight = slot.coerceIn(constraints.minHeight, constraints.maxHeight)
+    layout(slotWidth, slotHeight) {
+        // Center alignment rounds a half pixel toward the positive side. Its
+        // inverse must round down, including for an odd, larger touch canvas.
+        canvas.place(Math.floorDiv(slotWidth - canvas.width, 2), Math.floorDiv(slotHeight - canvas.height, 2))
+    }
+}
+
+@Composable
+private fun rememberOwnedToolbarBackdrop(
+    drawSurface: Boolean,
+    glass: Boolean,
+    actions: List<PlayerActionSlot>,
+): LayerBackdrop? {
+    return if (drawSurface && glass && actions.any { it.spansTwoCells })
+        rememberLayerBackdrop() else null
 }

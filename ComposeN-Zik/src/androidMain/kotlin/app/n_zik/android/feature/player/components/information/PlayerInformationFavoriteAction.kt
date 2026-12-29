@@ -9,10 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
-import app.n_zik.android.design.glass.material.surfaces.surfaceGlyphColor
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,37 +18,41 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import app.n_zik.android.R
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.constrainHeight
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassScope
-import app.n_zik.android.design.glass.policy.GlassSettings
+import androidx.compose.ui.unit.dp
+
+import app.n_zik.android.R
 import app.n_zik.android.design.glass.actions.GlassStandaloneActionSize
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.design.glass.backdrop.Backdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberCombinedBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.design.glass.policy.forArea
-import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
 import app.n_zik.android.design.glass.feedback.glassButtonFeedback
-import app.n_zik.android.design.glass.policy.glassContentCaptureEnabled
+import app.n_zik.android.design.glass.feedback.glassControlIndication
+import app.n_zik.android.design.glass.feedback.retainGlassButtonGesture
+import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.design.glass.material.glassMaterial
+import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
+import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
+import app.n_zik.android.design.glass.material.surfaces.surfaceGlyphColor
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassScope
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.forArea
+import app.n_zik.android.design.glass.policy.glassContentCaptureEnabled
 import app.n_zik.android.design.glass.policy.inScope
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.design.glass.feedback.retainGlassButtonGesture
 import app.n_zik.android.design.glass.policy.usesGlassContour
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.icons.getDislikedIcon
 import app.n_zik.android.design.icons.getLikedIcon
 import app.n_zik.android.design.icons.getUnlikedIcon
+import app.n_zik.android.design.styling.uiRoundnessShape
 
 @Composable
 internal fun playerFavoriteIcon(likedAt: Long?): Int = when {
@@ -95,7 +96,7 @@ fun PlayerInformationFavoriteBackdrop(
     content(Modifier.layerBackdrop(title), source)
 }
 
-/** Center the shared compact action canvas on the native24dp metadata seat. */
+/** Center the shared compact action canvas on the native 24dp metadata seat. */
 @Composable
 fun PlayerInformationFavoriteAction(
     @DrawableRes icon: Int,
@@ -134,7 +135,7 @@ fun PlayerInformationFavoriteAction(
         Box(Modifier.matchParentSize().testTag("player.informationFavorite")
             .clip(shape).retainGlassButtonGesture(optical)
             .clickable(interactionSource = interaction,
-                indication = if (optical) null else ripple(),
+                indication = if (optical) null else glassControlIndication(),
                 role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
             val description = stringResource(R.string.settings_player_favorite_button_style_label)
             val glyphModifier = Modifier.size(24.dp).testTag("player.informationFavorite.glyph")

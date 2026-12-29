@@ -3,7 +3,8 @@
 // see ../glass/LICENSE-backdrop.txt. Native tracks and cursors remain underneath the additive Glass optics.
 package app.n_zik.android.feature.player.components.timeline
 
-import app.n_zik.android.design.glass.policy.dispersionAmount
+import kotlin.math.roundToInt
+import kotlin.time.Clock
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -24,7 +25,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -35,33 +35,35 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.feature.player.options.PlayerTimelineType
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.design.glass.policy.GlassRenderer
-import app.n_zik.android.design.glass.policy.glassRenderer
-import app.n_zik.android.design.glass.policy.glassOpticsProgress
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.design.glass.backdrop.drawing.drawBackdrop
+import androidx.compose.ui.zIndex
+
+import app.n_zik.android.design.glass.backdrop.Backdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.design.glass.backdrop.drawing.drawBackdrop
 import app.n_zik.android.design.glass.backdrop.effects.blur
 import app.n_zik.android.design.glass.backdrop.effects.colorControls
 import app.n_zik.android.design.glass.backdrop.effects.lens
 import app.n_zik.android.design.glass.backdrop.highlight.Highlight
 import app.n_zik.android.design.glass.backdrop.shadow.InnerShadow
 import app.n_zik.android.design.glass.backdrop.shadow.Shadow
+import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.design.glass.material.glassMaterial
+import app.n_zik.android.design.glass.material.glassSaturation
+import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassRenderer
 import app.n_zik.android.design.glass.policy.GlassScope
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.dispersionAmount
+import app.n_zik.android.design.glass.policy.forArea
+import app.n_zik.android.design.glass.policy.glassOpticsProgress
+import app.n_zik.android.design.glass.policy.glassRenderer
 import app.n_zik.android.design.glass.policy.inScope
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.design.glass.material.glassMaterial
-import app.n_zik.android.design.glass.policy.forArea
 import app.n_zik.android.design.glass.policy.usesGlassContour
-import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.design.glass.material.glassSaturation
-import kotlin.math.roundToInt
-import kotlin.time.Clock
+import app.n_zik.android.feature.player.options.PlayerTimelineType
 
 internal fun playerSeekLensX(width: Float, inset: Float, fraction: Float): Float =
     inset.coerceAtMost(width / 2f) + (width - 2f * inset).coerceAtLeast(0f) *
@@ -122,46 +124,11 @@ fun BoxScope.PlayerSeekOpticalThumb(
         val motion: GraphicsLayerScope.() -> Unit = {
             scaleX = animation.opticalScaleX
             scaleY = animation.opticalScaleY
-            // CenterLeft already anchors the pane to the native cursor's vertical center.
-            // Scaling must expand around that center, without a floating bubble offset.
-            // The pane overflows the native track's thin slot. Alpha on this outer
-            // layer creates an implicit offscreen clip during entry/exit. Composite
-            // the sampled pixels inside their actual optical bounds instead.
+            // Keep the overflow visible by compositing inside the optical bounds.
             alpha = if (samplesBackdrop) 1f else visibility
         }
         // At rest there is no visible optical layer; the native track remains unchanged.
-        val optics = if (progress <= .001f) Modifier.graphicsLayer(motion)
-            else if (!thumb.settings.usesGlassMaterial(GlassArea.ActionButtons))
-                Modifier.graphicsLayer(motion).glassAreaContour(thumb.settings, GlassArea.ActionButtons, CircleShape)
-            else if (backdrop == null || thumb.renderer == GlassRenderer.Tint) Modifier.graphicsLayer(motion)
-            .glassMaterial(thumb.settings.forArea(GlassArea.ActionButtons), CircleShape,
-                separateWindow = true, drawFilm = false, drawShadow = false) else
-            Modifier.drawBackdrop(
-                backdrop = backdrop,
-                shape = { CircleShape },
-                effects = {
-                    val configured = playerSeekOptics(thumb.settings, progress, thumb.opticsProgress)
-                    if (configured.saturation != 1f) colorControls(saturation = configured.saturation)
-                    if (configured.blurDp > 0f) blur(configured.blurDp.dp.toPx())
-                    // Keep the configured reaches inside the actual optical pane.
-                    if (thumb.renderer == GlassRenderer.Refraction) {
-                        val reach = size.minDimension * .45f
-                        lens(configured.depthDp.dp.toPx().coerceAtMost(reach),
-                            configured.amountDp.dp.toPx().coerceAtMost(reach),
-                            depthEffect = thumb.settings.depthEffect,
-                            dispersion = thumb.settings.dispersionAmount())
-                    }
-                },
-                highlight = if (thumb.settings.forArea(GlassArea.ActionButtons).rim > 0f) {
-                    { Highlight.Ambient.copy(width = Highlight.Ambient.width / 1.5f,
-                        blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-                        alpha = visibility * progress * (thumb.settings.forArea(GlassArea.ActionButtons).rim / .55f).coerceIn(0f, 1f)) }
-                } else null,
-                shadow = { Shadow(radius = 4.dp, color = Color.Black.copy(alpha = .05f), alpha = visibility) },
-                innerShadow = { InnerShadow(radius = 4.dp * progress, alpha = visibility * progress) },
-                layerBlock = motion,
-                opticsAlpha = visibility,
-            )
+        val optics = seekOpticsModifier(thumb, progress, visibility, backdrop, motion)
         Box(Modifier.align(AbsoluteAlignment.CenterLeft)
             .absoluteOffset { IntOffset(offset.roundToInt(), 0) }
             .requiredSize(PLAYER_SEEK_OPTICAL_PANE_SIZE)
@@ -170,6 +137,51 @@ fun BoxScope.PlayerSeekOpticalThumb(
     }
 }
 
+@Composable
+private fun seekOpticsModifier(
+    thumb: PlayerSeekGlassThumb,
+    progress: Float,
+    visibility: Float,
+    backdrop: Backdrop?,
+    motion: GraphicsLayerScope.() -> Unit,
+): Modifier {
+    if (progress <= .001f) return Modifier.graphicsLayer(motion)
+    if (!thumb.settings.usesGlassMaterial(GlassArea.ActionButtons)) {
+        return Modifier.graphicsLayer(motion).glassAreaContour(thumb.settings, GlassArea.ActionButtons, CircleShape)
+    }
+    if (backdrop == null || thumb.renderer == GlassRenderer.Tint) {
+        return Modifier.graphicsLayer(motion).glassMaterial(
+            thumb.settings.forArea(GlassArea.ActionButtons), CircleShape,
+            separateWindow = true, drawFilm = false, drawShadow = false,
+        )
+    }
+    return Modifier.drawBackdrop(
+        backdrop = backdrop,
+        shape = { CircleShape },
+        effects = {
+            val configured = playerSeekOptics(thumb.settings, progress, thumb.opticsProgress)
+            if (configured.saturation != 1f) colorControls(saturation = configured.saturation)
+            if (configured.blurDp > 0f) blur(configured.blurDp.dp.toPx())
+            // Keep the configured reaches inside the actual optical pane.
+            if (thumb.renderer == GlassRenderer.Refraction) {
+                val reach = size.minDimension * .45f
+                lens(configured.depthDp.dp.toPx().coerceAtMost(reach),
+                    configured.amountDp.dp.toPx().coerceAtMost(reach),
+                    depthEffect = thumb.settings.depthEffect,
+                    dispersion = thumb.settings.dispersionAmount())
+            }
+        },
+        highlight = if (thumb.settings.forArea(GlassArea.ActionButtons).rim > 0f) {
+            { Highlight.Ambient.copy(width = Highlight.Ambient.width / 1.5f,
+                blurRadius = Highlight.Ambient.blurRadius / 1.5f,
+                alpha = visibility * progress * (thumb.settings.forArea(GlassArea.ActionButtons).rim / .55f).coerceIn(0f, 1f)) }
+        } else null,
+        shadow = { Shadow(radius = 4.dp, color = Color.Black.copy(alpha = .05f), alpha = visibility) },
+        innerShadow = { InnerShadow(radius = 4.dp * progress, alpha = visibility * progress) },
+        layerBlock = motion,
+        opticsAlpha = visibility,
+    )
+}
 /** Solely observes presses. The original timeline still owns every pointer and seek. */
 @Composable
 fun PlayerSeekGlass(

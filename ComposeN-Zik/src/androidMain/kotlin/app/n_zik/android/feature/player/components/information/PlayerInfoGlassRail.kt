@@ -1,38 +1,44 @@
 package app.n_zik.android.feature.player.components.information
 
+import kotlin.math.roundToInt
+
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.OnGloballyPositionedModifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -40,30 +46,35 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.feedback.GlassGroupPressMotion
+import app.n_zik.android.design.glass.feedback.GlassHighlightIndication
+import app.n_zik.android.design.glass.feedback.GlassHighlightPointerTracker
 import app.n_zik.android.design.glass.feedback.InteractiveHighlight
 import app.n_zik.android.design.glass.feedback.LocalGlassGroupPressMotion
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.design.glass.policy.forArea
-import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
-import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
-import app.n_zik.android.design.glass.material.glassMaterial
+import app.n_zik.android.design.glass.feedback.LocalGlassRippleActive
 import app.n_zik.android.design.glass.feedback.glassButtonFeedback
 import app.n_zik.android.design.glass.feedback.glassButtonMotion
+import app.n_zik.android.design.glass.feedback.glassControlIndication
 import app.n_zik.android.design.glass.feedback.glassGroupPressMotion
-import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
-import app.n_zik.android.design.glass.policy.GlassScope
-import app.n_zik.android.design.glass.policy.inScope
-import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.feedback.retainGlassButtonGesture
+import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.design.glass.material.glassMaterial
+import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
+import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
 import app.n_zik.android.design.glass.material.surfaces.surfaceGlyphColor
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassScope
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.forArea
+import app.n_zik.android.design.glass.policy.inScope
+import app.n_zik.android.design.glass.policy.interactionPolicy
+import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
+import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassContour
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.design.styling.uiRoundnessShape
-import kotlin.math.roundToInt
 
 private class PlayerInfoRailMotion(
     val controller: GlassGroupPressMotion,
@@ -72,6 +83,7 @@ private class PlayerInfoRailMotion(
 )
 
 private val LocalPlayerInfoRailMotion = staticCompositionLocalOf<PlayerInfoRailMotion?> { null }
+private val LocalPlayerInfoRail = staticCompositionLocalOf<PlayerInfoGlassRailScope?> { null }
 private val LocalPlayerInfoIconFilm = compositionLocalOf<Color?> { null }
 
 /** Apply one host-space transform only to the connected pane and its glyphs, never the row text. */
@@ -95,6 +107,27 @@ private fun Modifier.playerInfoRailMotion(motion: PlayerInfoRailMotion?): Modifi
     }
 }
 
+@Composable
+private fun playerInfoUsesLocalHighlight(settings: GlassSettings): Boolean {
+    val optical = settings.usesGlassMaterial(GlassArea.ActionButtons) || settings.usesGlassContour(GlassArea.ActionButtons)
+    // A standalone icon with an active ripple has no global indication to draw its halo.
+    return optical || (settings.enabled && !LocalGlassRippleActive.current &&
+        settings.interactionPolicy().rippleIntensity > 0f)
+}
+
+/** The bounds modifier identifies the action even while its glyph is unresolved or changing. */
+private class PlayerInfoRailSlot(private val report: (LayoutCoordinates) -> Unit) : OnGloballyPositionedModifier {
+    val interaction = MutableInteractionSource()
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) = report(coordinates)
+}
+
+@Composable
+private fun Modifier.playerInfoInteraction(): MutableInteractionSource =
+    foldIn<MutableInteractionSource?>(null) { source, element ->
+        (element as? PlayerInfoRailSlot)?.interaction ?: source
+    } ?: remember { MutableInteractionSource() }
+
 /** Keeps the original row slot and glyph while giving either feedback style a full button canvas. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -110,7 +143,9 @@ fun PlayerInfoIconButton(
     linked: Boolean = true,
 ) {
     val settings = settings.inScope(GlassScope.PlayerInformation)
-    val interaction = remember { MutableInteractionSource() }
+    val localHighlight = playerInfoUsesLocalHighlight(settings)
+    val interaction = modifier.playerInfoInteraction()
+    val connected = LocalPlayerInfoRail.current?.owns(interaction) == true
     val shape = uiRoundnessShape()
     val groupMotion = LocalGlassGroupPressMotion.current
     val railMotion = LocalPlayerInfoRailMotion.current
@@ -133,10 +168,11 @@ fun PlayerInfoIconButton(
             .glassGroupPressMotion(interaction, enabled && settings.enabled)
             .playerInfoRailMotion(railMotion)
             .glassButtonFeedback(interaction, shape, enabled && settings.enabled,
-                retainPressUntilUp = true, animateMotion = groupMotion == null)
+                retainPressUntilUp = true, animateMotion = groupMotion == null,
+                drawHighlight = localHighlight && !connected, settings = settings)
             .clip(shape)
             .combinedClickable(interactionSource = interaction,
-                indication = if (settings.enabled) null else ripple(bounded = true),
+                indication = if (localHighlight || connected) null else glassControlIndication(),
                 enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
             Crossfade(
                 targetState = icon?.let { it to (linked && it != R.drawable.unknown) },
@@ -171,6 +207,26 @@ class PlayerInfoGlassRailScope internal constructor() {
     private var hostCoordinates: LayoutCoordinates? = null
     private var albumCoordinates: LayoutCoordinates? = null
     private var artistCoordinates: LayoutCoordinates? = null
+    private val albumSlot = PlayerInfoRailSlot { albumCoordinates = it; updateBounds() }
+    private val artistSlot = PlayerInfoRailSlot { artistCoordinates = it; updateBounds() }
+
+    internal fun owns(source: MutableInteractionSource) =
+        source === albumSlot.interaction || source === artistSlot.interaction
+
+    /** Each measured half follows the UI corners inside the shared rail outline. */
+    @Composable
+    internal fun Highlights(settings: GlassSettings, shape: Shape) {
+        val policy = settings.interactionPolicy()
+        if (policy.rippleIntensity <= 0f) return
+        val indication = if (LocalGlassRippleActive.current) LocalIndication.current else remember(policy) {
+            GlassHighlightIndication(GlassHighlightPointerTracker(), policy = policy)
+        }
+        Column(Modifier.fillMaxSize().clip(shape)) {
+            val half = Modifier.fillMaxWidth().weight(1f).clip(shape)
+            Box(half.indication(albumSlot.interaction, indication))
+            Box(half.indication(artistSlot.interaction, indication))
+        }
+    }
 
     internal fun boundsOf(coordinates: LayoutCoordinates): Rect? =
         hostCoordinates?.takeIf { it.isAttached }?.localBoundingBoxOf(coordinates, clipBounds = false)
@@ -191,10 +247,10 @@ class PlayerInfoGlassRailScope internal constructor() {
     }
 
     /** Attach to the existing album icon's modifier. */
-    fun Modifier.albumIconBounds(): Modifier = onGloballyPositioned { albumCoordinates = it; updateBounds() }
+    fun Modifier.albumIconBounds(): Modifier = then(albumSlot)
 
     /** Attach to the existing artist icon's modifier. */
-    fun Modifier.artistIconBounds(): Modifier = onGloballyPositioned { artistCoordinates = it; updateBounds() }
+    fun Modifier.artistIconBounds(): Modifier = then(artistSlot)
 }
 
 /** Adds one passive capsule behind the original information rows and their spacer. */
@@ -238,10 +294,13 @@ fun PlayerInfoGlassRail(
                 .playerInfoRailMotion(motion)
                 .then(if (material) Modifier.glassMaterial(actionSettings, shape,
                     ownBackdrop = backdrop, separateWindow = backdrop == null)
-                else Modifier.glassAreaContour(settings, GlassArea.ActionButtons, shape)))
+                else Modifier.glassAreaContour(settings, GlassArea.ActionButtons, shape))) {
+                scope.Highlights(settings, shape)
+            }
         }
         CompositionLocalProvider(LocalGlassGroupPressMotion provides motion?.controller,
             LocalPlayerInfoRailMotion provides motion,
+            LocalPlayerInfoRail provides if (bounds == null) null else scope,
             LocalPlayerInfoIconFilm provides iconFilm) {
             Column { scope.content() }
         }

@@ -1,44 +1,48 @@
 package app.n_zik.android.feature.player.components.controls
 
-import androidx.compose.ui.Modifier
+import kotlin.math.roundToInt
+
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.CompositionLocalProvider
-import app.n_zik.android.design.glass.policy.LocalGlassScope
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.design.glass.backdrop.Backdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.design.glass.policy.glassContentCaptureEnabled
-import app.n_zik.android.feature.player.components.information.LocalPlayerInformationBounds
-import app.n_zik.android.feature.player.components.layout.playerReflowDamping
-import app.n_zik.android.feature.player.components.layout.rememberPlayerReflowPlacement
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.data.settings.showNextSongsInPlayerKey
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.data.settings.showNextSongsInPlayerKey
+import app.n_zik.android.design.glass.backdrop.Backdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassScope
-import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.design.glass.policy.usesGlassContour
+import app.n_zik.android.design.glass.policy.LocalGlassScope
+import app.n_zik.android.design.glass.policy.glassContentCaptureEnabled
 import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
-import kotlin.math.roundToInt
+import app.n_zik.android.design.glass.policy.rememberGlassSettings
+import app.n_zik.android.design.glass.policy.usesGlassContour
+import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import app.n_zik.android.feature.player.components.information.LocalPlayerInformationBounds
+import app.n_zik.android.feature.player.components.information.PlayerInformationBounds
+import app.n_zik.android.feature.player.components.layout.PlayerReflowPlacement
+import app.n_zik.android.feature.player.components.layout.playerReflowDamping
+import app.n_zik.android.feature.player.components.layout.rememberPlayerReflowPlacement
 
 /** Actual lower capsule bounds shared by the player controls and action toolbar. */
 class PlayerTransportGeometry {
@@ -137,61 +141,22 @@ fun PlayerTransportCenter(content: @Composable () -> Unit) {
     }
     val slotCoordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Box(Modifier.onPlaced { slotCoordinates[0] = it }) {
-    Box(Modifier.layout { measurable, constraints ->
-        val child = measurable.measure(constraints)
-        val lookahead = isLookingAhead
-        layout(child.width, child.height) placement@{
-        if (lookahead) {
-            child.place(0, 0)
-            return@placement
-        }
-        information.update()
-        val slotTop = slotCoordinates[0]?.takeIf { it.isAttached }?.let { geometry.bounds(it)?.top }
-        val origin = information.host?.takeIf { it.isAttached }?.let { geometry.bounds(it)?.top }
-        val regions = information.regions
-        // Infer the order from measured content: expanded/lyrics variants can
-        // intentionally ignore the user's swap preference.
-        val timelineTop = regions.filterKeys { information.roles[it] == "timeline" }
-            .values.minOfOrNull { it.top }?.let { it + (origin ?: 0f) }
-        val swapped = timelineTop != null && slotTop != null && timelineTop > slotTop
-        val above = regions.filterKeys { !swapped || information.roles[it] == "info" }
-            .values.maxOfOrNull { it.bottom }?.let {
-                it + (origin ?: 0f) + if (swapped) panePadding else 0f
+        Box(Modifier.layout { measurable, constraints ->
+            val child = measurable.measure(constraints)
+            val lookahead = isLookingAhead
+            layout(child.width, child.height) placement@{
+                if (lookahead) {
+                    child.place(0, 0)
+                    return@placement
+                }
+                information.update()
+                val offset = geometry.transportOffset(
+                    information, slotCoordinates[0], child.height, optical, panePadding,
+                    motion, motionEnabled, motionDamping,
+                )
+                child.place(0, offset)
             }
-        val below = if (swapped) regions.filterKeys { information.roles[it] == "timeline" }
-            .values.minOfOrNull { it.top }?.let { it + (origin ?: 0f) - panePadding }
-            else listOfNotNull(geometry.actionPanel?.top, (geometry.visibleToolbar ?: geometry.toolbar)?.top).minOrNull()
-        val offset = if (above != null && below != null && slotTop != null && origin != null) {
-            val duration = information.duration
-            val portraitTrack = information.seekBar?.takeUnless { information.landscape }
-            val anchorAbove = when {
-                swapped && portraitTrack != null -> above - panePadding
-                swapped -> above
-                optical -> information.surfaceBounds()?.bottom?.plus(origin) ?: above
-                else -> duration?.center?.y?.plus(origin) ?: above
-            }
-            val anchorBelow = when {
-                swapped && portraitTrack != null -> portraitTrack.center.y + origin
-                swapped && !optical -> duration?.center?.y?.plus(origin) ?: below
-                else -> below
-            }
-            val requested = (anchorAbove + anchorBelow - child.height) / 2f
-            val lower = if (optical && !swapped)
-                information.surfaceBounds()?.bottom?.plus(origin) ?: above else above
-            val upper = below - child.height
-            val fitted = if (upper >= lower) requested.coerceIn(lower, upper) else upper
-            val viewport = geometry.host?.size
-            val scrollTranslation = slotCoordinates[0]?.let(geometry::lowerScrollTranslation) ?: Offset.Zero
-            val actual = if (viewport != null) motion.position(viewport, Offset(0f, fitted), motionEnabled,
-                motionDamping, scrollTranslation).y
-                else fitted
-            // A taller neighbor can enter the old spring position before it reaches its new target.
-            val safeActual = if (upper >= lower) actual.coerceIn(lower, upper) else upper
-            (safeActual - slotTop).roundToInt()
-        } else 0
-        child.place(0, offset)
-        }
-    }) { scopedContent() }
+        }) { scopedContent() }
     }
 }
 
@@ -227,3 +192,86 @@ fun Modifier.playerTransportLayout(timelineHorizontalInset: Dp): Modifier =
             child.placeRelative((constraints.maxWidth - child.width) / 2, 0)
         }
     }
+
+private fun PlayerTransportGeometry.transportOffset(
+    information: PlayerInformationBounds,
+    slot: LayoutCoordinates?,
+    height: Int,
+    optical: Boolean,
+    panePadding: Float,
+    motion: PlayerReflowPlacement,
+    motionEnabled: Boolean,
+    motionDamping: Float,
+): Int {
+    val slotTop = slot?.takeIf { it.isAttached }?.let { bounds(it)?.top }
+    val origin = information.host?.takeIf { it.isAttached }?.let { bounds(it)?.top }
+    val timelineTop = information.timelineTop(origin)
+    val swapped = timelineTop != null && slotTop != null && timelineTop > slotTop
+    val above = information.upperEdge(swapped, panePadding, origin)
+    val below = if (swapped) timelineTop - panePadding
+    else listOfNotNull(actionPanel?.top, (visibleToolbar ?: toolbar)?.top).minOrNull()
+    if (above == null || below == null || slotTop == null || origin == null) return 0
+    val requested = information.requestedTransportTop(
+        swapped, optical, panePadding, origin, above, below, height,
+    )
+    val lower = if (optical && !swapped)
+        information.surfaceBounds()?.bottom?.plus(origin) ?: above else above
+    val upper = below - height
+    return animatedTransportOffset(slot, slotTop, requested, lower, upper, motion, motionEnabled, motionDamping)
+}
+
+private fun PlayerInformationBounds.requestedTransportTop(
+    swapped: Boolean,
+    optical: Boolean,
+    panePadding: Float,
+    origin: Float,
+    above: Float,
+    below: Float,
+    height: Int,
+): Float {
+    val duration = this.duration
+    val portraitTrack = seekBar?.takeUnless { landscape }
+    val anchorAbove = when {
+        swapped && portraitTrack != null -> above - panePadding
+        swapped -> above
+        optical -> surfaceBounds()?.bottom?.plus(origin) ?: above
+        else -> duration?.center?.y?.plus(origin) ?: above
+    }
+    val anchorBelow = when {
+        swapped && portraitTrack != null -> portraitTrack.center.y + origin
+        swapped && !optical -> duration?.center?.y?.plus(origin) ?: below
+        else -> below
+    }
+    return (anchorAbove + anchorBelow - height) / 2f
+}
+
+// Infer the order from measured content: expanded/lyrics variants can
+// intentionally ignore the user's swap preference.
+private fun PlayerInformationBounds.timelineTop(origin: Float?): Float? =
+    regions.filterKeys { roles[it] == "timeline" }.values.minOfOrNull { it.top }?.let { it + (origin ?: 0f) }
+
+private fun PlayerInformationBounds.upperEdge(swapped: Boolean, panePadding: Float, origin: Float?): Float? =
+    regions.filterKeys { !swapped || roles[it] == "info" }.values.maxOfOrNull { it.bottom }?.let {
+        it + (origin ?: 0f) + if (swapped) panePadding else 0f
+    }
+
+private fun PlayerTransportGeometry.animatedTransportOffset(
+    slot: LayoutCoordinates?,
+    slotTop: Float,
+    requested: Float,
+    lower: Float,
+    upper: Float,
+    motion: PlayerReflowPlacement,
+    motionEnabled: Boolean,
+    motionDamping: Float,
+): Int {
+    val fitted = if (upper >= lower) requested.coerceIn(lower, upper) else upper
+    val viewport = host?.size
+    val scrollTranslation = slot?.let(this::lowerScrollTranslation) ?: Offset.Zero
+    val actual = if (viewport != null) motion.position(
+        viewport, Offset(0f, fitted), motionEnabled, motionDamping, scrollTranslation,
+    ).y else fitted
+    // A taller neighbor can enter the old spring position before it reaches its new target.
+    val safeActual = if (upper >= lower) actual.coerceIn(lower, upper) else upper
+    return (safeActual - slotTop).roundToInt()
+}

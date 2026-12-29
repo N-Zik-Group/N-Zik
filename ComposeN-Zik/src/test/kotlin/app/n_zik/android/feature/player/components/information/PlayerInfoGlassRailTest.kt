@@ -6,22 +6,30 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.navigation.NavController
@@ -33,9 +41,11 @@ import app.n_zik.android.design.styling.BoundedCornerSize
 import app.n_zik.android.data.settings.playerInfoShowIconsKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.R
+import app.n_zik.android.design.glass.feedback.GlassRippleProvider
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassAreaMode
 import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
 import app.n_zik.android.design.glass.policy.glassEnabledKey
 import io.mockk.every
@@ -69,6 +79,112 @@ class PlayerInfoGlassRailTest {
     private val preferences get() = ApplicationProvider.getApplicationContext<Application>().preferences
 
     @Before fun setup() { preferences.edit().clear().putBoolean(glassEnabledKey, true).commit() }
+
+    @Test fun `album and artist each fill one measured glass half with rounded inner and outer corners`() =
+        verifyRailHighlights(48.dp)
+
+    @Test fun `zero UI roundness fills the square corners of each measured glass half`() =
+        verifyRailHighlights(0.dp)
+
+    private fun verifyRailHighlights(radius: Dp) {
+        val clicks = railActions(GlassSettings(film = 0f, rim = 0f), radius)
+        val surface = compose.onNodeWithTag("player.infoRail.surface")
+            .assertWidthIsEqualTo(38.dp).assertHeightIsEqualTo(80.dp)
+        listOf(R.drawable.album, R.drawable.person).forEachIndexed { index, icon ->
+            val idle = surface.captureToImage().toPixelMap()
+            val held = pressIcon(icon, surface)
+            val half = held.height / 2
+            val seam = if (index == 0) half - 1 else half
+            val opposite = if (index == 0) half else half - 1
+            val edge = if (index == 0) 1 else held.height - 2
+            val side = index * half + half / 2
+            for (x in listOf(1, held.width - 2)) {
+                assertTrue("The halo reaches the side at $x,$side", held[x, side].red > idle[x, side].red + .03f)
+                assertEquals("The other action stays clear", idle[x, opposite], held[x, opposite])
+                for (y in listOf(seam, edge)) {
+                    if (radius == 0.dp) {
+                        assertTrue("The square corner fills at $x,$y", held[x, y].red > idle[x, y].red + .03f)
+                    } else {
+                        assertEquals("The rounded corner stays clear at $x,$y", idle[x, y], held[x, y])
+                    }
+                }
+            }
+            val middle = held.width / 2
+            assertTrue("The halo reaches the join", held[middle, seam].red > idle[middle, seam].red + .03f)
+            assertEquals("The halo stops at the join", idle[middle, opposite], held[middle, opposite])
+            assertTrue("The halo reaches the outer cap", held[middle, edge].red > idle[middle, edge].red + .03f)
+        }
+        assertEquals(listOf("album", "artist"), clicks)
+    }
+
+    @Test fun `native album and artist keep their independent rounded press canvases`() {
+        val clicks = railActions(GlassSettings(enabled = false))
+        compose.onNodeWithTag("player.infoRail.surface").assertDoesNotExist()
+        val root = compose.onNodeWithTag("actions")
+        val origin = root.fetchSemanticsNode().boundsInRoot.topLeft
+        for (icon in listOf(R.drawable.album, R.drawable.person)) {
+            val canvas = compose.onNodeWithTag("player.infoIcon.canvas.$icon", useUnmergedTree = true)
+            val bounds = canvas.fetchSemanticsNode().boundsInRoot.translate(-origin)
+            val idle = root.captureToImage().toPixelMap()
+            val held = pressIcon(icon, root)
+            val x = bounds.left.toInt()
+            val y = bounds.center.y.toInt()
+            assertTrue("Native indication reaches the inside edge", idle[x + 2, y] != held[x + 2, y])
+            assertEquals(idle[x - 1, y], held[x - 1, y])
+            assertEquals(idle[x + 1, bounds.top.toInt() + 1], held[x + 1, bounds.top.toInt() + 1])
+        }
+        assertEquals(listOf("album", "artist"), clicks)
+    }
+
+    @Test fun `a connected contour at zero ripple intensity stays silent for both actions`() {
+        val clicks = railActions(GlassSettings(jellyEnabled = false, rippleIntensity = 0f,
+            areaModes = mapOf(GlassArea.ActionButtons to GlassAreaMode.ContourOnly)))
+        val surface = compose.onNodeWithTag("player.infoRail.surface")
+        val idle = surface.captureToImage().toPixelMap()
+        for (icon in listOf(R.drawable.album, R.drawable.person)) {
+            val held = pressIcon(icon, surface)
+            for (x in 0 until held.width) for (y in 0 until held.height) {
+                assertEquals("Unexpected highlight at $x,$y", idle[x, y], held[x, y])
+            }
+        }
+        assertEquals(listOf("album", "artist"), clicks)
+    }
+
+    private fun railActions(settings: GlassSettings, radius: Dp = 48.dp): List<String> {
+        val clicks = mutableListOf<String>()
+        compose.setContent {
+            playerInfoRailGeometryScenarios.AppearanceProvider(RoundedCornerShape(BoundedCornerSize(radius, .4f))) {
+                CompositionLocalProvider(LocalGlassPreviewSettings provides settings) {
+                    GlassRippleProvider(settings) {
+                        Box(Modifier.size(140.dp).background(Color.Gray).testTag("actions"), Alignment.Center) {
+                            PlayerInfoGlassRail(true) {
+                                PlayerInfoIconButton({ clicks.add("album") }, R.drawable.album, Color.Cyan,
+                                    Modifier.size(26.dp).albumIconBounds())
+                                Spacer(Modifier.height(18.dp))
+                                PlayerInfoIconButton({ clicks.add("artist") }, R.drawable.person, Color.Cyan,
+                                    Modifier.size(24.dp).padding(start = 2.dp).artistIconBounds())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        return clicks
+    }
+
+    private fun pressIcon(icon: Int, capture: SemanticsNodeInteraction): PixelMap {
+        val action = compose.onNodeWithTag("player.infoIcon.canvas.$icon", useUnmergedTree = true)
+            .assertWidthIsEqualTo(34.dp).assertHeightIsEqualTo(34.dp)
+        action.performTouchInput { down(center) }
+        shadowOf(Looper.getMainLooper()).idleFor(150, TimeUnit.MILLISECONDS)
+        compose.mainClock.advanceTimeBy(400)
+        val held = capture.captureToImage().toPixelMap()
+        action.performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(1500)
+        return held
+    }
 
     @Test fun `changing an information glyph keeps its slot and fades between symbols`() {
         val icon = mutableStateOf(R.drawable.people)

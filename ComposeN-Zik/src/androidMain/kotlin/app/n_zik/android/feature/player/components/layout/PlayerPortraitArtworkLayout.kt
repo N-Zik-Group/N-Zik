@@ -58,10 +58,13 @@ internal fun playerPortraitArtworkBudget(available: Int, requested: Int, minimum
 
 /** A small external separation belongs only to the visible information pane. */
 @Composable
-fun playerPortraitInformationGap(): Dp {
+fun playerPortraitInformationGap(): Dp = if (playerPortraitHasInformationSurface()) 8.dp else 0.dp
+
+@Composable
+internal fun playerPortraitHasInformationSurface(): Boolean {
     val settings = rememberGlassSettings(GlassScope.PlayerHeader)
-    return if (settings.usesGlassMaterial(GlassArea.ActionButtons) ||
-        settings.usesGlassContour(GlassArea.ActionButtons)) 8.dp else 0.dp
+    return settings.usesGlassMaterial(GlassArea.ActionButtons) ||
+        settings.usesGlassContour(GlassArea.ActionButtons)
 }
 
 /** Measure the controller itself at its natural height before giving it flexible space. */
@@ -106,7 +109,33 @@ fun PlayerPortraitInformationLayout(
 private class PortraitMinimum {
     var constraints: Constraints? = null
     var lower: Int = 0
+
+    fun needsNaturalPass(current: Constraints, lookahead: Boolean): Boolean =
+        lookahead || constraints != current || !current.hasBoundedHeight
+
+    fun record(current: Constraints, height: Int) {
+        constraints = current
+        lower = height
+    }
 }
+
+private fun portraitBudget(
+    constraints: Constraints,
+    headerHeight: Int,
+    requested: Int,
+    natural: Int,
+    expandInformation: Boolean,
+): PlayerPortraitArtworkBudget {
+    if (!constraints.hasBoundedHeight) return PlayerPortraitArtworkBudget(requested, natural)
+    val available = (constraints.maxHeight - headerHeight).coerceAtLeast(0)
+    // The expanded compact controller belongs at the bottom; its surplus
+    // remains in the centered artwork slot. Collapsed controllers instead
+    // own the space below their square, including their weighted gaps.
+    return playerPortraitArtworkBudget(available, if (expandInformation) requested else available, natural)
+}
+
+private fun PlayerPortraitArtworkBudget.fundedGap(requested: Int, natural: Int, enabled: Boolean): Int =
+    if (enabled) requested.coerceIn(0, (lower - natural).coerceAtLeast(0)) else 0
 
 /** Measure real content before assigning spare height to the original weighted lower groups. */
 @Composable
@@ -133,28 +162,16 @@ internal fun PlayerPortraitArtworkLayout(
         }) { children, constraints ->
             val loose = constraints.copy(minWidth = 0, minHeight = 0)
             val top = children[0].measure(loose)
-            val available = if (constraints.hasBoundedHeight)
-                (constraints.maxHeight - top.height).coerceAtLeast(0) else Constraints.Infinity
-            val naturalPass = isLookingAhead || minimum.constraints != constraints || !constraints.hasBoundedHeight
-            val lower = if (naturalPass)
-                children[2].measure(loose.copy(maxHeight = Constraints.Infinity)) else null
-            if (isLookingAhead) {
-                minimum.constraints = constraints
-                minimum.lower = requireNotNull(lower).height
-            }
+            val lower = if (minimum.needsNaturalPass(constraints, isLookingAhead)) {
+                children[2].measure(loose.copy(maxHeight = Constraints.Infinity))
+            } else null
+            if (isLookingAhead) minimum.record(constraints, requireNotNull(lower).height)
             val natural = lower?.height ?: minimum.lower
             val requested = constraints.maxWidth + artworkVerticalPadding.roundToPx()
-            // The expanded compact controller belongs at the bottom; its surplus
-            // remains in the centered artwork slot. Collapsed controllers instead
-            // own the space below their square, including their weighted gaps.
-            val budget = if (!constraints.hasBoundedHeight) PlayerPortraitArtworkBudget(requested, natural)
-                else if (expandInformation) playerPortraitArtworkBudget(available, requested, natural)
-                else playerPortraitArtworkBudget(available, available, natural)
+            val budget = portraitBudget(constraints, top.height, requested, natural, expandInformation)
             // Spend only surplus lower whitespace on the Glass separation. A full
             // requested cover and all real controls take priority over this gap.
-            val gap = if (prioritizeArtwork && constraints.hasBoundedHeight)
-                minOf(informationGap.roundToPx().coerceAtLeast(0),
-                    (budget.lower - natural).coerceAtLeast(0)) else 0
+            val gap = budget.fundedGap(informationGap.roundToPx(), natural, prioritizeArtwork && constraints.hasBoundedHeight)
             val cover = children[1].measure(loose.copy(
                 minHeight = if (prioritizeArtwork || fillOrdinaryArtwork) budget.artwork else 0,
                 maxHeight = budget.artwork))

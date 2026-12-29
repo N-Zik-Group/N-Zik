@@ -1,65 +1,73 @@
 package app.n_zik.android.feature.player.components.information
 
 import android.app.Application
-import androidx.compose.ui.test.hasText
-import androidx.media3.common.Player
-import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.feature.player.components.actions.playerActionToolbarWidth
-import app.n_zik.android.feature.player.components.layout.PlayerLandscapeColumns
-import app.n_zik.android.feature.player.components.timeline.PlayerQueueDurationGlass
-import app.n_zik.android.feature.player.components.timeline.PlayerSkipTimeGlass
-import app.n_zik.android.feature.player.options.PlayerTimelineType
-import app.n_zik.android.data.models.ui.UiMedia
-import app.n_zik.android.feature.player.screen.components.controls.InfoAlbumAndArtistEssential
-import app.n_zik.android.feature.player.screen.components.controls.InfoAlbumAndArtistModern
-import app.n_zik.android.feature.player.components.sheet.PlayerSheetState
-import app.n_zik.android.feature.player.components.timeline.DURATION_INDICATOR_HEIGHT
-import app.n_zik.android.feature.player.components.timeline.GetSeekBar
-import app.n_zik.android.data.settings.playerTimelineTypeKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.LocalPlayerSheetState
-import app.n_zik.android.design.glass.policy.glassEnabledKey
-import app.n_zik.android.playback.services.PlayerServiceModern
-import io.mockk.every
-import io.mockk.mockk
+import androidx.annotation.OptIn as AndroidOptIn
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.design.theme.options.FontType
-import app.n_zik.android.feature.player.options.PlayerTimelineSize
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavController
+import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.LocalPlayerSheetState
+import app.n_zik.android.data.models.ui.UiMedia
+import app.n_zik.android.data.settings.playerTimelineTypeKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassAreaMode
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.glassEnabledKey
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.typographyOf
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassAreaMode
-import app.n_zik.android.design.glass.policy.GlassSettings
-import org.junit.Assert.assertEquals
-import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Assert.assertTrue
-import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import app.n_zik.android.design.theme.options.FontType
+import app.n_zik.android.feature.player.components.actions.playerActionToolbarWidth
+import app.n_zik.android.feature.player.components.layout.PlayerLandscapeColumns
+import app.n_zik.android.feature.player.components.sheet.PlayerSheetState
+import app.n_zik.android.feature.player.components.timeline.DURATION_INDICATOR_HEIGHT
+import app.n_zik.android.feature.player.components.timeline.GetSeekBar
+import app.n_zik.android.feature.player.components.timeline.PlayerQueueDurationGlass
+import app.n_zik.android.feature.player.components.timeline.PlayerSkipTimeGlass
+import app.n_zik.android.feature.player.options.PlayerTimelineSize
+import app.n_zik.android.feature.player.options.PlayerTimelineType
+import app.n_zik.android.feature.player.screen.components.controls.InfoAlbumAndArtistEssential
+import app.n_zik.android.feature.player.screen.components.controls.InfoAlbumAndArtistModern
+import app.n_zik.android.playback.services.PlayerServiceModern
 
 internal class PlayerInformationGlassGeometryScenarios(
     private val compose: ComposeContentTestRule,
@@ -138,7 +146,7 @@ internal class PlayerInformationGlassGeometryScenarios(
         assertEquals(padding, pane.bottom - content.bottom, 0.1f)
     }
 
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    @AndroidOptIn(UnstableApi::class)
     fun `real native timeline and timestamps retain full rectangles through block and glass toggles`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val preferences = context.preferences
@@ -244,8 +252,8 @@ internal class PlayerInformationGlassGeometryScenarios(
         assertEquals(padding, pane.bottom - inner.maxOf { it.bottom }, 0.1f)
     }
 
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+    @AndroidOptIn(UnstableApi::class)
+    @OptIn(ExperimentalFoundationApi::class)
     fun `actual metadata preserves native sibling flow for all sizes and both orientation widths`() {
         val preferences = ApplicationProvider.getApplicationContext<Application>().preferences
         preferences.edit().clear().putString(playerTimelineTypeKey, PlayerTimelineType.Default.name).commit()
@@ -263,39 +271,18 @@ internal class PlayerInformationGlassGeometryScenarios(
         every { player.duration } returns 120_000L
         val sheet = mockk<PlayerSheetState>(relaxed = true)
         every { sheet.progress } returns 1f
-        val nav = mockk<androidx.navigation.NavController>(relaxed = true)
+        val nav = mockk<NavController>(relaxed = true)
         val media = UiMedia("layout", "Layout title", "Layout artist", 120_000L, true)
         compose.setContent { AppearanceProvider {
             CompositionLocalProvider(LocalPlayerServiceBinder provides binder, LocalPlayerSheetState provides sheet) {
             Box(Modifier.requiredWidth(width.value).testTag("viewport")) {
-                @Composable fun Metadata() {
-                    if (modern.value) InfoAlbumAndArtistModern(
-                        binder.player, nav, "album", media, media.id, "Layout title", null, null, false, "Layout artist", {}, true)
-                    else InfoAlbumAndArtistEssential(
-                        binder.player, nav, "album", media.id, "Layout title", null, null, "Layout artist", false, {}, true)
-                }
-                @Composable fun NativeFlow() {
-                    Column(Modifier.padding(horizontal = inset.value).testTag("metadata.flow"),
-                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                        PlayerInformationGlassRegion("queueDuration") {
-                            PlayerQueueDurationGlass {
-                                androidx.compose.foundation.text.BasicText("2 h 15 min", Modifier.testTag("queue.label"))
-                            }
+                    if (grouped.value) {
+                        PlayerInformationGlassBlock(settings = GlassSettings(enabled = glass.value)) {
+                            MetadataFlow(inset.value, grouped.value, modern.value, binder, nav, media)
                         }
-                        Spacer(Modifier.height(10.dp))
-                        if (grouped.value) PlayerInformationGlassRegion("info", vertical = !modern.value,
-                            horizontalContentInset = 10.dp) { Metadata() }
-                        else Metadata()
-                        Spacer(Modifier.height(25.dp))
-                        if (grouped.value) PlayerInformationGlassRegion("timeline", vertical = true,
-                            horizontalContentInset = 10.dp) {
-                            GetSeekBar({ 30_000L }, { 120_000L }, media.id, media, false)
-                        } else GetSeekBar({ 30_000L }, { 120_000L }, media.id, media, false)
+                    } else {
+                        MetadataFlow(inset.value, grouped.value, modern.value, binder, nav, media)
                     }
-                }
-                if (grouped.value) PlayerInformationGlassBlock(settings = GlassSettings(enabled = glass.value)) {
-                    NativeFlow()
-                } else NativeFlow()
             }
         } } }
         for (w in listOf(360.dp, 640.dp)) for (size in PlayerTimelineSize.entries)
@@ -310,11 +297,7 @@ internal class PlayerInformationGlassGeometryScenarios(
                     .fetchSemanticsNodes().map { it.boundsInRoot }
                 assertTrue("Real metadata must emit both lines", nativeText.size >= 2)
                 if (!isModern) {
-                    val titleBottom = compose.onAllNodes(hasText("Layout title"), useUnmergedTree = true)
-                        .fetchSemanticsNodes().maxOf { it.boundsInRoot.bottom }
-                    val artistTop = compose.onAllNodes(hasText("Layout artist"), useUnmergedTree = true)
-                        .fetchSemanticsNodes().minOf { it.boundsInRoot.top }
-                    assertTrue("Essential artist must follow title and spacer", artistTop > titleBottom)
+                    assertEssentialMetadataOrder()
                 }
                 compose.runOnIdle { grouped.value = true }
                 assertEquals("Native metadata flow $w $size modern=$isModern glass=$enabled", native,
@@ -322,21 +305,7 @@ internal class PlayerInformationGlassGeometryScenarios(
                 assertEquals(nativeText, compose.onAllNodes(hasText("Layout title") or hasText("Layout artist"), useUnmergedTree = true)
                     .fetchSemanticsNodes().map { it.boundsInRoot })
                 if (enabled) {
-                    val pane = compose.onNodeWithTag("player.informationBlock.surface").fetchSemanticsNode().boundsInRoot
-                    val viewport = compose.onNodeWithTag("viewport").fetchSemanticsNode().boundsInRoot
-                    val queue = compose.onNodeWithTag("player.queueDuration.material").fetchSemanticsNode().boundsInRoot
-                    assertEquals("Queue capsule centered on plate $w $size modern=$isModern", queue.center.x, pane.center.x, 1f)
-                    assertEquals("Plate centered on native viewport $w $size modern=$isModern", viewport.center.x, pane.center.x, 1f)
-                    assertEquals("Equal viewport side gaps $w $size modern=$isModern",
-                        pane.left - viewport.left, viewport.right - pane.right, 1f)
-                    val visualCapsules = listOf("player.queueDuration.material", "player.infoRail.surface", "player.skipTime.material")
-                        .flatMap { tag -> compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().map { it.boundsInRoot } }
-                    if (size != PlayerTimelineSize.Expanded) {
-                        val minimumOutset = with(compose.density) { 10.dp.toPx() } - 1f
-                        assertTrue("At least 10dp outside every passive capsule $w $size modern=$isModern",
-                            visualCapsules.all { it.left - pane.left >= minimumOutset && pane.right - it.right >= minimumOutset })
-                    }
-                    assertTrue("Plate must remain within viewport $w $size", pane.left >= viewport.left && pane.right <= viewport.right)
+                    assertMetadataCapsules(w, size, isModern)
                 }
             }
     }
@@ -412,4 +381,82 @@ internal class PlayerInformationGlassGeometryScenarios(
         CompositionLocalProvider(LocalAppearance provides Appearance(DefaultDarkColorPalette,
             typographyOf(Color.White, true, false, FontType.Rubik), shape, shape, shape), content = content)
     }
+
+    private fun assertMetadataCapsules(
+        w: Dp,
+        size: PlayerTimelineSize,
+        isModern: Boolean,
+    ) {
+        val pane = compose.onNodeWithTag("player.informationBlock.surface").fetchSemanticsNode().boundsInRoot
+        val viewport = compose.onNodeWithTag("viewport").fetchSemanticsNode().boundsInRoot
+        val queue = compose.onNodeWithTag("player.queueDuration.material").fetchSemanticsNode().boundsInRoot
+        assertEquals("Queue capsule centered on plate $w $size modern=$isModern", queue.center.x, pane.center.x, 1f)
+        assertEquals("Plate centered on native viewport $w $size modern=$isModern", viewport.center.x, pane.center.x, 1f)
+        assertEquals("Equal viewport side gaps $w $size modern=$isModern",
+            pane.left - viewport.left, viewport.right - pane.right, 1f)
+        val visualCapsules = listOf("player.queueDuration.material", "player.infoRail.surface", "player.skipTime.material")
+            .flatMap { tag -> compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().map { it.boundsInRoot } }
+        if (size != PlayerTimelineSize.Expanded) {
+            val minimumOutset = with(compose.density) { 10.dp.toPx() } - 1f
+            assertTrue("At least 10dp outside every passive capsule $w $size modern=$isModern",
+                visualCapsules.all { it.left - pane.left >= minimumOutset && pane.right - it.right >= minimumOutset })
+        }
+        assertTrue("Plate must remain within viewport $w $size", pane.left >= viewport.left && pane.right <= viewport.right)
+    }
+
+    private fun assertEssentialMetadataOrder(
+
+    ) {
+        val titleBottom = compose.onAllNodes(hasText("Layout title"), useUnmergedTree = true)
+            .fetchSemanticsNodes().maxOf { it.boundsInRoot.bottom }
+        val artistTop = compose.onAllNodes(hasText("Layout artist"), useUnmergedTree = true)
+            .fetchSemanticsNodes().minOf { it.boundsInRoot.top }
+        assertTrue("Essential artist must follow title and spacer", artistTop > titleBottom)
+    }
+
+    @AndroidOptIn(UnstableApi::class)
+    @OptIn(ExperimentalFoundationApi::class)
+    @Composable
+    private fun Metadata(
+        modern: Boolean,
+        binder: PlayerServiceModern.Binder,
+        nav: NavController,
+        media: UiMedia,
+    ) {
+        if (modern) InfoAlbumAndArtistModern(
+            binder.player, nav, "album", media, media.id, "Layout title", null, null, false, "Layout artist", {}, true)
+        else InfoAlbumAndArtistEssential(
+            binder.player, nav, "album", media.id, "Layout title", null, null, "Layout artist", false, {}, true)
+    }
+
+    @AndroidOptIn(UnstableApi::class)
+    @OptIn(ExperimentalFoundationApi::class)
+    @Composable
+    private fun MetadataFlow(
+        inset: Dp,
+        grouped: Boolean,
+        modern: Boolean,
+        binder: PlayerServiceModern.Binder,
+        nav: NavController,
+        media: UiMedia,
+    ) {
+        Column(Modifier.padding(horizontal = inset).testTag("metadata.flow"),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            PlayerInformationGlassRegion("queueDuration") {
+                PlayerQueueDurationGlass {
+                    BasicText("2 h 15 min", Modifier.testTag("queue.label"))
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            if (grouped) PlayerInformationGlassRegion("info", vertical = !modern,
+                horizontalContentInset = 10.dp) { Metadata(modern, binder, nav, media) }
+            else Metadata(modern, binder, nav, media)
+            Spacer(Modifier.height(25.dp))
+            if (grouped) PlayerInformationGlassRegion("timeline", vertical = true,
+                horizontalContentInset = 10.dp) {
+                GetSeekBar({ 30_000L }, { 120_000L }, media.id, media, false)
+            } else GetSeekBar({ 30_000L }, { 120_000L }, media.id, media, false)
+        }
+    }
+
 }

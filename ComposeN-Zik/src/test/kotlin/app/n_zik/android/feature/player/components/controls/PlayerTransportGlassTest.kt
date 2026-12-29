@@ -1,8 +1,10 @@
 package app.n_zik.android.feature.player.components.controls
 
-import kotlinx.coroutines.flow.flowOf
+import kotlin.math.abs
 
 import android.app.Application
+import androidx.annotation.OptIn as AndroidOptIn
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -13,9 +15,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -28,12 +32,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,6 +52,17 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.R
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.data.settings.animatedGradientKey
+import app.n_zik.android.data.settings.jumpPreviousKey
+import app.n_zik.android.data.settings.playerBackgroundColorsKey
+import app.n_zik.android.data.settings.playerControlsColorsKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
+import app.n_zik.android.design.glass.material.surfaces.contrastAgainst
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassAreaMode
 import app.n_zik.android.design.glass.policy.GlassContextArea
@@ -54,35 +71,24 @@ import app.n_zik.android.design.glass.policy.GlassScope
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.GlassTintSource
 import app.n_zik.android.design.glass.policy.LocalGlassArtworkColor
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.design.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
-import app.n_zik.android.design.glass.material.surfaces.contrastAgainst
 import app.n_zik.android.design.glass.policy.glassEnabledKey
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.database.tables.SongTable
+import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.theme.options.AnimatedGradient
+import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
 import app.n_zik.android.feature.player.options.PlayerBackgroundColors
 import app.n_zik.android.feature.player.options.PlayerControlsColors
 import app.n_zik.android.feature.player.options.PlayerControlsType
 import app.n_zik.android.feature.player.options.PlayerPlayButtonType
-import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
-import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.feature.player.screen.components.controls.ControlsEssential
 import app.n_zik.android.feature.player.screen.components.controls.ControlsModern
-import app.n_zik.android.design.styling.DefaultDarkColorPalette
-import app.n_zik.android.data.settings.animatedGradientKey
-import app.n_zik.android.data.settings.jumpPreviousKey
-import app.n_zik.android.data.settings.playerBackgroundColorsKey
-import app.n_zik.android.data.settings.playerControlsColorsKey
-import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.playback.services.PlayerServiceModern
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@AndroidOptIn(UnstableApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 class PlayerTransportGlassTest {
 
     private val playerTransportGeometryScenarios by lazy {
@@ -222,61 +228,18 @@ class PlayerTransportGlassTest {
                         area.value = glassMode
                         quality.value = profile
                         tintSource.value = tint
-                        if (preferences.getString(playerControlsColorsKey, null) != colorSource.name ||
-                            preferences.getString(playerBackgroundColorsKey, null) != backgroundMode.name ||
-                            (pattern != null && preferences.getString(animatedGradientKey, null) != pattern.name)
-                        ) {
-                            val edit = preferences.edit().putString(playerControlsColorsKey, colorSource.name)
-                                .putString(playerBackgroundColorsKey, backgroundMode.name)
-                            if (pattern != null) edit.putString(animatedGradientKey, pattern.name)
-                            edit.commit()
-                        }
+                        updateTransportColors(colorSource, backgroundMode, pattern)
                     }
-                    val nodes = actions.fetchSemanticsNodes()
-                    assertEquals(case, if (variant == PlayerControlsType.Essential) 5 else 3, nodes.size)
-                    val orderedLabels = nodes.flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
-                        .filter { it in labels }
-                    assertEquals(case, labels, orderedLabels)
-                    assertTrue(case, nodes.all { it.boundsInRoot.width > 0f && it.boundsInRoot.height > 0f })
-                    assertTrue(case, nodes.zipWithNext().all { (left, right) -> left.boundsInRoot.right <= right.boundsInRoot.left })
+                    assertTransportActions(actions, case, variant, labels)
                     cases++
 
-                    if (backgroundMode == PlayerBackgroundColors.CoverColorGradient &&
-                        profile == GlassQuality.Performance && tint == GlassTintSource.None) {
+                    if (capturesAccentPixels(backgroundMode, profile, tint)) {
                         val pixels = play.captureToImage().toPixelMap()
                         val backdrop = backdrops.getValue(backgroundMode)
-                        val inside = pixels[pixels.width / 4, pixels.height / 2]
-                        if (shape == PlayerPlayButtonType.Rectangular || shape == PlayerPlayButtonType.Square) {
-                            assertTrue("$case: configured Play plate is visibly painted",
-                                contrastAgainst(inside, backdrop) > 1.1f)
-                        }
-                        if (variant == PlayerControlsType.Essential && shape == PlayerPlayButtonType.Disabled) {
-                            val margin = pixels[pixels.width / 8, pixels.height / 2]
-                            assertTrue("$case: background-free Play exposes the artwork",
-                                contrastAgainst(margin, backdrop) < 1.05f)
-                        }
-                        val glyphPixels = buildList {
-                            for (y in pixels.height * 2 / 5 until pixels.height * 3 / 5) {
-                                for (x in pixels.width * 2 / 5 until pixels.width * 3 / 5) add(pixels[x, y])
-                            }
-                        }
-                        val expectedAccent = when {
-                            variant == PlayerControlsType.Essential && shape == PlayerPlayButtonType.Disabled ||
-                                colorSource == PlayerControlsColors.Theme -> themeAccent
-                            colorSource == PlayerControlsColors.Cover -> coverAccent
-                            else -> null
-                        }
-                        if (expectedAccent != null) {
-                            assertTrue("$case: painted Play keeps the chosen accent", glyphPixels.any {
-                                kotlin.math.abs(it.red - expectedAccent.red) < .03f &&
-                                    kotlin.math.abs(it.green - expectedAccent.green) < .03f &&
-                                    kotlin.math.abs(it.blue - expectedAccent.blue) < .03f
-                            })
-                        } else {
-                            val plate = if (shape == PlayerPlayButtonType.Disabled) backdrop else inside
-                            val contrast = glyphPixels.maxOf { contrastAgainst(it, plate) }
-                            assertTrue("$case: painted Play has visible contrast ($contrast)", contrast >= 2.8f)
-                        }
+                        assertTransportPixels(
+                            pixels, backdrop, case, variant, shape, colorSource,
+                            themeAccent, coverAccent,
+                        )
                         pixelCases++
                     }
                 }
@@ -400,4 +363,96 @@ class PlayerTransportGlassTest {
     @Test fun `small surface has one uniform film across glyph slot and overdraw`() =
         playerTransportMaterialScenarios.`small surface has one uniform film across glyph slot and overdraw`()
 
+    private fun updateTransportColors(
+        colorSource: PlayerControlsColors,
+        backgroundMode: PlayerBackgroundColors,
+        pattern: AnimatedGradient?,
+    ) {
+        if (preferences.getString(playerControlsColorsKey, null) != colorSource.name ||
+            preferences.getString(playerBackgroundColorsKey, null) != backgroundMode.name ||
+            (pattern != null && preferences.getString(animatedGradientKey, null) != pattern.name)
+        ) {
+            val edit = preferences.edit().putString(playerControlsColorsKey, colorSource.name)
+                .putString(playerBackgroundColorsKey, backgroundMode.name)
+            if (pattern != null) edit.putString(animatedGradientKey, pattern.name)
+            edit.commit()
+        }
+    }
+
+    private fun assertTransportActions(
+        actions: SemanticsNodeInteractionCollection,
+        case: String,
+        variant: PlayerControlsType,
+        labels: List<String>,
+    ) {
+        val nodes = actions.fetchSemanticsNodes()
+        assertEquals(case, if (variant == PlayerControlsType.Essential) 5 else 3, nodes.size)
+        val orderedLabels = nodes.flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            .filter { it in labels }
+        assertEquals(case, labels, orderedLabels)
+        assertTrue(case, nodes.all { it.boundsInRoot.width > 0f && it.boundsInRoot.height > 0f })
+        assertTrue(case, nodes.zipWithNext().all { (left, right) -> left.boundsInRoot.right <= right.boundsInRoot.left })
+    }
+
+    private fun assertTransportPixels(
+        pixels: PixelMap,
+        backdrop: Color,
+        case: String,
+        variant: PlayerControlsType,
+        shape: PlayerPlayButtonType,
+        colorSource: PlayerControlsColors,
+        themeAccent: Color,
+        coverAccent: Color,
+    ) {
+        val inside = pixels[pixels.width / 4, pixels.height / 2]
+        if (shape == PlayerPlayButtonType.Rectangular || shape == PlayerPlayButtonType.Square) {
+            assertTrue("$case: configured Play plate is visibly painted",
+                contrastAgainst(inside, backdrop) > 1.1f)
+        }
+        if (variant == PlayerControlsType.Essential && shape == PlayerPlayButtonType.Disabled) {
+            val margin = pixels[pixels.width / 8, pixels.height / 2]
+            assertTrue("$case: background-free Play exposes the artwork",
+                contrastAgainst(margin, backdrop) < 1.05f)
+        }
+        val glyphPixels = buildList {
+            for (y in pixels.height * 2 / 5 until pixels.height * 3 / 5) {
+                for (x in pixels.width * 2 / 5 until pixels.width * 3 / 5) add(pixels[x, y])
+            }
+        }
+        val expectedAccent = when {
+            variant == PlayerControlsType.Essential && shape == PlayerPlayButtonType.Disabled ||
+                colorSource == PlayerControlsColors.Theme -> themeAccent
+            colorSource == PlayerControlsColors.Cover -> coverAccent
+            else -> null
+        }
+        if (expectedAccent != null) {
+            assertGlyphAccent(glyphPixels, expectedAccent, case)
+        } else {
+            val plate = if (shape == PlayerPlayButtonType.Disabled) backdrop else inside
+            val contrast = glyphPixels.maxOf { contrastAgainst(it, plate) }
+            assertTrue("$case: painted Play has visible contrast ($contrast)", contrast >= 2.8f)
+        }
+    }
+
+    private fun assertGlyphAccent(
+        glyphPixels: List<Color>,
+        expectedAccent: Color,
+        case: String,
+    ) {
+        assertTrue("$case: painted Play keeps the chosen accent", glyphPixels.any {
+            abs(it.red - expectedAccent.red) < .03f &&
+                abs(it.green - expectedAccent.green) < .03f &&
+                abs(it.blue - expectedAccent.blue) < .03f
+        })
+    }
+
+
+    private fun capturesAccentPixels(
+        backgroundMode: PlayerBackgroundColors,
+        profile: GlassQuality,
+        tint: GlassTintSource,
+    ): Boolean {
+        return backgroundMode == PlayerBackgroundColors.CoverColorGradient &&
+            profile == GlassQuality.Performance && tint == GlassTintSource.None
+    }
 }
