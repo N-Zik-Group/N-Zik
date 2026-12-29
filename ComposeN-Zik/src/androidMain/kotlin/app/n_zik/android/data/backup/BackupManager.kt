@@ -148,8 +148,6 @@ object BackupManager {
 
                 var success = true
                 val date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss"))
-                // Keep the owner identifiable when a backup is imported later.
-                val profile = owner.id
                 val parts = backupPartsOf(target)
 
                 if (parts.database) {
@@ -157,21 +155,10 @@ object BackupManager {
                 }
 
                 if (parts.settings) {
-                    ensureActive()
-                    check(ProfileWorkOwner.exists(context, owner))
-                    Timber.tag("AutoBackup").d("Starting settings backup...")
-                    val fileName = autoBackupFileName(BuildConfig.APP_NAME, profile, date, AutoBackupKind.SETTINGS)
-                    val newDocUri = writeBackupDocument(context, treeUri, "text/csv", fileName) {
-                        exportSettings(context, it, owner, includeYtb, includeDiscord, includeLastfm, includeProxy, includeGitHub)
+                    val saved = backupSettings(context, owner, treeUri, date, outputs) { uri ->
+                        exportSettings(context, uri, owner, includeYtb, includeDiscord, includeLastfm, includeProxy, includeGitHub)
                     }
-                    if (newDocUri != null) {
-                        outputs += OwnedAutoBackupRetention.Output(newDocUri, AutoBackupKind.SETTINGS)
-                        Timber.tag("AutoBackup").i("Settings backup successful to $fileName")
-                    } else {
-                        Timber.tag("AutoBackup").e("Failed to create document for settings backup")
-                        success = false
-                    }
-
+                    if (!saved) success = false
                 }
 
                 if (parts.themes) {
@@ -196,6 +183,28 @@ object BackupManager {
                 false
             }
         }
+    }
+
+    private suspend fun CoroutineScope.backupSettings(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        treeUri: Uri,
+        date: String,
+        outputs: MutableList<OwnedAutoBackupRetention.Output>,
+        export: suspend (Uri) -> Unit,
+    ): Boolean {
+        ensureActive()
+        check(ProfileWorkOwner.exists(context, owner))
+        Timber.tag("AutoBackup").d("Starting settings backup...")
+        val fileName = autoBackupFileName(BuildConfig.APP_NAME, owner.id, date, AutoBackupKind.SETTINGS)
+        val newDocUri = writeBackupDocument(context, treeUri, "text/csv", fileName, export)
+        if (newDocUri == null) {
+            Timber.tag("AutoBackup").e("Failed to create document for settings backup")
+            return false
+        }
+        outputs += OwnedAutoBackupRetention.Output(newDocUri, AutoBackupKind.SETTINGS)
+        Timber.tag("AutoBackup").i("Settings backup successful to $fileName")
+        return true
     }
 
     private suspend fun CoroutineScope.backupDatabase(

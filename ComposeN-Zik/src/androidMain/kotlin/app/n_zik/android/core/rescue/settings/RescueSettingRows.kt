@@ -24,11 +24,7 @@ internal object RescueSettingRows {
     ): Boolean = stats.imported > 0 || hasSnapshots ||
         rows.any { RemovedSettingsMigration.isRemovedKey(it.second) }
 
-    /**
-     * Stages [rows] into the editors: credential keys go to [encryptedEditor], everything else to
-     * [plainEditor]. Credential keys are skipped (never written to plain preferences) when
-     * [encryptedEditor] is null. Nothing is committed here.
-     */
+    /** Stages rows without committing. Skips credentials when the encrypted editor is unavailable. */
     fun applySettingRows(
         rows: List<Triple<String, String, String>>,
         plainEditor: SharedPreferences.Editor,
@@ -69,11 +65,7 @@ internal object RescueSettingRows {
                 SettingsPreferencesBridge.validatePlainRow(type, key, value)
                 plainEditor
             }
-            if (key == "githubBackupIdentity") {
-                require(type.equals("string", ignoreCase = true) && parseGitHubBackupIdentity(value) != null) {
-                    "Invalid GitHub identity"
-                }
-            }
+            validateBackupIdentity(type, key, value)
 
             runCatching {
                 if (stageScalar(targetEditor, type, key, value, strictValues, importedStrings, sessionRoutingKeys)) imported++
@@ -86,6 +78,14 @@ internal object RescueSettingRows {
         }
 
         return SettingsImportStats(imported, encryptedSkipped)
+    }
+
+    private fun validateBackupIdentity(type: String, key: String, value: String) {
+        if (key == "githubBackupIdentity") {
+            require(type.equals("string", ignoreCase = true) && parseGitHubBackupIdentity(value) != null) {
+                "Invalid GitHub identity"
+            }
+        }
     }
 
     private fun skipLegacyRow(
