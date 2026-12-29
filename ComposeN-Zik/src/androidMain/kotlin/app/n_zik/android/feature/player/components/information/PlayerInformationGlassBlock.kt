@@ -189,12 +189,9 @@ fun PlayerInformationGlassBlock(
     val contrastScrim = surfaceForegroundScrim()
     val scrimLayer = rememberInformationScrim(material, parent, contrastScrim)
     val underlay = if (parent != null && scrimLayer != null) rememberCombinedBackdrop(parent, scrimLayer) else parent
-    val childBackdrop = if (material) {
-        if (underlay != null) rememberCombinedBackdrop(underlay, plate) else plate
-    } else parent
+    val childBackdrop = rememberInformationChildBackdrop(material, parent, underlay, plate)
     BindInformationBackdrop(geometry, childBackdrop, material)
-    // Build the plate against its parent before exposing the rendered surface to
-    // children. The exported layer contains no child controls or seek lens.
+    // Export the plate before children draw so it never samples controls or the seek lens.
     val surface = if (material) Modifier.glassMaterial(settings.forArea(GlassArea.ActionButtons), shape,
         ownBackdrop = underlay, separateWindow = underlay == null, exportedBackdrop = plate) else Modifier
     val film = if (material) glassFilmColor(settings.forArea(GlassArea.ActionButtons), null, menu = false)
@@ -264,9 +261,7 @@ fun PlayerInformationGlassRegion(
             it.update()
         }
     }
-    // All Controls layouts paint information before the timeline. Record that
-    // sibling separately: an overflowing seek lens may sample its text/rail, but
-    // information controls must never sample their own recording or the timeline.
+    // The later timeline may sample the information row, but neither may include its own recording.
     val parent = LocalGlassContainerBackdrop.current
     val information = rememberInformationCapture(scope, key, parent)
     val precedingInformation = if (key == "timeline") scope?.informationBackdrop else null
@@ -304,6 +299,17 @@ private fun GlassSettings.capturesInformation(): Boolean =
     usesGlassMaterial(GlassArea.ActionButtons) && glassContentCaptureEnabled(this)
 
 @Composable
+private fun rememberInformationChildBackdrop(
+    material: Boolean,
+    parent: Backdrop?,
+    underlay: Backdrop?,
+    plate: LayerBackdrop,
+): Backdrop? {
+    if (!material) return parent
+    return if (underlay != null) rememberCombinedBackdrop(underlay, plate) else plate
+}
+
+@Composable
 private fun BindInformationBackdrop(
     geometry: PlayerTransportGeometry?,
     childBackdrop: Backdrop?,
@@ -333,7 +339,9 @@ private fun InformationRegionContent(
     SurfaceForegroundContent(surface,
         preferMeasuredText = true,
         content = regionContent)
-}@Composable
+}
+
+@Composable
 private fun rememberInformationCapture(scope: PlayerInformationBounds?, key: Any, parent: Backdrop?): LayerBackdrop? {
     val information = if (scope != null && key == "info" && parent != null) {
         val seek = rememberGlassSettings(GlassScope.PlayerSeek)

@@ -5,6 +5,7 @@ import kotlin.math.roundToInt
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
@@ -129,7 +130,7 @@ private fun Modifier.playerInfoInteraction(): MutableInteractionSource =
     } ?: remember { MutableInteractionSource() }
 
 /** Keeps the original row slot and glyph while giving either feedback style a full button canvas. */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PlayerInfoIconButton(
     onClick: () -> Unit,
@@ -146,6 +147,7 @@ fun PlayerInfoIconButton(
     val localHighlight = playerInfoUsesLocalHighlight(settings)
     val interaction = modifier.playerInfoInteraction()
     val connected = LocalPlayerInfoRail.current?.owns(interaction) == true
+    val feedbackEnabled = enabled && settings.enabled
     val shape = uiRoundnessShape()
     val groupMotion = LocalGlassGroupPressMotion.current
     val railMotion = LocalPlayerInfoRailMotion.current
@@ -164,10 +166,10 @@ fun PlayerInfoIconButton(
                 canvas.place((constraints.maxWidth - canvasSize) / 2, (constraints.maxHeight - canvasSize) / 2)
             }
         }.testTag("player.infoIcon.canvas.$icon")
-            .retainGlassButtonGesture(enabled && settings.enabled)
-            .glassGroupPressMotion(interaction, enabled && settings.enabled)
+            .retainGlassButtonGesture(feedbackEnabled)
+            .glassGroupPressMotion(interaction, feedbackEnabled)
             .playerInfoRailMotion(railMotion)
-            .glassButtonFeedback(interaction, shape, enabled && settings.enabled,
+            .glassButtonFeedback(interaction, shape, feedbackEnabled,
                 retainPressUntilUp = true, animateMotion = groupMotion == null,
                 drawHighlight = localHighlight && !connected, settings = settings)
             .clip(shape)
@@ -178,8 +180,9 @@ fun PlayerInfoIconButton(
                 targetState = icon?.let { it to (linked && it != R.drawable.unknown) },
                 animationSpec = tween(400),
                 modifier = Modifier.requiredSize(glyphWidth, glyphHeight).graphicsLayer {
-                    scaleX = if (settings.enabled) .85f else 1f
-                    scaleY = if (settings.enabled) .85f else 1f
+                    val glyphScale = if (settings.enabled) .85f else 1f
+                    scaleX = glyphScale
+                    scaleY = glyphScale
                 },
                 label = "playerInfoGlyph",
             ) { target ->
@@ -228,6 +231,18 @@ class PlayerInfoGlassRailScope internal constructor() {
         }
     }
 
+    internal fun surfaceBounds(visible: Boolean, padding: Float): Rect? {
+        val albumBounds = album
+        val artistBounds = artist
+        if (!visible || albumBounds == null || artistBounds == null) return null
+        return Rect(
+            minOf(albumBounds.left, artistBounds.left) - padding,
+            minOf(albumBounds.top, artistBounds.top) - padding,
+            maxOf(albumBounds.right, artistBounds.right) + padding,
+            maxOf(albumBounds.bottom, artistBounds.bottom) + padding,
+        )
+    }
+
     internal fun boundsOf(coordinates: LayoutCoordinates): Rect? =
         hostCoordinates?.takeIf { it.isAttached }?.localBoundingBoxOf(coordinates, clipBounds = false)
 
@@ -262,20 +277,13 @@ fun PlayerInfoGlassRail(
 ) {
     val settings = settings.inScope(GlassScope.PlayerInformation)
     val scope = remember(iconsVisible) { PlayerInfoGlassRailScope() }
-    val album = scope.album
-    val artist = scope.artist
     val padding = with(LocalDensity.current) { 6.dp.toPx() }
     val material = settings.usesGlassMaterial(GlassArea.ActionButtons)
     val actionSettings = settings.forArea(GlassArea.ActionButtons)
     val contour = settings.usesGlassContour(GlassArea.ActionButtons)
     val shape = uiRoundnessShape()
     val backdrop = LocalGlassContainerBackdrop.current
-    val bounds = if (iconsVisible && (material || contour) && album != null && artist != null) Rect(
-        minOf(album.left, artist.left) - padding,
-        minOf(album.top, artist.top) - padding,
-        maxOf(album.right, artist.right) + padding,
-        maxOf(album.bottom, artist.bottom) + padding,
-    ) else null
+    val bounds = scope.surfaceBounds(iconsVisible && (material || contour), padding)
     val motion = if (material && isGlassMotionAllowed() && bounds != null) {
         val coroutineScope = rememberCoroutineScope()
         val controller = remember(coroutineScope) { GlassGroupPressMotion(InteractiveHighlight(coroutineScope)) }

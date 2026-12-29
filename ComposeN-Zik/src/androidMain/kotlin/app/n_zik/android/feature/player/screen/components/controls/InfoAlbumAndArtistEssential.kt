@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -238,9 +236,7 @@ private fun RowScope.EssentialTitle(
                     style = TextStyle(
                         drawStyle = Stroke(width = 1.5f, join = StrokeJoin.Round),
                         textAlign = TextAlign.Center,
-                        color = if (!textoutline) Color.Transparent
-                        else if (titleSurface != null) opposingTextOutlineColor(titleColor, 0.5f)
-                        else playerTextOutlineColor(colorPalette().isDark, 0.5f),
+                        color = essentialOutlineColor(textoutline, titleSurface, titleColor),
                         fontStyle = typography().l.bold.fontStyle,
                         fontWeight = typography().l.bold.fontWeight,
                         fontSize = typography().l.bold.fontSize,
@@ -251,6 +247,13 @@ private fun RowScope.EssentialTitle(
             }
         }
     }
+}
+
+@Composable
+private fun essentialOutlineColor(enabled: Boolean, surface: Color?, text: Color): Color = when {
+    !enabled -> Color.Transparent
+    surface != null -> opposingTextOutlineColor(text, 0.5f)
+    else -> playerTextOutlineColor(colorPalette().isDark, 0.5f)
 }
 
 @UnstableApi
@@ -316,9 +319,7 @@ private fun EssentialArtist(
                 style = TextStyle(
                     drawStyle = Stroke(width = 1.5f, join = StrokeJoin.Round),
                     textAlign = TextAlign.Center,
-                    color = if (!textoutline) Color.Transparent
-                    else if (artistSurface != null) opposingTextOutlineColor(artistColor, 0.5f)
-                    else playerTextOutlineColor(colorPalette().isDark, 0.5f),
+                    color = essentialOutlineColor(textoutline, artistSurface, artistColor),
                     fontStyle = typography().m.bold.fontStyle,
                     fontSize = typography().m.bold.fontSize,
                     fontFamily = typography().m.bold.fontFamily

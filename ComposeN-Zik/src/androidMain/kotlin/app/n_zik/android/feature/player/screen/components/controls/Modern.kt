@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
@@ -85,6 +84,7 @@ import app.n_zik.android.feature.player.components.controls.playerTransportSurfa
 import app.n_zik.android.feature.player.options.PlayerPlayButtonType
 import app.n_zik.android.playback.services.PlayerServiceModern
 
+/** Renders Modern transport controls with the selected play-button style. */
 @AndroidOptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -128,131 +128,128 @@ fun ControlsModern(
     )
     val nextLabel = stringResource(R.string.player_action_next)
 
-  if (playerPlayButtonType != PlayerPlayButtonType.Disabled) {
+    if (playerPlayButtonType != PlayerPlayButtonType.Disabled) {
         ModernSkipButton(
             previousEnabled, previousLabel, R.drawable.play_skip_back, rotationAngle,
             transportFilm, transportSettings, transportGlass, controlsColorText,
         ) { actions.skip(false) }
 
-      if (playerPlayButtonType == PlayerPlayButtonType.CircularRibbed){
-          val playShape = playerTransportPlayShape(playerPlayButtonType, rotationAngle)
-          Box(
-             contentAlignment = Alignment.Center,
-             modifier = Modifier
-                 .playerTransportAction(playPauseLabel)
-                 .playerTransportFeedback(playInteraction, playShape)
-                 .clip(playShape)
-                 .combinedClickable(
-                     indication = playerTransportIndication(nativeControlIndication()),
-                     interactionSource = playInteraction,
-                     onClick = actions.togglePlayback,
-                     onLongClick = actions.showSpeedDialog
-                 )
+        if (playerPlayButtonType == PlayerPlayButtonType.CircularRibbed) {
+            val playShape = playerTransportPlayShape(playerPlayButtonType, rotationAngle)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .playerTransportAction(playPauseLabel)
+                    .playerTransportFeedback(playInteraction, playShape)
+                    .clip(playShape)
+                    .combinedClickable(
+                        indication = playerTransportIndication(nativeControlIndication()),
+                        interactionSource = playInteraction,
+                        onClick = actions.togglePlayback,
+                        onLongClick = actions.showSpeedDialog
+                    )
+            ) {
+                ModernRibbedPlayContent(
+                    transportGlass = transportGlass,
+                    playFilm = playFilm,
+                    transportSettings = transportSettings,
+                    playerPlayButtonType = playerPlayButtonType,
+                    rotationAngle = { rotationAngle },
+                    isBuffering = isBuffering,
+                    shouldBePlaying = shouldBePlaying,
+                    transportPlate = transportPlate,
+                    playBackdrop = playBackdrop,
+                    controlsColorText = controlsColorText,
+                    measurePlayGlyph = measurePlayGlyph,
+                )
+            }
+        } else {
+            CustomElevatedButton(
+                glassTransport = true,
+                backgroundColor = playerTransportNativeFill(playFilm, transportSettings),
+                onClick = actions.togglePlayback,
+                onLongClick = actions.showSpeedDialog,
+                modifier = Modifier
+                    .modernTransportShadow(transportGlass)
+                    .clip(uiRoundnessShape())
+                    .playerTransportAction(playPauseLabel)
+                    .width(playerPlayButtonType.width.dp)
+                    .height(playerPlayButtonType.height.dp)
+                    .playerTransportSurface(playFilm, settings = transportSettings, drawShadow = false)
+            ) {
+                TransportPlayGlyph(
+                    isBuffering, shouldBePlaying, transportPlate, playBackdrop, measurePlayGlyph,
+                    size = 30.dp,
+                    rotationAngle = { rotationAngle },
+                ) {
+                    playerControlGlyphColor(controlsColorText, transportPlate, measuredBackdrop = playBackdrop)
+                }
 
-          ) {
-              ModernRibbedPlayContent(
-                  transportGlass = transportGlass,
-                  playFilm = playFilm,
-                  transportSettings = transportSettings,
-                  playerPlayButtonType = playerPlayButtonType,
-                  rotationAngle = { rotationAngle },
-                  isBuffering = isBuffering,
-                  shouldBePlaying = shouldBePlaying,
-                  transportPlate = transportPlate,
-                  playBackdrop = playBackdrop,
-                  controlsColorText = controlsColorText,
-                  measurePlayGlyph = measurePlayGlyph,
-              )
-          }
-      }
-      else {
-          CustomElevatedButton(
-          glassTransport = true,
-              backgroundColor = playerTransportNativeFill(playFilm, transportSettings),
-              onClick = actions.togglePlayback,
-              onLongClick = actions.showSpeedDialog,
-              modifier = Modifier
-                  .then(if (transportGlass) Modifier.playerTransportOuterShadow() else Modifier.doubleShadowDrop(uiRoundnessShape(), 4.dp, 8.dp))
-                  .clip(uiRoundnessShape())
-
-                  .playerTransportAction(playPauseLabel)
-                  .width(playerPlayButtonType.width.dp)
-                  .height(playerPlayButtonType.height.dp)
-                  .playerTransportSurface(playFilm, settings = transportSettings, drawShadow = false)
-
-          ) {
-              TransportPlayGlyph(
-                  isBuffering, shouldBePlaying, transportPlate, playBackdrop, measurePlayGlyph,
-                  size = 30.dp,
-                  rotationAngle = { rotationAngle },
-              ) {
-                  playerControlGlyphColor(controlsColorText, transportPlate, measuredBackdrop = playBackdrop)
-              }
-
-              TransportSpeedLabel(playbackSpeed, transportPlate, playerPlayButtonType)
-          }
-      }
+                TransportSpeedLabel(playbackSpeed, transportPlate, playerPlayButtonType)
+            }
+        }
 
         ModernSkipButton(
             nextEnabled, nextLabel, R.drawable.play_skip_forward, rotationAngle,
             transportFilm, transportSettings, transportGlass, controlsColorText,
         ) { actions.skip(true) }
-  }
-
-  if (playerPlayButtonType == PlayerPlayButtonType.Disabled) {
-
-      Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceEvenly,
-          modifier = Modifier
-              .fillMaxWidth()
-      ) {
+    } else {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier
+                .fillMaxWidth()
+        ) {
             ModernBareSkip(
                 previousInteraction, previousEnabled, previousLabel, R.drawable.play_skip_back,
                 controlsColorText, rotationAngle,
             ) { actions.skip(false) }
 
-          PlayerTransportControlMotion(playInteraction,
-              modifier = Modifier) {
-              Icon(
-                  painter = painterResource(if (shouldBePlaying) R.drawable.pause else R.drawable.play),
-                  contentDescription = null,
-                  modifier = Modifier
-                      .offset(x = 0.dp, y = 0.dp)
-                      .blur(7.dp)
-                      .size(54.dp)
-                      .rotate(rotationAngle),
-                  tint = Color.Black
-              )
-              Image(
-                  painter = painterResource(if (shouldBePlaying) R.drawable.pause else R.drawable.play),
-                  contentDescription = null,
-                  colorFilter = ColorFilter.tint(playerControlGlyphColor(controlsColorText, measuredBackdrop = playBackdrop)),
-                  modifier = Modifier
-                      .rotate(rotationAngle)
-                      .size(44.dp)
-                      .align(Alignment.Center)
-                      .then(measurePlayGlyph)
-                      .playerTransportAction(playPauseLabel)
-                      .playerTransportFeedback(playInteraction, enabled = true)
-                      .clip(uiRoundnessShape()).combinedClickable(
-                          interactionSource = playInteraction,
-                          indication = null,
-                          onClick = actions.togglePlayback,
-                          onLongClick = actions.showSpeedDialog
-                      )
-              )
-
-          }
+            PlayerTransportControlMotion(playInteraction, modifier = Modifier) {
+                val playIcon = if (shouldBePlaying) R.drawable.pause else R.drawable.play
+                Icon(
+                    painter = painterResource(playIcon),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .offset(x = 0.dp, y = 0.dp)
+                        .blur(7.dp)
+                        .size(54.dp)
+                        .rotate(rotationAngle),
+                    tint = Color.Black
+                )
+                Image(
+                    painter = painterResource(playIcon),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(playerControlGlyphColor(controlsColorText, measuredBackdrop = playBackdrop)),
+                    modifier = Modifier
+                        .rotate(rotationAngle)
+                        .size(44.dp)
+                        .align(Alignment.Center)
+                        .then(measurePlayGlyph)
+                        .playerTransportAction(playPauseLabel)
+                        .playerTransportFeedback(playInteraction, enabled = true)
+                        .clip(uiRoundnessShape()).combinedClickable(
+                            interactionSource = playInteraction,
+                            indication = null,
+                            onClick = actions.togglePlayback,
+                            onLongClick = actions.showSpeedDialog
+                        )
+                )
+            }
 
             ModernBareSkip(
                 nextInteraction, nextEnabled, nextLabel, R.drawable.play_skip_forward,
                 controlsColorText, rotationAngle,
             ) { actions.skip(true) }
-      }
-  }
-
+        }
+    }
 }
+
+@Composable
+private fun Modifier.modernTransportShadow(transportGlass: Boolean): Modifier = then(
+    if (transportGlass) Modifier.playerTransportOuterShadow()
+    else Modifier.doubleShadowDrop(uiRoundnessShape(), 4.dp, 8.dp),
+)
 
 @Composable
 private fun ModernSkipButton(
@@ -274,7 +271,7 @@ private fun ModernSkipButton(
       onClick = onClick,
       modifier = Modifier
           .size(55.dp)
-          .then(if (transportGlass) Modifier.playerTransportOuterShadow() else Modifier.doubleShadowDrop(uiRoundnessShape(), 4.dp, 8.dp))
+          .modernTransportShadow(transportGlass)
           .clip(uiRoundnessShape())
           .playerTransportAction(label)
           .alpha(if (enabled) 1f else 0.38f)

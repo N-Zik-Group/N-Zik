@@ -1,7 +1,11 @@
 package app.n_zik.android.feature.player.components.information
 
+import java.util.concurrent.TimeUnit
+
 import android.app.Application
 import android.os.Looper
+import androidx.annotation.OptIn as AndroidOptIn
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,9 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
@@ -32,41 +38,43 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.data.models.library.Info
-import app.n_zik.android.data.models.ui.UiMedia
-import app.n_zik.android.feature.player.screen.components.controls.InfoAlbumAndArtistModern
-import app.n_zik.android.design.styling.BoundedCornerSize
-import app.n_zik.android.data.settings.playerInfoShowIconsKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.R
-import app.n_zik.android.design.glass.feedback.GlassRippleProvider
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassAreaMode
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.design.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
-import app.n_zik.android.design.glass.policy.glassEnabledKey
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.Shadows.shadowOf
-import java.util.concurrent.TimeUnit
+
+import app.n_zik.android.R
+import app.n_zik.android.data.models.library.Info
+import app.n_zik.android.data.models.ui.UiMedia
+import app.n_zik.android.data.settings.playerInfoShowIconsKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.design.glass.feedback.GlassRippleProvider
+import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassAreaMode
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.design.glass.policy.glassEnabledKey
+import app.n_zik.android.design.styling.BoundedCornerSize
+import app.n_zik.android.feature.player.screen.components.controls.InfoAlbumAndArtistModern
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class, qualifiers = "w800dp-h600dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@AndroidOptIn(UnstableApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 class PlayerInfoGlassRailTest {
     private val playerInfoRailGeometryScenarios by lazy {
         PlayerInfoRailGeometryScenarios(
@@ -79,6 +87,17 @@ class PlayerInfoGlassRailTest {
     private val preferences get() = ApplicationProvider.getApplicationContext<Application>().preferences
 
     @Before fun setup() { preferences.edit().clear().putBoolean(glassEnabledKey, true).commit() }
+
+    @Test fun `rail waits for both measured slots and clears the surface when a slot disappears`() {
+        val scope = PlayerInfoGlassRailScope()
+        scope.album = Rect(6f, 4f, 36f, 26f)
+        assertNull(scope.surfaceBounds(visible = true, padding = 6f))
+        scope.artist = Rect(10f, 35f, 39f, 59f)
+        assertEquals(Rect(0f, -2f, 45f, 65f), scope.surfaceBounds(visible = true, padding = 6f))
+        assertNull(scope.surfaceBounds(visible = false, padding = 6f))
+        scope.album = null
+        assertNull(scope.surfaceBounds(visible = true, padding = 6f))
+    }
 
     @Test fun `album and artist each fill one measured glass half with rounded inner and outer corners`() =
         verifyRailHighlights(48.dp)
@@ -200,7 +219,7 @@ class PlayerInfoGlassRailTest {
         compose.mainClock.autoAdvance = false
         compose.runOnIdle {
             icon.value = R.drawable.person
-            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            Snapshot.sendApplyNotifications()
         }
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(320)
@@ -251,7 +270,7 @@ class PlayerInfoGlassRailTest {
         fun updateTrack(update: () -> Unit) {
             compose.runOnIdle {
                 update()
-                androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+                Snapshot.sendApplyNotifications()
             }
             compose.mainClock.advanceTimeByFrame()
         }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +50,6 @@ import app.n_zik.android.data.settings.playerSwapControlsWithTimelineKey
 import app.n_zik.android.data.settings.playerTimelineSizeKey
 import app.n_zik.android.data.settings.playerTimelineTypeKey
 import app.n_zik.android.data.settings.playerTypeKey
-import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.glassEnabledKey
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
@@ -91,55 +89,64 @@ internal class PlayerPortraitControlsBudgetScenarios(
         val playerType = mutableStateOf(PlayerType.Essential)
         var minimumControlsHeight = 0
         setPortraitContent(glass, viewportHeight, headerHeight, nextTrack, playerType) { minimumControlsHeight = it }
-        val heights = if (swappedPreset) listOf(800.dp, 900.dp) else listOf(700.dp, 800.dp, 900.dp)
-        val infoTypes = if (swappedPreset) listOf(PlayerInfoType.Modern) else PlayerInfoType.entries
-        val playerTypes = if (swappedPreset) listOf(PlayerType.Essential) else PlayerType.entries
         val naturalTimelineOffsets = mutableMapOf<Boolean, Float>()
         val naturalBottomGaps = mutableMapOf<Boolean, Float>()
-        for (height in heights) for (info in infoTypes)
-            for (type in playerTypes) {
-                val native = mutableMapOf<String, Rect>()
-                var nativeInformationTop = 0f
-                for (enabled in listOf(false, true, false)) {
-                    compose.runOnIdle {
-                        viewportHeight.value = height
-                        headerHeight.value = if (height == 700.dp) 64.dp else 44.dp
-                        nextTrack.value = !swappedPreset && height == 900.dp
-                        playerType.value = type
-                        glass.value = enabled
-                        applyBudgetPreferences(enabled, type, info, swappedPreset)
-                        Snapshot.sendApplyNotifications()
-                    }
-                    awaitBudgetFrame(swappedPreset, native)
-                    val context = "height=$height info=$info player=$type glass=$enabled"
-                    val (expectedArtwork, surplus, informationTop) = measuredArtworkBudget(
-                        nextTrack, minimumControlsHeight, context, enabled, type,
-                    )
-                    if (native.isEmpty()) nativeInformationTop = informationTop
-                    assertEquals("100 percent artwork takes all room left after the measured minimum $context",
-                        expectedArtwork, bounds("parity.artwork").height, 1f)
-                    val cover = bounds("parity.cover")
-                    assertEquals("A constrained cover stays square $context", expectedArtwork, cover.width, 1f)
-                    assertEquals("A constrained cover uses its whole slot $context", expectedArtwork, cover.height, 1f)
-                    assertEquals("Only surplus space may fund the Glass separation $context", informationTop,
-                        bounds("parity.controls").top, 1f)
-                    if (swappedPreset) {
-                        assertSwappedGaps(
-                            surplus, informationTop, enabled, naturalTimelineOffsets,
-                            naturalBottomGaps,
-                        )
-                        continue
-                    }
-                    if (expectedArtwork < bounds("parity.viewport").width - 1f)
-                        assertEquals("Shrunk artwork leaves no arbitrary flexible control whitespace $context",
-                            minimumControlsHeight.toFloat(), bounds("parity.controls").height, 1f)
-                    assertBaselineOffsets(native, informationTop, nativeInformationTop, context)
-                    assertToolbarAndMetadata(context, enabled)
-                    assertReflowFrames(nextTrack, enabled, context)
-                    assertSettledPosition(nextTrack, enabled, context)
+        forEachPortraitBudget(swappedPreset) { height, info, type ->
+            val native = mutableMapOf<String, Rect>()
+            var nativeInformationTop = 0f
+            for (enabled in listOf(false, true, false)) {
+                compose.runOnIdle {
+                    viewportHeight.value = height
+                    headerHeight.value = if (height == 700.dp) 64.dp else 44.dp
+                    nextTrack.value = !swappedPreset && height == 900.dp
+                    playerType.value = type
+                    glass.value = enabled
+                    applyBudgetPreferences(enabled, type, info, swappedPreset)
+                    Snapshot.sendApplyNotifications()
                 }
-                compose.mainClock.autoAdvance = true
+                awaitBudgetFrame(swappedPreset, native)
+                val context = "height=$height info=$info player=$type glass=$enabled"
+                val (expectedArtwork, surplus, informationTop) = measuredArtworkBudget(
+                    nextTrack, minimumControlsHeight, context, enabled, type,
+                )
+                if (native.isEmpty()) nativeInformationTop = informationTop
+                assertEquals("100 percent artwork takes all room left after the measured minimum $context",
+                    expectedArtwork, bounds("parity.artwork").height, 1f)
+                val cover = bounds("parity.cover")
+                assertEquals("A constrained cover stays square $context", expectedArtwork, cover.width, 1f)
+                assertEquals("A constrained cover uses its whole slot $context", expectedArtwork, cover.height, 1f)
+                assertEquals("Only surplus space may fund the Glass separation $context", informationTop,
+                    bounds("parity.controls").top, 1f)
+                if (swappedPreset) {
+                    assertSwappedGaps(
+                        surplus, informationTop, enabled, naturalTimelineOffsets,
+                        naturalBottomGaps,
+                    )
+                    continue
+                }
+                if (expectedArtwork < bounds("parity.viewport").width - 1f)
+                    assertEquals("Shrunk artwork leaves no arbitrary flexible control whitespace $context",
+                        minimumControlsHeight.toFloat(), bounds("parity.controls").height, 1f)
+                assertBaselineOffsets(native, informationTop, nativeInformationTop, context)
+                assertToolbarAndMetadata(context, enabled)
+                assertReflowFrames(nextTrack, enabled, context)
+                assertSettledPosition(nextTrack, enabled, context)
             }
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    private fun forEachPortraitBudget(
+        swappedPreset: Boolean,
+        check: (Dp, PlayerInfoType, PlayerType) -> Unit,
+    ) {
+        if (swappedPreset) {
+            for (height in listOf(800.dp, 900.dp)) check(height, PlayerInfoType.Modern, PlayerType.Essential)
+            return
+        }
+        for (height in listOf(700.dp, 800.dp, 900.dp)) for (info in PlayerInfoType.entries) {
+            for (type in PlayerType.entries) check(height, info, type)
+        }
     }
 
     private data class ArtworkBudget(val expectedArtwork: Float, val surplus: Float, val informationTop: Float)
@@ -164,6 +171,7 @@ internal class PlayerPortraitControlsBudgetScenarios(
         val informationTop = bounds("parity.header").bottom + expectedArtwork + gap
         return ArtworkBudget(expectedArtwork, surplus, informationTop)
     }
+
     private fun setPortraitContent(
         glass: MutableState<Boolean>,
         viewportHeight: MutableState<Dp>,

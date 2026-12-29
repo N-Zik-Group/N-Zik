@@ -11,12 +11,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.hasClickAction
@@ -167,20 +164,8 @@ class PlayerControlsTimelineLayoutTest {
                         (native.first().left + native.last().right) / 2f, 1f)
                     val slotWidth = with(compose.density) { (w - size.size.dp * 2).toPx() }
                     val maxWidth = with(compose.density) { (w - minOf(size.size.dp, 10.dp) * 2).toPx() }
-                    // Modern Disabled uses a 54dp shadow/layout frame around its 44dp
-                    // centered play hit target and 54dp skip frames around 34dp targets.
-                    // SpaceEvenly distributes the frames; clickable glyph gaps include
-                    // their inner padding. Assert the native frames' actual arrangement.
-                    val disabledModern = variant == PlayerControlsType.Modern &&
-                        style == PlayerPlayButtonType.Disabled
                     val essential = variant == PlayerControlsType.Essential
-                    // Small Essential controls draw and accept input on 46dp canvases, but
-                    // keep their original 26dp Row slots. Intrinsic fitting reserves the canvas.
-                    val frameWidths = if (disabledModern) List(3) { with(compose.density) { 54.dp.toPx() } }
-                        else native.mapIndexed { index, bounds ->
-                            if (essential && index in listOf(0, native.lastIndex))
-                                with(compose.density) { 26.dp.toPx() } else bounds.width
-                        }
+                    val frameWidths = transportFrameWidths(native, variant, style)
                     val usedWidth = frameWidths.sum()
                     val minimumEnvelopeWidth = if (essential) native.sumOf { it.width.toDouble() }.toFloat() else usedWidth
                     val transportWidth = maxOf(slotWidth, minimumEnvelopeWidth + with(compose.density) { 20.dp.toPx() })
@@ -199,6 +184,23 @@ class PlayerControlsTimelineLayoutTest {
                     assertEquals("Glass retains corrected native transport $w $size $variant $style", native,
                         compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot })
                 }
+    }
+
+    private fun transportFrameWidths(
+        native: List<Rect>,
+        variant: PlayerControlsType,
+        style: PlayerPlayButtonType,
+    ): List<Float> {
+        // SpaceEvenly distributes the 54dp frames around 44dp play and 34dp skip targets.
+        if (variant == PlayerControlsType.Modern && style == PlayerPlayButtonType.Disabled) {
+            return List(3) { with(compose.density) { 54.dp.toPx() } }
+        }
+        // Essential keeps its 26dp end slots even when their input canvases reach 46dp.
+        return native.mapIndexed { index, bounds ->
+            if (variant == PlayerControlsType.Essential && index in listOf(0, native.lastIndex)) {
+                with(compose.density) { 26.dp.toPx() }
+            } else bounds.width
+        }
     }
 
     @Test @Config(qualifiers = "w800dp-h400dp-land")
@@ -302,27 +304,37 @@ class PlayerControlsTimelineLayoutTest {
             }
         } }
         val checks = PlayerTransportBalanceChecks(compose)
-        for (size in if (focused) listOf(PlayerTimelineSize.Small) else PlayerTimelineSize.entries)
-            for (info in if (focused) listOf(PlayerInfoType.Essential) else PlayerInfoType.entries)
-            for (controls in if (focused) listOf(PlayerControlsType.Modern)
-                else PlayerControlsType.entries)
-                for (swapped in listOf(false, true)) for (enabled in listOf(false, true)) {
-                    compose.runOnIdle {
-                        glass.value = enabled
-                        preferences.edit().putBoolean(glassEnabledKey, enabled)
-                            .putString(playerTypeKey, PlayerType.Essential.name)
-                            .putString(playerInfoTypeKey, info.name)
-                            .putString(playerControlsTypeKey, controls.name)
-                            .putString(playerTimelineSizeKey, size.name)
-                            .putBoolean(playerSwapControlsWithTimelineKey, swapped)
-                            .putString(playerTimelineTypeKey,
-                                PlayerTimelineType.Default.name).commit()
-                    }
-                    checks.assertBalance(
-                        portrait, focused, controls, swapped, enabled, size, info,
-                        viewportSize, portraitLayout, translation,
-                    )
+        forEachTransportLayout(focused) { size, info, controls ->
+            for (swapped in listOf(false, true)) for (enabled in listOf(false, true)) {
+                compose.runOnIdle {
+                    glass.value = enabled
+                    preferences.edit().putBoolean(glassEnabledKey, enabled)
+                        .putString(playerTypeKey, PlayerType.Essential.name)
+                        .putString(playerInfoTypeKey, info.name)
+                        .putString(playerControlsTypeKey, controls.name)
+                        .putString(playerTimelineSizeKey, size.name)
+                        .putBoolean(playerSwapControlsWithTimelineKey, swapped)
+                        .putString(playerTimelineTypeKey, PlayerTimelineType.Default.name).commit()
                 }
+                checks.assertBalance(
+                    portrait, focused, controls, swapped, enabled, size, info,
+                    viewportSize, portraitLayout, translation,
+                )
+            }
+        }
+    }
+
+    private fun forEachTransportLayout(
+        focused: Boolean,
+        check: (PlayerTimelineSize, PlayerInfoType, PlayerControlsType) -> Unit,
+    ) {
+        if (focused) {
+            check(PlayerTimelineSize.Small, PlayerInfoType.Essential, PlayerControlsType.Modern)
+            return
+        }
+        for (size in PlayerTimelineSize.entries) for (info in PlayerInfoType.entries) {
+            for (controls in PlayerControlsType.entries) check(size, info, controls)
+        }
     }
 
     @Test @Config(qualifiers = "w800dp-h1200dp-port")
