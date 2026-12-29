@@ -69,12 +69,7 @@ class ExportSongsToCSVDialog private constructor(
         ) = rememberExport(
             playlistName,
             playlistBrowseId,
-            capture = {
-                if (selectionActive()) {
-                    val selected = songs().toList()
-                    if (selected.isEmpty()) null else ({ selected })
-                } else ({ songs() })
-            },
+            capture = { captureSongExport(selectionActive(), songs) },
             selectionActive = selectionActive,
         )
 
@@ -91,6 +86,63 @@ class ExportSongsToCSVDialog private constructor(
             requireCapture = requireCapture, selectionActive = selectionActive,
             browsingRestoreScope = browsingRestoreScope,
         )
+
+        private fun captureSongExport(
+            selectedOnly: Boolean,
+            songs: () -> List<Song>,
+        ): (suspend () -> List<Song>?)? {
+            if (!selectedOnly) return { songs() }
+            val selected = songs().toList()
+            if (selected.isEmpty()) return null
+            return { selected }
+        }
+
+        private fun writeExport(
+            uri: Uri,
+            savedPlaylistBrowseId: String,
+            savedPlaylistName: String,
+            selectedExport: Boolean,
+            restoreBrowsing: Boolean,
+            savedBrowsingScope: String?,
+            currentScope: () -> String?,
+            capture: () -> (suspend () -> List<Song>?)?,
+            load: (suspend () -> List<Song>?)?,
+        ) {
+            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+                try {
+                    val readyLoad = if (restoreBrowsing && savedBrowsingScope != null) {
+                        awaitRestoredExportPayload(savedBrowsingScope, currentScope, capture)
+                    } else load
+                    val songs = readyLoad?.invoke()
+                    // The picker can return an existing document, so leave it untouched without a valid payload.
+                    if (restoreBrowsing && readyLoad != null && savedBrowsingScope != currentScope()) {
+                        Toaster.e(R.string.common_load_failed)
+                        return@launch
+                    }
+                    if (songs == null) {
+                        if (readyLoad == null) {
+                            Toaster.e(if (selectedExport) R.string.export_selection_lost else R.string.common_load_failed)
+                        }
+                        return@launch
+                    }
+                    if (songs.isEmpty()) {
+                        Toaster.w(R.string.player_no_song_found)
+                        return@launch
+                    }
+                    val songsToWrite = songs.map { SongCSV(it, savedPlaylistBrowseId, savedPlaylistName) }
+                    val stream = checkNotNull(appContext().contentResolver.openOutputStream(uri)) {
+                        "Document provider did not open the playlist export"
+                    }
+                    stream.use { output -> writeToCsvFile(output, songsToWrite) }
+                    Toaster.done()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Timber.tag("ExportSongsToCSVDialog").e(error, "Could not write the playlist CSV")
+                    Toaster.e(R.string.common_error_title)
+                }
+            }
+        }
 
         @Composable
         private fun rememberExport(
@@ -121,47 +173,16 @@ class ExportSongsToCSVDialog private constructor(
                 pendingPlaylistName.value = null
                 pendingPlaylistBrowseId.value = null
                 if (uri == null) return@rememberLauncherForActivityResult
-                val restoreBrowsing = !selectedExport && !requireCapture && captured == null &&
-                    latestBrowsingScope.value != null
+                val restoreBrowsing = canRestoreBrowsing(selectedExport, requireCapture, captured, latestBrowsingScope.value)
                 val load = resolveExportPayload(selectedExport || requireCapture || restoreBrowsing, captured) {
                     latestCapture.value()
                 }
-                NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                    try {
-                        val readyLoad = if (restoreBrowsing && savedBrowsingScope != null) {
-                            awaitRestoredExportPayload(savedBrowsingScope, { latestBrowsingScope.value?.invoke() }) {
-                                latestCapture.value()
-                            }
-                        } else load
-                        val songs = readyLoad?.invoke()
-                        // The picker can return an existing document, so leave it untouched without a valid payload.
-                        if (restoreBrowsing && readyLoad != null && savedBrowsingScope != latestBrowsingScope.value?.invoke()) {
-                            Toaster.e(R.string.common_load_failed)
-                            return@launch
-                        }
-                        if (songs == null) {
-                            if (readyLoad == null) {
-                                Toaster.e(if (selectedExport) R.string.export_selection_lost else R.string.common_load_failed)
-                            }
-                            return@launch
-                        }
-                        if (songs.isEmpty()) {
-                            Toaster.w(R.string.player_no_song_found)
-                            return@launch
-                        }
-                        val songsToWrite = songs.map { SongCSV(it, savedPlaylistBrowseId, savedPlaylistName) }
-                        val stream = checkNotNull(appContext().contentResolver.openOutputStream(uri)) {
-                            "Document provider did not open the playlist export"
-                        }
-                        stream.use { output -> writeToCsvFile(output, songsToWrite) }
-                        Toaster.done()
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        Timber.tag("ExportSongsToCSVDialog").e(error, "Could not write the playlist CSV")
-                        Toaster.e(R.string.common_error_title)
-                    }
-                }
+                writeExport(
+                    uri, savedPlaylistBrowseId, savedPlaylistName, selectedExport, restoreBrowsing, savedBrowsingScope,
+                    currentScope = { latestBrowsingScope.value?.invoke() },
+                    capture = { latestCapture.value() },
+                    load = load,
+                )
             }
             return ExportSongsToCSVDialog(
                 remember(playlistName) { mutableStateOf(TextFieldValue(playlistName)) },
@@ -187,6 +208,16 @@ class ExportSongsToCSVDialog private constructor(
                     }
                 },
             )
+        }
+
+        private fun canRestoreBrowsing(
+            selectedExport: Boolean,
+            requireCapture: Boolean,
+            captured: (suspend () -> List<Song>?)?,
+            browsingScope: (() -> String?)?,
+        ): Boolean {
+            return !selectedExport && !requireCapture && captured == null &&
+                browsingScope != null
         }
     }
 

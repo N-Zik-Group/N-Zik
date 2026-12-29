@@ -53,14 +53,8 @@ internal fun ProfileCardSurface(
         else interactionModifier
     // Opaque legacy modifiers retain their original card semantics/mask. Real profile
     // owners use the explicit callback so the skin can relinquish accessibility safely.
-    if ((settings.usesGlassMaterial(GlassArea.ActionButtons) || settings.enabled && settings.mode(GlassArea.Switches) != GlassAreaMode.Disabled) && (onClick != null || interactionModifier == Modifier)) {
-        val accessible = if (onClick != null) Modifier.semantics(mergeDescendants = true) {
-            if (!enabled) disabled()
-            semanticsOnClick {
-                if (enabled) onClick()
-                enabled
-            }
-        } else Modifier
+    if (settings.needsControlOverflow() && (onClick != null || interactionModifier == Modifier)) {
+        val accessible = profileCardSemantics(onClick, enabled)
         GlassMaterialContainerScope(
             modifier = Modifier,
             materialSource = sourceBackdrop.takeIf { material },
@@ -102,4 +96,18 @@ internal fun ProfileCardSurface(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         content = content,
     )
+}
+
+private fun GlassSettings.needsControlOverflow(): Boolean =
+    usesGlassMaterial(GlassArea.ActionButtons) || enabled && mode(GlassArea.Switches) != GlassAreaMode.Disabled
+
+private fun profileCardSemantics(onClick: (() -> Unit)?, enabled: Boolean): Modifier {
+    if (onClick == null) return Modifier
+    return Modifier.semantics(mergeDescendants = true) {
+        if (!enabled) disabled()
+        semanticsOnClick {
+            if (enabled) onClick()
+            enabled
+        }
+    }
 }

@@ -1,16 +1,13 @@
 package app.n_zik.android.data.backup.restore
 
-import android.app.Application
-import android.content.ContextWrapper
-import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.profiles.preferences.setActiveProfile
-import app.n_zik.android.data.profiles.cleanup.CleanupAction
-import app.n_zik.android.data.profiles.cleanup.DeferredProfileCleanup
-import app.n_zik.android.data.profiles.cleanup.captureFiles
-import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 import java.io.DataOutputStream
 import java.io.File
 import java.io.RandomAccessFile
+import java.nio.channels.FileLock
+
+import android.app.Application
+import android.content.ContextWrapper
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -22,7 +19,16 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+
 import app.n_zik.android.data.backup.database.DatabaseBackup
+import app.n_zik.android.data.profiles.cleanup.CleanupAction
+import app.n_zik.android.data.profiles.cleanup.DeferredProfileCleanup
+import app.n_zik.android.data.profiles.cleanup.captureFiles
+import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
+import app.n_zik.android.data.profiles.preferences.setActiveProfile
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
+import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
+import app.n_zik.android.data.profiles.storage.profileStorageIdentity
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -36,6 +42,28 @@ class DatabaseRestoreJournalTest {
     }
 
     @get:Rule val tmp = TemporaryFolder()
+    private val initialOwner = boundProcessStorageIdentity()
+
+    // Robolectric reuses the process across suites. Only this fixture's lease ends here.
+    @After
+    fun finishTestProcess() {
+        try {
+            val field = DatabaseRestoreJournal::class.java.getDeclaredField("mainProcessLeases")
+            field.isAccessible = true
+            val leases = field.get(null) as MutableMap<*, *>
+            val lease = leases.remove(tmp.root.resolve("files").canonicalFile) as FileLock?
+            if (lease != null) {
+                lease.channel().close()
+                assertFalse(lease.isValid)
+            }
+        } finally {
+            val storage = Class.forName(ProfileStorageIdentity::class.java.name + "Kt")
+            val profile = storage.getDeclaredField("processStorageProfile")
+            profile.isAccessible = true
+            profile.set(null, initialOwner)
+        }
+        assertEquals(initialOwner, boundProcessStorageIdentity())
+    }
 
     @Test
     fun `main process startup discards an unstarted cleanup without touching its payload`() {

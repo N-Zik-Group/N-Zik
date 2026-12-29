@@ -181,7 +181,6 @@ fun ProfileCard(
     onToggleShare: ((ProfileDataItem, Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val palette = colorPalette()
     ProfileCardSurface(
         modifier = modifier
@@ -218,28 +217,7 @@ fun ProfileCard(
                             Spacer(modifier = Modifier.height(2.dp))
                             BasicText(
                                 // Database, settings and sessions stay separate. The larger stores follow the sharing toggles.
-                                text = if (sharedItems.isEmpty()) {
-                                    stringResource(R.string.profile_data_status_all_separate)
-                                } else {
-                                    // Resolve localized labels before joining them in their display order.
-                                    val downloadsLabel = stringResource(R.string.profile_data_downloads)
-                                    val mediaCacheLabel = stringResource(R.string.profile_data_media_cache)
-                                    val imagesLabel = stringResource(R.string.profile_data_images)
-                                    val waveformsLabel = stringResource(R.string.profile_data_waveforms)
-                                    fun labelsOf(items: Set<ProfileDataItem>) =
-                                        (if (ProfileDataItem.DOWNLOADS in items) listOf(downloadsLabel) else emptyList()) +
-                                        (if (ProfileDataItem.MEDIA_CACHE in items) listOf(mediaCacheLabel) else emptyList()) +
-                                        (if (ProfileDataItem.IMAGES in items) listOf(imagesLabel) else emptyList()) +
-                                        (if (ProfileDataItem.WAVEFORMS in items) listOf(waveformsLabel) else emptyList())
-                                            .joinToString(", ")
-                                    // Prefix extra separate stores with a comma after the fixed set of stores.
-                                    val separateHeavy = labelsOf(ProfileDataItem.ALL.toSet() - sharedItems)
-                                    stringResource(
-                                        R.string.profile_data_status_shared,
-                                        separateHeavy.takeIf { it.isNotEmpty() }?.let { ", $it" }.orEmpty(),
-                                        labelsOf(sharedItems),
-                                    )
-                                },
+                                text = sharingStatus(sharedItems),
                                 style = typography().xxs.copy(color = palette.textSecondary),
                             )
                         }
@@ -259,39 +237,9 @@ fun ProfileCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            ProfileCardInfoRow(
-                icon = R.drawable.data_migration,
-                label = stringResource(R.string.profile_database),
-                value = if (face == null) null else dbSizeBytes?.let { formatBytes(it) } ?: stringResource(R.string.profile_no_data),
-            )
-            ProfileCardInfoRow(
-                icon = R.drawable.settings,
-                label = stringResource(R.string.settings_title),
-                value = if (face == null) null else settingsSizeBytes?.let { formatBytes(it) } ?: stringResource(R.string.profile_no_data),
-            )
-            // Shared data (app-level, identical on every card) — the same sources
-            // and labels as the maintenance sheet.
-            ProfileCardInfoRow(
-                icon = R.drawable.image,
-                label = stringResource(R.string.maintenance_image_cache),
-                value = if (face == null) null else imagesSizeBytes?.let { formatBytes(it) } ?: stringResource(R.string.profile_no_data),
-            )
-            // The shared icons match the Settings (data) page entries: image,
-            // music_file (song cache) and download.
-            ProfileCardInfoRow(
-                icon = R.drawable.music_file,
-                label = stringResource(R.string.maintenance_song_cache),
-                value = if (face == null) null else songCacheSizeBytes?.let { formatBytes(it) } ?: stringResource(R.string.profile_no_data),
-            )
-            ProfileCardInfoRow(
-                icon = R.drawable.download,
-                label = stringResource(R.string.maintenance_downloads),
-                value = if (face == null) null else downloadsSizeBytes?.let { formatBytes(it) } ?: stringResource(R.string.profile_no_data),
-            )
-            ProfileCardInfoRow(
-                icon = R.drawable.history,
-                label = stringResource(R.string.profile_last_used),
-                value = if (face == null) null else lastUsedRelativeText(context, lastUsed) ?: stringResource(R.string.profile_never_used),
+            ProfileCardStats(
+                face != null, dbSizeBytes, settingsSizeBytes, imagesSizeBytes,
+                songCacheSizeBytes, downloadsSizeBytes, lastUsed,
             )
 
             if (onToggleShare != null) {
@@ -364,6 +312,80 @@ fun ProfileCard(
             }
         }
     }
+}
+
+@Composable
+private fun sharingStatus(sharedItems: Set<ProfileDataItem>): String {
+    if (sharedItems.isEmpty()) return stringResource(R.string.profile_data_status_all_separate)
+    val labels = listOf(
+        ProfileDataItem.DOWNLOADS to stringResource(R.string.profile_data_downloads),
+        ProfileDataItem.MEDIA_CACHE to stringResource(R.string.profile_data_media_cache),
+        ProfileDataItem.IMAGES to stringResource(R.string.profile_data_images),
+        ProfileDataItem.WAVEFORMS to stringResource(R.string.profile_data_waveforms),
+    )
+    fun labelsOf(items: Set<ProfileDataItem>): String =
+        labels.filter { (item, _) -> item in items }.joinToString(", ") { it.second }
+
+    // Prefix extra separate stores with a comma after the fixed set of stores.
+    val separateHeavy = labelsOf(ProfileDataItem.ALL.toSet() - sharedItems)
+    return stringResource(
+        R.string.profile_data_status_shared,
+        separateHeavy.takeIf { it.isNotEmpty() }?.let { ", $it" }.orEmpty(),
+        labelsOf(sharedItems),
+    )
+}
+
+@Composable
+private fun profileSize(loaded: Boolean, bytes: Long?): String? {
+    if (!loaded) return null
+    return bytes?.let { formatBytes(it) } ?: stringResource(R.string.profile_no_data)
+}
+
+@Composable
+private fun ProfileCardStats(
+    loaded: Boolean,
+    dbSizeBytes: Long?,
+    settingsSizeBytes: Long?,
+    imagesSizeBytes: Long?,
+    songCacheSizeBytes: Long?,
+    downloadsSizeBytes: Long?,
+    lastUsed: Long?,
+) {
+    val context = LocalContext.current
+    ProfileCardInfoRow(
+        icon = R.drawable.data_migration,
+        label = stringResource(R.string.profile_database),
+        value = profileSize(loaded, dbSizeBytes),
+    )
+    ProfileCardInfoRow(
+        icon = R.drawable.settings,
+        label = stringResource(R.string.settings_title),
+        value = profileSize(loaded, settingsSizeBytes),
+    )
+    // Shared data (app-level, identical on every card), the same sources
+    // and labels as the maintenance sheet.
+    ProfileCardInfoRow(
+        icon = R.drawable.image,
+        label = stringResource(R.string.maintenance_image_cache),
+        value = profileSize(loaded, imagesSizeBytes),
+    )
+    // The shared icons match the Settings (data) page entries: image,
+    // music_file (song cache) and download.
+    ProfileCardInfoRow(
+        icon = R.drawable.music_file,
+        label = stringResource(R.string.maintenance_song_cache),
+        value = profileSize(loaded, songCacheSizeBytes),
+    )
+    ProfileCardInfoRow(
+        icon = R.drawable.download,
+        label = stringResource(R.string.maintenance_downloads),
+        value = profileSize(loaded, downloadsSizeBytes),
+    )
+    ProfileCardInfoRow(
+        icon = R.drawable.history,
+        label = stringResource(R.string.profile_last_used),
+        value = if (!loaded) null else lastUsedRelativeText(context, lastUsed) ?: stringResource(R.string.profile_never_used),
+    )
 }
 
 /** One stat row of the card (the shared settings icon-box pattern: icon + label + value). */

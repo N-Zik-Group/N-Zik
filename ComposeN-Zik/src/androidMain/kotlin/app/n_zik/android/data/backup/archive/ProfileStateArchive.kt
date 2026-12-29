@@ -164,40 +164,9 @@ object ProfileStateArchive {
         text.lineSequence().forEachIndexed { index, line ->
             require(index < MAX_ENTRIES * 3) { "Too many entries in the profile state archive" }
             if (line.startsWith(NAME_LINE_PREFIX)) {
-                val rest = line.removePrefix(NAME_LINE_PREFIX)
-                val tab = rest.indexOf('\t')
-                if (tab <= 0) {
-                    Timber.tag(TAG).w("Dropping malformed profile name line")
-                    return@forEachIndexed
-                }
-                val id = rest.substring(0, tab).trim()
-                val name = rest.substring(tab + 1).trim()
-                if (validId(id) && name.isNotEmpty() && name.length <= MAX_FIELD_LENGTH) {
-                    names[id] = name
-                } else {
-                    Timber.tag(TAG).w("Dropping name line for %s (unsafe id or blank name)", id)
-                }
+                readName(line, names)
             } else if (line.startsWith(FACE_LINE_PREFIX)) {
-                val rest = line.removePrefix(FACE_LINE_PREFIX)
-                val tab = rest.indexOf('\t')
-                if (tab <= 0) {
-                    Timber.tag(TAG).w("Dropping malformed profile face line")
-                    return@forEachIndexed
-                }
-                val id = rest.substring(0, tab)
-                val payload = rest.substring(tab + 1)
-                require(payload.length <= (MAX_IMAGE_BYTES + 2) / 3 * 4) { "Profile avatar data is too large" }
-                val bytes = try {
-                    Base64.getDecoder().decode(payload)
-                } catch (e: IllegalArgumentException) {
-                    Timber.tag(TAG).w("Dropping face line for %s (payload is not base64)", id)
-                    return@forEachIndexed
-                }
-                if (validId(id) && isValidAvatar(bytes)) {
-                    faces[id] = bytes
-                } else {
-                    Timber.tag(TAG).w("Dropping face line for %s (unsafe id or not a recognized image)", id)
-                }
+                readAvatar(line, faces)
             } else {
                 require(line.length <= MAX_FIELD_LENGTH * 2 + 1) { "Profile state field is too long" }
                 listLines.add(line)
@@ -206,6 +175,45 @@ object ProfileStateArchive {
         val entries = parseProfileEntries(listLines.joinToString("\n"))
         require(entries.size <= MAX_ENTRIES && faces.size <= MAX_ENTRIES && names.size <= MAX_ENTRIES)
         return Archive(entries, faces, names)
+    }
+
+    private fun readName(line: String, names: MutableMap<String, String>) {
+        val rest = line.removePrefix(NAME_LINE_PREFIX)
+        val tab = rest.indexOf('\t')
+        if (tab <= 0) {
+            Timber.tag(TAG).w("Dropping malformed profile name line")
+            return
+        }
+        val id = rest.substring(0, tab).trim()
+        val name = rest.substring(tab + 1).trim()
+        if (validId(id) && name.isNotEmpty() && name.length <= MAX_FIELD_LENGTH) {
+            names[id] = name
+        } else {
+            Timber.tag(TAG).w("Dropping name line (unsafe id or blank name)")
+        }
+    }
+
+    private fun readAvatar(line: String, faces: MutableMap<String, ByteArray>) {
+        val rest = line.removePrefix(FACE_LINE_PREFIX)
+        val tab = rest.indexOf('\t')
+        if (tab <= 0) {
+            Timber.tag(TAG).w("Dropping malformed profile face line")
+            return
+        }
+        val id = rest.substring(0, tab)
+        val payload = rest.substring(tab + 1)
+        require(payload.length <= (MAX_IMAGE_BYTES + 2) / 3 * 4) { "Profile avatar data is too large" }
+        val bytes = try {
+            Base64.getDecoder().decode(payload)
+        } catch (e: IllegalArgumentException) {
+            Timber.tag(TAG).w("Dropping face line (payload is not base64)")
+            return
+        }
+        if (validId(id) && isValidAvatar(bytes)) {
+            faces[id] = bytes
+        } else {
+            Timber.tag(TAG).w("Dropping face line (unsafe id or not a recognized image)")
+        }
     }
 
     /** Checks the incoming state independently of the destination registry. */

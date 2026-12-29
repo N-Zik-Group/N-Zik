@@ -183,77 +183,126 @@ internal fun captureFiles(
     val cache = context.cacheDir.canonicalFile
     val files = context.filesDir.canonicalFile
     if (identity == null) {
-        return when (action) {
-            CleanupAction.TEMPORARY_FILES -> listOf(
-                captureFileSet(null, action, cache, ScopedTemporaryFiles.publicArtwork(context), presenceOnly = presenceOnly) {
-                    isTemporaryCleanupCandidate(ScopedTemporaryFiles.PUBLIC_ARTWORK, it, directory = false)
-                }
-            )
-            CleanupAction.THEMES -> withThemeCatalogMetadata {
-                val candidates = reclaimableThemeFiles(context)
-                listOf(captureFileSet(
-                    null, action, files, files.resolve(ThemeStoreCatalogDirectory), presenceOnly = presenceOnly,
-                ) { it.name in candidates })
-            }
-            else -> null
-        }
+        return captureSharedFiles(context, action, cache, files, presenceOnly)
     }
     val active = isProcessStorageProfile(context, identity.id)
+    if (!presenceOnly && !canCleanProfile(context, identity, action, active && !allowActive)) return null
     return when (action) {
         CleanupAction.WAVEFORMS -> {
-            if (!presenceOnly && isLegacyStorageShared(context, identity.id, ProfileDataItem.WAVEFORMS)) return null
             listOf(captureFileSet(identity, action, files, files.resolve(waveformsDir(context, identity.id).name), presenceOnly = presenceOnly) {
                 isWaveformPayload(it)
             })
         }
         CleanupAction.DIAGNOSTIC_LOGS -> {
-            if (active && !presenceOnly && !allowActive) return null
             val directory = files.resolve("profiles/${identity.id}/diagnostics")
             listOf(captureFileSet(identity, action, files, directory, presenceOnly = presenceOnly) {
                 isDiagnosticPayload(it, it.length())
             })
         }
         CleanupAction.NETWORK -> {
-            NetworkClientFactory.profileCacheRoots(context).map { root ->
-                val directory = NetworkClientFactory.profileCacheDirectory(root, identity.id)
-                checkNotNull(NetworkClientFactory.withProfileCacheOwner(directory) {
-                    captureFileSet(identity, action, root, directory, presenceOnly = presenceOnly) {
-                        okHttpCacheEntry.matches(it.name)
-                    }
-                })
-            }.distinctBy { it.device to it.inode }
+            captureNetworkCaches(context, identity, presenceOnly)
         }
         CleanupAction.IMAGES -> {
-            if (!presenceOnly && ((active && !allowActive) || isLegacyStorageShared(context, identity.id, ProfileDataItem.IMAGES))) return null
-            val name = resolveProfileDataDirNames(identity.id, if (presenceOnly) context.profileSharedItems(identity.id) else emptySet()).imageCacheDir
-            val caches = listOf(files, cache).distinct().map { anchor ->
-                captureDiskCache(identity, action, anchor, anchor.resolve(name), presenceOnly, coilCacheEntry)
-            }
-            val data = File(context.applicationInfo.dataDir).canonicalFile
-            val metadata = ImageCacheFactory.profileMetadataFiles(identity)
-            val preferences = data.resolve("shared_prefs")
-            val populated = metadata.asSequence().filter { isImageMetadataPayload(preferences.resolve(it)) }
-                .map { it.removeSuffix(".bak") }.toSet()
-            caches + captureFileSet(identity, action, data, preferences, presenceOnly = presenceOnly) {
-                it.name in metadata && it.name.removeSuffix(".bak") in populated
-            }
+            captureImageCaches(context, identity, files, cache, presenceOnly)
         }
         CleanupAction.TEMPORARY_FILES -> {
-            fun directory(namespace: String) = ScopedTemporaryFiles.directory(context, namespace, identity)
-            listOf(
-                captureFileSet(identity, action, cache, directory(ScopedTemporaryFiles.IMAGE_EDITOR), allowDirectories = true, presenceOnly = presenceOnly) {
-                    isTemporaryCleanupCandidate(ScopedTemporaryFiles.IMAGE_EDITOR, it, directory = true)
-                },
-                captureFileSet(identity, action, cache, directory(ScopedTemporaryFiles.REWIND_CAPTURE), presenceOnly = presenceOnly) {
-                    isTemporaryCleanupCandidate(ScopedTemporaryFiles.REWIND_CAPTURE, it, directory = false)
-                },
-                captureFileSet(identity, action, cache, directory(ScopedTemporaryFiles.PRIVATE_ARTWORK), presenceOnly = presenceOnly) {
-                    isTemporaryCleanupCandidate(ScopedTemporaryFiles.PRIVATE_ARTWORK, it, directory = false)
-                },
-            )
+            capturePrivateTemporaryFiles(context, identity, cache, presenceOnly)
         }
         else -> null
     }
+}
+
+private fun canCleanProfile(
+    context: Context,
+    identity: ProfileStorageIdentity,
+    action: CleanupAction,
+    protectActive: Boolean,
+): Boolean = when (action) {
+    CleanupAction.WAVEFORMS -> !isLegacyStorageShared(context, identity.id, ProfileDataItem.WAVEFORMS)
+    CleanupAction.DIAGNOSTIC_LOGS -> !protectActive
+    CleanupAction.IMAGES -> !protectActive && !isLegacyStorageShared(context, identity.id, ProfileDataItem.IMAGES)
+    else -> true
+}
+
+private fun captureSharedFiles(
+    context: Context,
+    action: CleanupAction,
+    cache: File,
+    files: File,
+    presenceOnly: Boolean,
+): List<WaveformCleanupTarget>? {
+    return when (action) {
+        CleanupAction.TEMPORARY_FILES -> listOf(
+            captureFileSet(null, action, cache, ScopedTemporaryFiles.publicArtwork(context), presenceOnly = presenceOnly) {
+                isTemporaryCleanupCandidate(ScopedTemporaryFiles.PUBLIC_ARTWORK, it, directory = false)
+            }
+        )
+        CleanupAction.THEMES -> withThemeCatalogMetadata {
+            val candidates = reclaimableThemeFiles(context)
+            listOf(captureFileSet(
+                null, action, files, files.resolve(ThemeStoreCatalogDirectory), presenceOnly = presenceOnly,
+            ) { it.name in candidates })
+        }
+        else -> null
+    }
+}
+
+private fun captureNetworkCaches(
+    context: Context,
+    identity: ProfileStorageIdentity,
+    presenceOnly: Boolean,
+): List<WaveformCleanupTarget> {
+    return NetworkClientFactory.profileCacheRoots(context).map { root ->
+        val directory = NetworkClientFactory.profileCacheDirectory(root, identity.id)
+        checkNotNull(NetworkClientFactory.withProfileCacheOwner(directory) {
+            captureFileSet(identity, CleanupAction.NETWORK, root, directory, presenceOnly = presenceOnly) {
+                okHttpCacheEntry.matches(it.name)
+            }
+        })
+    }.distinctBy { it.device to it.inode }
+}
+
+private fun captureImageCaches(
+    context: Context,
+    identity: ProfileStorageIdentity,
+    files: File,
+    cache: File,
+    presenceOnly: Boolean,
+): List<WaveformCleanupTarget> {
+    val action = CleanupAction.IMAGES
+    val name = resolveProfileDataDirNames(identity.id, if (presenceOnly) context.profileSharedItems(identity.id) else emptySet()).imageCacheDir
+    val caches = listOf(files, cache).distinct().map { anchor ->
+        captureDiskCache(identity, action, anchor, anchor.resolve(name), presenceOnly, coilCacheEntry)
+    }
+    val data = File(context.applicationInfo.dataDir).canonicalFile
+    val metadata = ImageCacheFactory.profileMetadataFiles(identity)
+    val preferences = data.resolve("shared_prefs")
+    val populated = metadata.asSequence().filter { isImageMetadataPayload(preferences.resolve(it)) }
+        .map { it.removeSuffix(".bak") }.toSet()
+    return caches + captureFileSet(identity, action, data, preferences, presenceOnly = presenceOnly) {
+        it.name in metadata && it.name.removeSuffix(".bak") in populated
+    }
+}
+
+private fun capturePrivateTemporaryFiles(
+    context: Context,
+    identity: ProfileStorageIdentity,
+    cache: File,
+    presenceOnly: Boolean,
+): List<WaveformCleanupTarget> {
+    val action = CleanupAction.TEMPORARY_FILES
+    fun directory(namespace: String) = ScopedTemporaryFiles.directory(context, namespace, identity)
+    return listOf(
+        captureFileSet(identity, action, cache, directory(ScopedTemporaryFiles.IMAGE_EDITOR), allowDirectories = true, presenceOnly = presenceOnly) {
+            isTemporaryCleanupCandidate(ScopedTemporaryFiles.IMAGE_EDITOR, it, directory = true)
+        },
+        captureFileSet(identity, action, cache, directory(ScopedTemporaryFiles.REWIND_CAPTURE), presenceOnly = presenceOnly) {
+            isTemporaryCleanupCandidate(ScopedTemporaryFiles.REWIND_CAPTURE, it, directory = false)
+        },
+        captureFileSet(identity, action, cache, directory(ScopedTemporaryFiles.PRIVATE_ARTWORK), presenceOnly = presenceOnly) {
+            isTemporaryCleanupCandidate(ScopedTemporaryFiles.PRIVATE_ARTWORK, it, directory = false)
+        },
+    )
 }
 
 internal fun cleanConfirmedFiles(context: Context, confirmed: List<WaveformCleanupTarget>): CleanupResult =

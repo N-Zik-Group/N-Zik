@@ -184,18 +184,39 @@ internal object DeferredProfileCleanup {
             return CleanupResult.SKIPPED
         }
         if (operation.mediaFingerprint != null) {
-            val kind = checkNotNull(mediaKind(operation.action))
-            val current = InactiveDownloadCleanup.capture(context, owner, kind, allowSelected = true)
-            val cleaned = current != null &&
-                InactiveDownloadCleanup.confirmationFingerprint(current) == operation.mediaFingerprint &&
-                InactiveDownloadCleanup.execute(context, current, allowSelected = true)
-            ProfileResetSnapshot.deleteVerifiedTree(directory)
-            return if (cleaned) CleanupResult.COMPLETED else CleanupResult.SKIPPED
+            return replayMedia(context, operation, directory)
         }
         if (containsOnlyBookkeeping(context, directory, operation)) {
             ProfileResetSnapshot.deleteVerifiedTree(directory)
             return CleanupResult.SKIPPED
         }
+        checkConfirmedLocations(context, operation)
+        val moves = operation.moves.mapIndexed { index, move -> move to retired(directory, move, index) }
+        if (!completed) {
+            if (!verifyRetirement(moves, directory)) return CleanupResult.SKIPPED
+            moves.forEach { (move, retired) ->
+                if (!retired.exists()) check(move.source.renameTo(retired)) { "Could not retire the confirmed cache" }
+            }
+            check(pending.renameTo(applied)) { "Could not record completed retirement" }
+        }
+        moves.forEach { (_, retired) -> ProfileResetSnapshot.deleteVerifiedTree(retired) }
+        ProfileResetSnapshot.deleteVerifiedTree(directory)
+        return CleanupResult.COMPLETED
+    }
+
+    private fun replayMedia(context: Context, operation: Operation, directory: File): CleanupResult {
+        val owner = operation.owner
+        val kind = checkNotNull(mediaKind(operation.action))
+        val current = InactiveDownloadCleanup.capture(context, owner, kind, allowSelected = true)
+        val cleaned = current != null &&
+            InactiveDownloadCleanup.confirmationFingerprint(current) == operation.mediaFingerprint &&
+            InactiveDownloadCleanup.execute(context, current, allowSelected = true)
+        ProfileResetSnapshot.deleteVerifiedTree(directory)
+        return if (cleaned) CleanupResult.COMPLETED else CleanupResult.SKIPPED
+    }
+
+    private fun checkConfirmedLocations(context: Context, operation: Operation) {
+        val owner = operation.owner
         val roots = checkNotNull(captureFiles(context, owner, operation.action, presenceOnly = true, allowActive = true))
         val permitted = roots.flatMap { target ->
             when {
@@ -206,31 +227,25 @@ internal object DeferredProfileCleanup {
             }
         }.toSet()
         check(operation.moves.all { it.source in permitted }) { "The confirmed cache location changed" }
-        val moves = operation.moves.mapIndexed { index, move -> move to retired(directory, move, index) }
-        if (!completed) {
-            val unchanged = moves.all { (move, retired) ->
-                val live = ProfileResetSnapshot.fingerprint(move.source)
-                val detached = ProfileResetSnapshot.fingerprint(retired)
-                (live == move.hash && detached == ABSENT) || (live == ABSENT && detached == move.hash)
-            }
-            if (!unchanged) {
-                // If this process interrupted retirement, return verified entries to their original empty names.
-                moves.asReversed().forEach { (move, retired) ->
-                    if (!retired.exists()) return@forEach
-                    check(ProfileResetSnapshot.fingerprint(retired) == move.hash && !move.source.exists())
-                    check(retired.renameTo(move.source))
-                }
-                ProfileResetSnapshot.deleteVerifiedTree(directory)
-                return CleanupResult.SKIPPED
-            }
-            moves.forEach { (move, retired) ->
-                if (!retired.exists()) check(move.source.renameTo(retired)) { "Could not retire the confirmed cache" }
-            }
-            check(pending.renameTo(applied)) { "Could not record completed retirement" }
+    }
+
+    private fun verifyRetirement(moves: List<Pair<Move, File>>, directory: File): Boolean {
+        val unchanged = moves.all { (move, retired) ->
+            val live = ProfileResetSnapshot.fingerprint(move.source)
+            val detached = ProfileResetSnapshot.fingerprint(retired)
+            (live == move.hash && detached == ABSENT) || (live == ABSENT && detached == move.hash)
         }
-        moves.forEach { (_, retired) -> ProfileResetSnapshot.deleteVerifiedTree(retired) }
-        ProfileResetSnapshot.deleteVerifiedTree(directory)
-        return CleanupResult.COMPLETED
+        if (!unchanged) {
+            // If this process interrupted retirement, return verified entries to their original empty names.
+            moves.asReversed().forEach { (move, retired) ->
+                if (!retired.exists()) return@forEach
+                check(ProfileResetSnapshot.fingerprint(retired) == move.hash && !move.source.exists())
+                check(retired.renameTo(move.source))
+            }
+            ProfileResetSnapshot.deleteVerifiedTree(directory)
+            return false
+        }
+        return true
     }
 
     private fun root(context: Context): File = context.filesDir.canonicalFile.resolve(DIRECTORY)

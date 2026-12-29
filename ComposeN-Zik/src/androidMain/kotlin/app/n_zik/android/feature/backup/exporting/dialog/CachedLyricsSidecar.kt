@@ -157,49 +157,11 @@ internal suspend fun loadExportLyricsText(song: Song, type: String): String? {
 
     val artist = song.cleanArtistsText()
     val title = song.cleanTitle()
-    val durationMs = song.durationText?.let {
-        val parts = it.split(":")
-        if (parts.size == 2) (parts[0].toLongOrNull() ?: 0) * 60_000 + (parts[1].toLongOrNull() ?: 0) * 1000 else 0L
-    } ?: 0L
-    val durationSec = (durationMs / 1000).toInt()
+    val durationMs = exportDurationMs(song.durationText)
     val data = try {
         when (type) {
-            LyricsType.Karaoke.name, LyricsType.Synced.name -> {
-                val blResult = runCatching { BetterLyrics.getLyrics(title, artist, durationSec) }.lyricsResultOrNull()
-                val blText = blResult?.lyricsResultOrNull()
-                val hasKaraoke = blText?.lines()?.any {
-                    it.trim().startsWith("<") && it.contains(":") && it.contains(">")
-                } == true
-                if (type == LyricsType.Karaoke.name) {
-                    Timber.tag("ExportCache").i("getLyricsText: BetterLyrics karaoke=$hasKaraoke")
-                    if (hasKaraoke) blText else null
-                } else if (!hasKaraoke && blText != null) {
-                    Timber.tag("ExportCache").i("getLyricsText: BetterLyrics synced")
-                    blText
-                } else {
-                    val lrcResult = runCatching { LrcLib.lyrics(artist, title, durationMs.milliseconds) }.lyricsResultOrNull()
-                    val lrcText = lrcResult?.lyricsResultOrNull()?.text
-                    if (lrcText != null) {
-                        Timber.tag("ExportCache").i("getLyricsText: LrcLib synced")
-                        lrcText
-                    } else {
-                        Timber.tag("ExportCache").i("getLyricsText: trying KuGou synced")
-                        KuGou.lyrics(artist, title, durationSec.toLong())?.lyricsResultOrNull()?.value
-                    }
-                }
-            }
-            LyricsType.Unsynced.name -> {
-                val lrcResult = runCatching { LrcLib.lyricsUnsynced(artist, title, durationMs.milliseconds) }.lyricsResultOrNull()
-                val plainText = lrcResult?.lyricsResultOrNull()?.let { lyrics -> lyrics.plainText.ifBlank { lyrics.text } }
-                if (!plainText.isNullOrBlank()) {
-                    Timber.tag("ExportCache").i("getLyricsText: LrcLib unsynced OK")
-                    plainText
-                } else {
-                    Timber.tag("ExportCache").i("getLyricsText: trying Innertube unsynced")
-                    val ytResult = runCatching { Innertube.lyrics(videoId = song.id) }.lyricsResultOrNull()
-                    ytResult?.lyricsResultOrNull()
-                }
-            }
+            LyricsType.Karaoke.name, LyricsType.Synced.name -> timedLyrics(type, artist, title, durationMs)
+            LyricsType.Unsynced.name -> plainLyrics(song, artist, title, durationMs)
             else -> null
         }
     } catch (cancelled: CancellationException) {
@@ -210,6 +172,55 @@ internal suspend fun loadExportLyricsText(song: Song, type: String): String? {
     }
 
     if (data.isNullOrBlank()) return null
+    return cacheExportLyrics(song, type, data)
+}
+
+private fun exportDurationMs(durationText: String?): Long {
+    val parts = durationText?.split(":") ?: return 0L
+    if (parts.size != 2) return 0L
+    return (parts[0].toLongOrNull() ?: 0) * 60_000 + (parts[1].toLongOrNull() ?: 0) * 1000
+}
+
+private suspend fun timedLyrics(type: String, artist: String, title: String, durationMs: Long): String? {
+    val durationSec = (durationMs / 1000).toInt()
+    val blResult = runCatching { BetterLyrics.getLyrics(title, artist, durationSec) }.lyricsResultOrNull()
+    val blText = blResult?.lyricsResultOrNull()
+    val hasKaraoke = blText?.lines()?.any {
+        it.trim().startsWith("<") && it.contains(":") && it.contains(">")
+    } == true
+    return if (type == LyricsType.Karaoke.name) {
+        Timber.tag("ExportCache").i("getLyricsText: BetterLyrics karaoke=$hasKaraoke")
+        if (hasKaraoke) blText else null
+    } else if (!hasKaraoke && blText != null) {
+        Timber.tag("ExportCache").i("getLyricsText: BetterLyrics synced")
+        blText
+    } else {
+        val lrcResult = runCatching { LrcLib.lyrics(artist, title, durationMs.milliseconds) }.lyricsResultOrNull()
+        val lrcText = lrcResult?.lyricsResultOrNull()?.text
+        if (lrcText != null) {
+            Timber.tag("ExportCache").i("getLyricsText: LrcLib synced")
+            lrcText
+        } else {
+            Timber.tag("ExportCache").i("getLyricsText: trying KuGou synced")
+            KuGou.lyrics(artist, title, durationSec.toLong())?.lyricsResultOrNull()?.value
+        }
+    }
+}
+
+private suspend fun plainLyrics(song: Song, artist: String, title: String, durationMs: Long): String? {
+    val lrcResult = runCatching { LrcLib.lyricsUnsynced(artist, title, durationMs.milliseconds) }.lyricsResultOrNull()
+    val plainText = lrcResult?.lyricsResultOrNull()?.let { lyrics -> lyrics.plainText.ifBlank { lyrics.text } }
+    return if (!plainText.isNullOrBlank()) {
+        Timber.tag("ExportCache").i("getLyricsText: LrcLib unsynced OK")
+        plainText
+    } else {
+        Timber.tag("ExportCache").i("getLyricsText: trying Innertube unsynced")
+        val ytResult = runCatching { Innertube.lyrics(videoId = song.id) }.lyricsResultOrNull()
+        ytResult?.lyricsResultOrNull()
+    }
+}
+
+private suspend fun cacheExportLyrics(song: Song, type: String, data: String): String? {
     var exportText: String? = data
     try {
         Database.transaction {

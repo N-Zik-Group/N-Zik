@@ -1,11 +1,5 @@
 package app.n_zik.android.feature.profiles.screen
 
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_LASTFM
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_DISCORD
-import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_YOUTUBE
-import kotlin.system.exitProcess
-
-import android.app.Activity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,49 +17,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import timber.log.Timber
-
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.app.navigation.scaffold.Skeleton
-import app.n_zik.android.app.shortcuts.registerAppShortcuts
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.notifications.ensureProfileChannels
-import app.n_zik.android.core.notifications.renameProfileChannels
-import app.n_zik.android.core.rescue.files.RescueFiles
-import app.n_zik.android.data.backup.archive.ProfileStateArchive
-import app.n_zik.android.data.backup.restore.DatabaseRestoreJournal
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.profiles.ProfileNameChange
 import app.n_zik.android.data.profiles.ProfileRegistry
 import app.n_zik.android.data.profiles.preferences.DEFAULT_PROFILE_ID
-import app.n_zik.android.data.profiles.preferences.FaceAvatar
-import app.n_zik.android.data.profiles.preferences.ProfileFace
+import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_DISCORD
+import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_LASTFM
+import app.n_zik.android.data.profiles.preferences.FACE_SOURCE_YOUTUBE
 import app.n_zik.android.data.profiles.preferences.getActiveProfile
-import app.n_zik.android.data.profiles.preferences.loadProfileFace
-import app.n_zik.android.data.profiles.preferences.notifyProfileFaceChanged
-import app.n_zik.android.data.profiles.preferences.profileDataSizes
 import app.n_zik.android.data.profiles.preferences.profileDisplayName
-import app.n_zik.android.data.profiles.preferences.profileLastUsed
-import app.n_zik.android.data.profiles.preferences.profilePrefsFile
-import app.n_zik.android.data.profiles.preferences.profileSharedItems
-import app.n_zik.android.data.profiles.preferences.readProfileEntriesOrThrow
 import app.n_zik.android.data.profiles.preferences.resolveProfileDisplayName
-import app.n_zik.android.data.profiles.runtime.executeRegisteredProfileSwitch
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
-import app.n_zik.android.data.profiles.storage.profileStorageGeneration
 import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.center
 import app.n_zik.android.design.styling.medium
-import app.n_zik.android.design.styling.Dimensions
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.feature.backup.exporting.dialog.ExportProfileStateDialog
 import app.n_zik.android.feature.backup.importing.components.ImportProfileState
@@ -81,14 +52,9 @@ fun ProfileScreen(
     val scrollState = rememberLazyListState()
     val defaultName = stringResource(R.string.profile_base_name)
 
-    var state by remember { mutableStateOf<ProfilePageState?>(null) }
-    var readFailed by remember { mutableStateOf(false) }
-    var refresh by remember { mutableStateOf(0) }
-    var loadedVersion by remember { mutableStateOf(-1) }
-    var rowActionInProgress by remember { mutableStateOf(false) }
+    val actions = remember(app) { ProfilePageActions(app) }
 
     var showAddPopup by remember { mutableStateOf(false) }
-    var showErrorPopup by remember { mutableStateOf(false) }
     var showChangePopup by remember { mutableStateOf(false) }
     var removingProfile by remember { mutableStateOf<ProfileRow?>(null) }
     var profileToSwitch by remember { mutableStateOf<ProfileStorageIdentity?>(null) }
@@ -101,97 +67,14 @@ fun ProfileScreen(
     val importProfileState = ImportProfileState(
         context,
         onImportComplete = {
-            refresh++
+            actions.invalidate()
         },
     ) { tag, proceed ->
         crossProfilePending = tag to proceed
     }
 
-    LaunchedEffect(refresh) {
-        val version = refresh
-        readFailed = false
-        try {
-            state = withContext(NzikDispatchers.DATA) {
-                val owners = DatabaseRestoreJournal.withProfileStorageMutation(app) {
-                    val ids = app.readProfileEntriesOrThrow().map { it.first }
-                    (listOf(DEFAULT_PROFILE_ID) + ids).map { id ->
-                        ProfileStorageIdentity(id, profileStorageGeneration(app, id))
-                    }
-                }
-                ProfilePageState(
-                    activeId = getActiveProfile(context),
-                    hasState = ProfileStateArchive.hasState(context),
-                    rows = owners.map { owner ->
-                        val id = owner.id
-                        val displayName = resolveProfileDisplayName(
-                            id,
-                            context.profileDisplayName(id),
-                            defaultName
-                        )
-                        val sizes = profileDataSizes(context, id)
-                        ProfileRow(
-                            owner = owner,
-                            displayName = displayName,
-                            face = runCatching { loadProfileFace(context, id, defaultName) }
-                                .getOrElse { ProfileFace(displayName, FaceAvatar.Initials(displayName)) },
-                            lastUsed = context.profileLastUsed(id),
-                            // Missing files render "No data".
-                            dbSizeBytes = runCatching {
-                                context.getDatabasePath(Database.fileNameForProfile(id)).length().takeIf { it > 0L }
-                            }.getOrNull(),
-                            settingsSizeBytes = runCatching { profilePrefsFile(context, id).length().takeIf { it > 0L } }.getOrNull(),
-                            imagesSizeBytes = sizes.imagesBytes,
-                            songCacheSizeBytes = sizes.songCacheBytes,
-                            downloadsSizeBytes = sizes.downloadsBytes,
-                            sharedItems = context.profileSharedItems(id),
-                        )
-                    },
-                )
-            }
-            loadedVersion = version
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Timber.tag("ProfilesScreen").w(error, "Could not read profile cards")
-            readFailed = true
-        }
-    }
-
-    fun canUseProfileRows() = loadedVersion == refresh && !readFailed && !rowActionInProgress
-    fun changeProfileName(operation: suspend () -> ProfileNameChange, created: Boolean = false, onSaved: () -> Unit) {
-        if (!canUseProfileRows()) return
-        rowActionInProgress = true
-        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            try {
-                when (val result = operation()) {
-                    is ProfileNameChange.Saved -> {
-                        withContext(NzikDispatchers.DATA) {
-                            registerAppShortcuts(app)
-                            runCatching {
-                                if (created) ensureProfileChannels(app, result.id)
-                                else renameProfileChannels(app, result.id)
-                            }.onFailure { Timber.tag("ProfilesScreen").w(it, "Could not update profile channels") }
-                        }
-                        if (!created) notifyProfileFaceChanged()
-                        refresh++
-                        onSaved()
-                    }
-                    ProfileNameChange.InvalidName -> showErrorPopup = true
-                    ProfileNameChange.Unchanged -> onSaved()
-                    ProfileNameChange.MissingProfile -> {
-                        refresh++
-                        Toaster.e(R.string.profile_save_failed)
-                    }
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Timber.tag("ProfilesScreen").w(error, "Could not save profile name")
-                Toaster.e(R.string.profile_save_failed)
-            } finally {
-                rowActionInProgress = false
-            }
-        }
+    LaunchedEffect(actions, actions.refresh) {
+        actions.load(context, defaultName)
     }
 
     Skeleton(
@@ -202,7 +85,7 @@ fun ProfileScreen(
 
         }
     ) {
-        val page = state
+        val page = actions.page
         LazyColumn(
             state = scrollState,
             contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer))
@@ -218,40 +101,17 @@ fun ProfileScreen(
                     key = { "profile_${it.id}" },
                     contentType = { 1 }
                 ) { row ->
-                    ProfileCard(
-                        face = row.face,
-                        lastUsed = row.lastUsed,
-                        dbSizeBytes = row.dbSizeBytes,
-                        settingsSizeBytes = row.settingsSizeBytes,
-                        imagesSizeBytes = row.imagesSizeBytes,
-                        songCacheSizeBytes = row.songCacheSizeBytes,
-                        downloadsSizeBytes = row.downloadsSizeBytes,
-                        sharedItems = row.sharedItems,
-                        isActive = row.id == page.activeId,
-                        onSwitch = if (!canUseProfileRows() || row.id == page.activeId) {
-                            null
-                        } else {
-                            {
-                                profileToSwitch = row.owner
-                                showChangePopup = true
-                            }
+                    ProfileRowCard(
+                        row, page.activeId, actions.canUseProfileRows(),
+                        onSwitch = {
+                            profileToSwitch = row.owner
+                            showChangePopup = true
                         },
-                        onRename = if (canUseProfileRows()) {
-                            {
-                                profileToRename = row
-                            }
-                        } else null,
-                        onDelete = if (!canUseProfileRows() || row.id == DEFAULT_PROFILE_ID || row.id == page.activeId) {
-                            null
-                        } else {
-                            {
-                                removingProfile = row
-                            }
-                        },
-                        modifier = Modifier.padding(vertical = 8.dp)
+                        onRename = { profileToRename = row },
+                        onDelete = { removingProfile = row },
                     )
                 }
-            } else if (!readFailed) {
+            } else if (!actions.readFailed) {
                 item(key = "profile_loading", contentType = 1) {
                     ProfileCard(
                         face = null,
@@ -269,13 +129,13 @@ fun ProfileScreen(
                     )
                 }
             }
-            if (readFailed) {
+            if (actions.readFailed) {
                 item(key = "retry_profiles", contentType = 2) {
                     ProfileStateActionCard(
                         icon = R.drawable.refresh,
                         title = stringResource(R.string.common_action_retry),
                         description = stringResource(R.string.common_load_failed),
-                        onClick = { refresh++ },
+                    onClick = actions::invalidate,
                     )
                 }
             }
@@ -284,7 +144,7 @@ fun ProfileScreen(
                     icon = R.drawable.add,
                     title = stringResource(R.string.profile_action_add),
                     description = stringResource(R.string.profile_add_description),
-                    enabled = page != null && canUseProfileRows(),
+                    enabled = page != null && actions.canUseProfileRows(),
                     onClick = { showAddPopup = true },
                 )
             }
@@ -292,15 +152,7 @@ fun ProfileScreen(
                 ProfileStateActionCard(
                     icon = R.drawable.export_outline,
                     title = stringResource(R.string.profile_action_export),
-                    description = if (page == null && !readFailed) {
-                        null
-                    } else if (page == null) {
-                        stringResource(R.string.common_load_failed)
-                    } else if (page.hasState) {
-                        stringResource(R.string.backup_export_accounts_description)
-                    } else {
-                        stringResource(R.string.recovery_no_profile_state)
-                    },
+                    description = exportDescription(page, actions.readFailed),
                     enabled = page?.hasState == true,
                     onClick = { exportProfileState.export() },
                 )
@@ -325,9 +177,9 @@ fun ProfileScreen(
             placeholder = stringResource(R.string.profile_name_input_hint),
             onDismiss = { showAddPopup = false },
             dismissOnSubmit = false,
-            submitting = rowActionInProgress,
+            submitting = actions.rowActionInProgress,
             onSetValue = { name ->
-                changeProfileName(operation = { ProfileRegistry.add(app, name, defaultName) }, created = true) {
+                actions.changeProfileName(operation = { ProfileRegistry.add(app, name, defaultName) }, created = true) {
                     showAddPopup = false
                 }
             },
@@ -344,9 +196,9 @@ fun ProfileScreen(
             placeholder = stringResource(R.string.profile_name_input_hint),
             onDismiss = { profileToRename = null },
             dismissOnSubmit = false,
-            submitting = rowActionInProgress,
+            submitting = actions.rowActionInProgress,
             onSetValue = { name ->
-                changeProfileName(operation = { ProfileRegistry.rename(app, renameRow.owner, name, defaultName) }) {
+                actions.changeProfileName(operation = { ProfileRegistry.rename(app, renameRow.owner, name, defaultName) }) {
                     profileToRename = null
                 }
             },
@@ -363,64 +215,18 @@ fun ProfileScreen(
             text = if (profile.displayName.isBlank()) stringResource(R.string.profile_remove_confirmation)
                 else stringResource(R.string.profile_remove_named_confirmation, profile.displayName),
             onDismiss = { removingProfile = null },
-            onConfirm = delete@{
-                if (!canUseProfileRows()) return@delete
-                rowActionInProgress = true
-                NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-                    try {
-                        if (ProfileRegistry.delete(app, profile.owner)) {
-                            withContext(NzikDispatchers.DATA) { registerAppShortcuts(app) }
-                        } else {
-                            Toaster.e(R.string.profile_delete_failed)
-                        }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (unavailable: RescueFiles.ActionUnavailableException) {
-                        Toaster.e(unavailable.messageRes)
-                    } catch (error: Exception) {
-                        Timber.tag("ProfilesScreen").w(error, "Could not delete profile")
-                        Toaster.e(R.string.profile_delete_failed)
-                    } finally {
-                        refresh++
-                        rowActionInProgress = false
-                    }
-                }
-            }
+            onConfirm = { actions.delete(profile) },
         )
     }
 
-    ProfileNameError(showErrorPopup) { showErrorPopup = false }
+    ProfileNameError(actions.showErrorPopup) { actions.showErrorPopup = false }
     DialogPresence(visible = showChangePopup) {
         ConfirmationDialog(
             title = stringResource(R.string.profile_switch_dialog_title),
             confirmText = stringResource(R.string.profile_switch_dialog_title),
             text = stringResource(R.string.profile_restart_required),
             onDismiss = { showChangePopup = false },
-            onConfirm = switch@{
-                if (!canUseProfileRows()) return@switch
-                val target = profileToSwitch ?: return@switch
-                rowActionInProgress = true
-                NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                    val switched = try {
-                        executeRegisteredProfileSwitch(target, app)
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        Timber.tag("ProfilesScreen").w(error, "Could not switch profiles")
-                        // A failure after persisting the selection still requires a restart.
-                        getActiveProfile(app) == target.id
-                    }
-                    withContext(NzikDispatchers.UI) {
-                        if (switched) {
-                            (context as? Activity)?.finishAffinity()
-                            exitProcess(0)
-                        }
-                        refresh++
-                        rowActionInProgress = false
-                        Toaster.i(R.string.common_load_failed)
-                    }
-                }
-            }
+            onConfirm = { actions.switchTo(context, profileToSwitch) },
         )
 
     }
@@ -459,6 +265,42 @@ fun ProfileScreen(
             }
         )
     }
+}
+
+@Composable
+private fun exportDescription(page: ProfilePageState?, readFailed: Boolean): String? =
+    when {
+        page == null && !readFailed -> null
+        page == null -> stringResource(R.string.common_load_failed)
+        page.hasState -> stringResource(R.string.backup_export_accounts_description)
+        else -> stringResource(R.string.recovery_no_profile_state)
+    }
+
+@Composable
+private fun ProfileRowCard(
+    row: ProfileRow,
+    activeId: String,
+    enabled: Boolean,
+    onSwitch: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val active = row.id == activeId
+    ProfileCard(
+        face = row.face,
+        lastUsed = row.lastUsed,
+        dbSizeBytes = row.dbSizeBytes,
+        settingsSizeBytes = row.settingsSizeBytes,
+        imagesSizeBytes = row.imagesSizeBytes,
+        songCacheSizeBytes = row.songCacheSizeBytes,
+        downloadsSizeBytes = row.downloadsSizeBytes,
+        sharedItems = row.sharedItems,
+        isActive = active,
+        onSwitch = onSwitch.takeIf { enabled && !active },
+        onRename = onRename.takeIf { enabled },
+        onDelete = onDelete.takeIf { enabled && !active && row.id != DEFAULT_PROFILE_ID },
+        modifier = Modifier.padding(vertical = 8.dp),
+    )
 }
 
 @Composable

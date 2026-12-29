@@ -403,23 +403,31 @@ internal object DatabaseRestoreJournal {
             val path = target.canonicalFile
             val parent = path.parentFile
             if (profileState) {
-                val isRegistry = parent == imageRoot &&
-                    target.name in setOf(PROFILE_NAMES_FILE_NAME, ProfileStateArchive.PENDING_NAMES_FILE)
-                val isAvatar = target.name == "avatar.jpg" && parent != null && parent.parentFile == imageRoot.resolve("profiles") &&
-                    parent.name.isNotBlank() && isProfileIdSafe(parent.name)
-                val isGeneration = parent == imageRoot.resolve("profile-storage-generations") &&
-                    target.name.isNotBlank() && isProfileIdSafe(target.name)
-                check(target == path && (isRegistry || isAvatar || isGeneration)) { "Invalid profile state restore path" }
+                checkProfileTarget(target, path, parent)
                 return
             }
             val isImage = parent != null && parent.parentFile == imageRoot &&
                 (parent.name == "app_covers" || parent.name.startsWith("app_covers_"))
-            val isThumbnail = parent != null && playlistThumbnailName.matches(target.name) &&
+            val isThumbnail = isRestoreThumbnail(target, parent, recovering)
+            check(target == path && (parent == databaseRoot || isImage || isThumbnail ||
+                PlaylistRestoreState.isJournalTarget(imageRoot, target))) { "Invalid database restore path" }
+        }
+
+        private fun checkProfileTarget(target: File, path: File, parent: File?) {
+            val isRegistry = parent == imageRoot &&
+                target.name in setOf(PROFILE_NAMES_FILE_NAME, ProfileStateArchive.PENDING_NAMES_FILE)
+            val isAvatar = target.name == "avatar.jpg" && parent != null && parent.parentFile == imageRoot.resolve("profiles") &&
+                parent.name.isNotBlank() && isProfileIdSafe(parent.name)
+            val isGeneration = parent == imageRoot.resolve("profile-storage-generations") &&
+                target.name.isNotBlank() && isProfileIdSafe(target.name)
+            check(target == path && (isRegistry || isAvatar || isGeneration)) { "Invalid profile state restore path" }
+        }
+
+        private fun isRestoreThumbnail(target: File, parent: File?, recovering: Boolean): Boolean {
+            return parent != null && playlistThumbnailName.matches(target.name) &&
                 ((parent.parentFile == imageRoot.resolve(PLAYLIST_THUMBNAIL_ROOT) &&
                     parent.name.isNotBlank() && isProfileIdSafe(parent.name)) ||
                     (recovering && parent == imageRoot.resolve(LEGACY_PLAYLIST_THUMBNAIL_DIR)))
-            check(target == path && (parent == databaseRoot || isImage || isThumbnail ||
-                PlaylistRestoreState.isJournalTarget(imageRoot, target))) { "Invalid database restore path" }
         }
 
         private fun previous(index: Int): File = journal.resolve("previous-$index")

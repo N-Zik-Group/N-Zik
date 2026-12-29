@@ -81,85 +81,14 @@ internal suspend fun exportAudio(
             val taggedFile = File(cacheDir, "${rawFile.nameWithoutExtension}.${outputFormat.extension}")
             outFile = taggedFile
 
-            val album = Database.songAlbumMapTable.findAlbumOf(song.id).first()
-            val mappedAlbums = Database.songAlbumMapTable.findAlbumsOfDirect(song.id)
-            val trackPosition = Database.songAlbumMapTable.findPositionOf(song.id).first()
-            Timber.tag("ExportCache").i("Album: ${album?.title}, year: ${album?.year}, position: $trackPosition")
-
-            // The download remains exportable when source metadata is offline.
-            var description: String? = null
-            try {
-                val songInfo = Innertube.songInfo(song.id)?.getOrNull()
-                description = songInfo?.description
-                Timber.tag("ExportCache").i("Fetched description: ${description?.take(200)}")
-            } catch (e: Exception) {
-                Timber.tag("ExportCache").w(e, "Failed to fetch song info (offline?)")
-            }
-
-            val parsed = parseDescription(description)
-            val embedded = MediaMetadataRetriever()
-            val (embeddedAlbum, embeddedYear) = try {
-                embedded.setDataSource(rawFile.absolutePath)
-                embedded.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM) to
-                    embedded.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR)
-            } catch (error: RuntimeException) {
-                Timber.tag("ExportCache").d(error, "Cached audio has no readable tags")
-                null to null
-            } finally {
-                embedded.release()
-            }
-            val mappedTitle = album?.title?.takeIf(String::isNotBlank)
-            val knownTitle = sequenceOf(mappedTitle, embeddedAlbum, parsed.album)
-                .filterNotNull().map(::cleanPrefix).firstOrNull(String::isNotBlank)
-            val matchingAlbum = mappedAlbums.firstOrNull {
-                exportReleaseYear(it.year) != null &&
-                    it.title?.let(::cleanPrefix).equals(knownTitle, ignoreCase = true)
-            }
-            val knownYear = sequenceOf(album?.year, embeddedYear, matchingAlbum?.year, album?.originalYear?.toString())
-                .mapNotNull(::exportReleaseYear).firstOrNull()
-            val sourceAlbum = if ((knownTitle == null || knownYear == null) &&
-                song.id.matches(Regex("[A-Za-z0-9_-]{11}")) && isNetworkConnected(appContext())
-            ) {
-                Innertube.nextPage(videoId = song.id)?.getOrNull()?.itemsPage?.items
-                    ?.firstOrNull { it.key == song.id }?.album
-            } else null
-            val sourceAlbumMatches = knownTitle == null || sourceAlbum?.name?.let(::cleanPrefix)
-                .equals(knownTitle, ignoreCase = true)
-            val sourceYear = if (knownYear == null && sourceAlbumMatches) {
-                sourceAlbum?.endpoint?.browseId?.let { browseId ->
-                    YtMusic.getAlbum(browseId, withSongs = false).getOrNull()?.album?.year
-                }
-            } else null
-            val finalAlbum = knownTitle ?: sourceAlbum?.name?.let(::cleanPrefix)
-            val finalYear = knownYear ?: exportReleaseYear(sourceYear) ?: exportReleaseYear(parsed.year)
-
-            Timber.tag("ExportCache").i("Parsed from description: composers=${parsed.composers}, copyright=${parsed.copyright}, genre=${parsed.genre}, descAlbum=${parsed.album}, descYear=${parsed.year}")
-
-            var artworkData: ByteArray? = null
-            if (!song.thumbnailUrl.isNullOrEmpty()) {
-                try {
-                    val bitmap = ImageCacheFactory.loadBitmap(song.thumbnailUrl)
-                    if (bitmap != null) {
-                        val stream = ByteArrayOutputStream()
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, stream)
-                        artworkData = stream.toByteArray()
-                    }
-                } catch (e: Exception) {
-                    Timber.tag("ExportCache").w(e, "Failed to download artwork for export")
-                }
-            }
+            val tags = audioExportTags(song, rawFile)
+            val artworkData = audioExportCover(song)
 
             val commandBuilder = StringBuilder()
             commandBuilder.append("-y -nostdin -i \"${rawFile.absolutePath}\" ")
 
             if (artworkData != null && !isOgg) {
-                val imgOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(artworkData, 0, artworkData.size, imgOpts)
-                val imgCodec = when {
-                    imgOpts.outMimeType?.contains("png") == true -> "png"
-                    imgOpts.outMimeType?.contains("webp") == true -> "webp"
-                    else -> "mjpeg"
-                }
+                val imgCodec = exportedCoverCodec(artworkData)
                 coverFile = File(cacheDir, "${rawFile.nameWithoutExtension}.jpg")
                 coverFile.writeBytes(artworkData)
                 commandBuilder.append("-i \"${coverFile.absolutePath}\" -map 0:a -map 1:v ")
@@ -170,43 +99,14 @@ internal suspend fun exportAudio(
 
             commandBuilder.append("-map_metadata -1 -map_metadata:s:a -1 -c:a copy ")
 
-            fun escape(str: String?): String {
-                if (str == null) return ""
-                return str.replace("\\", "\\\\")
-                    .replace("\"", "\\\"")
-                    .replace("\n", " ")
-                    .replace("\r", "")
-                    .replace("\u0000", "")
-                    .replace(Regex("[\\x00-\\x08\\x0E-\\x1F]"), "")
-            }
+            appendAudioTags(commandBuilder, song, tags)
 
-            commandBuilder.append("-metadata title=\"${escape(song.cleanTitle())}\" ")
-            commandBuilder.append("-metadata artist=\"${escape(song.cleanArtistsText())}\" ")
-            finalAlbum?.let { commandBuilder.append("-metadata album=\"${escape(it)}\" ") }
-            finalYear?.let { commandBuilder.append("-metadata date=\"${escape(it)}\" ") }
-            trackPosition?.let { if (it >= 0) commandBuilder.append("-metadata track=\"${it + 1}\" ") }
-            parsed.genre?.let { commandBuilder.append("-metadata genre=\"${escape(it)}\" ") }
-            parsed.copyright?.let { commandBuilder.append("-metadata copyright=\"${escape(it)}\" ") }
-            if (parsed.composers.isNotEmpty()) {
-                commandBuilder.append("-metadata composer=\"${escape(parsed.composers.joinToString(", "))}\" ")
-            }
-            commandBuilder.append("-metadata EXPORTED=\"N-Zik\" ")
-
-            if (isOgg && artworkData != null) {
-                try {
-                    artworkData?.let { data ->
-                        val flacPicBase64 = encodeFlacCoverPicture(data)
-                        commandBuilder.append("-metadata METADATA_BLOCK_PICTURE=\"$flacPicBase64\" ")
-                    }
-                } catch (e: Exception) {
-                    Timber.tag("ExportCache").e(e, "Failed to build FlacPicture for Opus")
-                }
-            }
+            appendOpusCover(commandBuilder, isOgg, artworkData)
 
             commandBuilder.append("\"${taggedFile.absolutePath}\"")
 
             val command = commandBuilder.toString()
-            Timber.tag("ExportCache").i("Executing FFmpeg: $command")
+            Timber.tag("ExportCache").i("Exporting audio with %s container", outputFormat)
 
             currentCoroutineContext().ensureActive()
             val session = FFmpegKit.execute(command)
@@ -216,26 +116,11 @@ internal suspend fun exportAudio(
             if (ReturnCode.isSuccess(returnCode)) {
                 Timber.tag("ExportCache").i("FFmpeg success! Transmuxed and tagged successfully.")
 
-                if (!taggedFile.exists() || taggedFile.length() == 0L) {
-                    throw Exception("FFmpeg returned success but output file is missing or empty")
-                }
-
-                // Copy the tagged file to the destination SAF URI
-                val outputStream = resolver.openOutputStream(destination)
-                if (outputStream == null) {
-                    Timber.tag("ExportCache").e("Failed to open output stream for URI")
-                    throw Exception("Failed to open output stream for destination URI")
-                }
-                outputStream.use { outStream ->
-                    taggedFile.inputStream().use { inStream ->
-                        inStream.copyTo(outStream)
-                    }
-                }
+                copyTaggedAudio(resolver, taggedFile, destination)
                 complete = true
                 ExportResult.Success
             } else {
-                val logs = session.allLogsAsString
-                Timber.tag("ExportCache").e("FFmpeg failed with return code $returnCode. Logs: $logs")
+                Timber.tag("ExportCache").e("FFmpeg failed with return code %s", returnCode)
                 ExportResult.Failed
             }
         } finally {
@@ -251,13 +136,169 @@ internal suspend fun exportAudio(
         ExportResult.Failed
     } finally {
         if (!complete && uri != null) {
-            try {
-                DocumentsContract.deleteDocument(resolver, uri)
-            } catch (error: Exception) {
-                Timber.tag("ExportCacheDialog").w(error, "Unable to delete incomplete export")
-            }
+            deleteIncompleteExport(resolver, uri)
         }
     }
+}
+
+private fun exportedCoverCodec(artworkData: ByteArray): String {
+    val imgOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(artworkData, 0, artworkData.size, imgOpts)
+    return when {
+        imgOpts.outMimeType?.contains("png") == true -> "png"
+        imgOpts.outMimeType?.contains("webp") == true -> "webp"
+        else -> "mjpeg"
+    }
+}
+
+private fun appendOpusCover(commandBuilder: StringBuilder, isOgg: Boolean, artworkData: ByteArray?) {
+    if (isOgg && artworkData != null) {
+        try {
+            val flacPicBase64 = encodeFlacCoverPicture(artworkData)
+            commandBuilder.append("-metadata METADATA_BLOCK_PICTURE=\"$flacPicBase64\" ")
+        } catch (e: Exception) {
+            Timber.tag("ExportCache").e(e, "Failed to build FlacPicture for Opus")
+        }
+    }
+}
+
+private fun deleteIncompleteExport(resolver: ContentResolver, uri: Uri) {
+    try {
+        DocumentsContract.deleteDocument(resolver, uri)
+    } catch (error: Exception) {
+        Timber.tag("ExportCacheDialog").w(error, "Unable to delete incomplete export")
+    }
+}
+
+private data class AudioExportTags(
+    val parsed: ParsedMetadata,
+    val finalAlbum: String?,
+    val finalYear: String?,
+    val trackPosition: Int?,
+)
+
+private suspend fun audioExportTags(song: Song, rawFile: File): AudioExportTags {
+    val album = Database.songAlbumMapTable.findAlbumOf(song.id).first()
+    val mappedAlbums = Database.songAlbumMapTable.findAlbumsOfDirect(song.id)
+    val trackPosition = Database.songAlbumMapTable.findPositionOf(song.id).first()
+    val parsed = parseDescription(exportDescription(song))
+    val (embeddedAlbum, embeddedYear) = embeddedTags(rawFile)
+    val mappedTitle = album?.title?.takeIf(String::isNotBlank)
+    val knownTitle = sequenceOf(mappedTitle, embeddedAlbum, parsed.album)
+        .filterNotNull().map(::cleanPrefix).firstOrNull(String::isNotBlank)
+    val matchingAlbum = mappedAlbums.firstOrNull {
+        exportReleaseYear(it.year) != null &&
+            it.title?.let(::cleanPrefix).equals(knownTitle, ignoreCase = true)
+    }
+    val knownYear = sequenceOf(album?.year, embeddedYear, matchingAlbum?.year, album?.originalYear?.toString())
+        .mapNotNull(::exportReleaseYear).firstOrNull()
+    return resolveAudioTags(song, parsed, knownTitle, knownYear, trackPosition)
+}
+
+private suspend fun exportDescription(song: Song): String? = try {
+    Innertube.songInfo(song.id)?.getOrNull()?.description
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    Timber.tag("ExportCache").w(failure, "Description unavailable for offline export")
+    null
+}
+
+private fun embeddedTags(rawFile: File): Pair<String?, String?> {
+    val embedded = MediaMetadataRetriever()
+    return try {
+        embedded.setDataSource(rawFile.absolutePath)
+        embedded.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM) to
+            embedded.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR)
+    } catch (error: RuntimeException) {
+        Timber.tag("ExportCache").d(error, "Cached audio has no readable tags")
+        null to null
+    } finally {
+        embedded.release()
+    }
+}
+
+private suspend fun resolveAudioTags(
+    song: Song,
+    parsed: ParsedMetadata,
+    knownTitle: String?,
+    knownYear: String?,
+    trackPosition: Int?,
+): AudioExportTags {
+    val sourceAlbum = if ((knownTitle == null || knownYear == null) &&
+        song.id.matches(Regex("[A-Za-z0-9_-]{11}")) && isNetworkConnected(appContext())
+    ) {
+        Innertube.nextPage(videoId = song.id)?.getOrNull()?.itemsPage?.items
+            ?.firstOrNull { it.key == song.id }?.album
+    } else null
+    val sourceAlbumMatches = knownTitle == null || sourceAlbum?.name?.let(::cleanPrefix)
+        .equals(knownTitle, ignoreCase = true)
+    val sourceYear = if (knownYear == null && sourceAlbumMatches) {
+        sourceAlbum?.endpoint?.browseId?.let { browseId ->
+            YtMusic.getAlbum(browseId, withSongs = false).getOrNull()?.album?.year
+        }
+    } else null
+    val finalAlbum = knownTitle ?: sourceAlbum?.name?.let(::cleanPrefix)
+    val finalYear = knownYear ?: exportReleaseYear(sourceYear) ?: exportReleaseYear(parsed.year)
+    return AudioExportTags(parsed, finalAlbum, finalYear, trackPosition)
+}
+
+private suspend fun audioExportCover(song: Song): ByteArray? {
+    val url = song.thumbnailUrl?.takeIf(String::isNotEmpty) ?: return null
+    return try {
+        val bitmap = ImageCacheFactory.loadBitmap(url) ?: return null
+        val stream = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, stream)
+        stream.toByteArray()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        Timber.tag("ExportCache").w(failure, "Failed to download artwork for export")
+        null
+    }
+}
+
+private fun appendAudioTags(commandBuilder: StringBuilder, song: Song, tags: AudioExportTags) {
+    val (parsed, finalAlbum, finalYear, trackPosition) = tags
+    fun escape(str: String?): String {
+        if (str == null) return ""
+        return str.replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("\n", " ")
+            .replace("\r", "")
+            .replace("\u0000", "")
+            .replace(Regex("[\\x00-\\x08\\x0E-\\x1F]"), "")
+    }
+
+    commandBuilder.append("-metadata title=\"${escape(song.cleanTitle())}\" ")
+    commandBuilder.append("-metadata artist=\"${escape(song.cleanArtistsText())}\" ")
+    finalAlbum?.let { commandBuilder.append("-metadata album=\"${escape(it)}\" ") }
+    finalYear?.let { commandBuilder.append("-metadata date=\"${escape(it)}\" ") }
+    trackPosition?.let { if (it >= 0) commandBuilder.append("-metadata track=\"${it + 1}\" ") }
+    parsed.genre?.let { commandBuilder.append("-metadata genre=\"${escape(it)}\" ") }
+    parsed.copyright?.let { commandBuilder.append("-metadata copyright=\"${escape(it)}\" ") }
+    if (parsed.composers.isNotEmpty()) {
+        commandBuilder.append("-metadata composer=\"${escape(parsed.composers.joinToString(", "))}\" ")
+    }
+    commandBuilder.append("-metadata EXPORTED=\"N-Zik\" ")
+}
+
+private fun copyTaggedAudio(resolver: ContentResolver, taggedFile: File, destination: Uri) {
+        if (!taggedFile.exists() || taggedFile.length() == 0L) {
+            throw Exception("FFmpeg returned success but output file is missing or empty")
+        }
+
+        // Copy the tagged file to the destination SAF URI
+        val outputStream = resolver.openOutputStream(destination)
+        if (outputStream == null) {
+            Timber.tag("ExportCache").e("Failed to open output stream for URI")
+            throw Exception("Failed to open output stream for destination URI")
+        }
+        outputStream.use { outStream ->
+            taggedFile.inputStream().use { inStream ->
+                inStream.copyTo(outStream)
+            }
+        }
 }
 
 private data class ParsedMetadata(

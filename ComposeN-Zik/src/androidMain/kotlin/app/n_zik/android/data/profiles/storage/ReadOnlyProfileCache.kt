@@ -110,36 +110,49 @@ internal class ReadOnlyProfileCache private constructor(
                 readIndex(database, uid, scratchRoot)
             } else emptyMap()
             val spans = mutableMapOf<String, NavigableSet<CacheSpan>>()
-            fun add(file: File) {
-                if (file.canonicalFile != file.absoluteFile) return
-                val current = currentSpanName.matchEntire(file.name)
-                val old = if (current == null) oldSpanName.matchEntire(file.name) else null
-                val key = when {
-                    current != null -> current.groupValues[1].toIntOrNull()?.let(records::get)?.key
-                    old?.groupValues?.get(4) == "1" -> old.groupValues[1]
-                    old != null -> Util.unescapeFileName(old.groupValues[1])
-                    else -> null
-                } ?: return
-                val fields = checkNotNull(current ?: old).groupValues
-                val position = fields[2].toLongOrNull() ?: return
-                val touched = fields[3].toLongOrNull() ?: return
-                val length = if (File.separatorChar == '\\') {
-                    if (!file.isFile) return
-                    file.length()
-                } else {
-                    val stat = Os.lstat(file.path)
-                    if (!OsConstants.S_ISREG(stat.st_mode)) return
-                    stat.st_size
-                }
-                if (length <= 0 || position > Long.MAX_VALUE - length) return
-                spans.getOrPut(key) { TreeSet() }.add(CacheSpan(key, position, length, touched, file))
-            }
             top.sortedBy { it.name }.forEach { child ->
                 if (child.isDirectory && child.canonicalFile == child.absoluteFile && child.name.toIntOrNull() != null) {
-                    checkNotNull(child.listFiles()).sortedBy { it.name }.forEach(::add)
-                } else add(child)
+                    checkNotNull(child.listFiles()).sortedBy { it.name }.forEach { file ->
+                        addSpan(file, records, spans)
+                    }
+                } else {
+                    addSpan(child, records, spans)
+                }
             }
             return ReadOnlyProfileCache(uid, spans, records.values.associate { it.key to it.metadata })
+        }
+
+        private fun addSpan(
+            file: File,
+            records: Map<Int, Content>,
+            spans: MutableMap<String, NavigableSet<CacheSpan>>,
+        ) {
+            if (file.canonicalFile != file.absoluteFile) return
+            val current = currentSpanName.matchEntire(file.name)
+            val old = if (current == null) oldSpanName.matchEntire(file.name) else null
+            val key = when {
+                current != null -> current.groupValues[1].toIntOrNull()?.let(records::get)?.key
+                old?.groupValues?.get(4) == "1" -> old.groupValues[1]
+                old != null -> Util.unescapeFileName(old.groupValues[1])
+                else -> null
+            } ?: return
+            val fields = checkNotNull(current ?: old).groupValues
+            val position = fields[2].toLongOrNull() ?: return
+            val touched = fields[3].toLongOrNull() ?: return
+            val length = regularFileLength(file) ?: return
+            if (length <= 0 || position > Long.MAX_VALUE - length) return
+            spans.getOrPut(key) { TreeSet() }.add(CacheSpan(key, position, length, touched, file))
+        }
+
+        private fun regularFileLength(file: File): Long? {
+            return if (File.separatorChar == '\\') {
+                if (!file.isFile) return null
+                file.length()
+            } else {
+                val stat = Os.lstat(file.path)
+                if (!OsConstants.S_ISREG(stat.st_mode)) return null
+                stat.st_size
+            }
         }
 
         private fun readIndex(database: File, uid: Long, scratchRoot: File): Map<Int, Content> {

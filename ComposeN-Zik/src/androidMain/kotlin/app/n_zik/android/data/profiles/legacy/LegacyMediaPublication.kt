@@ -316,14 +316,7 @@ internal object LegacyMediaPublication {
                 verifyQuota(limit, original.cacheSpace)
             }
             val complementaryName = if (downloads) names.mediaCacheDir else names.downloadsDir
-            val complementary = listOf(context.cacheDir, context.filesDir).map { base ->
-                val path = base.canonicalFile.resolve(complementaryName)
-                ProfileResetSnapshot.validateTree(path)
-                path to ReadOnlyProfileCache.open(path, ownIndex, stage)
-            }
-            check(original.uid < 0 || complementary.none { (_, cache) -> cache.uid == original.uid }) {
-                "The verified cache UID is already used by the independent cache"
-            }
+            val complementary = verifyComplementaryCaches(context, complementaryName, ownIndex, stage, original)
             val existingHash = ProfileResetSnapshot.fingerprint(ownIndex)
             val index = stage.resolve("index.db")
             if (originalIndex.exists()) {
@@ -335,13 +328,7 @@ internal object LegacyMediaPublication {
                 }
             }
             prepareDestination(oldRoot, newRoot)
-            if (index.exists() && ProfileResetSnapshot.fingerprint(index) != existingHash) {
-                DatabaseRestoreJournal.install(context.filesDir, ownIndex, mapOf(ownIndex to index)) {
-                    check(existingHash == ProfileResetSnapshot.fingerprint(ownIndex) &&
-                        sidecars.all { ProfileResetSnapshot.fingerprint(it) == "-" }
-                    ) { "The independent Media3 index changed during publication" }
-                }
-            }
+            installChangedIndex(context, ownIndex, index, existingHash, sidecars)
             verifyCache(original, ReadOnlyProfileCache.open(newRoot, ownIndex, stage))
             if (downloads) {
                 check(completedRows(ownIndex, stage) == records) { "Download rows differ after migration" }
@@ -354,6 +341,40 @@ internal object LegacyMediaPublication {
             }
         } finally {
             ProfileResetSnapshot.deleteVerifiedTree(stage)
+        }
+    }
+
+    private fun verifyComplementaryCaches(
+        context: Context,
+        complementaryName: String,
+        ownIndex: File,
+        stage: File,
+        original: ReadOnlyProfileCache,
+    ): List<Pair<File, ReadOnlyProfileCache>> {
+        val complementary = listOf(context.cacheDir, context.filesDir).map { base ->
+            val path = base.canonicalFile.resolve(complementaryName)
+            ProfileResetSnapshot.validateTree(path)
+            path to ReadOnlyProfileCache.open(path, ownIndex, stage)
+        }
+        check(original.uid < 0 || complementary.none { (_, cache) -> cache.uid == original.uid }) {
+            "The verified cache UID is already used by the independent cache"
+        }
+        return complementary
+    }
+
+    private fun installChangedIndex(
+        context: Context,
+        ownIndex: File,
+        index: File,
+        existingHash: String,
+        sidecars: List<File>,
+    ) {
+        if (index.exists() && ProfileResetSnapshot.fingerprint(index) != existingHash) {
+            DatabaseRestoreJournal.install(context.filesDir, ownIndex, mapOf(ownIndex to index)) {
+                check(existingHash == ProfileResetSnapshot.fingerprint(ownIndex) &&
+                    sidecars.all { ProfileResetSnapshot.fingerprint(it) == "-" }
+                ) { "The independent Media3 index changed during publication" }
+            }
         }
     }
 

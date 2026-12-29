@@ -10,6 +10,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.work.Data
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -152,29 +153,7 @@ object BackupManager {
                 val parts = backupPartsOf(target)
 
                 if (parts.database) {
-                    Timber.tag("AutoBackup").d("Starting database backup...")
-                    val prepared = synchronized(DatabaseBackup) {
-                        DatabaseRestoreJournal.withProfileStorageMutation(context) {
-                            check(ProfileWorkOwner.exists(context, owner))
-                            DatabaseBackup.prepareExport(context, profile)
-                        }
-                    }
-                    prepared.use { export ->
-                        ensureActive()
-                        val fileName = autoBackupFileName(
-                            BuildConfig.APP_NAME, profile, date, AutoBackupKind.DATABASE, export.format.extension
-                        )
-                        val newDocUri = writeBackupDocument(context, treeUri, export.format.mime, fileName) {
-                            export.writeTo(context, it)
-                        }
-                        if (newDocUri == null) {
-                            Timber.tag("AutoBackup").e("Failed to create document for database backup")
-                            success = false
-                        } else {
-                            outputs += OwnedAutoBackupRetention.Output(newDocUri, AutoBackupKind.DATABASE)
-                            Timber.tag("AutoBackup").i("Database backup successful to $fileName")
-                        }
-                    }
+                    if (!backupDatabase(context, owner, treeUri, date, outputs)) success = false
                 }
 
                 if (parts.settings) {
@@ -196,43 +175,11 @@ object BackupManager {
                 }
 
                 if (parts.themes) {
-                    ensureActive()
-                    val themes = ThemeStoreLibrary(prefs).downloads().filter {
-                        it.theme != null && it.theme.themeId != BundledThemeId
-                    }
-                    if (themes.isNotEmpty()) {
-                        val staged = File.createTempFile("theme-autobackup-", ".zip", context.cacheDir)
-                        try {
-                            val offline = prefs.getBoolean(fullOfflineModeKey, false)
-                            staged.outputStream().use {
-                                writeThemeCollectionArchive(context, it, themes, themeStoreCatalog(context, offline), !offline)
-                            }
-                            check(ProfileWorkOwner.exists(context, owner))
-                            ensureActive()
-                            val name = autoBackupFileName(BuildConfig.APP_NAME, profile, date, AutoBackupKind.THEMES)
-                            val document = writeBackupDocument(context, treeUri, "application/zip", name) { uri ->
-                                checkNotNull(context.contentResolver.openOutputStream(uri)).use { output ->
-                                    staged.inputStream().use { it.copyTo(output) }
-                                }
-                            }
-                            if (document == null) success = false
-                            else outputs += OwnedAutoBackupRetention.Output(document, AutoBackupKind.THEMES)
-                        } finally {
-                            staged.delete()
-                        }
-                    }
+                    if (!backupThemes(context, owner, treeUri, date, prefs, outputs)) success = false
                 }
 
                 if (parts.profileState) {
-                    ensureActive()
-                    // A fresh install can lack profile state without failing the backup.
-                    Timber.tag("AutoBackup").d("Starting profile state backup...")
-                    check(ProfileWorkOwner.exists(context, owner))
-                    if (ProfileStateArchive.hasState(context)) {
-                        val document = backupProfileState(context, treeUri, profile, date)
-                        if (document == null) success = false
-                        else outputs += OwnedAutoBackupRetention.Output(document, AutoBackupKind.PROFILE_STATE)
-                    }
+                    if (!backupProfileStateIfPresent(context, owner, treeUri, date, outputs)) success = false
                 }
 
                 ensureActive()
@@ -249,6 +196,97 @@ object BackupManager {
                 false
             }
         }
+    }
+
+    private suspend fun CoroutineScope.backupDatabase(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        treeUri: Uri,
+        date: String,
+        outputs: MutableList<OwnedAutoBackupRetention.Output>,
+    ): Boolean {
+        val profile = owner.id
+        Timber.tag("AutoBackup").d("Starting database backup...")
+        val prepared = synchronized(DatabaseBackup) {
+            DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                check(ProfileWorkOwner.exists(context, owner))
+                DatabaseBackup.prepareExport(context, profile)
+            }
+        }
+        prepared.use { export ->
+            ensureActive()
+            val fileName = autoBackupFileName(
+                BuildConfig.APP_NAME, profile, date, AutoBackupKind.DATABASE, export.format.extension
+            )
+            val newDocUri = writeBackupDocument(context, treeUri, export.format.mime, fileName) {
+                export.writeTo(context, it)
+            }
+            if (newDocUri == null) {
+                Timber.tag("AutoBackup").e("Failed to create document for database backup")
+                return false
+            } else {
+                outputs += OwnedAutoBackupRetention.Output(newDocUri, AutoBackupKind.DATABASE)
+                Timber.tag("AutoBackup").i("Database backup successful")
+            }
+        }
+        return true
+    }
+
+    private suspend fun CoroutineScope.backupThemes(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        treeUri: Uri,
+        date: String,
+        prefs: SharedPreferences,
+        outputs: MutableList<OwnedAutoBackupRetention.Output>,
+    ): Boolean {
+        val profile = owner.id
+        ensureActive()
+        val themes = ThemeStoreLibrary(prefs).downloads().filter {
+            it.theme != null && it.theme.themeId != BundledThemeId
+        }
+        if (themes.isNotEmpty()) {
+            val staged = File.createTempFile("theme-autobackup-", ".zip", context.cacheDir)
+            try {
+                val offline = prefs.getBoolean(fullOfflineModeKey, false)
+                staged.outputStream().use {
+                    writeThemeCollectionArchive(context, it, themes, themeStoreCatalog(context, offline), !offline)
+                }
+                check(ProfileWorkOwner.exists(context, owner))
+                ensureActive()
+                val name = autoBackupFileName(BuildConfig.APP_NAME, profile, date, AutoBackupKind.THEMES)
+                val document = writeBackupDocument(context, treeUri, "application/zip", name) { uri ->
+                    checkNotNull(context.contentResolver.openOutputStream(uri)).use { output ->
+                        staged.inputStream().use { it.copyTo(output) }
+                    }
+                }
+                if (document == null) return false
+                else outputs += OwnedAutoBackupRetention.Output(document, AutoBackupKind.THEMES)
+            } finally {
+                staged.delete()
+            }
+        }
+        return true
+    }
+
+    private suspend fun CoroutineScope.backupProfileStateIfPresent(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        treeUri: Uri,
+        date: String,
+        outputs: MutableList<OwnedAutoBackupRetention.Output>,
+    ): Boolean {
+        val profile = owner.id
+        ensureActive()
+        // A fresh install can lack profile state without failing the backup.
+        Timber.tag("AutoBackup").d("Starting profile state backup...")
+        check(ProfileWorkOwner.exists(context, owner))
+        if (ProfileStateArchive.hasState(context)) {
+            val document = backupProfileState(context, treeUri, profile, date)
+            if (document == null) return false
+            else outputs += OwnedAutoBackupRetention.Output(document, AutoBackupKind.PROFILE_STATE)
+        }
+        return true
     }
 
     suspend fun verifyBackupLocation(context: Context) {

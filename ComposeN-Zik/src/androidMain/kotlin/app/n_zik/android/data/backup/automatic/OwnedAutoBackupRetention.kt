@@ -27,26 +27,11 @@ internal object OwnedAutoBackupRetention {
         val treeKey = MessageDigest.getInstance("SHA-256").digest(tree.toString().encodeToByteArray()).hex()
         val folder = context.noBackupFilesDir.canonicalFile.resolve("owned-auto-backups/${owner.id}/${owner.generation}/$treeKey")
         check(folder.canonicalFile == folder && (folder.isDirectory || folder.mkdirs()))
-        var receiptFailure: Throwable? = null
-        val receipts = outputs.mapNotNull { output ->
-            runCatching {
-                check(output.uri.authority == tree.authority && DocumentsContract.getTreeDocumentId(output.uri) == treeId)
-                val hash = checkNotNull(fingerprint(context, output.uri)) { "The completed backup is unreadable" }
-                Receipt(DocumentsContract.getDocumentId(output.uri), output.kind, hash, finishedAt)
-                    .also { write(folder, it) }
-            }.onFailure { error ->
-                val first = receiptFailure
-                if (first == null) receiptFailure = error else if (first !== error) first.addSuppressed(error)
-            }.getOrNull()
-        }
-        receiptFailure?.let { throw it }
+        val receipts = recordReceipts(context, tree, treeId, folder, outputs, finishedAt)
         if (maximum < 0) return
 
         val currentIds = receipts.map { it.id }.toSet()
-        val known = folder.listFiles().orEmpty().mapNotNull { file ->
-            if (file.extension != "receipt" || !file.isFile || file.canonicalFile != file) return@mapNotNull null
-            runCatching { file to read(file) }.getOrNull()
-        }.groupBy { (_, receipt) -> receipt.kind }
+        val known = groupedReceipts(folder)
         known.values.forEach { group ->
             group.sortedWith(
                 compareByDescending<Pair<File, Receipt>> { it.second.id in currentIds }
@@ -62,6 +47,37 @@ internal object OwnedAutoBackupRetention {
                     }
                 }
         }
+    }
+
+    private fun recordReceipts(
+        context: Context,
+        tree: Uri,
+        treeId: String,
+        folder: File,
+        outputs: List<Output>,
+        finishedAt: Long,
+    ): List<Receipt> {
+        var receiptFailure: Throwable? = null
+        val receipts = outputs.mapNotNull { output ->
+            runCatching {
+                check(output.uri.authority == tree.authority && DocumentsContract.getTreeDocumentId(output.uri) == treeId)
+                val hash = checkNotNull(fingerprint(context, output.uri)) { "The completed backup is unreadable" }
+                Receipt(DocumentsContract.getDocumentId(output.uri), output.kind, hash, finishedAt)
+                    .also { write(folder, it) }
+            }.onFailure { error ->
+                val first = receiptFailure
+                if (first == null) receiptFailure = error else if (first !== error) first.addSuppressed(error)
+            }.getOrNull()
+        }
+        receiptFailure?.let { throw it }
+        return receipts
+    }
+
+    private fun groupedReceipts(folder: File): Map<AutoBackupKind, List<Pair<File, Receipt>>> {
+        return folder.listFiles().orEmpty().mapNotNull { file ->
+            if (file.extension != "receipt" || !file.isFile || file.canonicalFile != file) return@mapNotNull null
+            runCatching { file to read(file) }.getOrNull()
+        }.groupBy { (_, receipt) -> receipt.kind }
     }
 
     private fun fingerprint(context: Context, uri: Uri): String? = context.contentResolver.openInputStream(uri)?.use { input ->
