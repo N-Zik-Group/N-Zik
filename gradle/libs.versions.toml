@@ -101,7 +101,7 @@ tooling-httpclient = { module = "org.apache.httpcomponents:httpclient", version 
 tooling-guava = { module = "com.google.guava:guava", version = "33.7.2-jre" }
 tooling-jose4j = { module = "org.bitbucket.b_c:jose4j", version = "0.9.6" }
 tooling-jdom = { module = "org.jdom:jdom2", version = "2.0.6.1" }
-commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "3.18.0" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "3.22.0" }
 
 guava-android = { module = "com.google.guava:guava", version = "33.7.2-android" }
 jsoup = { module = "org.jsoup:jsoup", version = "1.23.2" }
