@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -60,25 +61,7 @@ internal fun RewindTopSongShow(
     val textScale = LocalRewindTextScale.current
     val contenders = remember(songs) { songs.take(10).shuffled() }
     val winner = songs.firstOrNull()
-    var phase by remember { mutableStateOf(0) }
-    var teaserIndex by remember { mutableStateOf(0) }
-    LaunchedEffect(active, contenders) {
-        phase = 0
-        teaserIndex = 0
-        if (!active || contenders.isEmpty()) return@LaunchedEffect
-        if (rewindShareCaptureActive.value) {
-            // Export capture: jump straight to the revealed winner
-            phase = 2
-        } else {
-            repeat(contenders.size.coerceAtLeast(4)) { index ->
-                teaserIndex = index % contenders.size
-                delay(if (index < 3) 220L else 170L)
-            }
-            phase = 1
-            delay(720L)
-            phase = 2
-        }
-    }
+    val (phase, teaserIndex) = rememberTopSongReveal(active, contenders)
 
     val onPink = rewindColors.value.textOn(rewindColors.value.pink)
     val onLime = rewindColors.value.textOn(rewindColors.value.lime)
@@ -130,81 +113,7 @@ internal fun RewindTopSongShow(
                 }
                 Spacer(Modifier.height(12.dp))
                 if (phase < 2) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            RewindAdaptiveTitle(
-                                text = if (phase == 0) pluralStringResource(R.plurals.rewind_top_song_teaser_count, contenders.size, contenders.size) else stringResource(R.string.rewind_top_song_teaser_winner),
-                                color = onPink,
-                                fontSize = textScale.size(slideSize.sp(35, 42)),
-                                lineHeight = textScale.size(slideSize.sp(33, 39)),
-                                letterSpacing = textScale.letterSpacing((-2.0).sp),
-                                fontWeight = FontWeight.Black,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Spacer(Modifier.height(26.dp))
-                            if (phase == 0 && contenders.isNotEmpty()) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(slideSize.dp(128, 150))
-                                        .rewindCardBackground(rewindColors.value.ink, RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 18.dp, vertical = 16.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Crossfade(
-                                        targetState = teaserIndex,
-                                        animationSpec = tween(140),
-                                        label = "top_song_teaser"
-                                    ) { index ->
-                                        val contender = contenders[index.coerceIn(0, contenders.lastIndex)]
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalAlignment = Alignment.CenterHorizontally
-                                        ) {
-                                            RewindAdaptiveTitle(
-                                                text = contender.song.cleanTitle(),
-                                                color = rewindColors.value.cream,
-                                                fontSize = textScale.size(slideSize.sp(24, 29)),
-                                                lineHeight = textScale.size(slideSize.sp(24, 29)),
-                                                fontWeight = FontWeight.Black,
-                                                textAlign = TextAlign.Center
-                                            )
-                                            Spacer(Modifier.height(7.dp))
-                                            Text(
-                                                text = firstNonBlank(contender.song.cleanArtistsText(), stringResource(R.string.rewind_unknown_artist)),
-                                                color = rewindColors.value.lime,
-                                                fontSize = textScale.size(11.sp),
-                                                fontWeight = FontWeight.Black,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.rewindMarqueeOnly()
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                Text(
-                                    text = "#1",
-                                    color = rewindColors.value.lime,
-                                    fontSize = textScale.size(slideSize.sp(92, 116)),
-                                    lineHeight = textScale.size(slideSize.sp(84, 104)),
-                                    letterSpacing = textScale.letterSpacing((-7).sp),
-                                    fontWeight = FontWeight.Black,
-                                    modifier = Modifier
-                                        .rewindCardBackground(rewindColors.value.ink, RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 30.dp, vertical = 18.dp)
-                                )
-                            }
-                        }
-                    }
+                    TopSongTeaser(phase, teaserIndex, contenders, slideSize)
                     return@outerColumn
                 }
 
@@ -296,6 +205,116 @@ internal fun RewindTopSongShow(
                         TopSongStat(stringResource(R.string.rewind_label_minutes), formatRewindMinutes(winner.minutes), Modifier.weight(1f))
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberTopSongReveal(active: Boolean, contenders: List<TopSong>): Pair<Int, Int> {
+    var phase by remember { mutableStateOf(0) }
+    var teaserIndex by remember { mutableStateOf(0) }
+    LaunchedEffect(active, contenders) {
+        phase = 0
+        teaserIndex = 0
+        if (!active || contenders.isEmpty()) return@LaunchedEffect
+        if (rewindShareCaptureActive.value) {
+            // Export capture: jump straight to the revealed winner
+            phase = 2
+        } else {
+            repeat(contenders.size.coerceAtLeast(4)) { index ->
+                teaserIndex = index % contenders.size
+                delay(if (index < 3) 220L else 170L)
+            }
+            phase = 1
+            delay(720L)
+            phase = 2
+        }
+    }
+    return phase to teaserIndex
+}
+
+@Composable
+private fun ColumnScope.TopSongTeaser(
+    phase: Int,
+    teaserIndex: Int,
+    contenders: List<TopSong>,
+    slideSize: RewindSlideSize,
+) {
+    val textScale = LocalRewindTextScale.current
+    val onPink = rewindColors.value.textOn(rewindColors.value.pink)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .weight(1f),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            RewindAdaptiveTitle(
+                text = if (phase == 0) pluralStringResource(R.plurals.rewind_top_song_teaser_count, contenders.size, contenders.size) else stringResource(R.string.rewind_top_song_teaser_winner),
+                color = onPink,
+                fontSize = textScale.size(slideSize.sp(35, 42)),
+                lineHeight = textScale.size(slideSize.sp(33, 39)),
+                letterSpacing = textScale.letterSpacing((-2.0).sp),
+                fontWeight = FontWeight.Black,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(26.dp))
+            if (phase == 0 && contenders.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(slideSize.dp(128, 150))
+                        .rewindCardBackground(rewindColors.value.ink, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Crossfade(
+                        targetState = teaserIndex,
+                        animationSpec = tween(140),
+                        label = "top_song_teaser"
+                    ) { index ->
+                        val contender = contenders[index.coerceIn(0, contenders.lastIndex)]
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            RewindAdaptiveTitle(
+                                text = contender.song.cleanTitle(),
+                                color = rewindColors.value.cream,
+                                fontSize = textScale.size(slideSize.sp(24, 29)),
+                                lineHeight = textScale.size(slideSize.sp(24, 29)),
+                                fontWeight = FontWeight.Black,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(7.dp))
+                            Text(
+                                text = firstNonBlank(contender.song.cleanArtistsText(), stringResource(R.string.rewind_unknown_artist)),
+                                color = rewindColors.value.lime,
+                                fontSize = textScale.size(11.sp),
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.rewindMarqueeOnly()
+                            )
+                        }
+                    }
+                }
+            } else {
+                Text(
+                    text = "#1",
+                    color = rewindColors.value.lime,
+                    fontSize = textScale.size(slideSize.sp(92, 116)),
+                    lineHeight = textScale.size(slideSize.sp(84, 104)),
+                    letterSpacing = textScale.letterSpacing((-7).sp),
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier
+                        .rewindCardBackground(rewindColors.value.ink, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 30.dp, vertical = 18.dp)
+                )
             }
         }
     }

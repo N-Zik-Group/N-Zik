@@ -77,10 +77,6 @@ internal fun RewindHomeYearRow(
 ) {
     val palette = colorPalette()
     val rowHeight = 96.dp
-    val hasArtwork = !tops.song.isNullOrBlank() ||
-        !tops.album.isNullOrBlank() ||
-        !tops.artist.isNullOrBlank() ||
-        tops.playlist != null
     RewindHomeCardFeedback { feedback, source ->
         Box(
             modifier = Modifier.then(feedback)
@@ -95,71 +91,7 @@ internal fun RewindHomeYearRow(
                     onClick = if (locked) onLockedTap else onClick),
             contentAlignment = Alignment.CenterStart
         ) {
-            if (!shimmer) {
-                if (locked) {
-                    // Hide previews to avoid spoiling the annual deck.
-                    RewindHomeLauncherBox(Modifier.fillMaxSize())
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.7f))
-                    )
-                } else if (hasArtwork) {
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (tops.song.isNullOrBlank()) {
-                                RewindHomeLauncherBox(Modifier.fillMaxSize())
-                            } else {
-                                RewindArtwork(
-                                    imageUrl = tops.song,
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (tops.album.isNullOrBlank()) {
-                                RewindHomeLauncherBox(Modifier.fillMaxSize())
-                            } else {
-                                RewindArtwork(
-                                    imageUrl = tops.album,
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (tops.artist.isNullOrBlank()) {
-                                RewindHomeLauncherBox(Modifier.fillMaxSize())
-                            } else {
-                                RewindArtwork(
-                                    imageUrl = tops.artist,
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
-                        // Size the mosaic by height so its covers fill the quadrant.
-                        RewindHomePlaylistCell(tops, Modifier.weight(1f))
-                    }
-                    // The scrim keeps the text legible over any artwork.
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.7f))
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.55f))
-                    )
-                    RewindHomeLauncherBox(Modifier.fillMaxSize())
-                }
-            }
+            if (!shimmer) YearArtwork(tops, locked)
             ShimmerFade(shimmer, Modifier.fillMaxSize()) {
                 Spacer(Modifier.fillMaxSize().alpha(0.25f).shimmerEffect())
             }
@@ -209,6 +141,54 @@ internal fun RewindHomeYearRow(
     }
 }
 
+private fun TopArtworks.hasAnyArtwork(): Boolean =
+    !song.isNullOrBlank() || !album.isNullOrBlank() || !artist.isNullOrBlank() || playlist != null
+
+@Composable
+private fun YearArtwork(tops: TopArtworks, locked: Boolean) {
+    if (locked) {
+        // Hide previews to avoid spoiling the annual deck.
+        RewindHomeLauncherBox(Modifier.fillMaxSize())
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.7f))
+        )
+    } else if (tops.hasAnyArtwork()) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            YearCover(tops.song, Modifier.weight(1f))
+            YearCover(tops.album, Modifier.weight(1f))
+            YearCover(tops.artist, Modifier.weight(1f))
+            // Size the mosaic by height so its covers fill the quadrant.
+            RewindHomePlaylistCell(tops, Modifier.weight(1f))
+        }
+        // The scrim keeps the text legible over any artwork.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.7f))
+        )
+    } else {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.55f))
+        )
+        RewindHomeLauncherBox(Modifier.fillMaxSize())
+    }
+}
+
+@Composable
+private fun YearCover(url: String?, modifier: Modifier) {
+    Box(modifier) {
+        if (url.isNullOrBlank()) RewindHomeLauncherBox(Modifier.fillMaxSize())
+        else RewindArtwork(imageUrl = url, contentDescription = null, modifier = Modifier.fillMaxSize())
+    }
+}
+
 @Composable
 internal fun RewindHomeMonthCell(
     modifier: Modifier = Modifier,
@@ -223,11 +203,7 @@ internal fun RewindHomeMonthCell(
 ) {
     val palette = colorPalette()
     val playable = !empty && !locked
-    val showArtwork = playable &&
-        (!tops.song.isNullOrBlank() ||
-            !tops.artist.isNullOrBlank() ||
-            !tops.album.isNullOrBlank() ||
-            tops.playlist != null)
+    val showArtwork = playable && tops.hasAnyArtwork()
     RewindHomeCardFeedback { feedback, source ->
         Box(
             modifier = modifier.then(feedback)
@@ -245,36 +221,7 @@ internal fun RewindHomeMonthCell(
                     }),
             contentAlignment = Alignment.CenterStart
         ) {
-            if (!shimmer) {
-                if (showArtwork) {
-                    RewindHomeMonthCollage(tops, Modifier.fillMaxSize())
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.7f))
-                    )
-                } else {
-                    RewindHomeLauncherBox(Modifier.fillMaxSize())
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.7f))
-                    )
-                    if (locked) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.locked),
-                                contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                }
-            }
+            if (!shimmer) MonthArtwork(tops, showArtwork, locked)
             ShimmerFade(shimmer, Modifier.fillMaxSize()) {
                 Spacer(Modifier.fillMaxSize().alpha(0.25f).shimmerEffect())
             }
@@ -319,6 +266,26 @@ internal fun RewindHomeMonthCell(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MonthArtwork(tops: TopArtworks, showArtwork: Boolean, locked: Boolean) {
+    if (showArtwork) RewindHomeMonthCollage(tops, Modifier.fillMaxSize())
+    else RewindHomeLauncherBox(Modifier.fillMaxSize())
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)))
+    if (locked) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.locked),
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }

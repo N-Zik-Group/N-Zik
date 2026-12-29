@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -30,11 +29,11 @@ import app.n_zik.android.design.items.ItemArtworkPlaceholder
 import app.n_zik.android.design.items.PlaylistItem
 import app.n_zik.android.design.items.PlaylistItemPlaceholder
 import app.n_zik.android.design.items.rememberPlaylistSongThumbnails
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.onOverlay
 import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.styling.center
 import app.n_zik.android.design.styling.color
 import app.n_zik.android.design.styling.semiBold
@@ -140,7 +139,7 @@ internal fun LazyGridScope.statisticsPlaylistRows(
                 alternative = true,
                 isYoutubePlaylist = playlists[it].playlist.isYoutubePlaylist,
             modifier = rowModifier
-                .clip(uiRoundnessShape()).combinedClickable(
+                .clipMediaItem().combinedClickable(
                     onClick = {
                         val playlistId: String = playlists[it].playlist.id.toString()
                         if ( playlistId.isEmpty() ) return@combinedClickable    // Fail-safe??

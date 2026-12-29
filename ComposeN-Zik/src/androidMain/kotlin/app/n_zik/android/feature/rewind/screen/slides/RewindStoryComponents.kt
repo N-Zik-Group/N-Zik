@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -206,52 +207,7 @@ internal fun RewindStoryShell(
             LocalGlassMaterialSource provides backgroundSource) {
             Box(Modifier.matchParentSize().then(if (foregroundSource != null)
                 Modifier.layerBackdrop(foregroundSource) else Modifier)) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(
-                            if (holdBarPadding) {
-                                Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
-                            } else {
-                                Modifier.statusBarsPadding()
-                            }
-                        )
-                        .then(
-                            if (holdBarPadding) {
-                                Modifier.windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
-                            } else {
-                                Modifier.navigationBarsPadding()
-                            }
-                        )
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 28.dp, bottom = if (showBrand) 58.dp else 36.dp)
-                ) {
-                    RewindStoryProgress(
-                        page = page,
-                        pageCount = pageCount,
-                        color = progressColor,
-                        visible = showProgress
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Box(modifier = Modifier.weight(1f)) {
-                        content()
-                    }
-                }
-                if (showBrand) {
-                    RewindBrandBug(
-                        foreground = progressColor,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .then(
-                                if (holdBarPadding) {
-                                    Modifier.windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
-                                } else {
-                                    Modifier.navigationBarsPadding()
-                                }
-                            )
-                            .padding(end = 16.dp, bottom = 8.dp)
-                    )
-                }
+                StoryForeground(page, pageCount, progressColor, showProgress, showBrand, holdBarPadding, content)
             }
         }
         // The overlay share control may overlap slide text. Its source includes
@@ -288,6 +244,58 @@ internal fun RewindStoryShell(
                 )
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BoxScope.StoryForeground(
+    page: Int,
+    pageCount: Int,
+    progressColor: Color,
+    showProgress: Boolean,
+    showBrand: Boolean,
+    holdBarPadding: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val navigationInsets = if (holdBarPadding) {
+        Modifier.windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
+    } else {
+        Modifier.navigationBarsPadding()
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (holdBarPadding) {
+                    Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
+                } else {
+                    Modifier.statusBarsPadding()
+                }
+            )
+            .then(navigationInsets)
+            .padding(horizontal = 20.dp)
+            .padding(top = 28.dp, bottom = if (showBrand) 58.dp else 36.dp)
+    ) {
+        RewindStoryProgress(
+            page = page,
+            pageCount = pageCount,
+            color = progressColor,
+            visible = showProgress
+        )
+        Spacer(Modifier.height(16.dp))
+        Box(modifier = Modifier.weight(1f)) {
+            content()
+        }
+    }
+    if (showBrand) {
+        RewindBrandBug(
+            foreground = progressColor,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .then(navigationInsets)
+                .padding(end = 16.dp, bottom = 8.dp)
+        )
     }
 }
 

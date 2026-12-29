@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -62,20 +63,46 @@ private class PendingRemoval(val event: HistoryPage.Event, val period: String)
 private fun activeYouTubeHistory(owner: YouTubeAction): YouTubeHistoryState {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    var page by remember { mutableStateOf<HistoryPage?>(null) }
-    var loading by remember { mutableStateOf(true) }
-    var refreshFailed by remember { mutableStateOf(false) }
-    var removalFailed by remember { mutableStateOf(false) }
-    var revision by remember { mutableIntStateOf(0) }
-    var pending by remember { mutableStateOf<PendingRemoval?>(null) }
+    val session = remember { HistoryPageSession() }
     fun allowed() = context.preferences.getBoolean(syncImportHistoryKey, false) &&
         !context.preferences.getBoolean(pauseListenHistoryKey, false) && isYouTubeSyncEnabled()
 
-    LaunchedEffect(revision) {
+    LaunchedEffect(session.revision) {
+        session.reload(owner, ::allowed)
+    }
+
+    DialogPresence(target = session.pending) { selection ->
+        ConfirmationDialog(
+            title = stringResource(R.string.history_youtube_remove),
+            text = stringResource(
+                R.string.history_youtube_confirm,
+                selection.event.song.title.orEmpty(), selection.period, owner.channel,
+            ),
+            onDismiss = { session.pending = null },
+            confirmText = stringResource(R.string.common_action_remove),
+            confirmEnabled = !session.loading && session.pending === selection,
+            onConfirm = {
+                session.requestRemoval(selection, scope, owner, ::allowed)
+            },
+        )
+    }
+
+    return session.uiState()
+}
+
+private class HistoryPageSession {
+    private var page by mutableStateOf<HistoryPage?>(null)
+    var loading by mutableStateOf(true)
+    private var refreshFailed by mutableStateOf(false)
+    private var removalFailed by mutableStateOf(false)
+    var revision by mutableIntStateOf(0)
+    var pending by mutableStateOf<PendingRemoval?>(null)
+
+    suspend fun reload(owner: YouTubeAction, allowed: () -> Boolean) {
         loading = true
         try {
-            val result = withContext(NzikDispatchers.DATA) { YtMusic.getHistory(owner, ::allowed) }
-            if (!owner.isCurrent() || !allowed()) return@LaunchedEffect
+            val result = withContext(NzikDispatchers.DATA) { YtMusic.getHistory(owner, allowed) }
+            if (!owner.isCurrent() || !allowed()) return
             page = result
             refreshFailed = !result.complete
             removalFailed = false
@@ -89,44 +116,36 @@ private fun activeYouTubeHistory(owner: YouTubeAction): YouTubeHistoryState {
         }
     }
 
-    DialogPresence(target = pending) { selection ->
-        ConfirmationDialog(
-            title = stringResource(R.string.history_youtube_remove),
-            text = stringResource(
-                R.string.history_youtube_confirm,
-                selection.event.song.title.orEmpty(), selection.period, owner.channel,
-            ),
-            onDismiss = { pending = null },
-            confirmText = stringResource(R.string.common_action_remove),
-            confirmEnabled = !loading && pending === selection,
-            onConfirm = {
-                val snapshot = page
-                if (snapshot != null && pending === selection && !loading && snapshot.canRemove(selection.event)) {
-                    loading = true
-                    pending = null
-                    scope.launch {
-                        try {
-                            withContext(NzikDispatchers.DATA) { snapshot.removeConfirmed(selection.event) }
-                            if (owner.isCurrent() && allowed()) {
-                                page = null
-                                Toaster.done()
-                                revision++
-                            } else loading = false
-                        } catch (cancelled: CancellationException) {
-                            loading = false
-                            throw cancelled
-                        } catch (failure: Exception) {
-                            Timber.tag("YouTubeHistory").w("Removal not confirmed (%s)", failure.javaClass.simpleName)
-                            removalFailed = true
-                            loading = false
-                        }
-                    }
-                }
-            },
-        )
+    fun requestRemoval(
+        selection: PendingRemoval,
+        scope: CoroutineScope,
+        owner: YouTubeAction,
+        allowed: () -> Boolean,
+    ) {
+        val snapshot = page ?: return
+        if (pending !== selection || loading || !snapshot.canRemove(selection.event)) return
+        loading = true
+        pending = null
+        scope.launch {
+            try {
+                withContext(NzikDispatchers.DATA) { snapshot.removeConfirmed(selection.event) }
+                if (owner.isCurrent() && allowed()) {
+                    page = null
+                    Toaster.done()
+                    revision++
+                } else loading = false
+            } catch (cancelled: CancellationException) {
+                loading = false
+                throw cancelled
+            } catch (failure: Exception) {
+                Timber.tag("YouTubeHistory").w("Removal not confirmed (%s)", failure.javaClass.simpleName)
+                removalFailed = true
+                loading = false
+            }
+        }
     }
 
-    return YouTubeHistoryState(
+    fun uiState() = YouTubeHistoryState(
         isAvailable = true,
         page = page,
         isLoading = loading,

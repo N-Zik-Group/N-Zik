@@ -4,6 +4,7 @@ import java.io.File
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import android.net.Uri
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,7 +25,9 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -74,6 +77,7 @@ import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.feature.rewind.screen.audio.RewindBgmVolumeSlider
+import app.n_zik.android.feature.rewind.screen.audio.RewindDeckAudio
 import app.n_zik.android.feature.rewind.screen.audio.rememberRewindDeckAudio
 import app.n_zik.android.feature.rewind.screen.data.RewindPeriod
 import app.n_zik.android.feature.rewind.screen.data.emptyRewindData
@@ -124,41 +128,10 @@ fun RewindScreen(
     rewindMonth: Int? = null,
     rewindScope: String? = null
 ) {
-    // Period resolution from the route parameters: the explicit scope wins, then the
-    // year+month pair, then the year alone; nothing (or an unknown scope) opens the
-//
-    // all-time deck. Smart casts only - no !! anywhere (spec GH-275, patch "global period").
-    val period: RewindPeriod = remember(rewindScope, rewindYear, rewindMonth) {
-        when {
-            rewindScope == "global" -> RewindPeriod.Global
-            rewindYear != null && rewindMonth != null -> RewindPeriod.Month(rewindYear, rewindMonth)
-            rewindYear != null -> RewindPeriod.Year(rewindYear)
-            else -> RewindPeriod.Global
-        }
+    val period = remember(rewindScope, rewindYear, rewindMonth) {
+        rewindPeriod(rewindScope, rewindYear, rewindMonth)
     }
-    // Regeneration callbacks of the finale (spec 2): a Month/Year deck regenerates its
-    // own playlist (delete-then-recreate - the click means "recompute now", and it also
-//
-    // covers the current month, which no auto playlist exists for before the next 1st);
-    // the Global deck regenerates the unique all-time snapshot. Each returns the number
-//
-    // of songs written so the pill can show its 2 s confirmation only on a real write.
-//
-    val (regeneratePlaylist, regenerateAlltime) = remember(period) {
-        val forName: (String) -> (suspend () -> Int)? = { name ->
-            val window = RewindPlaylists.windowFor(name)
-            if (window != null) {
-                { generateRewindPlaylist(name, window.first, window.second, GenerateMode.Regenerate) }
-            } else {
-                null
-            }
-        }
-        when (period) {
-            is RewindPeriod.Month -> forName(RewindPlaylists.monthlyName(period.year, period.month)) to null
-            is RewindPeriod.Year -> forName(RewindPlaylists.yearlyName(period.year)) to null
-            else -> null to forName(RewindPlaylists.ALLTIME_NAME)
-        }
-    }
+    val (regeneratePlaylist, regenerateAlltime) = remember(period) { rewindRegeneration(period) }
     val viewModel: RewindDeckViewModel = viewModel(factory = RewindDeckViewModel)
     val uiState by viewModel.state.collectAsStateWithLifecycle()
     var openingDone by remember(period) { mutableStateOf(false) }
@@ -184,60 +157,14 @@ fun RewindScreen(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { folderUri ->
         folderUri ?: return@rememberLauncherForActivityResult
-        val data = uiState.data ?: emptyRewindData(period)
         scope.launch {
             shareMode = true
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    folderUri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-            }.onFailure { error ->
-                // A failed persist used to be swallowed silently; the folder may still be
-                // writable for this run, so only the persistence is lost (patch "folder
-//
-                // export has no partial-failure handling")
-                Timber.tag("RewindShare").e(error, "Failed to persist the export folder permission")
+            val written = try {
+                exportDeck(context, rootView, pagerState, period, folderUri)
+            } finally {
+                shareMode = false
             }
-            // Two frames so the shareMode recomposition lands before the deck plays itself.
-            withFrameNanos { }
-            withFrameNanos { }
-            // The deck plays itself: one PixelCopy per page, each after its settle. The
-            // display framebuffer carries the GPU-rendered shader backgrounds, which a
-//
-            // software canvas could never replay.
-            val written = withRewindCaptures {
-                val deckPages = captureRewindDeckPages(
-                    view = rootView,
-                    pagerState = pagerState,
-                    period = period,
-                    pageCount = RewindDeckPageCount
-                )
-                if (deckPages != null) {
-                    exportRewindPagesToFolder(context, folderUri, deckPages)
-                } else {
-                    // Last resort: software-replay only the final slide, exported to the same
-                    // folder. The Bitmap canvas cannot draw a RuntimeShader, so the deck
-//
-                    // switches to its solid fallback backgrounds for the capture, then restores.
-                    val fallbackFile = captureFinaleSlide(context, rootView, pagerState, period)
-                    if (fallbackFile != null) {
-                        exportRewindPagesToFolder(context, folderUri, listOf(fallbackFile))
-                    } else {
-                        0
-                    }
-                }
-            }
-            shareMode = false
-            if (written == RewindDeckPageCount) {
-                // N-Zik toaster: app-styled confirmation instead of a raw system toast.
-                Toaster.done()
-            } else if (written > 0) {
-                // Partial export: the user gets the pages that landed, told how many
-                Toaster.e(R.string.rewind_error_export_partial, written, RewindDeckPageCount)
-            } else {
-                Toaster.e(R.string.rewind_error_export)
-            }
+            reportDeckExport(written)
         }
     }
 
@@ -335,103 +262,188 @@ fun RewindScreen(
             !rewindShareCaptureActive.value &&
             !rewindCaptureMode.value
         ) {
-            // Volume 0 counts as off: it cuts the audio (player volume 0) and the toggle
-            // shows the same "off" state as a disabled background
-            val bgmOff = !deckAudio.enabled || deckAudio.volume <= 0
-            var bgmSliderVisible by remember { mutableStateOf(false) }
-            // Keep the slider's revealed state while the chrome animates out.
-            val bgmChromeSettled = !pagerState.isScrollInProgress
-            AnimatedVisibility(
-                visible = bgmChromeSettled,
-                enter = scaleIn(
-                    initialScale = 0.5f,
-                    // Spring with a light overshoot: a smooth transition that still reads as a pop
-                    animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium)
-                ) + fadeIn(tween(200, easing = LinearOutSlowInEasing)),
-                exit = scaleOut(
-                    targetScale = 0.8f,
-                    animationSpec = tween(160, easing = FastOutLinearInEasing)
-                ) + fadeOut(tween(160, easing = FastOutLinearInEasing)),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(top = 44.dp, end = 60.dp)
-            ) {
-                val actionShape = rewindActionShape(RoundedCornerShape(14.dp))
-                RewindActionFeedback(actionShape) { feedback, source ->
-                    Box(
-                        modifier = Modifier.then(feedback)
-                            .size(40.dp)
-                            .clip(actionShape)
-                            .iconBadgeBackground(rewindColors.value.cream.copy(alpha = 0.12f), actionShape)
-                            .combinedClickable(
-                                interactionSource = source,
-                                indication = if (source == null) androidx.compose.foundation.LocalIndication.current else null,
-                                onClick = {
-                                    DataStoreUtils.saveBoolean(
-                                        context,
-                                        DataStoreUtils.KEY_REWIND_BGM_ENABLED,
-                                        !deckAudio.enabled
-                                    )
-                                },
-                                onLongClick = { bgmSliderVisible = !bgmSliderVisible }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.volume_up),
-                            contentDescription = stringResource(R.string.rewind_background_music_toggle_accessibility),
-                            tint = rewindColors.value.cream.copy(alpha = if (bgmOff) 0.35f else 0.85f),
-                            modifier = Modifier.size(24.dp)
-                        )
-                        if (bgmOff) {
-                            // No mute icon ships in the project: a rotated 2 dp bar over the
-                            // speaker reads as "off" at a glance
-                            Box(
-                                modifier = Modifier
-                                    .width(24.dp)
-                                    .height(2.dp)
-                                    .graphicsLayer { rotationZ = -45f }
-                                    .background(
-                                        rewindColors.value.cream.copy(alpha = 0.85f),
-                                        RoundedCornerShape(1.dp)
-                                    )
-                            )
-                        }
-                    }
-                }
-            }
-            // The slider reveals below the toggle and expands downward from its row; it
-            // depops/repopps with the button on every slide
-            AnimatedVisibility(
-                visible = bgmChromeSettled && bgmSliderVisible,
-                enter = expandVertically(
-                    expandFrom = Alignment.Top,
-                    animationSpec = tween(200, easing = FastOutSlowInEasing)
-                ) + fadeIn(tween(200, easing = FastOutSlowInEasing)),
-                exit = shrinkVertically(
-                    shrinkTowards = Alignment.Top,
-                    animationSpec = tween(160, easing = FastOutLinearInEasing)
-                ) + fadeOut(tween(160, easing = FastOutLinearInEasing)),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(top = 92.dp, end = 56.dp)
-            ) {
-                RewindBgmVolumeSlider(
-                    volume = deckAudio.volume.toFloat(),
-                    colors = rewindColors.value,
-                    onVolumeChange = deckAudio::previewVolume,
-                    onVolumeReleased = {
-                        DataStoreUtils.saveInt(
-                            context,
-                            DataStoreUtils.KEY_REWIND_BGM_VOLUME,
-                            it
-                        )
-                    }
-                )
+            RewindAudioControls(deckAudio, pagerState)
+        }
+    }
+}
+
+private fun rewindPeriod(rewindScope: String?, rewindYear: Int?, rewindMonth: Int?): RewindPeriod =
+    when {
+        rewindScope == "global" -> RewindPeriod.Global
+        rewindYear != null && rewindMonth != null -> RewindPeriod.Month(rewindYear, rewindMonth)
+        rewindYear != null -> RewindPeriod.Year(rewindYear)
+        else -> RewindPeriod.Global
+    }
+
+// Regenerate only the requested period. The all-time snapshot has a separate action.
+private fun rewindRegeneration(period: RewindPeriod): Pair<(suspend () -> Int)?, (suspend () -> Int)?> {
+    val forName: (String) -> (suspend () -> Int)? = { name ->
+        val window = RewindPlaylists.windowFor(name)
+        if (window != null) {
+            { generateRewindPlaylist(name, window.first, window.second, GenerateMode.Regenerate) }
+        } else {
+            null
+        }
+    }
+    return when (period) {
+        is RewindPeriod.Month -> forName(RewindPlaylists.monthlyName(period.year, period.month)) to null
+        is RewindPeriod.Year -> forName(RewindPlaylists.yearlyName(period.year)) to null
+        else -> null to forName(RewindPlaylists.ALLTIME_NAME)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+private suspend fun exportDeck(
+    context: Context,
+    rootView: View,
+    pagerState: PagerState,
+    period: RewindPeriod,
+    folderUri: Uri,
+): Int {
+    runCatching {
+        context.contentResolver.takePersistableUriPermission(
+            folderUri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        )
+    }.onFailure { error ->
+        // The current grant can still be valid for this run.
+        Timber.tag("RewindShare").e(error, "Failed to persist the export folder permission")
+    }
+    // Two frames so the shareMode recomposition lands before the deck plays itself.
+    withFrameNanos { }
+    withFrameNanos { }
+    // Capture GPU backgrounds from the settled frames. Replay the finale as a fallback.
+    return withRewindCaptures {
+        val deckPages = captureRewindDeckPages(
+            view = rootView,
+            pagerState = pagerState,
+            period = period,
+            pageCount = RewindDeckPageCount
+        )
+        if (deckPages != null) {
+            exportRewindPagesToFolder(context, folderUri, deckPages)
+        } else {
+            val fallbackFile = captureFinaleSlide(context, rootView, pagerState, period)
+            if (fallbackFile != null) {
+                exportRewindPagesToFolder(context, folderUri, listOf(fallbackFile))
+            } else {
+                0
             }
         }
+    }
+}
+
+private fun reportDeckExport(written: Int) {
+    if (written == RewindDeckPageCount) {
+        // N-Zik toaster: app-styled confirmation instead of a raw system toast.
+        Toaster.done()
+    } else if (written > 0) {
+        // Partial export: the user gets the pages that landed, told how many
+        Toaster.e(R.string.rewind_error_export_partial, written, RewindDeckPageCount)
+    } else {
+        Toaster.e(R.string.rewind_error_export)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BoxScope.RewindAudioControls(deckAudio: RewindDeckAudio, pagerState: PagerState) {
+    val context = LocalContext.current
+    // Volume 0 counts as off: it cuts the audio (player volume 0) and the toggle
+    // shows the same "off" state as a disabled background
+    val bgmOff = !deckAudio.enabled || deckAudio.volume <= 0
+    var bgmSliderVisible by remember { mutableStateOf(false) }
+    // Keep the slider's revealed state while the chrome animates out.
+    val bgmChromeSettled = !pagerState.isScrollInProgress
+    AnimatedVisibility(
+        visible = bgmChromeSettled,
+        enter = scaleIn(
+            initialScale = 0.5f,
+            // Spring with a light overshoot: a smooth transition that still reads as a pop
+            animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium)
+        ) + fadeIn(tween(200, easing = LinearOutSlowInEasing)),
+        exit = scaleOut(
+            targetScale = 0.8f,
+            animationSpec = tween(160, easing = FastOutLinearInEasing)
+        ) + fadeOut(tween(160, easing = FastOutLinearInEasing)),
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .statusBarsPadding()
+            .padding(top = 44.dp, end = 60.dp)
+    ) {
+        val actionShape = rewindActionShape(RoundedCornerShape(14.dp))
+        RewindActionFeedback(actionShape) { feedback, source ->
+            Box(
+                modifier = Modifier.then(feedback)
+                    .size(40.dp)
+                    .clip(actionShape)
+                    .iconBadgeBackground(rewindColors.value.cream.copy(alpha = 0.12f), actionShape)
+                    .combinedClickable(
+                        interactionSource = source,
+                        indication = if (source == null) LocalIndication.current else null,
+                        onClick = {
+                            DataStoreUtils.saveBoolean(
+                                context,
+                                DataStoreUtils.KEY_REWIND_BGM_ENABLED,
+                                !deckAudio.enabled
+                            )
+                        },
+                        onLongClick = { bgmSliderVisible = !bgmSliderVisible }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.volume_up),
+                    contentDescription = stringResource(R.string.rewind_background_music_toggle_accessibility),
+                    tint = rewindColors.value.cream.copy(alpha = if (bgmOff) 0.35f else 0.85f),
+                    modifier = Modifier.size(24.dp)
+                )
+                if (bgmOff) {
+                    // No mute icon ships in the project: a rotated 2 dp bar over the
+                    // speaker reads as "off" at a glance
+                    Box(
+                        modifier = Modifier
+                            .width(24.dp)
+                            .height(2.dp)
+                            .graphicsLayer { rotationZ = -45f }
+                            .background(
+                                rewindColors.value.cream.copy(alpha = 0.85f),
+                                RoundedCornerShape(1.dp)
+                            )
+                    )
+                }
+            }
+        }
+    }
+    // The slider reveals below the toggle and expands downward from its row; it
+    // depops/repopps with the button on every slide
+    AnimatedVisibility(
+        visible = bgmChromeSettled && bgmSliderVisible,
+        enter = expandVertically(
+            expandFrom = Alignment.Top,
+            animationSpec = tween(200, easing = FastOutSlowInEasing)
+        ) + fadeIn(tween(200, easing = FastOutSlowInEasing)),
+        exit = shrinkVertically(
+            shrinkTowards = Alignment.Top,
+            animationSpec = tween(160, easing = FastOutLinearInEasing)
+        ) + fadeOut(tween(160, easing = FastOutLinearInEasing)),
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .statusBarsPadding()
+            .padding(top = 92.dp, end = 56.dp)
+    ) {
+        RewindBgmVolumeSlider(
+            volume = deckAudio.volume.toFloat(),
+            colors = rewindColors.value,
+            onVolumeChange = deckAudio::previewVolume,
+            onVolumeReleased = {
+                DataStoreUtils.saveInt(
+                    context,
+                    DataStoreUtils.KEY_REWIND_BGM_VOLUME,
+                    it
+                )
+            }
+        )
     }
 }
 

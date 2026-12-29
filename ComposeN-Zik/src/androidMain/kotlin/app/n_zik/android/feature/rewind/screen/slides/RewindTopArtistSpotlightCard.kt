@@ -110,7 +110,7 @@ fun RewindTopArtistSpotlightCard(
             // reference): it yields vertical room quickly on a narrow screen / enlarged
 //
             // font, so the bio below gets space even before its internal scroll kicks in.
-            val heroHeight = (slideSize.dp(238, 292)) * (textScale.layoutFactor * textScale.layoutFactor)
+            val heroHeight = slideSize.dp(238, 292) * (textScale.layoutFactor * textScale.layoutFactor)
             // Length ladder of the design, then the deck sizing policy on top — the ladder
             // picks the tier for the name length, the scale adapts it to the screen
             val nameSize = textScale.size(

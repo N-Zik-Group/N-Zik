@@ -42,27 +42,9 @@ internal fun RewindArtistArtwork(
         wikipediaUrl = null
         failedUrls = emptySet()
         activeIndex = 0
-        if (artistName.isBlank()) return@LaunchedEffect
-        if (rewindShareCaptureActive.value) {
-            // Export capture: skip the wiki fetch entirely — the frame settles on the
-            // primary artwork only (no network wait, no late portrait).
-            return@LaunchedEffect
-        }
-        if (enableSlideshow || preferWikipedia || primaryUrl.isNullOrBlank()) {
-            wikipediaUrl = withContext(NzikDispatchers.DATA) {
-                WikipediaArtistImageResolver.findImage(artistName)
-            }
-        }
+        wikipediaUrl = findArtistPortrait(artistName, primaryUrl, preferWikipedia, enableSlideshow)
     }
-    val orderedUrls = if (preferWikipedia) {
-        listOf(wikipediaUrl, primaryUrl)
-    } else {
-        listOf(primaryUrl, wikipediaUrl)
-    }
-    val candidates = orderedUrls
-        .filterNotNull()
-        .filter { it.isNotBlank() && it !in failedUrls }
-        .distinct()
+    val candidates = artistPortraitCandidates(primaryUrl, wikipediaUrl, preferWikipedia, failedUrls)
     LaunchedEffect(candidates, enableSlideshow) {
         activeIndex = activeIndex.coerceIn(0, (candidates.size - 1).coerceAtLeast(0))
         if (enableSlideshow && candidates.size > 1) {
@@ -92,6 +74,35 @@ internal fun RewindArtistArtwork(
             }
         )
     }
+}
+
+private suspend fun findArtistPortrait(
+    artistName: String,
+    primaryUrl: String?,
+    preferWikipedia: Boolean,
+    enableSlideshow: Boolean,
+): String? {
+    // A share capture must stay on the primary artwork for the whole frame.
+    if (artistName.isBlank() || rewindShareCaptureActive.value) return null
+    if (!enableSlideshow && !preferWikipedia && !primaryUrl.isNullOrBlank()) return null
+    return withContext(NzikDispatchers.DATA) { WikipediaArtistImageResolver.findImage(artistName) }
+}
+
+private fun artistPortraitCandidates(
+    primaryUrl: String?,
+    wikipediaUrl: String?,
+    preferWikipedia: Boolean,
+    failedUrls: Set<String>,
+): List<String> {
+    val orderedUrls = if (preferWikipedia) {
+        listOf(wikipediaUrl, primaryUrl)
+    } else {
+        listOf(primaryUrl, wikipediaUrl)
+    }
+    return orderedUrls
+        .filterNotNull()
+        .filter { it.isNotBlank() && it !in failedUrls }
+        .distinct()
 }
 
 @Immutable

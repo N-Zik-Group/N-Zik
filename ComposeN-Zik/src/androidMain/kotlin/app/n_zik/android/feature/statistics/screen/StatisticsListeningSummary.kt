@@ -23,7 +23,6 @@ import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.design.loading.ItemTextPlaceholder
 import app.n_zik.android.design.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.styling.color
@@ -32,7 +31,8 @@ import app.n_zik.android.design.styling.semiBold
 @Composable
 internal fun StatisticsListeningSummary(title: String?, summary: String?, forceShimmer: Boolean) {
     val palette = colorPalette()
-    val panel = Modifier.glassChipBackground(color = palette.accent, shape = thumbnailShape())
+    val shape = uiRoundnessShape()
+    val panel = Modifier.glassChipBackground(color = palette.accent, shape = shape)
     val icon: @Composable () -> Unit = {
         Image(
             painter = painterResource(R.drawable.musical_notes),
@@ -47,7 +47,7 @@ internal fun StatisticsListeningSummary(title: String?, summary: String?, forceS
         } else {
             val style = typography().xs.semiBold
             Row(
-                modifier = panel.clip(uiRoundnessShape()).padding(12.dp).fillMaxWidth(),
+                modifier = panel.clip(shape).padding(12.dp).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

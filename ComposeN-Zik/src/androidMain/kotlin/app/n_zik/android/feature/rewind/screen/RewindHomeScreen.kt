@@ -62,16 +62,7 @@ fun RewindHomeScreen(
     val viewModel: RewindHomeViewModel = viewModel(factory = RewindHomeViewModel)
     val uiState by viewModel.state.collectAsStateWithLifecycle()
     // The counter resets when the home leaves composition.
-    var lockedSpam by remember { mutableStateOf(0) }
-    val onLockedSpam: () -> Unit = {
-        val reply = nextLockedSpamReply(lockedSpam, LOCKED_SPAM_MESSAGES, R.string.rewind_home_locked_spam_kick)
-        lockedSpam = if (reply.kicks) 0 else lockedSpam + 1
-        // The app's in-app toaster (theme colors, main-thread, floating-nav-bar aware):
-        // info toasts for the rotation, red for the final "stop".
-        if (reply.kicks) Toaster.e(reply.messageRes) else Toaster.i(reply.messageRes)
-        // The kick sends the user back (popBackStack() is a no-op from the root entry).
-        if (reply.kicks) navController.popBackStack()
-    }
+    val onLockedSpam = rememberLockedPeriodAction(navController)
     val onEmptyMonthSpam: () -> Unit = {
         Toaster.i(randomEmptyMonthMessage(EMPTY_MONTH_SPAM_MESSAGES))
     }
@@ -98,15 +89,7 @@ fun RewindHomeScreen(
             .background(palette.background0)
     ) {
         val showShimmer = (uiState.isLoading && uiState.years.isEmpty()) || forceLoadingShimmerPreview()
-        val fallback = remember(showShimmer, uiState.years.isEmpty()) {
-            if (!showShimmer || uiState.years.isNotEmpty()) null else {
-                val artworks = TopArtworks(null, null, null, null)
-                val months = Month.entries.map { month ->
-                    MonthlyStat(month.getDisplayName(TextStyle.SHORT, Locale.getDefault()), 0, 0)
-                }
-                RewindHomeYear(Year.now().value, 0, 0, months, emptyList(), artworks)
-            }
-        }
+        val fallback = rememberRewindFallback(showShimmer, uiState.years.isEmpty())
         if (!showShimmer && uiState.years.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(rememberPageChromeContentPadding()),
@@ -170,6 +153,32 @@ fun RewindHomeScreen(
         }
     }
 }
+
+@Composable
+private fun rememberLockedPeriodAction(navController: NavController): () -> Unit {
+    var lockedSpam by remember { mutableStateOf(0) }
+    return {
+        val reply = nextLockedSpamReply(lockedSpam, LOCKED_SPAM_MESSAGES, R.string.rewind_home_locked_spam_kick)
+        lockedSpam = if (reply.kicks) 0 else lockedSpam + 1
+        // The app's in-app toaster (theme colors, main-thread, floating-nav-bar aware):
+        // info toasts for the rotation, red for the final "stop".
+        if (reply.kicks) Toaster.e(reply.messageRes) else Toaster.i(reply.messageRes)
+        // The kick sends the user back (popBackStack() is a no-op from the root entry).
+        if (reply.kicks) navController.popBackStack()
+    }
+}
+
+@Composable
+private fun rememberRewindFallback(showShimmer: Boolean, empty: Boolean): RewindHomeYear? =
+    remember(showShimmer, empty) {
+        if (!showShimmer || !empty) null else {
+            val artworks = TopArtworks(null, null, null, null)
+            val months = Month.entries.map { month ->
+                MonthlyStat(month.getDisplayName(TextStyle.SHORT, Locale.getDefault()), 0, 0)
+            }
+            RewindHomeYear(Year.now().value, 0, 0, months, emptyList(), artworks)
+        }
+    }
 
 /** The locked-period spam rotation (user decision, 2026-09-24): the funny replies to a locked month cell or year row being hammered, in order. */
 internal val LOCKED_SPAM_MESSAGES = intArrayOf(

@@ -63,8 +63,6 @@ fun RewindAlbumsCard(
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val slideSize = RewindSlideSize.forHeight(maxHeight)
-            val deckHeight = slideSize.dp(160, 192)
-            val topCover = slideSize.dp(116, 140)
             Column(modifier = Modifier.fillMaxSize()) {
                 RewindReveal(active, 40, direction = RewindRevealDirection.Left) {
                     RewindKicker(stringResource(R.string.rewind_albums_kicker, periodLabel), rewindColors.value.lime)
@@ -80,75 +78,7 @@ fun RewindAlbumsCard(
                         fontWeight = FontWeight.Black
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(deckHeight),
-                    contentAlignment = Alignment.Center
-                ) {
-                    // Draw from #5 to #1. #1 is therefore physically on top of the stack.
-                    topFive.indices.reversed().forEach { index ->
-                        val album = topFive[index]
-                        val rank = index + 1
-                        val isNumberOne = rank == 1
-                        val coverSize = if (isNumberOne) topCover else topCover * (0.76f - index * 0.025f)
-                        val x = when (rank) {
-                            1 -> -42f
-                            2 -> 10f
-                            3 -> 36f
-                            4 -> 58f
-                            else -> 76f
-                        }
-                        val y = when (rank) {
-                            1 -> 8f
-                            2 -> 0f
-                            3 -> -5f
-                            4 -> -10f
-                            else -> -14f
-                        }
-                        val rotation = when (rank) {
-                            1 -> -5f
-                            2 -> 1.5f
-                            3 -> 5f
-                            4 -> 8f
-                            else -> 11f
-                        }
-                        RewindReveal(
-                            active = active,
-                            delayMillis = 280 + (5 - rank) * 105,
-                            direction = if (rank % 2 == 0) RewindRevealDirection.Right else RewindRevealDirection.Left,
-                            distance = 48.dp,
-                            scaleFrom = if (isNumberOne) 0.72f else 0.82f,
-                            modifier = Modifier.graphicsLayer {
-                                translationX = x.dp.toPx()
-                                translationY = y.dp.toPx()
-                                rotationZ = rotation
-                            }
-                        ) {
-                            Box {
-                                RewindArtworkWithFallback(
-                                    imageUrl = album.album.thumbnailUrl,
-                                    title = album.album.cleanTitle(),
-                                    modifier = Modifier.size(coverSize),
-                                    background = rewindColors.value.ink,
-                                    foreground = rewindColors.value.cream
-                                )
-                                Text(
-                                    text = rank.toString(),
-                                    color = if (isNumberOne) rewindColors.value.ink else rewindColors.value.cream,
-                                    fontSize = textScale.size(if (isNumberOne) 14.sp else 10.sp),
-                                    fontWeight = FontWeight.Black,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .background(if (isNumberOne) rewindColors.value.lime else rewindColors.value.ink)
-                                        .padding(horizontal = 7.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                }
+                RewindAlbumDeck(topFive, slideSize, active)
                 Spacer(Modifier.height(4.dp))
                 val numberOne = topFive.first()
                 RewindReveal(active, 900, direction = RewindRevealDirection.Left, distance = 24.dp) {
@@ -275,6 +205,73 @@ fun RewindAlbumsCard(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+private data class AlbumPose(val x: Float, val y: Float, val rotation: Float)
+
+// The five positions are indexed in rank order, then drawn back to front.
+private val albumPoses = listOf(
+    AlbumPose(-42f, 8f, -5f),
+    AlbumPose(10f, 0f, 1.5f),
+    AlbumPose(36f, -5f, 5f),
+    AlbumPose(58f, -10f, 8f),
+    AlbumPose(76f, -14f, 11f),
+)
+
+@Composable
+private fun RewindAlbumDeck(topFive: List<TopAlbum>, slideSize: RewindSlideSize, active: Boolean) {
+    val textScale = LocalRewindTextScale.current
+    val deckHeight = slideSize.dp(160, 192)
+    val topCover = slideSize.dp(116, 140)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(deckHeight),
+        contentAlignment = Alignment.Center
+    ) {
+        // Draw from #5 to #1. #1 is therefore physically on top of the stack.
+        topFive.indices.reversed().forEach { index ->
+            val album = topFive[index]
+            val rank = index + 1
+            val isNumberOne = rank == 1
+            val coverSize = if (isNumberOne) topCover else topCover * (0.76f - index * 0.025f)
+            val (x, y, rotation) = albumPoses[index]
+            RewindReveal(
+                active = active,
+                delayMillis = 280 + (5 - rank) * 105,
+                direction = if (rank % 2 == 0) RewindRevealDirection.Right else RewindRevealDirection.Left,
+                distance = 48.dp,
+                scaleFrom = if (isNumberOne) 0.72f else 0.82f,
+                modifier = Modifier.graphicsLayer {
+                    translationX = x.dp.toPx()
+                    translationY = y.dp.toPx()
+                    rotationZ = rotation
+                }
+            ) {
+                Box {
+                    RewindArtworkWithFallback(
+                        imageUrl = album.album.thumbnailUrl,
+                        title = album.album.cleanTitle(),
+                        modifier = Modifier.size(coverSize),
+                        background = rewindColors.value.ink,
+                        foreground = rewindColors.value.cream
+                    )
+                    Text(
+                        text = rank.toString(),
+                        color = if (isNumberOne) rewindColors.value.ink else rewindColors.value.cream,
+                        fontSize = textScale.size(if (isNumberOne) 14.sp else 10.sp),
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .background(if (isNumberOne) rewindColors.value.lime else rewindColors.value.ink)
+                            .padding(horizontal = 7.dp, vertical = 4.dp)
+                    )
                 }
             }
         }
