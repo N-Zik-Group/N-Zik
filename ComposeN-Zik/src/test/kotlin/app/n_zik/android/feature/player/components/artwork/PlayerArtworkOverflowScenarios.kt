@@ -1,8 +1,6 @@
 package app.n_zik.android.feature.player.components.artwork
 
 import kotlin.math.abs
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,20 +38,22 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.feature.player.components.slide.itemZIndexFor
-import app.n_zik.android.feature.player.components.slide.playerThumbnailCover
-import app.n_zik.android.feature.player.components.slide.thumbnailCoverTransform
-import app.n_zik.android.design.theme.options.ThumbnailType
 import app.n_zik.android.design.styling.Appearance
 import app.n_zik.android.design.styling.DefaultDarkColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.Typography
+import app.n_zik.android.design.theme.options.ThumbnailType
+import app.n_zik.android.feature.player.components.slide.itemZIndexFor
+import app.n_zik.android.feature.player.components.slide.playerThumbnailCover
+import app.n_zik.android.feature.player.components.slide.thumbnailCoverTransform
 
 internal class PlayerArtworkOverflowScenarios(
     private val spacedCarouselColors: List<Color>,
@@ -308,30 +308,9 @@ internal class PlayerArtworkOverflowScenarios(
         assertEquals("Visible semantics follow pager clipping", visibleFront.height, front.height, .5f)
         val pixels = scene.captureToImage().toPixelMap()
         val frontAlpha = thumbnailCoverTransform(initialOffset, .9f, .9f).first
-        if (initialOffset > 0f) {
-            assertTrue("The scrolling selected image crosses the pager edge", fullFront.top < viewport.top)
-            val selectedOverflow = pixels[160, viewport.top.toInt() - 1]
-            assertTrue("The selected image is replayed beyond its clipped semantics",
-                selectedOverflow.blue >= frontAlpha - .03f && selectedOverflow.red <= 1f - frontAlpha + .03f)
-        }
-        var upperRearPixels = 0
-        var lowerRearPixels = 0
-        for (y in 0 until 500) for (x in 0 until 320) {
-            val pixel = pixels[x, y]
-            if (y < viewport.top && pixel.red > .6f && pixel.green < .35f && pixel.blue < .35f) upperRearPixels++
-            if (y > viewport.bottom && pixel.green > .6f && pixel.red < .35f && pixel.blue < .35f) lowerRearPixels++
-            if (y >= 360) assertEquals("Player clipping must protect every navigation pixel", Color.White, pixel)
-        }
-        assertTrue("Actual red rear cover pixels must escape the top of the pager", upperRearPixels > 100)
-        assertTrue("Actual green rear cover pixels must escape the bottom of the pager", lowerRearPixels > 100)
-        assertEquals("The header stays above the rear artwork", Color.Magenta, pixels[160, 15])
-        assertEquals("The information stays above the rear artwork", Color.Magenta, pixels[160, 345])
-        val frontPixel = pixels[160, front.center.y.toInt()]
-        assertTrue("The selected image remains above the rear images",
-            frontPixel.blue >= frontAlpha - .03f && frontPixel.red <= 1f - frontAlpha + .03f)
-        // A point beyond the rounded top-left outline cannot become square image paint.
-        val rearLeft = if (initialOffset == 0f) 34 else 37
-        assertFalse("The rear image retains its rounded clip", pixels[rearLeft, 0].red > .6f && pixels[rearLeft, 0].green < .2f)
+        assertSelectedOverflow(initialOffset, fullFront, viewport, pixels, frontAlpha)
+        assertRearCoverage(pixels, viewport)
+        assertLayerOrder(pixels, initialOffset, front, frontAlpha)
         scene.performTouchInput { click(Offset(160f, 25f)) }
         compose.runOnIdle {
             assertEquals("Replayed artwork has no independent click target", 1, backgroundClicks)
@@ -340,4 +319,56 @@ internal class PlayerArtworkOverflowScenarios(
         scene.performTouchInput { click(Offset(160f, front.center.y)) }
         compose.runOnIdle { assertEquals(1, artworkClicks) }
     }
+
+    private fun assertSelectedOverflow(
+        initialOffset: Float,
+        fullFront: Rect,
+        viewport: Rect,
+        pixels: PixelMap,
+        frontAlpha: Float,
+    ) {
+        if (initialOffset > 0f) {
+            assertTrue("The scrolling selected image crosses the pager edge", fullFront.top < viewport.top)
+            val selectedOverflow = pixels[160, viewport.top.toInt() - 1]
+            assertTrue("The selected image is replayed beyond its clipped semantics",
+                selectedOverflow.blue >= frontAlpha - .03f && selectedOverflow.red <= 1f - frontAlpha + .03f)
+        }
+    }
+
+    private fun assertRearCoverage(
+        pixels: PixelMap,
+        viewport: Rect,
+    ) {
+        var upperRearPixels = 0
+        var lowerRearPixels = 0
+        for (y in 0 until 500) for (x in 0 until 320) {
+            val pixel = pixels[x, y]
+            if (y < viewport.top && isRearRed(pixel)) upperRearPixels++
+            if (y > viewport.bottom && isRearGreen(pixel)) lowerRearPixels++
+            if (y >= 360) assertEquals("Player clipping must protect every navigation pixel", Color.White, pixel)
+        }
+        assertTrue("Actual red rear cover pixels must escape the top of the pager", upperRearPixels > 100)
+        assertTrue("Actual green rear cover pixels must escape the bottom of the pager", lowerRearPixels > 100)
+    }
+
+    private fun assertLayerOrder(
+        pixels: PixelMap,
+        initialOffset: Float,
+        front: Rect,
+        frontAlpha: Float,
+    ) {
+        assertEquals("The header stays above the rear artwork", Color.Magenta, pixels[160, 15])
+        assertEquals("The information stays above the rear artwork", Color.Magenta, pixels[160, 345])
+        val frontPixel = pixels[160, front.center.y.toInt()]
+        assertTrue("The selected image remains above the rear images",
+            frontPixel.blue >= frontAlpha - .03f && frontPixel.red <= 1f - frontAlpha + .03f)
+        // A point beyond the rounded top-left outline cannot become square image paint.
+        val rearLeft = if (initialOffset == 0f) 34 else 37
+        assertFalse("The rear image retains its rounded clip", pixels[rearLeft, 0].red > .6f && pixels[rearLeft, 0].green < .2f)
+    }
+
+    private fun isRearRed(pixel: Color) = pixel.red > .6f && pixel.green < .35f && pixel.blue < .35f
+
+    private fun isRearGreen(pixel: Color) = pixel.green > .6f && pixel.red < .35f && pixel.blue < .35f
+
 }

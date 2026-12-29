@@ -1,5 +1,8 @@
 package app.n_zik.android.feature.player.components.artwork
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
@@ -12,22 +15,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalRippleConfiguration
-import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.withFrameNanos
-import app.n_zik.android.feature.player.components.background.PlayerArtworkPaint
+import kotlinx.coroutines.flow.first
+
+import app.n_zik.android.design.glass.material.surfaces.LocalPlayerForegroundFrame
+import app.n_zik.android.design.glass.material.surfaces.PlayerForegroundFrame
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.LocalAppearance
 import app.n_zik.android.design.styling.lerpTo
+import app.n_zik.android.design.theme.LaunchedAppearanceAnimationEffect
 import app.n_zik.android.design.theme.LocalPaletteDarkness
 import app.n_zik.android.design.theme.LocalPaletteFadeTarget
-import app.n_zik.android.design.theme.LaunchedAppearanceAnimationEffect
 import app.n_zik.android.design.theme.ProvideAppearanceAnimationClock
 import app.n_zik.android.design.theme.animateAppearanceFraction
-import app.n_zik.android.design.glass.material.surfaces.LocalPlayerForegroundFrame
-import app.n_zik.android.design.glass.material.surfaces.PlayerForegroundFrame
-import kotlinx.coroutines.flow.first
+import app.n_zik.android.feature.player.components.background.PlayerArtworkPaint
 
 /**
  * Pure transition model for the scoped palette fade (no Compose, unit-testable).
@@ -146,45 +147,31 @@ private fun PlayerPaletteFade(
     val targetPalette = targetPaint?.themePalette ?: targetAppearance.colorPalette
     val targetContrast = contrastTarget.value
 
-    val waitForAmbientPalette = visible && targetPaint?.themePalette == null && artworkInMotion?.value == true
+    val waitForAmbientPalette = waitingForAmbientPalette(visible, targetPaint, artworkInMotion)
     LaunchedAppearanceAnimationEffect(targetPalette, targetPaint, targetContrast, waitForAmbientPalette, visible) {
         val previous = displayed
-        val fromPaint = previous?.paint ?: targetPaint
-        val paintChanged = fromPaint != targetPaint
-        val generation = (previous?.foreground?.generation ?: 0) + 1
-        fun publish(progress: Float) {
-            val paint = if (progress == 1f || targetPaint == null || !paintChanged) targetPaint
-                else fromPaint?.at(targetPaint, progress)
-            displayed = PlayerPaletteFrame(model.paletteAt(progress), model.darknessAt(progress), paint,
-                PlayerForegroundFrame(generation, progress, changesPolarity = model.darknessAt(0f) != model.darknessAt(1f)),
-                targetContrast)
-        }
+        val publisher = PaletteFramePublisher(model, previous, targetPaint, targetContrast) { displayed = it }
         // The collapsed sheet retains its player for quick opening. Settle even an
         // interrupted fade so reopening never replays colors from a previous song.
         if (previous == null || !visible) {
             model.retarget(targetPalette, 1f)
             model.endFade()
-            publish(1f)
+            publisher.publish(1f)
             return@LaunchedAppearanceAnimationEffect
         }
         if (waitForAmbientPalette) return@LaunchedAppearanceAnimationEffect
-        if (artworkInMotion != null && targetPaint?.themePalette == null) {
-            // Ambient palette updates can precede the player's pager request. Scoped artwork paint
-            // is already committed by the visible player, after its cover and layout gates.
-            withFrameNanos { }
-            snapshotFlow { artworkInMotion.value }.first { moving -> !moving }
-        }
+        awaitAmbientPalette(artworkInMotion, targetPaint)
         val paletteChanged = model.retarget(targetPalette, previous.foreground.progress, resume = artworkInMotion != null)
         val contrastChanged = previous.contrastTarget != null && previous.contrastTarget != targetContrast
-        if (!paletteChanged && !paintChanged && !contrastChanged) {
+        if (!paletteChanged && !publisher.paintChanged && !contrastChanged) {
             model.endFade()
-            publish(1f)
+            publisher.publish(1f)
             return@LaunchedAppearanceAnimationEffect
         }
-        publish(0f)
-        animateAppearanceFraction(durationMillis, ::publish)
+        publisher.publish(0f)
+        animateAppearanceFraction(durationMillis, publisher::publish)
         model.endFade()
-        publish(1f)
+        publisher.publish(1f)
     }
 
     val frame = displayed
@@ -207,4 +194,45 @@ private fun PlayerPaletteFade(
     ) {
         content()
     }
+}
+
+private class PaletteFramePublisher(
+    private val model: PaletteFadeModel,
+    previous: PlayerPaletteFrame?,
+    private val targetPaint: PlayerArtworkPaint?,
+    private val targetContrast: Pair<String?, Long>?,
+    private val display: (PlayerPaletteFrame) -> Unit,
+) {
+    private val fromPaint = previous?.paint ?: targetPaint
+    val paintChanged = fromPaint != targetPaint
+    private val generation = (previous?.foreground?.generation ?: 0) + 1
+
+    fun publish(progress: Float) {
+        val paint = if (progress == 1f || targetPaint == null || !paintChanged) targetPaint
+            else fromPaint?.at(targetPaint, progress)
+        display(
+            PlayerPaletteFrame(
+                model.paletteAt(progress), model.darknessAt(progress), paint,
+                PlayerForegroundFrame(generation, progress, changesPolarity = model.darknessAt(0f) != model.darknessAt(1f)),
+                targetContrast,
+            )
+        )
+    }
+}
+
+private suspend fun awaitAmbientPalette(artworkInMotion: State<Boolean>?, targetPaint: PlayerArtworkPaint?) {
+    if (artworkInMotion != null && targetPaint?.themePalette == null) {
+        // Ambient palette updates can precede the player's pager request. Scoped artwork paint
+        // is already committed by the visible player, after its cover and layout gates.
+        withFrameNanos { }
+        snapshotFlow { artworkInMotion.value }.first { moving -> !moving }
+    }
+}
+
+private fun waitingForAmbientPalette(
+    visible: Boolean,
+    targetPaint: PlayerArtworkPaint?,
+    artworkInMotion: State<Boolean>?,
+): Boolean {
+    return visible && targetPaint?.themePalette == null && artworkInMotion?.value == true
 }

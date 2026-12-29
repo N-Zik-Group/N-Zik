@@ -194,6 +194,18 @@ internal fun DrawScope.drawPlayerArtworkOverflow(
     }.sortedBy { (frame, _) -> frame.zIndex }
     if (frames.isEmpty()) return
 
+    val stackBounds = connectedArtworkBounds(frames)
+    val bands = ArtworkOverflowBands(
+        overflow, frames, hostSize, viewport, stackBounds, ArtworkOverflowBleed.toPx(),
+        ArtworkEdgeTaper.toPx(), overflow.carouselPaintBounds(host, viewport), overflow.fade, maskPaint,
+    )
+    with(bands) {
+        drawOverflowBand(0f, upperEnd)
+        drawOverflowBand(lowerStart, hostSize.height)
+    }
+}
+
+private fun connectedArtworkBounds(frames: List<Pair<ArtworkShadowFrame, Rect>>): Rect? {
     // Traverse from the front card toward the back of the stack. Retained pages
     // separated by a gap must never contribute an artwork body outside the pager.
     var stackBounds: Rect? = null
@@ -207,12 +219,22 @@ internal fun DrawScope.drawPlayerArtworkOverflow(
                 maxOf(stack.right, bounds.right), maxOf(stack.bottom, bounds.bottom))
         }
     }
+    return stackBounds
+}
 
-    val bleed = ArtworkOverflowBleed.toPx()
-    val taper = ArtworkEdgeTaper.toPx()
-    val carouselBounds = overflow.carouselPaintBounds(host, viewport)
-    val fade = overflow.fade
-    fun drawOverflowBand(top: Float, bottom: Float) {
+private class ArtworkOverflowBands(
+    private val overflow: PlayerArtworkShadowOverflow,
+    private val frames: List<Pair<ArtworkShadowFrame, Rect>>,
+    private val hostSize: Size,
+    private val viewport: Rect,
+    private val stackBounds: Rect?,
+    private val bleed: Float,
+    private val taper: Float,
+    private val carouselBounds: Rect,
+    private val fade: Float,
+    private val maskPaint: Paint,
+) {
+    fun DrawScope.drawOverflowBand(top: Float, bottom: Float) {
         if (bottom <= top) return
         val band = Rect(0f, top, hostSize.width, bottom)
         val boundedBand = band.limitToArtworkBleed(viewport, bleed)
@@ -224,22 +246,14 @@ internal fun DrawScope.drawPlayerArtworkOverflow(
                 val frameBand = if (replaysStackImage) band else boundedBand
                 val paintBand = if (frame.carousel) frameBand.intersect(usable) else frameBand
                 if (paintBand.height <= 0f) return@forEach
-                val drawsImage = (replaysStackImage || frame.boundedImageOverflow) && bounds.overlaps(paintBand)
+                val drawsImage = imageOverlaps(replaysStackImage, frame, bounds, paintBand)
                 val drawsShadow = frame.shadow && bounds.inflate(bleed).overlaps(paintBand)
                 if (!drawsImage && !drawsShadow) return@forEach
                 if (!masked && fade > 0f) {
                     drawContext.canvas.saveLayer(band, maskPaint)
                     masked = true
                 }
-                val drawFrame: DrawScope.() -> Unit = {
-                    if (drawsShadow) drawArtworkOverflowShadow(bounds, frame)
-                    if (drawsImage) drawArtworkOverflowImage(bounds, frame)
-                }
-                if (frame.neighbor && (!replaysStackImage || overflow.protectsCarouselEdges)) {
-                    drawTaperedArtwork(paintBand, usable.top, usable.bottom, taper, maskPaint, drawFrame)
-                } else {
-                    clipRect(paintBand.left, paintBand.top, paintBand.right, paintBand.bottom, block = drawFrame)
-                }
+                drawOverflowFrame(frame, bounds, replaysStackImage, usable, paintBand, drawsImage, drawsShadow)
             }
             if (masked) {
                 drawArtworkOverflowFade(viewport, fade, hostSize)
@@ -247,8 +261,35 @@ internal fun DrawScope.drawPlayerArtworkOverflow(
             }
         }
     }
-    drawOverflowBand(0f, upperEnd)
-    drawOverflowBand(lowerStart, hostSize.height)
+
+    private fun imageOverlaps(
+        replaysStackImage: Boolean,
+        frame: ArtworkShadowFrame,
+        bounds: Rect,
+        paintBand: Rect,
+    ): Boolean {
+        return (replaysStackImage || frame.boundedImageOverflow) && bounds.overlaps(paintBand)
+    }
+
+    private fun DrawScope.drawOverflowFrame(
+        frame: ArtworkShadowFrame,
+        bounds: Rect,
+        replaysStackImage: Boolean,
+        usable: Rect,
+        paintBand: Rect,
+        drawsImage: Boolean,
+        drawsShadow: Boolean,
+    ) {
+        val drawFrame: DrawScope.() -> Unit = {
+            if (drawsShadow) drawArtworkOverflowShadow(bounds, frame)
+            if (drawsImage) drawArtworkOverflowImage(bounds, frame)
+        }
+        if (frame.neighbor && (!replaysStackImage || overflow.protectsCarouselEdges)) {
+            drawTaperedArtwork(paintBand, usable.top, usable.bottom, taper, maskPaint, drawFrame)
+        } else {
+            clipRect(paintBand.left, paintBand.top, paintBand.right, paintBand.bottom, block = drawFrame)
+        }
+    }
 }
 
 private fun DrawScope.drawArtworkOverflowImage(bounds: Rect, frame: ArtworkShadowFrame) {

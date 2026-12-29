@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.player.screen.artwork
 
+import kotlin.math.sqrt
+
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -23,8 +25,22 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.media3.common.util.UnstableApi
+import com.mikepenz.hypnoticcanvas.shaders.BlackCherryCosmos
+import com.mikepenz.hypnoticcanvas.shaders.GlossyGradients
+import com.mikepenz.hypnoticcanvas.shaders.GoldenMagma
+import com.mikepenz.hypnoticcanvas.shaders.GradientFlow
+import com.mikepenz.hypnoticcanvas.shaders.IceReflection
+import com.mikepenz.hypnoticcanvas.shaders.InkFlow
+import com.mikepenz.hypnoticcanvas.shaders.MesmerizingLens
+import com.mikepenz.hypnoticcanvas.shaders.OilFlow
+import com.mikepenz.hypnoticcanvas.shaders.PurpleLiquid
+import com.mikepenz.hypnoticcanvas.shaders.Stage
+
 import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.design.styling.ColorPalette
+import app.n_zik.android.design.theme.options.AnimatedGradient
+import app.n_zik.android.design.theme.paletteDarkness
 import app.n_zik.android.feature.player.components.artwork.M3ECoverColors
 import app.n_zik.android.feature.player.components.background.PlayerArtworkPaint
 import app.n_zik.android.feature.player.components.background.PlayerFluidColors
@@ -37,20 +53,6 @@ import app.n_zik.android.feature.player.components.background.playerFluidBackgro
 import app.n_zik.android.feature.player.components.background.playerShaderBackground
 import app.n_zik.android.feature.player.components.background.playerShaderWash
 import app.n_zik.android.feature.player.components.background.rememberPlayerDecorationElapsedNanos
-import app.n_zik.android.design.theme.paletteDarkness
-import app.n_zik.android.design.theme.options.AnimatedGradient
-import app.n_zik.android.design.styling.ColorPalette
-import com.mikepenz.hypnoticcanvas.shaders.BlackCherryCosmos
-import com.mikepenz.hypnoticcanvas.shaders.GlossyGradients
-import com.mikepenz.hypnoticcanvas.shaders.GoldenMagma
-import com.mikepenz.hypnoticcanvas.shaders.GradientFlow
-import com.mikepenz.hypnoticcanvas.shaders.IceReflection
-import com.mikepenz.hypnoticcanvas.shaders.InkFlow
-import com.mikepenz.hypnoticcanvas.shaders.MesmerizingLens
-import com.mikepenz.hypnoticcanvas.shaders.OilFlow
-import com.mikepenz.hypnoticcanvas.shaders.PurpleLiquid
-import com.mikepenz.hypnoticcanvas.shaders.Stage
-import kotlin.math.sqrt
 
 @OptIn(UnstableApi::class)
 fun Modifier.animatedGradient(
@@ -167,15 +169,7 @@ internal fun BoxScope.PlayerAnimatedBackground(
             AnimatedGradient.FluidThemeColorGradient, AnimatedGradient.FluidCoverColorGradient,
             AnimatedGradient.M3EMorphingTheme, AnimatedGradient.M3EMorphingCover -> {
                 val isTheme = type == AnimatedGradient.FluidThemeColorGradient || type == AnimatedGradient.M3EMorphingTheme
-                val themeStops = PlayerFluidColors(color.background0, color.background2, color.background1, color.accent)
-                val fallbackStops = rememberUpdatedState(targetFluidColors ?: themeStops)
-                val currentThemeStops = rememberUpdatedState(themeStops)
-                val fluidStops = remember(artworkPaint, isTheme) { derivedStateOf {
-                    if (isTheme) currentThemeStops.value else artworkPaint.value.fluid ?: fallbackStops.value
-                } }
-                val fluid = Modifier.playerFluidBackground(
-                    fluidStops, rememberPlayerDecorationElapsedNanos(animationActive),
-                )
+                val fluid = playerFluidLayer(color, targetFluidColors, artworkPaint, isTheme, animationActive)
                 if (type == AnimatedGradient.M3EMorphingTheme || type == AnimatedGradient.M3EMorphingCover) {
                     fluid.animatedM3EBackground(
                         animating = shouldPlayM3E(),
@@ -197,24 +191,48 @@ internal fun BoxScope.PlayerAnimatedBackground(
                 animating = isActuallyPlaying() && animationActive,
                 swatches = displayedSwatches,
             )
-            else -> {
-                val shader = when (type) {
-                    AnimatedGradient.Mesh -> remember(displayedSwatches) { PlayerMeshGradient(displayedSwatches) }
-                    AnimatedGradient.MesmerizingLens -> MesmerizingLens
-                    AnimatedGradient.GlossyGradients -> GlossyGradients
-                    AnimatedGradient.GradientFlow -> GradientFlow
-                    AnimatedGradient.PurpleLiquid -> PurpleLiquid
-                    AnimatedGradient.InkFlow -> InkFlow
-                    AnimatedGradient.OilFlow -> OilFlow
-                    AnimatedGradient.IceReflection -> IceReflection
-                    AnimatedGradient.Stage -> Stage
-                    AnimatedGradient.GoldenMagma -> GoldenMagma
-                    AnimatedGradient.BlackCherryCosmos -> BlackCherryCosmos
-                    else -> error("Unexpected shader gradient: $type")
-                }
-                val shade = playerShaderWash(type, paletteDarkness())
-                Modifier.playerShaderBackground(shader, animationActive).background(shade)
-            }
+            else -> playerShaderLayer(type, displayedSwatches, animationActive)
         }
     }
+}
+
+@Composable
+@OptIn(UnstableApi::class)
+private fun playerFluidLayer(
+    color: ColorPalette,
+    targetFluidColors: PlayerFluidColors?,
+    artworkPaint: State<PlayerArtworkPaint>,
+    isTheme: Boolean,
+    animationActive: Boolean,
+): Modifier {
+    val themeStops = PlayerFluidColors(color.background0, color.background2, color.background1, color.accent)
+    val fallbackStops = rememberUpdatedState(targetFluidColors ?: themeStops)
+    val currentThemeStops = rememberUpdatedState(themeStops)
+    val fluidStops = remember(artworkPaint, isTheme) { derivedStateOf {
+        if (isTheme) currentThemeStops.value else artworkPaint.value.fluid ?: fallbackStops.value
+    } }
+    return Modifier.playerFluidBackground(
+        fluidStops, rememberPlayerDecorationElapsedNanos(animationActive),
+    )
+}
+
+@Composable
+@OptIn(UnstableApi::class)
+private fun playerShaderLayer(type: AnimatedGradient, displayedSwatches: State<List<Color>>, animationActive: Boolean): Modifier {
+    val shader = when (type) {
+        AnimatedGradient.Mesh -> remember(displayedSwatches) { PlayerMeshGradient(displayedSwatches) }
+        AnimatedGradient.MesmerizingLens -> MesmerizingLens
+        AnimatedGradient.GlossyGradients -> GlossyGradients
+        AnimatedGradient.GradientFlow -> GradientFlow
+        AnimatedGradient.PurpleLiquid -> PurpleLiquid
+        AnimatedGradient.InkFlow -> InkFlow
+        AnimatedGradient.OilFlow -> OilFlow
+        AnimatedGradient.IceReflection -> IceReflection
+        AnimatedGradient.Stage -> Stage
+        AnimatedGradient.GoldenMagma -> GoldenMagma
+        AnimatedGradient.BlackCherryCosmos -> BlackCherryCosmos
+        else -> error("Unexpected shader gradient: $type")
+    }
+    val shade = playerShaderWash(type, paletteDarkness())
+    return Modifier.playerShaderBackground(shader, animationActive).background(shade)
 }

@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 
+import app.n_zik.android.design.styling.ColorPalette
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.feature.player.components.background.BlurAdjuster
 import app.n_zik.android.feature.player.components.background.PlayerM3EOccurrences
 import app.n_zik.android.feature.player.components.background.canSkipStandalonePlayerCover
@@ -29,8 +31,6 @@ import app.n_zik.android.feature.player.screen.scene.PlayerSceneEnvironment
 import app.n_zik.android.feature.player.screen.scene.PlayerTrackState
 import app.n_zik.android.feature.player.screen.scene.PlayerTransportState
 import app.n_zik.android.feature.player.screen.scene.playerTrackSwipe
-import app.n_zik.android.design.styling.ColorPalette
-import app.n_zik.android.design.styling.uiRoundnessShape
 
 internal class PlayerArtworkLayers(
     val containerModifier: Modifier,
@@ -69,90 +69,30 @@ internal fun rememberPlayerArtworkLayers(
     backdropFill: MutableState<IntSize>,
 ): PlayerArtworkLayers {
     val playerGradientStartY by playerGradientStartYState
-    val showvisthumbnail by artworkPreferences.showvisthumbnailState
-    var showthumbnail by artworkPreferences.showthumbnailState
+    val showthumbnail by artworkPreferences.showthumbnailState
     val playerType by artworkPreferences.playerTypeState
     val noblur by artworkPreferences.noblurState
     val playerBackgroundColors by artworkPreferences.playerBackgroundColorsState
-    val thumbnailTapEnabled by artworkPreferences.thumbnailTapEnabledState
     val blackgradient by artworkPreferences.blackgradientState
     val albumCoverRotation by artworkPreferences.albumCoverRotationState
     val playerSwipeSensitivity by artworkPreferences.playerSwipeSensitivityState
-    val lyricsShownOnCover = artworkPreferences.lyricsShownOnCover
-    var isShowingLyrics by overlays.showLyrics
-    var isShowingVisualizer by overlays.showVisualizer
-    val decorationsActive = scene.decorationsActive
+    val isShowingLyrics by overlays.showLyrics
+    val isShowingVisualizer by overlays.showVisualizer
     val blurAdjuster = scene.blurAdjuster
-    val waitForBlurredCover = scene.waitForBlurredCover
-    var presentedBackdrop by scene.presentedBackdropState
-    var settledBackdrop by scene.settledBackdropState
-    val capturePlayerBackground = backdrop.capturePlayerBackground
-    val playerCoverBackground = backdrop.playerCoverBackground
+    val actions = CoverInteractions(artworkPreferences, overlays, blurAdjuster, artworkPreferences.lyricsShownOnCover)
     val blurredVeilEnd = backdrop.blurredVeilEnd
     val blurredVeilBase = backdrop.blurredVeilBase
-    val backgroundArtwork = preparedArtwork.backgroundArtwork
-    val backdropOwnsPresentation = paint.backdropOwnsPresentation
     val artworkPaint = paint.artworkPaint
     val displayedSwatches = paint.displayedSwatches
     val deltaX = gestures.deltaX
     val disablePlayerHorizontalSwipe by gestures.disableHorizontalSwipe
 
-    @Composable
-    fun PlayerBlurredCover(
-        thumbnailUrl: String,
-        blurAdjuster: BlurAdjuster,
-        showThumbnail: Boolean,
-        noBlur: Boolean,
-        isShowingLyrics: Boolean,
-        isShowingVisualizer: Boolean,
-        modifier: Modifier = Modifier,
-        captureBackdrop: Boolean = true,
-        publishArtworkColors: Boolean = false,
-        allowOwnRotation: Boolean = decorationsActive,
-        committedRevision: Long? = null,
-        fullscreenPresentationMediaId: String? = null,
-    ) {
-        val presentationMediaId = fullscreenPresentationMediaId
-            ?: backgroundArtwork.mediaId.takeIf { captureBackdrop && backdropOwnsPresentation }
-        PlayerBlurredCoverArtwork(
-            thumbnailUrl, blurAdjuster, showThumbnail, noBlur, isShowingLyrics,
-            isShowingVisualizer, modifier, publishArtworkColors,
-            captureLayer = playerCoverBackground.takeIf { capturePlayerBackground && captureBackdrop },
-            allowOwnRotation = allowOwnRotation,
-            committedRevision = committedRevision,
-            presentationMediaId = presentationMediaId,
-            onArtworkPresented = when {
-                fullscreenPresentationMediaId != null -> { identity -> preparedArtwork.presentedCover.value = identity }
-                presentationMediaId != null -> { identity -> presentedBackdrop = identity }
-                else -> null
-            },
-            onBackdropSettled = if (captureBackdrop && waitForBlurredCover) {
-                { settledBackdrop = it }
-            } else null,
-        )
-    }
-
     var containerModifier = Modifier
         .padding(bottom = 0.dp)
     var playerForegroundClip: Modifier = Modifier
 
-    fun onArtworkTap() {
-        if (thumbnailTapEnabled && !showthumbnail) {
-            if (isShowingVisualizer) isShowingVisualizer = false
-            isShowingLyrics = !isShowingLyrics
-        }
-    }
-
-    fun onArtworkDoubleTap() {
-        if (!lyricsShownOnCover && !showvisthumbnail) showthumbnail = !showthumbnail
-    }
-
-    fun onArtworkLongPress() {
-        blurAdjuster.isActive = showthumbnail || (isShowingLyrics && !isShowingVisualizer) || !noblur
-    }
-
     val fullCoverPagerPage: @Composable () -> Unit = {
-        Box(Modifier.fillMaxSize().playerArtworkGestures(::onArtworkTap, ::onArtworkDoubleTap, ::onArtworkLongPress))
+        Box(Modifier.fillMaxSize().playerArtworkGestures(actions::onArtworkTap, actions::onArtworkDoubleTap, actions::onArtworkLongPress))
     }
     val fullscreenBlurredCover: @Composable (
         thumbnailUrl: String,
@@ -162,6 +102,7 @@ internal fun rememberPlayerArtworkLayers(
         coverModifier: @Composable () -> Modifier,
     ) -> Unit = { thumbnailUrl, presentationMediaId, publishArtworkColors, allowOwnRotation, coverModifier ->
         PlayerBlurredCover(
+            scene, backdrop, preparedArtwork, paint,
             thumbnailUrl = thumbnailUrl,
             fullscreenPresentationMediaId = presentationMediaId,
             publishArtworkColors = publishArtworkColors,
@@ -172,7 +113,7 @@ internal fun rememberPlayerArtworkLayers(
             noBlur = noblur,
             isShowingLyrics = isShowingLyrics,
             isShowingVisualizer = isShowingVisualizer,
-            modifier = coverModifier().playerArtworkGestures(::onArtworkTap, ::onArtworkDoubleTap, ::onArtworkLongPress),
+            modifier = coverModifier().playerArtworkGestures(actions::onArtworkTap, actions::onArtworkDoubleTap, actions::onArtworkLongPress),
         )
     }
 
@@ -185,7 +126,7 @@ internal fun rememberPlayerArtworkLayers(
         containerModifier = containerModifier
             .playerBlurredControlGestures(
                 blurredVeilEnd, playerGradientStartY, blurredVeilBase,
-                ::onArtworkTap, ::onArtworkDoubleTap, ::onArtworkLongPress,
+                actions::onArtworkTap, actions::onArtworkDoubleTap, actions::onArtworkLongPress,
             )
             .playerTrackSwipe(
                 player = player,
@@ -205,6 +146,7 @@ internal fun rememberPlayerArtworkLayers(
             routing.hasForegroundArtwork, paint.hasOpaqueFlatFill, backdropViewport.value, backdropFill.value,
         )
         if (!skipStandaloneCover) PlayerBlurredCover(
+            scene, backdrop, preparedArtwork, paint,
             thumbnailUrl = preparedArtwork.backgroundArtwork.coverUrl.orEmpty(),
             committedRevision = preparedArtwork.backgroundArtwork.coverRevision,
             publishArtworkColors = routing.visiblePlayerArtwork && !routing.fullscreenPagerOwnsArtwork &&
@@ -264,4 +206,80 @@ internal fun BoxScope.AnimatedPlayerBackgroundLayer(
         m3eBurstGradient = gradientType,
         displayedSwatches = displayedSwatches,
     )
+}
+
+@UnstableApi
+@Composable
+private fun PlayerBlurredCover(
+    scene: PlayerSceneEnvironment,
+    backdrop: PlayerSceneBackdrop,
+    preparedArtwork: PreparedPlayerArtwork,
+    paint: PlayerArtworkPaintState,
+    thumbnailUrl: String,
+    blurAdjuster: BlurAdjuster,
+    showThumbnail: Boolean,
+    noBlur: Boolean,
+    isShowingLyrics: Boolean,
+    isShowingVisualizer: Boolean,
+    modifier: Modifier = Modifier,
+    captureBackdrop: Boolean = true,
+    publishArtworkColors: Boolean = false,
+    allowOwnRotation: Boolean = scene.decorationsActive,
+    committedRevision: Long? = null,
+    fullscreenPresentationMediaId: String? = null,
+) {
+    val backgroundArtwork = preparedArtwork.backgroundArtwork
+    val backdropOwnsPresentation = paint.backdropOwnsPresentation
+    val capturePlayerBackground = backdrop.capturePlayerBackground
+    val playerCoverBackground = backdrop.playerCoverBackground
+    val waitForBlurredCover = scene.waitForBlurredCover
+    var presentedBackdrop by scene.presentedBackdropState
+    var settledBackdrop by scene.settledBackdropState
+    val presentationMediaId = fullscreenPresentationMediaId
+        ?: backgroundArtwork.mediaId.takeIf { captureBackdrop && backdropOwnsPresentation }
+    PlayerBlurredCoverArtwork(
+        thumbnailUrl, blurAdjuster, showThumbnail, noBlur, isShowingLyrics,
+        isShowingVisualizer, modifier, publishArtworkColors,
+        captureLayer = playerCoverBackground.takeIf { capturePlayerBackground && captureBackdrop },
+        allowOwnRotation = allowOwnRotation,
+        committedRevision = committedRevision,
+        presentationMediaId = presentationMediaId,
+        onArtworkPresented = when {
+            fullscreenPresentationMediaId != null -> { identity -> preparedArtwork.presentedCover.value = identity }
+            presentationMediaId != null -> { identity -> presentedBackdrop = identity }
+            else -> null
+        },
+        onBackdropSettled = if (captureBackdrop && waitForBlurredCover) {
+            { settledBackdrop = it }
+        } else null,
+    )
+}
+
+private class CoverInteractions(
+    artworkPreferences: PlayerArtworkPreferences,
+    overlays: PlayerOverlayState,
+    private val blurAdjuster: BlurAdjuster,
+    private val lyricsShownOnCover: Boolean,
+) {
+    private val thumbnailTapEnabled by artworkPreferences.thumbnailTapEnabledState
+    private var showthumbnail by artworkPreferences.showthumbnailState
+    private val showvisthumbnail by artworkPreferences.showvisthumbnailState
+    private val noblur by artworkPreferences.noblurState
+    private var isShowingLyrics by overlays.showLyrics
+    private var isShowingVisualizer by overlays.showVisualizer
+
+    fun onArtworkTap() {
+        if (thumbnailTapEnabled && !showthumbnail) {
+            if (isShowingVisualizer) isShowingVisualizer = false
+            isShowingLyrics = !isShowingLyrics
+        }
+    }
+
+    fun onArtworkDoubleTap() {
+        if (!lyricsShownOnCover && !showvisthumbnail) showthumbnail = !showthumbnail
+    }
+
+    fun onArtworkLongPress() {
+        blurAdjuster.isActive = showthumbnail || (isShowingLyrics && !isShowingVisualizer) || !noblur
+    }
 }

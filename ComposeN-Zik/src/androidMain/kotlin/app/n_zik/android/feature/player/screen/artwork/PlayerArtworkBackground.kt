@@ -2,43 +2,44 @@ package app.n_zik.android.feature.player.screen.artwork
 
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.media3.common.Player
 
+import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.colorPaletteNameKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.styling.ColorPalette
+import app.n_zik.android.design.styling.applyPitchBlack
+import app.n_zik.android.design.styling.surfaceColor
+import app.n_zik.android.design.theme.LocalPaletteFadeTarget
+import app.n_zik.android.design.theme.dynamicArtworkFallback
+import app.n_zik.android.design.theme.options.ColorPaletteMode
+import app.n_zik.android.design.theme.options.ColorPaletteName
 import app.n_zik.android.feature.player.components.artwork.M3ECoverColors
-import app.n_zik.android.feature.player.components.background.PlayerArtworkPaint
 import app.n_zik.android.feature.player.components.artwork.PlayerCoverIdentity
-import app.n_zik.android.feature.player.components.background.PlayerM3EOccurrences
 import app.n_zik.android.feature.player.components.artwork.m3eDarkenBy
 import app.n_zik.android.feature.player.components.artwork.m3eSaturate
 import app.n_zik.android.feature.player.components.artwork.rememberArtworkDisplayResult
 import app.n_zik.android.feature.player.components.artwork.rememberPlayerCoverIdentity
-import app.n_zik.android.design.theme.LocalPaletteFadeTarget
-import app.n_zik.android.design.theme.dynamicArtworkFallback
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.design.theme.options.ColorPaletteMode
-import app.n_zik.android.design.theme.options.ColorPaletteName
+import app.n_zik.android.feature.player.components.background.PlayerArtworkPaint
+import app.n_zik.android.feature.player.components.background.PlayerM3EOccurrences
 import app.n_zik.android.feature.player.options.PlayerBackgroundColors
-import app.n_zik.android.design.styling.surfaceColor
-import app.n_zik.android.design.styling.ColorPalette
-import app.n_zik.android.design.styling.applyPitchBlack
-import app.n_zik.android.data.settings.colorPaletteNameKey
-import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.feature.player.components.artwork.ArtworkDisplayColors
 
 internal class PreparedPlayerArtwork(
     val targetCover: PlayerCoverIdentity,
@@ -103,18 +104,13 @@ internal fun rememberPlayerArtworkBackground(
     val presentedCover = remember(player, playerUpdateTrigger, isLandscape, visibility) {
         mutableStateOf<PlayerCoverIdentity?>(null)
     }
-    var presentedCoverOccurrence by remember(m3eOccurrences, isLandscape, visibility) { mutableStateOf<Long?>(null) }
-    fun onCoverSettled(occurrence: Long, identity: PlayerCoverIdentity) {
-        if (occurrence != m3eOccurrences.current || identity != targetCover) return
-        presentedCover.value = identity
-        presentedCoverOccurrence = occurrence
-    }
-    val waitingForCover = expectsForegroundCover && paletteCover.artworkUri.isNotBlank() &&
-        paletteCover.artworkUri != "null" && (presentedCover.value != paletteCover ||
-            (!fullscreenPagerOwnsArtwork && presentedCoverOccurrence != coverOccurrence))
-    val dynamicColorPalette = coverDisplay?.palette?.let { palette ->
-        if (coverDisplay.forceDark) palette.copy(accent = coverDisplay.foreground ?: palette.text) else palette
-    } ?: if (useArtworkTheme) artworkFallback else globalTargetPalette
+    val presentedCoverOccurrence = remember(m3eOccurrences, isLandscape, visibility) { mutableStateOf<Long?>(null) }
+    val waitingForCover = paletteCover.waitingForFrame(
+        expectsForegroundCover, presentedCover, fullscreenPagerOwnsArtwork, presentedCoverOccurrence, coverOccurrence,
+    )
+    val dynamicColorPalette = artworkTargetPalette(
+        coverDisplay, useArtworkTheme, artworkFallback, globalTargetPalette,
+    )
     val holdBackgroundArtwork = waitingForCover || (visiblePlayerArtwork && !coverDisplayResult.resolved)
     val nextBackgroundArtwork = PlayerBackgroundArtwork(paletteCover.mediaId, paletteCover.artworkUri,
         paletteCover.sourceRevision, coverDisplay, dynamicColorPalette)
@@ -122,15 +118,9 @@ internal fun rememberPlayerArtworkBackground(
     val backgroundArtwork = if (holdBackgroundArtwork) retainedBackgroundArtwork.value else nextBackgroundArtwork
     if (!holdBackgroundArtwork) SideEffect { retainedBackgroundArtwork.value = nextBackgroundArtwork }
 
-    val backgroundDisplay = backgroundArtwork.display
-    val artworkThemePalette = if (useArtworkTheme) remember(backgroundDisplay?.palette, artworkFallback, colorPaletteMode) {
-        val palette = backgroundDisplay?.palette ?: artworkFallback
-        when (colorPaletteMode) {
-            ColorPaletteMode.PitchBlack, ColorPaletteMode.PureBlack -> palette.applyPitchBlack
-            else -> palette
-        }
-    } else null
-    val targetPalette = artworkThemePalette ?: globalTargetPalette
+    val targetPalette = rememberArtworkTheme(
+        useArtworkTheme, backgroundArtwork, artworkFallback, colorPaletteMode, globalTargetPalette,
+    )
     return PreparedPlayerArtwork(
         targetCover = targetCover,
         coverOccurrence = coverOccurrence,
@@ -141,7 +131,12 @@ internal fun rememberPlayerArtworkBackground(
         coverSwatches = backgroundArtwork.playerCoverSwatches(),
         coverBackground = backgroundArtwork.playerCoverBackground(),
         presentedCover = presentedCover,
-        onCoverSettled = ::onCoverSettled,
+        onCoverSettled = { occurrence, identity ->
+            if (occurrence == m3eOccurrences.current && identity == targetCover) {
+                presentedCover.value = identity
+                presentedCoverOccurrence.value = occurrence
+            }
+        },
         lightTheme = lightTheme,
     )
 }
@@ -183,4 +178,43 @@ internal fun Modifier.playerStaticArtworkBackground(
         }
     }
     PlayerBackgroundColors.BlurredCoverColor, PlayerBackgroundColors.AnimatedGradient -> this
+}
+
+private fun PlayerCoverIdentity.waitingForFrame(
+    expectsForegroundCover: Boolean,
+    presentedCover: State<PlayerCoverIdentity?>,
+    fullscreenPagerOwnsArtwork: Boolean,
+    presentedCoverOccurrence: State<Long?>,
+    coverOccurrence: Long,
+): Boolean = expectsForegroundCover && artworkUri.isNotBlank() && artworkUri != "null" &&
+    (presentedCover.value != this || (!fullscreenPagerOwnsArtwork && presentedCoverOccurrence.value != coverOccurrence))
+
+@Composable
+private fun rememberArtworkTheme(
+    useArtworkTheme: Boolean,
+    backgroundArtwork: PlayerBackgroundArtwork,
+    artworkFallback: ColorPalette,
+    colorPaletteMode: ColorPaletteMode,
+    globalTargetPalette: ColorPalette,
+): ColorPalette {
+    val backgroundDisplay = backgroundArtwork.display
+    val artworkThemePalette = if (useArtworkTheme) remember(backgroundDisplay?.palette, artworkFallback, colorPaletteMode) {
+        val palette = backgroundDisplay?.palette ?: artworkFallback
+        when (colorPaletteMode) {
+            ColorPaletteMode.PitchBlack, ColorPaletteMode.PureBlack -> palette.applyPitchBlack
+            else -> palette
+        }
+    } else null
+    return artworkThemePalette ?: globalTargetPalette
+}
+
+private fun artworkTargetPalette(
+    coverDisplay: ArtworkDisplayColors?,
+    useArtworkTheme: Boolean,
+    artworkFallback: ColorPalette,
+    globalTargetPalette: ColorPalette,
+): ColorPalette {
+    return coverDisplay?.palette?.let { palette ->
+        if (coverDisplay.forceDark) palette.copy(accent = coverDisplay.foreground ?: palette.text) else palette
+    } ?: if (useArtworkTheme) artworkFallback else globalTargetPalette
 }

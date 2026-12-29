@@ -1,5 +1,8 @@
 package app.n_zik.android.feature.player.components.background
 
+import kotlin.math.ceil
+import kotlin.math.floor
+
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.runtime.Composable
@@ -10,9 +13,9 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -24,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -32,20 +36,21 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
-import app.n_zik.android.design.glass.backdrop.Backdrop
-import app.n_zik.android.design.glass.material.surfaces.contrastAgainst
-import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
-import app.n_zik.android.design.theme.LaunchedAppearanceAnimationEffect
-import app.n_zik.android.design.theme.animateAppearanceFraction
-import app.n_zik.android.core.coroutines.NzikDispatchers
+import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import kotlin.math.ceil
-import kotlin.math.floor
+
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.design.glass.backdrop.Backdrop
+import app.n_zik.android.design.glass.material.surfaces.contrastAgainst
+import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
+import app.n_zik.android.design.theme.LaunchedAppearanceAnimationEffect
+import app.n_zik.android.design.theme.animateAppearanceFraction
 
 private val SampleSize = IntSize(32, 64)
 private const val SampleIntervalMs = 120L
@@ -285,7 +290,7 @@ internal fun rememberPlayerBackdropSampling(
     val state = remember(backdrop, decisionKey, retainSettledContrast) {
         PlayerBackdropSampling(backdrop.contentVersion, lastSurface.color, visibleEstimate, retainSettledContrast)
     }
-    val activeState by rememberUpdatedState(state.takeIf { active && renderedBackgroundReady != false })
+    val activeState = rememberUpdatedState(state.takeIf { active && renderedBackgroundReady != false })
     val layer = rememberGraphicsLayer()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -295,7 +300,7 @@ internal fun rememberPlayerBackdropSampling(
         sampledSurface?.let { lastSurface.color = it }
     }
     LaunchedAppearanceAnimationEffect(state, active, density, layoutDirection, renderedBackgroundReady) {
-        if (state.hasDecision || activeState !== state) {
+        if (state.hasDecision || activeState.value !== state) {
             state.setGlyphCorrectionProgress(1f)
             return@LaunchedAppearanceAnimationEffect
         }
@@ -303,79 +308,108 @@ internal fun rememberPlayerBackdropSampling(
         state.finished = false
         // Allow the scene to draw the new frame before reading its small backdrop.
         delay(32L)
-        withContext(NzikDispatchers.UI) capture@ {
-            var warned = false
-            var attempts = 0
-            while (isActive && activeState === state && !state.hasDecision && attempts < MaxSampleAttempts) {
-                // Bound idle polls too: a hidden retained player may never redraw its source.
-                attempts++
-                val coordinates = state.coordinates?.takeIf { it.isAttached }
-                if (coordinates != null && coordinates.size.width > 0 && coordinates.size.height > 0) {
-                    val size = coordinates.size
-                    val origin = coordinates.positionInWindow()
-                    val version = backdrop.contentVersion
-                    // Never decide from the previous track's retained background recording.
-                    val recordingReady = renderedBackgroundReady == true || version == null || version != state.initialSourceVersion
-                    if (recordingReady) {
-                        try {
-                            val capturedEstimate = state.visibleEstimate
-                            layer.record(density, layoutDirection, SampleSize) {
-                                // Preserve full-scene draw dimensions while rasterizing only a tiny GPU target.
-                                val previousDrawSize = drawContext.size
-                                drawContext.size = Size(size.width.toFloat(), size.height.toFloat())
-                                try {
-                                    scale(SampleSize.width.toFloat() / size.width,
-                                        SampleSize.height.toFloat() / size.height, Offset.Zero) {
-                                        with(backdrop) { drawBackdrop(density, coordinates) }
-                                    }
-                                } finally { drawContext.size = previousDrawSize }
-                            }
-                            if (activeState !== state) return@capture
-                            val image = layer.toImageBitmap().asAndroidBitmap()
-                            val pixels = withContext(NzikDispatchers.MEDIA) {
-                                if (activeState !== state) return@withContext null
-                                // Reading a hardware bitmap requires a software copy and can wait for the GPU.
-                                val hardware = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                                    image.config == Bitmap.Config.HARDWARE
-                                val readable = if (hardware)
-                                    checkNotNull(image.copy(Bitmap.Config.ARGB_8888, false)) else image
-                                val pixels = IntArray(SampleSize.width * SampleSize.height)
-                                try {
-                                    readable.getPixels(pixels, 0, SampleSize.width, 0, 0, SampleSize.width, SampleSize.height)
-                                } finally {
-                                    if (readable !== image) readable.recycle()
-                                }
-                                pixels
-                            }
-                            if (activeState !== state || pixels == null) return@capture
-                            Snapshot.withMutableSnapshot {
-                                state.publish(pixels, origin, size, capturedEstimate)
-                            }
-                            if (state.hasDecision) {
-                                Timber.tag("PlayerBackdropSampling").d(
-                                    "Background sample ready: %dx%d, opaque=%d/%d", size.width, size.height,
-                                    pixels.count { it ushr 24 >= 250 }, pixels.size,
-                                )
-                                try {
-                                    animateAppearanceFraction(GlyphCorrectionDurationMs, state::setGlyphCorrectionProgress)
-                                } finally {
-                                    state.setGlyphCorrectionProgress(1f)
-                                }
-                                return@capture
-                            }
-                            warned = false
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (failure: RuntimeException) {
-                            if (!warned) Timber.tag("PlayerBackdropSampling").w(failure, "Background sample unavailable")
-                            warned = true
-                        }
-                    }
-                }
-                delay(SampleIntervalMs)
-            }
-            if (activeState === state && isActive) state.finished = true
-        }
+        BackdropCapture(state, activeState, backdrop, layer, density, layoutDirection, renderedBackgroundReady).run()
     }
     return state
+}
+
+private class BackdropCapture(
+    private val state: PlayerBackdropSampling,
+    active: State<PlayerBackdropSampling?>,
+    private val backdrop: Backdrop,
+    private val layer: GraphicsLayer,
+    private val density: Density,
+    private val layoutDirection: LayoutDirection,
+    private val renderedBackgroundReady: Boolean?,
+) {
+    private val activeState by active
+
+    suspend fun run() = withContext(NzikDispatchers.UI) {
+        var warned = false
+        var attempts = 0
+        while (isActive && activeState === state && !state.hasDecision && attempts < MaxSampleAttempts) {
+            // Bound idle polls too: a hidden retained player may never redraw its source.
+            attempts++
+            val coordinates = drawableCoordinates()
+            if (coordinates != null) {
+                val size = coordinates.size
+                val origin = coordinates.positionInWindow()
+                if (recordingReady()) try {
+                    if (capture(coordinates, size, origin)) return@withContext
+                    warned = false
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: RuntimeException) {
+                    if (!warned) Timber.tag("PlayerBackdropSampling").w(failure, "Background sample unavailable")
+                    warned = true
+                }
+            }
+            delay(SampleIntervalMs)
+        }
+        if (activeState === state && isActive) state.finished = true
+    }
+
+    private fun drawableCoordinates(): LayoutCoordinates? {
+        val coordinates = state.coordinates?.takeIf { it.isAttached } ?: return null
+        if (coordinates.size.width <= 0 || coordinates.size.height <= 0) return null
+        return coordinates
+    }
+
+    private fun recordingReady(): Boolean {
+        val version = backdrop.contentVersion
+        // Never decide from the previous track's retained background recording.
+        return renderedBackgroundReady == true || version == null || version != state.initialSourceVersion
+    }
+
+    private suspend fun capture(coordinates: LayoutCoordinates, size: IntSize, origin: Offset): Boolean {
+        val capturedEstimate = state.visibleEstimate
+        layer.record(density, layoutDirection, SampleSize) {
+            // Preserve full-scene draw dimensions while rasterizing only a tiny GPU target.
+            val previousDrawSize = drawContext.size
+            drawContext.size = Size(size.width.toFloat(), size.height.toFloat())
+            try {
+                scale(SampleSize.width.toFloat() / size.width,
+                    SampleSize.height.toFloat() / size.height, Offset.Zero) {
+                    with(backdrop) { drawBackdrop(this@BackdropCapture.density, coordinates) }
+                }
+            } finally { drawContext.size = previousDrawSize }
+        }
+        if (activeState !== state) return true
+        val image = layer.toImageBitmap().asAndroidBitmap()
+        val pixels = withContext(NzikDispatchers.MEDIA) {
+            if (activeState !== state) null else readPixels(image)
+        }
+        if (activeState !== state || pixels == null) return true
+        Snapshot.withMutableSnapshot {
+            state.publish(pixels, origin, size, capturedEstimate)
+        }
+        if (state.hasDecision) {
+            Timber.tag("PlayerBackdropSampling").d(
+                "Background sample ready: %dx%d, opaque=%d/%d", size.width, size.height,
+                pixels.count { it ushr 24 >= 250 }, pixels.size,
+            )
+            try {
+                animateAppearanceFraction(GlyphCorrectionDurationMs, state::setGlyphCorrectionProgress)
+            } finally {
+                state.setGlyphCorrectionProgress(1f)
+            }
+            return true
+        }
+        return false
+    }
+
+    private fun readPixels(image: Bitmap): IntArray {
+        // Reading a hardware bitmap requires a software copy and can wait for the GPU.
+        val hardware = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            image.config == Bitmap.Config.HARDWARE
+        val readable = if (hardware)
+            checkNotNull(image.copy(Bitmap.Config.ARGB_8888, false)) else image
+        val pixels = IntArray(SampleSize.width * SampleSize.height)
+        try {
+            readable.getPixels(pixels, 0, SampleSize.width, 0, 0, SampleSize.width, SampleSize.height)
+        } finally {
+            if (readable !== image) readable.recycle()
+        }
+        return pixels
+    }
 }

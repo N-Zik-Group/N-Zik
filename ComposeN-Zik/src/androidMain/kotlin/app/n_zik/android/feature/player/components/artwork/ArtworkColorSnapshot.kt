@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.player.components.artwork
 
+import kotlin.math.roundToInt
+
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -8,11 +10,11 @@ import android.os.Build
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.palette.graphics.Palette
+import kotlinx.coroutines.withContext
+
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.dynamicColorPaletteOf
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 /** Immutable colors only: neither the completed cache nor display roles retain artwork pixels. */
 data class ArtworkColorSnapshot internal constructor(
@@ -30,26 +32,35 @@ data class ArtworkColorSnapshot internal constructor(
         val source = originalColors?.dominant?.let(::Color) ?: fallbackDominant
         val forceDark = keepDark && isMonochrome && source != null
         val isExtremeBlack = fallbackDominant == Color.Black && artworkSamples.all { it == Color.Black }
-        val palette = when {
-            forceDark || isExtremeBlack -> dynamicColorPaletteOf(source ?: Color.Gray, isDark || forceDark)
-            else -> originalPalette
-        }
-        val background = when {
-            isExtremeBlack -> Color.Black
-            forceDark -> palette?.background1
-            else -> originalColors?.let { m3eCoverBackgroundColor(it.dominant, !isDark) } ?: source
-        }
-        val foreground = when {
-            isExtremeBlack -> Color.White
-            forceDark -> palette?.text
-            else -> originalColors?.let { Color(m3eCoverForegroundArgb(it.dominant, !isDark)) } ?: source
-        }
+        val palette = if (forceDark || isExtremeBlack) {
+            dynamicColorPaletteOf(source ?: Color.Gray, isDark || forceDark)
+        } else originalPalette
+        val background = background(isExtremeBlack, forceDark, palette, originalColors, isDark, source)
+        val foreground = foreground(isExtremeBlack, forceDark, palette, originalColors, isDark, source)
         val colors = if ((forceDark || isExtremeBlack) && background != null) {
             val value = background.toArgb()
             M3ECoverColors(value, value, value, value, value, value, value)
         } else originalColors
         return ArtworkDisplayColors(palette, colors, if (forceDark) background else source,
             background, foreground, forceDark, isMonochrome, artworkSamples, isExtremeBlack)
+    }
+
+    private fun background(
+        isExtremeBlack: Boolean, forceDark: Boolean, palette: ColorPalette?,
+        originalColors: M3ECoverColors?, isDark: Boolean, source: Color?,
+    ): Color? = when {
+        isExtremeBlack -> Color.Black
+        forceDark -> palette?.background1
+        else -> originalColors?.let { m3eCoverBackgroundColor(it.dominant, !isDark) } ?: source
+    }
+
+    private fun foreground(
+        isExtremeBlack: Boolean, forceDark: Boolean, palette: ColorPalette?,
+        originalColors: M3ECoverColors?, isDark: Boolean, source: Color?,
+    ): Color? = when {
+        isExtremeBlack -> Color.White
+        forceDark -> palette?.text
+        else -> originalColors?.let { Color(m3eCoverForegroundArgb(it.dominant, !isDark)) } ?: source
     }
 }
 

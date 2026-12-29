@@ -1,23 +1,18 @@
-
 package app.n_zik.android.feature.player.components.background
 
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
-import android.content.Context
+
 import android.graphics.Matrix as AndroidMatrix
 import android.graphics.Path as AndroidPath
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -36,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path as ComposePath
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.platform.LocalContext
 import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
@@ -48,12 +42,9 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+
 import app.n_zik.android.design.theme.LaunchedAppearanceAnimationEffect
-import app.n_zik.android.data.settings.getEnum
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.shakeSensitivityThemeKey
 import app.n_zik.android.design.theme.options.AnimatedGradient
-import app.n_zik.android.design.theme.options.ShakeSensitivityTheme
 
 private const val M3E_HIDDEN_VISIBILITY = 0.01f
 private const val M3E_RETRACTED_SCALE = 0.62f
@@ -140,15 +131,10 @@ internal fun Modifier.animatedM3EBackground(
     val colors = listOf(V, DV, M)
 
     val occurrence = occurrences.current
-    var lastRetractedOccurrence by remember(occurrences) { mutableLongStateOf(occurrence) }
     val physicsActive = active && incoming
     val revealAllowed = (animating || alwaysShowShapes) && physicsActive && burstActive
     val trackRetractionTarget = m3eTrackRetractionTarget(alwaysShowShapes)
-    val retractionDuration = when {
-        !active -> 150
-        !incoming || !burstActive -> 350
-        else -> 600
-    }
+    val retractionDuration = m3eRetractionDuration(active, incoming, burstActive)
     val visibilityAnimation = remember { Animatable(0f) }
     val visibilityProgress by visibilityAnimation.asState()
     val shapesMoving = animating || alwaysShowShapes
@@ -172,161 +158,19 @@ internal fun Modifier.animatedM3EBackground(
         }
     }
 
-    fun arrangeWhileHidden() {
-        m3eRevealPositions(visibilityAnimation.value)?.forEachIndexed { index, position ->
-            val shape = shapes[index]
-            shape.x = position.x
-            shape.y = position.y
-        }
-    }
+    M3ERevealEffect(
+        occurrences, occurrence, gradient, rendered, revealAllowed, retractionDuration,
+        trackRetractionTarget, visibilityAnimation, shapes,
+    )
 
-    LaunchedAppearanceAnimationEffect(
-        occurrences, occurrence, gradient, rendered, revealAllowed, retractionDuration, trackRetractionTarget,
-    ) {
-        if (!rendered) {
-            visibilityAnimation.snapTo(0f)
-            return@LaunchedAppearanceAnimationEffect
-        }
-        if (!revealAllowed) {
-            if (visibilityAnimation.value > 0f) {
-                visibilityAnimation.animateTo(0f, tween(retractionDuration, easing = FastOutSlowInEasing))
-            }
-            return@LaunchedAppearanceAnimationEffect
-        }
-        val needsRetraction = lastRetractedOccurrence != occurrence || !occurrences.isPresented(occurrence, gradient)
-        if (needsRetraction && visibilityAnimation.value > maxOf(trackRetractionTarget, M3E_HIDDEN_VISIBILITY)) {
-            visibilityAnimation.animateTo(trackRetractionTarget, tween(M3E_TRACK_RETRACTION_MS, easing = LinearEasing))
-        }
-        if (occurrence != occurrences.current) return@LaunchedAppearanceAnimationEffect
-        lastRetractedOccurrence = occurrence
-
-        coroutineScope {
-            // The optional waiting state can start opening before artwork arrives.
-            val waitingAnimation = if (!occurrences.isPresented(occurrence, gradient) &&
-                visibilityAnimation.value < trackRetractionTarget
-            ) launch {
-                arrangeWhileHidden()
-                visibilityAnimation.animateTo(trackRetractionTarget, tween(600, easing = FastOutSlowInEasing))
-            } else null
-            snapshotFlow { occurrences.isPresented(occurrence, gradient) }.first { it }
-            waitingAnimation?.cancelAndJoin()
-        }
-        if (!occurrences.isPresented(occurrence, gradient)) return@LaunchedAppearanceAnimationEffect
-
-        arrangeWhileHidden()
-        if (occurrences.consume(occurrence, gradient)) {
-            shapes.forEach { shape ->
-                shape.vx += Random.nextFloat() - 0.5f
-                shape.vy += Random.nextFloat() - 0.5f
-            }
-        }
-        if (visibilityAnimation.value < 1f) {
-            visibilityAnimation.animateTo(1f, tween(600, easing = FastOutSlowInEasing))
-        }
-    }
-
-    val context = LocalContext.current
-
-    // Listen for shake only while the visible shapes are moving.
-    DisposableEffect(shapesMoving, physicsActive) {
-        val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-        var listener: SensorEventListener? = null
-
-        if (shapesMoving && physicsActive && accelerometer != null) {
-            val sensitivity = context.preferences.getEnum(shakeSensitivityThemeKey, ShakeSensitivityTheme.Disabled)
-            if (sensitivity != ShakeSensitivityTheme.Disabled) {
-                var lastShakeTime = 0L
-
-                listener = object : SensorEventListener {
-                    override fun onSensorChanged(event: SensorEvent?) {
-                        event?.let {
-                            val x = it.values[0]
-                            val gX = x / SensorManager.GRAVITY_EARTH
-
-                            if (abs(gX) > sensitivity.thresholdG) {
-                                val now = System.currentTimeMillis()
-                                if (now - lastShakeTime > 1000) {
-                                    lastShakeTime = now
-                                    shapes.forEach { shape ->
-                                        shape.vx += (Random.nextFloat() - 0.5f) * 1.2f
-                                        shape.vy += (Random.nextFloat() - 0.5f) * 1.2f
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-                }
-
-                sensorManager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_NORMAL)
-            }
-        }
-
-        onDispose {
-            listener?.let { sensorManager.unregisterListener(it) }
-        }
-    }
-
-    // Animation loop - physics simulation with grid-based collision
+    M3EShakeEffect(shapes, shapesMoving, physicsActive)
     LaunchedAppearanceAnimationEffect(shapesMoving, physicsActive) {
         if (shapesMoving && physicsActive) {
-            val gridSize = 8
-            val grid = Array(gridSize * gridSize) { mutableListOf<Int>() }
-
+            val grid = M3ECollisionGrid(shapes)
             playerDecorationFrames { deltaNanos ->
                 if (visibilityAnimation.value <= M3E_HIDDEN_VISIBILITY) return@playerDecorationFrames
                 val delta = (deltaNanos / 1_000_000_000f).coerceAtMost(0.05f)
-
-                // Clear grid
-                for (cell in grid) cell.clear()
-
-                // Assign shapes to grid cells
-                for (index in shapes.indices) {
-                    val shape = shapes[index]
-                    val cellX = m3eCell(shape.x, gridSize)
-                    val cellY = m3eCell(shape.y, gridSize)
-                    grid[cellY * gridSize + cellX].add(index)
-                }
-
-                // Collision detection - only check adjacent cells, process each pair once
-                for (i in shapes.indices) {
-                    val shape1 = shapes[i]
-                    val cellX1 = m3eCell(shape1.x, gridSize)
-                    val cellY1 = m3eCell(shape1.y, gridSize)
-
-                    for (dy in -1..1) {
-                        for (dx in -1..1) {
-                            val neighborX = cellX1 + dx
-                            val neighborY = cellY1 + dy
-                            if (neighborX in 0 until gridSize && neighborY in 0 until gridSize) {
-                                for (j in grid[neighborY * gridSize + neighborX]) {
-                                    if (j <= i) continue
-                                    val shape2 = shapes[j]
-                                    val ddx = shape2.x - shape1.x
-                                    val ddy = shape2.y - shape1.y
-                                    val distSq = ddx * ddx + ddy * ddy
-                                    val minDist = shape1.radiusScale + shape2.radiusScale
-                                    val minDistSq = minDist * minDist
-
-                                    if (distSq < minDistSq && distSq > 0.0001f) {
-                                        val dist = sqrt(distSq)
-                                        val force = (minDist - dist) * 0.4f
-                                        val fx = ddx / dist * force
-                                        val fy = ddy / dist * force
-                                        shape1.vx -= fx * delta
-                                        shape1.vy -= fy * delta
-                                        shape2.vx += fx * delta
-                                        shape2.vy += fy * delta
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    shape1.advance(delta)
-                }
-
+                grid.advance(delta)
                 accumulatedTime.floatValue += delta
             }
         }
@@ -355,32 +199,7 @@ internal fun Modifier.animatedM3EBackground(
         val height = size.height
         val minDim = minOf(width, height)
 
-        val basePaths = List(6) { type ->
-            val polygon = when (type) {
-                0 -> RoundedPolygon(numVertices = 3, rounding = CornerRounding(0.2f))
-                1 -> RoundedPolygon(numVertices = 4, rounding = CornerRounding(0.3f))
-                2 -> RoundedPolygon(numVertices = 6, rounding = CornerRounding(0.2f))
-                3 -> RoundedPolygon.star(numVerticesPerRadius = 5, innerRadius = 0.5f, rounding = CornerRounding(0.2f))
-                4 -> RoundedPolygon.star(numVerticesPerRadius = 4, innerRadius = 0.3f, rounding = CornerRounding(0.15f))
-                else -> RoundedPolygon.star(numVerticesPerRadius = 8, innerRadius = 0.8f, rounding = CornerRounding(0.15f))
-            }
-
-            val composePath = ComposePath()
-            val scale = minDim
-            val cubics = polygon.cubics
-            if (cubics.isNotEmpty()) {
-                composePath.moveTo(cubics[0].anchor0X * scale, cubics[0].anchor0Y * scale)
-                for (cubic in cubics) {
-                    composePath.cubicTo(
-                        cubic.control0X * scale, cubic.control0Y * scale,
-                        cubic.control1X * scale, cubic.control1Y * scale,
-                        cubic.anchor1X * scale, cubic.anchor1Y * scale
-                    )
-                }
-                composePath.close()
-            }
-            composePath
-        }
+        val basePaths = m3eBasePaths(minDim)
 
         val cachedMatrix = AndroidMatrix()
         val cachedPath = AndroidPath()
@@ -404,12 +223,7 @@ internal fun Modifier.animatedM3EBackground(
                 val currentX = radius + shape.x * spanX
                 val currentY = radius + shape.y * spanY
 
-                val swatchIndex = when (shape.colorIndex) {
-                    0 -> 1 // Vibrant
-                    1 -> 3 // Dark vibrant
-                    else -> 4 // Muted
-                }
-                val fill = swatches?.getOrNull(swatchIndex) ?: colors[shape.colorIndex]
+                val fill = shape.fillColor(swatches, colors)
                 val shapeColor = fill.copy(alpha = drawAlpha)
 
                 withTransform({
@@ -419,23 +233,7 @@ internal fun Modifier.animatedM3EBackground(
                     scale(scaleX = visualScale, scaleY = visualScale, pivot = Offset.Zero)
                 }) {
                     val pathToDraw = if (shape.isMorph) {
-                        val cycleSpeed = 0.35f
-                        val totalMorphs = sequenceMorphs.size
-                        val cycleTime = ((time * cycleSpeed + shape.pulsePhase) % totalMorphs + totalMorphs) % totalMorphs
-                        val morphIndex = cycleTime.toInt()
-                        val progress = cycleTime - morphIndex
-
-                        val easedProgress = (sin((progress - 0.5f) * PI.toFloat()) + 1f) / 2f
-
-                        val morph = sequenceMorphs[morphIndex]
-
-                        cachedPath.rewind()
-                        morph.toPath(easedProgress, cachedPath)
-
-                        cachedMatrix.reset()
-                        cachedMatrix.setScale(minDim, minDim)
-                        cachedPath.transform(cachedMatrix)
-                        cachedComposePath
+                        morphPath(shape, time, minDim, sequenceMorphs, cachedPath, cachedMatrix, cachedComposePath)
                     } else {
                         basePaths[shape.type % basePaths.size]
                     }
@@ -451,51 +249,172 @@ internal fun Modifier.animatedM3EBackground(
     }
 }
 
-private class ShapeConfig(
-    var x: Float,
-    var y: Float,
-    var vx: Float,
-    var vy: Float,
-    val baseSpeed: Float,
-    val radiusScale: Float,
-    val colorIndex: Int,
-    val type: Int,
-    val rotation: Float,
-    val rotSpeed: Float,
-    val pulsePhase: Float,
-    val isMorph: Boolean
-)
+private fun List<ShapeConfig>.arrangeWhileHidden(visibility: Float) {
+    m3eRevealPositions(visibility)?.forEachIndexed { index, position ->
+        val shape = this[index]
+        shape.x = position.x
+        shape.y = position.y
+    }
+}
 
-internal fun m3eCell(coordinate: Float, gridSize: Int): Int =
-    (coordinate * gridSize).toInt().coerceIn(0, gridSize - 1)
+private suspend fun Animatable<Float, AnimationVector1D>.retractTrack(
+    needsRetraction: Boolean,
+    trackRetractionTarget: Float,
+) {
+    if (needsRetraction && this.value > maxOf(trackRetractionTarget, M3E_HIDDEN_VISIBILITY)) {
+        this.animateTo(trackRetractionTarget, tween(M3E_TRACK_RETRACTION_MS, easing = LinearEasing))
+    }
+}
 
-private fun ShapeConfig.advance(delta: Float) {
-    val currentSpeed = sqrt(vx * vx + vy * vy)
-    if (currentSpeed > 0.001f) {
-        val speedDiff = baseSpeed - currentSpeed
-        vx += vx / currentSpeed * speedDiff * delta * 0.3f
-        vy += vy / currentSpeed * speedDiff * delta * 0.3f
+private suspend fun Animatable<Float, AnimationVector1D>.awaitPresentation(
+    occurrences: PlayerM3EOccurrences,
+    occurrence: Long,
+    gradient: AnimatedGradient,
+    shapes: List<ShapeConfig>,
+    trackRetractionTarget: Float,
+) {
+    coroutineScope {
+        // The optional waiting state can start opening before artwork arrives.
+        val waitingAnimation = if (!occurrences.isPresented(occurrence, gradient) &&
+            value < trackRetractionTarget
+        ) launch {
+            shapes.arrangeWhileHidden(value)
+            animateTo(trackRetractionTarget, tween(600, easing = FastOutSlowInEasing))
+        } else null
+        snapshotFlow { occurrences.isPresented(occurrence, gradient) }.first { it }
+        waitingAnimation?.cancelAndJoin()
+    }
+}
+
+private suspend fun Animatable<Float, AnimationVector1D>.revealShapes(
+    occurrences: PlayerM3EOccurrences,
+    occurrence: Long,
+    gradient: AnimatedGradient,
+    shapes: List<ShapeConfig>,
+) {
+    shapes.arrangeWhileHidden(value)
+    if (occurrences.consume(occurrence, gradient)) {
+        shapes.forEach { shape ->
+            shape.vx += Random.nextFloat() - 0.5f
+            shape.vy += Random.nextFloat() - 0.5f
+        }
+    }
+    if (this.value < 1f) {
+        this.animateTo(1f, tween(600, easing = FastOutSlowInEasing))
+    }
+}
+
+private fun m3eBasePaths(minDim: Float): List<ComposePath> =
+    List(6) { type ->
+        val polygon = when (type) {
+            0 -> RoundedPolygon(numVertices = 3, rounding = CornerRounding(0.2f))
+            1 -> RoundedPolygon(numVertices = 4, rounding = CornerRounding(0.3f))
+            2 -> RoundedPolygon(numVertices = 6, rounding = CornerRounding(0.2f))
+            3 -> RoundedPolygon.star(numVerticesPerRadius = 5, innerRadius = 0.5f, rounding = CornerRounding(0.2f))
+            4 -> RoundedPolygon.star(numVerticesPerRadius = 4, innerRadius = 0.3f, rounding = CornerRounding(0.15f))
+            else -> RoundedPolygon.star(numVerticesPerRadius = 8, innerRadius = 0.8f, rounding = CornerRounding(0.15f))
+        }
+
+        val composePath = ComposePath()
+        val scale = minDim
+        val cubics = polygon.cubics
+        if (cubics.isNotEmpty()) {
+            composePath.moveTo(cubics[0].anchor0X * scale, cubics[0].anchor0Y * scale)
+            for (cubic in cubics) {
+                composePath.cubicTo(
+                    cubic.control0X * scale, cubic.control0Y * scale,
+                    cubic.control1X * scale, cubic.control1Y * scale,
+                    cubic.anchor1X * scale, cubic.anchor1Y * scale
+                )
+            }
+            composePath.close()
+        }
+        composePath
     }
 
-    val speedSq = vx * vx + vy * vy
-    if (speedSq > 4.0f) {
-        val scale = 2.0f / sqrt(speedSq)
-        vx *= scale
-        vy *= scale
+private fun ShapeConfig.fillColor(swatches: List<Color>?, colors: List<Color>): Color {
+    val swatchIndex = when (colorIndex) {
+        0 -> 1 // Vibrant
+        1 -> 3 // Dark vibrant
+        else -> 4 // Muted
     }
+    return swatches?.getOrNull(swatchIndex) ?: colors[colorIndex]
+}
 
-    x += vx * delta
-    y += vy * delta
+private fun morphPath(
+    shape: ShapeConfig,
+    time: Float,
+    minDim: Float,
+    sequenceMorphs: List<Morph>,
+    cachedPath: AndroidPath,
+    cachedMatrix: AndroidMatrix,
+    cachedComposePath: ComposePath,
+): ComposePath {
+    val cycleSpeed = 0.35f
+    val totalMorphs = sequenceMorphs.size
+    val cycleTime = ((time * cycleSpeed + shape.pulsePhase) % totalMorphs + totalMorphs) % totalMorphs
+    val morphIndex = cycleTime.toInt()
+    val progress = cycleTime - morphIndex
 
-    val margin = 0.08f
-    val edgeForce = 0.15f
-    if (x < margin) { vx += delta * edgeForce }
-    if (x > 1f - margin) { vx -= delta * edgeForce }
-    if (y < margin) { vy += delta * edgeForce }
-    if (y > 1f - margin) { vy -= delta * edgeForce }
+    val easedProgress = (sin((progress - 0.5f) * PI.toFloat()) + 1f) / 2f
 
-    if (x < -0.1f) { x = -0.1f; vx *= -1f }
-    if (x > 1.1f) { x = 1.1f; vx *= -1f }
-    if (y < -0.1f) { y = -0.1f; vy *= -1f }
-    if (y > 1.1f) { y = 1.1f; vy *= -1f }
+    val morph = sequenceMorphs[morphIndex]
+
+    cachedPath.rewind()
+    morph.toPath(easedProgress, cachedPath)
+
+    cachedMatrix.reset()
+    cachedMatrix.setScale(minDim, minDim)
+    cachedPath.transform(cachedMatrix)
+    return cachedComposePath
+}
+
+@Composable
+private fun M3ERevealEffect(
+    occurrences: PlayerM3EOccurrences,
+    occurrence: Long,
+    gradient: AnimatedGradient,
+    rendered: Boolean,
+    revealAllowed: Boolean,
+    retractionDuration: Int,
+    trackRetractionTarget: Float,
+    visibilityAnimation: Animatable<Float, AnimationVector1D>,
+    shapes: List<ShapeConfig>,
+) {
+    var lastRetractedOccurrence by remember(occurrences) { mutableLongStateOf(occurrence) }
+    LaunchedAppearanceAnimationEffect(
+        occurrences, occurrence, gradient, rendered, revealAllowed, retractionDuration, trackRetractionTarget,
+    ) {
+        if (!rendered) {
+            visibilityAnimation.snapTo(0f)
+            return@LaunchedAppearanceAnimationEffect
+        }
+        if (!revealAllowed) {
+            if (visibilityAnimation.value > 0f) {
+                visibilityAnimation.animateTo(0f, tween(retractionDuration, easing = FastOutSlowInEasing))
+            }
+            return@LaunchedAppearanceAnimationEffect
+        }
+        visibilityAnimation.retractTrack(
+            lastRetractedOccurrence != occurrence || !occurrences.isPresented(occurrence, gradient),
+            trackRetractionTarget,
+        )
+        if (occurrence != occurrences.current) return@LaunchedAppearanceAnimationEffect
+        lastRetractedOccurrence = occurrence
+
+        visibilityAnimation.awaitPresentation(
+            occurrences, occurrence, gradient, shapes, trackRetractionTarget,
+        )
+        if (!occurrences.isPresented(occurrence, gradient)) return@LaunchedAppearanceAnimationEffect
+
+        visibilityAnimation.revealShapes(occurrences, occurrence, gradient, shapes)
+    }
+}
+
+private fun m3eRetractionDuration(active: Boolean, incoming: Boolean, burstActive: Boolean): Int {
+    return when {
+        !active -> 150
+        !incoming || !burstActive -> 350
+        else -> 600
+    }
 }

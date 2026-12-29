@@ -1,9 +1,6 @@
 package app.n_zik.android.feature.player.components.artwork
 
 import kotlin.math.abs
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.launch
 
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -20,6 +17,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -134,14 +134,35 @@ internal class PlayerArtworkMovingCarouselScenarios(
                 fadeEnabled = fadeEnabled,
             )
         }
-        fun screenshot() = compose.onNodeWithTag("moving.carousel").captureToImage().toPixelMap()
-        fun green(pixel: Color) = pixel.green - pixel.red
-        fun red(pixel: Color) = pixel.red - pixel.green
-        fun assertNeutral(pixel: Color) {
-            assertEquals(pixel.red, pixel.green, .01f)
-            assertEquals(pixel.red, pixel.blue, .01f)
-        }
 
+        assertSettledNeighbors(pager)
+
+        compose.runOnIdle { informationTop = 580.dp }
+        assertFreeEdge()
+
+        compose.runOnIdle { informationTop = 540.dp }
+        for (offset in listOf(.25f, -.25f)) {
+            val motion = compose.runOnIdle {
+                scope.launch {
+                    pager.scroll {
+                        scrollBy(offset * (pager.layoutInfo.pageSize + pager.layoutInfo.pageSpacing))
+                        awaitCancellation()
+                    }
+                }
+            }
+            try {
+                assertMovingTaper(offset) { fadeEnabled = it }
+            } finally {
+                compose.runOnIdle { motion.cancel() }
+            }
+            compose.runOnIdle { scope.launch { pager.scrollToPage(2) } }
+            compose.waitForIdle()
+        }
+    }
+
+    private fun assertSettledNeighbors(
+        pager: PagerState,
+    ) {
         val settled = screenshot()
         compose.runOnIdle {
             assertFalse(pager.isScrollInProgress)
@@ -160,8 +181,11 @@ internal class PlayerArtworkMovingCarouselScenarios(
         assertEquals(Color.White, settled[262, 541])
         assertEquals(Color.Magenta, settled[160, 554])
         assertEquals(Color.Blue, settled[160, 340])
+    }
 
-        compose.runOnIdle { informationTop = 580.dp }
+    private fun assertFreeEdge(
+
+    ) {
         val withSpace = screenshot()
         val insideGreen = green(withSpace[160, 539])
         val outsideGreen = green(withSpace[160, 540])
@@ -177,36 +201,33 @@ internal class PlayerArtworkMovingCarouselScenarios(
                 pixel.green > .75f && ((pixel.red > .75f && pixel.blue < .65f) ||
                     (pixel.blue > .75f && pixel.red < .65f)))
         }
+    }
 
-        compose.runOnIdle { informationTop = 540.dp }
-        for (offset in listOf(.25f, -.25f)) {
-            val motion = compose.runOnIdle {
-                scope.launch {
-                    pager.scroll {
-                        scrollBy(offset * (pager.layoutInfo.pageSize + pager.layoutInfo.pageSpacing))
-                        awaitCancellation()
-                    }
-                }
-            }
-            try {
-                val inside = if (offset > 0) 527 else 152
-                val edge = if (offset > 0) 539 else 140
-                val outside = if (offset > 0) 540 else 139
-                val saturation = if (offset > 0) ::green else ::red
-                for (enabled in listOf(false, true)) {
-                    compose.runOnIdle { fadeEnabled = enabled }
-                    val pixels = screenshot()
-                    assertTrue("The neighbor continues to the taper during a page transition",
-                        saturation(pixels[160, inside]) > .1f)
-                    assertTrue("The protected-edge taper stays smooth with fade enabled or disabled",
-                        saturation(pixels[160, edge]) < saturation(pixels[160, inside]) * .3f)
-                    assertEquals(Color.White, pixels[160, outside])
-                }
-            } finally {
-                compose.runOnIdle { motion.cancel() }
-            }
-            compose.runOnIdle { scope.launch { pager.scrollToPage(2) } }
-            compose.waitForIdle()
+    private fun assertMovingTaper(
+        offset: Float,
+        setFade: (Boolean) -> Unit,
+    ) {
+        val inside = if (offset > 0) 527 else 152
+        val edge = if (offset > 0) 539 else 140
+        val outside = if (offset > 0) 540 else 139
+        val saturation = if (offset > 0) ::green else ::red
+        for (enabled in listOf(false, true)) {
+            compose.runOnIdle { setFade(enabled) }
+            val pixels = screenshot()
+            assertTrue("The neighbor continues to the taper during a page transition",
+                saturation(pixels[160, inside]) > .1f)
+            assertTrue("The protected-edge taper stays smooth with fade enabled or disabled",
+                saturation(pixels[160, edge]) < saturation(pixels[160, inside]) * .3f)
+            assertEquals(Color.White, pixels[160, outside])
         }
     }
+
+    private fun screenshot() = compose.onNodeWithTag("moving.carousel").captureToImage().toPixelMap()
+    private fun green(pixel: Color) = pixel.green - pixel.red
+    private fun red(pixel: Color) = pixel.red - pixel.green
+    private fun assertNeutral(pixel: Color) {
+        assertEquals(pixel.red, pixel.green, .01f)
+        assertEquals(pixel.red, pixel.blue, .01f)
+    }
+
 }
