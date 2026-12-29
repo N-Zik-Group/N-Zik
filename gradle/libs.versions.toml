@@ -98,12 +98,12 @@ tooling-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bo
 tooling-bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncyCastle" }
 tooling-bcutil = { module = "org.bouncycastle:bcutil-jdk18on", version.ref = "bouncyCastle" }
 tooling-httpclient = { module = "org.apache.httpcomponents:httpclient", version = "4.5.14" }
-tooling-guava = { module = "com.google.guava:guava", version = "33.7.2-jre" }
+tooling-guava = { module = "com.google.guava:guava", version = "33.8.0-android" }
 tooling-jose4j = { module = "org.bitbucket.b_c:jose4j", version = "0.9.6" }
 tooling-jdom = { module = "org.jdom:jdom2", version = "2.0.6.1" }
 commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "3.18.0" }
 
-guava-android = { module = "com.google.guava:guava", version = "33.7.2-android" }
+guava-android = { module = "com.google.guava:guava", version = "33.8.0-android" }
 jsoup = { module = "org.jsoup:jsoup", version = "1.23.2" }
 rhino = { module = "org.mozilla:rhino", version = "1.7.15.1" }
 java-websocket = { module = "org.java-websocket:Java-WebSocket", version = "1.5.0" }
