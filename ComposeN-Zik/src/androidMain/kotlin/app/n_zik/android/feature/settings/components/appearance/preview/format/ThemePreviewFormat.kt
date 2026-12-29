@@ -4,50 +4,25 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.format
 
 import java.util.Locale
-
+import androidx.compose.ui.graphics.Color
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-
-import app.n_zik.android.data.settings.chromeCollapseDistanceKey
-import app.n_zik.android.data.settings.miniPlayerQualityKey
-import app.n_zik.android.data.settings.playerMenuQualityKey
-import app.n_zik.android.data.settings.playerTimelineQualityKey
-import app.n_zik.android.feature.settings.dialog.home.defaultHomeTabsOrder
-import app.n_zik.android.design.glass.policy.GlassQuality
-import app.n_zik.android.design.glass.policy.glassEnabledKey
-import app.n_zik.android.feature.settings.components.ui.ToolbarAction
-import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
-import app.n_zik.android.design.theme.dynamicThemeRespectBrightnessKey
-import app.n_zik.android.data.settings.DefaultColorPaletteMode
-import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
-import app.n_zik.android.feature.library.options.AlbumSwipeAction
-import app.n_zik.android.design.theme.options.ColorPaletteMode
-import app.n_zik.android.design.theme.options.ColorPaletteName
-import app.n_zik.android.design.theme.options.FontType
+import app.n_zik.android.app.navigation.header.DefaultChromeCollapseDp
 import app.n_zik.android.app.navigation.options.HomeScreenTabs
-import app.n_zik.android.design.theme.options.MenuStyle
 import app.n_zik.android.app.navigation.options.NavigationBarPosition
 import app.n_zik.android.app.navigation.options.NavigationBarType
-import app.n_zik.android.feature.player.options.PlayerPosition
-import app.n_zik.android.feature.library.options.PlaylistSwipeAction
-import app.n_zik.android.feature.player.options.QueueSwipeAction
 import app.n_zik.android.app.navigation.options.SearchDisplayOrder
-import app.n_zik.android.design.theme.options.TransitionEffect
-import app.n_zik.android.feature.player.components.actions.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.feature.player.components.actions.playerActionBarTopSlotsKey
-import app.n_zik.android.feature.player.components.actions.resolveLegacyPlayerActionBarTopSlots
-import app.n_zik.android.feature.player.components.actions.resolvePlayerActionBarTopSlots
-import app.n_zik.android.design.styling.DefaultDarkColorPalette
-import app.n_zik.android.design.styling.DefaultLightColorPalette
+import app.n_zik.android.data.settings.DefaultColorPaletteMode
 import app.n_zik.android.data.settings.Preference
 import app.n_zik.android.data.settings.albumSwipeLeftActionKey
 import app.n_zik.android.data.settings.albumSwipeRightActionKey
 import app.n_zik.android.data.settings.applyFontPaddingKey
 import app.n_zik.android.data.settings.artistThumbnailRoundnessDpKey
+import app.n_zik.android.data.settings.chromeCollapseDistanceKey
 import app.n_zik.android.data.settings.clickOnLyricsTextKey
 import app.n_zik.android.data.settings.colorPaletteModeKey
 import app.n_zik.android.data.settings.colorPaletteNameKey
@@ -99,12 +74,16 @@ import app.n_zik.android.data.settings.lyricsSizeLKey
 import app.n_zik.android.data.settings.lyricsTypeKey
 import app.n_zik.android.data.settings.m3eAlwaysShowShapesKey
 import app.n_zik.android.data.settings.menuStyleKey
+import app.n_zik.android.data.settings.miniPlayerQualityKey
 import app.n_zik.android.data.settings.multiFloatActionIconOffsetXkey
 import app.n_zik.android.data.settings.multiFloatActionIconOffsetYkey
 import app.n_zik.android.data.settings.navigationBarPositionKey
 import app.n_zik.android.data.settings.navigationBarTypeKey
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.data.settings.playerEnableLyricsPopupMessageKey
+import app.n_zik.android.data.settings.playerMenuQualityKey
 import app.n_zik.android.data.settings.playerPositionKey
+import app.n_zik.android.data.settings.playerTimelineQualityKey
 import app.n_zik.android.data.settings.playlistSwipeLeftActionKey
 import app.n_zik.android.data.settings.playlistSwipeRightActionKey
 import app.n_zik.android.data.settings.queueSwipeLeftActionKey
@@ -126,6 +105,27 @@ import app.n_zik.android.data.settings.showTopActionsBarKey
 import app.n_zik.android.data.settings.transitionEffectKey
 import app.n_zik.android.data.settings.uiRoundnessDpKey
 import app.n_zik.android.data.settings.useSystemFontKey
+import app.n_zik.android.design.glass.policy.GlassQuality
+import app.n_zik.android.design.glass.policy.glassEnabledKey
+import app.n_zik.android.design.styling.DefaultDarkColorPalette
+import app.n_zik.android.design.styling.DefaultLightColorPalette
+import app.n_zik.android.design.theme.dynamicThemeRespectBrightnessKey
+import app.n_zik.android.design.theme.options.ColorPaletteMode
+import app.n_zik.android.design.theme.options.ColorPaletteName
+import app.n_zik.android.design.theme.options.FontType
+import app.n_zik.android.design.theme.options.MenuStyle
+import app.n_zik.android.design.theme.options.TransitionEffect
+import app.n_zik.android.feature.library.options.AlbumSwipeAction
+import app.n_zik.android.feature.library.options.PlaylistSwipeAction
+import app.n_zik.android.feature.player.components.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.feature.player.components.actions.playerActionBarTopSlotsKey
+import app.n_zik.android.feature.player.components.actions.resolveLegacyPlayerActionBarTopSlots
+import app.n_zik.android.feature.player.components.actions.resolvePlayerActionBarTopSlots
+import app.n_zik.android.feature.player.options.PlayerPosition
+import app.n_zik.android.feature.player.options.QueueSwipeAction
+import app.n_zik.android.feature.settings.components.ui.ToolbarAction
+import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
+import app.n_zik.android.feature.settings.dialog.home.defaultHomeTabsOrder
 
 internal enum class ThemeCategory { COLORS, PLAYER_AND_QUEUE, NAVIGATION, GLASS }
 internal data object UseThemeDefault
@@ -203,71 +203,18 @@ internal fun encodeThemeAppearance(
     schemaVersion: Int = 1,
 ): String =
     buildJsonObject {
-        require(schemaVersion in 1..ThemeAppearanceV3)
-        require(schemaVersion >= ThemeAppearanceV3 || qualityAndScrollKeys.none(plain::containsKey)) {
-            "Audio quality display and scroll distance require theme appearance V3"
-        }
-        require(schemaVersion >= ThemeAppearanceV3 || playbackFadeAudioDurationKey !in plain) {
-            "Pause and resume fade requires theme appearance V3"
-        }
-        require(schemaVersion >= ThemeAppearanceV3 || !usesSystemBarGlass(glass)) {
-            "System bar glass requires theme appearance V3"
-        }
-        require(schemaVersion >= ThemeAppearanceV3 || clipAndLyricsAppearanceKeys.none(plain::containsKey)) {
-            "Overlay appearance requires theme appearance V3"
-        }
-        validateSubtitleSize(plain)
-        require(schemaVersion == ThemeAppearanceV3 ||
-            (playerActionBarTopSlotsKey !in plain && plain[playerActionBarBottomAudioVideoKey] != true)
-        ) {
-            "Player top action slots require theme appearance V3"
-        }
-        require(schemaVersion >= ThemeAppearanceV3 || coverDimmingKeys.none(plain::containsKey)) {
-            "Cover dimming settings require theme appearance V3"
-        }
-        require(schemaVersion >= ThemeAppearanceV3 || !hasV3ToolbarSettings(plain)) {
-            "Selected toolbar actions require theme appearance V3"
-        }
-        require(schemaVersion >= ThemeAppearanceV3 || playerActionBarWidthKeys.none(plain::containsKey)) {
-            "Player action bar width requires theme appearance V3"
-        }
+        validateAppearanceOptions(plain, glass, schemaVersion)
+        validatePlayerOptions(plain, schemaVersion)
         val navigationPreferences = plain.withoutDefaultBurgerMenuShortcuts()
-        require(schemaVersion >= ThemeAppearanceV2 || plain[colorPaletteModeKey] != ColorPaletteMode.PureBlack.name) {
-            "Pure Black mode requires theme appearance V2"
-        }
-        require(schemaVersion >= ThemeAppearanceV2 || m3eAlwaysShowShapesKey !in plain) {
-            "Always Show M3E Shapes requires theme appearance V2"
-        }
-        require(schemaVersion >= ThemeAppearanceV2 || !plain.keys.hasCustomToolbarSettings()) {
-            "Custom toolbars require theme appearance V2"
-        }
-        require(schemaVersion >= ThemeAppearanceV2 || !navigationPreferences.hasBurgerMenuShortcuts()) {
-            "Burger menu shortcuts require theme appearance V2"
-        }
+        validateLegacyAppearance(plain, navigationPreferences, schemaVersion)
         put("schemaVersion", schemaVersion)
         put("categories", buildJsonObject {
             ThemeCategory.entries.forEach { category ->
                 val fields = ExportThemeFields(when (category) {
                     ThemeCategory.GLASS -> portableGlassPreferences(glass, defaultGlassQuality) + plain
-                    ThemeCategory.COLORS -> {
-                        val palette = ColorPaletteName.entries.firstOrNull { it.name == plain[colorPaletteNameKey] }
-                        if (palette?.isAlwaysDark == true) plain + (colorPaletteModeKey to ColorPaletteMode.Dark.name)
-                        else plain
-                    }
+                    ThemeCategory.COLORS -> exportColorPreferences(plain)
                     ThemeCategory.NAVIGATION -> navigationPreferences
-                    ThemeCategory.PLAYER_AND_QUEUE -> if (schemaVersion >= ThemeAppearanceV3) {
-                        buildMap {
-                            putAll(plain)
-                            put(playerActionBarTopSlotsKey, portablePlayerTopSlots(plain))
-                            if (playerActionBarBottomAudioVideoKey !in plain &&
-                                playerActionBarTopSlotsKey !in plain && plain[showTopActionsBarKey] == false
-                            ) {
-                                val surface = ToolbarSurface.PLAYER_TOP
-                                val videoEnabled = plain[surface.visibilityKey(ToolbarAction.AUDIO_VIDEO)] != false
-                                put(playerActionBarBottomAudioVideoKey, videoEnabled)
-                            }
-                        }
-                    } else plain
+                    ThemeCategory.PLAYER_AND_QUEUE -> exportPlayerPreferences(plain, schemaVersion)
                 })
                 fields.fields(category, schemaVersion)
                 put(category.wireKey, JsonObject(fields.values))
@@ -315,7 +262,7 @@ private fun ThemeFields.fields(category: ThemeCategory, schemaVersion: Int) {
             option<ColorPaletteName>("palette", colorPaletteNameKey, ColorPaletteName.Dynamic)
             option<ColorPaletteMode>("mode", colorPaletteModeKey, DefaultColorPaletteMode)
             optional("respectThemeBrightness") { flag("respectThemeBrightness", dynamicThemeRespectBrightnessKey, false) }
-            optional("customAccent") { integer("customAccent", customColorKey, androidx.compose.ui.graphics.Color.Green.hashCode()) }
+            optional("customAccent") { integer("customAccent", customColorKey, Color.Green.hashCode()) }
             optional("customLight") {
                 group("customLight") {
                     integer("background0", customThemeLight_Background0Key, DefaultLightColorPalette.background0.hashCode())
@@ -348,7 +295,7 @@ private fun ThemeFields.fields(category: ThemeCategory, schemaVersion: Int) {
         ThemeCategory.PLAYER_AND_QUEUE -> player(schemaVersion)
         ThemeCategory.NAVIGATION -> {
             if (schemaVersion >= ThemeAppearanceV3) optional("collapseDistanceDp") {
-                integer("collapseDistanceDp", chromeCollapseDistanceKey, app.n_zik.android.app.navigation.header.DefaultChromeCollapseDp)
+                integer("collapseDistanceDp", chromeCollapseDistanceKey, DefaultChromeCollapseDp)
             }
             option<NavigationBarPosition>("position", navigationBarPositionKey, NavigationBarPosition.BottomFloating)
             option<NavigationBarType>("labels", navigationBarTypeKey, NavigationBarType.IconOnly)
@@ -474,3 +421,81 @@ internal fun wireName(name: String): String =
         val (_, lower, upper, acronym, next) = match.groupValues
         if (lower.isNotEmpty()) "$lower-$upper" else "$acronym-$next"
     }.lowercase(Locale.ROOT)
+
+private fun validateAppearanceOptions(
+    plain: Map<String, *>,
+    glass: Map<String, *>,
+    schemaVersion: Int,
+) {
+    require(schemaVersion in 1..ThemeAppearanceV3)
+    require(schemaVersion >= ThemeAppearanceV3 || qualityAndScrollKeys.none(plain::containsKey)) {
+        "Audio quality display and scroll distance require theme appearance V3"
+    }
+    require(schemaVersion >= ThemeAppearanceV3 || playbackFadeAudioDurationKey !in plain) {
+        "Pause and resume fade requires theme appearance V3"
+    }
+    require(schemaVersion >= ThemeAppearanceV3 || !usesSystemBarGlass(glass)) {
+        "System bar glass requires theme appearance V3"
+    }
+    require(schemaVersion >= ThemeAppearanceV3 || clipAndLyricsAppearanceKeys.none(plain::containsKey)) {
+        "Overlay appearance requires theme appearance V3"
+    }
+    validateSubtitleSize(plain)
+}
+
+private fun validatePlayerOptions(plain: Map<String, *>, schemaVersion: Int) {
+    require(schemaVersion == ThemeAppearanceV3 ||
+        (playerActionBarTopSlotsKey !in plain && plain[playerActionBarBottomAudioVideoKey] != true)
+    ) {
+        "Player top action slots require theme appearance V3"
+    }
+    require(schemaVersion >= ThemeAppearanceV3 || coverDimmingKeys.none(plain::containsKey)) {
+        "Cover dimming settings require theme appearance V3"
+    }
+    require(schemaVersion >= ThemeAppearanceV3 || !hasV3ToolbarSettings(plain)) {
+        "Selected toolbar actions require theme appearance V3"
+    }
+    require(schemaVersion >= ThemeAppearanceV3 || playerActionBarWidthKeys.none(plain::containsKey)) {
+        "Player action bar width requires theme appearance V3"
+    }
+}
+
+private fun validateLegacyAppearance(
+    plain: Map<String, *>,
+    navigationPreferences: Map<String, *>,
+    schemaVersion: Int,
+) {
+    require(schemaVersion >= ThemeAppearanceV2 || plain[colorPaletteModeKey] != ColorPaletteMode.PureBlack.name) {
+        "Pure Black mode requires theme appearance V2"
+    }
+    require(schemaVersion >= ThemeAppearanceV2 || m3eAlwaysShowShapesKey !in plain) {
+        "Always Show M3E Shapes requires theme appearance V2"
+    }
+    require(schemaVersion >= ThemeAppearanceV2 || !plain.keys.hasCustomToolbarSettings()) {
+        "Custom toolbars require theme appearance V2"
+    }
+    require(schemaVersion >= ThemeAppearanceV2 || !navigationPreferences.hasBurgerMenuShortcuts()) {
+        "Burger menu shortcuts require theme appearance V2"
+    }
+}
+
+private fun exportColorPreferences(plain: Map<String, *>): Map<String, *> {
+    val palette = ColorPaletteName.entries.firstOrNull { it.name == plain[colorPaletteNameKey] }
+    return if (palette?.isAlwaysDark == true) plain + (colorPaletteModeKey to ColorPaletteMode.Dark.name)
+    else plain
+}
+
+private fun exportPlayerPreferences(plain: Map<String, *>, schemaVersion: Int): Map<String, *> {
+    if (schemaVersion < ThemeAppearanceV3) return plain
+    return buildMap {
+        putAll(plain)
+        put(playerActionBarTopSlotsKey, portablePlayerTopSlots(plain))
+        if (playerActionBarBottomAudioVideoKey !in plain &&
+            playerActionBarTopSlotsKey !in plain && plain[showTopActionsBarKey] == false
+        ) {
+            val surface = ToolbarSurface.PLAYER_TOP
+            val videoEnabled = plain[surface.visibilityKey(ToolbarAction.AUDIO_VIDEO)] != false
+            put(playerActionBarBottomAudioVideoKey, videoEnabled)
+        }
+    }
+}

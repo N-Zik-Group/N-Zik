@@ -43,11 +43,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
-
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.app.navigation.options.NavRoutes
@@ -58,7 +58,9 @@ import app.n_zik.android.app.navigation.scaffold.Skeleton
 import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
 import app.n_zik.android.components.settings.appearance.preview.archive.rememberBundledDefaultTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
+import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
 import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.design.buttons.UiRetryButton
@@ -66,7 +68,6 @@ import app.n_zik.android.design.glass.actions.GlassFloatingActions
 import app.n_zik.android.design.glass.actions.glassFloatingActionContent
 import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.design.glass.policy.rememberGlassStore
-import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.layout.modifiers.shimmerEffect
 import app.n_zik.android.design.loading.rememberShimmerTransition
 import app.n_zik.android.design.pullrefresh.AppPullToRefreshBox
@@ -75,6 +76,7 @@ import app.n_zik.android.design.styling.artistThumbnailShape
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.design.toggles.NzikCheckbox
 import app.n_zik.android.feature.home.screen.header.GlassHomeChips
 import app.n_zik.android.feature.library.artists.components.ArtistFollowButton
@@ -113,70 +115,20 @@ internal fun ThemeStoreDetailScreen(
     val builtIn = rememberBundledDefaultTheme(retry, enabled = themeId == BundledThemeId)
     val localPackage = builtIn != null || initialDownload?.imported == true
     val removedLocal = initialDownload?.takeIf { saved -> saved.imported && downloads.none { it.id == saved.id } }
-    val replacement = removedLocal?.restoredStoreDownload(downloads)
-    val detailEntry = currentPageNavigationEntry()
-        ?: remember(navController, themeId, revision) { navController.currentBackStackEntry }
-    val currentEntry by navController.currentBackStackEntryAsState()
-    fun leaveDetail() {
-        if (navController.currentBackStackEntry !== detailEntry) return
-        val previous = navController.previousBackStackEntry?.destination?.route
-        if (navController.popBackStack() && previous?.startsWith(NavRoutes.themeStore.name) == true) return
-        navController.navigate(NavRoutes.themeStore.name) { launchSingleTop = true }
-    }
-    LaunchedEffect(removedLocal, replacement, currentEntry) {
-        if (removedLocal == null || detailEntry == null || currentEntry !== detailEntry) return@LaunchedEffect
-        if (replacement != null) {
-            val restored = checkNotNull(replacement.theme)
-            navController.navigate("${NavRoutes.themeStoreDetail.name}/${restored.themeId}/${restored.revision}") {
-                popUpTo(detailEntry.destination.id) { inclusive = true }
-                launchSingleTop = true
-            }
-        } else {
-            leaveDetail()
-        }
-    }
+    val leaveDetail = themeRemovalNavigation(navController, themeId, revision, removedLocal, downloads)
     val catalog = remember(context, offline, localPackage, builtIn != null) {
         themeStoreCatalog(context, offline || (localPackage && builtIn == null))
     }
     val title = stringResource(R.string.theme_store_details)
-    var loading by remember { mutableStateOf(true) }
-    var lastSync by remember(catalog) { mutableStateOf<Long?>(null) }
-    var theme by remember(themeId, revision, library, offline) { mutableStateOf<StoreTheme?>(null) }
+    val loadingState = remember { mutableStateOf(true) }
+    val lastSyncState = remember(catalog) { mutableStateOf<Long?>(null) }
+    val themeState = remember(themeId, revision, library, offline) { mutableStateOf<StoreTheme?>(null) }
+    val loading by loadingState
+    val lastSync by lastSyncState
+    val theme by themeState
     LaunchedEffect(catalog, themeId, revision, library, retry, builtIn) {
-        loading = true
-        val id = "$themeId:$revision"
-        if (localPackage) {
-            theme = builtIn?.theme ?: library.download(id)?.theme
-            loading = false
-            return@LaunchedEffect
-        }
-        val catalogState = catalog.cachedState()
-        catalogState?.syncedAt?.let { lastSync = it }
-        val cachedLatest = catalogState?.themes?.firstOrNull { it.themeId == themeId }
-        val cached = cachedLatest?.takeIf { it.revision == revision }
-        val saved = library.download(id)?.theme
-        if (offline) {
-            theme = saved
-            loading = false
-            return@LaunchedEffect
-        }
-        if (theme == null) theme = cached ?: saved
-        try {
-            if ((cached == null && saved == null) || retry > 0) {
-                val updated = loadDetail("catalog for theme detail") { catalog.refreshState() }
-                if (updated != null) lastSync = updated.syncedAt
-                val latest = if (updated == null) cachedLatest else updated.themes.firstOrNull { it.themeId == themeId }
-                theme = latest?.takeIf { it.revision == revision } ?: saved ?: cached
-                    ?: latest?.takeIf { revision in 1 until it.revision }?.let { catalog.publishedRevision(it, revision) }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Timber.tag("ThemeStore").w(error, "Could not load theme detail")
-            Toaster.e(R.string.theme_store_catalog_unavailable)
-        } finally {
-            loading = false
-        }
+        ThemeDetailLoad(catalog, themeId, revision, library, loadingState, lastSyncState, themeState)
+            .load(localPackage, builtIn, offline = { offline }, retry = { retry })
     }
     val floating = NavigationBarPosition.BottomFloating.isCurrent()
     val bottom = Dimensions.navBarBottomPadding(floating) + if (floating) 10.dp else 15.dp
@@ -194,10 +146,9 @@ internal fun ThemeStoreDetailScreen(
             onRefresh = { if (!loading) { expireThemeStoreReads(); retry++ } },
             modifier = Modifier.fillMaxSize(),
         ) {
-            val bundledTheme = builtIn?.theme
-            val selected = bundledTheme ?: theme
-            val loadingBundledPreviews = bundledTheme?.previews?.isEmpty() == true
-            val pending = removedLocal != null || (selected == null && loading) || loadingBundledPreviews
+            val frame = detailFrame(builtIn, theme, loading, removedLocal, initialDownload)
+            val selected = frame.selected
+            val pending = frame.pending
             val transition = rememberShimmerTransition(pending)
             transition.Content {
                 if (!pending) {
@@ -218,7 +169,7 @@ internal fun ThemeStoreDetailScreen(
                                 builtIn = builtIn,
                                 scroll = scroll,
                                 modifier = Modifier.glassFloatingActionContent(floatingBackdrop),
-                                onRemoved = ::leaveDetail,
+                                onRemoved = leaveDetail,
                                 onRevision = { target ->
                                     navController.navigate("${NavRoutes.themeStoreDetail.name}/${selected.themeId}/$target")
                                 },
@@ -231,37 +182,22 @@ internal fun ThemeStoreDetailScreen(
                             }
                         }
                     } else {
-                        Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
-                            DetailHeader()
-                            val message = when {
-                                localPackage -> R.string.common_load_failed
-                                offline -> R.string.theme_store_offline_unavailable
-                                else -> R.string.theme_store_catalog_unavailable
-                            }
-                            SettingsDescription(stringResource(message), textAlign = TextAlign.Center)
-                            if (!offline && !localPackage) {
-                                UiRetryButton(onClick = { expireThemeStoreReads(); retry++ })
-                            }
-                        }
+                        ThemeDetailFailure(padding, localPackage, offline) { expireThemeStoreReads(); retry++ }
                     }
                 }
             }
             transition.Placeholder {
-                val previewedTheme = initialDownload?.theme ?: selected
-                val ownsTheme = previewedTheme != null && signedInCreatorId() == previewedTheme.author.githubId
-                val showSettings = previewedTheme != null && downloads.any { it.id == "${previewedTheme.themeId}:${previewedTheme.revision}" }
-                ThemeDetailPlaceholder(
-                    padding, previewedTheme, localPackage, lastSync,
-                    showFollowActions = !ownsTheme,
-                    showWithdraw = ownsTheme && !offline,
-                    showSettings = showSettings,
-                ) {
-                    if (pending && previewedTheme != null && removedLocal == null && !loadingBundledPreviews) {
-                        ThemePreviewGallery(previewedTheme, catalog, retry)
-                    } else {
-                        ThemeGalleryPlaceholder()
-                    }
-                }
+                ThemeDetailLoading(
+                    padding = padding,
+                    previewedTheme = frame.previewedTheme,
+                    localPackage = localPackage,
+                    lastSync = lastSync,
+                    downloads = downloads,
+                    offline = offline,
+                    canShowGallery = frame.canShowGallery,
+                    catalog = catalog,
+                    retry = retry,
+                )
             }
         }
     }
@@ -441,4 +377,114 @@ internal suspend fun <T> loadDetail(name: String, load: suspend () -> T): T? = t
 } catch (error: Exception) {
     Timber.tag("ThemeStore").w(error, "Could not load theme %s", name)
     null
+}
+
+@Composable
+private fun themeRemovalNavigation(
+    navController: NavController,
+    themeId: String,
+    revision: Int,
+    removedLocal: SavedTheme?,
+    downloads: List<SavedTheme>,
+): () -> Unit {
+    val replacement = removedLocal?.restoredStoreDownload(downloads)
+    val detailEntry = currentPageNavigationEntry()
+        ?: remember(navController, themeId, revision) { navController.currentBackStackEntry }
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val leaveDetail = { leaveThemeDetail(navController, detailEntry) }
+    LaunchedEffect(removedLocal, replacement, currentEntry) {
+        if (removedLocal == null || detailEntry == null || currentEntry !== detailEntry) return@LaunchedEffect
+        if (replacement != null) {
+            val restored = checkNotNull(replacement.theme)
+            navController.navigate("${NavRoutes.themeStoreDetail.name}/${restored.themeId}/${restored.revision}") {
+                popUpTo(detailEntry.destination.id) { inclusive = true }
+                launchSingleTop = true
+            }
+        } else {
+            leaveDetail()
+        }
+    }
+    return leaveDetail
+}
+
+private fun leaveThemeDetail(navController: NavController, detailEntry: NavBackStackEntry?) {
+    if (navController.currentBackStackEntry !== detailEntry) return
+    val previous = navController.previousBackStackEntry?.destination?.route
+    if (navController.popBackStack() && previous?.startsWith(NavRoutes.themeStore.name) == true) return
+    navController.navigate(NavRoutes.themeStore.name) { launchSingleTop = true }
+}
+
+@Composable
+private fun ThemeDetailFailure(
+    padding: PaddingValues,
+    localPackage: Boolean,
+    offline: Boolean,
+    onRetry: () -> Unit,
+) {
+    Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
+        DetailHeader()
+        val message = when {
+            localPackage -> R.string.common_load_failed
+            offline -> R.string.theme_store_offline_unavailable
+            else -> R.string.theme_store_catalog_unavailable
+        }
+        SettingsDescription(stringResource(message), textAlign = TextAlign.Center)
+        if (!offline && !localPackage) {
+            UiRetryButton(onClick = onRetry)
+        }
+    }
+}
+
+@Composable
+private fun ThemeDetailLoading(
+    padding: PaddingValues,
+    previewedTheme: StoreTheme?,
+    localPackage: Boolean,
+    lastSync: Long?,
+    downloads: List<SavedTheme>,
+    offline: Boolean,
+    canShowGallery: Boolean,
+    catalog: ThemeStoreCatalog,
+    retry: Int,
+) {
+    val ownsTheme = previewedTheme != null && signedInCreatorId() == previewedTheme.author.githubId
+    val showSettings = previewedTheme != null && downloads.any { it.id == "${previewedTheme.themeId}:${previewedTheme.revision}" }
+    ThemeDetailPlaceholder(
+        padding, previewedTheme, localPackage, lastSync,
+        showFollowActions = !ownsTheme,
+        showWithdraw = ownsTheme && !offline,
+        showSettings = showSettings,
+    ) {
+        if (canShowGallery && previewedTheme != null) {
+            ThemePreviewGallery(previewedTheme, catalog, retry)
+        } else {
+            ThemeGalleryPlaceholder()
+        }
+    }
+}
+
+private class ThemeDetailFrame(
+    val selected: StoreTheme?,
+    val pending: Boolean,
+    val previewedTheme: StoreTheme?,
+    val canShowGallery: Boolean,
+)
+
+private fun detailFrame(
+    builtIn: SavedTheme?,
+    theme: StoreTheme?,
+    loading: Boolean,
+    removedLocal: SavedTheme?,
+    initialDownload: SavedTheme?,
+): ThemeDetailFrame {
+    val bundledTheme = builtIn?.theme
+    val selected = bundledTheme ?: theme
+    val loadingBundledPreviews = bundledTheme?.previews?.isEmpty() == true
+    val pending = removedLocal != null || (selected == null && loading) || loadingBundledPreviews
+    return ThemeDetailFrame(
+        selected = selected,
+        pending = pending,
+        previewedTheme = initialDownload?.theme ?: selected,
+        canShowGallery = pending && removedLocal == null && !loadingBundledPreviews,
+    )
 }

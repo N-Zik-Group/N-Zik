@@ -1,6 +1,9 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.format
 
+import app.n_zik.android.app.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.data.settings.Preference
+import app.n_zik.android.feature.settings.components.ui.ToolbarAction
+import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
 import app.n_zik.android.feature.settings.dialog.collection.HistorySortSettingsDialog
 import app.n_zik.android.feature.settings.dialog.collection.LocalPlaylistSortSettingsDialog
 import app.n_zik.android.feature.settings.dialog.collection.LocalPlaylistToolbarSettingsDialog
@@ -12,9 +15,6 @@ import app.n_zik.android.feature.settings.dialog.home.HomeLibrarySortSettingsDia
 import app.n_zik.android.feature.settings.dialog.home.HomeLibraryToolbarSettingsDialog
 import app.n_zik.android.feature.settings.dialog.home.HomeSongsSortSettingsDialog
 import app.n_zik.android.feature.settings.dialog.home.HomeSongsToolbarSettingsDialog
-import app.n_zik.android.app.navigation.dock.DockToolbarPreferences
-import app.n_zik.android.feature.settings.components.ui.ToolbarAction
-import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
 
 internal data class PortableControlList(
     val orderKey: String,
@@ -143,47 +143,18 @@ private fun ToolbarSurface.requiresV3(action: ToolbarAction): Boolean =
     }
 
 private fun ThemeFields.customToolbars(schemaVersion: Int) {
-    fun acceptsAction(surface: ToolbarSurface, action: ToolbarAction): Boolean =
-        schemaVersion >= ThemeAppearanceV3 || !surface.requiresV3(action) ||
-            (this is ImportThemeFields && action != ToolbarAction.SMART_SHUFFLE && action != ToolbarAction.CLOSE_QUEUE &&
-                action != ToolbarAction.DISPLAY)
-
-    fun acceptsVisibility(surface: ToolbarSurface, action: ToolbarAction): Boolean =
-        acceptsAction(surface, action) &&
-            (this is ImportThemeFields || surface != ToolbarSurface.PLAYER_TOP || action !in surface.locked) &&
-            acceptsPortableKey(surface.visibilityKey(action))
 
     val surfaces = ToolbarSurface.entries.filter { surface ->
         (schemaVersion < ThemeAppearanceV3 || surface != ToolbarSurface.PLAYER_TOP) &&
             (this is ImportThemeFields || surface != ToolbarSurface.HISTORY) &&
-            (acceptsPortableKey(surface.orderKey) || surface.actions.any { acceptsVisibility(surface, it) })
+            (acceptsPortableKey(surface.orderKey) || surface.actions.any { acceptsToolbarVisibility(schemaVersion, surface, it) })
     }
     if (surfaces.isEmpty()) return
     optional("custom") {
         group("custom") {
             (this as? ImportThemeFields)?.requireNonEmptyGroup()
             surfaces.forEach { surface ->
-                optional(surface.id) {
-                    group(surface.id) {
-                        (this as? ImportThemeFields)?.requireNonEmptyGroup()
-                        if (acceptsPortableKey(surface.orderKey)) optional("order") {
-                            val ids = surface.actions.filter { it != surface.fixedLast && acceptsAction(surface, it) }
-                                .mapTo(mutableSetOf(), ToolbarAction::id)
-                            order("order", surface.orderKey, ids)
-                        }
-                        val actions = surface.actions.filter { acceptsVisibility(surface, it) }
-                        if (actions.isNotEmpty()) optional("visibility") {
-                            group("visibility") {
-                                (this as? ImportThemeFields)?.requireNonEmptyGroup()
-                                actions.forEach { action ->
-                                    optional(action.id) {
-                                        flag(action.id, surface.visibilityKey(action), surface.defaultVisible(action))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                toolbarFields(surface, schemaVersion)
             }
         }
     }
@@ -220,6 +191,40 @@ private fun ThemeFields.controlList(field: String, list: PortableControlList, le
                     list.ids.forEach { id ->
                         optional(id) {
                             flag(id, list.visibilityPrefix + id + list.visibilitySuffix, visibilityDefaults[id] ?: true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun ThemeFields.acceptsToolbarAction(schemaVersion: Int, surface: ToolbarSurface, action: ToolbarAction): Boolean =
+    schemaVersion >= ThemeAppearanceV3 || !surface.requiresV3(action) ||
+        (this is ImportThemeFields && action != ToolbarAction.SMART_SHUFFLE && action != ToolbarAction.CLOSE_QUEUE &&
+            action != ToolbarAction.DISPLAY)
+
+private fun ThemeFields.acceptsToolbarVisibility(schemaVersion: Int, surface: ToolbarSurface, action: ToolbarAction): Boolean =
+    acceptsToolbarAction(schemaVersion, surface, action) &&
+        (this is ImportThemeFields || surface != ToolbarSurface.PLAYER_TOP || action !in surface.locked) &&
+        acceptsPortableKey(surface.visibilityKey(action))
+
+private fun ThemeFields.toolbarFields(surface: ToolbarSurface, schemaVersion: Int) {
+    optional(surface.id) {
+        group(surface.id) {
+            (this as? ImportThemeFields)?.requireNonEmptyGroup()
+            if (acceptsPortableKey(surface.orderKey)) optional("order") {
+                val ids = surface.actions.filter { it != surface.fixedLast && acceptsToolbarAction(schemaVersion, surface, it) }
+                    .mapTo(mutableSetOf(), ToolbarAction::id)
+                order("order", surface.orderKey, ids)
+            }
+            val actions = surface.actions.filter { acceptsToolbarVisibility(schemaVersion, surface, it) }
+            if (actions.isNotEmpty()) optional("visibility") {
+                group("visibility") {
+                    (this as? ImportThemeFields)?.requireNonEmptyGroup()
+                    actions.forEach { action ->
+                        optional(action.id) {
+                            flag(action.id, surface.visibilityKey(action), surface.defaultVisible(action))
                         }
                     }
                 }

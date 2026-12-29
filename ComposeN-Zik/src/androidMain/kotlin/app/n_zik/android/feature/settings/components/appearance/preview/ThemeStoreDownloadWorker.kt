@@ -2,7 +2,6 @@ package app.n_zik.android.feature.settings.components.appearance.preview
 
 import java.io.IOException
 import java.util.UUID
-
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -19,7 +18,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
@@ -65,27 +63,25 @@ internal class ThemeStoreDownloadWorker internal constructor(
             return@withContext Result.success()
         }
 
+        downloadTheme(context, owner, themeId, revision, library, ownerTag)
+    }
+
+    private suspend fun downloadTheme(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        themeId: String,
+        revision: Int,
+        library: ThemeStoreLibrary,
+        ownerTag: String,
+    ): Result {
         var notification: ThemeDownloadNotification? = null
-        try {
-            val latest = catalog.cached()?.firstOrNull { it.themeId == themeId && it.revision >= revision }
-                ?: catalog.refresh().firstOrNull { it.themeId == themeId && it.revision >= revision }
-                ?: return@withContext Result.failure()
+        return try {
+            val latest = resolveDownload(themeId, revision) ?: return Result.failure()
             val theme = catalog.publishedRevision(latest, revision)
-            if (!ProfileWorkOwner.isBound(context, owner)) return@withContext Result.retry()
+            if (!ProfileWorkOwner.isBound(context, owner)) return Result.retry()
             notification = ThemeDownloadNotification(context, theme, owner.id, ownerTag)
             notification.show()
-            val result = withPreviewWrites {
-                val appearance = catalog.downloadForOffline(theme)
-                DatabaseRestoreJournal.withProfileStorageMutation(context) {
-                    when {
-                        !ProfileWorkOwner.exists(context, owner) -> Result.failure()
-                        !ProfileWorkOwner.isBound(context, owner) -> Result.retry()
-                        OfflineMode.enabled(context) -> Result.failure()
-                        library.saveQueuedDownload(SavedTheme(theme.title, appearance.document, theme)) -> Result.success()
-                        else -> Result.failure()
-                    }
-                }
-            }
+            val result = saveDownload(context, owner, theme, library)
             if (result is Result.Retry || !ProfileWorkOwner.isBound(context, owner)) notification.cancel()
             else notification.show(result = result is Result.Success)
             result
@@ -94,23 +90,57 @@ internal class ThemeStoreDownloadWorker internal constructor(
             throw cancelled
         } catch (error: Exception) {
             Timber.tag("ThemeStore").w(error, "Could not download theme %s revision %s", themeId, revision)
-            when {
-                !ProfileWorkOwner.exists(context, owner) -> {
-                    notification?.cancel()
-                    Result.failure()
+            downloadFailure(context, owner, notification, error)
+        }
+    }
+
+    private suspend fun resolveDownload(themeId: String, revision: Int): StoreTheme? {
+        return catalog.cached()?.firstOrNull { it.themeId == themeId && it.revision >= revision }
+            ?: catalog.refresh().firstOrNull { it.themeId == themeId && it.revision >= revision }
+    }
+
+    private suspend fun saveDownload(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        theme: StoreTheme,
+        library: ThemeStoreLibrary,
+    ): Result {
+        return withPreviewWrites {
+            val appearance = catalog.downloadForOffline(theme)
+            DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                when {
+                    !ProfileWorkOwner.exists(context, owner) -> Result.failure()
+                    !ProfileWorkOwner.isBound(context, owner) -> Result.retry()
+                    OfflineMode.enabled(context) -> Result.failure()
+                    library.saveQueuedDownload(SavedTheme(theme.title, appearance.document, theme)) -> Result.success()
+                    else -> Result.failure()
                 }
-                !ProfileWorkOwner.isBound(context, owner) -> {
-                    notification?.cancel()
-                    Result.retry()
-                }
-                error is IOException && error !is StoreFileNotFound && !OfflineMode.enabled(context) && runAttemptCount < 2 -> {
-                    notification?.cancel()
-                    Result.retry()
-                }
-                else -> {
-                    notification?.show(result = false)
-                    Result.failure()
-                }
+            }
+        }
+    }
+
+    private suspend fun downloadFailure(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        notification: ThemeDownloadNotification?,
+        error: Exception,
+    ): Result {
+        return when {
+            !ProfileWorkOwner.exists(context, owner) -> {
+                notification?.cancel()
+                Result.failure()
+            }
+            !ProfileWorkOwner.isBound(context, owner) -> {
+                notification?.cancel()
+                Result.retry()
+            }
+            error is IOException && error !is StoreFileNotFound && !OfflineMode.enabled(context) && runAttemptCount < 2 -> {
+                notification?.cancel()
+                Result.retry()
+            }
+            else -> {
+                notification?.show(result = false)
+                Result.failure()
             }
         }
     }

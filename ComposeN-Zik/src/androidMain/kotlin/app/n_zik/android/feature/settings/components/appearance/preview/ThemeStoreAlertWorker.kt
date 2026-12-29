@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.settings.components.appearance.preview
 
 import java.util.concurrent.TimeUnit
-
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
@@ -18,10 +17,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
-
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
 import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.storage.profileDataPrefs
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.feature.settings.components.accounts.github.GitHubAccount
@@ -48,12 +47,12 @@ internal class ThemeStoreAlertWorker internal constructor(
     override suspend fun doWork(): Result = checkLock.withLock {
         val context = applicationContext
         val owner = ProfileWorkOwner.capture(context) ?: return@withLock Result.success()
-        fun mayCheck() = ProfileWorkOwner.isBound(context, owner) && !OfflineMode.enabled(context)
-        if (!mayCheck()) return@withLock Result.success()
+
+        if (!mayCheck(context, owner)) return@withLock Result.success()
         val preferences = profileDataPrefs(context, owner.id)
         val notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
-        fun mayCheckCreator() = mayCheck() && GitHubAccount.backgroundChecksEnabled(context)
-        val id = if (notificationsEnabled && mayCheckCreator()) GitHubAccount.userId(context) else null
+
+        val id = if (notificationsEnabled && mayCheckCreator(context, owner)) GitHubAccount.userId(context) else null
         val library = ThemeStoreLibrary(preferences)
         val needsCatalog = library.hasAutomaticDownloads() || library.hasRestoredStoreUpdates(notificationsEnabled) ||
             (notificationsEnabled && library.hasNotificationSubscriptions())
@@ -65,40 +64,80 @@ internal class ThemeStoreAlertWorker internal constructor(
             return@withLock Result.success()
         }
 
-        var failed = false
-        suspend fun attempt(name: String, check: suspend () -> Unit) {
-            try {
-                check()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Timber.tag("ThemeStore").w(error, "Could not check %s for notifications", name)
-                failed = true
-            }
+        val success = checkDueAlerts(context, owner, id, pending, catalogDue, library, notificationsEnabled)
+        if (!success) return@withLock Result.retry()
+        if (catalogDue && mayCheck(context, owner)) preferences.edit { putLong(lastCheckKey, now) }
+        Result.success()
+    }
+
+    private fun mayCheck(context: Context, owner: ProfileStorageIdentity): Boolean {
+        return ProfileWorkOwner.isBound(context, owner) && !OfflineMode.enabled(context)
+    }
+
+    private fun mayCheckCreator(context: Context, owner: ProfileStorageIdentity): Boolean {
+        return mayCheck(context, owner) && GitHubAccount.backgroundChecksEnabled(context)
+    }
+
+    private suspend fun checkCatalog(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        library: ThemeStoreLibrary,
+        notificationsEnabled: Boolean,
+    ): Boolean {
+        expireThemeStoreIndex()
+        val themes = catalog.refresh()
+        if (!mayCheck(context, owner)) return true
+        val allowed = { mayCheck(context, owner) }
+        val restored = catalog.bindRestoredDownloads(library, themes, allowed)
+        val updated = catalog.downloadAutomaticUpdates(context, library, themes, owner.id, allowed)
+        if (notificationsEnabled && allowed()) notifyThemeStoreAlerts(context, library, themes, owner.id)
+        return restored && updated
+    }
+
+    private suspend fun checkCreator(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        id: Long,
+        pending: Set<Int>,
+    ): Boolean {
+        pendingCreatorSubmissions(
+            id, pending, GitHubAccount.tokenFor(context, id),
+            onChecked = { number, result ->
+                if (result != null) notifyCreatorDecisions(context, id, listOf(result), owner.id)
+                recordCreatorCheck(context, id, number, result, System.currentTimeMillis())
+            },
+            mayCheck = { mayCheckCreator(context, owner) && GitHubAccount.userId(context) == id },
+        )
+        return true
+    }
+
+    private suspend fun attempt(name: String, check: suspend () -> Boolean): Boolean {
+        return try {
+            check()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("ThemeStore").w(error, "Could not check %s for notifications", name)
+            false
         }
-        if (catalogDue) attempt("catalog") {
-            expireThemeStoreIndex()
-            val themes = catalog.refresh()
-            if (mayCheck()) {
-                if (!catalog.bindRestoredDownloads(library, themes, ::mayCheck)) failed = true
-                if (!catalog.downloadAutomaticUpdates(context, library, themes, owner.id, ::mayCheck)) failed = true
-                if (notificationsEnabled && mayCheck()) notifyThemeStoreAlerts(context, library, themes, owner.id)
-            }
+    }
+
+    private suspend fun checkDueAlerts(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        id: Long?,
+        pending: Set<Int>,
+        catalogDue: Boolean,
+        library: ThemeStoreLibrary,
+        notificationsEnabled: Boolean,
+    ): Boolean {
+        val catalogOk = !catalogDue || attempt("catalog") {
+            checkCatalog(context, owner, library, notificationsEnabled)
         }
-        if (id != null && pending.isNotEmpty() && mayCheckCreator()) attempt("creator submissions") {
-            pendingCreatorSubmissions(
-                id, pending, GitHubAccount.tokenFor(context, id),
-                onChecked = { number, result ->
-                    if (result != null) notifyCreatorDecisions(context, id, listOf(result), owner.id)
-                    recordCreatorCheck(context, id, number, result, System.currentTimeMillis())
-                },
-                mayCheck = { mayCheckCreator() && GitHubAccount.userId(context) == id },
-            )
-        }
-        if (failed) Result.retry() else {
-            if (catalogDue && mayCheck()) preferences.edit { putLong(lastCheckKey, now) }
-            Result.success()
-        }
+        val creatorOk = if (id != null && pending.isNotEmpty() && mayCheckCreator(context, owner)) {
+            attempt("creator submissions") { checkCreator(context, owner, id, pending) }
+        } else true
+        return catalogOk && creatorOk
     }
 
     companion object {

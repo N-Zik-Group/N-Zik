@@ -1,53 +1,8 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.format
 
-import app.n_zik.android.data.settings.miniPlayerQualityKey
-import app.n_zik.android.data.settings.playerMenuQualityKey
-import app.n_zik.android.data.settings.playerTimelineQualityKey
-import app.n_zik.android.nextvisualizer.options.VisualizerWhiteColorOption
 import kotlinx.serialization.json.JsonPrimitive
-
-import app.n_zik.android.feature.settings.dialog.player.playerActionBarThemeIds
-import app.n_zik.android.feature.settings.components.common.controls.videoSubtitleSizes
-import app.n_zik.android.feature.settings.components.ui.ToolbarAction
-import app.n_zik.android.data.settings.DEFAULT_THUMBNAIL_SIZE_DP
-import app.n_zik.android.design.theme.options.AnimatedGradient
-import app.n_zik.android.feature.player.options.BackgroundProgress
-import app.n_zik.android.design.theme.options.CarouselSize
-import app.n_zik.android.design.theme.options.IconLikeType
-import app.n_zik.android.feature.player.options.MiniPlayerButton
-import app.n_zik.android.feature.player.options.MiniPlayerType
-import app.n_zik.android.design.theme.options.MusicAnimationType
-import app.n_zik.android.feature.player.options.NotificationButtons
-import app.n_zik.android.feature.player.options.PlayerActionBarWidth
-import app.n_zik.android.feature.player.options.PlayerBackgroundColors
-import app.n_zik.android.feature.player.options.PlayerControlsColors
-import app.n_zik.android.feature.player.options.PlayerControlsType
-import app.n_zik.android.feature.player.options.PlayerInfoType
-import app.n_zik.android.feature.player.options.PlayerOpeningMode
-import app.n_zik.android.feature.player.options.PlayerPlayButtonType
-import app.n_zik.android.feature.player.options.PlayerSwipeSensitivity
-import app.n_zik.android.feature.player.options.PlayerTimelineSize
-import app.n_zik.android.feature.player.options.PlayerTimelineType
-import app.n_zik.android.feature.player.options.PlayerType
-import app.n_zik.android.feature.player.options.PlayerVisualizerType
-import app.n_zik.android.feature.player.options.QueueType
-import app.n_zik.android.design.theme.options.ShakeSensitivityTheme
-import app.n_zik.android.feature.library.options.SongsNumber
-import app.n_zik.android.design.theme.options.SwipeAnimationNoThumbnail
-import app.n_zik.android.design.theme.options.ThumbnailCoverType
-import app.n_zik.android.design.theme.options.ThumbnailType
-import app.n_zik.android.feature.lyrics.options.LyricsAlignment
-import app.n_zik.android.feature.lyrics.options.LyricsBackground
-import app.n_zik.android.feature.lyrics.options.LyricsColor
-import app.n_zik.android.feature.lyrics.options.LyricsFontSize
-import app.n_zik.android.feature.lyrics.options.LyricsHighlight
-import app.n_zik.android.feature.lyrics.options.LyricsOutline
-import app.n_zik.android.feature.lyrics.options.LyricsType
-import app.n_zik.android.feature.player.components.actions.defaultPlayerActionBarTopSlots
-import app.n_zik.android.feature.player.components.actions.emptyPlayerActionBarTopSlot
-import app.n_zik.android.feature.player.components.actions.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.feature.player.components.actions.playerActionBarTopSlotsKey
 import app.n_zik.android.data.settings.DEFAULT_HOLD_TO_SPEED_UP_RATE
+import app.n_zik.android.data.settings.DEFAULT_THUMBNAIL_SIZE_DP
 import app.n_zik.android.data.settings.DEFAULT_VIDEO_SUBTITLE_SIZE
 import app.n_zik.android.data.settings.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
 import app.n_zik.android.data.settings.VinylSizeKey
@@ -82,8 +37,6 @@ import app.n_zik.android.data.settings.expandedplayertoggleKey
 import app.n_zik.android.data.settings.fadingedgeKey
 import app.n_zik.android.data.settings.holdToSpeedUpKey
 import app.n_zik.android.data.settings.holdToSpeedUpRateKey
-import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
-import app.n_zik.android.data.settings.options.DefaultPlaybackFadeDuration
 import app.n_zik.android.data.settings.iconLikeTypeKey
 import app.n_zik.android.data.settings.karaokeRespectAgentPositionKey
 import app.n_zik.android.data.settings.keepPlayerMinimizedKey
@@ -104,12 +57,15 @@ import app.n_zik.android.data.settings.lyricsSizeLKey
 import app.n_zik.android.data.settings.lyricsTypeKey
 import app.n_zik.android.data.settings.m3eAlwaysShowShapesKey
 import app.n_zik.android.data.settings.miniPlayerButtonOrderKey
+import app.n_zik.android.data.settings.miniPlayerQualityKey
 import app.n_zik.android.data.settings.miniPlayerTypeKey
 import app.n_zik.android.data.settings.miniQueueExpandedKey
 import app.n_zik.android.data.settings.noblurKey
 import app.n_zik.android.data.settings.notificationPlayerFirstIconKey
 import app.n_zik.android.data.settings.notificationPlayerSecondIconKey
 import app.n_zik.android.data.settings.nowPlayingIndicatorKey
+import app.n_zik.android.data.settings.options.DefaultPlaybackFadeDuration
+import app.n_zik.android.data.settings.playbackFadeAudioDurationKey
 import app.n_zik.android.data.settings.playerActionBarButtonOrderKey
 import app.n_zik.android.data.settings.playerActionBarFollowsTimelineKey
 import app.n_zik.android.data.settings.playerActionBarWidthKey
@@ -120,10 +76,12 @@ import app.n_zik.android.data.settings.playerControlsTypeKey
 import app.n_zik.android.data.settings.playerEnableLyricsPopupMessageKey
 import app.n_zik.android.data.settings.playerInfoShowIconsKey
 import app.n_zik.android.data.settings.playerInfoTypeKey
+import app.n_zik.android.data.settings.playerMenuQualityKey
 import app.n_zik.android.data.settings.playerOpeningModeKey
 import app.n_zik.android.data.settings.playerPlayButtonTypeKey
 import app.n_zik.android.data.settings.playerSwapControlsWithTimelineKey
 import app.n_zik.android.data.settings.playerSwipeSensitivityKey
+import app.n_zik.android.data.settings.playerTimelineQualityKey
 import app.n_zik.android.data.settings.playerTimelineSizeKey
 import app.n_zik.android.data.settings.playerTimelineTypeKey
 import app.n_zik.android.data.settings.playerTypeKey
@@ -212,12 +170,73 @@ import app.n_zik.android.data.settings.visualizerCustomColorKey
 import app.n_zik.android.data.settings.visualizerEnabledKey
 import app.n_zik.android.data.settings.visualizerLineThicknessKey
 import app.n_zik.android.data.settings.visualizerWhiteColorOptionKey
+import app.n_zik.android.design.theme.options.AnimatedGradient
+import app.n_zik.android.design.theme.options.CarouselSize
+import app.n_zik.android.design.theme.options.IconLikeType
+import app.n_zik.android.design.theme.options.MusicAnimationType
+import app.n_zik.android.design.theme.options.ShakeSensitivityTheme
+import app.n_zik.android.design.theme.options.SwipeAnimationNoThumbnail
+import app.n_zik.android.design.theme.options.ThumbnailCoverType
+import app.n_zik.android.design.theme.options.ThumbnailType
+import app.n_zik.android.feature.library.options.SongsNumber
+import app.n_zik.android.feature.lyrics.options.LyricsAlignment
+import app.n_zik.android.feature.lyrics.options.LyricsBackground
+import app.n_zik.android.feature.lyrics.options.LyricsColor
+import app.n_zik.android.feature.lyrics.options.LyricsFontSize
+import app.n_zik.android.feature.lyrics.options.LyricsHighlight
+import app.n_zik.android.feature.lyrics.options.LyricsOutline
+import app.n_zik.android.feature.lyrics.options.LyricsType
+import app.n_zik.android.feature.player.components.actions.defaultPlayerActionBarTopSlots
+import app.n_zik.android.feature.player.components.actions.emptyPlayerActionBarTopSlot
+import app.n_zik.android.feature.player.components.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.feature.player.components.actions.playerActionBarTopSlotsKey
+import app.n_zik.android.feature.player.options.BackgroundProgress
+import app.n_zik.android.feature.player.options.MiniPlayerButton
+import app.n_zik.android.feature.player.options.MiniPlayerType
+import app.n_zik.android.feature.player.options.NotificationButtons
+import app.n_zik.android.feature.player.options.PlayerActionBarWidth
+import app.n_zik.android.feature.player.options.PlayerBackgroundColors
+import app.n_zik.android.feature.player.options.PlayerControlsColors
+import app.n_zik.android.feature.player.options.PlayerControlsType
+import app.n_zik.android.feature.player.options.PlayerInfoType
+import app.n_zik.android.feature.player.options.PlayerOpeningMode
+import app.n_zik.android.feature.player.options.PlayerPlayButtonType
+import app.n_zik.android.feature.player.options.PlayerSwipeSensitivity
+import app.n_zik.android.feature.player.options.PlayerTimelineSize
+import app.n_zik.android.feature.player.options.PlayerTimelineType
+import app.n_zik.android.feature.player.options.PlayerType
+import app.n_zik.android.feature.player.options.PlayerVisualizerType
+import app.n_zik.android.feature.player.options.QueueType
+import app.n_zik.android.feature.settings.components.common.controls.videoSubtitleSizes
+import app.n_zik.android.feature.settings.components.ui.ToolbarAction
+import app.n_zik.android.feature.settings.dialog.player.playerActionBarThemeIds
+import app.n_zik.android.nextvisualizer.options.VisualizerWhiteColorOption
 
 private val miniPlayerButtons by lazy { MiniPlayerButton.entries.map { wireName(it.name).replace('-', '_') }.toSet() }
 
 internal fun ThemeFields.player(schemaVersion: Int) {
-    fun ThemeFields.acceptsV3Key(key: String) = schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(key)
 
+    playerPlaybackFields(schemaVersion)
+    playerGestureFields()
+    playerVisualFields(schemaVersion)
+    playerQueueFields()
+    playerLyricFields(schemaVersion)
+    miniPlayerFields(schemaVersion)
+    playerLayoutFields()
+    playerActionBarFields(schemaVersion)
+    playerArtworkFields()
+    playerButtonFields(schemaVersion)
+}
+
+internal fun validateSubtitleSize(plain: Map<String, *>) {
+    val size = plain[videoSubtitleSizeKey] ?: return
+    require(size is Int && size in videoSubtitleSizes) { "Unsupported subtitle size" }
+}
+
+private fun ThemeFields.acceptsV3Key(schemaVersion: Int, key: String): Boolean =
+    schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(key)
+
+private fun ThemeFields.playerPlaybackFields(schemaVersion: Int) {
     if (schemaVersion >= ThemeAppearanceV2) {
         optional("openingMode") { option<PlayerOpeningMode>("openingMode", playerOpeningModeKey, PlayerOpeningMode.Audio) }
         optional("holdToSpeedUp") { flag("holdToSpeedUp", holdToSpeedUpKey, false) }
@@ -237,12 +256,15 @@ internal fun ThemeFields.player(schemaVersion: Int) {
             if (acceptsPortableKey(key)) optional(key) { flag(key, key, true) }
         }
     }
-    if (acceptsV3Key(videoSubtitleSizeKey)) {
+    if (acceptsV3Key(schemaVersion, videoSubtitleSizeKey)) {
         optional("videoSubtitleSize") { integer("videoSubtitleSize", videoSubtitleSizeKey, DEFAULT_VIDEO_SUBTITLE_SIZE) }
     }
-    if (acceptsV3Key(videoSubtitleBackgroundKey)) {
+    if (acceptsV3Key(schemaVersion, videoSubtitleBackgroundKey)) {
         optional("videoSubtitleBackground") { flag("videoSubtitleBackground", videoSubtitleBackgroundKey, true) }
     }
+}
+
+private fun ThemeFields.playerGestureFields() {
     optional("coverBackdrop") { number("coverBackdrop", playerBackdropKey, 0.0..100.0, 0f) }
     optional("nowPlayingIndicator") {
         option<MusicAnimationType>("nowPlayingIndicator", nowPlayingIndicatorKey, MusicAnimationType.Bubbles)
@@ -260,6 +282,9 @@ internal fun ThemeFields.player(schemaVersion: Int) {
     optional("shakeSensitivity") { option<ShakeSensitivityTheme>("shakeSensitivity", shakeSensitivityThemeKey, ShakeSensitivityTheme.Disabled) }
     optional("notificationFirstAction") { option<NotificationButtons>("notificationFirstAction", notificationPlayerFirstIconKey, NotificationButtons.Download) }
     optional("notificationSecondAction") { option<NotificationButtons>("notificationSecondAction", notificationPlayerSecondIconKey, NotificationButtons.Favorites) }
+}
+
+private fun ThemeFields.playerVisualFields(schemaVersion: Int) {
     optional("blackgradient") { flag("blackgradient", blackgradientKey, false) }
     optional("textoutline") { flag("textoutline", textoutlineKey, false) }
     optional("effectRotation") { flag("effectRotation", effectRotationKey, effectRotationDefault) }
@@ -284,7 +309,7 @@ internal fun ThemeFields.player(schemaVersion: Int) {
     optional("playerSwapControlsWithTimeline") { flag("playerSwapControlsWithTimeline", playerSwapControlsWithTimelineKey, false) }
     optional("showvisthumbnail") { flag("showvisthumbnail", showvisthumbnailKey, true) }
     optional("blackBackgroundForVisThumbnail") { flag("blackBackgroundForVisThumbnail", blackBackgroundForVisThumbnailKey, true) }
-    if (acceptsV3Key(visualizerCoverDimmingOpacityKey)) {
+    if (acceptsV3Key(schemaVersion, visualizerCoverDimmingOpacityKey)) {
         optional("visualizerCoverDimmingOpacity") {
             number("visualizerCoverDimmingOpacity", visualizerCoverDimmingOpacityKey, 0.0..1.0, defaultVisualizerCoverDimmingOpacity)
         }
@@ -292,6 +317,9 @@ internal fun ThemeFields.player(schemaVersion: Int) {
     optional("showVisualizerButtons") { flag("showVisualizerButtons", showVisualizerButtonsKey, true) }
     optional("buttonzoomout") { flag("buttonzoomout", buttonzoomoutKey, true) }
     optional("thumbnailpause") { flag("thumbnailpause", thumbnailpauseKey, true) }
+}
+
+private fun ThemeFields.playerQueueFields() {
     optional("cropVideoThumbnails") { flag("cropVideoThumbnails", cropVideoThumbnailsKey, true) }
     optional("showsongs") { option<SongsNumber>("showsongs", showsongsKey, SongsNumber.`2`) }
     optional("showalbumcover") { flag("showalbumcover", showalbumcoverKey, true) }
@@ -312,6 +340,9 @@ internal fun ThemeFields.player(schemaVersion: Int) {
     optional("swipeAnimationsNoThumbnail") { option<SwipeAnimationNoThumbnail>("swipeAnimationsNoThumbnail", swipeAnimationsNoThumbnailKey, SwipeAnimationNoThumbnail.Sliding) }
     optional("rotatingAlbumCover") { flag("rotatingAlbumCover", rotatingAlbumCoverKey, false) }
     optional("albumCoverRotation") { flag("albumCoverRotation", albumCoverRotationKey, false) }
+}
+
+private fun ThemeFields.playerLyricFields(schemaVersion: Int) {
     optional("lyrics") {
         group("lyrics") {
             option<LyricsColor>("color", lyricsColorKey, LyricsColor.White)
@@ -326,10 +357,10 @@ internal fun ThemeFields.player(schemaVersion: Int) {
             option<LyricsType>("mode", lyricsTypeKey, LyricsType.Auto)
             flag("animateSize", lyricsSizeAnimateKey, false)
             flag("showBackground", showBackgroundLyricsKey, false)
-            if (acceptsV3Key(lyricsCoverDimmingEnabledKey)) {
+            if (acceptsV3Key(schemaVersion, lyricsCoverDimmingEnabledKey)) {
                 optional("coverDimmingEnabled") { flag("coverDimmingEnabled", lyricsCoverDimmingEnabledKey, true) }
             }
-            if (acceptsV3Key(lyricsCoverDimmingOpacityKey)) {
+            if (acceptsV3Key(schemaVersion, lyricsCoverDimmingOpacityKey)) {
                 optional("coverDimmingOpacity") {
                     number("coverDimmingOpacity", lyricsCoverDimmingOpacityKey, 0.0..1.0, defaultLyricsCoverDimmingOpacity)
                 }
@@ -341,6 +372,9 @@ internal fun ThemeFields.player(schemaVersion: Int) {
             optional("karaokeRespectAgentPosition") { flag("karaokeRespectAgentPosition", karaokeRespectAgentPositionKey, true) }
         }
     }
+}
+
+private fun ThemeFields.miniPlayerFields(schemaVersion: Int) {
     optional("miniPlayer") {
         group("miniPlayer") {
             option<MiniPlayerType>("type", miniPlayerTypeKey, MiniPlayerType.Essential)
@@ -370,6 +404,9 @@ internal fun ThemeFields.player(schemaVersion: Int) {
             }
         }
     }
+}
+
+private fun ThemeFields.playerLayoutFields() {
     option<PlayerType>("playerStyle", playerTypeKey, PlayerType.Essential)
     option<QueueType>("queueStyle", queueTypeKey, QueueType.Modern)
     option<ThumbnailType>("coverStyle", thumbnailTypeKey, ThumbnailType.Modern)
@@ -394,6 +431,9 @@ internal fun ThemeFields.player(schemaVersion: Int) {
     flag("showNextSongs", showNextSongsInPlayerKey, false)
     flag("showRemainingSongTime", showRemainingSongTimeKey, true)
     number("coverRoundnessDp", thumbnailRoundnessDpKey, 0.0..48.0, 12f)
+}
+
+private fun ThemeFields.playerActionBarFields(schemaVersion: Int) {
     if (schemaVersion < ThemeAppearanceV3) flag("showTopActionsBar", showTopActionsBarKey, true)
     flag("transparentActionBar", transparentBackgroundPlayerActionBarKey, true)
     when (this) {
@@ -404,21 +444,24 @@ internal fun ThemeFields.player(schemaVersion: Int) {
             readBoolean(LEGACY_ACTION_SPACING_FIELD)
         }
     }
-    if (acceptsV3Key(actionspacedevenlyKey)) {
+    if (acceptsV3Key(schemaVersion, actionspacedevenlyKey)) {
         optional("sparseBottomActionsSpacedEvenly") {
             flag("sparseBottomActionsSpacedEvenly", actionspacedevenlyKey, SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT)
         }
     }
-    if (acceptsV3Key(playerActionBarWidthKey)) {
+    if (acceptsV3Key(schemaVersion, playerActionBarWidthKey)) {
         optional("actionBarWidth") {
             option<PlayerActionBarWidth>("actionBarWidth", playerActionBarWidthKey, PlayerActionBarWidth.Medium)
         }
     }
-    if (acceptsV3Key(playerActionBarFollowsTimelineKey)) {
+    if (acceptsV3Key(schemaVersion, playerActionBarFollowsTimelineKey)) {
         optional("actionBarWidthFollowsTimeline") {
             flag("actionBarWidthFollowsTimeline", playerActionBarFollowsTimelineKey, false)
         }
     }
+}
+
+private fun ThemeFields.playerArtworkFields() {
     flag("noBlur", noblurKey, true)
     flag("coverFadingEdge", fadingedgeKey, false)
     flag("carousel", carouselKey, true)
@@ -430,6 +473,9 @@ internal fun ThemeFields.player(schemaVersion: Int) {
     number("coverFade", thumbnailFadeKey, 0.0..100.0, 5f)
     number("coverSpacing", thumbnailSpacingKey, -100.0..100.0, 0f)
     flag("showHeaderIcons", playerInfoShowIconsKey, true)
+}
+
+private fun ThemeFields.playerButtonFields(schemaVersion: Int) {
     val actionOrderField = if (schemaVersion >= ThemeAppearanceV3) "bottomActionOrder" else "actionBarOrder"
     val legacyActionIds = playerActionBarThemeIds() - ToolbarAction.AUDIO_VIDEO.id - "smart_shuffle"
     val actionIds = if (schemaVersion >= ThemeAppearanceV3) playerActionBarThemeIds() else legacyActionIds
@@ -443,7 +489,7 @@ internal fun ThemeFields.player(schemaVersion: Int) {
         )
     }
     group("actionButtons") {
-        if (acceptsV3Key(playerActionBarBottomAudioVideoKey)) {
+        if (acceptsV3Key(schemaVersion, playerActionBarBottomAudioVideoKey)) {
             optional("audioVideo") { flag("audioVideo", playerActionBarBottomAudioVideoKey, false) }
         }
         flag("addToPlaylist", showButtonPlayerAddToPlaylistKey, true)
@@ -461,9 +507,4 @@ internal fun ThemeFields.player(schemaVersion: Int) {
         flag("discover", showButtonPlayerDiscoverKey, false)
         if (schemaVersion == 1) flag("video", showButtonPlayerVideoKey, showButtonPlayerVideoDefault)
     }
-}
-
-internal fun validateSubtitleSize(plain: Map<String, *>) {
-    val size = plain[videoSubtitleSizeKey] ?: return
-    require(size is Int && size in videoSubtitleSizes) { "Unsupported subtitle size" }
 }

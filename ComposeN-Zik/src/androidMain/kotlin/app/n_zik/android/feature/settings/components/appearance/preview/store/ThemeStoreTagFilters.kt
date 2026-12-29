@@ -27,11 +27,13 @@ import app.n_zik.android.R
 import app.n_zik.android.design.dialog.common.frame.ButtonRow
 import app.n_zik.android.design.dialog.common.frame.DefaultDialog
 import app.n_zik.android.design.dialog.common.frame.DialogButton
+import app.n_zik.android.design.feedback.shapedPressIndication
 import app.n_zik.android.design.loading.forceLoadingShimmerPreview
 import app.n_zik.android.feature.home.screen.header.GlassHomeChips
 import app.n_zik.android.design.toggles.Switch
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
 
 @Composable
 internal fun StoreTagFilters(
@@ -105,7 +107,13 @@ internal fun StoreTagFilters(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth()
-                        .toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange)
+                        .toggleable(
+                            value = checked,
+                            interactionSource = null,
+                            indication = shapedPressIndication(uiRoundnessShape()),
+                            role = Role.Switch,
+                            onValueChange = onCheckedChange,
+                        )
                         .padding(vertical = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,

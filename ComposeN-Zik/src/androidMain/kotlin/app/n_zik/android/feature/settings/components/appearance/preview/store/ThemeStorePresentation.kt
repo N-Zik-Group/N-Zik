@@ -1,7 +1,9 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.store
 
 import java.io.File
+import java.util.Date
 import android.graphics.BitmapFactory
+import android.text.format.DateFormat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -43,13 +45,13 @@ import app.n_zik.android.R
 import app.n_zik.android.components.settings.appearance.preview.catalog.StorePreview
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
-import app.n_zik.android.design.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.design.loading.forceLoadingShimmerPreview
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.typography
 import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.design.toast.Toaster
 
 // Same portrait frame as the official catalogue assets.
 internal const val StorePreviewAspectRatio = 780f / 1736f
@@ -58,7 +60,7 @@ internal data class StoreCardPreview(val file: File, val aspectRatio: Float)
 
 @Composable
 internal fun rememberStorePreview(theme: StoreTheme, preview: StorePreview?, catalog: ThemeStoreCatalog, refreshVersion: Int): StoreCardPreview? {
-    return androidx.compose.runtime.key(catalog, preview?.sha256) {
+    return key(catalog, preview?.sha256) {
         val cached = preview?.let { catalog.previewMetadata.get(it.sha256) }
         val image by produceState(cached, catalog, theme, preview, refreshVersion) {
             if (preview == null || cached != null) return@produceState
@@ -158,19 +160,9 @@ internal fun FadingStorePreviewImage(file: File?, description: String?) {
             StorePreviewImage(null, description, showImageRim = false, fitPortraitFrame = true)
         }
         for (frame in listOfNotNull(current, incoming)) key(frame.file) {
-            val overlaysCurrent = current != null && frame.file != current?.file
-            val reportReady: (() -> Unit)? = if (frame.file == current?.file) null else ({
+            StorePreviewLayer(frame, current, opacity = { opacity.value }) {
                 if (revealing == null && latestRequest?.file == frame.file) revealing = frame
-            })
-            StorePreviewImage(
-                frame.file,
-                if (overlaysCurrent) null else frame.description,
-                showImageRim = false,
-                fitPortraitFrame = true,
-                modifier = if (overlaysCurrent) Modifier.graphicsLayer { alpha = opacity.value } else Modifier,
-                crossfade = false,
-                onSuccess = reportReady,
-            )
+            }
         }
     }
 }
@@ -182,11 +174,11 @@ internal fun StoreLastSync(
     shimmer: Boolean = forceLoadingShimmerPreview(),
 ) {
     val context = LocalContext.current
-    val date = java.util.Date(timestamp)
+    val date = Date(timestamp)
     val label = stringResource(
             R.string.theme_store_last_sync,
-            android.text.format.DateFormat.getDateFormat(context).format(date),
-            android.text.format.DateFormat.getTimeFormat(context).format(date),
+            DateFormat.getDateFormat(context).format(date),
+            DateFormat.getTimeFormat(context).format(date),
     )
     val style = typography().xxs.copy(color = colorPalette().textSecondary, textAlign = TextAlign.Center)
     val line = modifier.fillMaxWidth().padding(horizontal = 20.dp)
@@ -220,4 +212,23 @@ internal fun storeTagLabel(tag: String): String = when (canonicalStoreTag(tag)) 
     "animated-gradient" -> stringResource(R.string.theme_store_tag_animated)
     "gradient" -> stringResource(R.string.theme_store_tag_gradient)
     else -> canonicalStoreTag(tag).replace('-', ' ').replaceFirstChar { it.titlecase() }
+}
+
+@Composable
+private fun StorePreviewLayer(
+    frame: StorePreviewFrame,
+    current: StorePreviewFrame?,
+    opacity: () -> Float,
+    onReady: () -> Unit,
+) {
+    val overlaysCurrent = current != null && frame.file != current.file
+    StorePreviewImage(
+        frame.file,
+        if (overlaysCurrent) null else frame.description,
+        showImageRim = false,
+        fitPortraitFrame = true,
+        modifier = if (overlaysCurrent) Modifier.graphicsLayer { alpha = opacity() } else Modifier,
+        crossfade = false,
+        onSuccess = if (frame.file == current?.file) null else onReady,
+    )
 }

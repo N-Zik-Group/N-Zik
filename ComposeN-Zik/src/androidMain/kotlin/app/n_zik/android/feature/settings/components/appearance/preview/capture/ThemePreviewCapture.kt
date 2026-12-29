@@ -1,8 +1,11 @@
 package app.n_zik.android.feature.settings.components.appearance.preview.capture
 
 import java.io.File
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
 import android.util.Base64
@@ -16,6 +19,7 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.annotation.OptIn as AndroidOptIn
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -27,8 +31,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -61,8 +67,17 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.hideStatusBarKey
+import app.n_zik.android.data.settings.pauseSearchHistoryKey
+import app.n_zik.android.data.settings.searchResultScreenTabIndexKey
+import app.n_zik.android.data.settings.transitionEffectKey
+import app.n_zik.android.design.layout.InterfaceLayoutDirection
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.theme.options.ColorPaletteMode
 import app.n_zik.android.feature.settings.components.appearance.preview.PreviewPage
 import app.n_zik.android.feature.settings.components.appearance.preview.gallery.GalleryActions
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewAppearance
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewCaptureWindow
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewContext
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
@@ -72,14 +87,6 @@ import app.n_zik.android.feature.settings.components.appearance.preview.renderin
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewViewport
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.rememberThemePreviewAppearance
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.themePreviewFollowsSystem
-import app.n_zik.android.design.layout.InterfaceLayoutDirection
-import app.n_zik.android.design.theme.options.ColorPaletteMode
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.hideStatusBarKey
-import app.n_zik.android.data.settings.pauseSearchHistoryKey
-import app.n_zik.android.data.settings.searchResultScreenTabIndexKey
-import app.n_zik.android.data.settings.transitionEffectKey
 
 internal data class CaptureFrame(
     val scene: ThemePreviewScene,
@@ -98,7 +105,7 @@ internal data class CaptureFrame(
 }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class, ExperimentalTextApi::class, ExperimentalComposeUiApi::class)
-@androidx.annotation.OptIn(UnstableApi::class)
+@AndroidOptIn(UnstableApi::class)
 @Composable
 internal fun CaptureGallery(
     document: String?, player: ExoPlayer, automation: Boolean, window: Window, filesDir: File,
@@ -108,103 +115,24 @@ internal fun CaptureGallery(
     onCaptured: ((List<File>) -> Unit)? = null,
 ) {
     val host = LocalContext.current
-    val intent = (host as? ComponentActivity)?.intent
-    val requestedScenes = if (automation) {
-        intent?.getStringExtra("scene")?.split(',')?.mapNotNull { requested ->
-            ThemePreviewScene.entries.firstOrNull { it.fileName == requested }
-        }?.distinct().orEmpty()
-    } else emptyList()
-    val inspectOnly = requestedScenes.size == 1 && intent?.getBooleanExtra("inspectOnly", false) == true
-    val playbackOnly = automation && intent?.getBooleanExtra("playbackOnly", false) == true
-    val followsSystem = remember(document) { themePreviewFollowsSystem(document) }
-    val scenes = requestedScenes.ifEmpty {
-        ThemePreviewScene.entries.filter { !playbackOnly || it.playing }
-    }
-    val normal = rememberThemePreviewAppearance(document, false)
-    val glass = rememberThemePreviewAppearance(document, true)
-    val frames = remember(scenes, followsSystem, requestedScenes) {
-        val palettes = if (followsSystem && requestedScenes.isEmpty()) {
-            listOf(ColorPaletteMode.Light, ColorPaletteMode.Dark)
-        } else listOf(null)
-        palettes.flatMap { palette ->
-            scenes.flatMap { scene ->
-                listOf(CaptureFrame(scene, false, palette), CaptureFrame(scene, true, palette))
-            }
-        }
-    }
-    val staging = remember { mutableMapOf<CaptureFrame, File>() }
-    var gallery by remember { mutableStateOf<Map<CaptureFrame, File>>(emptyMap()) }
-    var frameIndex by remember { mutableStateOf(if (automation) 0 else -1) }
-    var completedImages by remember { mutableStateOf(0) }
-    var failed by remember { mutableStateOf<CaptureFrame?>(null) }
-    val frame = frames.getOrNull(frameIndex)
-    val captureJob = remember { java.util.concurrent.atomic.AtomicReference<Job?>() }
-    val cancelCapture by rememberUpdatedState {
-        captureJob.getAndSet(null)?.cancel()
+    val (frames, inspectOnly) = rememberCapturePlan(host, document, automation)
+    val state = remember { CaptureGalleryState(automation) }
+    val frame = frames.getOrNull(state.frameIndex)
+    val cancelCapture = rememberUpdatedState {
+        state.captureJob.getAndSet(null)?.cancel()
         player.pause()
         progressNotification?.cancel()
-        if (onCancel != null) onCancel() else frameIndex = -1
+        if (onCancel != null) onCancel() else state.frameIndex = -1
         Unit
     }
     if (frame != null) {
-        DisposableEffect(inspectOnly) {
-            if (inspectOnly) progressNotification?.cancel()
-            else progressNotification?.start { cancelCapture() }
-            onDispose { progressNotification?.cancel() }
-        }
-        if (!inspectOnly) ThemePreviewProgressDialog(completedImages, frames.size, onCancel = cancelCapture)
-        DisposableEffect(window, inspectOnly) {
-            val alreadyKeptAwake = window.attributes.flags and FLAG_KEEP_SCREEN_ON != 0
-            val keepAwake = !inspectOnly && !alreadyKeptAwake
-            if (keepAwake) window.addFlags(FLAG_KEEP_SCREEN_ON)
-            val backCallback = if (Build.VERSION.SDK_INT >= 33) {
-                OnBackInvokedCallback { cancelCapture() }.also {
-                    window.onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                        OnBackInvokedDispatcher.PRIORITY_OVERLAY, it,
-                    )
-                }
-            } else null
-            onDispose {
-                if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
-                    window.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backCallback)
-                }
-                if (keepAwake) window.clearFlags(FLAG_KEEP_SCREEN_ON)
-            }
-        }
+        CaptureProgress(inspectOnly, progressNotification, window, state.completedImages, frames.size, cancelCapture)
     }
-    val paletteOverride = frame?.palette
-    val visibleTheme = if (frame != null && paletteOverride != null) {
-        rememberThemePreviewAppearance(document, frame.glass, paletteOverride)
-    } else if (frame?.glass == true) glass else normal
-    val dark = if (frame != null) visibleTheme.appearance.colorPalette.isDark else colorPalette().isDark
-    val hideStatusBar = frame != null && visibleTheme.preferences[hideStatusBarKey] == true
-    val capturing = frame != null
-    DisposableEffect(window, capturing) {
-        val captureWindow = if (capturing) ThemePreviewCaptureWindow(window).also { it.enter() } else null
-        onDispose {
-            insetFrame.setCapture(false, false)
-            captureWindow?.restore()
-        }
-    }
-    DisposableEffect(insetFrame, capturing, hideStatusBar) {
-        insetFrame.setCapture(capturing, hideStatusBar)
-        onDispose { }
-    }
-    LaunchedEffect(window, dark, hideStatusBar) {
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !dark
-            isAppearanceLightNavigationBars = !dark
-            if (hideStatusBar) {
-                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                hide(WindowInsetsCompat.Type.statusBars())
-            } else {
-                show(WindowInsetsCompat.Type.statusBars())
-            }
-        }
-    }
+    val visibleTheme = rememberVisibleTheme(document, frame)
+    CaptureSystemBars(window, insetFrame, frame, visibleTheme)
     val completionKey = document?.let { Base64.encodeToString(it.toByteArray(), Base64.NO_WRAP) }.orEmpty()
     val output = remember {
-        File(filesDir, if (onCaptured == null) "theme-preview-output" else "theme-submission-previews/${java.util.UUID.randomUUID()}")
+        File(filesDir, if (onCaptured == null) "theme-preview-output" else "theme-submission-previews/${UUID.randomUUID()}")
     }
 
     val working = remember(output) {
@@ -212,119 +140,18 @@ internal fun CaptureGallery(
         else File(filesDir, "theme-preview-working-${output.name}")
     }
 
-    BackHandler(frame != null && Build.VERSION.SDK_INT < 33, onBack = cancelCapture)
+    BackHandler(frame != null && Build.VERSION.SDK_INT < 33, onBack = cancelCapture.value)
     if (frame != null) {
-        val theme = visibleTheme
-        val lifecycleOwner = LocalLifecycleOwner.current
-        val previewBackOwner = remember(lifecycleOwner) {
-            // Demo destinations can install back handlers without handling activity navigation.
-            object : OnBackPressedDispatcherOwner {
-                override val lifecycle = lifecycleOwner.lifecycle
-                override val onBackPressedDispatcher = OnBackPressedDispatcher()
-            }
-        }
-        key(frame) {
-            val previewContext = remember {
-                ThemePreviewContext.create(
-                    host,
-                    theme.preferences + mapOf(
-                        transitionEffectKey to "None",
-                        pauseSearchHistoryKey to true,
-                    ) + frame.scene.searchTab?.let { mapOf(searchResultScreenTabIndexKey to it) }.orEmpty(),
-                    frame.scene,
-                )
-            }
-            val session = remember(frame, player) { ThemePreviewSession(frame.scene, player) }
-            CompositionLocalProvider(
-                LocalContext provides previewContext,
-                LocalOnBackPressedDispatcherOwner provides previewBackOwner,
-            ) {
-                InterfaceLayoutDirection { PreviewPage(session, theme) }
-            }
-            Box(Modifier.fillMaxSize().pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).consume()
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        event.changes.forEach { it.consume() }
-                    } while (event.changes.any { it.pressed })
-                }
-            })
-            LaunchedEffect(frame) {
-                player.playWhenReady = frame.scene.playing
-                if (!frame.scene.playing || player.currentPosition > ThemePreviewDemo.positionMs + 3_000) {
-                    player.seekTo(0, ThemePreviewDemo.positionMs)
-                }
-                if (inspectOnly) return@LaunchedEffect
-                progressNotification?.show(frameIndex, frames.size)
-                val job = currentCoroutineContext().job
-                captureJob.set(job)
-                val captureIndex = frameIndex
-                try {
-                    if (captureIndex == 0) withContext(NzikDispatchers.DATA) {
-                        previewCaptureFiles.withLock { resetCaptureFolder(working) }
-                        staging.clear()
-                    }
-                    withTimeoutOrNull(5_000) {
-                        while (player.duration <= 0 && player.playerError == null) delay(50)
-                    }
-                    check(player.duration > 0) { "Preview audio did not load" }
-                    if (frame.scene == ThemePreviewScene.QUEUE || frame.scene == ThemePreviewScene.LOCAL_PLAYLIST) {
-                        val rowsPlaced = withTimeoutOrNull(10_000) {
-                            snapshotFlow { session.previewRowsPlaced.value }.first { it }
-                        }
-                        check(rowsPlaced == true) { "Preview list did not render" }
-                    }
-                    stagePreviewFrame(
-                        session, frame, working, staging, completionKey.takeIf { captureIndex == frames.lastIndex },
-                    ) { window.captureFrame() }
-                    completedImages = captureIndex + 1
-                    progressNotification?.show(completedImages, frames.size)
-                    if (captureIndex == frames.lastIndex) {
-                        currentCoroutineContext().ensureActive()
-                        gallery = withContext(NzikDispatchers.DATA) {
-                            previewCaptureFiles.withLock {
-                                currentCoroutineContext().ensureActive()
-                                publishCapture(working, output, staging)
-                            }
-                        }
-                        player.pause()
-                        progressNotification?.cancel()
-                        onCaptured?.invoke(gallery.values.toList())
-                        if (onCaptured == null) frameIndex = -1
-                    } else {
-                        frameIndex++
-                    }
-                } catch (cancelled: CancellationException) {
-                    if (onCaptured != null) withContext(NonCancellable + NzikDispatchers.DATA) {
-                        previewCaptureFiles.withLock {
-                            working.deleteRecursively()
-                            // This unique submission has no caller-owned result after cancellation.
-                            output.deleteRecursively()
-                        }
-                    }
-                    throw cancelled
-                } catch (error: Exception) {
-                    Timber.tag("ThemePreview").e(error, "Capture failed for %s", frame.name)
-                    player.pause()
-                    progressNotification?.cancel()
-                    failed = frame
-                    frameIndex = -1
-                } finally {
-                    captureJob.compareAndSet(job, null)
-                }
-            }
-        }
+        val capture = FrameCapture(
+            state, player, frames, window, working, output, completionKey, progressNotification, onCaptured,
+        )
+        CaptureScene(host, frame, player, visibleTheme, inspectOnly, capture)
     } else {
         GalleryActions(
-            if (onCaptured == null) gallery else emptyMap(),
-            failed,
-            onGenerate = {
-                failed = null
-                completedImages = 0
-                frameIndex = 0
-            },
-            onReplace = { target, file -> gallery = gallery + (target to file) },
+            if (onCaptured == null) state.gallery else emptyMap(),
+            state.failed,
+            onGenerate = state::start,
+            onReplace = { target, file -> state.gallery = state.gallery + (target to file) },
         )
     }
 }
@@ -402,4 +229,268 @@ private fun publishCapture(staging: File, output: File, frames: Map<CaptureFrame
     }
     resetCaptureFolder(previous)
     return frames.keys.associateWith { File(output, "${it.name}.webp") }
+}
+
+private data class CapturePlan(val frames: List<CaptureFrame>, val inspectOnly: Boolean)
+
+@Composable
+private fun rememberCapturePlan(
+    host: Context,
+    document: String?,
+    automation: Boolean,
+): CapturePlan {
+    val intent = (host as? ComponentActivity)?.intent
+    val requestedScenes = if (automation) {
+        intent?.getStringExtra("scene")?.split(',')?.mapNotNull { requested ->
+            ThemePreviewScene.entries.firstOrNull { it.fileName == requested }
+        }?.distinct().orEmpty()
+    } else emptyList()
+    val inspectOnly = requestedScenes.size == 1 && intent?.getBooleanExtra("inspectOnly", false) == true
+    val playbackOnly = automation && intent?.getBooleanExtra("playbackOnly", false) == true
+    val followsSystem = remember(document) { themePreviewFollowsSystem(document) }
+    val scenes = requestedScenes.ifEmpty {
+        ThemePreviewScene.entries.filter { !playbackOnly || it.playing }
+    }
+    val frames = remember(scenes, followsSystem, requestedScenes) {
+        val palettes = if (followsSystem && requestedScenes.isEmpty()) {
+            listOf(ColorPaletteMode.Light, ColorPaletteMode.Dark)
+        } else listOf(null)
+        palettes.flatMap { palette ->
+            scenes.flatMap { scene ->
+                listOf(CaptureFrame(scene, false, palette), CaptureFrame(scene, true, palette))
+            }
+        }
+    }
+    return CapturePlan(frames, inspectOnly)
+}
+
+private class CaptureGalleryState(automation: Boolean) {
+    val staging = mutableMapOf<CaptureFrame, File>()
+    var gallery by mutableStateOf<Map<CaptureFrame, File>>(emptyMap())
+    var frameIndex by mutableIntStateOf(if (automation) 0 else -1)
+    var completedImages by mutableIntStateOf(0)
+    var failed by mutableStateOf<CaptureFrame?>(null)
+    val captureJob = AtomicReference<Job?>()
+
+    fun start() {
+        failed = null
+        completedImages = 0
+        frameIndex = 0
+    }
+}
+
+@Composable
+private fun CaptureProgress(
+    inspectOnly: Boolean,
+    progressNotification: ThemePreviewProgressNotification?,
+    window: Window,
+    completedImages: Int,
+    frameCount: Int,
+    cancelCapture: State<() -> Unit>,
+) {
+    DisposableEffect(inspectOnly) {
+        if (inspectOnly) progressNotification?.cancel()
+        else progressNotification?.start { cancelCapture.value() }
+        onDispose { progressNotification?.cancel() }
+    }
+    if (!inspectOnly) ThemePreviewProgressDialog(completedImages, frameCount, onCancel = cancelCapture.value)
+    DisposableEffect(window, inspectOnly) {
+        val alreadyKeptAwake = window.attributes.flags and FLAG_KEEP_SCREEN_ON != 0
+        val keepAwake = !inspectOnly && !alreadyKeptAwake
+        if (keepAwake) window.addFlags(FLAG_KEEP_SCREEN_ON)
+        val backCallback = if (Build.VERSION.SDK_INT >= 33) {
+            OnBackInvokedCallback { cancelCapture.value() }.also {
+                window.onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_OVERLAY, it,
+                )
+            }
+        } else null
+        onDispose {
+            if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+                window.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backCallback)
+            }
+            if (keepAwake) window.clearFlags(FLAG_KEEP_SCREEN_ON)
+        }
+    }
+}
+
+@Composable
+private fun rememberVisibleTheme(document: String?, frame: CaptureFrame?): ThemePreviewAppearance {
+    val normal = rememberThemePreviewAppearance(document, false)
+    val glass = rememberThemePreviewAppearance(document, true)
+    val paletteOverride = frame?.palette
+    return if (frame != null && paletteOverride != null) {
+        rememberThemePreviewAppearance(document, frame.glass, paletteOverride)
+    } else if (frame?.glass == true) glass else normal
+}
+
+@Composable
+private fun CaptureSystemBars(
+    window: Window,
+    insetFrame: ThemePreviewInsetFrame,
+    frame: CaptureFrame?,
+    visibleTheme: ThemePreviewAppearance,
+) {
+    val dark = if (frame != null) visibleTheme.appearance.colorPalette.isDark else colorPalette().isDark
+    val hideStatusBar = frame != null && visibleTheme.preferences[hideStatusBarKey] == true
+    val capturing = frame != null
+    DisposableEffect(window, capturing) {
+        val captureWindow = if (capturing) ThemePreviewCaptureWindow(window).also { it.enter() } else null
+        onDispose {
+            insetFrame.setCapture(false, false)
+            captureWindow?.restore()
+        }
+    }
+    DisposableEffect(insetFrame, capturing, hideStatusBar) {
+        insetFrame.setCapture(capturing, hideStatusBar)
+        onDispose { }
+    }
+    LaunchedEffect(window, dark, hideStatusBar) {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+            if (hideStatusBar) {
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(WindowInsetsCompat.Type.statusBars())
+            } else {
+                show(WindowInsetsCompat.Type.statusBars())
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class, ExperimentalTextApi::class, ExperimentalComposeUiApi::class)
+@AndroidOptIn(UnstableApi::class)
+@Composable
+private fun CaptureScene(
+    host: Context,
+    frame: CaptureFrame,
+    player: ExoPlayer,
+    theme: ThemePreviewAppearance,
+    inspectOnly: Boolean,
+    capture: FrameCapture,
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val previewBackOwner = remember(lifecycleOwner) {
+        // Demo destinations can install back handlers without handling activity navigation.
+        object : OnBackPressedDispatcherOwner {
+            override val lifecycle = lifecycleOwner.lifecycle
+            override val onBackPressedDispatcher = OnBackPressedDispatcher()
+        }
+    }
+    key(frame) {
+        val previewContext = remember {
+            ThemePreviewContext.create(
+                host,
+                theme.preferences + mapOf(
+                    transitionEffectKey to "None",
+                    pauseSearchHistoryKey to true,
+                ) + frame.scene.searchTab?.let { mapOf(searchResultScreenTabIndexKey to it) }.orEmpty(),
+                frame.scene,
+            )
+        }
+        val session = remember(frame, player) { ThemePreviewSession(frame.scene, player) }
+        CompositionLocalProvider(
+            LocalContext provides previewContext,
+            LocalOnBackPressedDispatcherOwner provides previewBackOwner,
+        ) {
+            InterfaceLayoutDirection { PreviewPage(session, theme) }
+        }
+        Box(Modifier.fillMaxSize().pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).consume()
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    event.changes.forEach { it.consume() }
+                } while (event.changes.any { it.pressed })
+            }
+        })
+        LaunchedEffect(frame) { capture.render(frame, session, inspectOnly) }
+    }
+}
+
+@AndroidOptIn(UnstableApi::class)
+private class FrameCapture(
+    private val state: CaptureGalleryState,
+    private val player: ExoPlayer,
+    private val frames: List<CaptureFrame>,
+    private val window: Window,
+    private val working: File,
+    private val output: File,
+    private val completionKey: String,
+    private val progressNotification: ThemePreviewProgressNotification?,
+    private val onCaptured: ((List<File>) -> Unit)?,
+) {
+    suspend fun render(frame: CaptureFrame, session: ThemePreviewSession, inspectOnly: Boolean) {
+        player.playWhenReady = frame.scene.playing
+        if (!frame.scene.playing || player.currentPosition > ThemePreviewDemo.positionMs + 3_000) {
+            player.seekTo(0, ThemePreviewDemo.positionMs)
+        }
+        if (inspectOnly) return
+        progressNotification?.show(state.frameIndex, frames.size)
+        val job = currentCoroutineContext().job
+        state.captureJob.set(job)
+        val captureIndex = state.frameIndex
+        try {
+            prepareFrame(captureIndex, frame, session)
+            stagePreviewFrame(
+                session, frame, working, state.staging, completionKey.takeIf { captureIndex == frames.lastIndex },
+            ) { window.captureFrame() }
+            state.completedImages = captureIndex + 1
+            progressNotification?.show(state.completedImages, frames.size)
+            if (captureIndex == frames.lastIndex) publish() else state.frameIndex++
+        } catch (cancelled: CancellationException) {
+            if (onCaptured != null) discardSubmission()
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("ThemePreview").e(error, "Capture failed for %s", frame.name)
+            player.pause()
+            progressNotification?.cancel()
+            state.failed = frame
+            state.frameIndex = -1
+        } finally {
+            state.captureJob.compareAndSet(job, null)
+        }
+    }
+
+    private suspend fun prepareFrame(captureIndex: Int, frame: CaptureFrame, session: ThemePreviewSession) {
+        if (captureIndex == 0) withContext(NzikDispatchers.DATA) {
+            previewCaptureFiles.withLock { resetCaptureFolder(working) }
+            state.staging.clear()
+        }
+        withTimeoutOrNull(5_000) {
+            while (player.duration <= 0 && player.playerError == null) delay(50)
+        }
+        check(player.duration > 0) { "Preview audio did not load" }
+        if (frame.scene == ThemePreviewScene.QUEUE || frame.scene == ThemePreviewScene.LOCAL_PLAYLIST) {
+            val rowsPlaced = withTimeoutOrNull(10_000) {
+                snapshotFlow { session.previewRowsPlaced.value }.first { it }
+            }
+            check(rowsPlaced == true) { "Preview list did not render" }
+        }
+    }
+
+    private suspend fun publish() {
+        currentCoroutineContext().ensureActive()
+        state.gallery = withContext(NzikDispatchers.DATA) {
+            previewCaptureFiles.withLock {
+                currentCoroutineContext().ensureActive()
+                publishCapture(working, output, state.staging)
+            }
+        }
+        player.pause()
+        progressNotification?.cancel()
+        onCaptured?.invoke(state.gallery.values.toList())
+        if (onCaptured == null) state.frameIndex = -1
+    }
+
+    private suspend fun discardSubmission() {
+        withContext(NonCancellable + NzikDispatchers.DATA) {
+            previewCaptureFiles.withLock {
+                working.deleteRecursively()
+                // This unique submission has no caller-owned result after cancellation.
+                output.deleteRecursively()
+            }
+        }
+    }
 }
