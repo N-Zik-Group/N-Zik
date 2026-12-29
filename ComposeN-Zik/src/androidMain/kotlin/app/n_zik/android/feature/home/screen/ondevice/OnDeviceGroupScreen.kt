@@ -271,7 +271,7 @@ private fun OnDeviceGroupScreen(
         .collectAsStateWithLifecycle(DeviceLibraryResults.current(profile))
     val eligibleIds = deviceLibrary?.let(groupSongIds).orEmpty()
     val visibleTracks = remember(tracks, eligibleIds, parentalControl) {
-        tracks.orEmpty().filter { it.id in eligibleIds && (!parentalControl || !it.title.hasExplicitPrefix()) }
+        visibleDeviceGroupTracks(tracks, eligibleIds, parentalControl)
     }
     val lazyListState = rememberLazyListState()
     val search = Search.detail()
@@ -346,24 +346,7 @@ private fun OnDeviceGroupScreen(
                     }
                 }
                 if (!isArtist) item(key = "album_details") {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        if (isLoading) {
-                            BasicText(
-                                stringResource(R.string.common_loading_message),
-                                style = type.xs.medium.copy(color = palette.textSecondary),
-                                maxLines = 1,
-                            )
-                        } else {
-                            val stats = pluralStringResource(
-                                R.plurals.library_song_count_with_duration,
-                                visibleTracks.size,
-                                visibleTracks.size,
-                                formatAsTime(duration),
-                            )
-                            if (forceShimmer) ItemTextPlaceholder(stats, type.xs.medium)
-                            else BasicText(stats, style = type.xs.medium, maxLines = 1)
-                        }
-                    }
+                    DeviceAlbumStats(visibleTracks.size, duration, isLoading, forceShimmer, type, palette)
                 }
                 item(key = "action_buttons") {
                     val actions = mapOf(
@@ -391,6 +374,41 @@ private fun OnDeviceGroupScreen(
         }
         Box(Modifier.align(if (playerPosition == PlayerPosition.Top) Alignment.TopCenter else Alignment.BottomCenter).padding(vertical = 5.dp)) {
             miniPlayer()
+        }
+    }
+}
+
+internal fun visibleDeviceGroupTracks(
+    tracks: List<Song>?,
+    eligibleIds: Set<String>,
+    parentalControl: Boolean,
+): List<Song> = tracks.orEmpty().filter { it.id in eligibleIds && (!parentalControl || !it.title.hasExplicitPrefix()) }
+
+@Composable
+private fun DeviceAlbumStats(
+    songCount: Int,
+    duration: Long,
+    isLoading: Boolean,
+    forceShimmer: Boolean,
+    type: Typography,
+    palette: ColorPalette,
+) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        if (isLoading) {
+            BasicText(
+                stringResource(R.string.common_loading_message),
+                style = type.xs.medium.copy(color = palette.textSecondary),
+                maxLines = 1,
+            )
+        } else {
+            val stats = pluralStringResource(
+                R.plurals.library_song_count_with_duration,
+                songCount,
+                songCount,
+                formatAsTime(duration),
+            )
+            if (forceShimmer) ItemTextPlaceholder(stats, type.xs.medium)
+            else BasicText(stats, style = type.xs.medium, maxLines = 1)
         }
     }
 }

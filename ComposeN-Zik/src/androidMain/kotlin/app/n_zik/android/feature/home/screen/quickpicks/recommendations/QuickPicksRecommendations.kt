@@ -224,10 +224,7 @@ fun QuickPicksGrid(
                 Box(Modifier.width(itemInHorizontalGridWidth).animateItem(fadeInSpec = null, fadeOutSpec = null)) {
                     ShimmerSlot(
                         loading = song == null || forcePlaceholder,
-                        placeholder = {
-                            if (!forcePlaceholder || song == null) SongItemPlaceholders(count = 1)
-                            else SongItemPlaceholder(title = song.title, artist = song.artistsText)
-                        },
+                        placeholder = { QuickPickPlaceholder(song, forcePlaceholder) },
                     ) {
                         if (song != null) key(song.id) {
                             SongItem(
@@ -249,6 +246,12 @@ fun QuickPicksGrid(
             }
         }
     }
+}
+
+@Composable
+private fun QuickPickPlaceholder(song: Song?, forcePlaceholder: Boolean) {
+    if (!forcePlaceholder || song == null) SongItemPlaceholders(count = 1)
+    else SongItemPlaceholder(title = song.title, artist = song.artistsText)
 }
 
 @Composable

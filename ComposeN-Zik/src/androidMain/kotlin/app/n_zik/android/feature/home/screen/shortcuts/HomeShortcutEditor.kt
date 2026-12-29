@@ -131,20 +131,11 @@ internal fun ShortcutEditor(
         )
         return
     }
-    val pins = if (draft.mode == ShortcutMode.Automatic) emptyList() else draft.pins
+    val pins = draft.editablePins()
     val count = pins.count { it.key !in unchecked }
     ToggleListDialog(
         frameTitle = stringResource(R.string.recommendations_quick_access),
-        items = pins.map { item ->
-            val label = item.currentPin(known, owner)?.title
-            ToggleItem(
-                id = item.key,
-                iconRes = shortcutIcon(item.type),
-                label = if (label != null && allowedTitle(label, parental)) label.displayTitle().plainLabel else stringResource(R.string.common_unknown),
-                preferenceKey = HOME_SHORTCUTS_KEY,
-                defaultValue = true,
-            )
-        },
+        items = pins.map { it.editorToggle(known, owner, parental) },
         checkedStatesOverride = pins.map { it.key !in unchecked },
         onCheckedChange = { index, checked ->
             val key = pins[index].key
@@ -177,6 +168,27 @@ internal fun ShortcutEditor(
                 onRestore = { restoring = true },
             )
         },
+    )
+}
+
+private fun ShortcutConfig.editablePins(): List<HomeShortcut> =
+    if (mode == ShortcutMode.Automatic) emptyList() else pins
+
+@Composable
+private fun HomeShortcut.editorToggle(
+    known: Map<String, HomeShortcut>,
+    owner: String?,
+    parental: Boolean,
+): ToggleItem {
+    val title = currentPin(known, owner)?.title
+    val label = if (title != null && allowedTitle(title, parental)) title.displayTitle().plainLabel
+    else stringResource(R.string.common_unknown)
+    return ToggleItem(
+        id = key,
+        iconRes = shortcutIcon(type),
+        label = label,
+        preferenceKey = HOME_SHORTCUTS_KEY,
+        defaultValue = true,
     )
 }
 

@@ -87,16 +87,7 @@ internal fun observeHomeAlbums(
         )
         val candidates = itemsToFilter
         items = withContext(NzikDispatchers.DATA) {
-            val visible = candidates.filter { item ->
-                filter.accepts(
-                    id = item.id,
-                    device = isDeviceAlbumId(item.id),
-                    disliked = item.dislikedAt != null,
-                    youtube = item.isYoutubeAlbum,
-                )
-            }
-            if (deviceSortOrder != null) visible.groupByDeviceAvailability(deviceSortOrder) { it.id in groups.orEmpty() }
-            else visible
+            visibleHomeAlbums(candidates, filter, deviceSortOrder, groups)
         }
         baseReady = true
     }
@@ -115,6 +106,24 @@ internal fun observeHomeAlbums(
     }
     val gridReady = baseReady && completedSearchQuery == search.filterQuery
     return HomeAlbumObservation(groups, gridReady, forceShimmer)
+}
+
+private fun visibleHomeAlbums(
+    candidates: List<Album>,
+    filter: HomeGroupFilter,
+    deviceSortOrder: SortOrder?,
+    groups: Set<String>?,
+): List<Album> {
+    val visible = candidates.filter { item ->
+        filter.accepts(
+            id = item.id,
+            device = isDeviceAlbumId(item.id),
+            disliked = item.dislikedAt != null,
+            youtube = item.isYoutubeAlbum,
+        )
+    }
+    return if (deviceSortOrder != null) visible.groupByDeviceAvailability(deviceSortOrder) { it.id in groups.orEmpty() }
+    else visible
 }
 
 private suspend fun collectHomeAlbums(
