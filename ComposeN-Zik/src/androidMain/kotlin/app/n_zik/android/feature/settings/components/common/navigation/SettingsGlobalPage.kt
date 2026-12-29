@@ -1,6 +1,5 @@
 package app.n_zik.android.feature.settings.components.common.navigation
 
-import app.n_zik.android.feature.settings.components.common.search.resetTabs
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberOverscrollEffect
@@ -40,17 +40,33 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.withContext
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.header.LocalHeaderProfileFace
+import app.n_zik.android.app.navigation.header.rememberHeaderProfileFace
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.data.settings.pauseSearchHistoryKey
+import app.n_zik.android.data.settings.playerTypeKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.feedback.horizontalLayoutOutset
 import app.n_zik.android.design.glass.actions.GlassFloatingActions
 import app.n_zik.android.design.glass.actions.glassFloatingActionContent
 import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.app.navigation.header.LocalHeaderProfileFace
-import app.n_zik.android.app.navigation.header.rememberHeaderProfileFace
+import app.n_zik.android.design.header.HeaderBadgeBox
+import app.n_zik.android.design.styling.Dimensions
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.secondary
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.feature.home.screen.rememberDefaultHomePageChoices
+import app.n_zik.android.feature.player.options.PlayerType
+import app.n_zik.android.feature.profiles.screen.ProfileCardAvatar
+import app.n_zik.android.feature.search.components.bar.UnifiedSearchBar
+import app.n_zik.android.feature.search.components.feedback.SearchResultsViewport
 import app.n_zik.android.feature.search.components.history.SearchHistorySection
 import app.n_zik.android.feature.search.components.history.SearchHistoryStore
-import app.n_zik.android.feature.search.components.feedback.SearchResultsViewport
-import app.n_zik.android.feature.search.components.bar.UnifiedSearchBar
 import app.n_zik.android.feature.search.components.history.rememberSearchHistory
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.ThemeStoreCreatorTarget
 import app.n_zik.android.feature.settings.components.common.controls.LocalSettingsCardRowOutset
@@ -60,6 +76,7 @@ import app.n_zik.android.feature.settings.components.common.controls.settingsCar
 import app.n_zik.android.feature.settings.components.common.index.SettingsEntryTarget
 import app.n_zik.android.feature.settings.components.common.index.aboutContributorSearchLabels
 import app.n_zik.android.feature.settings.components.common.registry.SettingsCardRegistryEntry
+import app.n_zik.android.feature.settings.components.common.registry.SettingsCategory
 import app.n_zik.android.feature.settings.components.common.registry.SettingsGlassItem
 import app.n_zik.android.feature.settings.components.common.registry.SettingsPageGroups
 import app.n_zik.android.feature.settings.components.common.registry.SettingsPageItem
@@ -84,29 +101,14 @@ import app.n_zik.android.feature.settings.components.common.search.parentCard
 import app.n_zik.android.feature.settings.components.common.search.rememberProfileShortcutSettingsIndex
 import app.n_zik.android.feature.settings.components.common.search.rememberSettingsAudioPermission
 import app.n_zik.android.feature.settings.components.common.search.rememberSettingsSearchFocus
+import app.n_zik.android.feature.settings.components.common.search.resetTabs
 import app.n_zik.android.feature.settings.components.common.search.searchSettingsCardResults
 import app.n_zik.android.feature.settings.components.common.search.searchSettingsEntries
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchContentVisibility
 import app.n_zik.android.feature.settings.components.common.search.settingsSearchTitle
 import app.n_zik.android.feature.settings.components.common.updates.UpdateRow
-import app.n_zik.android.design.feedback.horizontalLayoutOutset
-import app.n_zik.android.design.header.HeaderBadgeBox
-import app.n_zik.android.feature.home.screen.rememberDefaultHomePageChoices
-import app.n_zik.android.feature.profiles.screen.ProfileCardAvatar
-import app.n_zik.android.feature.player.options.PlayerType
-import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.pauseSearchHistoryKey
-import app.n_zik.android.data.settings.playerTypeKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.styling.secondary
-import app.n_zik.android.design.styling.semiBold
 
-/** Searchable settings hub; an empty query displays the registry groups. */
+/** Shows registry groups until the user enters a search query. */
 @Composable
 fun SettingsGlobalPage(
     onItemSelected: (SettingsPageItem) -> Unit,
@@ -157,25 +159,30 @@ fun SettingsGlobalPage(
     val (exactCategories, otherCategories) = categoryResults.partition {
         normalizedSettingsText(context.getString(it.labelRes)) == normalizedQuery
     }
-    val noResults = query.isNotBlank() && itemResults.isEmpty() && cardResults.isEmpty() && entryResults.isEmpty() && categoryResults.isEmpty()
+    val noResults = query.isNotBlank() &&
+        hasNoGlobalSearchResults(itemResults, cardResults, entryResults, categoryResults)
     SettingsSearchEmptyFeedback(query, noResults)
     LaunchedEffect(noResults) {
         if (noResults) scrollState.scrollToItem(0)
     }
 
-    // This page's own filter history (per-page store), paused by the "pause
-    // search history" setting like the search screens
+    // Use page-specific history and honor the shared pause setting.
     val isHistoryPaused by rememberPreference(pauseSearchHistoryKey, false)
     val history = rememberSearchHistory(SearchHistoryStore.PAGE_SETTINGS_GLOBAL, isHistoryPaused)
     // Keep only saved searches matching the current filter while focused.
     val historyMatches = filterSettingsSearchHistory(history.value, query)
     val historyVisible = isSearchFocused && historyMatches.isNotEmpty()
 
-    fun recordSearchQuery(query: String = searchInput.text) {
-        history.value = SearchHistoryStore.record(context.preferences, SearchHistoryStore.PAGE_SETTINGS_GLOBAL, query)
+    val saveQuery: (String) -> Unit = { value ->
+        history.value = SearchHistoryStore.record(context.preferences, SearchHistoryStore.PAGE_SETTINGS_GLOBAL, value)
+    }
+    val recordSearchQuery: () -> Unit = { saveQuery(searchInput.text) }
+    val selectResult: (SettingsPageItem) -> Unit = { item ->
+        recordSearchQuery()
+        onItemSelected(item)
     }
 
-    // Keep drawing behind navigation/player overlays; only the final content gets clearance.
+    // Reserve overlay clearance only at the end of the list.
     SearchResultsViewport {
         LazyColumn(
             state = scrollState,
@@ -195,8 +202,7 @@ fun SettingsGlobalPage(
                         input = searchInput,
                         onInputChanged = { searchInput = it },
                         onFocused = { isSearchFocused = it },
-                        onSearch = { recordSearchQuery() },
-                        // Match Online Search and the per-page search coordinators.
+                        onSearch = recordSearchQuery,
                         modifier = Modifier.padding(searchFocus.barPadding)
                     )
 
@@ -204,7 +210,11 @@ fun SettingsGlobalPage(
                         visible = historyVisible,
                         queries = historyMatches,
                         allQueries = history.value,
-                        onQueryClick = { searchInput = TextFieldValue(it); recordSearchQuery(it); isSearchFocused = false },
+                        onQueryClick = {
+                            searchInput = TextFieldValue(it)
+                            saveQuery(it)
+                            isSearchFocused = false
+                        },
                         onQueryDelete = {
                             history.value = SearchHistoryStore.delete(
                                 context.preferences,
@@ -226,54 +236,12 @@ fun SettingsGlobalPage(
                 // Keep group state composed while releasing its height after the focus fade.
                 item(key = "groups", contentType = "groups") {
                     Column(modifier = Modifier.animateItem().settingsSearchContentVisibility(searchFocus.contentAlpha)) {
-                        SettingsPageGroups.forEach { group ->
-                            SettingsResultCard(
-                                testTag = "settings_global_group_${group.group}",
-                                contentPadding = SettingsCardContentPadding,
-                                verticalPadding = 8.dp,
-                                content = {
-                                    SettingsPageItems
-                                        .filter { it.group == group.group }
-                                        .forEach { item ->
-                                            if (item.categoryId == "profiles") {
-                                                SettingsProfileShortcut(item, onItemSelected)
-                                            } else {
-                                                GlobalPageItemRow(
-                                                    item = item,
-                                                    onItemSelected = onItemSelected,
-                                                    showDescription = item.categoryId in ambiguousCategoryIds,
-                                                )
-                                            }
-                                        }
-                                }
-                            )
-                        }
+                        GlobalSettingsGroups(ambiguousCategoryIds, onItemSelected)
                     }
                 }
-            } else if (itemResults.isEmpty() && cardResults.isEmpty() && entryResults.isEmpty() && categoryResults.isEmpty()) {
-                // Empty-result feedback is a debounced toast; keep the page clear.
-            } else {
-                items(exactItems, key = { "item_${it.labelRes}" }, contentType = { "item" }) { item ->
-                    SettingsResultCard(testTag = "settings_result_item_${item.route}", modifier = Modifier.animateItem()) {
-                        GlobalPageItemRow(
-                            item = item,
-                            onItemSelected = { recordSearchQuery(); onItemSelected(it) },
-                            testTag = if (item.isUpdaterSettingsItem()) "settings_global_result_update" else "settings_global_result_${item.route}",
-                            showSearchLocation = true,
-                        )
-                    }
-                }
-                items(exactCategories, key = { "category_${it.id}" }, contentType = { "category" }) { category ->
-                    val item = SettingsPageItems.first { it.categoryId == category.id }
-                    SettingsResultCard(testTag = "settings_result_category_${category.id}", modifier = Modifier.animateItem()) {
-                        GlobalPageItemRow(
-                            item = item,
-                            onItemSelected = { recordSearchQuery(); onItemSelected(it) },
-                            showDescription = category.id in ambiguousCategoryIds,
-                            showSearchLocation = true,
-                        )
-                    }
-                }
+            } else if (!noResults) {
+                globalPageResults(exactItems, selectResult)
+                globalCategoryResults(exactCategories, ambiguousCategoryIds, selectResult)
                 items(entryResults, key = { "entry_${it.id}" }, contentType = { "entry" }) { result ->
                     SettingsEntryResultRow(
                         result = result,
@@ -287,34 +255,18 @@ fun SettingsGlobalPage(
                         },
                     )
                 }
-                items(otherItems, key = { "item_${it.labelRes}" }, contentType = { "item" }) { item ->
-                    SettingsResultCard(testTag = "settings_result_item_${item.route}", modifier = Modifier.animateItem()) {
-                        GlobalPageItemRow(
-                            item = item,
-                            onItemSelected = { recordSearchQuery(); onItemSelected(it) },
-                            testTag = if (item.isUpdaterSettingsItem()) "settings_global_result_update" else "settings_global_result_${item.route}",
-                            showSearchLocation = true,
-                        )
-                    }
-                }
-                items(otherCategories, key = { "category_${it.id}" }, contentType = { "category" }) { category ->
-                    val item = SettingsPageItems.first { it.categoryId == category.id }
-                    SettingsResultCard(testTag = "settings_result_category_${category.id}", modifier = Modifier.animateItem()) {
-                        GlobalPageItemRow(
-                            item = item,
-                            onItemSelected = { recordSearchQuery(); onItemSelected(it) },
-                            showDescription = category.id in ambiguousCategoryIds,
-                            showSearchLocation = true,
-                        )
-                    }
-                }
+                globalPageResults(otherItems, selectResult)
+                globalCategoryResults(otherCategories, ambiguousCategoryIds, selectResult)
                 items(cardResults, key = { "card_${it.tab}_${it.titleRes}" }, contentType = { "card" }) { card ->
                     SettingsCardResultRow(
                         card = card,
                         surfaceTag = "settings_result_card_${card.tab}_${card.titleRes}",
                         rowTag = "settings_global_result_${card.tab}_${card.titleRes}",
                         modifier = Modifier.animateItem(),
-                        onClick = { recordSearchQuery(); onOrganizedCardSelected?.invoke(card) ?: onCardSelected(card.tab, card.focusId) },
+                        onClick = {
+                            recordSearchQuery()
+                            onOrganizedCardSelected?.invoke(card) ?: onCardSelected(card.tab, card.focusId)
+                        },
                     )
                 }
             }
@@ -462,3 +414,73 @@ internal fun SettingsGlobalSearchBar(
         textFieldTestTag = "settings_global_search",
     )
 }
+
+@Composable
+private fun GlobalSettingsGroups(
+    ambiguousCategoryIds: Set<String>,
+    onItemSelected: (SettingsPageItem) -> Unit,
+) {
+    SettingsPageGroups.forEach { group ->
+        SettingsResultCard(
+            testTag = "settings_global_group_${group.group}",
+            contentPadding = SettingsCardContentPadding,
+            verticalPadding = 8.dp,
+            content = {
+                SettingsPageItems
+                    .filter { it.group == group.group }
+                    .forEach { item ->
+                        if (item.categoryId == "profiles") {
+                            SettingsProfileShortcut(item, onItemSelected)
+                        } else {
+                            GlobalPageItemRow(
+                                item = item,
+                                onItemSelected = onItemSelected,
+                                showDescription = item.categoryId in ambiguousCategoryIds,
+                            )
+                        }
+                    }
+            }
+        )
+    }
+}
+
+private fun LazyListScope.globalPageResults(
+    results: List<SettingsPageItem>,
+    onItemSelected: (SettingsPageItem) -> Unit,
+) {
+    items(results, key = { "item_${it.labelRes}" }, contentType = { "item" }) { item ->
+        SettingsResultCard(testTag = "settings_result_item_${item.route}", modifier = Modifier.animateItem()) {
+            GlobalPageItemRow(
+                item = item,
+                onItemSelected = onItemSelected,
+                testTag = if (item.isUpdaterSettingsItem()) "settings_global_result_update" else "settings_global_result_${item.route}",
+                showSearchLocation = true,
+            )
+        }
+    }
+}
+
+private fun LazyListScope.globalCategoryResults(
+    results: List<SettingsCategory>,
+    ambiguousCategoryIds: Set<String>,
+    onItemSelected: (SettingsPageItem) -> Unit,
+) {
+    items(results, key = { "category_${it.id}" }, contentType = { "category" }) { category ->
+        val item = SettingsPageItems.first { it.categoryId == category.id }
+        SettingsResultCard(testTag = "settings_result_category_${category.id}", modifier = Modifier.animateItem()) {
+            GlobalPageItemRow(
+                item = item,
+                onItemSelected = onItemSelected,
+                showDescription = category.id in ambiguousCategoryIds,
+                showSearchLocation = true,
+            )
+        }
+    }
+}
+
+private fun hasNoGlobalSearchResults(
+    items: List<SettingsPageItem>,
+    cards: List<SettingsCardRegistryEntry>,
+    entries: List<SettingsEntryTarget>,
+    categories: List<SettingsCategory>,
+): Boolean = items.isEmpty() && cards.isEmpty() && entries.isEmpty() && categories.isEmpty()

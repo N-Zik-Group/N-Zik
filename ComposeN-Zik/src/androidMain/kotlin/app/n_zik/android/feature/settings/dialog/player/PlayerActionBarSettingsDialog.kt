@@ -1,7 +1,8 @@
 package app.n_zik.android.feature.settings.dialog.player
 
-import app.n_zik.android.feature.settings.dialog.shared.moveDialogToggle
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,27 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.frame.ContentFramedDialog
-import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.design.dialog.common.selection.ToggleItem
-import app.n_zik.android.design.dialog.common.selection.ToggleListDialog
-import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
-import app.n_zik.android.feature.settings.dialog.shared.SettingsDialogTabRow
-import app.n_zik.android.feature.settings.dialog.shared.rememberSettingsDialogTabTransition
-import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
-import app.n_zik.android.feature.settings.components.common.navigation.SettingsNestedOption
-import app.n_zik.android.feature.settings.components.common.search.LocalSettingsTargets
-import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
-import app.n_zik.android.feature.settings.components.ui.ToolbarAction
-import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.feature.player.components.actions.defaultPlayerActionBarOrder
-import app.n_zik.android.feature.player.components.actions.defaultPlayerActionBarTopSlots
-import app.n_zik.android.feature.player.components.actions.emptyPlayerActionBarTopSlot
-import app.n_zik.android.feature.player.components.actions.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.feature.player.components.actions.playerActionBarTopSlotsKey
-import app.n_zik.android.feature.player.components.actions.readPlayerActionBarTopSlots
-import app.n_zik.android.feature.player.components.actions.resolvePlayerActionBarOrder
 import app.n_zik.android.data.settings.expandedplayertoggleKey
 import app.n_zik.android.data.settings.playerActionBarButtonOrderKey
 import app.n_zik.android.data.settings.preferences
@@ -59,6 +39,28 @@ import app.n_zik.android.data.settings.showButtonPlayerSmartShuffleKey
 import app.n_zik.android.data.settings.showButtonPlayerStartRadioKey
 import app.n_zik.android.data.settings.showButtonPlayerSystemEqualizerKey
 import app.n_zik.android.data.settings.visualizerEnabledKey
+import app.n_zik.android.design.dialog.common.frame.ContentFramedDialog
+import app.n_zik.android.design.dialog.common.presence.DialogPresence
+import app.n_zik.android.design.dialog.common.selection.ToggleItem
+import app.n_zik.android.design.dialog.common.selection.ToggleListDialog
+import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.player.components.actions.defaultPlayerActionBarOrder
+import app.n_zik.android.feature.player.components.actions.defaultPlayerActionBarTopSlots
+import app.n_zik.android.feature.player.components.actions.emptyPlayerActionBarTopSlot
+import app.n_zik.android.feature.player.components.actions.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.feature.player.components.actions.playerActionBarTopSlotsKey
+import app.n_zik.android.feature.player.components.actions.readPlayerActionBarTopSlots
+import app.n_zik.android.feature.player.components.actions.resolvePlayerActionBarOrder
+import app.n_zik.android.feature.settings.components.common.controls.OtherSettingsEntry
+import app.n_zik.android.feature.settings.components.common.navigation.SettingsNestedOption
+import app.n_zik.android.feature.settings.components.common.search.LocalSettingsTargets
+import app.n_zik.android.feature.settings.components.common.search.settingsSearchTarget
+import app.n_zik.android.feature.settings.components.ui.ToolbarAction
+import app.n_zik.android.feature.settings.components.ui.ToolbarSurface
+import app.n_zik.android.feature.settings.dialog.shared.SettingsDialogTabRow
+import app.n_zik.android.feature.settings.dialog.shared.moveDialogToggle
+import app.n_zik.android.feature.settings.dialog.shared.rememberSettingsDialogTabTransition
 
 internal fun playerActionBarThemeIds(): Set<String> = defaultPlayerActionBarOrder.toSet()
 
@@ -140,6 +142,24 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
         return arr.toString()
     }
 
+    private fun saveActions(
+        prefs: SharedPreferences,
+        buttonDefs: Map<String, ButtonDef>,
+        topEdited: Boolean,
+        workingSlots: List<String>,
+        workingOrder: List<String>,
+        workingToggles: List<Boolean>,
+    ) {
+        val editor = prefs.edit()
+        if (topEdited) editor.putString(playerActionBarTopSlotsKey, serializeOrder(workingSlots))
+        editor.putString(playerActionBarButtonOrderKey, serializeOrder(workingOrder))
+        workingOrder.forEachIndexed { index, id ->
+            val def = buttonDefs[id] ?: return@forEachIndexed
+            editor.putBoolean(def.preferenceKey, workingToggles[index])
+        }
+        editor.apply()
+    }
+
     @Composable
     override fun DialogBody() {
         val context = LocalContext.current
@@ -157,20 +177,11 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
         val targetSlot = targetAction?.let { action -> workingSlots.indexOf(action).takeIf { it >= 0 } }
         LaunchedEffect(nestedTarget?.id) {
             if (targetAction != null && targetSlot == null) {
-                openSlot = workingSlots.indexOf(emptyPlayerActionBarTopSlot).takeIf { it >= 0 }
-                    ?: workingSlots.indices.firstOrNull { canAssignPlayerTopSlot(workingSlots, it, targetAction) }
+                openSlot = availableTopSlot(workingSlots, targetAction)
             }
         }
 
-        val initial = remember {
-            val orderSerialized = prefs.getString(playerActionBarButtonOrderKey, "") ?: ""
-            val order = resolvePlayerActionBarOrder(orderSerialized).toMutableList()
-            val toggles: MutableList<Boolean> = order.mapTo(ArrayList(order.size)) { id ->
-                val def = buttonDefs[id]
-                if (def != null) prefs.getBoolean(def.preferenceKey, def.defaultValue) else false
-            }
-            order to toggles
-        }
+        val initial = remember { readBottomActions(prefs, buttonDefs) }
 
         var workingOrder by remember { mutableStateOf(initial.first) }
         var workingToggles by remember { mutableStateOf(initial.second) }
@@ -186,14 +197,17 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
             }
         }
 
-        val items = if (tabIndex == 0) emptyList() else workingOrder.mapNotNull { buttonId ->
-            val def = buttonDefs[buttonId] ?: return@mapNotNull null
-            ToggleItem(
-                id = def.id,
-                iconRes = def.iconRes,
-                label = stringResource(def.labelRes),
-                preferenceKey = def.preferenceKey,
-                defaultValue = def.defaultValue
+        val items = if (tabIndex == 0) emptyList() else bottomActionItems(workingOrder, buttonDefs)
+        val slotContent: @Composable () -> Unit = {
+            TopActionSlots(
+                workingSlots = workingSlots,
+                buttonDefs = buttonDefs,
+                topLabels = topLabels,
+                slotScrollState = slotScrollState,
+                nestedItemId = nestedItemId,
+                nestedTargetId = nestedTarget?.id,
+                targetSlot = targetSlot,
+                onSelectSlot = { openSlot = it },
             )
         }
 
@@ -226,38 +240,12 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
                 hideDialog()
             },
             onConfirm = {
-                val editor = prefs.edit()
-                if (topEdited) editor.putString(playerActionBarTopSlotsKey, serializeOrder(workingSlots))
-                editor.putString(playerActionBarButtonOrderKey, serializeOrder(workingOrder))
-                workingOrder.forEachIndexed { index, id ->
-                    val def = buttonDefs[id] ?: return@forEachIndexed
-                    editor.putBoolean(def.preferenceKey, workingToggles[index])
-                }
-                editor.apply()
+                saveActions(prefs, buttonDefs, topEdited, workingSlots, workingOrder, workingToggles)
                 Toaster.s(R.string.settings_preference_saved_message)
                 hideDialog()
             },
             tabContentAlpha = { tabTransition.alpha },
-            tabContent = if (tabIndex == 0) ({
-                Column(Modifier.fillMaxWidth().verticalScroll(slotScrollState)) {
-                    workingSlots.forEachIndexed { index, action ->
-                        val icon = topActions.firstOrNull { it.id == action }?.icon
-                            ?: buttonDefs[action]?.iconRes ?: R.drawable.unchecked_outline
-                        val highlighted = nestedItemId == "top.slot.$index" || targetSlot == index
-                        OtherSettingsEntry(
-                            title = stringResource(slotLabels[index]),
-                            text = "",
-                            icon = icon,
-                            selectedValueText = stringResource(topLabels.getValue(action)),
-                            modifier = Modifier.wrapContentHeight(unbounded = true).then(
-                                if (highlighted && nestedTarget != null) Modifier.settingsSearchTarget(nestedTarget.id)
-                                else Modifier,
-                            ),
-                            onClick = { openSlot = index },
-                        )
-                    }
-                }
-            }) else null,
+            tabContent = if (tabIndex == 0) slotContent else null,
             bodyHeader = {
                 SettingsDialogTabRow(
                     labels = listOf(
@@ -306,3 +294,68 @@ object PlayerActionBarSettingsDialog : ContentFramedDialog {
         editor.apply()
     }
 }
+
+private fun readBottomActions(
+    prefs: SharedPreferences,
+    buttonDefs: Map<String, ButtonDef>,
+): Pair<MutableList<String>, MutableList<Boolean>> {
+    val orderSerialized = prefs.getString(playerActionBarButtonOrderKey, "") ?: ""
+    val order = resolvePlayerActionBarOrder(orderSerialized).toMutableList()
+    val toggles: MutableList<Boolean> = order.mapTo(ArrayList(order.size)) { id ->
+        val def = buttonDefs[id]
+        if (def != null) prefs.getBoolean(def.preferenceKey, def.defaultValue) else false
+    }
+    return order to toggles
+}
+
+@Composable
+private fun bottomActionItems(
+    workingOrder: List<String>,
+    buttonDefs: Map<String, ButtonDef>,
+): List<ToggleItem> {
+    return workingOrder.mapNotNull { buttonId ->
+        val def = buttonDefs[buttonId] ?: return@mapNotNull null
+        ToggleItem(
+            id = def.id,
+            iconRes = def.iconRes,
+            label = stringResource(def.labelRes),
+            preferenceKey = def.preferenceKey,
+            defaultValue = def.defaultValue
+        )
+    }
+}
+
+@Composable
+private fun TopActionSlots(
+    workingSlots: List<String>,
+    buttonDefs: Map<String, ButtonDef>,
+    topLabels: Map<String, Int>,
+    slotScrollState: ScrollState,
+    nestedItemId: String?,
+    nestedTargetId: String?,
+    targetSlot: Int?,
+    onSelectSlot: (Int) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().verticalScroll(slotScrollState)) {
+        workingSlots.forEachIndexed { index, action ->
+            val icon = topActions.firstOrNull { it.id == action }?.icon
+                ?: buttonDefs[action]?.iconRes ?: R.drawable.unchecked_outline
+            val highlighted = nestedItemId == "top.slot.$index" || targetSlot == index
+            OtherSettingsEntry(
+                title = stringResource(slotLabels[index]),
+                text = "",
+                icon = icon,
+                selectedValueText = stringResource(topLabels.getValue(action)),
+                modifier = Modifier.wrapContentHeight(unbounded = true).then(
+                    if (highlighted && nestedTargetId != null) Modifier.settingsSearchTarget(nestedTargetId)
+                    else Modifier,
+                ),
+                onClick = { onSelectSlot(index) },
+            )
+        }
+    }
+}
+
+private fun availableTopSlot(slots: List<String>, action: String): Int? =
+    slots.indexOf(emptyPlayerActionBarTopSlot).takeIf { it >= 0 }
+        ?: slots.indices.firstOrNull { canAssignPlayerTopSlot(slots, it, action) }

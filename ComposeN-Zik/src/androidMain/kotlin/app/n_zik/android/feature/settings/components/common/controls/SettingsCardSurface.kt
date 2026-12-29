@@ -17,27 +17,25 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.design.feedback.PressFeedbackHorizontalInset
 import app.n_zik.android.design.glass.artwork.GlassArtworkContent
 import app.n_zik.android.design.glass.controls.GlassControlOverflowSurface
-import app.n_zik.android.design.glass.material.surfaces.GlassMaterialContainerScope
+import app.n_zik.android.design.glass.material.backgrounds.glassSettingsCardBackground
+import app.n_zik.android.design.glass.material.backgrounds.glassSettingsCardRim
 import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
 import app.n_zik.android.design.glass.material.capture.rememberInlineGlassBackdrop
+import app.n_zik.android.design.glass.material.surfaces.GlassMaterialContainerScope
 import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
 import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
-import app.n_zik.android.design.glass.material.backgrounds.glassSettingsCardBackground
-import app.n_zik.android.design.glass.material.backgrounds.glassSettingsCardRim
 import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassAreaMode
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.forArea
 import app.n_zik.android.design.glass.policy.glassTint
-import app.n_zik.android.design.glass.policy.mode
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassContour
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.feature.settings.components.common.registry.SettingsCards
-import app.n_zik.android.design.feedback.PressFeedbackHorizontalInset
 
 internal val LocalSettingsCardRowOutset = staticCompositionLocalOf { 0.dp }
 internal val SettingsCardContentPadding = 14.dp
@@ -82,9 +80,8 @@ internal fun SettingsCardSurface(
     val surfaceSettings = if (foregroundRim) settings.copy(rim = 0f) else settings
     val sourceBackdrop = rememberInlineGlassBackdrop(backgroundColor)
     val glassCard = settings.usesGlassMaterial(GlassArea.SettingsCards)
-    val foregroundSurface = if (glassCard) effectiveSurfaceColor(backgroundColor,
-        glassFilmColor(surfaceSettings.forArea(GlassArea.SettingsCards), containerColor, menu = false)) else null
-    if (settings.usesGlassMaterial(GlassArea.ActionButtons) || settings.enabled && settings.mode(GlassArea.Switches) != GlassAreaMode.Disabled) {
+    val foregroundSurface = if (glassCard) surfaceSettings.settingsForeground(backgroundColor, containerColor) else null
+    if (settings.settingsControlsMayOverflow()) {
         GlassMaterialContainerScope(
             modifier = Modifier,
             materialSource = sourceBackdrop.takeIf { glassCard },
@@ -103,13 +100,10 @@ internal fun SettingsCardSurface(
                         ) else material,
                     ))
                 } else {
-                    val tint = if (settings.usesGlassContour(GlassArea.SettingsCards)) glassTint(settings) else Color.Unspecified
-                    Card(Modifier.matchParentSize()
-                        .shadow(elevation = shadowElevation, shape = shape, spotColor = shadowColor)
-                        .glassSettingsCardRim(surfaceSettings, shape, tint),
-                        shape = shape,
-                        colors = CardDefaults.cardColors(containerColor = containerColor),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) { }
+                    NativeSettingsCard(
+                        Modifier.matchParentSize(), shape, containerColor, shadowColor,
+                        shadowElevation, settings, surfaceSettings,
+                    ) { }
                 }
             }, content = {
                 val controlSource = if (foregroundRim) sourceBackdrop else LocalGlassContainerBackdrop.current
@@ -130,15 +124,33 @@ internal fun SettingsCardSurface(
             GlassArtworkContent(settings, surface = foregroundSurface) { content(column) }
         }
     } else {
-        val tint = if (settings.usesGlassContour(GlassArea.SettingsCards)) glassTint(settings) else Color.Unspecified
-        Card(
-            modifier = modifier
-                .shadow(elevation = shadowElevation, shape = shape, spotColor = shadowColor)
-                .glassSettingsCardRim(surfaceSettings, shape, tint),
-            shape = shape,
-            colors = CardDefaults.cardColors(containerColor = containerColor),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            content = content,
-        )
+        NativeSettingsCard(modifier, shape, containerColor, shadowColor, shadowElevation, settings, surfaceSettings, content)
     }
+}
+
+@Composable
+private fun GlassSettings.settingsForeground(backgroundColor: Color, containerColor: Color): Color =
+    effectiveSurfaceColor(backgroundColor, glassFilmColor(forArea(GlassArea.SettingsCards), containerColor, menu = false))
+
+@Composable
+private fun NativeSettingsCard(
+    modifier: Modifier,
+    shape: Shape,
+    containerColor: Color,
+    shadowColor: Color,
+    shadowElevation: Dp,
+    settings: GlassSettings,
+    surfaceSettings: GlassSettings,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val tint = if (settings.usesGlassContour(GlassArea.SettingsCards)) glassTint(settings) else Color.Unspecified
+    Card(
+        modifier = modifier
+            .shadow(elevation = shadowElevation, shape = shape, spotColor = shadowColor)
+            .glassSettingsCardRim(surfaceSettings, shape, tint),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        content = content,
+    )
 }

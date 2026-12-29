@@ -2,15 +2,11 @@ package app.n_zik.android.feature.settings.dialog.shared
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.TabPosition
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
@@ -33,9 +29,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.design.dialog.common.presence.dialogInputEnabled
+import app.n_zik.android.design.dialog.common.selection.DialogTab
 import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
-import app.n_zik.android.feature.settings.components.common.search.LocalSettingsTargets
 import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.feature.settings.components.common.search.LocalSettingsTargets
 
 /** Fade through one body so its lazy list and drag state are never attached to two pages at once. */
 @Stable
@@ -135,26 +132,15 @@ internal fun SettingsDialogTabRow(
     val tabs: @Composable (Boolean) -> Unit = { equalWidth ->
         labels.forEachIndexed { index, label ->
             val width = if (equalWidth) Modifier else Modifier.width(tabWidths[index])
-            if (equalWidth && fittingLabelPadding != 16.dp) {
-                Tab(
-                    selected = selectedTabIndex == index,
-                    onClick = { onTabSelected(index) },
-                    modifier = width.testTag("settingsDialogTab$index"),
-                    selectedContentColor = colorPalette().accent,
-                    unselectedContentColor = colorPalette().textSecondary,
-                ) {
-                    Box(Modifier.heightIn(min = 48.dp).padding(horizontal = fittingLabelPadding), contentAlignment = Alignment.Center) {
-                        Text(label, style = textStyle, softWrap = false, maxLines = 1)
-                    }
-                }
-            } else Tab(
+            val labelPadding = fittingLabelPadding.takeIf { equalWidth && it != 16.dp }
+            DialogTab(
                 selected = selectedTabIndex == index,
                 onClick = { onTabSelected(index) },
                 modifier = width.testTag("settingsDialogTab$index"),
-                text = { Text(label, style = textStyle, softWrap = false) },
-                selectedContentColor = colorPalette().accent,
-                unselectedContentColor = colorPalette().textSecondary,
-            )
+                labelPadding = labelPadding,
+            ) {
+                Text(label, style = textStyle, softWrap = false, maxLines = if (labelPadding == null) Int.MAX_VALUE else 1)
+            }
         }
     }
 

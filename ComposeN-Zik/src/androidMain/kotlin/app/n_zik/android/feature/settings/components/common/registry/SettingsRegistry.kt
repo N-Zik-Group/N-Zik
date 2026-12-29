@@ -1,8 +1,6 @@
 package app.n_zik.android.feature.settings.components.common.registry
 
-import app.n_zik.android.feature.settings.components.common.search.YouTubeSyncMasterTarget
 import android.content.Context
-
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.options.NavRoutes
@@ -11,6 +9,7 @@ import app.n_zik.android.data.sync.isYouTubeSyncBuild
 import app.n_zik.android.feature.settings.components.appearance.preview.creators.ThemeStoreCreatorTarget
 import app.n_zik.android.feature.settings.components.appearance.preview.store.THEME_STORE_CREATOR_TAB
 import app.n_zik.android.feature.settings.components.common.index.SettingsEntryTarget
+import app.n_zik.android.feature.settings.components.common.search.YouTubeSyncMasterTarget
 import app.n_zik.android.feature.settings.components.common.search.matchesSearch
 import app.n_zik.android.feature.settings.components.common.search.matchesSettingsTerms
 import app.n_zik.android.feature.settings.components.common.search.normalizedSettingsText
@@ -234,11 +233,7 @@ internal val YouTubeSyncMasterKeywords = listOf(
     R.string.account_youtube_sync_browse_required,
 )
 
-/**
- * Global settings search at the card level: normalized substring matches on the
- * card title and its keywords. Blank query returns no card results (the global
- * page then shows the 9 categories instead).
- */
+/** Blank Global queries defer to the category list. */
 fun searchSettingsCards(context: Context, query: String): List<SettingsCardRegistryEntry> =
     searchSettingsCards(context, query, isYouTubeSyncBuild())
 
@@ -255,11 +250,7 @@ internal fun searchSettingsCards(
     }
 }
 
-/**
- * Per-tab in-page search at the card level: returns the `titleRes` of every card
- * in the tab. Blank query returns all of them; otherwise the same case-insensitive
- * match on title, group and keywords as [searchSettingsCards].
- */
+/** A blank in-page query includes every card in the tab. */
 fun visibleCardTitleRes(context: Context, tab: Int, query: String): Set<Int> {
     val cards = SettingsCards.filter { it.tab == tab }
     if (query.isBlank()) return cards.mapTo(HashSet(cards.size)) { it.titleRes }
@@ -273,61 +264,91 @@ fun searchSettingsPageItems(context: Context, query: String): List<SettingsPageI
     val queryTerms = needle.split(' ').sortedByDescending(String::length)
     val storeTitle = normalizedSettingsText(context.getString(SettingsThemeStoreItem.labelRes))
     return settingsSearchDestinations.mapNotNull { item ->
-        if (item == SettingsUpdateItem) {
-            val updateTitle = normalizedSettingsText(context.getString(item.labelRes))
-            if (needle == updateTitle) return@mapNotNull item
-            val updaterQuery = needle.removePrefix("$updateTitle ").removeSuffix(" $updateTitle")
-            val changelogLabel = normalizedSettingsText(context.getString(R.string.updates_changelog_search_label))
-            val releaseNotesHeading = normalizedSettingsText(context.getString(R.string.updates_changelog_title, ""))
-            if (updaterQuery.isNotEmpty() &&
-                (changelogLabel.contains(updaterQuery) || releaseNotesHeading.contains(updaterQuery))
-            ) {
-                return@mapNotNull item.copy(
-                    labelRes = R.string.updates_changelog_search_label,
-                    route = "${item.route}?$UPDATER_SETTINGS_TARGET_ARGUMENT=$UPDATER_CHANGELOG_TARGET",
-                )
-            }
-            val option = updaterSettingsOptionForQuery(context, needle)
-            if (option != null) {
-                return@mapNotNull item.copy(
-                    labelRes = option.labelRes,
-                    route = "${item.route}?$UPDATER_SETTINGS_TARGET_ARGUMENT=${option.routeKey}",
-                )
-            }
-        }
+        if (item == SettingsUpdateItem) item.updateMatch(context, needle)?.let { return@mapNotNull it }
         if (item == SettingsThemeStoreCreatorItem) {
             if (needle == storeTitle) return@mapNotNull null
-            val creatorTitle = normalizedSettingsText(context.getString(item.labelRes))
-            if (needle == creatorTitle) return@mapNotNull item
-            val creatorQuery = needle.removePrefix("$storeTitle ").removeSuffix(" $storeTitle")
-            if (creatorQuery == creatorTitle) return@mapNotNull item
-            val exact = ThemeStoreCreatorTarget.entries.firstNotNullOfOrNull { target ->
-                target.labels.firstOrNull { normalizedSettingsText(context.getString(it)) == creatorQuery }
-                    ?.let { target to it }
-            }
-            val specific = exact ?: ThemeStoreCreatorTarget.entries.filter { target ->
-                target.labels.any { normalizedSettingsText(context.getString(it)).contains(creatorQuery) }
-            }.singleOrNull()?.let { target -> target to target.labels.first() }
-            if (specific != null) {
-                val (target, label) = specific
-                return@mapNotNull item.copy(labelRes = label, route = "${item.route}&target=${target.routeKey}")
-            }
-            if (queryTerms.size > 1 && ("$storeTitle $creatorTitle".contains(needle) || "$creatorTitle $storeTitle".contains(needle))) {
-                return@mapNotNull item
-            }
+            item.creatorMatch(context, needle, storeTitle, queryTerms)?.let { return@mapNotNull it }
         }
-        (listOf(item.labelRes, item.descriptionRes) + item.keywordRes).any { resource ->
-            if (item == SettingsUpdateItem && !hasAutoUpdate() &&
-                resource != item.labelRes && resource != R.string.updates_changelog_title &&
-                resource != R.string.updates_changelog_search_label
-            ) return@any false
-            if (resource == R.string.updates_beta_enabled_label &&
-                (!hasAutoUpdate() || !Updater.supportsBetaUpdatePreference(BuildConfig.VERSION_NAME))) return@any false
-            val text = normalizedSettingsText(context.getString(resource))
-            val matches = text.contains(needle) ||
-                matchesSettingsTerms(text.split(' ').toSet(), queryTerms) ||
-                (item == SettingsThemeStoreCreatorItem && queryTerms.size > 1 && queryTerms.all(text::contains))
-            matches && (item != SettingsGlassItem || isGlassSearchLabelSupported(context, resource))
-        }.takeIf { it }?.let { item }
+        item.takeIf { it.matchesResources(context, needle, queryTerms) }
     }
+}
+
+private fun SettingsPageItem.updateMatch(context: Context, needle: String): SettingsPageItem? {
+    val updateTitle = normalizedSettingsText(context.getString(labelRes))
+    if (needle == updateTitle) return this
+    val updaterQuery = needle.removePrefix("$updateTitle ").removeSuffix(" $updateTitle")
+    val changelogLabel = normalizedSettingsText(context.getString(R.string.updates_changelog_search_label))
+    val releaseNotesHeading = normalizedSettingsText(context.getString(R.string.updates_changelog_title, ""))
+    if (updaterQuery.isNotEmpty() &&
+        (changelogLabel.contains(updaterQuery) || releaseNotesHeading.contains(updaterQuery))
+    ) {
+        return copy(
+            labelRes = R.string.updates_changelog_search_label,
+            route = "${route}?$UPDATER_SETTINGS_TARGET_ARGUMENT=$UPDATER_CHANGELOG_TARGET",
+        )
+    }
+    val option = updaterSettingsOptionForQuery(context, needle)
+    if (option != null) {
+        return copy(
+            labelRes = option.labelRes,
+            route = "${route}?$UPDATER_SETTINGS_TARGET_ARGUMENT=${option.routeKey}",
+        )
+    }
+    return null
+}
+
+private fun SettingsPageItem.creatorMatch(
+    context: Context,
+    needle: String,
+    storeTitle: String,
+    queryTerms: List<String>,
+): SettingsPageItem? {
+    val creatorTitle = normalizedSettingsText(context.getString(labelRes))
+    if (needle == creatorTitle) return this
+    val creatorQuery = needle.removePrefix("$storeTitle ").removeSuffix(" $storeTitle")
+    if (creatorQuery == creatorTitle) return this
+    val specific = creatorTarget(context, creatorQuery)
+    if (specific != null) {
+        val (target, label) = specific
+        return copy(labelRes = label, route = "${route}&target=${target.routeKey}")
+    }
+    if (queryTerms.size > 1 && ("$storeTitle $creatorTitle".contains(needle) || "$creatorTitle $storeTitle".contains(needle))) {
+        return this
+    }
+    return null
+}
+
+private fun creatorTarget(
+    context: Context,
+    creatorQuery: String,
+): Pair<ThemeStoreCreatorTarget, Int>? {
+    val exact = ThemeStoreCreatorTarget.entries.firstNotNullOfOrNull { target ->
+        target.labels.firstOrNull { normalizedSettingsText(context.getString(it)) == creatorQuery }
+            ?.let { target to it }
+    }
+    return exact ?: ThemeStoreCreatorTarget.entries.filter { target ->
+        target.labels.any { normalizedSettingsText(context.getString(it)).contains(creatorQuery) }
+    }.singleOrNull()?.let { target -> target to target.labels.first() }
+}
+
+private fun SettingsPageItem.matchesResources(
+    context: Context,
+    needle: String,
+    queryTerms: List<String>,
+): Boolean = (listOf(labelRes, descriptionRes) + keywordRes).any { resource ->
+    if (!supportsSearchResource(resource)) return@any false
+    val text = normalizedSettingsText(context.getString(resource))
+    val matches = text.contains(needle) ||
+        matchesSettingsTerms(text.split(' ').toSet(), queryTerms) ||
+        (this == SettingsThemeStoreCreatorItem && queryTerms.size > 1 && queryTerms.all(text::contains))
+    matches && (this != SettingsGlassItem || isGlassSearchLabelSupported(context, resource))
+}
+
+private fun SettingsPageItem.supportsSearchResource(resource: Int): Boolean {
+    if (this == SettingsUpdateItem && !hasAutoUpdate() &&
+        resource != labelRes && resource != R.string.updates_changelog_title &&
+        resource != R.string.updates_changelog_search_label
+    ) return false
+    if (resource != R.string.updates_beta_enabled_label) return true
+    return hasAutoUpdate() && Updater.supportsBetaUpdatePreference(BuildConfig.VERSION_NAME)
 }

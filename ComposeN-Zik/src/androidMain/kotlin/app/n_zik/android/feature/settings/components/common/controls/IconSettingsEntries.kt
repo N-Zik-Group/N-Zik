@@ -33,20 +33,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
+import app.n_zik.android.design.buttons.icon.HeaderIconButton
 import app.n_zik.android.design.dialog.common.presence.DialogPresence
 import app.n_zik.android.design.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.design.feedback.horizontalLayoutOutset
 import app.n_zik.android.design.icons.iconBadgeBackground
-import app.n_zik.android.design.loading.ShimmerSlot
-import app.n_zik.android.design.buttons.icon.HeaderIconButton
+import app.n_zik.android.design.layout.modifiers.shimmerEffect
 import app.n_zik.android.design.loading.ItemTextPlaceholder
 import app.n_zik.android.design.loading.MeasuredMetadataPlaceholder
+import app.n_zik.android.design.loading.ShimmerSlot
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.styling.secondary
 import app.n_zik.android.design.styling.semiBold
-import app.n_zik.android.design.layout.modifiers.shimmerEffect
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
 
 /** Icon entry row with a chevron arrow, for navigation-style settings. */
 @Composable
@@ -95,42 +95,9 @@ fun OtherSettingsEntry(
                 Column(
                     modifier = Modifier.weight(1f)
                 ) {
-                    if (shimmer || shimmerText) {
-                        MeasuredMetadataPlaceholder(title, typography().s.semiBold)
-                    } else if (titlePrefix == null) {
-                        BasicText(text = title, style = typography().s.semiBold.copy(color = colorPalette().text))
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            titlePrefix()
-                            BasicText(text = title, style = typography().s.semiBold.copy(color = colorPalette().text))
-                        }
-                    }
-                    ShimmerSlot(descriptionLoading, placeholder = {
-                        Column {
-                            Spacer(Modifier.height(2.dp))
-                            ItemTextPlaceholder(null, typography().xs, width = 0.48f)
-                        }
-                    }) {
-                        if (text.isNotEmpty()) Column {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            if (shimmer || shimmerText) MeasuredMetadataPlaceholder(text, typography().xs)
-                            else BasicText(
-                                text = text,
-                                style = typography().xs.copy(
-                                    color = colorPalette().textSecondary
-                                )
-                            )
-                        }
-                    }
-                    ShimmerSlot(selectedValueLoading, placeholder = {
-                        Column {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            ItemTextPlaceholder(null, typography().xs.copy(fontWeight = FontWeight.Bold), width = 0.48f)
-                        }
-                    }) {
-                        if (!shimmer) SelectedSettingValue(selectedValueText)
-                    }
+                    SettingsEntryTitle(title, titlePrefix, shimmer || shimmerText)
+                    SettingsEntryDescription(text, descriptionLoading, shimmer || shimmerText)
+                    SettingsEntrySelection(selectedValueText, selectedValueLoading, shimmer)
                 }
 
                 if (trailingContent != null) {
@@ -388,5 +355,65 @@ internal fun SettingsEntryDescription(title: String, text: String, shimmerText: 
         Spacer(modifier = Modifier.height(2.dp))
         if (shimmerText) MeasuredMetadataPlaceholder(text, typography().xs)
         else BasicText(text = text, style = typography().xs.copy(color = colorPalette().textSecondary))
+    }
+}
+
+@Composable
+private fun SettingsEntryTitle(
+    title: String,
+    titlePrefix: (@Composable () -> Unit)?,
+    placeholder: Boolean,
+) {
+    if (placeholder) {
+        MeasuredMetadataPlaceholder(title, typography().s.semiBold)
+    } else if (titlePrefix == null) {
+        BasicText(text = title, style = typography().s.semiBold.copy(color = colorPalette().text))
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            titlePrefix()
+            BasicText(text = title, style = typography().s.semiBold.copy(color = colorPalette().text))
+        }
+    }
+}
+
+@Composable
+private fun SettingsEntryDescription(
+    text: String,
+    descriptionLoading: Boolean,
+    placeholder: Boolean,
+) {
+    ShimmerSlot(descriptionLoading, placeholder = {
+        Column {
+            Spacer(Modifier.height(2.dp))
+            ItemTextPlaceholder(null, typography().xs, width = 0.48f)
+        }
+    }) {
+        if (text.isNotEmpty()) Column {
+            Spacer(modifier = Modifier.height(2.dp))
+            if (placeholder) MeasuredMetadataPlaceholder(text, typography().xs)
+            else BasicText(
+                text = text,
+                style = typography().xs.copy(
+                    color = colorPalette().textSecondary
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsEntrySelection(
+    selectedValueText: String?,
+    selectedValueLoading: Boolean,
+    shimmer: Boolean,
+) {
+    ShimmerSlot(selectedValueLoading, placeholder = {
+        Column {
+            Spacer(modifier = Modifier.height(8.dp))
+            ItemTextPlaceholder(null, typography().xs.copy(fontWeight = FontWeight.Bold), width = 0.48f)
+        }
+    }) {
+        if (!shimmer) SelectedSettingValue(selectedValueText)
     }
 }

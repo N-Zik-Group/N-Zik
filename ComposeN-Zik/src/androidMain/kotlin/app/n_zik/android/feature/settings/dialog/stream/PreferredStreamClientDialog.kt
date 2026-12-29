@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.settings.dialog.stream
 
 import android.content.Context
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -102,20 +104,23 @@ object PreferredStreamClientDialog : ContentFramedDialog {
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()).padding(24.dp)
+                        .verticalScroll(rememberScrollState())
+                        .selectableGroup()
+                        .padding(24.dp)
                 ) {
-                    options.forEachIndexed { index, (value, title, description) ->
+                    options.forEach { (value, title, description) ->
+                        val selected = selectedClient == value
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(uiRoundnessShape())
-                                .clickable { selectedClient = value }
+                                .selectable(selected = selected, role = Role.RadioButton) { selectedClient = value }
                                 .padding(vertical = 8.dp, horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
-                                selected = selectedClient == value,
-                                onClick = { selectedClient = value },
+                                selected = selected,
+                                onClick = null,
                                 colors = RadioButtonDefaults.colors(
                                     selectedColor = colorPalette().text,
                                     unselectedColor = colorPalette().textSecondary

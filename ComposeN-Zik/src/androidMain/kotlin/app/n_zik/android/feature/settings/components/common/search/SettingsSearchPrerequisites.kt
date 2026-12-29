@@ -4,14 +4,6 @@ import java.net.Proxy
 import android.content.Context
 import android.content.SharedPreferences
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.components.accounts.discord.discordSettingsSearchFallback
-import app.n_zik.android.feature.settings.components.accounts.github.githubSettingsSearchFallback
-import app.n_zik.android.integration.youtubelogin.isUsableYouTubeSession
-import app.n_zik.android.data.sync.isYouTubeSyncBuild
-import app.n_zik.android.feature.settings.components.accounts.lastfm.lastFmSettingsSearchFallback
-import app.n_zik.android.feature.settings.components.appearance.cards.appearanceBehaviorSearchFallback
-import app.n_zik.android.feature.settings.components.common.index.RewindMasterSettingsTarget
-import app.n_zik.android.feature.settings.components.common.index.RewindNotificationSectionTarget
 import app.n_zik.android.data.settings.DataStoreUtils
 import app.n_zik.android.data.settings.colorPaletteNameKey
 import app.n_zik.android.data.settings.enableYouTubeLoginKey
@@ -27,11 +19,19 @@ import app.n_zik.android.data.settings.useLoginForBrowseKey
 import app.n_zik.android.data.settings.useSystemFontKey
 import app.n_zik.android.data.settings.ytCookieExpiredKey
 import app.n_zik.android.data.settings.ytCookieKey
+import app.n_zik.android.data.sync.isYouTubeSyncBuild
 import app.n_zik.android.design.theme.options.ColorPaletteName
 import app.n_zik.android.feature.player.options.PlayerBackgroundColors
 import app.n_zik.android.feature.player.options.PlayerInfoType
 import app.n_zik.android.feature.player.options.PlayerType
+import app.n_zik.android.feature.settings.components.accounts.discord.discordSettingsSearchFallback
+import app.n_zik.android.feature.settings.components.accounts.github.githubSettingsSearchFallback
+import app.n_zik.android.feature.settings.components.accounts.lastfm.lastFmSettingsSearchFallback
+import app.n_zik.android.feature.settings.components.appearance.cards.appearanceBehaviorSearchFallback
+import app.n_zik.android.feature.settings.components.common.index.RewindMasterSettingsTarget
+import app.n_zik.android.feature.settings.components.common.index.RewindNotificationSectionTarget
 import app.n_zik.android.integration.discord.settings.discordAdvancedShowDetailsKey
+import app.n_zik.android.integration.youtubelogin.isUsableYouTubeSession
 
 private val rewindNotificationPrerequisites = mapOf(
     "embedded.rewind.rw_settings_monthly_notification" to "embedded.rewind.rw_settings_monthly",
@@ -100,178 +100,15 @@ internal fun settingsSearchPrerequisite(
     hasTarget: (String) -> Boolean,
     isLocalMusicEnabled: () -> Boolean,
 ): SearchPrerequisite? {
-    if (hasTarget(ProxyModeSettingsTarget)) {
-        val modes = when (target) {
-            "other.proxy.proxy_host", "other.proxy.proxy_port" -> listOf(Proxy.Type.HTTP, Proxy.Type.SOCKS)
-            "other.proxy.settings_proxy_username", "other.proxy.settings_proxy_password" -> listOf(Proxy.Type.HTTP)
-            else -> emptyList()
-        }
-        if (modes.isNotEmpty()) {
-            return SearchPrerequisite(ProxyModeSettingsTarget, literalChoices = modes.map { it.name })
-        }
-    }
-    requiredEnabledSettingTargets[target]?.let {
-        return SearchPrerequisite(it, listOf(R.string.common_state_on))
-    }
-    rewindNotificationPrerequisites[target]?.let { prerequisite ->
-        return SearchPrerequisite(
-            prerequisite.takeIf(hasTarget) ?: RewindMasterSettingsTarget,
-            listOf(R.string.common_state_on),
-        )
-    }
-
-    when (target) {
-        "embedded.profile.face_photo_remove" -> return SearchPrerequisite("embedded.profile.face_photo")
-        "appearance.full_screen_lyrics_components.miniqueue" -> {
-            if (!preferences.getBoolean(showNextSongsInPlayerKey, false)) {
-                return SearchPrerequisite(PlayerQueuePreviewTarget, listOf(R.string.common_state_on))
-            }
-            if (hasTarget(FullscreenLyricsActionBarTarget)) {
-                return SearchPrerequisite(FullscreenLyricsActionBarTarget, listOf(R.string.common_state_on))
-            }
-        }
-        "appearance.player_presets_and_layout.pinfo_show_icons" -> return SearchPrerequisite(
-            "appearance.player_presets_and_layout.pinfo_type", listOf(PlayerInfoType.Modern.textId),
-        )
-        "appearance.txt_lyrics.color_custom" -> return SearchPrerequisite(
-            "appearance.txt_lyrics.lyricscolor", listOf(R.string.common_color_custom),
-        )
-        "appearance.player_behavior_and_visuals.color_custom" ->
-            return if (hasTarget(VisualizerColorSourceTarget)) {
-                SearchPrerequisite(VisualizerColorSourceTarget, listOf(R.string.common_color_custom))
-            } else {
-                SearchPrerequisite(VisualizerSettingsTarget, listOf(R.string.common_state_on))
-            }
-        GradientSettingsTarget -> return SearchPrerequisite(
-            BackgroundSettingsTarget, listOf(R.string.player_background_animated_gradient_label),
-        )
-        "appearance.colors_and_background.m3e_always_show_shapes",
-        "appearance.colors_and_background.shake_sensitivity_theme" -> return if (hasTarget(GradientSettingsTarget)) {
-            SearchPrerequisite(
-                GradientSettingsTarget,
-                listOf(R.string.player_background_theme_m3e_morphing_label, R.string.player_background_artwork_m3e_morphing_label),
-            )
-        } else {
-            SearchPrerequisite(BackgroundSettingsTarget, listOf(R.string.player_background_animated_gradient_label))
-        }
-        "appearance.player_behavior_and_visuals.player_swipe_sensitivity" ->
-            return appearanceBehaviorSearchFallback(target, hasTarget)?.let {
-                SearchPrerequisite(it, listOf(R.string.common_state_off))
-            }
-        CoverAnimationStyleTarget ->
-            if (hasTarget(CoverAnimationEnabledTarget)) {
-                return SearchPrerequisite(CoverAnimationEnabledTarget, listOf(R.string.common_state_on))
-            }
-    }
-
-    if (target == "ui.theme.theme_mode" && preferences.getEnum(colorPaletteNameKey, ColorPaletteName.Dynamic).isAlwaysDark) {
-        return SearchPrerequisite(ThemeSettingsTarget, listOf(ColorPaletteName.Dynamic.textId, ColorPaletteName.Default.textId))
-    }
-    if (target == "ui.settings_use_font_type.settings_use_font_type" && preferences.getBoolean(useSystemFontKey, false)) {
-        return SearchPrerequisite("ui.settings_use_font_type.use_system_font", listOf(R.string.common_state_off))
-    }
-    val requiredTheme = when (target) {
-        "ui.theme.respect_brightness" -> ColorPaletteName.Dynamic
-        "ui.theme.customcolor" -> ColorPaletteName.CustomColor
-        else -> null
-    }
-    if (requiredTheme != null) return SearchPrerequisite(ThemeSettingsTarget, listOf(requiredTheme.textId))
-
-    val requiredPlayerType = when {
-        target == "appearance.cover_and_thumbnail.thumbnailpause" -> PlayerType.Essential
-        target in expandedArtworkTargets ||
-            target == "appearance.cover_and_thumbnail.fadingedge" ||
-            target == "appearance.cover_and_thumbnail.swipe_Animation_No_Thumbnail" ||
-            target == "appearance.colors_and_background.albumCoverRotation" -> PlayerType.Modern
-        else -> null
-    }
-    if (requiredPlayerType != null && preferences.getEnum(playerTypeKey, PlayerType.Essential) != requiredPlayerType) {
-        return SearchPrerequisite(PlayerTypeSettingsTarget, listOf(requiredPlayerType.textId))
-    }
-    val requiredCoverVisibility = when (target) {
-        "appearance.cover_and_thumbnail.section.motion",
-        CoverAnimationEnabledTarget,
-        CoverAnimationStyleTarget,
-        "appearance.cover_and_thumbnail.player_thumbnail_size" -> R.string.common_state_on
-        "appearance.cover_and_thumbnail.carousel",
-        "appearance.cover_and_thumbnail.carouselsize",
-        "appearance.cover_and_thumbnail.fadingedge",
-        "appearance.cover_and_thumbnail.thumbnailpause" ->
-            R.string.common_state_on.takeUnless { preferences.getBoolean(showthumbnailKey, true) }
-        "appearance.cover_and_thumbnail.noblur",
-        "appearance.cover_and_thumbnail.swipe_Animation_No_Thumbnail" -> R.string.common_state_off
-        else -> null
-    }
-    if (requiredCoverVisibility != null) {
-        val showCoverAvailable = hasTarget(ShowCoverSettingsTarget) ||
-            preferences.getEnum(playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient) == PlayerBackgroundColors.BlurredCoverColor
-        return if (showCoverAvailable) {
-            SearchPrerequisite(ShowCoverSettingsTarget, listOf(requiredCoverVisibility))
-        } else {
-            SearchPrerequisite(BackgroundSettingsTarget, listOf(R.string.player_background_artwork_blurred_label))
-        }
-    }
-
-    if (target in setOf(
-            ShowCoverSettingsTarget,
-            "appearance.colors_and_background.rotating_cover_title",
-            "appearance.colors_and_background.albumCoverRotation",
-            "appearance.colors_and_background.bottomgradient",
-        )
-    ) {
-        return SearchPrerequisite(BackgroundSettingsTarget, listOf(R.string.player_background_artwork_blurred_label))
-    }
-    if (target == "appearance.colors_and_background.blackgradient") {
-        return SearchPrerequisite(
-            BackgroundSettingsTarget,
-            listOf(R.string.player_background_artwork_gradient_label, R.string.player_background_theme_gradient_label),
-        )
-    }
-    if (target.startsWith("ui.swipe_to_action.") && target != SwipeActionsSettingsTarget) {
-        return SearchPrerequisite(SwipeActionsSettingsTarget, listOf(R.string.common_state_on))
-    }
-    if (target.startsWith("other.on_device.") &&
-        target !in setOf("other.on_device.section", LocalMusicEnabledTarget, LocalMusicPermissionTarget)
-    ) {
-        if (!isLocalMusicEnabled()) return SearchPrerequisite(LocalMusicEnabledTarget, listOf(R.string.common_state_on))
-        if (hasTarget(LocalMusicPermissionTarget)) {
-            return SearchPrerequisite(LocalMusicPermissionTarget, labelRes = R.string.permissions_label_media_audio)
-        }
-        if (target == "other.on_device.folder_that_will_show_when_you_open_on_device_page" &&
-            hasTarget(LocalMusicFolderModeTarget)
-        ) {
-            return SearchPrerequisite(LocalMusicFolderModeTarget, listOf(R.string.common_state_on))
-        }
-    }
-    if (!target.startsWith("embedded.auto_backup.") || target == AutoBackupEnabledTarget) return null
-    val prerequisite = when (target.substringAfterLast('.')) {
-        "include_youtube_credentials", "include_discord_credentials", "include_lastfm_credentials",
-        "include_github_credentials", "include_proxy_credentials" ->
-            SearchPrerequisite(AutoBackupContentTarget, listOf(R.string.settings_title))
-        "auto_backup_custom_interval_value", "auto_backup_custom_interval_unit" ->
-            SearchPrerequisite(AutoBackupIntervalTarget, listOf(R.string.backup_auto_interval_custom))
-        "auto_backup_schedule_time" -> SearchPrerequisite(
-            AutoBackupIntervalTarget,
-            listOf(R.string.backup_auto_interval_daily, R.string.backup_auto_interval_weekly, R.string.backup_auto_interval_monthly),
-        )
-        "auto_backup_schedule_day_of_week" ->
-            SearchPrerequisite(AutoBackupIntervalTarget, listOf(R.string.backup_auto_interval_weekly))
-        "auto_backup_schedule_day_of_month" ->
-            SearchPrerequisite(AutoBackupIntervalTarget, listOf(R.string.backup_auto_interval_monthly))
-        "auto_backup_on_change" -> SearchPrerequisite(
-            AutoBackupIntervalTarget,
-            listOf(
-                R.string.backup_auto_interval_hourly,
-                R.string.backup_auto_interval_daily,
-                R.string.backup_auto_interval_weekly,
-                R.string.backup_auto_interval_monthly,
-                R.string.backup_auto_interval_custom,
-            ),
-        )
-        else -> null
-    }
-    return prerequisite?.takeIf { hasTarget(it.target) }
-        ?: SearchPrerequisite(AutoBackupEnabledTarget, listOf(R.string.common_state_on))
+    return basicPrerequisite(target, hasTarget)
+        ?: playerControlsPrerequisite(target, preferences, hasTarget)
+        ?: playerAppearancePrerequisite(target, hasTarget)
+        ?: themePrerequisite(target, preferences)
+        ?: playerTypePrerequisite(target, preferences)
+        ?: coverPrerequisite(target, preferences, hasTarget)
+        ?: backgroundPrerequisite(target)
+        ?: localMusicPrerequisite(target, hasTarget, isLocalMusicEnabled)
+        ?: autoBackupPrerequisite(target, hasTarget)
 }
 
 private val requiredEnabledSettingTargets = mapOf(
@@ -388,4 +225,230 @@ internal fun accountSearchPrerequisite(
         else -> emptyList()
     }
     return SearchPrerequisite(prerequisite, choices)
+}
+
+private fun basicPrerequisite(target: String, hasTarget: (String) -> Boolean): SearchPrerequisite? {
+    if (hasTarget(ProxyModeSettingsTarget)) {
+        val modes = when (target) {
+            "other.proxy.proxy_host", "other.proxy.proxy_port" -> listOf(Proxy.Type.HTTP, Proxy.Type.SOCKS)
+            "other.proxy.settings_proxy_username", "other.proxy.settings_proxy_password" -> listOf(Proxy.Type.HTTP)
+            else -> emptyList()
+        }
+        if (modes.isNotEmpty()) {
+            return SearchPrerequisite(ProxyModeSettingsTarget, literalChoices = modes.map { it.name })
+        }
+    }
+    requiredEnabledSettingTargets[target]?.let {
+        return SearchPrerequisite(it, listOf(R.string.common_state_on))
+    }
+    rewindNotificationPrerequisites[target]?.let { prerequisite ->
+        return SearchPrerequisite(
+            prerequisite.takeIf(hasTarget) ?: RewindMasterSettingsTarget,
+            listOf(R.string.common_state_on),
+        )
+    }
+    return null
+}
+
+private fun playerControlsPrerequisite(
+    target: String,
+    preferences: SharedPreferences,
+    hasTarget: (String) -> Boolean,
+): SearchPrerequisite? {
+    when (target) {
+        "embedded.profile.face_photo_remove" -> return SearchPrerequisite("embedded.profile.face_photo")
+        "appearance.full_screen_lyrics_components.miniqueue" -> {
+            if (!preferences.getBoolean(showNextSongsInPlayerKey, false)) {
+                return SearchPrerequisite(PlayerQueuePreviewTarget, listOf(R.string.common_state_on))
+            }
+            if (hasTarget(FullscreenLyricsActionBarTarget)) {
+                return SearchPrerequisite(FullscreenLyricsActionBarTarget, listOf(R.string.common_state_on))
+            }
+        }
+        "appearance.player_presets_and_layout.pinfo_show_icons" -> return SearchPrerequisite(
+            "appearance.player_presets_and_layout.pinfo_type", listOf(PlayerInfoType.Modern.textId),
+        )
+        "appearance.txt_lyrics.color_custom" -> return SearchPrerequisite(
+            "appearance.txt_lyrics.lyricscolor", listOf(R.string.common_color_custom),
+        )
+    }
+    return null
+}
+
+private fun playerAppearancePrerequisite(
+    target: String,
+    hasTarget: (String) -> Boolean,
+): SearchPrerequisite? {
+    when (target) {
+        "appearance.player_behavior_and_visuals.color_custom" ->
+            return if (hasTarget(VisualizerColorSourceTarget)) {
+                SearchPrerequisite(VisualizerColorSourceTarget, listOf(R.string.common_color_custom))
+            } else {
+                SearchPrerequisite(VisualizerSettingsTarget, listOf(R.string.common_state_on))
+            }
+        GradientSettingsTarget -> return SearchPrerequisite(
+            BackgroundSettingsTarget, listOf(R.string.player_background_animated_gradient_label),
+        )
+        "appearance.colors_and_background.m3e_always_show_shapes",
+        "appearance.colors_and_background.shake_sensitivity_theme" -> return if (hasTarget(GradientSettingsTarget)) {
+            SearchPrerequisite(
+                GradientSettingsTarget,
+                listOf(R.string.player_background_theme_m3e_morphing_label, R.string.player_background_artwork_m3e_morphing_label),
+            )
+        } else {
+            SearchPrerequisite(BackgroundSettingsTarget, listOf(R.string.player_background_animated_gradient_label))
+        }
+        "appearance.player_behavior_and_visuals.player_swipe_sensitivity" ->
+            return appearanceBehaviorSearchFallback(target, hasTarget)?.let {
+                SearchPrerequisite(it, listOf(R.string.common_state_off))
+            }
+        CoverAnimationStyleTarget ->
+            if (hasTarget(CoverAnimationEnabledTarget)) {
+                return SearchPrerequisite(CoverAnimationEnabledTarget, listOf(R.string.common_state_on))
+            }
+    }
+    return null
+}
+
+private fun themePrerequisite(target: String, preferences: SharedPreferences): SearchPrerequisite? {
+    if (target == "ui.theme.theme_mode" && preferences.getEnum(colorPaletteNameKey, ColorPaletteName.Dynamic).isAlwaysDark) {
+        return SearchPrerequisite(ThemeSettingsTarget, listOf(ColorPaletteName.Dynamic.textId, ColorPaletteName.Default.textId))
+    }
+    if (target == "ui.settings_use_font_type.settings_use_font_type" && preferences.getBoolean(useSystemFontKey, false)) {
+        return SearchPrerequisite("ui.settings_use_font_type.use_system_font", listOf(R.string.common_state_off))
+    }
+    val requiredTheme = when (target) {
+        "ui.theme.respect_brightness" -> ColorPaletteName.Dynamic
+        "ui.theme.customcolor" -> ColorPaletteName.CustomColor
+        else -> null
+    }
+    if (requiredTheme != null) return SearchPrerequisite(ThemeSettingsTarget, listOf(requiredTheme.textId))
+    return null
+}
+
+private fun playerTypePrerequisite(
+    target: String,
+    preferences: SharedPreferences,
+): SearchPrerequisite? {
+    val requiredPlayerType = when {
+        target == "appearance.cover_and_thumbnail.thumbnailpause" -> PlayerType.Essential
+        target in expandedArtworkTargets ||
+            target == "appearance.cover_and_thumbnail.fadingedge" ||
+            target == "appearance.cover_and_thumbnail.swipe_Animation_No_Thumbnail" ||
+            target == "appearance.colors_and_background.albumCoverRotation" -> PlayerType.Modern
+        else -> null
+    }
+    if (requiredPlayerType != null && preferences.getEnum(playerTypeKey, PlayerType.Essential) != requiredPlayerType) {
+        return SearchPrerequisite(PlayerTypeSettingsTarget, listOf(requiredPlayerType.textId))
+    }
+    return null
+}
+
+private fun coverPrerequisite(
+    target: String,
+    preferences: SharedPreferences,
+    hasTarget: (String) -> Boolean,
+): SearchPrerequisite? {
+    val requiredCoverVisibility = when (target) {
+        "appearance.cover_and_thumbnail.section.motion",
+        CoverAnimationEnabledTarget,
+        CoverAnimationStyleTarget,
+        "appearance.cover_and_thumbnail.player_thumbnail_size" -> R.string.common_state_on
+        "appearance.cover_and_thumbnail.carousel",
+        "appearance.cover_and_thumbnail.carouselsize",
+        "appearance.cover_and_thumbnail.fadingedge",
+        "appearance.cover_and_thumbnail.thumbnailpause" ->
+            R.string.common_state_on.takeUnless { preferences.getBoolean(showthumbnailKey, true) }
+        "appearance.cover_and_thumbnail.noblur",
+        "appearance.cover_and_thumbnail.swipe_Animation_No_Thumbnail" -> R.string.common_state_off
+        else -> null
+    }
+    if (requiredCoverVisibility != null) {
+        val showCoverAvailable = hasTarget(ShowCoverSettingsTarget) ||
+            preferences.getEnum(playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient) == PlayerBackgroundColors.BlurredCoverColor
+        return if (showCoverAvailable) {
+            SearchPrerequisite(ShowCoverSettingsTarget, listOf(requiredCoverVisibility))
+        } else {
+            SearchPrerequisite(BackgroundSettingsTarget, listOf(R.string.player_background_artwork_blurred_label))
+        }
+    }
+    return null
+}
+
+private fun backgroundPrerequisite(target: String): SearchPrerequisite? {
+    if (target in setOf(
+            ShowCoverSettingsTarget,
+            "appearance.colors_and_background.rotating_cover_title",
+            "appearance.colors_and_background.albumCoverRotation",
+            "appearance.colors_and_background.bottomgradient",
+        )
+    ) {
+        return SearchPrerequisite(BackgroundSettingsTarget, listOf(R.string.player_background_artwork_blurred_label))
+    }
+    if (target == "appearance.colors_and_background.blackgradient") {
+        return SearchPrerequisite(
+            BackgroundSettingsTarget,
+            listOf(R.string.player_background_artwork_gradient_label, R.string.player_background_theme_gradient_label),
+        )
+    }
+    if (target.startsWith("ui.swipe_to_action.") && target != SwipeActionsSettingsTarget) {
+        return SearchPrerequisite(SwipeActionsSettingsTarget, listOf(R.string.common_state_on))
+    }
+    return null
+}
+
+private fun localMusicPrerequisite(
+    target: String,
+    hasTarget: (String) -> Boolean,
+    isLocalMusicEnabled: () -> Boolean,
+): SearchPrerequisite? {
+    if (target.startsWith("other.on_device.") &&
+        target !in setOf("other.on_device.section", LocalMusicEnabledTarget, LocalMusicPermissionTarget)
+    ) {
+        if (!isLocalMusicEnabled()) return SearchPrerequisite(LocalMusicEnabledTarget, listOf(R.string.common_state_on))
+        if (hasTarget(LocalMusicPermissionTarget)) {
+            return SearchPrerequisite(LocalMusicPermissionTarget, labelRes = R.string.permissions_label_media_audio)
+        }
+        if (target == "other.on_device.folder_that_will_show_when_you_open_on_device_page" &&
+            hasTarget(LocalMusicFolderModeTarget)
+        ) {
+            return SearchPrerequisite(LocalMusicFolderModeTarget, listOf(R.string.common_state_on))
+        }
+    }
+    return null
+}
+
+private fun autoBackupPrerequisite(
+    target: String,
+    hasTarget: (String) -> Boolean,
+): SearchPrerequisite? {
+    if (!target.startsWith("embedded.auto_backup.") || target == AutoBackupEnabledTarget) return null
+    val prerequisite = when (target.substringAfterLast('.')) {
+        "include_youtube_credentials", "include_discord_credentials", "include_lastfm_credentials",
+        "include_github_credentials", "include_proxy_credentials" ->
+            SearchPrerequisite(AutoBackupContentTarget, listOf(R.string.settings_title))
+        "auto_backup_custom_interval_value", "auto_backup_custom_interval_unit" ->
+            SearchPrerequisite(AutoBackupIntervalTarget, listOf(R.string.backup_auto_interval_custom))
+        "auto_backup_schedule_time" -> SearchPrerequisite(
+            AutoBackupIntervalTarget,
+            listOf(R.string.backup_auto_interval_daily, R.string.backup_auto_interval_weekly, R.string.backup_auto_interval_monthly),
+        )
+        "auto_backup_schedule_day_of_week" ->
+            SearchPrerequisite(AutoBackupIntervalTarget, listOf(R.string.backup_auto_interval_weekly))
+        "auto_backup_schedule_day_of_month" ->
+            SearchPrerequisite(AutoBackupIntervalTarget, listOf(R.string.backup_auto_interval_monthly))
+        "auto_backup_on_change" -> SearchPrerequisite(
+            AutoBackupIntervalTarget,
+            listOf(
+                R.string.backup_auto_interval_hourly,
+                R.string.backup_auto_interval_daily,
+                R.string.backup_auto_interval_weekly,
+                R.string.backup_auto_interval_monthly,
+                R.string.backup_auto_interval_custom,
+            ),
+        )
+        else -> null
+    }
+    return prerequisite?.takeIf { hasTarget(it.target) }
+        ?: SearchPrerequisite(AutoBackupEnabledTarget, listOf(R.string.common_state_on))
 }

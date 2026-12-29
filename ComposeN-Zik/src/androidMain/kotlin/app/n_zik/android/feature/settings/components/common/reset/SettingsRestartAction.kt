@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.settings.components.common.reset
 
+import java.util.UUID
+import android.content.SharedPreferences
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -21,23 +23,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.design.styling.primaryButton
-import app.n_zik.android.design.styling.medium
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.restartActivityKey
 import app.n_zik.android.data.settings.streamClientRestartNeededKey
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.R
-import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.glass.controls.GlassCustomChip
-import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
-import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.medium
+import app.n_zik.android.design.styling.primaryButton
 import app.n_zik.android.design.styling.typography
-import java.util.UUID
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.settings.components.common.controls.SettingsDescription
 import app.n_zik.android.feature.settings.components.common.controls.SettingsEntryVisibility
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 
 internal typealias SettingsPlayerRestart = (
     PlayerServiceModern.Binder, ((ActiveStreamingCleanup.BoundCache?) -> Unit)?, (suspend () -> Unit)?, (Boolean) -> Unit,
@@ -108,27 +109,7 @@ internal fun RestartPlayerService() {
     ) {
         val connectedBinder = binder ?: return@SettingsRestartAction
         val requestRestart = restartPlayer ?: return@SettingsRestartAction
-        val preferences = context.preferences
-        val hadStreamRestart = preferences.getBoolean(streamClientRestartNeededKey, false)
-        if (!state.pending && !hadStreamRestart) return@SettingsRestartAction
-        if (!connectedBinder.canRestartFromSettings) {
-            Toaster.w(R.string.player_restart_disconnect_android_auto_message)
-            return@SettingsRestartAction
-        }
-        val request = state.begin() ?: return@SettingsRestartAction
-        requestRestart(connectedBinder, null, null) { restarted ->
-            val applied = state.complete(request, ready = restarted)
-            if (restarted) {
-                if (applied && hadStreamRestart) {
-                    preferences.edit().putBoolean(streamClientRestartNeededKey, false).apply()
-                }
-                Toaster.done()
-            } else if (!connectedBinder.canRestartFromSettings) {
-                Toaster.w(R.string.player_restart_disconnect_android_auto_message)
-            } else {
-                Toaster.e(R.string.common_error_title)
-            }
-        }
+        requestPlayerRestart(state, connectedBinder, requestRestart, context.preferences)
     }
 }
 
@@ -178,6 +159,35 @@ private fun SettingsRestartAction(
                     modifier = button.padding(horizontal = 12.dp, vertical = 8.dp),
                 )
             }
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+private fun requestPlayerRestart(
+    state: SettingsPlayerRestartState,
+    connectedBinder: PlayerServiceModern.Binder,
+    requestRestart: SettingsPlayerRestart,
+    preferences: SharedPreferences,
+) {
+    val hadStreamRestart = preferences.getBoolean(streamClientRestartNeededKey, false)
+    if (!state.pending && !hadStreamRestart) return
+    if (!connectedBinder.canRestartFromSettings) {
+        Toaster.w(R.string.player_restart_disconnect_android_auto_message)
+        return
+    }
+    val request = state.begin() ?: return
+    requestRestart(connectedBinder, null, null) { restarted ->
+        val applied = state.complete(request, ready = restarted)
+        if (restarted) {
+            if (applied && hadStreamRestart) {
+                preferences.edit().putBoolean(streamClientRestartNeededKey, false).apply()
+            }
+            Toaster.done()
+        } else if (!connectedBinder.canRestartFromSettings) {
+            Toaster.w(R.string.player_restart_disconnect_android_auto_message)
+        } else {
+            Toaster.e(R.string.common_error_title)
         }
     }
 }

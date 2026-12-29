@@ -23,11 +23,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
@@ -41,28 +42,29 @@ import androidx.compose.ui.semantics.onClick as semanticsOnClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
+import app.n_zik.android.design.feedback.horizontalLayoutOutset
 import app.n_zik.android.design.glass.controls.GlassControlOverflowColumn
 import app.n_zik.android.design.glass.material.indicators.glassOverflowFade
 import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
+import app.n_zik.android.design.icons.iconBadgeBackground
+import app.n_zik.android.design.loading.MeasuredMetadataPlaceholder
 import app.n_zik.android.design.menu.entries.menuPageInteraction
+import app.n_zik.android.design.styling.color
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.secondary
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.surfaceColor
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.feature.settings.components.common.categories.settingsCardTargetId
 import app.n_zik.android.feature.settings.components.common.registry.SettingsCards
 import app.n_zik.android.feature.settings.components.common.search.LocalSettingsResetScope
 import app.n_zik.android.feature.settings.components.common.search.LocalSettingsTargets
 import app.n_zik.android.feature.settings.components.common.search.settingsTargetHighlightStrength
-import app.n_zik.android.design.feedback.horizontalLayoutOutset
-import app.n_zik.android.design.icons.iconBadgeBackground
-import app.n_zik.android.design.loading.MeasuredMetadataPlaceholder
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.surfaceColor
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.design.styling.uiRoundnessShape
-import app.n_zik.android.design.styling.color
-import app.n_zik.android.design.styling.secondary
-import app.n_zik.android.design.styling.semiBold
 
 internal val LocalSettingsCardGroupTitle = staticCompositionLocalOf<Int?> { null }
 
@@ -80,26 +82,19 @@ fun SettingsSectionCard(
     onHeaderClick: (() -> Unit)? = null,
     headerModifier: Modifier = Modifier,
     headerAction: (@Composable () -> Unit)? = null,
-    horizontalPadding: androidx.compose.ui.unit.Dp = 16.dp,
-    bottomSpacing: androidx.compose.ui.unit.Dp = 16.dp,
+    horizontalPadding: Dp = 16.dp,
+    bottomSpacing: Dp = 16.dp,
     shimmerHeader: Boolean = false,
     @StringRes groupTitleRes: Int? = null,
     showDescription: Boolean = expanded != null,
 ) {
-    val context = LocalContext.current
+
     val groupTitle = groupTitleRes ?: LocalSettingsCardGroupTitle.current
     val groupedContent: @Composable () -> Unit = {
         groupTitle?.let { CardCategoryLabel(stringResource(it)) }
         CompositionLocalProvider(LocalSettingsCardGroupTitle provides null, content = content)
     }
-    val highlighted = LocalSettingsTargets.current?.highlighted
-    val highlightedCard = highlighted?.takeIf { it.startsWith("card.") }?.let { id ->
-        SettingsCards.firstOrNull { settingsCardTargetId(context, it.tab, it.titleRes) == id }
-    }
-    val isHighlighted = highlightedCard != null && title == stringResource(highlightedCard.titleRes)
-    val cardColor = surfaceColor(colorPalette().background1)
-    val highlightStrength = if (LocalSettingsTargets.current != null) settingsTargetHighlightStrength(isHighlighted) else 0f
-    val containerColor = lerp(cardColor, colorPalette().accent, highlightStrength)
+    val containerColor = settingsSectionColor(title)
     val resetScope = LocalSettingsResetScope.current
     val displayTitle = if (resetScope != null && title == stringResource(R.string.settings_reset))
         stringResource(R.string.settings_reset_scope, stringResource(resetScope)) else title
@@ -109,25 +104,9 @@ fun SettingsSectionCard(
     }
     val overflow = rememberGlassSettings().settingsControlsMayOverflow()
     val motionAllowed = isGlassMotionAllowed()
-    val enter = when {
-        !motionAllowed -> EnterTransition.None
-        overflow -> settingsCardOverflowEnter
-        else -> settingsCardEnter
-    }
-    val exit = when {
-        !motionAllowed -> ExitTransition.None
-        overflow -> settingsCardOverflowExit
-        else -> settingsCardExit
-    }
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded == true) 90f else 0f,
-        animationSpec = tween(when {
-            !motionAllowed -> 0
-            expanded == true -> SETTINGS_CARD_ENTER_MILLIS
-            else -> SETTINGS_CARD_EXIT_MILLIS
-        }),
-        label = "settingsSectionExpansion",
-    )
+    val enter = sectionEnter(motionAllowed, overflow)
+    val exit = sectionExit(motionAllowed, overflow)
+    val chevronRotation = sectionChevronRotation(expanded, motionAllowed)
     GlassControlOverflowColumn {
         AnimatedVisibility(
             visible = visible,
@@ -148,67 +127,19 @@ fun SettingsSectionCard(
                     shadowElevation = 4.dp
                 ) {
                     SettingsCardContent {
-                        // Clip the feedback separately so the card's rounded header
-                        // never cuts through the icon badge or the heading text.
-                        Box(Modifier.fillMaxWidth().then(headerModifier).semantics(mergeDescendants = true) {
-                            heading()
-                            if (onHeaderClick != null) semanticsOnClick { onHeaderClick(); true }
-                        }) {
-                            if (onHeaderClick != null) Box(Modifier.matchParentSize()
-                                .horizontalLayoutOutset(LocalSettingsCardRowOutset.current)
-                                .clearAndSetSemantics { }.clip(uiRoundnessShape())
-                                .clickable(onClick = onHeaderClick))
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                                    .padding(
-                                        start = 4.dp,
-                                        top = if (expanded == false) 4.dp else 8.dp,
-                                        end = 4.dp,
-                                        bottom = if (expanded == false) 4.dp else 12.dp,
-                                    ),
-                            ) {
-                            SettingsSectionHeaderIcon(icon, Modifier.testTag("settings.section.header.icon"))
+                        SectionHeader(
+                            icon = icon,
+                            headerModifier = headerModifier,
+                            onHeaderClick = onHeaderClick,
+                            headerAction = headerAction,
+                            chevronRotation = chevronRotation,
+                            displayTitle = displayTitle,
+                            description = description,
+                            shimmerHeader = shimmerHeader,
+                            showDescription = showDescription,
+                            expanded = expanded,
+                        )
 
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            Column(Modifier.weight(1f)) {
-                                if (shimmerHeader) {
-                                    MeasuredMetadataPlaceholder(displayTitle, typography().xs.semiBold, maxLines = 2)
-                                } else BasicText(
-                                    text = displayTitle,
-                                    style = typography().xs.semiBold.copy(color = colorPalette().text),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (showDescription && !description.isNullOrEmpty()) {
-                                    Spacer(Modifier.height(2.dp))
-                                    if (shimmerHeader) {
-                                        MeasuredMetadataPlaceholder(description, typography().xxs.secondary, maxLines = 2)
-                                    } else BasicText(
-                                        text = description,
-                                        style = typography().xxs.secondary.copy(color = colorPalette().textSecondary),
-                                        maxLines = if (expanded == null) Int.MAX_VALUE else 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            if (headerAction != null) {
-                                Spacer(Modifier.width(8.dp))
-                                headerAction()
-                            }
-                            if (expanded != null) {
-                                Spacer(Modifier.width(8.dp))
-                                Icon(
-                                    painter = painterResource(R.drawable.chevron_forward),
-                                    tint = colorPalette().textSecondary, contentDescription = null,
-                                    modifier = Modifier.size(16.dp).graphicsLayer(rotationZ = chevronRotation),
-                                )
-                            }
-                            }
-                        }
-
-                        // Reuse the same native/Glass expansion policy as the settings cards.
                         if (expanded == null) groupedContent() else AnimatedVisibility(
                             visible = expanded,
                             enter = enter,
@@ -245,7 +176,6 @@ internal fun SettingsSectionHeaderIcon(
         Icon(painterResource(icon), contentDescription, Modifier.size(18.dp), tint = accent)
     }
 }
-
 
 /** Emphasizes [important] descriptions in red. */
 @Composable
@@ -323,4 +253,132 @@ internal fun SettingsCardSectionDivider() {
             .padding(top = 16.dp, bottom = 4.dp),
         color = colorPalette().textSecondary.copy(alpha = 0.2f),
     )
+}
+
+@Composable
+private fun settingsSectionColor(title: String): Color {
+    val context = LocalContext.current
+    val highlighted = LocalSettingsTargets.current?.highlighted
+    val highlightedCard = highlighted?.takeIf { it.startsWith("card.") }?.let { id ->
+        SettingsCards.firstOrNull { settingsCardTargetId(context, it.tab, it.titleRes) == id }
+    }
+    val isHighlighted = highlightedCard != null && title == stringResource(highlightedCard.titleRes)
+    val cardColor = surfaceColor(colorPalette().background1)
+    val highlightStrength = if (LocalSettingsTargets.current != null) settingsTargetHighlightStrength(isHighlighted) else 0f
+    return lerp(cardColor, colorPalette().accent, highlightStrength)
+}
+
+private fun sectionEnter(motionAllowed: Boolean, overflow: Boolean): EnterTransition = when {
+    !motionAllowed -> EnterTransition.None
+    overflow -> settingsCardOverflowEnter
+    else -> settingsCardEnter
+}
+
+private fun sectionExit(motionAllowed: Boolean, overflow: Boolean): ExitTransition = when {
+    !motionAllowed -> ExitTransition.None
+    overflow -> settingsCardOverflowExit
+    else -> settingsCardExit
+}
+
+@Composable
+private fun sectionChevronRotation(expanded: Boolean?, motionAllowed: Boolean): State<Float> =
+    animateFloatAsState(
+        targetValue = if (expanded == true) 90f else 0f,
+        animationSpec = tween(when {
+            !motionAllowed -> 0
+            expanded == true -> SETTINGS_CARD_ENTER_MILLIS
+            else -> SETTINGS_CARD_EXIT_MILLIS
+        }),
+        label = "settingsSectionExpansion",
+    )
+
+@Composable
+private fun SectionHeaderText(
+    displayTitle: String,
+    description: String?,
+    shimmerHeader: Boolean,
+    showDescription: Boolean,
+    expanded: Boolean?,
+) {
+    if (shimmerHeader) {
+        MeasuredMetadataPlaceholder(displayTitle, typography().xs.semiBold, maxLines = 2)
+    } else BasicText(
+        text = displayTitle,
+        style = typography().xs.semiBold.copy(color = colorPalette().text),
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+    if (showDescription && !description.isNullOrEmpty()) {
+        Spacer(Modifier.height(2.dp))
+        if (shimmerHeader) {
+            MeasuredMetadataPlaceholder(description, typography().xxs.secondary, maxLines = 2)
+        } else BasicText(
+            text = description,
+            style = typography().xxs.secondary.copy(color = colorPalette().textSecondary),
+            maxLines = if (expanded == null) Int.MAX_VALUE else 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun SectionHeader(
+    icon: Int,
+    headerModifier: Modifier,
+    onHeaderClick: (() -> Unit)?,
+    headerAction: (@Composable () -> Unit)?,
+    chevronRotation: State<Float>,
+    displayTitle: String,
+    description: String?,
+    shimmerHeader: Boolean,
+    showDescription: Boolean,
+    expanded: Boolean?,
+) {
+    // Clip the feedback separately so the card's rounded header
+    // never cuts through the icon badge or the heading text.
+    Box(Modifier.fillMaxWidth().then(headerModifier).semantics(mergeDescendants = true) {
+        heading()
+        if (onHeaderClick != null) semanticsOnClick { onHeaderClick(); true }
+    }) {
+        if (onHeaderClick != null) Box(Modifier.matchParentSize()
+            .horizontalLayoutOutset(LocalSettingsCardRowOutset.current)
+            .clearAndSetSemantics { }.clip(uiRoundnessShape())
+            .clickable(onClick = onHeaderClick))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+                .padding(
+                    start = 4.dp,
+                    top = if (expanded == false) 4.dp else 8.dp,
+                    end = 4.dp,
+                    bottom = if (expanded == false) 4.dp else 12.dp,
+                ),
+        ) {
+            SettingsSectionHeaderIcon(icon, Modifier.testTag("settings.section.header.icon"))
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(Modifier.weight(1f)) {
+                SectionHeaderText(
+                    displayTitle = displayTitle,
+                    description = description,
+                    shimmerHeader = shimmerHeader,
+                    showDescription = showDescription,
+                    expanded = expanded,
+                )
+            }
+            if (headerAction != null) {
+                Spacer(Modifier.width(8.dp))
+                headerAction()
+            }
+            if (expanded != null) {
+                Spacer(Modifier.width(8.dp))
+                Icon(
+                    painter = painterResource(R.drawable.chevron_forward),
+                    tint = colorPalette().textSecondary, contentDescription = null,
+                    modifier = Modifier.size(16.dp).graphicsLayer(rotationZ = chevronRotation.value),
+                )
+            }
+        }
+    }
 }

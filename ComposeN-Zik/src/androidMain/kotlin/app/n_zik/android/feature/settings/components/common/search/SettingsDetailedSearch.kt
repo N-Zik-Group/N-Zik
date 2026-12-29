@@ -1,7 +1,6 @@
 package app.n_zik.android.feature.settings.components.common.search
 
 import java.lang.ref.WeakReference
-
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -18,7 +17,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.withContext
-
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.core.configuration.isAtLeastAndroid12
@@ -279,36 +277,63 @@ internal class SettingsEntrySearchIndex(
         // Keep the original four ranks; available choices are a lower-priority fallback.
         val matches = Array(5) { mutableListOf<SettingsEntryTarget>() }
         (entries.asSequence() + additionalIndex?.entries.orEmpty().asSequence()).forEach { entry ->
-            val labels = entry.labels
-            val countedLabel = if (hasCount) {
-                entry.target.countedLabelRes?.let(countedLabels::get)?.let(::normalizedSettingsText)
-            } else null
-            val score = when {
-                needle in labels || countedLabel == needle -> 0
-                labels.any { it.startsWith(needle) } || countedLabel?.startsWith(needle) == true -> 1
-                labels.any { it.contains(needle) } || entry.labelTerms.any { matchesSettingsTerms(it, tokens) } -> 2
-                tokens.size > 1 && entry.scopes.none { it.contains(needle) } &&
-                    entry.scopeTerms.none { matchesSettingsTerms(it, tokens) } &&
-                    (entry.qualifiedLabels.any { it.contains(needle) } || entry.qualifiedTerms.any { matchesSettingsTerms(it, tokens) }) -> 3
-                entry.keywords.any { keyword -> keyword.contains(needle) || labels.any { "$it $keyword" == needle } } -> 3
-                (currentChoiceLabels[entry.target.id]?.map(::normalizedSettingsText) ?: entry.choices).any { choice ->
-                    fun matchesChoice(term: String): Boolean =
-                        if (entry.target.labelRes == R.string.backup_auto_custom_interval_value) choice == term
-                        else choice.contains(term)
-
-                    matchesChoice(needle) || labels.any { label -> tokens.all { label.contains(it) || matchesChoice(it) } } ||
-                        (entry.target.cardTitleRes == R.string.glass_effect_title && entry.scopeTerms.any { scope ->
-                            tokens.any { it in scope && !choice.contains(it) } &&
-                                tokens.any { it !in scope && choice.contains(it) } &&
-                                tokens.all { it in scope || choice.contains(it) }
-                        })
-                } -> 4
-                else -> return@forEach
-            }
+            val score = entry.rank(needle, tokens, hasCount, countedLabels, currentChoiceLabels) ?: return@forEach
             matches[score].add(entry.target)
         }
         return matches.flatMap { it }.distinctBy { it.id }
     }
+
+    private fun IndexedEntry.rank(
+        needle: String,
+        tokens: List<String>,
+        hasCount: Boolean,
+        countedLabels: Map<Int, String>,
+        currentChoiceLabels: Map<String, List<String>>,
+    ): Int? {
+        val countedLabel = if (hasCount) {
+            target.countedLabelRes?.let(countedLabels::get)?.let(::normalizedSettingsText)
+        } else null
+        return when {
+            needle in labels || countedLabel == needle -> 0
+            labels.any { it.startsWith(needle) } || countedLabel?.startsWith(needle) == true -> 1
+            labels.any { it.contains(needle) } || labelTerms.any { matchesSettingsTerms(it, tokens) } -> 2
+            matchesQualifiedLabel(needle, tokens) || matchesKeyword(needle) -> 3
+            matchesChoice(needle, tokens, currentChoiceLabels[target.id]) -> 4
+            else -> null
+        }
+    }
+
+    private fun IndexedEntry.matchesQualifiedLabel(needle: String, tokens: List<String>): Boolean =
+        tokens.size > 1 && scopes.none { it.contains(needle) } &&
+            scopeTerms.none { matchesSettingsTerms(it, tokens) } &&
+            (qualifiedLabels.any { it.contains(needle) } || qualifiedTerms.any { matchesSettingsTerms(it, tokens) })
+
+    private fun IndexedEntry.matchesKeyword(needle: String): Boolean =
+        keywords.any { keyword -> keyword.contains(needle) || labels.any { "$it $keyword" == needle } }
+
+    private fun IndexedEntry.matchesChoice(
+        needle: String,
+        tokens: List<String>,
+        currentLabels: List<String>?,
+    ): Boolean {
+        val available = currentLabels?.map(::normalizedSettingsText) ?: choices
+        return available.any { choice ->
+            choiceMatchesTerm(choice, needle) ||
+                labels.any { label -> tokens.all { label.contains(it) || choiceMatchesTerm(choice, it) } } ||
+                (target.cardTitleRes == R.string.glass_effect_title && matchesGlassChoice(choice, tokens))
+        }
+    }
+
+    private fun IndexedEntry.choiceMatchesTerm(choice: String, term: String): Boolean =
+        if (target.labelRes == R.string.backup_auto_custom_interval_value) choice == term
+        else choice.contains(term)
+
+    private fun IndexedEntry.matchesGlassChoice(choice: String, tokens: List<String>): Boolean =
+        scopeTerms.any { scope ->
+            tokens.any { it in scope && !choice.contains(it) } &&
+                tokens.any { it !in scope && choice.contains(it) } &&
+                tokens.all { it in scope || choice.contains(it) }
+        }
 }
 
 private var cachedResources: WeakReference<Resources>? = null

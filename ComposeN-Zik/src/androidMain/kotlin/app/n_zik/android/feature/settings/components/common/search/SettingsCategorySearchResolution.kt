@@ -10,7 +10,21 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import app.n_zik.android.R
+import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.data.settings.enableQuickPicksPageKey
+import app.n_zik.android.data.settings.expandedplayerKey
+import app.n_zik.android.data.settings.expandedplayertoggleKey
+import app.n_zik.android.data.settings.getEnum
+import app.n_zik.android.data.settings.playerBackgroundColorsKey
+import app.n_zik.android.data.settings.playerTypeKey
+import app.n_zik.android.data.settings.preferences
+import app.n_zik.android.data.settings.showTipsKey
+import app.n_zik.android.data.settings.showlyricsthumbnailKey
+import app.n_zik.android.data.settings.showthumbnailKey
+import app.n_zik.android.design.theme.options.ColorPaletteName
 import app.n_zik.android.feature.player.components.actions.readPlayerActionBarTopSlots
+import app.n_zik.android.feature.player.options.PlayerBackgroundColors
+import app.n_zik.android.feature.player.options.PlayerType
 import app.n_zik.android.feature.settings.components.appearance.cards.appearanceBehaviorSearchFallback
 import app.n_zik.android.feature.settings.components.common.categories.settingsCardTargetId
 import app.n_zik.android.feature.settings.components.common.index.ArtistRoundnessSettingsTarget
@@ -37,20 +51,6 @@ import app.n_zik.android.feature.settings.components.common.reset.SettingsResetP
 import app.n_zik.android.feature.settings.components.common.reset.SettingsResetPrivacyTarget
 import app.n_zik.android.feature.settings.components.common.reset.SettingsResetRewindTarget
 import app.n_zik.android.feature.settings.components.common.reset.resetScopeForTarget
-import app.n_zik.android.data.settings.DataStoreUtils
-import app.n_zik.android.data.settings.enableQuickPicksPageKey
-import app.n_zik.android.data.settings.expandedplayerKey
-import app.n_zik.android.data.settings.expandedplayertoggleKey
-import app.n_zik.android.data.settings.getEnum
-import app.n_zik.android.data.settings.playerBackgroundColorsKey
-import app.n_zik.android.data.settings.playerTypeKey
-import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.data.settings.showTipsKey
-import app.n_zik.android.data.settings.showlyricsthumbnailKey
-import app.n_zik.android.data.settings.showthumbnailKey
-import app.n_zik.android.design.theme.options.ColorPaletteName
-import app.n_zik.android.feature.player.options.PlayerBackgroundColors
-import app.n_zik.android.feature.player.options.PlayerType
 
 private const val STORAGE_CLEANUP_SEARCH_TIMEOUT_MS = 5_000L
 
@@ -155,37 +155,22 @@ internal fun settingsSearchCard(
 ): SettingsSearchCard {
     val requestedTarget = target.id
     val entry = target.entry
-    val quickPicksCardId = settingsCardTargetId(context, 3, R.string.home_feed_title)
-    val isQuickPicksContent = requestedTarget == quickPicksCardId ||
-        (entry?.tab == 3 && entry.cardTitleRes == R.string.home_feed_title)
-    val hiddenQuickPicksTarget = isQuickPicksContent && !context.preferences.getBoolean(enableQuickPicksPageKey, true)
+    val hiddenQuickPicksTarget = isQuickPicksHidden(context, requestedTarget, entry)
     val originalCardId = entry?.let { settingsCardTargetId(context, it.tab, it.cardTitleRes) }
         ?: requestedTarget.takeIf { it.startsWith("card.") }
         ?: parentTarget
     val coverVisible = context.preferences.getBoolean(showthumbnailKey, true)
-    val hiddenCoverLyricsTarget = categoryId == "player" && !coverVisible &&
-        (requestedTarget == LyricsOnCoverSettingsTarget || requestedTarget == LyricsBackgroundSettingsTarget)
-    val hiddenFullscreenLyricsTarget = categoryId == "player" && coverVisible &&
-        originalCardId == settingsCardTargetId(context, 2, R.string.settings_section_fullscreen_lyrics_title) &&
-        context.preferences.getBoolean(showlyricsthumbnailKey, true)
+    val hiddenCoverLyricsTarget = isCoverLyricsHidden(categoryId, coverVisible, requestedTarget)
+    val hiddenFullscreenLyricsTarget = isFullscreenLyricsHidden(context, categoryId, coverVisible, originalCardId)
     val syncOverviewCard = settingsCardTargetId(context, 5, R.string.sync_data_with_ytm_account)
-    val youtubeSyncTarget = categoryId == "youtube" && (requestedTarget.startsWith("accounts.autosync.") ||
-        requestedTarget.startsWith("accounts.sync_import_from_youtube.") ||
-        requestedTarget.startsWith("accounts.sync_push_to_youtube.") ||
-        requestedTarget.startsWith("accounts.sync_data_with_ytm_account.") ||
-        originalCardId in setOf(
-            syncOverviewCard,
-            settingsCardTargetId(context, 5, R.string.sync_imported_playlists_automatic_title),
-            settingsCardTargetId(context, 5, R.string.sync_import_from_youtube),
-            settingsCardTargetId(context, 5, R.string.sync_push_to_youtube),
-        ))
-    val youtubePrerequisite = when {
-        youtubeSyncTarget ->
-            youtubeSyncSearchPrerequisite(context, requestedTarget != YouTubeSyncMasterTarget && requestedTarget != syncOverviewCard)
-        requestedTarget == YouTubeBrowseTarget || requestedTarget == YouTubeSearchTarget ->
-            youtubeAccountSearchPrerequisite(context)
-        else -> null
-    }
+    val youtubeSyncTarget = isYoutubeSyncTarget(
+        context = context,
+        categoryId = categoryId,
+        requestedTarget = requestedTarget,
+        originalCardId = originalCardId,
+        syncOverviewCard = syncOverviewCard,
+    )
+    val youtubePrerequisite = youtubeCardPrerequisite(context, youtubeSyncTarget, requestedTarget, syncOverviewCard)
     val coverBackgroundAllowsVisibility =
         preferences.getEnum(playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient) == PlayerBackgroundColors.BlurredCoverColor
     val cardId = when {
@@ -319,7 +304,6 @@ internal fun settingsCategorySearchResults(
     return SettingsCategorySearchResults(entryMatches, matches, exactInterfacePageMatches, otherInterfacePageMatches)
 }
 
-
 internal suspend fun revealSettingsStorageCleanupTarget(
     lifecycle: Lifecycle,
     registry: SettingsTargetRegistry,
@@ -347,5 +331,70 @@ internal suspend fun revealSettingsStorageCleanupTarget(
         } finally {
             registry.storageEntryTarget = null
         }
+    }
+}
+
+private fun isQuickPicksHidden(
+    context: Context,
+    requestedTarget: String,
+    entry: SettingsEntryTarget?,
+): Boolean {
+    val quickPicksCardId = settingsCardTargetId(context, 3, R.string.home_feed_title)
+    val isQuickPicksContent = requestedTarget == quickPicksCardId ||
+        (entry?.tab == 3 && entry.cardTitleRes == R.string.home_feed_title)
+    return isQuickPicksContent && !context.preferences.getBoolean(enableQuickPicksPageKey, true)
+}
+
+private fun isCoverLyricsHidden(
+    categoryId: String,
+    coverVisible: Boolean,
+    requestedTarget: String,
+): Boolean {
+    return categoryId == "player" && !coverVisible &&
+        (requestedTarget == LyricsOnCoverSettingsTarget || requestedTarget == LyricsBackgroundSettingsTarget)
+}
+
+private fun isFullscreenLyricsHidden(
+    context: Context,
+    categoryId: String,
+    coverVisible: Boolean,
+    originalCardId: String,
+): Boolean {
+    return categoryId == "player" && coverVisible &&
+        originalCardId == settingsCardTargetId(context, 2, R.string.settings_section_fullscreen_lyrics_title) &&
+        context.preferences.getBoolean(showlyricsthumbnailKey, true)
+}
+
+private fun isYoutubeSyncTarget(
+    context: Context,
+    categoryId: String,
+    requestedTarget: String,
+    originalCardId: String,
+    syncOverviewCard: String,
+): Boolean {
+    return categoryId == "youtube" && (requestedTarget.startsWith("accounts.autosync.") ||
+        requestedTarget.startsWith("accounts.sync_import_from_youtube.") ||
+        requestedTarget.startsWith("accounts.sync_push_to_youtube.") ||
+        requestedTarget.startsWith("accounts.sync_data_with_ytm_account.") ||
+        originalCardId in setOf(
+            syncOverviewCard,
+            settingsCardTargetId(context, 5, R.string.sync_imported_playlists_automatic_title),
+            settingsCardTargetId(context, 5, R.string.sync_import_from_youtube),
+            settingsCardTargetId(context, 5, R.string.sync_push_to_youtube),
+        ))
+}
+
+private fun youtubeCardPrerequisite(
+    context: Context,
+    youtubeSyncTarget: Boolean,
+    requestedTarget: String,
+    syncOverviewCard: String,
+): SearchPrerequisite? {
+    return when {
+        youtubeSyncTarget ->
+            youtubeSyncSearchPrerequisite(context, requestedTarget != YouTubeSyncMasterTarget && requestedTarget != syncOverviewCard)
+        requestedTarget == YouTubeBrowseTarget || requestedTarget == YouTubeSearchTarget ->
+            youtubeAccountSearchPrerequisite(context)
+        else -> null
     }
 }

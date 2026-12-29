@@ -142,7 +142,7 @@ internal open class CustomToolbarSettingsDialog(
                 Toaster.s(R.string.settings_preference_saved_message)
                 hideDialog()
             },
-            tabContentAlpha = if (surfaces.size > 1) ({ tabTransition.alpha }) else null,
+            tabContentAlpha = if (surfaces.size > 1) { { tabTransition.alpha } } else null,
             bodyHeader = {
                 if (surfaces.size > 1) {
                     SettingsDialogTabRow(
