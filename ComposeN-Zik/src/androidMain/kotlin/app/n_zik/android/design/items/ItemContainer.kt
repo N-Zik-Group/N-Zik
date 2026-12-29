@@ -19,8 +19,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.design.feedback.insetPressIndication
 import app.n_zik.android.design.styling.Dimensions
+import app.n_zik.android.design.styling.thumbnailShape
+import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.layout.modifiers.shimmerEffect
 
 @Composable
@@ -37,10 +38,28 @@ fun ItemContainer(
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     content: @Composable () -> Unit,
+) = MediaItemContainer(
+    alternative, thumbnailSizeDp, modifier, horizontalAlignment, verticalAlignment,
+    artwork = MediaArtwork(thumbnailShape(), if (alternative) Dp.Unspecified else thumbnailSizeDp, alternative),
+    content = content,
+)
+
+@Composable
+internal fun MediaItemContainer(
+    alternative: Boolean,
+    thumbnailSizeDp: Dp,
+    modifier: Modifier,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
+    artwork: MediaArtwork,
+    content: @Composable () -> Unit,
 ) {
     val childIndication = LocalIndication.current
-    val itemIndication = insetPressIndication()
-    CompositionLocalProvider(LocalIndication provides itemIndication) {
+    val shape = uiRoundnessShape()
+    CompositionLocalProvider(
+        LocalMediaItemShape provides MediaArtworkShape(shape, artwork),
+        LocalIndication provides mediaPressIndication(shape, artwork),
+    ) {
         if (alternative) {
             Column(
                 horizontalAlignment = horizontalAlignment,

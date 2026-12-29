@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
 import app.n_zik.android.data.database.mappings.canEditPlaylistMembership
 import app.n_zik.android.data.database.mappings.isPlaylistBookmarked
@@ -156,13 +157,19 @@ fun PlaylistItem(
         disableScrollingText = disableScrollingText,
         isYoutubePlaylist = isPlaylistBookmarked(playlist.playlist, isYoutubePlaylist),
         showInfo = showInfo,
-        listDetails = if (listDetails == null) null else ({
-            if (!canEditPlaylistMembership(playlist.playlist)) {
-                Icon(painterResource(R.drawable.locked), stringResource(R.string.playlist_add_destination_locked),
-                    Modifier.size(16.dp), tint = Color.Red)
+        listDetails = if (listDetails == null) null else {
+            {
+                if (!canEditPlaylistMembership(playlist.playlist)) {
+                    Icon(
+                        painterResource(R.drawable.locked),
+                        stringResource(R.string.playlist_add_destination_locked),
+                        Modifier.size(16.dp),
+                        tint = Color.Red,
+                    )
+                }
+                listDetails()
             }
-            listDetails()
-        }),
+        },
         thumbnailOverlay = {
             thumbnailOverlay()
             if (listDetails == null) PlaylistReadOnlyBadge(playlist.playlist)
@@ -240,68 +247,10 @@ fun PlaylistItem(
             semantics { contentDescription = context.rewindDisplayName(cleanPrefix(name.orEmpty())) }
         }
     ) {
-        Box {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .conditional(alternative) { fillMaxWidth().aspectRatio(1f) }
-                    .conditional(!alternative) { size(thumbnailSizeDp) }
-                    .clip(thumbnailShape())
-                    .glassImageRim(thumbnailShape())
-                    .background(colorPalette().background4)
-            ) {
-                // Clipped thumbnail area with overlay, icon and song count
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(thumbnailShape())
-                ) {
-                    this@BoxWithConstraints.run {
-                        thumbnailContent()
-                        // Pair the scrim with the song count to keep the badge legible over artwork.
-                        if (listDetails == null && name != null && songCount != null && showSongsCount) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(colorPalette().overlay)
-                            )
-                        }
-                        thumbnailOverlay()
-                    }
-
-                    if (listDetails == null && name != null) {
-                        PlaylistOrigin(name, browseId, remoteSource || isYoutubePlaylist,
-                            Modifier.size(40.dp).padding(5.dp).background(colorPalette().overlay, CircleShape))
-                        songCount?.let {
-                            if( showSongsCount )
-                                BasicText(
-                                    text = songCount.toString(),
-                                    style = typography().xxs.medium.color( colorPalette().onOverlay ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding( all = 4.dp )
-                                                       .background(
-                                                           color = colorPalette().overlay,
-                                                           shape = uiRoundnessShape()
-                                                       )
-                                                       .padding( all = 6.dp)
-                                                       .align(Alignment.BottomEnd)
-                                )
-                        }
-                    }
-                }
-            }
-
-            // Bookmark icon outside clip so it's not clipped
-            if (listDetails == null && isYoutubePlaylist)
-                HeaderIconButton(
-                    onClick = {},
-                    icon = R.drawable.bookmark,
-                    color = colorPalette().favoritesIcon,
-                    iconSize = 12.dp,
-                    placementModifier = Modifier.align( Alignment.BottomStart )
-                                       .absoluteOffset( x = (-8).dp )
-                )
-        }
+        PlaylistArtwork(
+            thumbnailContent, thumbnailOverlay, thumbnailSizeDp, alternative, name, browseId,
+            songCount, showSongsCount, isYoutubePlaylist, remoteSource, showBadges = listDetails == null,
+        )
 
         if (showInfo) {
             ItemInfoContainer(
@@ -322,16 +271,7 @@ fun PlaylistItem(
                     }
 
                 if (listDetails != null && name != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        PlaylistOrigin(name, browseId, remoteSource || isYoutubePlaylist, Modifier.size(16.dp))
-                        if (isYoutubePlaylist) {
-                            Icon(painterResource(R.drawable.bookmark), null, Modifier.size(16.dp), colorPalette().favoritesIcon)
-                        }
-                        if (showSongsCount && songCount != null) {
-                            BasicText(songCount.toString(), style = typography().xxs.medium.secondary, maxLines = 1)
-                        }
-                        listDetails()
-                    }
+                    PlaylistDetailsRow(name, browseId, remoteSource, isYoutubePlaylist, showSongsCount, songCount, listDetails)
                 }
                 channelName?.let {
                     BasicText(
@@ -345,6 +285,105 @@ fun PlaylistItem(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlaylistArtwork(
+    thumbnailContent: @Composable BoxWithConstraintsScope.() -> Unit,
+    thumbnailOverlay: @Composable () -> Unit,
+    thumbnailSizeDp: Dp,
+    alternative: Boolean,
+    name: String?,
+    browseId: String?,
+    songCount: Int?,
+    showSongsCount: Boolean,
+    isYoutubePlaylist: Boolean,
+    remoteSource: Boolean,
+    showBadges: Boolean,
+) {
+    Box {
+        BoxWithConstraints(
+            modifier = Modifier
+                .conditional(alternative) { fillMaxWidth().aspectRatio(1f) }
+                .conditional(!alternative) { size(thumbnailSizeDp) }
+                .clip(thumbnailShape())
+                .glassImageRim(thumbnailShape())
+                .background(colorPalette().background4)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(thumbnailShape())
+            ) {
+                this@BoxWithConstraints.run {
+                    thumbnailContent()
+                    // Pair the scrim with the song count to keep the badge legible over artwork.
+                    if (showBadges && name != null && songCount != null && showSongsCount) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(colorPalette().overlay)
+                        )
+                    }
+                    thumbnailOverlay()
+                }
+
+                if (showBadges && name != null) {
+                    PlaylistOrigin(name, browseId, remoteSource || isYoutubePlaylist,
+                        Modifier.size(40.dp).padding(5.dp).background(colorPalette().overlay, CircleShape))
+                    songCount?.let {
+                        if (showSongsCount)
+                            BasicText(
+                                text = songCount.toString(),
+                                style = typography().xxs.medium.color(colorPalette().onOverlay),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(4.dp)
+                                                   .background(
+                                                       color = colorPalette().overlay,
+                                                       shape = uiRoundnessShape()
+                                                   )
+                                                   .padding(6.dp)
+                                                   .align(Alignment.BottomEnd)
+                            )
+                    }
+                }
+            }
+        }
+
+        // The bookmark extends beyond the artwork clip.
+        if (showBadges && isYoutubePlaylist)
+            HeaderIconButton(
+                onClick = {},
+                icon = R.drawable.bookmark,
+                color = colorPalette().favoritesIcon,
+                iconSize = 12.dp,
+                placementModifier = Modifier.align(Alignment.BottomStart)
+                                   .absoluteOffset(x = (-8).dp)
+            )
+    }
+}
+
+@Composable
+private fun PlaylistDetailsRow(
+    name: String,
+    browseId: String?,
+    remoteSource: Boolean,
+    isYoutubePlaylist: Boolean,
+    showSongsCount: Boolean,
+    songCount: Int?,
+    listDetails: @Composable () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        PlaylistOrigin(name, browseId, remoteSource || isYoutubePlaylist, Modifier.size(16.dp))
+        if (isYoutubePlaylist) {
+            Icon(painterResource(R.drawable.bookmark), null, Modifier.size(16.dp), colorPalette().favoritesIcon)
+        }
+        if (showSongsCount && songCount != null) {
+            BasicText(songCount.toString(), style = typography().xxs.medium.secondary, maxLines = 1)
+        }
+        listDetails()
     }
 }
 

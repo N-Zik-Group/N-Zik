@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.appcompat.R as AppCompatR
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ApplicationProvider
@@ -32,6 +33,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
 import app.n_zik.android.data.settings.colorPaletteModeKey
 import app.n_zik.android.data.settings.colorPaletteNameKey
 import app.n_zik.android.data.settings.customColorKey
@@ -85,7 +87,7 @@ class ImageEditorColorsTest {
     @Test
     fun `native controls keep text icons selection dots and wheel ticks readable on light and dark surfaces`() {
         val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
-        controller.get().setTheme(androidx.appcompat.R.style.Theme_AppCompat)
+        controller.get().setTheme(AppCompatR.style.Theme_AppCompat)
         controller.setup()
         try {
             val activity = controller.get()
@@ -120,20 +122,7 @@ class ImageEditorColorsTest {
                 for (selected in listOf(false, true, false)) {
                     ratioWrapper.isSelected = selected
                     assertEquals(if (selected) accent else text, ratio.currentTextColor)
-                    for (id in listOf(CropR.id.state_aspect_ratio, CropR.id.state_rotate, CropR.id.state_scale)) {
-                        val tab = controls.findViewById<ViewGroup>(id)
-                        tab.isSelected = selected
-                        for (index in 0 until tab.childCount) {
-                            when (val child = tab.getChildAt(index)) {
-                                is TextView -> assertContrast(child.currentTextColor, surface)
-                                is ImageView -> {
-                                    val tint = requireNotNull(child.imageTintList)
-                                    assertEquals(if (selected) accent else text, tint.getColorForState(child.drawableState, 0))
-                                    assertIconPixels(child, if (selected) accent else text)
-                                }
-                            }
-                        }
-                    }
+                    assertCropTabs(controls, selected, surface, if (selected) accent else text)
                 }
                 ratioWrapper.isSelected = true
                 assertPaintedColor(ratio, surface, accent, "selected ratio dot", bottomOnly = true)
@@ -151,6 +140,23 @@ class ImageEditorColorsTest {
             }
         } finally {
             controller.pause().stop().destroy()
+        }
+    }
+
+    private fun assertCropTabs(controls: FrameLayout, selected: Boolean, surface: Int, expectedColor: Int) {
+        for (id in listOf(CropR.id.state_aspect_ratio, CropR.id.state_rotate, CropR.id.state_scale)) {
+            val tab = controls.findViewById<ViewGroup>(id)
+            tab.isSelected = selected
+            for (index in 0 until tab.childCount) {
+                when (val child = tab.getChildAt(index)) {
+                    is TextView -> assertContrast(child.currentTextColor, surface)
+                    is ImageView -> {
+                        val tint = requireNotNull(child.imageTintList)
+                        assertEquals(expectedColor, tint.getColorForState(child.drawableState, 0))
+                        assertIconPixels(child, expectedColor)
+                    }
+                }
+            }
         }
     }
 

@@ -1,7 +1,9 @@
 package app.n_zik.android.design.collection
 
+import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -16,23 +18,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.R
-import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
-import app.n_zik.android.design.dialog.common.presence.DialogPresence
-import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.app.navigation.tabs.toolbar.Button
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.database.state.CollectionFavorites
 import app.n_zik.android.data.database.state.CollectionFavoritesChange
 import app.n_zik.android.data.database.state.CollectionFavoritesSelection
 import app.n_zik.android.data.database.state.LikeStateManager
 import app.n_zik.android.data.database.state.collectionFavoriteSongId
-import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.design.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.design.dialog.common.presence.DialogPresence
+import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.design.toast.Toaster
 
 internal enum class CollectionFavoritesKind {
     Playlist, Album, Artist, Podcast, Queue,
@@ -51,52 +55,22 @@ internal fun rememberCollectionFavoritesButton(
     val context = LocalContext.current.applicationContext
     val menuState = LocalMenuState.current
     val scope = rememberCoroutineScope()
-    val itemsBySongId = remember(mediaItems) {
-        buildMap {
-            for (item in mediaItems) {
-                val songId = collectionFavoriteSongId(item.mediaId)
-                if (songId.isNotBlank() && songId !in this) {
-                    put(songId, if (songId == item.mediaId) item else item.buildUpon().setMediaId(songId).build())
-                }
-            }
-        }
-    }
+    val itemsBySongId = remember(mediaItems) { favoritesBySongId(mediaItems) }
     val songIds = itemsBySongId.keys
-    val observedStates = if (likeStates == null && enabled && songIds.isNotEmpty()) {
-        val flow = remember(collectionKey, songIds) { LikeStateManager.getLikeStates(songIds.toList()) }
-        key(flow) {
-            flow.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA).value
-        }
-    } else likeStates
+    val observedStates = observeFavoriteStates(likeStates, enabled, songIds, collectionKey)
     val filled = remember(songIds, observedStates) {
         songIds.isNotEmpty() && songIds.all { observedStates?.get(it) == true }
     }
     var pending by remember(collectionKey, kind, songIds, enabled) {
         mutableStateOf<CollectionFavoritesSelection?>(null)
     }
-    var busy by remember(collectionKey, kind) { mutableStateOf(false) }
+    val busy = remember(collectionKey, kind) { mutableStateOf(false) }
 
-    fun runAction(action: suspend () -> Unit) {
-        if (busy) return
-        busy = true
-        scope.launch {
-            try {
-                action()
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                Timber.tag("CollectionFavorites").e(error, "Unable to update collection favorites")
-                Toaster.e(R.string.library_collection_favorites_update_failed)
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    val canAct = enabled && songIds.isNotEmpty() && observedStates != null && !busy && pending == null
+    val canAct = enabled && songIds.isNotEmpty() && observedStates != null && !busy.value && pending == null
     val onOpen by rememberUpdatedState<() -> Unit> {
         if (canAct && requestAllowed()) {
             menuState.hide()
-            runAction {
+            scope.runFavoriteAction(busy) {
                 val selection = withContext(NzikDispatchers.DATA) {
                     if (requestAllowed()) CollectionFavorites.resolve(context, songIds) else null
                 }
@@ -111,18 +85,10 @@ internal fun rememberCollectionFavoritesButton(
             change = selection.change,
             onDismiss = { pending = null },
             onConfirm = {
-                if (pending == selection && !busy && requestAllowed()) {
+                if (pending == selection && !busy.value && requestAllowed()) {
                     pending = null
-                    runAction {
-                        val changed = withContext(NzikDispatchers.DATA) {
-                            if (requestAllowed()) CollectionFavorites.apply(context, itemsBySongId, selection) else 0
-                        }
-                        if (changed > 0 && requestAllowed()) {
-                            Toaster.s(
-                                if (selection.change.like) R.string.library_favorites_added
-                                else R.string.library_favorites_removed
-                            )
-                        }
+                    scope.runFavoriteAction(busy) {
+                        applyFavoriteSelection(context, itemsBySongId, selection, requestAllowed)
                     }
                 }
             },
@@ -130,6 +96,63 @@ internal fun rememberCollectionFavoritesButton(
     }
 
     return remember(canAct, filled) { CollectionFavoritesButton(canAct, filled) { onOpen() } }
+}
+
+private fun favoritesBySongId(mediaItems: List<MediaItem>): Map<String, MediaItem> = buildMap {
+    for (item in mediaItems) {
+        val songId = collectionFavoriteSongId(item.mediaId)
+        if (songId.isNotBlank() && songId !in this) {
+            put(songId, if (songId == item.mediaId) item else item.buildUpon().setMediaId(songId).build())
+        }
+    }
+}
+
+@Composable
+private fun observeFavoriteStates(
+    likeStates: Map<String, Boolean?>?,
+    enabled: Boolean,
+    songIds: Set<String>,
+    collectionKey: Any?,
+): Map<String, Boolean?>? {
+    return if (likeStates == null && enabled && songIds.isNotEmpty()) {
+        val flow = remember(collectionKey, songIds) { LikeStateManager.getLikeStates(songIds.toList()) }
+        key(flow) {
+            flow.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA).value
+        }
+    } else likeStates
+}
+
+private fun CoroutineScope.runFavoriteAction(busy: MutableState<Boolean>, action: suspend () -> Unit) {
+    if (busy.value) return
+    busy.value = true
+    launch {
+        try {
+            action()
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            Timber.tag("CollectionFavorites").e(error, "Unable to update collection favorites")
+            Toaster.e(R.string.library_collection_favorites_update_failed)
+        } finally {
+            busy.value = false
+        }
+    }
+}
+
+private suspend fun applyFavoriteSelection(
+    context: Context,
+    itemsBySongId: Map<String, MediaItem>,
+    selection: CollectionFavoritesSelection,
+    requestAllowed: () -> Boolean,
+) {
+    val changed = withContext(NzikDispatchers.DATA) {
+        if (requestAllowed()) CollectionFavorites.apply(context, itemsBySongId, selection) else 0
+    }
+    if (changed > 0 && requestAllowed()) {
+        Toaster.s(
+            if (selection.change.like) R.string.library_favorites_added
+            else R.string.library_favorites_removed
+        )
+    }
 }
 
 private class CollectionFavoritesButton(

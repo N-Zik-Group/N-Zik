@@ -1,6 +1,8 @@
 package app.n_zik.android.design.image
 
+import android.R as AndroidR
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -23,18 +25,20 @@ import com.yalantis.ucrop.UCropActivity
 import com.yalantis.ucrop.model.AspectRatio
 import com.yalantis.ucrop.view.widget.AspectRatioTextView
 import com.yalantis.ucrop.view.widget.HorizontalProgressWheelView
+
 import app.n_zik.android.R
 import app.n_zik.android.data.settings.colorPaletteModeKey
 import app.n_zik.android.data.settings.colorPaletteNameKey
 import app.n_zik.android.data.settings.customColorKey
 import app.n_zik.android.data.settings.getEnum
 import app.n_zik.android.data.settings.preferences
-import app.n_zik.android.design.theme.options.ColorPaletteMode
-import app.n_zik.android.design.theme.options.ColorPaletteName
+import app.n_zik.android.design.styling.ColorPalette
 import app.n_zik.android.design.styling.applyPitchBlack
 import app.n_zik.android.design.styling.colorPaletteOf
 import app.n_zik.android.design.styling.customColorPalette
 import app.n_zik.android.design.styling.dynamicColorPaletteOf
+import app.n_zik.android.design.theme.options.ColorPaletteMode
+import app.n_zik.android.design.theme.options.ColorPaletteName
 
 /** Adapts NZik's selected palette to uCrop's native controls. */
 internal data class ImageEditorColors(val background: Int, val surface: Int, val text: Int, val accent: Int, val dark: Boolean) {
@@ -83,7 +87,7 @@ internal data class ImageEditorColors(val background: Int, val surface: Int, val
                 AppCompatResources.getDrawable(root.context, drawable)?.mutate(),
             )
         }
-        val colors = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()), intArrayOf(accent, text))
+        val colors = ColorStateList(arrayOf(intArrayOf(AndroidR.attr.state_selected), intArrayOf()), intArrayOf(accent, text))
         fun tint(view: View) {
             if (view is AspectRatioTextView) view.setActiveColor(accent)
             if (view is TextView) view.setTextColor(colors)
@@ -137,7 +141,8 @@ internal data class ImageEditorColors(val background: Int, val surface: Int, val
             val mode = prefs.getEnum(colorPaletteModeKey, ColorPaletteMode.Dark)
             val name = prefs.getEnum(colorPaletteNameKey, ColorPaletteName.Dynamic)
             val systemDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-            val dark = mode == ColorPaletteMode.Dark || (mode == ColorPaletteMode.PitchBlack || mode == ColorPaletteMode.PureBlack) || (mode == ColorPaletteMode.System && systemDark)
+            val black = mode == ColorPaletteMode.PitchBlack || mode == ColorPaletteMode.PureBlack
+            val dark = mode == ColorPaletteMode.Dark || black || mode == ColorPaletteMode.System && systemDark
             var palette = colorPaletteOf(name, mode, systemDark)
             when (name) {
                 ColorPaletteName.CustomColor -> palette = dynamicColorPaletteOf(Color(prefs.getInt(customColorKey, Color.Green.hashCode())), dark)
@@ -146,17 +151,21 @@ internal data class ImageEditorColors(val background: Int, val surface: Int, val
                     .getOrNull()?.let { palette = dynamicColorPaletteOf(Color(it), dark) }
                 else -> Unit
             }
-            if (mode == ColorPaletteMode.PitchBlack || mode == ColorPaletteMode.PureBlack) palette = palette.applyPitchBlack
+            if (black) palette = palette.applyPitchBlack
             // MainActivity publishes the fully resolved artwork palette for non-Compose consumers.
             val dynamic = name == ColorPaletteName.Dynamic && prefs.contains("widget_palette_timestamp")
-            val pureBlack = mode == ColorPaletteMode.PureBlack
-            return if (dynamic) ImageEditorColors(
-                if (pureBlack) Color.Black.toArgb() else prefs.getInt("widget_palette_background1", palette.background1.toArgb()),
-                if (pureBlack) Color.Black.toArgb() else prefs.getInt("widget_palette_background2", palette.background2.toArgb()),
-                if (pureBlack) Color.White.toArgb() else prefs.getInt("widget_palette_text", palette.text.toArgb()),
-                prefs.getInt("widget_palette_accent", palette.accent.toArgb()),
-                pureBlack || prefs.getBoolean("widget_palette_isDark", palette.isDark),
-            ) else ImageEditorColors(palette.background0.toArgb(), palette.background1.toArgb(), palette.text.toArgb(), palette.accent.toArgb(), palette.isDark)
+            if (dynamic) return widgetColors(prefs, palette, mode == ColorPaletteMode.PureBlack)
+            return ImageEditorColors(
+                palette.background0.toArgb(), palette.background1.toArgb(), palette.text.toArgb(), palette.accent.toArgb(), palette.isDark,
+            )
         }
+
+        private fun widgetColors(prefs: SharedPreferences, palette: ColorPalette, pureBlack: Boolean) = ImageEditorColors(
+            if (pureBlack) Color.Black.toArgb() else prefs.getInt("widget_palette_background1", palette.background1.toArgb()),
+            if (pureBlack) Color.Black.toArgb() else prefs.getInt("widget_palette_background2", palette.background2.toArgb()),
+            if (pureBlack) Color.White.toArgb() else prefs.getInt("widget_palette_text", palette.text.toArgb()),
+            prefs.getInt("widget_palette_accent", palette.accent.toArgb()),
+            pureBlack || prefs.getBoolean("widget_palette_isDark", palette.isDark),
+        )
     }
 }

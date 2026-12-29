@@ -1,6 +1,8 @@
 package app.n_zik.android.design.collection
 
 import kotlin.random.Random
+
+import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -27,41 +29,43 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.withContext
+
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.feature.search.components.bar.matchesCollectionSearch
 import app.n_zik.android.app.navigation.tabs.playback.SmartShuffle
 import app.n_zik.android.app.navigation.tabs.playback.showSmartShuffleResult
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.design.loading.InlineCircularLoader
-import app.n_zik.android.data.metadata.hasExplicitPrefix
-import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.formatting.durationTextToMillis
+import app.n_zik.android.core.media.asMediaItem
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.feature.library.options.MaxSongs
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.metadata.hasExplicitPrefix
+import app.n_zik.android.data.settings.maxSongsInQueueKey
 import app.n_zik.android.data.settings.options.RecommendationsNumber
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.recommendationsNumberKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.design.items.SongItem
+import app.n_zik.android.design.items.rememberSongRowArtistCredits
+import app.n_zik.android.design.loading.InlineCircularLoader
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.semiBold
+import app.n_zik.android.design.styling.typography
+import app.n_zik.android.feature.library.options.MaxSongs
+import app.n_zik.android.feature.library.playlists.actions.isSmartShuffleSeed
+import app.n_zik.android.feature.library.playlists.actions.loadLocalPlaylistRecommendations
+import app.n_zik.android.feature.search.components.bar.matchesCollectionSearch
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.controls.excludeMediaItems
+import app.n_zik.android.playback.controls.launchMobileCollectionPlayback
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
 import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
-import app.n_zik.android.design.items.SongItem
-import app.n_zik.android.design.items.rememberSongRowArtistCredits
-import app.n_zik.android.feature.library.playlists.actions.isSmartShuffleSeed
-import app.n_zik.android.feature.library.playlists.actions.loadLocalPlaylistRecommendations
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.typography
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.formatting.durationTextToMillis
-import app.n_zik.android.playback.controls.excludeMediaItems
-import app.n_zik.android.data.settings.maxSongsInQueueKey
-import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.playback.controls.launchMobileCollectionPlayback
-import app.n_zik.android.data.settings.recommendationsNumberKey
-import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.design.styling.semiBold
 import app.n_zik.innertube.Innertube
 
 internal class CollectionSmartShuffle(
@@ -142,20 +146,9 @@ internal fun rememberCollectionSmartShuffle(
         loading = true
         try {
             val isCurrent = { generation == Innertube.browseSessionGeneration.value }
-            val result = withContext(NzikDispatchers.DATA) {
-                if (!isCurrent()) return@withContext emptyList<Song>()
-                val tracks = loadSource?.invoke() ?: source
-                if (!isCurrent()) return@withContext emptyList<Song>()
-                val matches = loadLocalPlaylistRecommendations(tracks, amount, isCurrent = isCurrent) {
-                    !parentalControl || !it.title.hasExplicitPrefix()
-                }.keys.toList()
-                if (!isCurrent()) return@withContext emptyList<Song>()
-                if (player == null || matches.isEmpty()) matches else {
-                    val allowedIds = player.excludeMediaItems(matches.map(Song::asMediaItem), context)
-                        .mapTo(HashSet(), MediaItem::mediaId)
-                    matches.filter { it.id in allowedIds }
-                }
-            }
+            val result = loadShuffleRecommendations(
+                source, loadSource, isCurrent, { amount }, { parentalControl }, player, context,
+            )
             if (!isCurrent()) return@LaunchedEffect
             suggestions = result
             if (reportResult) {
@@ -175,11 +168,35 @@ internal fun rememberCollectionSmartShuffle(
         },
         isActionAvailable = { available && actionEnabled },
     )
+    val showSuggestions = active && available
     return CollectionSmartShuffle(
-        available, active && available, loading, suggestions.takeIf { active && available }.orEmpty(), action,
+        available, showSuggestions, loading, suggestions.takeIf { showSuggestions }.orEmpty(), action,
         deactivate = { active = false },
         maxQueueSize = maxQueueSize.takeUnless { it == MaxSongs.Unlimited }?.toInt(),
     )
+}
+
+private suspend fun loadShuffleRecommendations(
+    source: List<Song>,
+    loadSource: (suspend () -> List<Song>)?,
+    isCurrent: () -> Boolean,
+    amount: () -> RecommendationsNumber,
+    parentalControl: () -> Boolean,
+    player: Player?,
+    context: Context,
+): List<Song> = withContext(NzikDispatchers.DATA) {
+    if (!isCurrent()) return@withContext emptyList<Song>()
+    val tracks = loadSource?.invoke() ?: source
+    if (!isCurrent()) return@withContext emptyList<Song>()
+    val matches = loadLocalPlaylistRecommendations(tracks, amount(), isCurrent = isCurrent) {
+        !parentalControl() || !it.title.hasExplicitPrefix()
+    }.keys.toList()
+    if (!isCurrent()) return@withContext emptyList<Song>()
+    if (player == null || matches.isEmpty()) matches else {
+        val allowedIds = player.excludeMediaItems(matches.map(Song::asMediaItem), context)
+            .mapTo(HashSet(), MediaItem::mediaId)
+        matches.filter { it.id in allowedIds }
+    }
 }
 
 @Composable

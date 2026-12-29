@@ -83,9 +83,10 @@ fun VideoItem(
     disableScrollingText: Boolean,
     likeState: Boolean? = null
 ) {
-    ItemContainer(
+    MediaItemContainer(
         alternative = alternative,
         thumbnailSizeDp = thumbnailWidthDp,
+        artwork = MediaArtwork(thumbnailShape(), thumbnailWidthDp, alternative, height = thumbnailHeightDp),
         modifier = modifier
     ) {
         Box {

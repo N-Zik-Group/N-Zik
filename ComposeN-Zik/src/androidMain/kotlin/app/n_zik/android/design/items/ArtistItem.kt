@@ -131,9 +131,10 @@ fun ArtistItem(
     showDeviceBadge: Boolean = false,
     thumbnailOverlay: @Composable () -> Unit = {}
 ) {
-    ItemContainer(
+    MediaItemContainer(
         alternative = alternative,
         thumbnailSizeDp = thumbnailSizeDp,
+        artwork = MediaArtwork(artistThumbnailShape(), if (alternative) Dp.Unspecified else thumbnailSizeDp, alternative),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
     ) {

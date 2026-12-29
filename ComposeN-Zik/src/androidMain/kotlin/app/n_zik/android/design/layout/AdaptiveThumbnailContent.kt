@@ -17,13 +17,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
-import app.n_zik.android.design.glass.material.surfaces.glassImageShapeIntersection
 import app.n_zik.android.design.loading.ArtworkShimmerPlaceholder
 import app.n_zik.android.design.loading.ShimmerFade
 import app.n_zik.android.design.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.design.styling.thumbnailShape
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.thumbnailSizeDpKey
 
@@ -35,16 +33,16 @@ fun adaptiveThumbnailContent(
     BoxWithConstraints(contentAlignment = Alignment.Center) {
         val thumbnailPaddingDp by rememberPreference(thumbnailSizeDpKey, 85f)
 
+        val shape = thumbnailShape()
         val modifier = Modifier
             .padding(horizontal = thumbnailPaddingDp.dp)
             .padding(top = 16.dp)
-            .clip(thumbnailShape())
-            .clip(uiRoundnessShape())
+            .clip(shape)
 
         val showShimmer = isLoading || forceLoadingShimmerPreview()
         if (!showShimmer) {
             ImageCacheFactory.AsyncImage(
-                shape = glassImageShapeIntersection(thumbnailShape(), uiRoundnessShape()),
+                shape = shape,
                 thumbnailUrl = url,
                 modifier = modifier
             )
