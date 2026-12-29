@@ -3,6 +3,7 @@ package app.n_zik.android.design.glass.overlay
 import kotlin.math.roundToInt
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -107,6 +108,8 @@ import app.n_zik.android.design.glass.menu.GLASS_MENU_CLOSE_DURATION_MS
 import app.n_zik.android.design.glass.menu.GLASS_MENU_OPEN_DURATION_MS
 import app.n_zik.android.design.glass.menu.GlassMenuCloseEasing
 import app.n_zik.android.design.glass.menu.GlassMenuOpenEasing
+import app.n_zik.android.design.glass.menu.GlassMenuPlacement
+import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.design.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.design.glass.menu.glassMenuContentAlpha
 import app.n_zik.android.design.glass.menu.glassMenuFrame
@@ -239,29 +242,16 @@ private fun GlassOverlayEntry(host: GlassMenuHostState, entry: GlassMenuEntry) {
     LaunchedEffect(entry.id) { focus.requestFocus() }
     val motion = isGlassMotionAllowed()
     val progress = remember(entry.id) { Animatable(if (motion) 0f else 1f) }
-    val glassEnabled = entry.settings.usesGlassMaterial(GlassArea.Dropdowns)
-    val nativeColor = entry.containerColor ?: MenuDefaults.containerColor
-    // Native child controls sample only the theme fill, never their own visible menu capture.
-    val nativeMaterial = rememberCanvasBackdrop { drawRect(nativeColor) }
-    val dimmingAlpha = if (glassEnabled) entry.settings.menuDimming * progress.value.coerceIn(0f, 1f) else 0f
-    val dimmedSource = rememberGlassDimmedBackdrop(source, dimmingAlpha)
-    val completedBackdrop = if (dimmedSource != null) rememberCombinedBackdrop(dimmedSource, visibleMenu) else visibleMenu
+    val surfaces = rememberOverlaySurfaces(entry, source, visibleMenu, progress)
+    val glassEnabled = surfaces.glassEnabled
+    val nativeColor = surfaces.nativeColor
+    val dimmingAlpha = surfaces.dimmingAlpha
+    val dimmedSource = surfaces.dimmedSource
+    val nativeMaterial = surfaces.nativeMaterial
     var menuSize by remember(entry.id) { mutableStateOf(IntSize.Zero) }
     var rootOffset by remember { mutableStateOf<IntOffset?>(null) }
     val ready = menuSize != IntSize.Zero && rootOffset != null
-    val generation = host.exitGeneration
-    LaunchedEffect(entry.id, entry.visible, generation, motion, ready) {
-        if (!ready && entry.visible) return@LaunchedEffect
-        if (!motion) progress.snapTo(if (entry.visible) 1f else 0f)
-        else progress.animateTo(
-            if (entry.visible) 1f else 0f,
-            tween(
-                if (entry.visible) GLASS_MENU_OPEN_DURATION_MS else GLASS_MENU_CLOSE_DURATION_MS,
-                easing = if (entry.visible) GlassMenuOpenEasing else GlassMenuCloseEasing,
-            ),
-        )
-        if (!entry.visible) host.clear(entry.id, generation)
-    }
+    OverlayAnimation(host, entry, progress, motion, ready)
     fun dismiss() {
         host.hide(entry.id)
         entry.onDismiss()
@@ -292,30 +282,12 @@ private fun GlassOverlayEntry(host: GlassMenuHostState, entry: GlassMenuEntry) {
             val localAnchor = entry.anchor.translate(-origin.x.toFloat(), -origin.y.toFloat())
             val returnAnchor = glassMenuReturnAnchor(entry).translate(-origin.x.toFloat(), -origin.y.toFloat())
             val sharedTrigger = entry.trigger != null
-            val navigationPosition = NavigationBarPosition.current()
-            val railWidth = with(density) { Dimensions.navigationRailWidth.toPx() }
-            val isLeftRailTrigger = sharedTrigger && navigationPosition == NavigationBarPosition.Left &&
-                localAnchor.right <= railWidth
-            val isRightRailTrigger = sharedTrigger && navigationPosition == NavigationBarPosition.Right &&
-                localAnchor.left >= window.width - railWidth
-            val railOffset = localAnchor.width.roundToInt() + with(density) { 4.dp.roundToPx() }
-            val direction = LocalLayoutDirection.current
-            val placement = placeGlassMenu(
-                localAnchor, menuSize, window, margin, direction, sharedTrigger,
-                anchorFraction = if (isLeftRailTrigger || isRightRailTrigger) {
-                    railAnchorFraction(isLeftRailTrigger, direction)
-                } else entry.trigger?.menuAnchorFraction ?: 1f,
-                anchorOffsetX = when {
-                    isLeftRailTrigger -> railOffset
-                    isRightRailTrigger -> -railOffset
-                    else -> 0
-                },
-            )
+            val placement = overlayPlacement(entry, localAnchor, menuSize, window, margin)
             val target = Rect(
                 placement.offset.x.toFloat(), placement.offset.y.toFloat(),
                 (placement.offset.x + menuSize.width).toFloat(), (placement.offset.y + menuSize.height).toFloat(),
             )
-            val fraction = if (motion) progress.value else if (entry.visible) 1f else 0f
+            val fraction = menuFraction(motion, progress, entry.visible)
             val frame = glassMenuFrame(returnAnchor, target, fraction, window)
             SideEffect {
                 // Do not hide the real button before both measurement and safe-area origin exist.
@@ -334,11 +306,12 @@ private fun GlassOverlayEntry(host: GlassMenuHostState, entry: GlassMenuEntry) {
                 depth = (entry.settings.depth * (1f + .35f * frame.refractionPulse)).coerceAtMost(1f),
                 amount = (entry.settings.amount * (1f + .35f * frame.refractionPulse)).coerceAtMost(1f),
             )
+            val contentBackdrop = if (glassEnabled) menuMaterial else nativeMaterial
             CompositionLocalProvider(
                 LocalGlassBackdrop provides dimmedSource,
                 LocalGlassMaterialSource provides if (glassEnabled) dimmedSource else nativeMaterial,
-                LocalGlassOverlayBackdrop provides completedBackdrop,
-                LocalGlassContainerBackdrop provides if (glassEnabled) menuMaterial else nativeMaterial,
+                LocalGlassOverlayBackdrop provides surfaces.completedBackdrop,
+                LocalGlassContainerBackdrop provides contentBackdrop,
                 LocalGlassDropdownBackdropOwner provides remember(host, entry.id, source) {
                     GlassDropdownBackdropOwner(host, entry.id, source)
                 },
@@ -354,28 +327,10 @@ private fun GlassOverlayEntry(host: GlassMenuHostState, entry: GlassMenuEntry) {
                             .layerBackdrop(visibleMenu)
                             .glassOverlayPaint((if (glassEnabled) entry.settings.film else nativeColor.alpha) * paneAlpha)
                             .semantics { paneTitle = menuPaneTitle }
-                            .pointerInput(entry.id) {
-                                // Keep taps in the pane's padding away from the outside-dismiss sibling.
-                                awaitPointerEventScope {
-                                    while (true) awaitPointerEvent(PointerEventPass.Final)
-                                }
-                            }
-                            .then(if (entry.visible) Modifier else Modifier.clearAndSetSemantics { }
-                                .pointerInput(Unit) {
-                                    awaitPointerEventScope {
-                                        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                                    }
-                                })
-                            .then(if (glassEnabled) Modifier.glassMaterial(
-                                settings, shape, menu = true, highlightAlpha = .3f, excludeBottomRim = false,
-                                filmColor = entry.containerColor,
-                                menuFilmProgress = if (sharedTrigger) fraction else 1f,
-                                blurRadiusDp = settings.blur * if (sharedTrigger) .5f + .5f * fraction else 1f,
-                                backdropScale = if (sharedTrigger) lerp(.4f, glassResolutionScale(settings.blur), fraction) else null,
-                                exportedBackdrop = menuMaterial,
-                            ) else Modifier.clip(shape)
-                                .background(nativeColor)
-                                .glassAreaContour(settings, GlassArea.Dropdowns, shape)),
+                            .interceptOverlayInput(entry)
+                            .overlayPaneSurface(
+                                entry, settings, glassEnabled, shape, fraction, menuMaterial, nativeColor,
+                            ),
                         contentModifier = if (sharedTrigger) entry.modifier.heightIn(
                             max = with(density) {
                                 maxOf(localAnchor.top, window.height - localAnchor.bottom)
@@ -385,25 +340,131 @@ private fun GlassOverlayEntry(host: GlassMenuHostState, entry: GlassMenuEntry) {
                         pivot = placement.pivot,
                         onFinalSize = { menuSize = it },
                         content = {
-                            // The pane exports before its foreground. Descendant badges see
-                            // that visible plate without redirecting the pane to its own export.
-                            CompositionLocalProvider(LocalGlassMaterialSource provides
-                                if (glassEnabled) menuMaterial else nativeMaterial) {
-                                val column = this
-                                val fill = if (glassEnabled) glassFilmColor(settings, entry.containerColor,
-                                    progress = if (sharedTrigger) fraction else 1f) else nativeColor
-                                val surface = effectiveSurfaceColor(surfaceBackdropColor(), fill,
-                                    Color.Black.copy(alpha = dimmingAlpha))
-                                GlassArtworkContent(settings, glassEnabled, surface) { entry.content(column) }
-                            }
+                            OverlayContent(
+                                entry, settings, glassEnabled, contentBackdrop,
+                                fraction, nativeColor, dimmingAlpha,
+                            )
                         },
                     )
-                    if (ready) entry.trigger?.content?.let { sourceContent ->
-                        GlassMenuSource(fraction, returnAnchor, frame.bounds, sourceContent)
-                    }
+                    OverlaySource(entry, ready, fraction, returnAnchor, frame.bounds)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OverlayAnimation(
+    host: GlassMenuHostState,
+    entry: GlassMenuEntry,
+    progress: Animatable<Float, AnimationVector1D>,
+    motion: Boolean,
+    ready: Boolean,
+) {
+    val generation = host.exitGeneration
+    LaunchedEffect(entry.id, entry.visible, generation, motion, ready) {
+        if (!ready && entry.visible) return@LaunchedEffect
+        if (!motion) progress.snapTo(if (entry.visible) 1f else 0f)
+        else progress.animateTo(
+            if (entry.visible) 1f else 0f,
+            tween(
+                if (entry.visible) GLASS_MENU_OPEN_DURATION_MS else GLASS_MENU_CLOSE_DURATION_MS,
+                easing = if (entry.visible) GlassMenuOpenEasing else GlassMenuCloseEasing,
+            ),
+        )
+        if (!entry.visible) host.clear(entry.id, generation)
+    }
+}
+
+@Composable
+private fun overlayPlacement(
+    entry: GlassMenuEntry,
+    localAnchor: Rect,
+    menuSize: IntSize,
+    window: IntSize,
+    margin: Int,
+): GlassMenuPlacement {
+    val density = LocalDensity.current
+    val sharedTrigger = entry.trigger != null
+    val navigationPosition = NavigationBarPosition.current()
+    val railWidth = with(density) { Dimensions.navigationRailWidth.toPx() }
+    val isLeftRailTrigger = sharedTrigger && navigationPosition == NavigationBarPosition.Left &&
+        localAnchor.right <= railWidth
+    val isRightRailTrigger = sharedTrigger && navigationPosition == NavigationBarPosition.Right &&
+        localAnchor.left >= window.width - railWidth
+    val railOffset = localAnchor.width.roundToInt() + with(density) { 4.dp.roundToPx() }
+    val direction = LocalLayoutDirection.current
+    return placeGlassMenu(
+        localAnchor, menuSize, window, margin, direction, sharedTrigger,
+        anchorFraction = if (isLeftRailTrigger || isRightRailTrigger) {
+            railAnchorFraction(isLeftRailTrigger, direction)
+        } else entry.trigger?.menuAnchorFraction ?: 1f,
+        anchorOffsetX = when {
+            isLeftRailTrigger -> railOffset
+            isRightRailTrigger -> -railOffset
+            else -> 0
+        },
+    )
+}
+
+private fun Modifier.interceptOverlayInput(entry: GlassMenuEntry): Modifier {
+    return pointerInput(entry.id) {
+        // Keep taps in the pane's padding away from the outside-dismiss sibling.
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Final)
+        }
+    }
+    .then(if (entry.visible) Modifier else Modifier.clearAndSetSemantics { }
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            }
+        })
+}
+
+@Composable
+private fun Modifier.overlayPaneSurface(
+    entry: GlassMenuEntry,
+    settings: GlassSettings,
+    glassEnabled: Boolean,
+    shape: Shape,
+    fraction: Float,
+    menuMaterial: LayerBackdrop,
+    nativeColor: Color,
+): Modifier {
+    val sharedTrigger = entry.trigger != null
+    return then(if (glassEnabled) Modifier.glassMaterial(
+        settings, shape, menu = true, highlightAlpha = .3f, excludeBottomRim = false,
+        filmColor = entry.containerColor,
+        menuFilmProgress = if (sharedTrigger) fraction else 1f,
+        blurRadiusDp = settings.blur * if (sharedTrigger) .5f + .5f * fraction else 1f,
+        backdropScale = if (sharedTrigger) lerp(.4f, glassResolutionScale(settings.blur), fraction) else null,
+        exportedBackdrop = menuMaterial,
+    ) else Modifier.clip(shape)
+        .background(nativeColor)
+        .glassAreaContour(settings, GlassArea.Dropdowns, shape))
+}
+
+@Composable
+private fun ColumnScope.OverlayContent(
+    entry: GlassMenuEntry,
+    settings: GlassSettings,
+    glassEnabled: Boolean,
+    material: Backdrop,
+    fraction: Float,
+    nativeColor: Color,
+    dimmingAlpha: Float,
+) {
+    // The pane exports before its foreground. Descendant badges see
+    // that visible plate without redirecting the pane to its own export.
+    CompositionLocalProvider(LocalGlassMaterialSource provides
+        material) {
+        val column = this
+        val fill = if (glassEnabled) glassFilmColor(settings, entry.containerColor,
+            progress = if (entry.trigger != null) fraction else 1f) else nativeColor
+        val surface = effectiveSurfaceColor(surfaceBackdropColor(), fill,
+            Color.Black.copy(alpha = dimmingAlpha))
+        GlassArtworkContent(settings, glassEnabled, surface) { entry.content(column) }
     }
 }
 
@@ -488,3 +549,46 @@ internal fun overlayPaneAlpha(ready: Boolean, sharedTrigger: Boolean, fraction: 
 
 internal fun railAnchorFraction(leftRail: Boolean, direction: LayoutDirection): Float =
     if (leftRail == (direction == LayoutDirection.Ltr)) 0f else 1f
+
+@Composable
+private fun rememberOverlaySurfaces(
+    entry: GlassMenuEntry,
+    source: Backdrop?,
+    visibleMenu: LayerBackdrop,
+    progress: Animatable<Float, AnimationVector1D>,
+): OverlaySurfaces {
+    val glassEnabled = entry.settings.usesGlassMaterial(GlassArea.Dropdowns)
+    val nativeColor = entry.containerColor ?: MenuDefaults.containerColor
+    // Native child controls sample only the theme fill, never their own visible menu capture.
+    val nativeMaterial = rememberCanvasBackdrop { drawRect(nativeColor) }
+    val dimmingAlpha = if (glassEnabled) entry.settings.menuDimming * progress.value.coerceIn(0f, 1f) else 0f
+    val dimmedSource = rememberGlassDimmedBackdrop(source, dimmingAlpha)
+    val completedBackdrop = if (dimmedSource != null) rememberCombinedBackdrop(dimmedSource, visibleMenu) else visibleMenu
+    return OverlaySurfaces(glassEnabled, nativeColor, nativeMaterial, dimmingAlpha, dimmedSource, completedBackdrop)
+}
+
+private class OverlaySurfaces(
+    val glassEnabled: Boolean,
+    val nativeColor: Color,
+    val nativeMaterial: Backdrop,
+    val dimmingAlpha: Float,
+    val dimmedSource: Backdrop?,
+    val completedBackdrop: Backdrop,
+)
+
+@Composable
+private fun OverlaySource(
+    entry: GlassMenuEntry,
+    ready: Boolean,
+    fraction: Float,
+    returnAnchor: Rect,
+    bounds: Rect,
+) {
+    if (ready) entry.trigger?.content?.let { sourceContent ->
+        GlassMenuSource(fraction, returnAnchor, bounds, sourceContent)
+    }
+}
+
+private fun menuFraction(motion: Boolean, progress: Animatable<Float, AnimationVector1D>, visible: Boolean): Float {
+    return if (motion) progress.value else if (visible) 1f else 0f
+}

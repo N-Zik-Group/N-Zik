@@ -14,10 +14,14 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,9 +51,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import app.n_zik.android.R
+import app.n_zik.android.design.glass.feedback.GlassRippleProvider
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassAreaMode
 import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.design.glass.actions.GlassActionCellWidth
 import app.n_zik.android.design.glass.actions.GlassStandaloneActionSize
 import app.n_zik.android.app.navigation.header.TabToolBar
@@ -322,6 +328,67 @@ internal class GlassToolbarBoundsScenarios(
         compose.onNodeWithContentDescription("inline.7").performTouchInput { click() }
         compose.onNodeWithTag("narrow.row").assertWidthIsEqualTo(176.dp)
         compose.runOnIdle { assertEquals(1, lastClicks) }
+    }
+
+    fun verifyMeasuredRows() {
+        val width = mutableStateOf(290)
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        val glass = mutableStateOf(false)
+        val loading = mutableStateOf(false)
+        val clicks = mutableListOf<Int>()
+        compose.setContent {
+            val options = settings.copy(enabled = glass.value, jellyEnabled = false)
+            val rowWidth = with(LocalDensity.current) { width.value.toDp() }
+            AppearanceProvider {
+                CompositionLocalProvider(LocalLayoutDirection provides direction.value, LocalGlassPreviewSettings provides options) {
+                    GlassRippleProvider(options) {
+                        GlassToolbarRow(6, Modifier.width(rowWidth).testTag("measured"), options,
+                            compact = true, expandToWidth = true, cellHeight = 48.dp) {
+                            repeat(6) { index ->
+                                if (index == 0 && loading.value) check(GlassToolbarLoading())
+                                else GlassToolbarIcon(painterResource(R.drawable.play), Color.White, 32.dp, true,
+                                    onClick = { clicks.add(index) }, contentDescription = "measured.$index")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (enabled in listOf(false, true)) for (layout in LayoutDirection.entries) for (pixels in listOf(290, 292)) {
+            compose.runOnIdle {
+                glass.value = enabled
+                direction.value = layout
+                width.value = pixels
+                loading.value = false
+                clicks.clear()
+            }
+            val cells = List(6, ::measuredCell)
+            val row = compose.onNodeWithTag("measured")
+            val bounds = row.fetchSemanticsNode().boundsInRoot
+            assertEquals(pixels.toFloat(), bounds.width, 0f)
+            assertFullRow(bounds, cells, layout)
+            row.performTouchInput { click(Offset(if (layout == LayoutDirection.Ltr) pixels - 1f else 1f, center.y)) }
+            compose.runOnIdle {
+                assertEquals(listOf(5), clicks)
+                loading.value = true
+            }
+            compose.onNodeWithContentDescription("measured.0").assertDoesNotExist()
+            for (index in 1..5) assertEquals("Loading must keep its allocated pixels", cells[index], measuredCell(index))
+        }
+    }
+
+    private fun measuredCell(index: Int): Rect = compose.onNodeWithContentDescription("measured.$index")
+        .assertHeightIsEqualTo(48.dp).fetchSemanticsNode().boundsInRoot
+
+    private fun assertFullRow(row: Rect, cells: List<Rect>, direction: LayoutDirection) {
+        val ordered = if (direction == LayoutDirection.Ltr) cells else cells.reversed()
+        var left = row.left
+        for (cell in ordered) {
+            assertEquals("No gaps between cells", left, cell.left, 0f)
+            assertTrue("No cropped cell at ${row.width}px", cell.width in 48f..49f)
+            left = cell.right
+        }
+        assertEquals("The last cell reaches the shared edge", row.right, left, 0f)
     }
 
     fun `queue item shape override reaches standalone pane and grouped overflow cell without changing their seats`() {

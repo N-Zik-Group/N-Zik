@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -74,8 +75,10 @@ internal fun toolbarItemShape(override: Shape? = null): Shape = override ?: uiRo
 
 private data class ToolbarStyle(val count: Int, val settings: GlassSettings,
     val cellWidth: Dp = GlassActionCellWidth, val wide: Boolean = false, val itemShape: Shape? = null,
-    val compact: Boolean = false, val grouped: Boolean = false, val cellHeight: Dp = GlassActionCellHeight) {
-    val actionWidth get() = if (count == 1 && !(compact && wide)) cellHeight else cellWidth
+    val compact: Boolean = false, val grouped: Boolean = false, val cellHeight: Dp = GlassActionCellHeight,
+    val rowSize: Modifier? = null) {
+    private val actionWidth get() = if (count == 1 && !(compact && wide)) cellHeight else cellWidth
+    val actionSize get() = rowSize ?: Modifier.size(actionWidth, cellHeight)
 }
 private val LocalToolbarStyle = staticCompositionLocalOf<ToolbarStyle?> { null }
 
@@ -159,27 +162,40 @@ fun GlassToolbarRow(
         return
     }
     BoxWithConstraints(modifier) {
-        val cellWidth = if (constraints.hasBoundedWidth && (actionCount > 1 || compact && expandToWidth))
-            (maxWidth / actionCount).let { if (expandToWidth) it else it.coerceAtMost(GlassActionCellWidth) }
-            else GlassActionCellWidth
-        CompositionLocalProvider(LocalToolbarStyle provides ToolbarStyle(actionCount, settings, cellWidth,
-            expandToWidth, itemShape, compact, cellHeight = cellHeight)) {
-            if (actionCount == 1) Row(verticalAlignment = Alignment.CenterVertically, content = content)
-            else if (!material) Row(Modifier.width(cellWidth * actionCount),
-                verticalAlignment = Alignment.CenterVertically, content = content)
-            else {
-                // Fit every inline action: dragging a button belongs to that button,
-                // so no actions may depend on scrolling through the capsule.
-                GlassActionGroup(settings, GlassArea.ActionButtons,
-                    modifier = Modifier.width(cellWidth * actionCount), separatorBefore = emptySet()) {
-                    Row(Modifier.glassActionGroupSeparators(
-                        settings, GlassArea.ActionButtons, cellWidth,
-                        separatorBefore = if (trailingSeparator) separatorBefore + (actionCount - 1) else separatorBefore,
-                    ), verticalAlignment = Alignment.CenterVertically, content = content)
-                }
+        val cellWidth = toolbarCellWidth(constraints.hasBoundedWidth, maxWidth, actionCount, compact, expandToWidth)
+        val cells: @Composable RowScope.() -> Unit = {
+            // Let Row assign the remaining pixels. Explicit caller sizes still take precedence.
+            val rowSize = if (actionCount == 1) null else Modifier.weight(1f, fill = false).fillMaxWidth().height(cellHeight)
+            CompositionLocalProvider(LocalToolbarStyle provides ToolbarStyle(actionCount, settings, cellWidth,
+                expandToWidth, itemShape, compact, cellHeight = cellHeight, rowSize = rowSize)) { content() }
+        }
+        if (actionCount == 1) Row(verticalAlignment = Alignment.CenterVertically, content = cells)
+        else if (!material) Row(Modifier.width(cellWidth * actionCount),
+            verticalAlignment = Alignment.CenterVertically, content = cells)
+        else {
+            // Fit every inline action: dragging a button belongs to that button,
+            // so no actions may depend on scrolling through the capsule.
+            GlassActionGroup(settings, GlassArea.ActionButtons,
+                modifier = Modifier.width(cellWidth * actionCount), separatorBefore = emptySet()) {
+                Row(Modifier.glassActionGroupSeparators(
+                    settings, GlassArea.ActionButtons, cellWidth,
+                    separatorBefore = if (trailingSeparator) separatorBefore + (actionCount - 1) else separatorBefore,
+                ), verticalAlignment = Alignment.CenterVertically, content = cells)
             }
         }
     }
+}
+
+private fun toolbarCellWidth(
+    bounded: Boolean,
+    maxWidth: Dp,
+    actionCount: Int,
+    compact: Boolean,
+    expandToWidth: Boolean,
+): Dp {
+    return if (bounded && (actionCount > 1 || compact && expandToWidth))
+        (maxWidth / actionCount).let { if (expandToWidth) it else it.coerceAtMost(GlassActionCellWidth) }
+        else GlassActionCellWidth
 }
 
 /** Returns false outside a Glass toolbar so the caller can execute its native renderer. */
@@ -206,7 +222,7 @@ fun GlassToolbarColumn(
 @Composable
 fun GlassToolbarLoading(): Boolean {
     val style = LocalToolbarStyle.current ?: return false
-    Box(Modifier.size(style.actionWidth, style.cellHeight),
+    Box(style.actionSize,
         contentAlignment = Alignment.Center) {
         InlineCircularLoader(Modifier.size(GlassActionIconSize), color = toolbarForeground(style, colorPalette().text))
     }
@@ -236,15 +252,16 @@ fun GlassToolbarIcon(
     val itemShape = toolbarItemShape(style.itemShape)
     val foreground = toolbarForeground(style, tint, enabled)
     val glyph: @Composable () -> Unit = {
-        val iconSize = if (style.wide && !style.compact) (size - 8.dp).coerceIn(GlassActionIconSize, 24.dp) else GlassActionIconSize
-        ToolbarGlyph(icon, contentDescription, Modifier.size(iconSize).then(if (modifierOnContainer || style.compact) Modifier else modifier),
-            tint = if (enabled) foreground else foreground.copy(alpha = .5f), glyphKey = glyphKey)
+        ToolbarItemGlyph(
+            style, size, icon, contentDescription, modifier, modifierOnContainer, enabled, foreground, glyphKey,
+        )
     }
     // Collection rows own the complete cell. Legacy per-icon padding must not
     // enlarge a cell after the row has divided its available width.
     val containerModifier = if (modifierOnContainer && !style.compact) stateSemantics.then(modifier) else stateSemantics
+    val dimensions = containerModifier.then(style.actionSize)
     if (style.compact && !style.settings.usesGlassMaterial(GlassArea.ActionButtons)) {
-        Box(containerModifier.size(style.actionWidth, style.cellHeight).clip(itemShape)
+        Box(dimensions.clip(itemShape)
             .glassAreaContour(style.settings, GlassArea.ActionButtons, itemShape)
             .combinedClickable(remember { MutableInteractionSource() },
                 glassGlobalIndication(nativeControlIndication()), enabled = enabled, role = Role.Button,
@@ -253,13 +270,12 @@ fun GlassToolbarIcon(
         return true
     }
     if (style.count == 1 && enabled) {
-        LiquidButton(onClick, backdrop, containerModifier.size(style.actionWidth, style.cellHeight),
+        LiquidButton(onClick, backdrop, dimensions,
             onLongClick = holdAction, onLongClickLabel = holdLabel,
             settings = style.settings.forArea(GlassArea.ActionButtons),
             filmColor = glassActionFilmColor(),
             contentHeight = style.cellHeight, contentPadding = 0.dp, shape = itemShape, content = { glyph() })
     } else {
-        val dimensions = containerModifier.size(style.actionWidth, style.cellHeight)
         val surface = if (style.count == 1) dimensions.glassMaterial(
             style.settings.forArea(GlassArea.ActionButtons), itemShape,
             ownBackdrop = backdrop,
@@ -270,6 +286,23 @@ fun GlassToolbarIcon(
             shape = itemShape) { glyph() }
     }
     return true
+}
+
+@Composable
+private fun ToolbarItemGlyph(
+    style: ToolbarStyle,
+    size: Dp,
+    icon: Painter,
+    contentDescription: String?,
+    modifier: Modifier,
+    modifierOnContainer: Boolean,
+    enabled: Boolean,
+    foreground: Color,
+    glyphKey: Any?,
+) {
+    val iconSize = if (style.wide && !style.compact) (size - 8.dp).coerceIn(GlassActionIconSize, 24.dp) else GlassActionIconSize
+    ToolbarGlyph(icon, contentDescription, Modifier.size(iconSize).then(if (modifierOnContainer || style.compact) Modifier else modifier),
+        tint = if (enabled) foreground else foreground.copy(alpha = .5f), glyphKey = glyphKey)
 }
 
 @Composable

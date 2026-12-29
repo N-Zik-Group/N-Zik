@@ -2,6 +2,7 @@ package app.n_zik.android.design.glass.controls
 
 import kotlin.math.abs
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -15,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +36,8 @@ import kotlinx.coroutines.flow.first
 import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.glass.policy.GlassArea
 import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.backdrop.Backdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberCombinedBackdrop
@@ -69,54 +73,24 @@ internal fun GlassSwitch(
     val gesture = rememberSwitchGestureState(checked, enabled)
     val policy = settings.interactionPolicy()
     val jelly = if (motion) policy.jellyIntensity else 0f
-    val position = remember { Animatable(if (checked) 1f else 0f, .001f) }
     val target = if (gesture.dragging) gesture.position else if (checked) 1f else 0f
-    LaunchedEffect(target, motion) {
-        if (motion) position.animateTo(target, spring(1f, 1000f, .001f)) else position.snapTo(target)
-    }
+    val position = rememberSwitchPosition(checked, target, motion)
     val held = pressed || gesture.dragging
-    var enlarged by remember { mutableStateOf(false) }
-    // DampedDragAnimation.press / release: external transitions press too; release
-    // waits one frame and keeps the lens enlarged until within 2.5% of its target.
-    LaunchedEffect(target, held, motion) {
-        if (!motion) { enlarged = false; return@LaunchedEffect }
-        if (held || abs(position.value - target) > .001f) enlarged = true
-        if (!held) {
-            withFrameNanos { }
-            snapshotFlow { abs(position.value - position.targetValue) }.first { it < .025f }
-            enlarged = false
-        }
-    }
-    val pressProgress by animateFloatAsState(if (enlarged) 1f else 0f,
-        if (motion) spring(1f, 1000f, .001f) else snap(), label = "glassSwitchPress")
-    val thumbScaleX by animateFloatAsState(if (enlarged) 1.5f else 1f,
-        spring(.6f, 250f, .001f), label = "glassSwitchScaleX")
-    val thumbScaleY by animateFloatAsState(if (enlarged) 1.5f else 1f,
-        spring(.7f, 250f, .001f), label = "glassSwitchScaleY")
+    val press = rememberSwitchPress(position, target, held, motion)
+    val pressProgress by press.progress
+    val thumbScaleX by press.scaleX
+    val thumbScaleY by press.scaleY
     val velocity by animateFloatAsState(if (gesture.dragging) position.velocity / 50f else 0f,
         spring(.5f, 300f, .01f), label = "glassSwitchVelocity")
     val palette = colorPalette()
     val track = lerp(palette.red, palette.accent, position.value)
-    val elevation = LocalGlassGroupElevation.current
-    val owner = remember { Any() }
     val expanded = pressProgress > 0f && jelly > 0f
-    DisposableEffect(elevation, expanded) {
-        if (expanded) elevation?.acquire(owner)
-        onDispose { elevation?.release(owner) }
-    }
+    SwitchElevation(expanded)
     val material = settings.usesGlassMaterial(GlassArea.Switches)
-    val background = colorPalette().background0
-    val drawBackground: DrawScope.() -> Unit = remember(background) { { drawRect(background) } }
-    // Only an exported container or an independent canvas is safe from self-sampling.
-    val container = LocalGlassContainerBackdrop.current
-    val backdrop = if (material) when {
-        container is RenderedMaterialBackdrop -> container
-        container != null -> LocalGlassMaterialSource.current ?: container
-        else -> rememberCanvasBackdrop(drawBackground)
-    } else null
-    val trackBackdrop = if (material) rememberLayerBackdrop() else null
-    val thumbBackdrop = if (backdrop != null && trackBackdrop != null)
-        rememberCombinedBackdrop(backdrop, trackBackdrop) else null
+    val layers = rememberSwitchLayers(material)
+    val backdrop = layers.base
+    val trackBackdrop = layers.track
+    val thumbBackdrop = layers.thumb
     val input = Modifier.switchInput(checked, onCheckedChange, enabled, interactions, gesture, position.value, 20.dp)
     Box(modifier.then(input).zIndex(if (expanded) 3f else 0f), contentAlignment = Alignment.Center) {
         Box(Modifier.size(64.dp, 28.dp).alpha(if (enabled) 1f else .38f)) {
@@ -142,4 +116,76 @@ internal fun GlassSwitch(
                     1f - pressProgress * maxOf(policy.rippleIntensity, jelly) else 1f), CircleShape))
         }
     }
+}
+
+@Composable
+private fun rememberSwitchPress(
+    position: Animatable<Float, AnimationVector1D>,
+    target: Float,
+    held: Boolean,
+    motion: Boolean,
+): SwitchPress {
+    var enlarged by remember { mutableStateOf(false) }
+    // DampedDragAnimation.press / release: external transitions press too; release
+    // waits one frame and keeps the lens enlarged until within 2.5% of its target.
+    LaunchedEffect(target, held, motion) {
+        if (!motion) { enlarged = false; return@LaunchedEffect }
+        if (held || abs(position.value - target) > .001f) enlarged = true
+        if (!held) {
+            withFrameNanos { }
+            snapshotFlow { abs(position.value - position.targetValue) }.first { it < .025f }
+            enlarged = false
+        }
+    }
+    val pressProgress = animateFloatAsState(if (enlarged) 1f else 0f,
+        if (motion) spring(1f, 1000f, .001f) else snap(), label = "glassSwitchPress")
+    val thumbScaleX = animateFloatAsState(if (enlarged) 1.5f else 1f,
+        spring(.6f, 250f, .001f), label = "glassSwitchScaleX")
+    val thumbScaleY = animateFloatAsState(if (enlarged) 1.5f else 1f,
+        spring(.7f, 250f, .001f), label = "glassSwitchScaleY")
+    return SwitchPress(pressProgress, thumbScaleX, thumbScaleY)
+}
+
+private class SwitchPress(val progress: State<Float>, val scaleX: State<Float>, val scaleY: State<Float>)
+
+private class SwitchLayers(val base: Backdrop?, val track: LayerBackdrop?, val thumb: Backdrop?)
+
+@Composable
+private fun rememberSwitchLayers(material: Boolean): SwitchLayers {
+    val background = colorPalette().background0
+    val drawBackground: DrawScope.() -> Unit = remember(background) { { drawRect(background) } }
+    // Only an exported container or an independent canvas is safe from self-sampling.
+    val container = LocalGlassContainerBackdrop.current
+    val backdrop = if (material) when {
+        container is RenderedMaterialBackdrop -> container
+        container != null -> LocalGlassMaterialSource.current ?: container
+        else -> rememberCanvasBackdrop(drawBackground)
+    } else null
+    val trackBackdrop = if (material) rememberLayerBackdrop() else null
+    val thumbBackdrop = if (backdrop != null && trackBackdrop != null)
+        rememberCombinedBackdrop(backdrop, trackBackdrop) else null
+    return SwitchLayers(backdrop, trackBackdrop, thumbBackdrop)
+}
+
+@Composable
+private fun SwitchElevation(expanded: Boolean) {
+    val elevation = LocalGlassGroupElevation.current
+    val owner = remember { Any() }
+    DisposableEffect(elevation, expanded) {
+        if (expanded) elevation?.acquire(owner)
+        onDispose { elevation?.release(owner) }
+    }
+}
+
+@Composable
+private fun rememberSwitchPosition(
+    checked: Boolean,
+    target: Float,
+    motion: Boolean,
+): Animatable<Float, AnimationVector1D> {
+    val position = remember { Animatable(if (checked) 1f else 0f, .001f) }
+    LaunchedEffect(target, motion) {
+        if (motion) position.animateTo(target, spring(1f, 1000f, .001f)) else position.snapTo(target)
+    }
+    return position
 }

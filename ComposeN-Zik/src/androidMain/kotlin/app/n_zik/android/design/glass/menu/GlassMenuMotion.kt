@@ -43,6 +43,23 @@ fun placeGlassMenu(
         else candidatesX.firstOrNull { it >= 0 && it + menu.width <= window.width }
         ?: if (menu.width >= window.width) (window.width - menu.width) / 2
         else edgeX.coerceIn(0, window.width - menu.width)
+    val y = menuTop(anchor, menu, window, margin, anchorAligned)
+    return GlassMenuPlacement(
+        IntOffset(x, y),
+        TransformOrigin(
+            ((anchor.center.x - x) / menu.width.coerceAtLeast(1)).coerceIn(0f, 1f),
+            ((anchor.center.y - y) / menu.height.coerceAtLeast(1)).coerceIn(0f, 1f),
+        ),
+    )
+}
+
+private fun menuTop(
+    anchor: Rect,
+    menu: IntSize,
+    window: IntSize,
+    margin: Int,
+    anchorAligned: Boolean,
+): Int {
     val edgeY = if (anchor.center.y < window.height / 2) 0 else window.height - menu.height
     val candidatesY = listOf(
         anchor.bottom.roundToInt(),
@@ -50,7 +67,7 @@ fun placeGlassMenu(
         anchor.top.roundToInt() - menu.height / 2,
         edgeY,
     )
-    val y = if (anchorAligned) {
+    return if (anchorAligned) {
         val limit = (window.height - menu.height).coerceAtLeast(0)
         val below = anchor.bottom.roundToInt()
         val above = anchor.top.roundToInt() - menu.height
@@ -62,13 +79,6 @@ fun placeGlassMenu(
     } else candidatesY.firstOrNull { it >= margin && it + menu.height <= window.height - margin }
         ?: if (menu.height >= window.height - 2 * margin) (window.height - menu.height) / 2
         else edgeY.coerceIn(margin, window.height - margin - menu.height)
-    return GlassMenuPlacement(
-        IntOffset(x, y),
-        TransformOrigin(
-            ((anchor.center.x - x) / menu.width.coerceAtLeast(1)).coerceIn(0f, 1f),
-            ((anchor.center.y - y) / menu.height.coerceAtLeast(1)).coerceIn(0f, 1f),
-        ),
-    )
 }
 
 @Immutable

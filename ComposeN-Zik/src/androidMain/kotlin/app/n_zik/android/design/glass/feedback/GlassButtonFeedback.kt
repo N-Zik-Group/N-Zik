@@ -5,6 +5,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tanh
+import android.content.Context
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
+import app.n_zik.android.design.glass.policy.GlassInteractionPolicy
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.clampGlassValue
 import app.n_zik.android.design.glass.policy.glassInteractionSettings
@@ -81,10 +84,50 @@ fun Modifier.glassButtonFeedback(
     val positionOffset = Offset(outset, outset)
     val scope = rememberCoroutineScope()
     val highlight = remember(scope, interactionSource, outset) { InteractiveHighlight(scope) }
+    val feedbackMarker = rememberFeedbackOverflow(
+        highlight, motionEnabled, drawMotionOnly, outset, policy.jellyIntensity, context,
+    )
+    val state = remember(highlight) { GlassButtonPressState() }
+    val stateLayer = remember(highlight) { GlassInteractionStateLayer() }
+    val active = rememberPressElevation(highlight, motionEnabled, context)
+    ObservePressInteractions(highlight, interactionSource, state, stateLayer, positionOffset)
+    // Group cells share one stationary pane. Clip outside the animated layer so
+    // its spring expansion cannot paint over the adjacent cell or outside that pane.
+    return (if (clipToBounds) clip(shape) else this)
+        .zIndex(if (active) 3f else 0f)
+        .graphicsLayer { if (motionEnabled && outset == 0f && !drawMotionOnly && isGlassMotionAllowed(context)) glassButtonLayer(highlight, policy.jellyIntensity) }
+        // This marker must be inside the layer so its coordinates include its spring transform.
+        .then(feedbackMarker)
+        .drawButtonPress(
+            highlight, stateLayer, shape, policy, context, outset, motionEnabled, drawMotionOnly, drawHighlight, clipContent,
+        )
+        .pointerInput(highlight, retainPressUntilUp, retainAfterLongPress, motionEnabled) {
+            if (retainAfterLongPress && motionEnabled && isGlassMotionAllowed(context)) {
+                retainLongPress(highlight, state, positionOffset)
+            } else if (retainPressUntilUp) {
+                retainButtonPress(highlight, state, positionOffset)
+            } else {
+                // Scrollable chips/list items follow the native scroll cancellation.
+                inspectDragGestures(observeConsumedMovement = true) { change, _ ->
+                    if (state.press != null) highlight.movePress(change.position + positionOffset)
+                }
+            }
+        }
+}
+
+@Composable
+private fun rememberFeedbackOverflow(
+    highlight: InteractiveHighlight,
+    motionEnabled: Boolean,
+    drawMotionOnly: Boolean,
+    outset: Float,
+    intensity: Float,
+    context: Context,
+): Modifier {
     val overflow = LocalMiniPlayerFeedbackOverflow.current
     var feedbackCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
-    DisposableEffect(overflow, highlight, motionEnabled, drawMotionOnly, outset, policy.jellyIntensity, context) {
+    DisposableEffect(overflow, highlight, motionEnabled, drawMotionOnly, outset, intensity, context) {
         overflow?.register(highlight) { target ->
             val coordinates = feedbackCoordinates
             if (coordinates == null || !coordinates.isAttached || !motionEnabled ||
@@ -94,7 +137,7 @@ fun Modifier.glassButtonFeedback(
                 // Reading the spring here invalidates only the ancestor's clipping layer.
                 val surface = Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat())
                 val motion = glassButtonMotion(Size(surface.width + 2 * outset, surface.height + 2 * outset),
-                    with(density) { 4.dp.toPx() }, highlight, policy.jellyIntensity)
+                    with(density) { 4.dp.toPx() }, highlight, intensity)
                 if (outset == 0f && !drawMotionOnly) {
                     // Coordinates already include this control's animated graphics layer.
                     target.localBoundingBoxOf(coordinates, clipBounds = false)
@@ -112,8 +155,15 @@ fun Modifier.glassButtonFeedback(
         }
         onDispose { overflow?.unregister(highlight) }
     }
-    val state = remember(highlight) { GlassButtonPressState() }
-    val stateLayer = remember(highlight) { GlassInteractionStateLayer() }
+    return if (overflow != null) Modifier.onGloballyPositioned { feedbackCoordinates = it } else Modifier
+}
+
+@Composable
+private fun rememberPressElevation(
+    highlight: InteractiveHighlight,
+    motionEnabled: Boolean,
+    context: Context,
+): Boolean {
     val elevation = LocalGlassGroupElevation.current
     val active by remember(highlight, motionEnabled, context) { derivedStateOf {
         motionEnabled && isGlassMotionAllowed(context) &&
@@ -123,6 +173,17 @@ fun Modifier.glassButtonFeedback(
         if (active) elevation?.acquire(highlight)
         onDispose { elevation?.release(highlight) }
     }
+    return active
+}
+
+@Composable
+private fun ObservePressInteractions(
+    highlight: InteractiveHighlight,
+    interactionSource: InteractionSource,
+    state: GlassButtonPressState,
+    stateLayer: GlassInteractionStateLayer,
+    positionOffset: Offset,
+) {
     LaunchedEffect(highlight, interactionSource) {
         interactionSource.interactions.collect { event ->
             stateLayer.update(event)
@@ -142,23 +203,30 @@ fun Modifier.glassButtonFeedback(
             }
         }
     }
-    // Group cells share one stationary pane. Clip outside the animated layer so
-    // its spring expansion cannot paint over the adjacent cell or outside that pane.
-    return (if (clipToBounds) clip(shape) else this)
-        .zIndex(if (active) 3f else 0f)
-        .graphicsLayer { if (motionEnabled && outset == 0f && !drawMotionOnly && isGlassMotionAllowed(context)) glassButtonLayer(highlight, policy.jellyIntensity) }
-        // This marker must be inside the layer so its coordinates include its spring transform.
-        .then(if (overflow != null) Modifier.onGloballyPositioned { feedbackCoordinates = it } else Modifier)
-        .drawWithContent {
-            // A visual overdraw pane may be larger than the unchanged native hit slot.
-            val motion = glassButtonMotion(Size(size.width + 2 * outset, size.height + 2 * outset), 4.dp.toPx(), highlight, policy.jellyIntensity)
-            withTransform({
-                // Overdraw controls and native chips transform drawing only: hit bounds stay fixed.
-                if (motionEnabled && (outset > 0f || drawMotionOnly) && isGlassMotionAllowed(context)) {
-                    translate(motion.x, motion.y)
-                    scale(motion.scaleX, motion.scaleY, center)
-                }
-            }) {
+}
+
+private fun Modifier.drawButtonPress(
+    highlight: InteractiveHighlight,
+    stateLayer: GlassInteractionStateLayer,
+    shape: Shape,
+    policy: GlassInteractionPolicy,
+    context: Context,
+    outset: Float,
+    motionEnabled: Boolean,
+    drawMotionOnly: Boolean,
+    drawHighlight: Boolean,
+    clipContent: Boolean,
+): Modifier {
+    return drawWithContent {
+        // A visual overdraw pane may be larger than the unchanged native hit slot.
+        val motion = glassButtonMotion(Size(size.width + 2 * outset, size.height + 2 * outset), 4.dp.toPx(), highlight, policy.jellyIntensity)
+        withTransform({
+            // Overdraw controls and native chips transform drawing only: hit bounds stay fixed.
+            if (motionEnabled && (outset > 0f || drawMotionOnly) && isGlassMotionAllowed(context)) {
+                translate(motion.x, motion.y)
+                scale(motion.scaleX, motion.scaleY, center)
+            }
+        }) {
             inset(-outset, -outset, -outset, -outset) {
                 val outline = shape.createOutline(size, layoutDirection, this)
                 val path = when (outline) {
@@ -175,59 +243,63 @@ fun Modifier.glassButtonFeedback(
                     }
                 }
             }
-            }
         }
-        .pointerInput(highlight, retainPressUntilUp, retainAfterLongPress, motionEnabled) {
-            if (retainAfterLongPress && motionEnabled && isGlassMotionAllowed(context)) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val held = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
-                    state.pointerHeld = true
-                    highlight.startPress(down.position + positionOffset)
-                    highlight.movePress(held.position + positionOffset)
-                    try {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val primary = event.changes.firstOrNull { it.id == down.id }
-                            if (primary == null || !primary.pressed) break
-                            highlight.movePress(primary.position + positionOffset)
-                            // Claim only movement after a stationary long hold; immediate swipes stay native.
-                            if (primary.position != primary.previousPosition) primary.consume()
-                        }
-                    } finally {
-                        state.pointerHeld = false
-                        state.press = null
-                        highlight.releasePress()
-                    }
-                }
-            } else if (retainPressUntilUp) {
-                // Retention consumes motion to protect fixed controls from parent scrolling.
-                // That cancels clickable's action, but the finger still owns the visual hold.
-                // Never consume here: clickable remains the only action recognizer.
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    state.pointerHeld = true
-                    highlight.startPress(down.position + positionOffset)
-                    try {
-                        do {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val primary = event.changes.firstOrNull { it.id == down.id }
-                            if (primary == null || !primary.pressed) break
-                            highlight.movePress(primary.position + positionOffset)
-                        } while (true)
-                    } finally {
-                        state.pointerHeld = false
-                        state.press = null
-                        highlight.releasePress()
-                    }
-                }
-            } else {
-                // Scrollable chips/list items follow the native scroll cancellation.
-                inspectDragGestures(observeConsumedMovement = true) { change, _ ->
-                    if (state.press != null) highlight.movePress(change.position + positionOffset)
-                }
+    }
+}
+
+private suspend fun PointerInputScope.retainLongPress(
+    highlight: InteractiveHighlight,
+    state: GlassButtonPressState,
+    positionOffset: Offset,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val held = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+        state.pointerHeld = true
+        highlight.startPress(down.position + positionOffset)
+        highlight.movePress(held.position + positionOffset)
+        try {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val primary = event.changes.firstOrNull { it.id == down.id }
+                if (primary == null || !primary.pressed) break
+                highlight.movePress(primary.position + positionOffset)
+                // Claim only movement after a stationary long hold; immediate swipes stay native.
+                if (primary.position != primary.previousPosition) primary.consume()
             }
+        } finally {
+            state.pointerHeld = false
+            state.press = null
+            highlight.releasePress()
         }
+    }
+}
+
+private suspend fun PointerInputScope.retainButtonPress(
+    highlight: InteractiveHighlight,
+    state: GlassButtonPressState,
+    positionOffset: Offset,
+) {
+    // Retention consumes motion to protect fixed controls from parent scrolling.
+    // That cancels clickable's action, but the finger still owns the visual hold.
+    // Never consume here: clickable remains the only action recognizer.
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        state.pointerHeld = true
+        highlight.startPress(down.position + positionOffset)
+        try {
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val primary = event.changes.firstOrNull { it.id == down.id }
+                if (primary == null || !primary.pressed) break
+                highlight.movePress(primary.position + positionOffset)
+            } while (true)
+        } finally {
+            state.pointerHeld = false
+            state.press = null
+            highlight.releasePress()
+        }
+    }
 }
 
 internal data class GlassButtonMotion(val x: Float, val y: Float, val scaleX: Float, val scaleY: Float)

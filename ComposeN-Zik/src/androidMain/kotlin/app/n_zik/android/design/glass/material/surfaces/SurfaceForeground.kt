@@ -41,7 +41,7 @@ internal val LocalPlayerGlyphCorrection = compositionLocalOf<State<Float>?> { nu
 internal const val TextContrast = 4.5f
 internal const val IconContrast = 3f
 // Preserve selected neutral ink unless it becomes indistinct.
-private const val NeutralRetentionContrast = 2f
+internal const val NeutralRetentionContrast = 2f
 
 internal fun contrastAgainst(foreground: Color, surface: Color): Float {
     val ink = foreground.compositeOver(surface).luminance()
@@ -88,7 +88,7 @@ internal fun readableForeground(original: Color, surface: Color, minimum: Float)
     return neutralForeground(surface).copy(alpha = original.alpha)
 }
 
-private fun isGentleGlyph(original: Color, enabled: Boolean): Boolean {
+internal fun isGentleGlyph(original: Color, enabled: Boolean): Boolean {
     val tone = (original.red + original.green + original.blue) / 3f
     return !enabled || tone in .18f.. .82f || original.alpha < .7f
 }
@@ -190,31 +190,15 @@ internal fun SurfaceForegroundContent(
     val glyphFrame = remember { PlayerMeasuredInkFrame() }
     val adapt = surface != null || commonNeutral != null || transition != null
     val inheritedContent = LocalContentColor.current
-    fun endpoint(original: Color, minimum: Float, glyph: Boolean = false): Color =
-        if (preferMeasuredText && !glyph && surface != null) measuredPlayerForeground(original, surface, minimum)
-        else if (transition != null) transition.resolve(original, minimum, localSurface = surface.takeIf { playerFrame != null }, glyph = glyph)
-        else if (glassInkDarkness != null && surface != null) glassPaneForeground(original, surface, minimum, glassInkDarkness, glyph)
-        else if (glyph && surface != null && isNeutralForeground(original) && isGentleGlyph(original, true))
-            readableGlyphForeground(original, commonSurface ?: surface, minimum)
-        else if (commonNeutral != null && isNeutralForeground(original) && original.alpha > 0f) {
-            val target = if (commonSurface != null &&
-                contrastAgainst(original, commonSurface) >= minOf(minimum, NeutralRetentionContrast)) original
-                else commonNeutral.copy(alpha = original.alpha)
-            lerp(original, target, amount)
-        } else if (surface != null) readableForeground(original, surface, minimum) else original
-    fun ink(original: Color, minimum: Float, frame: PlayerMeasuredInkFrame, glyph: Boolean = false): Color {
-        val native = followsPalette && isNeutralForeground(original)
-        val target = if (native) original else endpoint(original, minimum, glyph)
-        val contrast = if (glyph && original.isSpecified && isGentleGlyph(original, true))
-            NeutralRetentionContrast else minimum
-        return frame.resolveEndpoint(original, target, playerFrame, surface ?: transition?.to?.surface, contrast, native,
-            glyphCorrection.takeIf { glyph })
-    }
+    val resolver = SurfaceInk(
+        surface, preferMeasuredText, glassInkDarkness, commonNeutral, commonSurface,
+        amount, transition, playerFrame, glyphCorrection, followsPalette,
+    )
     val palette = if (adapt) appearance.colorPalette.copy(
-        text = ink(source.text, TextContrast, frame = textFrame),
-        textSecondary = ink(source.textSecondary, TextContrast, frame = secondaryFrame),
+        text = resolver.ink(source.text, TextContrast, frame = textFrame),
+        textSecondary = resolver.ink(source.textSecondary, TextContrast, frame = secondaryFrame),
         textDisabled = source.textDisabled,
-        iconButtonPlayer = ink(source.iconButtonPlayer, IconContrast, glyphFrame, glyph = true),
+        iconButtonPlayer = resolver.ink(source.iconButtonPlayer, IconContrast, glyphFrame, glyph = true),
     ) else appearance.colorPalette
     // Keep the same composition tree before the first sample and throughout sheet transitions.
     CompositionLocalProvider(
@@ -319,21 +303,10 @@ internal data class NeutralForegroundTransition(
     fun resolve(original: Color, minimum: Float = IconContrast, plate: Color? = null,
         localSurface: Color? = null, glyph: Boolean = false, enabled: Boolean = true): Color {
         if (!original.isSpecified || !isNeutralForeground(original) || original.alpha == 0f) return original
-        fun resolveEndpoint(decision: NeutralForegroundDecision): Color {
-            val background = localSurface ?: decision.surface ?: return original
-            val actual = if (plate != null && plate.alpha > 0f) effectiveSurfaceColor(background, plate) else background
-            if (glyph && isGentleGlyph(original, enabled))
-                return readableGlyphForeground(original, actual, minimum, enabled)
-            if (plate != null && plate.alpha > 0f)
-                return readableForeground(original, actual, minimum)
-            if (contrastAgainst(original, background) >= minimum) return original
-            val anchor = if (localSurface != null) neutralForeground(background) else decision.anchor
-            return anchor?.copy(alpha = original.alpha) ?: readableForeground(original, background, minimum)
-        }
         fun endpoint(decision: NeutralForegroundDecision): Color {
-            if (decision.surface == null || memo == null) return resolveEndpoint(decision)
+            if (decision.surface == null || memo == null) return resolveEndpoint(decision, original, minimum, plate, localSurface, glyph, enabled)
             val key = NeutralForegroundEndpointKey(decision, original, minimum, plate, localSurface, glyph, enabled)
-            return memo.resolve(key) { resolveEndpoint(decision) }
+            return memo.resolve(key) { resolveEndpoint(decision, original, minimum, plate, localSurface, glyph, enabled) }
         }
         val end = endpoint(to)
         if (progress >= 1f) return end
@@ -349,6 +322,26 @@ internal data class NeutralForegroundTransition(
             progress <= 0f -> start
             else -> lerp(start, end, progress)
         }
+    }
+
+    private fun resolveEndpoint(
+        decision: NeutralForegroundDecision,
+        original: Color,
+        minimum: Float,
+        plate: Color?,
+        localSurface: Color?,
+        glyph: Boolean,
+        enabled: Boolean,
+    ): Color {
+        val background = localSurface ?: decision.surface ?: return original
+        val actual = if (plate != null && plate.alpha > 0f) effectiveSurfaceColor(background, plate) else background
+        if (glyph && isGentleGlyph(original, enabled))
+            return readableGlyphForeground(original, actual, minimum, enabled)
+        if (plate != null && plate.alpha > 0f)
+            return readableForeground(original, actual, minimum)
+        if (contrastAgainst(original, background) >= minimum) return original
+        val anchor = if (localSurface != null) neutralForeground(background) else decision.anchor
+        return anchor?.copy(alpha = original.alpha) ?: readableForeground(original, background, minimum)
     }
 
     internal fun frozenBlend(): List<WeightedNeutralDecision> =
@@ -422,8 +415,7 @@ private fun unadjustedPlayerInk(original: Color): Color {
 private fun resolveSurfaceGlyphColor(original: Color, plate: Color?, minimum: Float, enabled: Boolean): Color {
     val transition = LocalNeutralForegroundTransition.current?.value
     val commonNeutral = LocalNeutralForegroundOverride.current
-    val surface = LocalForegroundSurface.current ?: LocalSurfaceBackdropColor.current ?:
-        LocalNeutralForegroundSurface.current ?: transition?.to?.surface ?: transition?.from?.firstOrNull()?.decision?.surface
+    val surface = glyphSurface(transition)
     if (!isNeutralForeground(original) || original.alpha == 0f) return original
     val ink = if (plate != null && plate.alpha > 0f) original else unadjustedPlayerInk(original)
     if (transition != null) return transition.resolve(ink, minimum, plate, surface, glyph = true, enabled = enabled)
@@ -434,6 +426,25 @@ private fun resolveSurfaceGlyphColor(original: Color, plate: Color?, minimum: Fl
     LocalGlassInkDarkness.current?.let {
         return glassPaneForeground(ink, decisionSurface, minimum, it, glyph = true, enabled = enabled)
     }
+    return glyphForeground(ink, plate, minimum, enabled, decisionSurface, actual, commonNeutral)
+}
+
+@Composable
+private fun glyphSurface(transition: NeutralForegroundTransition?): Color? {
+    return LocalForegroundSurface.current ?: LocalSurfaceBackdropColor.current ?:
+        LocalNeutralForegroundSurface.current ?: transition?.to?.surface ?: transition?.from?.firstOrNull()?.decision?.surface
+}
+
+@Composable
+private fun glyphForeground(
+    ink: Color,
+    plate: Color?,
+    minimum: Float,
+    enabled: Boolean,
+    decisionSurface: Color,
+    actual: Color,
+    commonNeutral: Color?,
+): Color {
     val target = if (isGentleGlyph(ink, enabled)) readableGlyphForeground(ink, decisionSurface, minimum, enabled)
         else if (contrastAgainst(ink, decisionSurface) >= minOf(minimum, NeutralRetentionContrast)) ink
         else if (commonNeutral != null && (plate == null || plate.alpha == 0f)) commonNeutral.copy(alpha = ink.alpha)

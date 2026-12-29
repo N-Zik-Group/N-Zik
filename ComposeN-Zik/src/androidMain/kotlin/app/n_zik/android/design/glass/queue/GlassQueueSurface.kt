@@ -1,6 +1,7 @@
 package app.n_zik.android.design.glass.queue
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -12,9 +13,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -41,11 +40,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassScope
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.design.glass.policy.LocalGlassScope
+
+import app.n_zik.android.app.navigation.header.TabToolBar
+import app.n_zik.android.app.navigation.policy.LocalMiniPlayerQueueRequest
+import app.n_zik.android.app.navigation.tabs.toolbar.Button
+import app.n_zik.android.app.navigation.tabs.toolbar.EllipsisMenuComponent
+import app.n_zik.android.app.navigation.tabs.toolbar.Icon
 import app.n_zik.android.design.glass.backdrop.Backdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
@@ -53,23 +53,24 @@ import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberCombinedBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.design.glass.backdrop.internal.InverseLayerScope
-import app.n_zik.android.design.glass.policy.forArea
-import app.n_zik.android.design.glass.policy.glassContentCaptureEnabled
-import app.n_zik.android.design.glass.policy.inScope
-import app.n_zik.android.design.glass.material.surfaces.GlassMaterialContainerScope
+import app.n_zik.android.design.glass.feedback.glassControlIndication
 import app.n_zik.android.design.glass.material.LocalGlassBackdrop
 import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
-import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
 import app.n_zik.android.design.glass.material.glassMaterial
+import app.n_zik.android.design.glass.material.surfaces.GlassMaterialContainerScope
+import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassScope
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.LocalGlassScope
+import app.n_zik.android.design.glass.policy.forArea
+import app.n_zik.android.design.glass.policy.glassContentCaptureEnabled
+import app.n_zik.android.design.glass.policy.inScope
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.design.glass.toolbar.GlassToolbarButtons
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
-import app.n_zik.android.app.navigation.header.TabToolBar
-import app.n_zik.android.app.navigation.tabs.toolbar.Button
-import app.n_zik.android.app.navigation.tabs.toolbar.EllipsisMenuComponent
-import app.n_zik.android.app.navigation.tabs.toolbar.Icon
-import app.n_zik.android.app.navigation.policy.LocalMiniPlayerQueueRequest
+import app.n_zik.android.design.glass.toolbar.GlassToolbarButtons
+import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.topUiRoundnessShape
 import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.design.toast.trackToastObstruction
@@ -218,7 +219,7 @@ fun GlassQueueToolbar(
         ) { surface ->
             val panel = if (material) surface else surface.background(nativeColor, shape)
                 .glassAreaContour(settings, GlassArea.Menus, shape)
-            Box(if (tapInteraction == null) panel else panel.clip(shape).indication(tapInteraction, ripple()))
+            Box(if (tapInteraction == null) panel else panel.clip(shape).indication(tapInteraction, glassControlIndication()))
             // The export includes the visible panel film and queue scene, never these controls.
             CompositionLocalProvider(LocalGlassMaterialSource provides LocalGlassContainerBackdrop.current) {
                 Box(Modifier.fillMaxSize()) { content(this) }
@@ -251,12 +252,12 @@ fun RowScope.GlassQueueToolbarActions(
         BoxWithConstraints(Modifier.weight(1f).testTag("queue.toolbar.actions")) {
             val capacity = TabToolBar.inlineCapacity(maxWidth - TabToolBar.HORIZONTAL_PADDING * 2)
             val hasInlineOverflow = arrow != null && capacity >= 2 && buttons.size > capacity
-            val visible = if (!hasInlineOverflow || arrow == null) buttons else {
+            val visible = if (hasInlineOverflow) {
                 val actions = buttons.filterNot { it === arrow }
                 val visibleCount = capacity - 2
                 val menu = EllipsisMenuComponent.init { actions.drop(visibleCount) }
                 actions.take(visibleCount) + menu + arrow
-            }
+            } else buttons
             GlassToolbarButtons(
                 buttons = visible,
                 horizontalArrangement = Arrangement.End,

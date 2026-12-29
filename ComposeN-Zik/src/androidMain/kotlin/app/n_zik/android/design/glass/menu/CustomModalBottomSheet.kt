@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import app.n_zik.android.design.glass.overlay.GlassMenuHostState
+import app.n_zik.android.design.glass.backdrop.Backdrop
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.layout
@@ -141,30 +143,9 @@ fun CustomModalBottomSheet(
             contentWindowInsets = contentWindowInsets,
             useContentHandleActions = useContentHandleActions,
         ) {
-            if (glassSheet) GlassMaterialContainerColumn(modifier.fillMaxWidth().glassOverlayPaint(glass.forArea(GlassArea.Menus).film),
-                materialSource = LocalGlassBackdrop.current,
-                foregroundFill = glassFilmColor(glass.forArea(GlassArea.Menus), sheetContainerColor),
-                material = { exported -> Modifier.glassMaterial(
-                    glass.forArea(GlassArea.Menus), sheetShape, menu = true, filmColor = sheetContainerColor,
-                    exportedBackdrop = exported,
-                ) },
-            ) {
-                val foreground = if (contentColor.isSpecified) glassPaneForeground(contentColor, surfaceBackdropColor(),
-                    TextContrast, LocalGlassInkDarkness.current ?: glassSurfaceDarkness(glass)) else LocalContentColor.current
-                CompositionLocalProvider(LocalContentColor provides foreground) {
-                    dragHandle?.let { ContentMenuSheetDragHandle(it) }
-                    content()
-                }
-            } else Column(modifier.fillMaxWidth()) {
-                CompositionLocalProvider(
-                    LocalContentColor provides contentColor,
-                    LocalGlassContainerBackdrop provides LocalGlassBackdrop.current,
-                    LocalGlassMaterialSource provides LocalGlassBackdrop.current,
-                ) {
-                    dragHandle?.let { ContentMenuSheetDragHandle(it) }
-                    content()
-                }
-            }
+            SharedSheetSurface(
+                modifier, glass, glassSheet, sheetShape, sheetContainerColor, contentColor, dragHandle, content,
+            )
         }
         return
     }
@@ -208,106 +189,194 @@ fun CustomModalBottomSheet(
                     sheetState.expand()
                 }
             }
-            CompositionLocalProvider(LocalGlassOverlayPaintScope provides host?.let {
-                GlassOverlayPaintScope(it, overlayId) {
-                    if (sheetState.currentValue == SheetValue.Expanded && sheetState.targetValue == SheetValue.Expanded) 1f else 0f
-                }
-            }) {
-            val contentHandleActions = if (useContentHandleActions) {
-                val dismissSheet = rememberNativeMenuSheetDismiss(sheetState, onDismissRequest)
-                MenuSheetHandleActions(menuSheetHandleOverlayIdentity(), sheetState, dismissSheet)
-            } else null
-            // The native host translates its content after the caller's modifier.
-            // Keep the material inside that translation and outside its content insets.
-            val contentHeight = if (maxHeightFraction == null) Modifier else Modifier.layout { measurable, constraints ->
-                val measured = if (constraints.hasBoundedHeight) {
-                    val maxHeight = (constraints.maxHeight * maxHeightFraction.coerceIn(0f, 1f)).roundToInt()
-                    measurable.measure(constraints.copy(maxHeight = maxHeight.coerceAtLeast(constraints.minHeight)))
-                } else measurable.measure(constraints)
-                layout(measured.width, measured.height) { measured.placeRelative(0, 0) }
+            val surface = NativeSheetSurface(
+                glass, glassSheet, sheetShape, containerColor, sheetContainerColor, nativeUnderlay, foregroundFill,
+            )
+            surface.NativeContent(
+                host, overlayId, nativeBackdrop, sheetState, onDismissRequest, dragHandle,
+                maxHeightFraction, contentWindowInsets, content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SharedSheetSurface(
+    modifier: Modifier,
+    glass: GlassSettings,
+    glassSheet: Boolean,
+    sheetShape: Shape,
+    sheetContainerColor: Color,
+    contentColor: Color,
+    dragHandle: (@Composable () -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (glassSheet) GlassMaterialContainerColumn(modifier.fillMaxWidth().glassOverlayPaint(glass.forArea(GlassArea.Menus).film),
+        materialSource = LocalGlassBackdrop.current,
+        foregroundFill = glassFilmColor(glass.forArea(GlassArea.Menus), sheetContainerColor),
+        material = { exported -> Modifier.glassMaterial(
+            glass.forArea(GlassArea.Menus), sheetShape, menu = true, filmColor = sheetContainerColor,
+            exportedBackdrop = exported,
+        ) },
+    ) {
+        val foreground = if (contentColor.isSpecified) glassPaneForeground(contentColor, surfaceBackdropColor(),
+            TextContrast, LocalGlassInkDarkness.current ?: glassSurfaceDarkness(glass)) else LocalContentColor.current
+        CompositionLocalProvider(LocalContentColor provides foreground) {
+            dragHandle?.let { ContentMenuSheetDragHandle(it) }
+            content()
+        }
+    } else Column(modifier.fillMaxWidth()) {
+        CompositionLocalProvider(
+            LocalContentColor provides contentColor,
+            LocalGlassContainerBackdrop provides LocalGlassBackdrop.current,
+            LocalGlassMaterialSource provides LocalGlassBackdrop.current,
+        ) {
+            dragHandle?.let { ContentMenuSheetDragHandle(it) }
+            content()
+        }
+    }
+}
+
+private class NativeSheetSurface(
+    val glass: GlassSettings,
+    val glassSheet: Boolean,
+    val sheetShape: Shape,
+    val containerColor: Color,
+    val sheetContainerColor: Color,
+    val nativeUnderlay: Color,
+    val foregroundFill: Color,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NativeSheetSurface.NativeContent(
+    host: GlassMenuHostState?,
+    overlayId: Any,
+    nativeBackdrop: Backdrop,
+    sheetState: SheetState,
+    onDismissRequest: () -> Unit,
+    dragHandle: (@Composable () -> Unit)?,
+    maxHeightFraction: Float?,
+    contentWindowInsets: @Composable () -> WindowInsets,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalGlassOverlayPaintScope provides host?.let {
+        GlassOverlayPaintScope(it, overlayId) {
+            if (sheetState.currentValue == SheetValue.Expanded && sheetState.targetValue == SheetValue.Expanded) 1f else 0f
+        }
+    }) {
+        val contentHandleActions = if (dragHandle == null) {
+            val dismissSheet = rememberNativeMenuSheetDismiss(sheetState, onDismissRequest)
+            MenuSheetHandleActions(menuSheetHandleOverlayIdentity(), sheetState, dismissSheet)
+        } else null
+        Column(nativeModifier(maxHeightFraction).windowInsetsPadding(contentWindowInsets())) {
+            NativeSystemBars(nativeUnderlay, foregroundFill)
+            CompositionLocalProvider(
+                LocalGlassOpticsEnabled provides true,
+                LocalGlassOpticalUnderlayCovered provides (host != null && host.overlaysAbove(overlayId).isNotEmpty()),
+                LocalGlassOpticsTransitionProgress provides FullGlassOpticsProgress,
+                LocalGlassLiveFrame provides rememberGlassModalLiveFrameIfEnabled(covered = host != null && host.nativeOverlays.lastOrNull() !== overlayId),
+                LocalGlassUnderlayCovered provides (host?.visuallyCovered(overlayId) == true),
+                LocalGlassContainerBackdrop provides nativeBackdrop,
+                LocalGlassMaterialSource provides nativeBackdrop,
+                LocalGlassBackdrop provides null,
+                LocalSurfaceBackdropColor provides nativeUnderlay,
+                LocalGlassOverlayBackdrop provides null,
+                LocalMenuSheetHandleActions provides contentHandleActions,
+            ) {
+                NativeSheetBody(sheetState, onDismissRequest, dragHandle, content)
             }
-            Column(contentHeight.fillMaxWidth()
-                .glassOverlayPaint(if (glassSheet) glass.forArea(GlassArea.Menus).film else sheetContainerColor.alpha).then(
-                if (glassSheet) Modifier.glassMaterial(
-                    glass.forArea(GlassArea.Menus), sheetShape, separateWindow = true, menu = true,
-                    filmColor = sheetContainerColor,
-                ) else if (containerColor != Color.Transparent) Modifier.glassAreaContour(glass, GlassArea.Menus, sheetShape)
-                else Modifier,
-            ).windowInsetsPadding(contentWindowInsets())) {
-                val view = LocalView.current
-                (view.parent as? DialogWindowProvider)?.window?.let { window ->
-                    val hideStatusBar by rememberPreference(hideStatusBarKey, false)
-                    val lightNavigation = neutralForeground(effectiveSurfaceColor(nativeUnderlay, foregroundFill)) == Color.Black
-                    val lightStatus = neutralForeground(nativeUnderlay) == Color.Black
-                    DisposableEffect(window, lightNavigation, lightStatus, hideStatusBar) {
+        }
+    }
+}
 
-                        val applyInsets = {
-                            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-                            window.statusBarColor = TRANSPARENT
-                            window.navigationBarColor = TRANSPARENT
+@Composable
+private fun NativeSheetSurface.nativeModifier(maxHeightFraction: Float?): Modifier {
+    // The native host translates its content after the caller's modifier.
+    // Keep the material inside that translation and outside its content insets.
+    val contentHeight = if (maxHeightFraction == null) Modifier else Modifier.layout { measurable, constraints ->
+        val measured = if (constraints.hasBoundedHeight) {
+            val maxHeight = (constraints.maxHeight * maxHeightFraction.coerceIn(0f, 1f)).roundToInt()
+            measurable.measure(constraints.copy(maxHeight = maxHeight.coerceAtLeast(constraints.minHeight)))
+        } else measurable.measure(constraints)
+        layout(measured.width, measured.height) { measured.placeRelative(0, 0) }
+    }
+    return contentHeight.fillMaxWidth()
+        .glassOverlayPaint(if (glassSheet) glass.forArea(GlassArea.Menus).film else sheetContainerColor.alpha).then(
+        if (glassSheet) Modifier.glassMaterial(
+            glass.forArea(GlassArea.Menus), sheetShape, separateWindow = true, menu = true,
+            filmColor = sheetContainerColor,
+        ) else if (containerColor != Color.Transparent) Modifier.glassAreaContour(glass, GlassArea.Menus, sheetShape)
+        else Modifier,
+    )
+}
 
-                            val insetsController = WindowCompat.getInsetsController(window, view)
-                            insetsController.isAppearanceLightNavigationBars = lightNavigation
-                            insetsController.isAppearanceLightStatusBars = lightStatus
+@Composable
+private fun NativeSystemBars(nativeUnderlay: Color, foregroundFill: Color) {
+    val view = LocalView.current
+    (view.parent as? DialogWindowProvider)?.window?.let { window ->
+        val hideStatusBar by rememberPreference(hideStatusBarKey, false)
+        val lightNavigation = neutralForeground(effectiveSurfaceColor(nativeUnderlay, foregroundFill)) == Color.Black
+        val lightStatus = neutralForeground(nativeUnderlay) == Color.Black
+        DisposableEffect(window, lightNavigation, lightStatus, hideStatusBar) {
 
-                            if (hideStatusBar) {
-                                insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                                insetsController.hide(WindowInsetsCompat.Type.statusBars())
-                            } else {
-                                insetsController.show(WindowInsetsCompat.Type.statusBars())
-                            }
-                        }
+            val applyInsets = {
+                window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+                window.statusBarColor = TRANSPARENT
+                window.navigationBarColor = TRANSPARENT
 
-                        if (view.isAttachedToWindow) {
-                            applyInsets()
-                            view.post { applyInsets() }
-                        }
+                val insetsController = WindowCompat.getInsetsController(window, view)
+                insetsController.isAppearanceLightNavigationBars = lightNavigation
+                insetsController.isAppearanceLightStatusBars = lightStatus
 
-                        val listener = object : View.OnAttachStateChangeListener {
-                            override fun onViewAttachedToWindow(v: View) {
-                                applyInsets()
-                                view.post { applyInsets() }
-                            }
-                            override fun onViewDetachedFromWindow(v: View) {}
-                        }
-                        view.addOnAttachStateChangeListener(listener)
-
-                        onDispose {
-                            view.removeOnAttachStateChangeListener(listener)
-                        }
-                    }
-                }
-
-
-                CompositionLocalProvider(
-                    LocalGlassOpticsEnabled provides true,
-                    LocalGlassOpticalUnderlayCovered provides (host != null && host.overlaysAbove(overlayId).isNotEmpty()),
-                    LocalGlassOpticsTransitionProgress provides FullGlassOpticsProgress,
-                    LocalGlassLiveFrame provides rememberGlassModalLiveFrameIfEnabled(covered = host != null && host.nativeOverlays.lastOrNull() !== overlayId),
-                    LocalGlassUnderlayCovered provides (host?.visuallyCovered(overlayId) == true),
-                    LocalGlassContainerBackdrop provides nativeBackdrop,
-                    LocalGlassMaterialSource provides nativeBackdrop,
-                    LocalGlassBackdrop provides null,
-                    LocalSurfaceBackdropColor provides nativeUnderlay,
-                    LocalGlassOverlayBackdrop provides null,
-                    LocalMenuSheetHandleActions provides contentHandleActions,
-                ) {
-                    GlassRippleProvider(glass) {
-                        Column(Modifier.fillMaxWidth()) {
-                            if (containerColor != Color.Transparent) {
-                                val darkness = if (glassSheet) glassSurfaceDarkness(glass.forArea(GlassArea.Menus)) else null
-                                SurfaceForegroundContent(effectiveSurfaceColor(nativeUnderlay, foregroundFill), glassInkDarkness = darkness) {
-                                    dragHandle?.let { NativeMenuSheetDragHandle(sheetState, onDismissRequest, it) }
-                                    content()
-                                }
-                            } else {
-                                dragHandle?.let { NativeMenuSheetDragHandle(sheetState, onDismissRequest, it) }
-                                content()
-                            }
-                        }
-                    }
+                if (hideStatusBar) {
+                    insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    insetsController.hide(WindowInsetsCompat.Type.statusBars())
+                } else {
+                    insetsController.show(WindowInsetsCompat.Type.statusBars())
                 }
             }
+
+            if (view.isAttachedToWindow) {
+                applyInsets()
+                view.post { applyInsets() }
+            }
+
+            val listener = object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    applyInsets()
+                    view.post { applyInsets() }
+                }
+                override fun onViewDetachedFromWindow(v: View) {}
+            }
+            view.addOnAttachStateChangeListener(listener)
+
+            onDispose {
+                view.removeOnAttachStateChangeListener(listener)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NativeSheetSurface.NativeSheetBody(
+    sheetState: SheetState,
+    onDismissRequest: () -> Unit,
+    dragHandle: (@Composable () -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    GlassRippleProvider(glass) {
+        Column(Modifier.fillMaxWidth()) {
+            if (containerColor != Color.Transparent) {
+                val darkness = if (glassSheet) glassSurfaceDarkness(glass.forArea(GlassArea.Menus)) else null
+                SurfaceForegroundContent(effectiveSurfaceColor(nativeUnderlay, foregroundFill), glassInkDarkness = darkness) {
+                    dragHandle?.let { NativeMenuSheetDragHandle(sheetState, onDismissRequest, it) }
+                    content()
+                }
+            } else {
+                dragHandle?.let { NativeMenuSheetDragHandle(sheetState, onDismissRequest, it) }
+                content()
             }
         }
     }

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,22 @@ class GlassInputForegroundTest {
         val layouts = mutableListOf<TextLayoutResult>()
         compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         return layouts.single().layoutInput.style.color
+    }
+
+    @Test fun selectionOnlyChangesReachTheTypedEditorOwner() {
+        val value = mutableStateOf(TextFieldValue("Edit me", selection = TextRange(1)))
+        compose.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                GlassTextField(value.value, { value.value = it }, Modifier.testTag("editor"))
+            }
+        }
+        compose.onNodeWithTag("editor").performSemanticsAction(SemanticsActions.SetSelection) {
+            it(1, 4, false)
+        }
+        compose.runOnIdle {
+            assertEquals("Edit me", value.value.text)
+            assertEquals(TextRange(1, 4), value.value.selection)
+        }
     }
 
     @Test fun `real fields and search resolve white film and transparent film without changing semantic ink`() {

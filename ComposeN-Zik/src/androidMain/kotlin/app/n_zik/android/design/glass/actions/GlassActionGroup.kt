@@ -1,6 +1,5 @@
 package app.n_zik.android.design.glass.actions
 
-import kotlin.math.roundToInt
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -48,39 +47,44 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.artwork.GlassArtworkContent
+import app.n_zik.android.design.glass.backdrop.Backdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.design.glass.feedback.GlassActionGroupMotionHost
 import app.n_zik.android.design.glass.feedback.LocalGlassGroupPressMotion
 import app.n_zik.android.design.glass.feedback.glassButtonFeedback
 import app.n_zik.android.design.glass.feedback.glassGroupPressMotion
 import app.n_zik.android.design.glass.feedback.retainGlassButtonGesture
-import app.n_zik.android.design.glass.policy.forArea
-import app.n_zik.android.design.glass.policy.glassSurfaceDarkness
-import app.n_zik.android.design.glass.policy.glassTint
-import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.design.glass.material.LocalGlassBackdrop
-import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
 import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
+import app.n_zik.android.design.glass.material.glassMaterial
 import app.n_zik.android.design.glass.material.indicators.glassActionGroupSeparators
+import app.n_zik.android.design.glass.material.surfaces.SurfaceForegroundContent
+import app.n_zik.android.design.glass.material.surfaces.effectiveSurfaceColor
 import app.n_zik.android.design.glass.material.surfaces.glassAreaContour
 import app.n_zik.android.design.glass.material.surfaces.glassEdgeRim
 import app.n_zik.android.design.glass.material.surfaces.glassFilmColor
 import app.n_zik.android.design.glass.material.surfaces.glassImageShapeIntersection
-import app.n_zik.android.design.glass.material.glassMaterial
 import app.n_zik.android.design.glass.material.surfaces.surfaceBackdropColor
 import app.n_zik.android.design.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.design.glass.menu.glassMenuTrigger
-import app.n_zik.android.design.glass.toolbar.toolbarItemShape
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.forArea
+import app.n_zik.android.design.glass.policy.glassSurfaceDarkness
+import app.n_zik.android.design.glass.policy.glassTint
+import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.design.glass.policy.usesGlassContour
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import app.n_zik.android.design.glass.toolbar.toolbarItemShape
+import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.uiRoundnessShape
 
 private data class GlassGroupMenuMotion(
@@ -109,67 +113,25 @@ internal val LocalGlassActionGroupSurface = staticCompositionLocalOf<Color?> { n
 
 private val LocalGlassGroupMenuMotion = staticCompositionLocalOf<GlassGroupMenuMotion?> { null }
 
-/** A single optical capsule with independently clickable, animated action cells. */
-@Composable
-fun GlassActionGroup(
-    settings: GlassSettings,
-    area: GlassArea,
-    modifier: Modifier = Modifier,
-    trailingTrigger: GlassMenuTriggerState? = null,
-    menuActionCount: Int? = null,
-    menuTriggerIndex: Int = 1,
-    separatorBefore: Set<Int>? = null,
-    drawSurface: Boolean = true,
-    leadingActionJoinProgress: Float? = null,
-    filmColor: Color? = null,
-    detachRemainingActionsOnMenu: Boolean = false,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val usesMaterial = settings.usesGlassMaterial(area)
-    val cellSize = LocalGlassActionCellSize.current
-    val shape = uiRoundnessShape()
-    val transferred = trailingTrigger?.isTransferred == true
-    val singleMenuAction = trailingTrigger != null && menuActionCount == 1
-    val rejoin = remember { Animatable(if (transferred) 0f else 1f) }
-    val motion = isGlassMotionAllowed()
-    val backgroundColor = colorPalette().background0
-    val drawBackground: DrawScope.() -> Unit = remember(backgroundColor) { { drawRect(backgroundColor) } }
-    // Home actions live inside the page capture. A themed canvas is safe to sample
-    // when no independent header backdrop is supplied, without capturing ourselves.
-    val fallbackBackdrop = rememberCanvasBackdrop(drawBackground)
-    val backdrop = LocalGlassContainerBackdrop.current ?: LocalGlassBackdrop.current ?: fallbackBackdrop
-    val actionFilm = filmColor ?: if (area == GlassArea.ActionButtons) glassActionFilmColor() else null
-    val progress = if (transferred) 0f else if (!motion || singleMenuAction) 1f else rejoin.value
-    val middleTrigger = menuActionCount != null && menuTriggerIndex > 0 && menuTriggerIndex < menuActionCount - 1
-    SideEffect { trailingTrigger?.menuAnchorFraction = if (middleTrigger) .5f else 1f }
-    val leadingJoin = !transferred && progress == 1f && leadingActionJoinProgress != null
-    val joinProgress = if (leadingJoin) leadingActionJoinProgress ?: progress else progress
-    val joining = joinProgress < 1f
-    var rootWidth by remember { mutableIntStateOf(0) }
-    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val count = menuActionCount ?: 2
-    val targetShift = trailingTrigger?.let { trigger ->
-        leadingMenuShift(trigger.bounds, trigger.menuBounds, rootWidth, mirrored, count, menuTriggerIndex, middleTrigger)
-    } ?: 0f
-    val targetRightShift = if (middleTrigger && trailingTrigger != null) {
-        trailingMenuShift(trailingTrigger.bounds, trailingTrigger.menuBounds, rootWidth, mirrored, count, menuTriggerIndex)
-    } else 0f
-    val neighborShift = remember { Animatable(0f) }
-    val rightShift = remember { Animatable(0f) }
-    LaunchedEffect(targetShift, targetRightShift, transferred, motion, singleMenuAction) {
-        if (!motion || singleMenuAction) {
+private class GlassGroupTransition(transferred: Boolean) {
+    val rejoin = Animatable(if (transferred) 0f else 1f)
+    val neighborShift = Animatable(0f)
+    val rightShift = Animatable(0f)
+
+    suspend fun moveTo(targetShift: Float, targetRightShift: Float, transferred: Boolean, animated: Boolean) {
+        if (!animated) {
             neighborShift.snapTo(targetShift)
             rightShift.snapTo(targetRightShift)
             rejoin.snapTo(if (transferred) 0f else 1f)
         } else if (transferred) {
             rejoin.snapTo(0f)
-            kotlinx.coroutines.coroutineScope {
+            coroutineScope {
                 launch { neighborShift.animateTo(targetShift, spring(1f, Spring.StiffnessLow)) }
                 launch { rightShift.animateTo(targetRightShift, spring(1f, Spring.StiffnessLow)) }
             }
         } else {
             // Return every button to its own seat before joining their resting surfaces.
-            kotlinx.coroutines.coroutineScope {
+            coroutineScope {
                 // Pixel offsets need not wait for the default subpixel spring tail.
                 launch { neighborShift.animateTo(0f, spring(1f, Spring.StiffnessMediumLow, visibilityThreshold = 1f)) }
                 launch { rightShift.animateTo(0f, spring(1f, Spring.StiffnessMediumLow, visibilityThreshold = 1f)) }
@@ -177,67 +139,144 @@ fun GlassActionGroup(
             rejoin.animateTo(1f, glassGroupRejoinSpec())
         }
     }
-    val menuMotion = if (trailingTrigger != null && menuActionCount != null)
-        GlassGroupMenuMotion(trailingTrigger, menuTriggerIndex, 1f - rejoin.value,
-            neighborShift.value, middleTrigger, rightShift.value, mirrored) else null
-    val cellWidthPx = with(LocalDensity.current) { cellSize.width.toPx() }
-    val joinShape = remember(shape, cellWidthPx, joinProgress, leadingJoin) {
+
+    fun progress(transferred: Boolean, animated: Boolean): Float = when {
+        transferred -> 0f
+        animated -> rejoin.value
+        else -> 1f
+    }
+
+    fun needsSeparateCells(transferred: Boolean, returning: Boolean, detach: Boolean): Boolean =
+        (detach && transferred) || (returning && (abs(neighborShift.value) > .5f || abs(rightShift.value) > .5f))
+
+    fun menuMotion(
+        trigger: GlassMenuTriggerState?,
+        count: Int?,
+        index: Int,
+        middle: Boolean,
+        mirrored: Boolean,
+    ): GlassGroupMenuMotion? {
+        if (trigger == null || count == null) return null
+        return GlassGroupMenuMotion(trigger, index, 1f - rejoin.value, neighborShift.value, middle, rightShift.value, mirrored)
+    }
+}
+
+@Composable
+private fun rememberGroupTransition(
+    trailingTrigger: GlassMenuTriggerState?,
+    count: Int,
+    menuTriggerIndex: Int,
+    middleTrigger: Boolean,
+    rootWidth: Int,
+    mirrored: Boolean,
+    transferred: Boolean,
+    motion: Boolean,
+    singleMenuAction: Boolean,
+): GlassGroupTransition {
+    val transition = remember { GlassGroupTransition(transferred) }
+    val targetShift = trailingTrigger?.let { trigger ->
+        leadingMenuShift(trigger.bounds, trigger.menuBounds, rootWidth, mirrored, count, menuTriggerIndex, middleTrigger)
+    } ?: 0f
+    val targetRightShift = if (middleTrigger && trailingTrigger != null) {
+        trailingMenuShift(trailingTrigger.bounds, trailingTrigger.menuBounds, rootWidth, mirrored, count, menuTriggerIndex)
+    } else 0f
+    LaunchedEffect(targetShift, targetRightShift, transferred, motion, singleMenuAction) {
+        transition.moveTo(targetShift, targetRightShift, transferred, motion && !singleMenuAction)
+    }
+    return transition
+}
+
+@Composable
+private fun rememberActionGroupBackdrop(): Backdrop {
+    val backgroundColor = colorPalette().background0
+    val drawBackground: DrawScope.() -> Unit = remember(backgroundColor) { { drawRect(backgroundColor) } }
+    // Home actions live inside the page capture. A themed canvas is safe to sample
+    // when no independent header backdrop is supplied, without capturing ourselves.
+    val fallbackBackdrop = rememberCanvasBackdrop(drawBackground)
+    return LocalGlassContainerBackdrop.current ?: LocalGlassBackdrop.current ?: fallbackBackdrop
+}
+
+@Composable
+private fun glassGroupJoinShape(shape: Shape, cellWidthPx: Float, joinProgress: Float, leadingJoin: Boolean): Shape =
+    remember(shape, cellWidthPx, joinProgress, leadingJoin) {
         if (leadingJoin) glassActionJoinShape(shape, cellWidthPx, joinProgress, fixedTrailingCell = true)
         else glassGroupFusionShape(shape, cellWidthPx, joinProgress)
     }
-    GlassActionGroupMotionHost(
-        settings = settings,
-        enabled = usesMaterial && motion && !transferred,
-        modifier = modifier.onGloballyPositioned { rootWidth = it.findRootCoordinates().size.width },
-    ) {
-        val returning = !transferred && rejoin.value < 1f
-        val separated = menuActionCount != null && ((middleTrigger || detachRemainingActionsOnMenu) && transferred || returning &&
-            (kotlin.math.abs(neighborShift.value) > .5f || kotlin.math.abs(rightShift.value) > .5f))
-        if (separated && drawSurface) {
-            repeat(menuActionCount ?: 0) { index ->
-                if (index != menuTriggerIndex || !transferred) {
-                    val cellSurface = Modifier.absoluteOffset {
-                        IntOffset(glassGroupPhysicalOffset(index * cellWidthPx, mirrored) + (menuMotion?.offset(index) ?: 0), 0)
-                    }.size(cellSize.width, cellSize.height).clip(shape)
-                    Box(if (usesMaterial) cellSurface.glassMaterial(
-                        settings.forArea(area), shape, ownBackdrop = backdrop, filmColor = actionFilm)
-                        else cellSurface.glassAreaContour(settings, area, shape))
-                }
+
+private fun groupIsMiddleTrigger(count: Int?, index: Int): Boolean =
+    count != null && index > 0 && index < count - 1
+
+private class GlassGroupPane(
+    val settings: GlassSettings,
+    val area: GlassArea,
+    val shape: Shape,
+    val backdrop: Backdrop,
+    val actionFilm: Color?,
+    val cellSize: DpSize,
+    val cellWidthPx: Float,
+) {
+    val usesMaterial = settings.usesGlassMaterial(area)
+
+    @Composable
+    fun DetachedCells(count: Int, menuTriggerIndex: Int, transferred: Boolean, mirrored: Boolean, menuMotion: GlassGroupMenuMotion?) {
+        repeat(count) { index ->
+            if (index != menuTriggerIndex || !transferred) {
+                val cellSurface = Modifier.absoluteOffset {
+                    IntOffset(glassGroupPhysicalOffset(index * cellWidthPx, mirrored) + (menuMotion?.offset(index) ?: 0), 0)
+                }.size(cellSize.width, cellSize.height).clip(shape)
+                Box(if (usesMaterial) cellSurface.glassMaterial(
+                    settings.forArea(area), shape, ownBackdrop = backdrop, filmColor = actionFilm)
+                    else cellSurface.glassAreaContour(settings, area, shape))
             }
         }
-        // The menu owns the trailing cell while transferred. Keep its layout slot but
-        // remove that part of the resting surface, including its rim and capture.
-        val surface = Modifier.matchParentSize().absoluteOffset {
-            IntOffset(menuMotion?.offset() ?: glassGroupPhysicalOffset(neighborShift.value, mirrored), 0)
-        }.layout { measurable, constraints ->
-            val cellWidth = cellSize.width.roundToPx()
-            val restingWidth = if (menuActionCount != null) constraints.maxWidth - cellWidth else cellWidth
-            val width = if (singleMenuAction || returning) constraints.maxWidth
-                else glassActionGroupSurfaceWidth(constraints.maxWidth, restingWidth, progress, transferred)
-            val pane = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
-            // Only the drawn pane changes width; the action row and source anchor stay fixed.
-            layout(constraints.maxWidth, constraints.maxHeight) { pane.placeRelative(0, 0) }
-        }
+    }
+
+    fun Modifier.restingSurface(
+        menuMotion: GlassGroupMenuMotion?,
+        transition: GlassGroupTransition,
+        mirrored: Boolean,
+        menuActionCount: Int?,
+        fullWidth: Boolean,
+        progress: Float,
+        transferred: Boolean,
+    ): Modifier = absoluteOffset {
+        IntOffset(menuMotion?.offset() ?: glassGroupPhysicalOffset(transition.neighborShift.value, mirrored), 0)
+    }.layout { measurable, constraints ->
+        val cellWidth = cellSize.width.roundToPx()
+        val restingWidth = if (menuActionCount != null) constraints.maxWidth - cellWidth else cellWidth
+        val width = if (fullWidth) constraints.maxWidth
+            else glassActionGroupSurfaceWidth(constraints.maxWidth, restingWidth, progress, transferred)
+        val pane = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+        // Only the drawn pane changes width; the action row and source anchor stay fixed.
+        layout(constraints.maxWidth, constraints.maxHeight) { pane.placeRelative(0, 0) }
+    }
+
+    @Composable
+    fun background(surface: Modifier, joinShape: Shape, joining: Boolean): Modifier {
         // Keep the CornerBasedShape in the optical renderer (its lens needs it),
         // then mask only that pane. Glyphs and source anchors live in the untouched row.
         val pane = surface.clip(joinShape)
-        val background = if (usesMaterial) {
+        return if (usesMaterial) {
             pane.glassMaterial(settings.forArea(area), shape, ownBackdrop = backdrop, filmColor = actionFilm,
                 highlightAlpha = if (joining) 0f else .3f)
                 .then(if (joining && settings.usesGlassContour(area))
                     Modifier.glassEdgeRim(settings, joinShape, glassTint(settings)) else Modifier)
         } else pane.glassAreaContour(settings, area, joinShape)
-        // Retain its measured optical surface so returning from the menu needs no capture warm-up.
-        if (drawSurface && !separated) Box(Modifier.graphicsLayer {
-            alpha = if (singleMenuAction && trailingTrigger?.isTransferred == true) 0f else 1f
-        }.then(background)
-            .glassActionGroupSeparators(settings, area, cellSize.width,
-                progress = { progress }, transferred = { transferred }, separatorBefore = separatorBefore))
+    }
+
+    @Composable
+    fun Actions(
+        menuMotion: GlassGroupMenuMotion?,
+        joinShape: Shape,
+        detached: Boolean,
+        drawSurface: Boolean,
+        content: @Composable RowScope.() -> Unit,
+    ) {
         CompositionLocalProvider(LocalGlassGroupMenuMotion provides menuMotion) {
             // Cell feedback stays inside the connected pane. This mask is INSIDE the
             // whole-group motion host, so the complete capsule can still overdraw its slot.
             // Detached menu cells retain their individual masks and moving seats.
-            Row(modifier = if (usesMaterial && !separated && !transferred) Modifier.clip(joinShape) else Modifier,
+            Row(modifier = if (usesMaterial && !detached) Modifier.clip(joinShape) else Modifier,
                 verticalAlignment = Alignment.CenterVertically, content = {
                     val row = this
                     if (drawSurface && usesMaterial) {
@@ -255,12 +294,140 @@ fun GlassActionGroup(
     }
 }
 
+private class GlassGroupMenu(
+    val trigger: GlassMenuTriggerState?,
+    val count: Int?,
+    val index: Int,
+    detachRemainingActions: Boolean,
+) {
+    val single = trigger != null && count == 1
+    val middle = groupIsMiddleTrigger(count, index)
+    val detach = middle || detachRemainingActions
+    val transferred get() = trigger?.isTransferred == true
+
+    fun syncAnchor() {
+        trigger?.menuAnchorFraction = if (middle) .5f else 1f
+    }
+}
+
+@Composable
+private fun rememberGroupPane(settings: GlassSettings, area: GlassArea, filmColor: Color?): GlassGroupPane {
+    val cellSize = LocalGlassActionCellSize.current
+    val shape = uiRoundnessShape()
+    val backdrop = rememberActionGroupBackdrop()
+    val actionFilm = filmColor ?: if (area == GlassArea.ActionButtons) glassActionFilmColor() else null
+    val cellWidthPx = with(LocalDensity.current) { cellSize.width.toPx() }
+    return remember(settings, area, shape, backdrop, actionFilm, cellSize, cellWidthPx) {
+        GlassGroupPane(settings, area, shape, backdrop, actionFilm, cellSize, cellWidthPx)
+    }
+}
+
+/** A single optical capsule with independently clickable, animated action cells. */
+@Composable
+fun GlassActionGroup(
+    settings: GlassSettings,
+    area: GlassArea,
+    modifier: Modifier = Modifier,
+    trailingTrigger: GlassMenuTriggerState? = null,
+    menuActionCount: Int? = null,
+    menuTriggerIndex: Int = 1,
+    separatorBefore: Set<Int>? = null,
+    drawSurface: Boolean = true,
+    leadingActionJoinProgress: Float? = null,
+    filmColor: Color? = null,
+    detachRemainingActionsOnMenu: Boolean = false,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val pane = rememberGroupPane(settings, area, filmColor)
+    val menu = remember(trailingTrigger, menuActionCount, menuTriggerIndex, detachRemainingActionsOnMenu) {
+        GlassGroupMenu(trailingTrigger, menuActionCount, menuTriggerIndex, detachRemainingActionsOnMenu)
+    }
+    val motion = isGlassMotionAllowed()
+    val transferred = menu.transferred
+    SideEffect { menu.syncAnchor() }
+    var rootWidth by remember { mutableIntStateOf(0) }
+    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val transition = rememberGroupTransition(
+        trailingTrigger, menuActionCount ?: 2, menuTriggerIndex, menu.middle, rootWidth, mirrored,
+        transferred, motion, menu.single,
+    )
+    val progress = transition.progress(transferred, motion && !menu.single)
+    val leadingJoin = !transferred && progress == 1f && leadingActionJoinProgress != null
+    val joinProgress = if (leadingJoin) requireNotNull(leadingActionJoinProgress) else progress
+    val joinShape = glassGroupJoinShape(pane.shape, pane.cellWidthPx, joinProgress, leadingJoin)
+    GlassActionGroupMotionHost(
+        settings = settings,
+        enabled = pane.usesMaterial && motion && !transferred,
+        modifier = modifier.onGloballyPositioned { rootWidth = it.findRootCoordinates().size.width },
+    ) {
+        GlassGroupLayers(
+            pane, menu, transition, mirrored, progress, joinShape, joinProgress < 1f,
+            drawSurface, separatorBefore, content,
+        )
+    }
+}
+
+@Composable
+private fun BoxScope.GlassGroupLayers(
+    pane: GlassGroupPane,
+    menu: GlassGroupMenu,
+    transition: GlassGroupTransition,
+    mirrored: Boolean,
+    progress: Float,
+    joinShape: Shape,
+    joining: Boolean,
+    drawSurface: Boolean,
+    separatorBefore: Set<Int>?,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val transferred = menu.transferred
+    val menuMotion = transition.menuMotion(menu.trigger, menu.count, menu.index, menu.middle, mirrored)
+    val returning = !transferred && transition.rejoin.value < 1f
+    val separated = menu.count != null && transition.needsSeparateCells(transferred, returning, menu.detach)
+    if (separated && drawSurface) {
+        pane.DetachedCells(requireNotNull(menu.count), menu.index, transferred, mirrored, menuMotion)
+    }
+    // The menu owns the trailing cell while transferred. Keep its layout slot but
+    // remove that part of the resting surface, including its rim and capture.
+    val surface = with(pane) {
+        Modifier.matchParentSize().restingSurface(
+            menuMotion, transition, mirrored, menu.count, menu.single || returning, progress, transferred,
+        )
+    }
+    val background = pane.background(surface, joinShape, joining)
+    // Retain its measured optical surface so returning from the menu needs no capture warm-up.
+    if (drawSurface && !separated) Box(Modifier.graphicsLayer {
+        alpha = if (menu.single && menu.transferred) 0f else 1f
+    }.then(background)
+        .glassActionGroupSeparators(pane.settings, pane.area, pane.cellSize.width,
+            progress = { progress }, transferred = { transferred }, separatorBefore = separatorBefore))
+    pane.Actions(menuMotion, joinShape, separated || transferred, drawSurface, content)
+}
+
 internal fun glassActionGroupSurfaceWidth(fullWidth: Int, cellWidth: Int, progress: Float, transferred: Boolean): Int {
     if (transferred) return cellWidth.coerceAtMost(fullWidth)
     val fraction = if (progress.isFinite()) progress else 1f
     return (cellWidth + (fullWidth - cellWidth) * fraction.coerceIn(0f, 1f)).roundToInt()
         .coerceIn(cellWidth.coerceAtMost(fullWidth), fullWidth)
 }
+
+@Composable
+private fun BindGlassMenuTrigger(menuTrigger: GlassMenuTriggerState?, shape: Shape, content: @Composable BoxScope.() -> Unit) {
+    val latestContent = rememberUpdatedState(content)
+    val sourceLocals = currentCompositionLocalContext
+    if (menuTrigger != null) {
+        val source: @Composable () -> Unit = remember(sourceLocals) {
+            { CompositionLocalProvider(sourceLocals) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center, content = latestContent.value) } }
+        }
+        SideEffect {
+            menuTrigger.content = source
+            menuTrigger.shape = shape
+        }
+    }
+}
+
+private fun Modifier.offsetGroupItem(index: Int?, motion: GlassGroupMenuMotion?): Modifier =
+    if (index != null && motion != null) absoluteOffset { IntOffset(motion.offset(index), 0) } else this
 
 /** An action inside a shared surface; it never draws a second material or rim. */
 @Composable
@@ -282,27 +449,17 @@ fun GlassActionGroupItem(
     val cellSize = LocalGlassActionCellSize.current
     val indication = if (nativeIndication) LocalIndication.current else null
     val menuMotion = LocalGlassGroupMenuMotion.current
-    val latestContent = rememberUpdatedState(content)
-    val sourceLocals = currentCompositionLocalContext
-    if (menuTrigger != null) {
-        val source: @Composable () -> Unit = remember(sourceLocals) {
-            { CompositionLocalProvider(sourceLocals) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center, content = latestContent.value) } }
-        }
-        SideEffect {
-            menuTrigger.content = source
-            menuTrigger.shape = shape
-        }
-    }
+    BindGlassMenuTrigger(menuTrigger, shape, content)
+    val glassFeedback = enabled && !nativeIndication
     val interaction = remember { MutableInteractionSource() }
     Box(
-        modifier.then(if (groupIndex != null && menuMotion != null)
-            Modifier.absoluteOffset { IntOffset(menuMotion.offset(groupIndex), 0) } else Modifier)
+        modifier.offsetGroupItem(groupIndex, menuMotion)
             .then(if (fillCell) Modifier.size(cellSize.width, cellSize.height) else Modifier)
             .glassMenuTrigger(menuTrigger)
             .then(if (nativeIndication) Modifier.clip(shape) else Modifier)
-            .glassGroupPressMotion(interaction, enabled && !nativeIndication,
+            .glassGroupPressMotion(interaction, glassFeedback,
                 retainPressUntilUp = retainGesture)
-            .retainGlassButtonGesture(enabled && retainGesture && !nativeIndication)
+            .retainGlassButtonGesture(glassFeedback && retainGesture)
             .then(if (onLongClick == null) Modifier.clickable(interactionSource = interaction,
                 indication = indication, enabled = enabled, role = Role.Button, onClick = onClick)
             else Modifier.combinedClickable(interactionSource = interaction, indication = indication,
@@ -312,7 +469,7 @@ fun GlassActionGroupItem(
     ) {
         // Keep the click target and menu source anchor fixed while the cell's drawing responds.
         Box((if (fillCell) Modifier.fillMaxSize() else Modifier)
-            .glassButtonFeedback(interaction, shape, enabled && !nativeIndication, clipToBounds = true,
+            .glassButtonFeedback(interaction, shape, glassFeedback, clipToBounds = true,
                 retainPressUntilUp = retainGesture, animateMotion = LocalGlassGroupPressMotion.current == null),
             contentAlignment = Alignment.Center, content = content)
     }

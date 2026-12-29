@@ -1,5 +1,6 @@
 package app.n_zik.android.design.glass.queue
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -224,6 +225,30 @@ internal class GlassQueueRowPixelScenarios(
         }
         assertEquals("idle materials do not continually re-record their retained player", settledRecords, playerRecords)
 
+        assertReversalExports(showProbe, probeIndex, elevated, highlight, base)
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        row()
+        fun materialVersions() = requireNotNull(scene).rows.map { it.material?.contentVersion }
+        val settledMaterials = compose.runOnIdle { materialVersions() }
+        val settledPlayerAfterReversal = playerRecords
+        repeat(3) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+            row()
+        }
+        assertEquals("reversed material exports stop recording at idle", settledMaterials,
+            compose.runOnIdle { materialVersions() })
+        assertEquals("reversal does not restart the player recording loop", settledPlayerAfterReversal, playerRecords)
+    }
+
+    private fun assertReversalExports(
+        showProbe: MutableState<Boolean>,
+        probeIndex: MutableState<Int>,
+        elevated: MutableState<Int>,
+        highlight: Color,
+        base: Color,
+    ) {
         repeat(4) { iteration ->
             compose.runOnIdle {
                 showProbe.value = false
@@ -252,20 +277,6 @@ internal class GlassQueueRowPixelScenarios(
             assertPixel("drag reversal $iteration settles without a feedback cycle",
                 highlight.compositeOver(base), overlap(front), 100, if (front == 0) 60 else 20)
         }
-        compose.mainClock.advanceTimeBy(1_000)
-        compose.waitForIdle()
-        row()
-        fun materialVersions() = requireNotNull(scene).rows.map { it.material?.contentVersion }
-        val settledMaterials = compose.runOnIdle { materialVersions() }
-        val settledPlayerAfterReversal = playerRecords
-        repeat(3) {
-            compose.mainClock.advanceTimeByFrame()
-            compose.waitForIdle()
-            row()
-        }
-        assertEquals("reversed material exports stop recording at idle", settledMaterials,
-            compose.runOnIdle { materialVersions() })
-        assertEquals("reversal does not restart the player recording loop", settledPlayerAfterReversal, playerRecords)
     }
 
     fun `selected glass follows objects behind it without echoing its own moving foreground`() {

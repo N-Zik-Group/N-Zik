@@ -13,9 +13,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+
 import app.n_zik.android.design.glass.policy.GlassSettings
 import app.n_zik.android.design.glass.policy.interactionPolicy
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
+import app.n_zik.android.design.icons.nativeControlIndication
 
 internal val LocalGlassRippleActive = staticCompositionLocalOf { false }
 
@@ -25,6 +27,12 @@ private class NativeRippleLocals(
 )
 
 private val LocalNativeRippleLocals = compositionLocalOf<NativeRippleLocals?> { null }
+
+/** Standalone player surfaces have no app provider to supply their bounded Material ripple. */
+@Composable
+internal fun glassControlIndication(): Indication =
+    if (LocalGlassRippleActive.current) LocalIndication.current
+    else LocalNativeRippleLocals.current?.indication ?: nativeControlIndication()
 
 /** Changes only indication styling, leaving native click, long-click and scroll handling intact. */
 @Composable

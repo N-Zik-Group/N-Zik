@@ -308,13 +308,7 @@ fun Modifier.glassMaterial(
     foldInProgress: (() -> Boolean)? = null,
 ): Modifier {
     if (!settings.enabled) return this
-    val independentBackdrop = LocalIndependentGlassBackdrop.current
-    val backdrop = independentBackdrop ?: when {
-        ownBackdrop is RenderedMaterialBackdrop -> ownBackdrop
-        ownBackdrop != null && ownBackdrop === LocalGlassContainerBackdrop.current ->
-            LocalGlassMaterialSource.current ?: ownBackdrop
-        else -> ownBackdrop ?: LocalGlassBackdrop.current
-    }
+    val backdrop = materialBackdrop(ownBackdrop)
     val liveFrame = LocalGlassLiveFrame.current
     val opticsState = glassOpticsProgressState(glassOpticsEnabled())
     val opticsProgress = opticsState.value
@@ -330,40 +324,11 @@ fun Modifier.glassMaterial(
     val fallback = renderer == GlassRenderer.Tint || (cornerShape == null && customLens == null) || backdrop == null
     val opacity = glassFilmOpacity(settings.film, menu, menuOpacity, fallback)
     if (fallback) {
-        val exportedRim = if (exportedBackdrop != null) remember(shape, rimColor, rimAlpha, excludeBottomRim) {
-            cachedGlassRimDraw(shape, SolidColor(rimColor.copy(alpha = rimAlpha)), excludeBottomRim)
-        } else null
-        val fill = if (exportedBackdrop == null) {
-            Modifier.background(if (drawFilm) film.copy(alpha = film.alpha * opacity) else Color.Transparent)
-                .then(if (onDrawTint != null) Modifier.drawBehind { onDrawTint.invoke(this) } else Modifier)
-        } else {
-            // Foreground controls still sample this passive film while its optics are disabled.
-            val drawEmpty: DrawScope.() -> Unit = remember { {} }
-            val emptySource = rememberCanvasBackdrop(drawEmpty)
-            val shapeBlock: () -> Shape = remember(shape) { { shape } }
-            val effects: BackdropEffectScope.() -> Unit = remember { {} }
-            val surface: DrawScope.() -> Unit = remember(film, opacity, drawFilm, onDrawTint) {
-                {
-                    if (drawFilm && opacity > 0f) drawRect(film.copy(alpha = film.alpha * opacity))
-                    onDrawTint?.invoke(this)
-                }
-            }
-            Modifier.drawPlainBackdrop(emptySource, shapeBlock, effects,
-                exportedBackdrop = exportedBackdrop, onDrawSurface = surface,
-                onDrawFront = exportedRim,
-                // Empty source and effects: export the passive film without forcing
-                // different edge compositing from the ordinary tint fallback.
-                compositingStrategy = CompositingStrategy.Auto)
-        }
-        return then(if (layerBlock != null) Modifier.graphicsLayer(layerBlock) else Modifier)
-            // drawPlainBackdrop already owns the exported surface's shape mask.
-            // A second mask multiplies antialias coverage along rounded edges.
-            .then(if (exportedBackdrop == null) Modifier.clip(shape) else Modifier).then(fill)
-            .then(if (exportedBackdrop != null) Modifier
-                else if (excludeBottomRim) Modifier.glassMenuRim(shape, SolidColor(rimColor.copy(alpha = rimAlpha)))
-                else Modifier.border(GlassRimWidth, rimColor.copy(alpha = rimAlpha), shape))
+        return passiveGlass(
+            shape, film, opacity, drawFilm, onDrawTint, rimColor, rimAlpha, excludeBottomRim,
+            exportedBackdrop, layerBlock,
+        )
     }
-    val density = LocalDensity.current
     val blurBudget = playerOverlayBlurBudget(
         radiusDp = blurRadiusDp,
         resolution = (backdropScale ?: glassResolutionScale(blurRadiusDp)).coerceIn(.05f, 1f),
@@ -373,48 +338,12 @@ fun Modifier.glassMaterial(
     )
     val blurDp = blurBudget.radiusDp
     val resolution = blurBudget.resolution
-    // Retuning blur/lens on every fade frame changes padding and forces a new
-    // capture. A fade must only composite the live processed layer, otherwise
-    // that capture work can consume the entire animation before it is displayed.
-    val blurPx = with(density) { blurDp.dp.toPx() } * resolution
-    val heightPx = with(density) { (settings.depth * 48f).dp.toPx() } * resolution
-    val amountPx = with(density) { (settings.amount * 48f).dp.toPx() } * resolution
-    val saturation = glassSaturation(settings.vibrancy)
     val opticalShape = cornerShape ?: shape
     val shapeBlock: () -> Shape = remember(opticalShape) { { opticalShape } }
-    val effects: BackdropEffectScope.() -> Unit = remember(
-        saturation, blurPx, heightPx, amountPx, renderer, applyEdgeEffects,
-        settings.depthEffect, settings.dispersion, customLens,
-    ) {
-        {
-            if (saturation != 1f) colorControls(saturation = saturation)
-            if (blurPx > 0f) blur(blurPx)
-            if (renderer == GlassRenderer.Refraction && (applyEdgeEffects || customLens != null) && size.minDimension > 24f) {
-                val reach = size.minDimension * 0.45f
-                if (customLens != null) customLens.invoke(this,
-                    heightPx.coerceAtMost(reach), amountPx.coerceAtMost(reach)) else lens(
-                    refractionHeight = heightPx.coerceAtMost(reach),
-                    refractionAmount = amountPx.coerceAtMost(reach),
-                    depthEffect = settings.depthEffect,
-                    dispersion = settings.dispersionAmount(),
-                )
-            }
-        }
-    }
-    val highlight: (() -> Highlight?)? = remember(applyEdgeEffects, rimColor, rimAlpha, excludeBottomRim, opticsProgress) {
-        if (applyEdgeEffects && rimAlpha > 0f) ({ Highlight(width = GlassRimWidth,
-            style = HighlightStyle.Default(color = rimColor.copy(alpha = rimAlpha), angle = 45f),
-            excludeBottom = excludeBottomRim, alpha = opticsProgress) }) else null
-    }
-    val shadow: (() -> Shadow?)? = remember(applyEdgeEffects, drawShadow, opticsProgress) {
-        if (applyEdgeEffects && drawShadow) ({ Shadow.Default.copy(alpha = opticsProgress) }) else null
-    }
-    val surface: DrawScope.() -> Unit = remember(film, opacity, onDrawTint, drawFilm) {
-        {
-            if (drawFilm && opacity > 0f) drawRect(film.copy(alpha = film.alpha * opacity))
-            onDrawTint?.invoke(this)
-        }
-    }
+    val effects = rememberMaterialEffects(settings, blurDp, resolution, renderer, applyEdgeEffects, customLens)
+    val highlight = rememberRimHighlight(applyEdgeEffects, rimColor, rimAlpha, excludeBottomRim, opticsProgress)
+    val shadow = rememberMaterialShadow(applyEdgeEffects, drawShadow, opticsProgress)
+    val surface = rememberFilmSurface(film, opacity, onDrawTint, drawFilm)
     val exportedRim = if (exportedBackdrop != null && opticsProgress < 1f) {
         remember(shape, rimColor, rimAlpha, opticsProgress, excludeBottomRim) {
             cachedGlassRimDraw(shape, SolidColor(rimColor.copy(alpha = rimAlpha * (1f - opticsProgress))), excludeBottomRim)
@@ -435,7 +364,159 @@ fun Modifier.glassMaterial(
         exportedBackdrop = exportedBackdrop,
         frozen = foldInProgress ?: { false },
         heldWhileMoving = foldInProgress ?: { false },
-    ).then(if (exportedBackdrop == null && opticsProgress < 1f) {
+    ).opticalFallbackRim(exportedBackdrop, opticsProgress, rimColor, rimAlpha, shape, excludeBottomRim)
+}
+
+@Composable
+private fun materialBackdrop(ownBackdrop: Backdrop?): Backdrop? {
+    val independentBackdrop = LocalIndependentGlassBackdrop.current
+    return independentBackdrop ?: when {
+        ownBackdrop is RenderedMaterialBackdrop -> ownBackdrop
+        ownBackdrop != null && ownBackdrop === LocalGlassContainerBackdrop.current ->
+            LocalGlassMaterialSource.current ?: ownBackdrop
+        else -> ownBackdrop ?: LocalGlassBackdrop.current
+    }
+}
+
+@Composable
+private fun Modifier.passiveGlass(
+    shape: Shape,
+    film: Color,
+    opacity: Float,
+    drawFilm: Boolean,
+    onDrawTint: (DrawScope.() -> Unit)?,
+    rimColor: Color,
+    rimAlpha: Float,
+    excludeBottomRim: Boolean,
+    exportedBackdrop: LayerBackdrop?,
+    layerBlock: (GraphicsLayerScope.() -> Unit)?,
+): Modifier {
+    val exportedRim = if (exportedBackdrop != null) remember(shape, rimColor, rimAlpha, excludeBottomRim) {
+        cachedGlassRimDraw(shape, SolidColor(rimColor.copy(alpha = rimAlpha)), excludeBottomRim)
+    } else null
+    val fill = if (exportedBackdrop == null) {
+        Modifier.background(if (drawFilm) film.copy(alpha = film.alpha * opacity) else Color.Transparent)
+            .then(if (onDrawTint != null) Modifier.drawBehind { onDrawTint.invoke(this) } else Modifier)
+    } else {
+        // Foreground controls still sample this passive film while its optics are disabled.
+        val drawEmpty: DrawScope.() -> Unit = remember { {} }
+        val emptySource = rememberCanvasBackdrop(drawEmpty)
+        val shapeBlock: () -> Shape = remember(shape) { { shape } }
+        val effects: BackdropEffectScope.() -> Unit = remember { {} }
+        val surface = rememberFilmSurface(film, opacity, onDrawTint, drawFilm)
+            Modifier.drawPlainBackdrop(emptySource, shapeBlock, effects,
+                exportedBackdrop = exportedBackdrop, onDrawSurface = surface,
+                onDrawFront = exportedRim,
+                // Empty source and effects: export the passive film without forcing
+                // different edge compositing from the ordinary tint fallback.
+                compositingStrategy = CompositingStrategy.Auto)
+        }
+    return then(if (layerBlock != null) Modifier.graphicsLayer(layerBlock) else Modifier)
+        // drawPlainBackdrop already owns the exported surface's shape mask.
+        // A second mask multiplies antialias coverage along rounded edges.
+        .then(if (exportedBackdrop == null) Modifier.clip(shape) else Modifier).then(fill)
+        .then(if (exportedBackdrop != null) Modifier
+            else if (excludeBottomRim) Modifier.glassMenuRim(shape, SolidColor(rimColor.copy(alpha = rimAlpha)))
+            else Modifier.border(GlassRimWidth, rimColor.copy(alpha = rimAlpha), shape))
+}
+
+@Composable
+private fun rememberMaterialEffects(
+    settings: GlassSettings,
+    blurDp: Float,
+    resolution: Float,
+    renderer: GlassRenderer,
+    applyEdgeEffects: Boolean,
+    customLens: (BackdropEffectScope.(height: Float, amount: Float) -> Unit)?,
+): BackdropEffectScope.() -> Unit {
+    val density = LocalDensity.current
+    // Retuning blur/lens on every fade frame changes padding and forces a new
+    // capture. A fade must only composite the live processed layer, otherwise
+    // that capture work can consume the entire animation before it is displayed.
+    val blurPx = with(density) { blurDp.dp.toPx() } * resolution
+    val heightPx = with(density) { (settings.depth * 48f).dp.toPx() } * resolution
+    val amountPx = with(density) { (settings.amount * 48f).dp.toPx() } * resolution
+    val saturation = glassSaturation(settings.vibrancy)
+    val effects: BackdropEffectScope.() -> Unit = remember(
+        saturation, blurPx, heightPx, amountPx, renderer, applyEdgeEffects,
+        settings.depthEffect, settings.dispersion, customLens,
+    ) {
+        {
+            if (saturation != 1f) colorControls(saturation = saturation)
+            if (blurPx > 0f) blur(blurPx)
+            if (renderer == GlassRenderer.Refraction && (applyEdgeEffects || customLens != null) && size.minDimension > 24f) {
+                val reach = size.minDimension * 0.45f
+                if (customLens != null) customLens.invoke(this,
+                    heightPx.coerceAtMost(reach), amountPx.coerceAtMost(reach)) else lens(
+                    refractionHeight = heightPx.coerceAtMost(reach),
+                    refractionAmount = amountPx.coerceAtMost(reach),
+                    depthEffect = settings.depthEffect,
+                    dispersion = settings.dispersionAmount(),
+                )
+            }
+        }
+    }
+    return effects
+}
+
+@Composable
+private fun rememberRimHighlight(
+    applyEdgeEffects: Boolean,
+    rimColor: Color,
+    rimAlpha: Float,
+    excludeBottomRim: Boolean,
+    opticsProgress: Float,
+): (() -> Highlight?)? {
+    return remember(applyEdgeEffects, rimColor, rimAlpha, excludeBottomRim, opticsProgress) {
+        if (applyEdgeEffects && rimAlpha > 0f) {
+            {
+                Highlight(
+                    width = GlassRimWidth,
+                    style = HighlightStyle.Default(color = rimColor.copy(alpha = rimAlpha), angle = 45f),
+                    excludeBottom = excludeBottomRim,
+                    alpha = opticsProgress,
+                )
+            }
+        } else null
+    }
+}
+
+@Composable
+private fun rememberFilmSurface(
+    film: Color,
+    opacity: Float,
+    onDrawTint: (DrawScope.() -> Unit)?,
+    drawFilm: Boolean,
+): DrawScope.() -> Unit {
+    val surface: DrawScope.() -> Unit = remember(film, opacity, onDrawTint, drawFilm) {
+        {
+            if (drawFilm && opacity > 0f) drawRect(film.copy(alpha = film.alpha * opacity))
+            onDrawTint?.invoke(this)
+        }
+    }
+    return surface
+}
+
+@Composable
+private fun rememberMaterialShadow(
+    applyEdgeEffects: Boolean,
+    drawShadow: Boolean,
+    opticsProgress: Float,
+): (() -> Shadow?)? {
+    return remember(applyEdgeEffects, drawShadow, opticsProgress) {
+        if (applyEdgeEffects && drawShadow) { { Shadow.Default.copy(alpha = opticsProgress) } } else null
+    }
+}
+
+private fun Modifier.opticalFallbackRim(
+    exportedBackdrop: LayerBackdrop?,
+    opticsProgress: Float,
+    rimColor: Color,
+    rimAlpha: Float,
+    shape: Shape,
+    excludeBottomRim: Boolean,
+): Modifier {
+    return then(if (exportedBackdrop == null && opticsProgress < 1f) {
         val rim = SolidColor(rimColor.copy(alpha = rimAlpha * (1f - opticsProgress)))
         if (excludeBottomRim) Modifier.glassMenuRim(shape, rim) else Modifier.border(GlassRimWidth, rim, shape)
     } else Modifier)

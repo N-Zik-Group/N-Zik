@@ -198,7 +198,7 @@ fun SwipeableQueueItem(
             QueueSwipeAction.Favourite -> onFavourite
             QueueSwipeAction.RemoveFromQueue -> onRemoveFromQueue
             QueueSwipeAction.Enqueue -> onEnqueue
-            else -> ({})
+            else -> NoSwipeAction
         }
     }
     val swipeLeftCallback = getActionCallback(queueSwipeLeftAction)
@@ -286,7 +286,7 @@ fun SwipeablePlaylistItem(
             PlaylistSwipeAction.Download -> onDownloadToggle
             PlaylistSwipeAction.Favourite -> onFavourite
             PlaylistSwipeAction.Enqueue -> onEnqueue
-            else -> ({})
+            else -> NoSwipeAction
         }
     }
     val swipeLeftCallback = getActionCallback(playlistSwipeLeftAction)
@@ -337,3 +337,5 @@ internal fun toggleSwipeDownload(
         else -> start()
     }
 }
+
+private val NoSwipeAction: () -> Unit = {}

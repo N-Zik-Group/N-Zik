@@ -158,10 +158,19 @@ internal class DrawBackdropElement(
         if (layerBlock != other.layerBlock) return false
         if (exportedBackdrop != other.exportedBackdrop) return false
         if (compositingStrategy != other.compositingStrategy) return false
+        if (!sameDrawCallbacks(other)) return false
+        return sameOptics(other)
+    }
+
+    private fun sameDrawCallbacks(other: DrawBackdropElement): Boolean {
         if (onDrawBehind != other.onDrawBehind) return false
         if (onDrawBackdrop != other.onDrawBackdrop) return false
         if (onDrawSurface != other.onDrawSurface) return false
         if (onDrawFront != other.onDrawFront) return false
+        return true
+    }
+
+    private fun sameOptics(other: DrawBackdropElement): Boolean {
         if (backdropScale != other.backdropScale) return false
         if (opticsAlpha != other.opticsAlpha) return false
         if (opticsAlphaProvider != other.opticsAlphaProvider) return false

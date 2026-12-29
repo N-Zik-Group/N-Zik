@@ -172,14 +172,7 @@ internal fun GlassActionGroupMotionHost(
     val scope = rememberCoroutineScope()
     val own = remember(scope) { GlassGroupPressMotion(InteractiveHighlight(scope)) }
     val motion = if (enabled && policy.jellyIntensity > 0f) inherited ?: own else null
-    val active by remember(own, motion) { derivedStateOf {
-        motion === own && (own.held || own.highlight.pressProgress != 0f || own.highlight.offset != Offset.Zero)
-    } }
-    val elevation = LocalGlassGroupElevation.current
-    DisposableEffect(elevation, own, active) {
-        if (active) elevation?.acquire(own)
-        onDispose { elevation?.release(own) }
-    }
+    val active = rememberGroupElevation(own, motion)
     val opticalMotion = if (trackBackdropCoordinates && motion === own) {
         remember(own, policy.jellyIntensity) { GlassGroupOpticalMotion(own.highlight, policy.jellyIntensity) }
     } else LocalGlassGroupOpticalMotion.current
@@ -200,6 +193,22 @@ internal fun GlassActionGroupMotionHost(
             LocalGlassGroupOpticalMotion provides opticalMotion,
         ) { content() }
     }
+}
+
+@Composable
+private fun rememberGroupElevation(
+    own: GlassGroupPressMotion,
+    motion: GlassGroupPressMotion?,
+): Boolean {
+    val active by remember(own, motion) { derivedStateOf {
+        motion === own && (own.held || own.highlight.pressProgress != 0f || own.highlight.offset != Offset.Zero)
+    } }
+    val elevation = LocalGlassGroupElevation.current
+    DisposableEffect(elevation, own, active) {
+        if (active) elevation?.acquire(own)
+        onDispose { elevation?.release(own) }
+    }
+    return active
 }
 
 /** Only an actual enabled action can start motion; empty group space has no detector. */

@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
+import app.n_zik.android.design.dialog.common.presence.DialogPresentation
 import app.n_zik.android.design.dialog.common.presence.LocalDialogPresentation
 import app.n_zik.android.design.dialog.common.presence.NativeDialogDimming
 import app.n_zik.android.design.dialog.common.presence.animateDialogMotion
@@ -60,7 +61,9 @@ import app.n_zik.android.design.dialog.common.presence.dialogFadeAlpha
 import app.n_zik.android.design.dialog.common.presence.dialogScale
 import app.n_zik.android.design.glass.artwork.GlassArtworkContent
 import app.n_zik.android.design.glass.backdrop.Backdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberCombinedBackdrop
 import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.design.glass.feedback.GlassRippleProvider
@@ -93,6 +96,7 @@ import app.n_zik.android.design.glass.policy.LocalGlassUnderlayCovered
 import app.n_zik.android.design.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.design.glass.policy.rememberGlassSettings
 import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import androidx.compose.runtime.State
 
 @Stable
 internal class GlassDialogEntry(
@@ -154,56 +158,19 @@ internal fun GlassDialogWindow(
     val needsSecureWindow = properties.securePolicy != SecureFlagPolicy.Inherit
     val areaDimming = if (area == GlassArea.Menus) settings.menuDimming else settings.dialogDimming
     if (!useSharedHost || host == null || needsSecureWindow) {
-        val id = remember { Any() }
-        NativeGlassOverlayCoverage(host, id)
-        Dialog(onDismissRequest, properties = properties) {
-            val transparentSource = app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop {}
-            CompositionLocalProvider(
-                LocalGlassBackdrop provides null,
-                LocalGlassOverlayBackdrop provides null,
-                LocalGlassContainerBackdrop provides transparentSource,
-                LocalGlassMaterialSource provides transparentSource,
-                LocalGlassOpticsEnabled provides true,
-                LocalGlassOpticalUnderlayCovered provides (host != null && host.overlaysAbove(id).isNotEmpty()),
-                LocalGlassOpticsTransitionProgress provides FullGlassOpticsProgress,
-                LocalGlassLiveFrame provides rememberGlassModalLiveFrameIfEnabled(
-                    covered = host != null && host.nativeOverlays.lastOrNull() !== id),
-                LocalGlassUnderlayCovered provides (host?.visuallyCovered(id) == true),
-                LocalGlassOverlayPaintScope provides host?.let { GlassOverlayPaintScope(it, id) {
-                    presentation?.motion?.value?.let(::dialogFadeAlpha) ?: 1f
-                } },
-            ) {
-                if (presentation == null || (useSharedHost && host != null && needsSecureWindow)) {
-                    NativeDialogDimming(presentation, area, scrimColor, scrimVisible)
-                }
-                val nativeScrim = when {
-                    !scrimVisible -> 0f
-                    scrimColor.isSpecified -> scrimColor.alpha
-                    else -> areaDimming
-                }
-                val backdrop = effectiveSurfaceColor(surfaceBackdropColor(), Color.Transparent,
-                    Color.Black.copy(alpha = nativeScrim * (presentation?.motion?.value?.let(::dialogFadeAlpha) ?: 1f)))
-                CompositionLocalProvider(LocalSurfaceBackdropColor provides backdrop) {
-                    GlassRippleProvider(settings) { GlassArtworkContent(settings, settings.usesGlassMaterial(area)) { content() } }
-                }
-            }
+        NativeGlassDialog(host, onDismissRequest, properties, presentation) {
+            NativeGlassDialogContent(
+                presentation, area, settings, scrimColor, scrimVisible, areaDimming,
+                forceDimming = useSharedHost && host != null && needsSecureWindow,
+                content = content,
+            )
         }
         return
     }
     val id = remember { Any() }
     val currentDimming = rememberUpdatedState(if (scrimColor.isSpecified) 1f else areaDimming)
     val currentScrimColor = rememberUpdatedState(if (scrimColor.isSpecified) scrimColor else Color.Black)
-    val scrimMotion = scrimAnimation ?: remember { Animatable(0f) }
-    val motionAllowed = isGlassMotionAllowed()
-    LaunchedEffect(presentation, scrimVisible, motionAllowed) {
-        if (presentation == null) {
-            val target = if (scrimVisible) 1f else 0f
-            if (motionAllowed) animateDialogMotion(scrimMotion, target) else scrimMotion.snapTo(target)
-        }
-    }
-    val currentScrimProgress = rememberUpdatedState<() -> Float> {
-        presentation?.motion?.value ?: scrimMotion.value
-    }
+    val currentScrimProgress = rememberScrimProgress(presentation, scrimVisible, scrimAnimation)
     val locals = currentCompositionLocalContext
     val currentLocals = rememberUpdatedState(locals)
     val currentContent = rememberUpdatedState<@Composable () -> Unit> {
@@ -226,6 +193,64 @@ internal fun GlassDialogWindow(
     }
 }
 
+@Composable
+private fun NativeGlassDialog(
+    host: GlassMenuHostState?,
+    onDismissRequest: () -> Unit,
+    properties: DialogProperties,
+    presentation: DialogPresentation?,
+    content: @Composable () -> Unit,
+) {
+    val id = remember { Any() }
+    NativeGlassOverlayCoverage(host, id)
+    Dialog(onDismissRequest, properties = properties) {
+        val transparentSource = rememberCanvasBackdrop {}
+        CompositionLocalProvider(
+            LocalGlassBackdrop provides null,
+            LocalGlassOverlayBackdrop provides null,
+            LocalGlassContainerBackdrop provides transparentSource,
+            LocalGlassMaterialSource provides transparentSource,
+            LocalGlassOpticsEnabled provides true,
+            LocalGlassOpticalUnderlayCovered provides (host != null && host.overlaysAbove(id).isNotEmpty()),
+            LocalGlassOpticsTransitionProgress provides FullGlassOpticsProgress,
+            LocalGlassLiveFrame provides rememberGlassModalLiveFrameIfEnabled(
+                covered = host != null && host.nativeOverlays.lastOrNull() !== id),
+            LocalGlassUnderlayCovered provides (host?.visuallyCovered(id) == true),
+            LocalGlassOverlayPaintScope provides host?.let { GlassOverlayPaintScope(it, id) {
+                presentation?.motion?.value?.let(::dialogFadeAlpha) ?: 1f
+            } },
+        ) {
+                content()
+        }
+    }
+}
+
+@Composable
+private fun NativeGlassDialogContent(
+    presentation: DialogPresentation?,
+    area: GlassArea,
+    settings: GlassSettings,
+    scrimColor: Color,
+    scrimVisible: Boolean,
+    areaDimming: Float,
+    forceDimming: Boolean,
+    content: @Composable () -> Unit,
+) {
+    if (presentation == null || forceDimming) {
+        NativeDialogDimming(presentation, area, scrimColor, scrimVisible)
+    }
+    val nativeScrim = when {
+        !scrimVisible -> 0f
+        scrimColor.isSpecified -> scrimColor.alpha
+        else -> areaDimming
+    }
+    val backdrop = effectiveSurfaceColor(surfaceBackdropColor(), Color.Transparent,
+        Color.Black.copy(alpha = nativeScrim * (presentation?.motion?.value?.let(::dialogFadeAlpha) ?: 1f)))
+    CompositionLocalProvider(LocalSurfaceBackdropColor provides backdrop) {
+        GlassRippleProvider(settings) { GlassArtworkContent(settings, settings.usesGlassMaterial(area)) { content() } }
+    }
+}
+
 /** Removes covered content from accessibility and keyboard traversal while keeping it drawn. */
 @Composable
 fun GlassModalContent(
@@ -235,24 +260,7 @@ fun GlassModalContent(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val blocked = host.hasOverlays
-    val focus = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
-    var previouslyBlocked by remember { mutableStateOf(false) }
-    var blockedSession by remember { mutableStateOf(focusSessionKey) }
-    var savedPageFocus by remember { mutableStateOf(false) }
-    LaunchedEffect(blocked, manageFocus, focusSessionKey) {
-        if (blocked && !previouslyBlocked) {
-            blockedSession = focusSessionKey
-            // Save before the modal takes focus, never during its disposal handoff.
-            savedPageFocus = manageFocus && focus.saveFocusedChild()
-        }
-        if (manageFocus && previouslyBlocked && !blocked) {
-            val restored = savedPageFocus && blockedSession == focusSessionKey && focus.restoreFocusedChild()
-            // Removing the modal can automatically focus the page's first input.
-            if (!restored) focusManager.clearFocus(force = true)
-        }
-        previouslyBlocked = blocked
-    }
+    val pageFocus = rememberModalFocus(blocked, manageFocus, focusSessionKey)
     val viewportId = remember { Any() }
     var viewport by remember { mutableStateOf(Rect.Zero) }
     val view = LocalView.current
@@ -278,20 +286,46 @@ fun GlassModalContent(
         // Read after layout: the first lowered frame must draw newly exposed content,
         // even before the physical-coverage local is recomposed for animation consumers.
         }.drawWithContent { if (!host.visuallyCovered(viewport = viewport)) drawContent() }.blockGlassCoveredInput(blocked)
-            .then(if (manageFocus) Modifier
-                .then(if (blocked) Modifier.clearAndSetSemantics { } else Modifier)
-                .focusRequester(focus)
-                .focusProperties {
-                    onEnter = {
-                        if (blocked || (previouslyBlocked &&
-                                (!savedPageFocus || blockedSession != focusSessionKey)) ||
-                            (savedPageFocus && blockedSession == focusSessionKey && focus.restoreFocusedChild())) {
-                            cancelFocusChange()
-                        }
-                    }
-                }
-                .focusGroup() else Modifier), content = content)
+            .then(pageFocus), content = content)
     }
+}
+
+@Composable
+private fun rememberModalFocus(
+    blocked: Boolean,
+    manageFocus: Boolean,
+    focusSessionKey: Any?,
+): Modifier {
+    val focus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    var previouslyBlocked by remember { mutableStateOf(false) }
+    var blockedSession by remember { mutableStateOf(focusSessionKey) }
+    var savedPageFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(blocked, manageFocus, focusSessionKey) {
+        if (blocked && !previouslyBlocked) {
+            blockedSession = focusSessionKey
+            // Save before the modal takes focus, never during its disposal handoff.
+            savedPageFocus = manageFocus && focus.saveFocusedChild()
+        }
+        if (manageFocus && previouslyBlocked && !blocked) {
+            val restored = savedPageFocus && blockedSession == focusSessionKey && focus.restoreFocusedChild()
+            // Removing the modal can automatically focus the page's first input.
+            if (!restored) focusManager.clearFocus(force = true)
+        }
+        previouslyBlocked = blocked
+    }
+    if (!manageFocus) return Modifier
+    return Modifier
+        .then(if (blocked) Modifier.clearAndSetSemantics { } else Modifier)
+        .focusRequester(focus)
+        .focusProperties {
+            onEnter = {
+                if (cancelPageFocus(blocked, previouslyBlocked, savedPageFocus, blockedSession, focusSessionKey, focus)) {
+                    cancelFocusChange()
+                }
+            }
+        }
+        .focusGroup()
 }
 
 /** The top dialog owns input; retained lower dialogs remain visible for nested dismissal. */
@@ -340,46 +374,59 @@ fun GlassDialogOverlayHost(host: GlassMenuHostState) {
                     LocalGlassOverlayBackdrop provides completedBackdrop,
                     LocalGlassDropdownBackdropOwner provides null,
                 ) {
-                    Box(Modifier.fillMaxSize().layerBackdrop(visibleDialog)
-                        .testTag("glassDialogOverlay")
-                        .blockGlassCoveredInput(!topmost)
-                        .onPreviewKeyEvent { !topmost }
-                        .then(if (topmost) Modifier.semantics { dialog() }
-                            else Modifier.clearAndSetSemantics { })
-                        .focusRequester(focus)
-                        .focusProperties {
-                            onEnter = {
-                                if (!topmost || focus.restoreFocusedChild()) cancelFocusChange()
-                            }
-                            onExit = {
-                                focus.saveFocusedChild()
-                                if (topmost) cancelFocusChange()
-                            }
-                        }
-                        .focusGroup()) {
-                        Box(Modifier.matchParentSize()
-                            .testTag("glassDialogScrim")
-                            .glassScrimInput()
-                            .background(scrimColor.copy(alpha = scrimColor.alpha * dimmingAlpha))
-                            .focusProperties { canFocus = false }
-                            .clickable(indication = null,
-                                interactionSource = remember { MutableInteractionSource() }) {
-                                if (topmost && properties.dismissOnClickOutside) entry.onDismiss()
-                            }.clearAndSetSemantics { })
-                        Box(Modifier.fillMaxSize()
-                            .then(if (entry.edgeToEdge()) Modifier else Modifier.safeDrawingPadding())
-                            .imePadding()
-                            .graphicsLayer {
-                                alpha = dialogFadeAlpha(entry.exposure.value)
-                                scaleX = dialogScale(entry.exposure.value)
-                                scaleY = scaleX
-                            },
-                            contentAlignment = Alignment.Center) {
-                            entry.content()
-                        }
-                    }
+                    DialogLayer(entry, visibleDialog, topmost, focus, scrimColor, dimmingAlpha, properties)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DialogLayer(
+    entry: GlassDialogEntry,
+    visibleDialog: LayerBackdrop,
+    topmost: Boolean,
+    focus: FocusRequester,
+    scrimColor: Color,
+    dimmingAlpha: Float,
+    properties: DialogProperties,
+) {
+    Box(Modifier.fillMaxSize().layerBackdrop(visibleDialog)
+        .testTag("glassDialogOverlay")
+        .blockGlassCoveredInput(!topmost)
+        .onPreviewKeyEvent { !topmost }
+        .then(if (topmost) Modifier.semantics { dialog() }
+            else Modifier.clearAndSetSemantics { })
+        .focusRequester(focus)
+        .focusProperties {
+            onEnter = {
+                if (!topmost || focus.restoreFocusedChild()) cancelFocusChange()
+            }
+            onExit = {
+                focus.saveFocusedChild()
+                if (topmost) cancelFocusChange()
+            }
+        }
+        .focusGroup()) {
+        Box(Modifier.matchParentSize()
+            .testTag("glassDialogScrim")
+            .glassScrimInput()
+            .background(scrimColor.copy(alpha = scrimColor.alpha * dimmingAlpha))
+            .focusProperties { canFocus = false }
+            .clickable(indication = null,
+                interactionSource = remember { MutableInteractionSource() }) {
+                if (topmost && properties.dismissOnClickOutside) entry.onDismiss()
+            }.clearAndSetSemantics { })
+        Box(Modifier.fillMaxSize()
+            .then(if (entry.edgeToEdge()) Modifier else Modifier.safeDrawingPadding())
+            .imePadding()
+            .graphicsLayer {
+                alpha = dialogFadeAlpha(entry.exposure.value)
+                scaleX = dialogScale(entry.exposure.value)
+                scaleY = scaleX
+            },
+            contentAlignment = Alignment.Center) {
+            entry.content()
         }
     }
 }
@@ -397,4 +444,37 @@ internal fun NativeGlassOverlayCoverage(host: GlassMenuHostState?, id: Any) {
 @Composable
 private fun GlassDialogEntryLocals(entry: GlassDialogEntry, content: @Composable () -> Unit) {
     CompositionLocalProvider(entry.locals(), content)
+}
+
+@Composable
+private fun rememberScrimProgress(
+    presentation: DialogPresentation?,
+    scrimVisible: Boolean,
+    scrimAnimation: Animatable<Float, AnimationVector1D>?,
+): State<() -> Float> {
+    val scrimMotion = scrimAnimation ?: remember { Animatable(0f) }
+    val motionAllowed = isGlassMotionAllowed()
+    LaunchedEffect(presentation, scrimVisible, motionAllowed) {
+        if (presentation == null) {
+            val target = if (scrimVisible) 1f else 0f
+            if (motionAllowed) animateDialogMotion(scrimMotion, target) else scrimMotion.snapTo(target)
+        }
+    }
+    return rememberUpdatedState<() -> Float> {
+        presentation?.motion?.value ?: scrimMotion.value
+    }
+}
+
+private fun cancelPageFocus(
+    blocked: Boolean,
+    previouslyBlocked: Boolean,
+    savedPageFocus: Boolean,
+    blockedSession: Any?,
+    focusSessionKey: Any?,
+    focus: FocusRequester,
+): Boolean {
+    if (blocked) return true
+    val canRestore = savedPageFocus && blockedSession == focusSessionKey
+    if (previouslyBlocked && !canRestore) return true
+    return canRestore && focus.restoreFocusedChild()
 }

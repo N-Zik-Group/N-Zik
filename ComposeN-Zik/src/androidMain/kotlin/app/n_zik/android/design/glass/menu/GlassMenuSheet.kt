@@ -1,6 +1,7 @@
 package app.n_zik.android.design.glass.menu
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,6 +20,7 @@ import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,56 +81,31 @@ internal fun SharedGlassMenuSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetShape = remember(shape) { straightBottomMenuShape(shape) }
-    var composing by remember { mutableStateOf(showSheet) }
-    var dismissRequested by remember { mutableStateOf(false) }
-    var awaitingShow by remember { mutableStateOf(showSheet) }
+    val lifecycle = remember { MenuSheetLifecycle(showSheet) }
     val scrimMotion = remember { Animatable(0f) }
-    val currentDismiss by rememberUpdatedState(onDismissRequest)
-    val currentShowSheet by rememberUpdatedState(showSheet)
+    val currentDismiss = rememberUpdatedState(onDismissRequest)
+    val currentShowSheet = rememberUpdatedState(showSheet)
     LaunchedEffect(showSheet) {
         if (showSheet) {
-            dismissRequested = false
-            awaitingShow = true
-            composing = true
+            lifecycle.dismissRequested = false
+            lifecycle.awaitingShow = true
+            lifecycle.composing = true
         }
     }
-    if (!composing && !showSheet) return
+    if (!lifecycle.composing && !showSheet) return
 
     GlassDialogWindow(
         useSharedHost = true,
-        onDismissRequest = { dismissRequested = true },
+        onDismissRequest = { lifecycle.dismissRequested = true },
         properties = DialogProperties(),
         edgeToEdge = true,
         area = GlassArea.Menus,
         scrimVisible = sheetState.targetValue != SheetValue.Hidden ||
-            (awaitingShow && showSheet && !dismissRequested),
+            (lifecycle.awaitingShow && showSheet && !lifecycle.dismissRequested),
         scrimColor = scrimColor,
         scrimAnimation = scrimMotion,
     ) {
-        LaunchedEffect(showSheet, dismissRequested, sheetState) {
-            if (showSheet && !dismissRequested) {
-                // Shared overlays can be attached after the caller's frame. Wait for the
-                // scaffold to measure an actual expanded anchor before starting its motion.
-                snapshotFlow { sheetState.hasExpandedState }.first { it }
-                awaitingShow = false
-                if (expandOnShow) sheetState.expand() else sheetState.show()
-            } else {
-                sheetState.hide()
-                // confirmValueChange may veto Hidden. Keep both the sheet and its scrim mounted.
-                if (!sheetState.isVisible) {
-                    snapshotFlow { scrimMotion.value }.first { it == 0f }
-                    composing = false
-                    if (dismissRequested) currentDismiss()
-                } else dismissRequested = false
-            }
-        }
-        LaunchedEffect(sheetState) {
-            var wasVisible = sheetState.isVisible
-            snapshotFlow { sheetState.currentValue }.collect { value ->
-                if (value != SheetValue.Hidden) wasVisible = true
-                else if (wasVisible && currentShowSheet && !dismissRequested) dismissRequested = true
-            }
-        }
+        lifecycle.BindSheet(showSheet, currentShowSheet, currentDismiss, sheetState, expandOnShow, scrimMotion)
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(
             WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
         ).windowInsetsPadding(contentWindowInsets())) {
@@ -144,36 +121,91 @@ internal fun SharedGlassMenuSheet(
                 sheetShadowElevation = 0.dp,
                 sheetTonalElevation = 0.dp,
                 sheetDragHandle = if (heightCap.isSpecified || dragHandle == null) null
-                    else ({ CenteredMenuSheetDragHandle(dragHandle) }),
+                    else { { CenteredMenuSheetDragHandle(dragHandle) } },
                 containerColor = Color.Transparent,
                 sheetContent = {
-                    val paintScope = LocalGlassOverlayPaintScope.current
-                    val handleActions = paintScope?.let {
-                        MenuSheetHandleActions(
-                            it.id, sheetState,
-                            onDismiss = { dismissRequested = true },
-                            appliesToContentHandle = useContentHandleActions && dragHandle == null,
-                        )
-                    }
-                    CompositionLocalProvider(
-                        LocalMenuSheetHandleActions provides handleActions,
-                        LocalGlassOverlayPaintScope provides paintScope?.let {
-                            GlassOverlayPaintScope(it.host, it.id) {
-                                if (sheetState.currentValue == SheetValue.Expanded &&
-                                    sheetState.targetValue == SheetValue.Expanded
-                                ) it.alpha() else 0f
-                            }
-                        },
-                    ) {
-                        if (heightCap.isSpecified) {
-                            Column(Modifier.heightIn(max = heightCap)) {
-                                dragHandle?.let { ContentMenuSheetDragHandle(it) }
-                                content()
-                            }
-                        } else content()
-                    }
+                    SheetContent(sheetState, lifecycle, useContentHandleActions, dragHandle, heightCap, content)
                 },
             ) { }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MenuSheetLifecycle.BindSheet(
+    showSheet: Boolean,
+    currentShowSheet: State<Boolean>,
+    currentDismiss: State<() -> Unit>,
+    sheetState: SheetState,
+    expandOnShow: Boolean,
+    scrimMotion: Animatable<Float, AnimationVector1D>,
+) {
+    LaunchedEffect(showSheet, dismissRequested, sheetState) {
+        if (showSheet && !dismissRequested) {
+            // Shared overlays can be attached after the caller's frame. Wait for the
+            // scaffold to measure an actual expanded anchor before starting its motion.
+            snapshotFlow { sheetState.hasExpandedState }.first { it }
+            awaitingShow = false
+            if (expandOnShow) sheetState.expand() else sheetState.show()
+        } else {
+            sheetState.hide()
+            // confirmValueChange may veto Hidden. Keep both the sheet and its scrim mounted.
+            if (!sheetState.isVisible) {
+                snapshotFlow { scrimMotion.value }.first { it == 0f }
+                composing = false
+                if (dismissRequested) currentDismiss.value()
+            } else dismissRequested = false
+        }
+    }
+    LaunchedEffect(sheetState) {
+        var wasVisible = sheetState.isVisible
+        snapshotFlow { sheetState.currentValue }.collect { value ->
+            if (value != SheetValue.Hidden) wasVisible = true
+            else if (wasVisible && currentShowSheet.value && !dismissRequested) dismissRequested = true
+        }
+    }
+}
+
+private class MenuSheetLifecycle(showSheet: Boolean) {
+    var composing by mutableStateOf(showSheet)
+    var dismissRequested by mutableStateOf(false)
+    var awaitingShow by mutableStateOf(showSheet)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ColumnScope.SheetContent(
+    sheetState: SheetState,
+    lifecycle: MenuSheetLifecycle,
+    useContentHandleActions: Boolean,
+    dragHandle: (@Composable () -> Unit)?,
+    heightCap: Dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val paintScope = LocalGlassOverlayPaintScope.current
+    val handleActions = paintScope?.let {
+        MenuSheetHandleActions(
+            it.id, sheetState,
+            onDismiss = { lifecycle.dismissRequested = true },
+            appliesToContentHandle = useContentHandleActions && dragHandle == null,
+        )
+    }
+    CompositionLocalProvider(
+        LocalMenuSheetHandleActions provides handleActions,
+        LocalGlassOverlayPaintScope provides paintScope?.let {
+            GlassOverlayPaintScope(it.host, it.id) {
+                if (sheetState.currentValue == SheetValue.Expanded &&
+                    sheetState.targetValue == SheetValue.Expanded
+                ) it.alpha() else 0f
+            }
+        },
+    ) {
+        if (heightCap.isSpecified) {
+            Column(Modifier.heightIn(max = heightCap)) {
+                dragHandle?.let { ContentMenuSheetDragHandle(it) }
+                content()
+            }
+        } else content()
     }
 }

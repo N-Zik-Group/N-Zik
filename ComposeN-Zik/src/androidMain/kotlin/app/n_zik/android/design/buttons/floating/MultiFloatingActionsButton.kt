@@ -17,6 +17,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,29 +41,30 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
-import app.n_zik.android.design.glass.actions.GlassFloatingActionIcon
-import app.n_zik.android.design.glass.actions.glassNativeActionContour
-import app.n_zik.android.design.glass.feedback.glassGlobalIndication
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.rememberGlassSettings
-import app.n_zik.android.design.glass.policy.usesGlassMaterial
 import app.n_zik.android.app.navigation.floating.FloatingMultiActionSize
 import app.n_zik.android.app.navigation.floating.movableFloatingAction
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.styling.favoritesIcon
-import app.n_zik.android.design.styling.surfaceColor
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.data.settings.multiFloatActionIconOffsetXkey
 import app.n_zik.android.data.settings.multiFloatActionIconOffsetYkey
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.design.buttons.floating.UiSmallFloatingActionButton as SmallFloatingActionButton
+import app.n_zik.android.design.glass.actions.GlassFloatingActionIcon
+import app.n_zik.android.design.glass.actions.glassNativeActionContour
+import app.n_zik.android.design.glass.feedback.glassGlobalIndication
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.glass.policy.rememberGlassSettings
+import app.n_zik.android.design.glass.policy.usesGlassMaterial
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.styling.favoritesIcon
+import app.n_zik.android.design.styling.surfaceColor
+import app.n_zik.android.design.styling.uiRoundnessShape
 
 enum class MultiFabState {
     Collapsed, Expanded
@@ -75,7 +77,7 @@ class FabItem(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MultiFloatingActionsButton (
+fun MultiFloatingActionsButton(
     useAsActionsMenu: Boolean = false,
     fabIcon: Painter,
     items: List<FabItem>,
@@ -125,9 +127,8 @@ fun MultiFloatingActionsButton (
                 currentState = MultiFabState.Collapsed
             } else Modifier.fillMaxSize()
 
-
-    val offsetX = rememberPreference(multiFloatActionIconOffsetXkey, 0F )
-    val offsetY = rememberPreference(multiFloatActionIconOffsetYkey, 0F )
+    val offsetX = rememberPreference(multiFloatActionIconOffsetXkey, 0F)
+    val offsetY = rememberPreference(multiFloatActionIconOffsetYkey, 0F)
 
     Box(
         modifier = modifier,
@@ -139,20 +140,7 @@ fun MultiFloatingActionsButton (
                 .height(400.dp),
             contentAlignment = Alignment.BottomEnd
         ) {
-            if (currentState == MultiFabState.Expanded) {
-                val color = colorPalette().favoritesIcon.copy(0.85f)
-                Canvas(modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = 2.2f
-                        scaleY = 2.1f
-                    }) {
-                    translate(150f, top = 300f) {
-                        scale(5f) {}
-                        drawCircle( color, radius = 200.dp.toPx() )
-                    }
-                }
-            }
+            if (currentState == MultiFabState.Expanded) ExpandedActionBackground()
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.Bottom,
@@ -169,42 +157,66 @@ fun MultiFloatingActionsButton (
                 Box(
                     modifier = Modifier
                         .movableFloatingAction(offsetX, offsetY)
-                        .then(if (glassFloating) Modifier.size(FloatingMultiActionSize) else Modifier.glassNativeActionContour(glassSettings).clip(uiRoundnessShape())
-                        .background(surfaceColor(colorPalette().background2))
-                        .height(FloatingMultiActionSize)
-                        .width(FloatingMultiActionSize)
-                        .clip(uiRoundnessShape()).combinedClickable(
-                            onClick = mainClick,
-                        ))
-
-
+                        .then(
+                            if (glassFloating) Modifier.size(FloatingMultiActionSize)
+                            else Modifier.glassNativeActionContour(glassSettings)
+                                .clip(uiRoundnessShape())
+                                .background(surfaceColor(colorPalette().background2))
+                                .height(FloatingMultiActionSize)
+                                .width(FloatingMultiActionSize)
+                                .clip(uiRoundnessShape())
+                                .combinedClickable(onClick = mainClick)
+                        )
                 ) {
-                    if (!GlassFloatingActionIcon(
-                            icon = if (!useAsActionsMenu) fabIcon else painterResource(R.drawable.menu),
-                            onClick = mainClick,
-                            movable = true,
-                            size = FloatingMultiActionSize,
-                            iconSize = 24.dp,
-                            iconModifier = Modifier.rotate(rotation),
-                            settings = glassSettings,
-                            filmColor = surfaceColor(colorPalette().background2),
-                        )) Image(
-                        painter = if (!useAsActionsMenu) fabIcon else painterResource(R.drawable.menu),
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(colorPalette().text),
-                        modifier = Modifier
-                            .rotate(rotation)
-                            .align(Alignment.Center)
-                            .size(24.dp)
-                    )
+                    MainFloatingActionIcon(useAsActionsMenu, fabIcon, mainClick, rotation, glassSettings)
                 }
             }
-
         }
     }
+}
 
+@Composable
+private fun ExpandedActionBackground() {
+    val color = colorPalette().favoritesIcon.copy(0.85f)
+    Canvas(
+        modifier = Modifier.fillMaxSize().graphicsLayer {
+            scaleX = 2.2f
+            scaleY = 2.1f
+        }
+    ) {
+        translate(150f, top = 300f) {
+            drawCircle(color, radius = 200.dp.toPx())
+        }
     }
+}
 
+@Composable
+private fun BoxScope.MainFloatingActionIcon(
+    useAsActionsMenu: Boolean,
+    fabIcon: Painter,
+    mainClick: () -> Unit,
+    rotation: Float,
+    glassSettings: GlassSettings,
+) {
+    if (!GlassFloatingActionIcon(
+            icon = if (!useAsActionsMenu) fabIcon else painterResource(R.drawable.menu),
+            onClick = mainClick,
+            movable = true,
+            size = FloatingMultiActionSize,
+            iconSize = 24.dp,
+            iconModifier = Modifier.rotate(rotation),
+            settings = glassSettings,
+            filmColor = surfaceColor(colorPalette().background2),
+        )) Image(
+        painter = if (!useAsActionsMenu) fabIcon else painterResource(R.drawable.menu),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(colorPalette().text),
+        modifier = Modifier
+            .rotate(rotation)
+            .align(Alignment.Center)
+            .size(24.dp)
+    )
+}
 
 @Composable
 fun SmallFloatingActionButtonRow(

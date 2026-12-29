@@ -5,6 +5,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import android.app.Application
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -146,11 +147,9 @@ class SongThumbnailOverlayTest {
                     val expected = referenceRow[expectedX + x, expectedY + y]
                     // Native clip layers can round antialiased edge channels by one byte.
                     // Keep exact glyph coverage separately from color precision.
-                    if (y >= coverBounds.height.roundToInt() - glyphCanvasSize && x < glyphCanvasSize / 2) {
-                        // This region has only black/blue/green backgrounds (red channel zero).
-                        if (actual.red > 0f) actualGlyph += x to y
-                        if (expected.red > 0f) expectedGlyph += x to y
-                    }
+                    recordGlyphCoverage(
+                        x, y, coverBounds.height.roundToInt(), glyphCanvasSize, actual, expected, actualGlyph, expectedGlyph,
+                    )
                     if (listOf(abs(actual.red - expected.red), abs(actual.green - expected.green),
                             abs(actual.blue - expected.blue), abs(actual.alpha - expected.alpha)).any { it > 1f / 255f + .000001f }) {
                         differences++
@@ -160,27 +159,55 @@ class SongThumbnailOverlayTest {
                     }
                 }
             }
-            if (differences > 0 || actualGlyph != expectedGlyph) for (tag in listOf("song", "reference")) {
-                val file = File(System.getProperty("java.io.tmpdir"), "song-overlay-$tag-$enabled-$isLiked.png")
-                file.outputStream().use { out ->
-                    compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
-                        .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
-                }
-            }
-            assertEquals("Every covered glyph pixel must survive, including the portion outside the cover",
-                expectedGlyph, actualGlyph)
-            assertTrue("The original glyph straddles the cover edge", actualGlyph.any { it.first < 0 } && actualGlyph.any { it.first >= 0 })
-            val actualGlyphBounds = listOf(actualGlyph.minOf { it.first }, actualGlyph.minOf { it.second },
-                actualGlyph.maxOf { it.first }, actualGlyph.maxOf { it.second })
-            val expectedGlyphBounds = listOf(expectedGlyph.minOf { it.first }, expectedGlyph.minOf { it.second },
-                expectedGlyph.maxOf { it.first }, expectedGlyph.maxOf { it.second })
-            assertEquals("The complete native glyph retains its original bounds", expectedGlyphBounds, actualGlyphBounds)
+            if (differences > 0 || actualGlyph != expectedGlyph) captureOverlayMismatch(enabled, isLiked)
+            assertNativeGlyph(expectedGlyph, actualGlyph)
             assertEquals("Full cover overlay and uncropped like glyph must retain native pixels; glass=$enabled liked=$isLiked; " +
                 "diff=($minX,$minY)-($maxX,$maxY); actualCover=$coverBounds row=$rowBounds; " +
                 "referenceCover=$referenceBounds row=$referenceRoot; examples=$examples; images=${System.getProperty("java.io.tmpdir")}",
                 0, differences)
             val pixels = cover.captureToImage().toPixelMap()
             assertTrue("The caller's bottom overlay stays above the cover", pixels[pixels.width / 2, pixels.height - 2].green > .9f)
+        }
+    }
+
+    private fun captureOverlayMismatch(enabled: Boolean, isLiked: Boolean) {
+        for (tag in listOf("song", "reference")) {
+            val file = File(System.getProperty("java.io.tmpdir"), "song-overlay-$tag-$enabled-$isLiked.png")
+            file.outputStream().use { out ->
+                compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+                    .compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+        }
+    }
+
+    private fun assertNativeGlyph(
+        expectedGlyph: Set<Pair<Int, Int>>,
+        actualGlyph: Set<Pair<Int, Int>>,
+    ) {
+        assertEquals("Every covered glyph pixel must survive, including the portion outside the cover",
+            expectedGlyph, actualGlyph)
+        assertTrue("The original glyph straddles the cover edge", actualGlyph.any { it.first < 0 } && actualGlyph.any { it.first >= 0 })
+        val actualGlyphBounds = listOf(actualGlyph.minOf { it.first }, actualGlyph.minOf { it.second },
+            actualGlyph.maxOf { it.first }, actualGlyph.maxOf { it.second })
+        val expectedGlyphBounds = listOf(expectedGlyph.minOf { it.first }, expectedGlyph.minOf { it.second },
+            expectedGlyph.maxOf { it.first }, expectedGlyph.maxOf { it.second })
+        assertEquals("The complete native glyph retains its original bounds", expectedGlyphBounds, actualGlyphBounds)
+    }
+
+    private fun recordGlyphCoverage(
+        x: Int,
+        y: Int,
+        height: Int,
+        glyphCanvasSize: Int,
+        actual: Color,
+        expected: Color,
+        actualGlyph: MutableSet<Pair<Int, Int>>,
+        expectedGlyph: MutableSet<Pair<Int, Int>>,
+    ) {
+        if (y >= height - glyphCanvasSize && x < glyphCanvasSize / 2) {
+            // This region has only black/blue/green backgrounds (red channel zero).
+            if (actual.red > 0f) actualGlyph += x to y
+            if (expected.red > 0f) expectedGlyph += x to y
         }
     }
 

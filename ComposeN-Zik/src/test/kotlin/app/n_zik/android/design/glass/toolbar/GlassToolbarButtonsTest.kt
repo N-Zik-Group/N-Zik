@@ -199,6 +199,9 @@ class GlassToolbarButtonsTest {
     @Test fun `narrow inline toolbar fits every original action without needing a button drag`() =
         glassToolbarBoundsScenarios.`narrow inline toolbar fits every original action without needing a button drag`()
 
+    @Test fun `compact native and glass rows distribute every pixel in both layout directions`() =
+        glassToolbarBoundsScenarios.verifyMeasuredRows()
+
     @Test fun `fresh control instances update callbacks without replaying toolbar transitions`() {
         val generation = mutableStateOf(0)
         var clickedGeneration = -1

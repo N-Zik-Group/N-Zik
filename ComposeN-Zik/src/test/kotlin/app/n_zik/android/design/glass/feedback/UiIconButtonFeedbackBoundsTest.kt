@@ -107,21 +107,7 @@ class UiIconButtonFeedbackBoundsTest {
                 shadowOf(Looper.getMainLooper()).idleFor(150, TimeUnit.MILLISECONDS)
                 compose.mainClock.advanceTimeBy(350)
                 if (active) {
-                    val held = canvas.captureToImage().toPixelMap()
-                    var changed = 0
-                    val visualHeight = (if (size == 0) 40 else size) * held.height / 80f
-                    val top = (held.height - visualHeight) / 2f
-                    for (y in 0 until held.height) for (x in 0 until held.width) {
-                        if (held[x, y] != idle[x, y]) {
-                            changed++
-                            assertTrue("Halo escaped ${visualHeight}px visible height: $description at $x,$y",
-                                y + .5f >= top && y + .5f < top + visualHeight)
-                            assertTrue("Halo escaped actual native fill and shape: $description at $x,$y " +
-                                "native=${native[x, y]} idle=${idle[x, y]} held=${held[x, y]}",
-                                native[x, y] != Color.Black)
-                        }
-                    }
-                    assertTrue("Actual global halo must appear: $description", changed > 0)
+                    assertHeldHalo(canvas.captureToImage().toPixelMap(), native, idle, size, description)
                 }
                 action.performTouchInput { up() }
                 shadowOf(Looper.getMainLooper()).idleFor(1600, TimeUnit.MILLISECONDS)
@@ -129,6 +115,29 @@ class UiIconButtonFeedbackBoundsTest {
                 if (active) assertIdentical(idle, canvas.captureToImage().toPixelMap(), "Released $description")
             }
         compose.runOnIdle { assertEquals("Only Material owns each click", 90, clicks) }
+    }
+
+    private fun assertHeldHalo(
+        held: PixelMap,
+        native: PixelMap,
+        idle: PixelMap,
+        size: Int,
+        description: String,
+    ) {
+        var changed = 0
+        val visualHeight = (if (size == 0) 40 else size) * held.height / 80f
+        val top = (held.height - visualHeight) / 2f
+        for (y in 0 until held.height) for (x in 0 until held.width) {
+            if (held[x, y] != idle[x, y]) {
+                changed++
+                assertTrue("Halo escaped ${visualHeight}px visible height: $description at $x,$y",
+                    y + .5f >= top && y + .5f < top + visualHeight)
+                assertTrue("Halo escaped actual native fill and shape: $description at $x,$y " +
+                    "native=${native[x, y]} idle=${idle[x, y]} held=${held[x, y]}",
+                    native[x, y] != Color.Black)
+            }
+        }
+        assertTrue("Actual global halo must appear: $description", changed > 0)
     }
 
     @Test fun `compact row placement exactly matches native controls for default and explicit sizes`() {
@@ -206,20 +215,33 @@ private fun Control(family: Int, wrapped: Boolean, modifier: Modifier, shape: Sh
         else if (wrapped) UiIconButton(onClick, modifier, colors = colors, shape = shape, content = glyph)
         else IconButton({}, modifier, colors = colors, shape = shape, content = glyph)
     } else {
-        val colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
-        val rowGlyph: @Composable RowScope.() -> Unit = { glyph() }
-        if (family == 1) {
-            if (wrapped) PageButton(onClick, modifier, shape = shape, colors = colors,
-                elevation = null, settings = settings, content = rowGlyph)
-            else Button({}, modifier, shape = shape, colors = colors, elevation = null, content = rowGlyph)
-        } else if (family == 2) {
-            if (wrapped) PageTextButton(onClick, modifier, shape = shape, colors = colors,
-                settings = settings, content = rowGlyph)
-            else TextButton({}, modifier, shape = shape, colors = colors, content = rowGlyph)
-        } else {
-            if (wrapped) GlassDialogOutlinedButton(onClick, modifier, colors = colors,
-                border = null, content = rowGlyph)
-            else OutlinedButton({}, modifier, shape = shape, colors = colors, border = null, content = rowGlyph)
-        }
+        PageControl(family, wrapped, modifier, shape, settings, onClick, glyph)
+    }
+}
+
+@Composable
+private fun PageControl(
+    family: Int,
+    wrapped: Boolean,
+    modifier: Modifier,
+    shape: Shape,
+    settings: GlassSettings,
+    onClick: () -> Unit,
+    glyph: @Composable () -> Unit,
+) {
+    val colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+    val rowGlyph: @Composable RowScope.() -> Unit = { glyph() }
+    if (family == 1) {
+        if (wrapped) PageButton(onClick, modifier, shape = shape, colors = colors,
+            elevation = null, settings = settings, content = rowGlyph)
+        else Button({}, modifier, shape = shape, colors = colors, elevation = null, content = rowGlyph)
+    } else if (family == 2) {
+        if (wrapped) PageTextButton(onClick, modifier, shape = shape, colors = colors,
+            settings = settings, content = rowGlyph)
+        else TextButton({}, modifier, shape = shape, colors = colors, content = rowGlyph)
+    } else {
+        if (wrapped) GlassDialogOutlinedButton(onClick, modifier, colors = colors,
+            border = null, content = rowGlyph)
+        else OutlinedButton({}, modifier, shape = shape, colors = colors, border = null, content = rowGlyph)
     }
 }

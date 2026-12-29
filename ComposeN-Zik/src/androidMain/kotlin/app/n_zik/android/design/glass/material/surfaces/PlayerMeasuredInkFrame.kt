@@ -36,10 +36,7 @@ internal class PlayerMeasuredInkFrame {
         val native = followPaletteInk && isNeutralForeground(original)
         val corrected = original != endpoint
         val correctionProgress = glyphCorrection?.value ?: 1f
-        // The final background can only be sampled after the palette has settled.
-        if (!native && (frame == null || frame.progress >= 1f) && correctionProgress < 1f &&
-            (corrected || lastCorrected || correctionOwner === glyphCorrection) &&
-            displayed.isSpecified && isNeutralForeground(original) && isNeutralForeground(endpoint) && original.alpha > 0f) {
+        if (canContinueCorrection(original, endpoint, frame, native, corrected, correctionProgress, glyphCorrection)) {
             return continueCorrection(original, endpoint, surface, glyphCorrection, correctionProgress)
         }
         correctionOwner = null
@@ -52,6 +49,31 @@ internal class PlayerMeasuredInkFrame {
             lastCorrected = !native && corrected
             return displayed
         }
+        val candidate = fadeCandidate(original, endpoint, frame, corrected)
+        return publishReadableInk(candidate, endpoint, frame, surface, minimum)
+    }
+
+    private fun canContinueCorrection(
+        original: Color,
+        endpoint: Color,
+        frame: PlayerForegroundFrame?,
+        native: Boolean,
+        corrected: Boolean,
+        correctionProgress: Float,
+        glyphCorrection: State<Float>?,
+    ): Boolean {
+        // The final background can only be sampled after the palette has settled.
+        return !native && (frame == null || frame.progress >= 1f) && correctionProgress < 1f &&
+            (corrected || lastCorrected || correctionOwner === glyphCorrection) &&
+            displayed.isSpecified && isNeutralForeground(original) && isNeutralForeground(endpoint) && original.alpha > 0f
+    }
+
+    private fun fadeCandidate(
+        original: Color,
+        endpoint: Color,
+        frame: PlayerForegroundFrame,
+        corrected: Boolean,
+    ): Color {
         val newFade = generation != frame.generation
         val endpointJumped = lastEndpoint.isSpecified && (corrected || lastCorrected) &&
             abs(endpoint.red - lastEndpoint.red) >= .25f
@@ -65,11 +87,20 @@ internal class PlayerMeasuredInkFrame {
         lastCorrected = corrected
         // Rebase a changed sample on the remaining shared progress. Native roles already fade with the palette.
         val progress = ((frame.progress - startProgress) / (1f - startProgress)).coerceIn(0f, 1f)
-        val candidate = when {
+        return when {
             !corrected && !blendFromCorrection -> endpoint
             progress == 0f -> origin.copy(alpha = endpoint.alpha)
             else -> lerp(origin, endpoint, progress).copy(alpha = endpoint.alpha)
         }
+    }
+
+    private fun publishReadableInk(
+        candidate: Color,
+        endpoint: Color,
+        frame: PlayerForegroundFrame,
+        surface: Color?,
+        minimum: Float,
+    ): Color {
         val previousSurface = displayedSurface
         val darkInk = previousSurface?.let { displayed.luminance() < it.luminance() }
         val readable = if (surface == null) candidate else {
@@ -78,7 +109,7 @@ internal class PlayerMeasuredInkFrame {
             else preserveInkDirection(correctedInk, endpoint.alpha, previousSurface, surface, minimum, darkInk)
         }
         if (surface != null && darkInk != null && readable != candidate &&
-            darkInk != (readable.luminance() < surface.luminance()) && contrastAgainst(readable, surface) >= minimum) {
+            darkInk != isDarker(readable, surface) && contrastAgainst(readable, surface) >= minimum) {
             // Continue from the forced polarity change if the next sample relaxes the contrast constraint.
             origin = readable
             startProgress = frame.progress
@@ -88,6 +119,8 @@ internal class PlayerMeasuredInkFrame {
         displayedSurface = surface
         return readable
     }
+
+    private fun isDarker(ink: Color, surface: Color): Boolean = ink.luminance() < surface.luminance()
 
     private fun continueCorrection(
         original: Color,

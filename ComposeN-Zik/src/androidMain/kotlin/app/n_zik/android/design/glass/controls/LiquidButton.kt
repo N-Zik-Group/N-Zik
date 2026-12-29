@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -108,39 +109,7 @@ fun LiquidButton(
                 backdropScale = backdropScale,
                 highlightAlpha = 0.3f,
                 ownBackdrop = backdrop,
-                onDrawTint = if (tint.isSpecified || surfaceColor.isSpecified || wash.isSpecified) {
-                    {
-                        if (tint.isSpecified) {
-                            drawRect(tint, blendMode = BlendMode.Hue)
-                            drawRect(tint.copy(alpha = 0.75f))
-                        }
-                        if (surfaceColor.isSpecified) {
-                            drawRect(surfaceColor)
-                        }
-                        if (wash.isSpecified) {
-                            drawRect(
-                                Brush.linearGradient(
-                                    0f to wash,
-                                    0.55f to wash.copy(alpha = wash.alpha * 0.34f),
-                                    1f to Color.Transparent,
-                                    start = Offset.Zero,
-                                    end = Offset(size.width, size.height),
-                                ),
-                            )
-                            drawRect(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color.White.copy(alpha = 0.14f),
-                                        Color.Transparent,
-                                    ),
-                                    endY = size.height * 0.6f,
-                                ),
-                            )
-                        }
-                    }
-                } else {
-                    null
-                },
+                onDrawTint = buttonTint(tint, surfaceColor, wash),
             )
             .then(
                 if (onLongClick != null) {
@@ -169,4 +138,40 @@ fun LiquidButton(
         verticalAlignment = Alignment.CenterVertically,
         content = { val row = this; GlassArtworkContent(settings) { content(row) } }
     )
+}
+
+private fun buttonTint(tint: Color, surfaceColor: Color, wash: Color): (DrawScope.() -> Unit)? {
+    return if (tint.isSpecified || surfaceColor.isSpecified || wash.isSpecified) {
+        {
+            if (tint.isSpecified) {
+                drawRect(tint, blendMode = BlendMode.Hue)
+                drawRect(tint.copy(alpha = 0.75f))
+            }
+            if (surfaceColor.isSpecified) {
+                drawRect(surfaceColor)
+            }
+            if (wash.isSpecified) {
+                drawRect(
+                    Brush.linearGradient(
+                        0f to wash,
+                        0.55f to wash.copy(alpha = wash.alpha * 0.34f),
+                        1f to Color.Transparent,
+                        start = Offset.Zero,
+                        end = Offset(size.width, size.height),
+                    ),
+                )
+                drawRect(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.14f),
+                            Color.Transparent,
+                        ),
+                        endY = size.height * 0.6f,
+                    ),
+                )
+            }
+        }
+    } else {
+        null
+    }
 }

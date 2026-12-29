@@ -7,6 +7,7 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.view.View
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -94,28 +95,9 @@ fun GlassToastHost(
     val settings = settings.inScope(GlassScope.Toast)
     val enabled by rememberUpdatedState(settings.enabled && settings.mode(GlassArea.Menus) != GlassAreaMode.Disabled &&
         (!settings.mode(GlassArea.Menus).hasMaterial || backdrop != null || glassRenderer(settings) == GlassRenderer.Tint))
-    val view = LocalView.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val queue = remember { mutableStateListOf<GlassToastMessage>() }
     val owner = remember { Any() }
-    DisposableEffect(owner, view, lifecycle) {
-        GlassToastDispatcher.register(owner) { message ->
-            if (enabled && view.isAttachedToWindow && view.isShown && view.windowVisibility == View.VISIBLE &&
-                lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                enqueueGlassToast(queue, message)
-                true
-            } else false
-        }
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) queue.clear()
-        }
-        lifecycle.addObserver(observer)
-        onDispose {
-            GlassToastDispatcher.unregister(owner)
-            lifecycle.removeObserver(observer)
-            queue.clear()
-        }
-    }
+    RegisterToastOwner(owner, queue) { enabled }
     val message = queue.firstOrNull()
     // Presence keeps only the source recording live. A toast never enters the modal host.
     val currentPresenceCallback by rememberUpdatedState(onPresenceChanged)
@@ -133,6 +115,54 @@ fun GlassToastHost(
             currentPresenceCallback(false)
         }
     }
+    val opacity = rememberToastOpacity(queue, message)
+    LaunchedEffect(enabled) { if (!enabled) queue.clear() }
+    var hostBottom by remember { mutableStateOf<Float?>(null) }
+    val top = BottomNavigationToastPlacement.topInWindow()
+    val clearance = with(LocalDensity.current) {
+        if (top != null && hostBottom != null) (requireNotNull(hostBottom) - top).coerceAtLeast(0f).toDp()
+        else bottomInset.coerceAtLeast(0.dp)
+    }
+    Box(modifier.fillMaxSize().onGloballyPositioned { hostBottom = it.boundsInWindow().bottom }, contentAlignment = Alignment.BottomCenter) {
+        if (enabled && message != null) {
+            ToastMessage(message, settings, backdrop, opacity, clearance)
+        }
+    }
+}
+
+@Composable
+private fun RegisterToastOwner(
+    owner: Any,
+    queue: MutableList<GlassToastMessage>,
+    enabled: () -> Boolean,
+) {
+    val view = LocalView.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(owner, view, lifecycle) {
+        GlassToastDispatcher.register(owner) { message ->
+            if (enabled() && view.isAttachedToWindow && view.isShown && view.windowVisibility == View.VISIBLE &&
+                lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                enqueueGlassToast(queue, message)
+                true
+            } else false
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) queue.clear()
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            GlassToastDispatcher.unregister(owner)
+            lifecycle.removeObserver(observer)
+            queue.clear()
+        }
+    }
+}
+
+@Composable
+private fun rememberToastOpacity(
+    queue: MutableList<GlassToastMessage>,
+    message: GlassToastMessage?,
+): Animatable<Float, AnimationVector1D> {
     val accessibility = LocalAccessibilityManager.current
     val opacity = remember(message?.id) { Animatable(0f) }
     LaunchedEffect(message) {
@@ -148,50 +178,50 @@ fun GlassToastHost(
             if (queue.firstOrNull() === message) queue.removeAt(0)
         }
     }
-    LaunchedEffect(enabled) { if (!enabled) queue.clear() }
-    var hostBottom by remember { mutableStateOf<Float?>(null) }
-    val top = BottomNavigationToastPlacement.topInWindow()
-    val clearance = with(LocalDensity.current) {
-        if (top != null && hostBottom != null) (requireNotNull(hostBottom) - top).coerceAtLeast(0f).toDp()
-        else bottomInset.coerceAtLeast(0.dp)
-    }
-    Box(modifier.fillMaxSize().onGloballyPositioned { hostBottom = it.boundsInWindow().bottom }, contentAlignment = Alignment.BottomCenter) {
-        if (enabled && message != null) {
-            val shape = uiRoundnessShape()
-            val material = settings.usesGlassMaterial(GlassArea.Menus)
-            val surface = if (material) effectiveSurfaceColor(surfaceBackdropColor(),
-                glassFilmColor(settings.forArea(GlassArea.Menus), Color(message.background), menu = false)) else null
-            val originalInk = Color(message.foreground)
-            val darkness = if (material) glassSurfaceDarkness(settings) else 0f
-            val textColor = surface?.let { glassPaneForeground(originalInk, it, TextContrast, darkness) } ?: originalInk
-            val iconColor = surface?.let { glassPaneForeground(originalInk, it, IconContrast, darkness, glyph = true) }
-                ?: originalInk
-            Row(
-                Modifier.padding(start = 24.dp, end = 24.dp, bottom = clearance + 8.dp)
-                    .widthIn(max = 480.dp)
-                    .testTag("glassToast")
-                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-                    .graphicsLayer { alpha = opacity.value }
-                    .then(if (settings.usesGlassMaterial(GlassArea.Menus)) {
-                        Modifier.glassMaterial(settings.forArea(GlassArea.Menus), shape,
-                            ownBackdrop = backdrop, filmColor = Color(message.background))
-                    } else {
-                        Modifier.background(Color(message.background), shape)
-                            .glassAreaContour(settings, GlassArea.Menus, shape)
-                    })
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val drawable = remember(message) { message.icon?.constantState?.newDrawable()?.mutate() ?: message.icon }
-                if (drawable != null) Canvas(Modifier.size(24.dp)) {
-                    drawIntoCanvas { canvas ->
-                        drawToastIcon(drawable, canvas.nativeCanvas, size.width.toInt(), size.height.toInt(), iconColor.toArgb())
-                    }
-                }
-                Text(message.text, color = textColor, fontSize = 14.sp)
+    return opacity
+}
+
+@Composable
+private fun ToastMessage(
+    message: GlassToastMessage,
+    settings: GlassSettings,
+    backdrop: Backdrop?,
+    opacity: Animatable<Float, AnimationVector1D>,
+    clearance: Dp,
+) {
+    val shape = uiRoundnessShape()
+    val material = settings.usesGlassMaterial(GlassArea.Menus)
+    val surface = if (material) effectiveSurfaceColor(surfaceBackdropColor(),
+        glassFilmColor(settings.forArea(GlassArea.Menus), Color(message.background), menu = false)) else null
+    val originalInk = Color(message.foreground)
+    val darkness = if (material) glassSurfaceDarkness(settings) else 0f
+    val textColor = surface?.let { glassPaneForeground(originalInk, it, TextContrast, darkness) } ?: originalInk
+    val iconColor = surface?.let { glassPaneForeground(originalInk, it, IconContrast, darkness, glyph = true) }
+        ?: originalInk
+    Row(
+        Modifier.padding(start = 24.dp, end = 24.dp, bottom = clearance + 8.dp)
+            .widthIn(max = 480.dp)
+            .testTag("glassToast")
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            .graphicsLayer { alpha = opacity.value }
+            .then(if (settings.usesGlassMaterial(GlassArea.Menus)) {
+                Modifier.glassMaterial(settings.forArea(GlassArea.Menus), shape,
+                    ownBackdrop = backdrop, filmColor = Color(message.background))
+            } else {
+                Modifier.background(Color(message.background), shape)
+                    .glassAreaContour(settings, GlassArea.Menus, shape)
+            })
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val drawable = remember(message) { message.icon?.constantState?.newDrawable()?.mutate() ?: message.icon }
+        if (drawable != null) Canvas(Modifier.size(24.dp)) {
+            drawIntoCanvas { canvas ->
+                drawToastIcon(drawable, canvas.nativeCanvas, size.width.toInt(), size.height.toInt(), iconColor.toArgb())
             }
         }
+        Text(message.text, color = textColor, fontSize = 14.sp)
     }
 }
 

@@ -150,6 +150,8 @@ private fun GlassFieldContent(
     }
 }
 
+private typealias FieldSlot = @Composable () -> Unit
+
 @Composable
 fun GlassTextField(
     value: String,
@@ -158,10 +160,10 @@ fun GlassTextField(
     enabled: Boolean = true,
     readOnly: Boolean = false,
     textStyle: TextStyle = LocalTextStyle.current,
-    label: (@Composable () -> Unit)? = null,
-    placeholder: (@Composable () -> Unit)? = null,
-    leadingIcon: (@Composable () -> Unit)? = null,
-    trailingIcon: (@Composable () -> Unit)? = null,
+    label: FieldSlot? = null,
+    placeholder: FieldSlot? = null,
+    leadingIcon: FieldSlot? = null,
+    trailingIcon: FieldSlot? = null,
     isError: Boolean = false,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -185,37 +187,49 @@ fun GlassTextField(
     }
 }
 
+/**
+ * A value editor forwards the complete Material editing state. In particular a selection-only
+ * change or an active IME composition must reach the owner without a String round trip.
+ */
 @Composable
 fun GlassTextField(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    readOnly: Boolean = false,
-    textStyle: TextStyle = LocalTextStyle.current,
-    label: (@Composable () -> Unit)? = null,
-    placeholder: (@Composable () -> Unit)? = null,
-    leadingIcon: (@Composable () -> Unit)? = null,
-    trailingIcon: (@Composable () -> Unit)? = null,
+    label: FieldSlot? = null,
+    placeholder: FieldSlot? = null,
+    leadingIcon: FieldSlot? = null,
+    trailingIcon: FieldSlot? = null,
     isError: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
     singleLine: Boolean = false,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
-    minLines: Int = 1,
-    shape: Shape = uiRoundnessShape(),
     colors: TextFieldColors = TextFieldDefaults.colors().withInputPalette(colorPalette()),
 ) {
-    GlassFieldContent(modifier, shape, colors, textStyle, enabled, isError) { fieldModifier, fieldColors, fieldStyle, interactions ->
+    val shape = uiRoundnessShape()
+    GlassFieldContent(modifier, shape, colors, LocalTextStyle.current, enabled, isError) { field, ink, style, source ->
         TextField(
-            value = value, onValueChange = onValueChange,
-            modifier = fieldModifier,
-            enabled = enabled, readOnly = readOnly, textStyle = fieldStyle, label = label, placeholder = placeholder,
-            leadingIcon = leadingIcon, trailingIcon = trailingIcon, isError = isError,
-            visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
-            singleLine = singleLine, maxLines = maxLines, minLines = minLines, shape = shape,
-            colors = fieldColors, interactionSource = interactions,
+            value = value,
+            onValueChange = onValueChange,
+            modifier = field,
+            enabled = enabled,
+            textStyle = style,
+            label = label,
+            placeholder = placeholder,
+            leadingIcon = leadingIcon,
+            trailingIcon = trailingIcon,
+            isError = isError,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            visualTransformation = visualTransformation,
+            singleLine = singleLine,
+            maxLines = maxLines,
+            shape = shape,
+            colors = ink,
+            interactionSource = source,
         )
     }
 }
@@ -225,32 +239,22 @@ fun GlassOutlinedTextField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    readOnly: Boolean = false,
-    textStyle: TextStyle = LocalTextStyle.current,
-    label: (@Composable () -> Unit)? = null,
-    placeholder: (@Composable () -> Unit)? = null,
-    leadingIcon: (@Composable () -> Unit)? = null,
-    trailingIcon: (@Composable () -> Unit)? = null,
-    isError: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    placeholder: FieldSlot? = null,
     singleLine: Boolean = false,
-    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
-    minLines: Int = 1,
-    shape: Shape = uiRoundnessShape(),
     colors: TextFieldColors = OutlinedTextFieldDefaults.colors().withInputPalette(colorPalette()),
 ) {
-    GlassFieldContent(modifier, shape, colors, textStyle, enabled, isError) { fieldModifier, fieldColors, fieldStyle, interactions ->
+    val shape = uiRoundnessShape()
+    GlassFieldContent(modifier, shape, colors, LocalTextStyle.current, enabled = true, isError = false) { field, ink, style, source ->
         OutlinedTextField(
-            value = value, onValueChange = onValueChange,
-            modifier = fieldModifier,
-            enabled = enabled, readOnly = readOnly, textStyle = fieldStyle, label = label, placeholder = placeholder,
-            leadingIcon = leadingIcon, trailingIcon = trailingIcon, isError = isError,
-            visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
-            singleLine = singleLine, maxLines = maxLines, minLines = minLines, shape = shape,
-            colors = fieldColors, interactionSource = interactions,
+            value = value,
+            onValueChange = onValueChange,
+            modifier = field,
+            textStyle = style,
+            placeholder = placeholder,
+            singleLine = singleLine,
+            shape = shape,
+            colors = ink,
+            interactionSource = source,
         )
     }
 }
