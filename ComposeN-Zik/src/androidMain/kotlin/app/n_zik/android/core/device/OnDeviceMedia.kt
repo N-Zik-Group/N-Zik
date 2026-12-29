@@ -5,6 +5,7 @@ import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 import android.content.ContentUris
 import android.content.Context
+import android.database.Cursor
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
@@ -161,8 +162,6 @@ private suspend fun Context.readDeviceLibraryLocked(
 ): DeviceScan {
     if (!isCurrentOwner()) return DeviceScan(emptyMap(), DeviceLibrarySnapshot())
     val results = linkedMapOf<Song, String>()
-    val yearsByAlbum = mutableMapOf<Long, String>()
-    val installedProbe by lazy { FfmpegModule.loadIfInstalled() }
     val blockedFoldersFile = File(filesDir, "Blacklisted_paths.txt")
     val blockedFolders = if (blockedFoldersFile.isFile) {
         blockedFoldersFile.readLines().mapNotNull(PathUtils::normalizeExclusion).toSet()
@@ -181,144 +180,179 @@ private suspend fun Context.readDeviceLibraryLocked(
     val cursor = contentResolver.query(uri, PROJECTION, localAudioSelection, null, null)
         ?: throw IOException("MediaStore returned no audio cursor")
     cursor.use {
-        val idColumn = cursor.getColumnIndex( MediaStore.Audio.Media._ID )
-        val nameColumn = cursor.getColumnIndex( MediaStore.Audio.Media.DISPLAY_NAME )
-        val durationColumn = cursor.getColumnIndex( MediaStore.Audio.Media.DURATION )
-        val artistColumn = cursor.getColumnIndex( MediaStore.Audio.Media.ARTIST )
-        val albumIdColumn = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ID)
-        val albumColumn = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM)
-        val albumArtistColumn = if (isAtLeastAndroid11) cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST) else -1
-        val trackColumn = cursor.getColumnIndex(MediaStore.Audio.Media.TRACK)
-        val pathColumn = if (isAtLeastAndroid10) {
-            cursor.getColumnIndex( MediaStore.Audio.Media.RELATIVE_PATH )
-        } else {
-            cursor.getColumnIndex( MediaStore.Audio.Media.DATA )
-        }
-        val yearColumn = cursor.getColumnIndex(MediaStore.Audio.Media.YEAR)
-        val dataColumn = cursor.getColumnIndex(MediaStore.Audio.Media.DATA)
-        val titleColumn = cursor.getColumnIndex( MediaStore.Audio.Media.TITLE )
-        val volumeColumn = if (isAtLeastAndroid10) cursor.getColumnIndex(MediaStore.Audio.Media.VOLUME_NAME) else -1
-        val mimeTypeColumn = cursor.getColumnIndex( MediaStore.Audio.Media.MIME_TYPE )
-        val bitrateColumn = if (isAtLeastAndroid11) cursor.getColumnIndex( MediaStore.Audio.Media.BITRATE ) else -1
-        val fileSizeColumn = cursor.getColumnIndex( MediaStore.Audio.Media.SIZE )
-        val dateAddedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
-        val dateModifiedColumn = cursor.getColumnIndex( MediaStore.Audio.Media.DATE_MODIFIED )
-
-        val excludedByFolder = mutableMapOf<String, Boolean>()
-        while( cursor.moveToNext() ) {
+        val rows = DeviceAudioRows(this, cursor, uri, blockedFolders)
+        while (cursor.moveToNext()) {
             currentCoroutineContext().ensureActive()
-            val relPath =
-                PathUtils.mediaFolder(
-                    path = if (pathColumn >= 0) cursor.getString(pathColumn) else null,
-                    isFilePath = !isAtLeastAndroid10,
-                    volumeName = if (volumeColumn >= 0) cursor.getString(volumeColumn) else null,
-                )
-            val excluded =
-                blockedFolders.isNotEmpty() &&
-                    excludedByFolder.getOrPut(relPath) {
-                        PathUtils.isExcluded(relPath, blockedFolders)
-                    }
-            if (excluded) continue
-
-            // Nullable so SongItem can display "--:--"
-            val durationText =
-                cursor.getInt( durationColumn )
-                    .takeIf { it > 0 }
-                    ?.milliseconds
-                    ?.toComponents { hrs, mins, secs, _ ->
-                        if( hrs > 0 )
-                            "%02d:%02d:%02d".format( hrs, mins, secs )
-                        else
-                            "%02d:%02d".format( mins, secs )
-                    }
-            val id = cursor.getLong( idColumn )
-            val titleTag = cursor.getString(titleColumn)
-            val title = localAudioTitle(titleTag, cursor.getString(nameColumn)).orEmpty().withoutUntrustedExplicitClearPrefix()
-            val artist = deviceTag(cursor.getString(artistColumn))
-            val albumId = cursor.getLong(albumIdColumn)
-            val albumUri = ContentUris.withAppendedId(ALBUM_URI, albumId)
-            val song = Song( "$LOCAL_KEY_PREFIX$id", title, artist, durationText, albumUri.toString() )
-
-            val mimeType = cursor.getString( mimeTypeColumn )
-            val bitrate = if( isAtLeastAndroid11 ) cursor.getLong( bitrateColumn ) else 0
-            val fileSize = cursor.getLong( fileSizeColumn )
-            val dateModified = cursor.getLong( dateModifiedColumn )
-
-            val format = Format( song.id, 0, mimeType, bitrate, fileSize, dateModified,
-                sampleRate = null, audioChannels = null, codecs = null )
-
-            val album = deviceTag(cursor.getString(albumColumn))
-            val indexedYear = if (yearColumn >= 0) cursor.getInt(yearColumn).takeIf { it in 1000..9999 }?.toString() else null
-            val year = indexedYear ?: if (album != null) {
-                yearsByAlbum[albumId] ?: readAudioReleaseYear(
-                    ContentUris.withAppendedId(uri, id),
-                    if (dataColumn >= 0) cursor.getString(dataColumn) else null,
-                    { installedProbe },
-                )?.also { if (albumId > 0) yearsByAlbum[albumId] = it }
-            } else null
-            tracks += IndexedDeviceTrack(
-                song = song,
-                format = format,
-                album = album,
-                albumArtist = if (albumArtistColumn >= 0) deviceTag(cursor.getString(albumArtistColumn)) else null,
-                trackNumber = cursor.getInt(trackColumn).takeIf { it > 0 },
-                year = year,
-                hasTaggedTitle = deviceTag(titleTag) != null,
-            )
-
-            results[song] = relPath
-            order[song.id] = DeviceSongOrder(album, cursor.getLong(dateAddedColumn), cursor.getLong(durationColumn))
+            val relPath = rows.includedFolder() ?: continue
+            val track = rows.readTrack()
+            tracks += track
+            results[track.song] = relPath
+            order[track.song.id] = rows.order(track.album)
         }
     }
 
     val (snapshot, toProbe) = Database.indexDeviceTracks(tracks, isCurrentOwner)
 
-    // Keep optional codec probing off the scan and browse paths.
+    probeDeviceFormats(toProbe, isCurrentOwner)
+    return DeviceScan(results, snapshot.copy(folders = results.values.toSet()), order)
+}
+
+private class DeviceAudioRows(
+    private val context: Context,
+    private val cursor: Cursor,
+    private val uri: Uri,
+    private val blockedFolders: Set<String>,
+) {
+    private val yearsByAlbum = mutableMapOf<Long, String>()
+    private val installedProbe by lazy { FfmpegModule.loadIfInstalled() }
+    private val idColumn = cursor.getColumnIndex( MediaStore.Audio.Media._ID )
+    private val nameColumn = cursor.getColumnIndex( MediaStore.Audio.Media.DISPLAY_NAME )
+    private val durationColumn = cursor.getColumnIndex( MediaStore.Audio.Media.DURATION )
+    private val artistColumn = cursor.getColumnIndex( MediaStore.Audio.Media.ARTIST )
+    private val albumIdColumn = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ID)
+    private val albumColumn = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM)
+    private val albumArtistColumn = if (isAtLeastAndroid11) cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST) else -1
+    private val trackColumn = cursor.getColumnIndex(MediaStore.Audio.Media.TRACK)
+    private val pathColumn = if (isAtLeastAndroid10) {
+        cursor.getColumnIndex( MediaStore.Audio.Media.RELATIVE_PATH )
+    } else {
+        cursor.getColumnIndex( MediaStore.Audio.Media.DATA )
+    }
+    private val yearColumn = cursor.getColumnIndex(MediaStore.Audio.Media.YEAR)
+    private val dataColumn = cursor.getColumnIndex(MediaStore.Audio.Media.DATA)
+    private val titleColumn = cursor.getColumnIndex( MediaStore.Audio.Media.TITLE )
+    private val volumeColumn = if (isAtLeastAndroid10) cursor.getColumnIndex(MediaStore.Audio.Media.VOLUME_NAME) else -1
+    private val mimeTypeColumn = cursor.getColumnIndex( MediaStore.Audio.Media.MIME_TYPE )
+    private val bitrateColumn = if (isAtLeastAndroid11) cursor.getColumnIndex( MediaStore.Audio.Media.BITRATE ) else -1
+    private val fileSizeColumn = cursor.getColumnIndex( MediaStore.Audio.Media.SIZE )
+    private val dateAddedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+    private val dateModifiedColumn = cursor.getColumnIndex( MediaStore.Audio.Media.DATE_MODIFIED )
+
+    private val excludedByFolder = mutableMapOf<String, Boolean>()
+
+    fun includedFolder(): String? {
+        val relPath =
+            PathUtils.mediaFolder(
+                path = if (pathColumn >= 0) cursor.getString(pathColumn) else null,
+                isFilePath = !isAtLeastAndroid10,
+                volumeName = if (volumeColumn >= 0) cursor.getString(volumeColumn) else null,
+            )
+        val excluded =
+            blockedFolders.isNotEmpty() &&
+                excludedByFolder.getOrPut(relPath) {
+                    PathUtils.isExcluded(relPath, blockedFolders)
+                }
+        return if (excluded) null else relPath
+    }
+
+    fun readTrack(): IndexedDeviceTrack {
+        val durationText = durationText()
+        val id = cursor.getLong( idColumn )
+        val titleTag = cursor.getString(titleColumn)
+        val title = localAudioTitle(titleTag, cursor.getString(nameColumn)).orEmpty().withoutUntrustedExplicitClearPrefix()
+        val artist = deviceTag(cursor.getString(artistColumn))
+        val albumId = cursor.getLong(albumIdColumn)
+        val albumUri = ContentUris.withAppendedId(ALBUM_URI, albumId)
+        val song = Song( "$LOCAL_KEY_PREFIX$id", title, artist, durationText, albumUri.toString() )
+
+        val mimeType = cursor.getString( mimeTypeColumn )
+        val bitrate = if( isAtLeastAndroid11 ) cursor.getLong( bitrateColumn ) else 0
+        val fileSize = cursor.getLong( fileSizeColumn )
+        val dateModified = cursor.getLong( dateModifiedColumn )
+
+        val format = Format( song.id, 0, mimeType, bitrate, fileSize, dateModified,
+            sampleRate = null, audioChannels = null, codecs = null )
+
+        val album = deviceTag(cursor.getString(albumColumn))
+        val year = releaseYear(id, album, albumId)
+        return IndexedDeviceTrack(
+            song = song,
+            format = format,
+            album = album,
+            albumArtist = if (albumArtistColumn >= 0) deviceTag(cursor.getString(albumArtistColumn)) else null,
+            trackNumber = cursor.getInt(trackColumn).takeIf { it > 0 },
+            year = year,
+            hasTaggedTitle = deviceTag(titleTag) != null,
+        )
+    }
+
+    fun order(album: String?) = DeviceSongOrder(album, cursor.getLong(dateAddedColumn), cursor.getLong(durationColumn))
+
+    private fun releaseYear(id: Long, album: String?, albumId: Long): String? {
+        val indexedYear = if (yearColumn >= 0) cursor.getInt(yearColumn).takeIf { it in 1000..9999 }?.toString() else null
+        return indexedYear ?: if (album != null) {
+            yearsByAlbum[albumId] ?: context.readAudioReleaseYear(
+                ContentUris.withAppendedId(uri, id),
+                if (dataColumn >= 0) cursor.getString(dataColumn) else null,
+                { installedProbe },
+            )?.also { if (albumId > 0) yearsByAlbum[albumId] = it }
+        } else null
+    }
+
+    // Unknown durations are displayed as "--:--".
+    private fun durationText(): String? =
+        cursor.getInt( durationColumn )
+            .takeIf { it > 0 }
+            ?.milliseconds
+            ?.toComponents { hrs, mins, secs, _ ->
+                if( hrs > 0 )
+                    "%02d:%02d:%02d".format( hrs, mins, secs )
+                else
+                    "%02d:%02d".format( mins, secs )
+            }
+}
+
+// Keep optional codec probing off the scan and browse paths.
+private fun Context.probeDeviceFormats(toProbe: List<Format>, isCurrentOwner: () -> Boolean) {
     if (toProbe.isNotEmpty()) {
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
             for (baseFormat in toProbe) {
                 if (!isCurrentOwner()) break
-                val id = baseFormat.songId.removePrefix(LOCAL_KEY_PREFIX).toLong()
-                var sampleRate: Int? = null
-                var audioChannels: Int? = null
-                var codec: String? = null
-                try {
-                    val contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-                    val extractor = MediaExtractor()
-                    try {
-                        extractor.setDataSource(this@readDeviceLibraryLocked, contentUri, null)
-                        for (i in 0 until extractor.trackCount) {
-                            val trackFormat = extractor.getTrackFormat(i)
-                            val mime = trackFormat.getString(MediaFormat.KEY_MIME)
-                            if (mime?.startsWith("audio/") == true) {
-                                sampleRate = trackFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE).takeIf { it > 0 }
-                                audioChannels = trackFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT).takeIf { it > 0 }
-                                codec = mime.substringAfter("/", "").takeIf { it.isNotEmpty() }
-                                break
-                            }
-                        }
-                    } finally {
-                        extractor.release()
-                    }
-                    if (sampleRate != null || codec != null || audioChannels != null) {
-                        if (!isCurrentOwner()) return@launch
-                        Database.updateExistingFormat(baseFormat.songId) { current ->
-                            current
-                                .takeIf { isCurrentOwner() && it.hasSameSourceAs(baseFormat) }
-                                ?.copy(sampleRate = sampleRate, audioChannels = audioChannels, codecs = codec)
-                        }
-                        Timber.tag("OnDeviceMedia").d("Probed local:%d → sampleRate=%s, channels=%s, codec=%s", id, sampleRate, audioChannels, codec)
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (e: Exception) {
-                    Timber.tag("OnDeviceMedia").d(e, "Failed to probe audio format for local:$id")
-                }
+                if (!probeDeviceFormat(baseFormat, isCurrentOwner)) return@launch
                 yield()
             }
         }
     }
-    return DeviceScan(results, snapshot.copy(folders = results.values.toSet()), order)
+}
+
+private suspend fun Context.probeDeviceFormat(baseFormat: Format, isCurrentOwner: () -> Boolean): Boolean {
+    val id = baseFormat.songId.removePrefix(LOCAL_KEY_PREFIX).toLong()
+    var sampleRate: Int? = null
+    var audioChannels: Int? = null
+    var codec: String? = null
+    try {
+        val contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+        val extractor = MediaExtractor()
+        try {
+            extractor.setDataSource(this, contentUri, null)
+            for (i in 0 until extractor.trackCount) {
+                val trackFormat = extractor.getTrackFormat(i)
+                val mime = trackFormat.getString(MediaFormat.KEY_MIME)
+                if (mime?.startsWith("audio/") == true) {
+                    sampleRate = trackFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE).takeIf { it > 0 }
+                    audioChannels = trackFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT).takeIf { it > 0 }
+                    codec = mime.substringAfter("/", "").takeIf { it.isNotEmpty() }
+                    break
+                }
+            }
+        } finally {
+            extractor.release()
+        }
+        if (sampleRate != null || codec != null || audioChannels != null) {
+            if (!isCurrentOwner()) return false
+            Database.updateExistingFormat(baseFormat.songId) { current ->
+                current
+                    .takeIf { isCurrentOwner() && it.hasSameSourceAs(baseFormat) }
+                    ?.copy(sampleRate = sampleRate, audioChannels = audioChannels, codecs = codec)
+            }
+            Timber.tag("OnDeviceMedia").d("Probed local format (sampleRate=%s, channels=%s, codec=%s)", sampleRate, audioChannels, codec)
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (e: Exception) {
+        Timber.tag("OnDeviceMedia").d("Local audio format probe failed (%s)", e.javaClass.simpleName)
+    }
+    return true
 }
 
 private val audioReleaseYearPattern = Regex("""^([1-9][0-9]{3})(?=$|[-/T ])""")

@@ -59,13 +59,7 @@ fun String?.thumbnail(size: Int): String? {
 
     val playlistArtworkId = learnablePlaylistArtworkId()
     if (playlistArtworkId != null) {
-        ImageCacheFactory.PlaylistThumbnailStore.getHighUrl(playlistArtworkId)?.let { return it }
-        if (quality == ImageCacheFactory.NetworkQuality.LOW) {
-            return ImageCacheFactory.PlaylistThumbnailStore.getLowUrl(playlistArtworkId) ?: this
-        }
-        // Rewriting the size would invalidate an existing signature.
-        if (contains("rs=")) return this
-        return replace("mwEIC", "mwEKC").replace("mwEUC", "mwEKC").replace("mwESC", "mwEKC")
+        return playlistThumbnail(playlistArtworkId, quality)
     }
 
     // i.ytimg: modify video thumbnails based on size (Un-signing)
@@ -86,30 +80,44 @@ fun String?.thumbnail(size: Int): String? {
 
     // googleusercontent & yt3.ggpht: modify resolution parameters safely
     if (contains("googleusercontent.com") || contains("yt3.ggpht.com")) {
-        if (original) {
-            val separator = lastIndexOf('=')
-            if (separator > lastIndexOf('/') && substring(separator + 1).matches(Regex("[swh]\\d+(?:-[a-zA-Z0-9]+)*"))) {
-                return substring(0, separator + 1) + "s0"
-            }
-            return this
-        }
-        if (contains("=")) {
-            val lastEquals = lastIndexOf('=')
-            val base = substring(0, lastEquals)
-            val params = substring(lastEquals)
-            val modParams = params
-                .replace(Regex("([=-])w\\d+(?![0-9a-zA-Z])"), "$1w$size")
-                .replace(Regex("([=-])h\\d+(?![0-9a-zA-Z])"), "$1h$size")
-                .replace(Regex("([=-])s\\d+(?![0-9a-zA-Z])"), "$1s$size")
-            return base + modParams
-        } else {
-            return replace(Regex("([=/-])w\\d+(?![0-9a-zA-Z])"), "$1w$size")
-                .replace(Regex("([=/-])h\\d+(?![0-9a-zA-Z])"), "$1h$size")
-                .replace(Regex("([=/-])s\\d+(?![0-9a-zA-Z])"), "$1s$size")
-        }
+        return googleThumbnail(size, original)
     }
 
     return this
+}
+
+private fun String.playlistThumbnail(playlistArtworkId: String, quality: ImageCacheFactory.NetworkQuality): String {
+    ImageCacheFactory.PlaylistThumbnailStore.getHighUrl(playlistArtworkId)?.let { return it }
+    if (quality == ImageCacheFactory.NetworkQuality.LOW) {
+        return ImageCacheFactory.PlaylistThumbnailStore.getLowUrl(playlistArtworkId) ?: this
+    }
+    // Rewriting the size would invalidate an existing signature.
+    if (contains("rs=")) return this
+    return replace("mwEIC", "mwEKC").replace("mwEUC", "mwEKC").replace("mwESC", "mwEKC")
+}
+
+private fun String.googleThumbnail(size: Int, original: Boolean): String {
+    if (original) {
+        val separator = lastIndexOf('=')
+        if (separator > lastIndexOf('/') && substring(separator + 1).matches(Regex("[swh]\\d+(?:-[a-zA-Z0-9]+)*"))) {
+            return substring(0, separator + 1) + "s0"
+        }
+        return this
+    }
+    if (contains("=")) {
+        val lastEquals = lastIndexOf('=')
+        val base = substring(0, lastEquals)
+        val params = substring(lastEquals)
+        val modParams = params
+            .replace(Regex("([=-])w\\d+(?![0-9a-zA-Z])"), "$1w$size")
+            .replace(Regex("([=-])h\\d+(?![0-9a-zA-Z])"), "$1h$size")
+            .replace(Regex("([=-])s\\d+(?![0-9a-zA-Z])"), "$1s$size")
+        return base + modParams
+    } else {
+        return replace(Regex("([=/-])w\\d+(?![0-9a-zA-Z])"), "$1w$size")
+            .replace(Regex("([=/-])h\\d+(?![0-9a-zA-Z])"), "$1h$size")
+            .replace(Regex("([=/-])s\\d+(?![0-9a-zA-Z])"), "$1s$size")
+    }
 }
 
 internal fun String?.getNextYouTubeFallback(): String? {

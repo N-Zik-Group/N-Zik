@@ -4,6 +4,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.UUID
+import kotlin.coroutines.CoroutineContext
 import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
@@ -120,12 +121,29 @@ object WaveformExtractor {
             if (refreshFor != null && !isCurrentProcessStorageProfile(context, refreshFor)) {
                 return@withContext WaveformResult.Failed("Profile changed during extraction")
             }
-            val profileId = refreshFor?.id ?: getActiveProfile(context)
-            val target = refreshFor ?: profileStorageIdentity(context, profileId)
-            val waveformDir = waveformsDir(context, profileId)
+            val source = WaveformSource(context, mediaId, refreshFor, durationHintMs, extractionContext)
+            source.readSaved() ?: if (mediaId.startsWith(LOCAL_KEY_PREFIX)) {
+                source.extractLocal()
+            } else {
+                source.extractCached(caches)
+            }
+        }
+    }
 
-            val savedFile = File(waveformDir, "$mediaId.json")
+    private class WaveformSource(
+        private val context: Context,
+        private val mediaId: String,
+        private val refreshFor: ProfileStorageIdentity?,
+        private val durationHintMs: Long,
+        private val extractionContext: CoroutineContext,
+    ) {
+        private val profileId = refreshFor?.id ?: getActiveProfile(context)
+        private val target = refreshFor ?: profileStorageIdentity(context, profileId)
+        private val waveformDir = waveformsDir(context, profileId)
 
+        private val savedFile = File(waveformDir, "$mediaId.json")
+
+        fun readSaved(): WaveformResult? {
             // A manual refresh must read the audio even when the last waveform is valid.
             if (refreshFor == null && savedFile.exists()) {
                 Timber.tag(TAG).d("EXTRACT [$mediaId] Found existing JSON (${savedFile.length()} bytes)")
@@ -134,7 +152,7 @@ object WaveformExtractor {
                     val amplitudes: List<Int> = gson.fromJson(savedFile.readText(), type)
                     if (amplitudes.size >= TARGET_SAMPLES - 2) {
                         Timber.tag(TAG).d("EXTRACT [$mediaId] Loaded ${amplitudes.size} samples from JSON -> returning cached")
-                        return@withContext WaveformResult.Success(amplitudes)
+                        return WaveformResult.Success(amplitudes)
                     } else {
                         Timber.tag(TAG).w("EXTRACT [$mediaId] JSON had only ${amplitudes.size} samples (need ${TARGET_SAMPLES - 2}), will re-extract")
                     }
@@ -144,46 +162,53 @@ object WaveformExtractor {
             } else {
                 Timber.tag(TAG).d("EXTRACT [$mediaId] No JSON file found, will extract from cache")
             }
+            return null
+        }
 
-            fun publish(amplitudes: List<Int>, isCurrentAudio: () -> Boolean = { true }): WaveformResult {
-                extractionContext.ensureActive()
-                if (!isCurrentAudio()) return WaveformResult.NotReady
-                if (amplitudes.size < TARGET_SAMPLES - 2) {
-                    return WaveformResult.Failed("Only ${amplitudes.size} samples extracted")
-                }
-                val saved = target != null && DatabaseRestoreJournal.withProfileStorageMutation(context) {
-                    if (!isCurrentAudio()) return@withProfileStorageMutation false
-                    if (target == profileStorageIdentity(context, profileId) &&
-                        (refreshFor == null || isCurrentProcessStorageProfile(context, refreshFor)) &&
-                        !isLegacyStorageShared(context, profileId, ProfileDataItem.WAVEFORMS)
-                    ) {
-                        waveformDir.mkdirs()
-                        val staging = File.createTempFile("waveform-", ".tmp", waveformDir)
-                        try {
-                            staging.writeText(gson.toJson(amplitudes))
-                            if (!staging.renameTo(savedFile)) throw IOException("Could not replace waveform")
-                        } finally {
-                            staging.delete()
-                        }
-                        true
-                    } else false
-                }
-                if (!saved && !isCurrentAudio()) return WaveformResult.NotReady
-                if (!saved && refreshFor != null) return WaveformResult.Failed("Waveform storage is unavailable")
-                return WaveformResult.Success(amplitudes)
+        private fun publish(amplitudes: List<Int>, isCurrentAudio: () -> Boolean = { true }): WaveformResult {
+            extractionContext.ensureActive()
+            if (!isCurrentAudio()) return WaveformResult.NotReady
+            if (amplitudes.size < TARGET_SAMPLES - 2) {
+                return WaveformResult.Failed("Only ${amplitudes.size} samples extracted")
             }
-
-            if (mediaId.startsWith(LOCAL_KEY_PREFIX)) {
-                val id = mediaId.removePrefix(LOCAL_KEY_PREFIX).toLongOrNull()
-                    ?: return@withContext WaveformResult.Failed("Invalid local audio ID")
-                return@withContext try {
-                    val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-                    publish(extractAmplitudesNative(durationHintMs, sampleCount = TARGET_SAMPLES) { setDataSource(context, uri, null) })
-                } catch (error: Exception) {
-                    classifyExtractionFailure(error)
-                }
+            val saved = target != null && DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                if (!isCurrentAudio()) return@withProfileStorageMutation false
+                if (target == profileStorageIdentity(context, profileId) &&
+                    (refreshFor == null || isCurrentProcessStorageProfile(context, refreshFor)) &&
+                    !isLegacyStorageShared(context, profileId, ProfileDataItem.WAVEFORMS)
+                ) {
+                    save(amplitudes)
+                    true
+                } else false
             }
+            if (!saved && !isCurrentAudio()) return WaveformResult.NotReady
+            if (!saved && refreshFor != null) return WaveformResult.Failed("Waveform storage is unavailable")
+            return WaveformResult.Success(amplitudes)
+        }
 
+        private fun save(amplitudes: List<Int>) {
+            waveformDir.mkdirs()
+            val staging = File.createTempFile("waveform-", ".tmp", waveformDir)
+            try {
+                staging.writeText(gson.toJson(amplitudes))
+                if (!staging.renameTo(savedFile)) throw IOException("Could not replace waveform")
+            } finally {
+                staging.delete()
+            }
+        }
+
+        suspend fun extractLocal(): WaveformResult {
+            val id = mediaId.removePrefix(LOCAL_KEY_PREFIX).toLongOrNull()
+                ?: return WaveformResult.Failed("Invalid local audio ID")
+            return try {
+                val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+                publish(extractAmplitudesNative(durationHintMs, sampleCount = TARGET_SAMPLES) { setDataSource(context, uri, null) })
+            } catch (error: Exception) {
+                classifyExtractionFailure(error)
+            }
+        }
+
+        suspend fun extractCached(caches: List<Cache>): WaveformResult {
             val download = completedDownload(mediaId)
             val downloaded = download?.let { item ->
                 caches.firstNotNullOfOrNull { cache ->
@@ -197,10 +222,16 @@ object WaveformExtractor {
                 cache.completeStreamingLength(mediaId)?.let { CachedAudio(cache, mediaId, it) }
             }
             if (source == null) {
-                if (hasPartialCache) return@withContext WaveformResult.NotReady
+                if (hasPartialCache) return WaveformResult.NotReady
                 Timber.tag(TAG).w("EXTRACT [$mediaId] No valid cache found -> NoCache")
-                return@withContext WaveformResult.NoCache
+                return WaveformResult.NoCache
             }
+            return decodeCached(source) {
+                completedDownload(mediaId)?.request?.cacheKey == download?.request?.cacheKey
+            }
+        }
+
+        private suspend fun decodeCached(source: CachedAudio, isCurrentAudio: () -> Boolean): WaveformResult {
             val (validCache, cacheKey, contentLength) = source
 
             Timber.tag(TAG).d("EXTRACT [$mediaId] Found valid cache, starting extraction...")
@@ -224,7 +255,7 @@ object WaveformExtractor {
                 Timber.tag(TAG).d("EXTRACT [$mediaId] DataSource opened, size=$size bytes")
                 if (size == 0L) {
                     Timber.tag(TAG).w("EXTRACT [$mediaId] DataSource size is 0 -> NotReady")
-                    return@withContext WaveformResult.NotReady
+                    return WaveformResult.NotReady
                 }
 
                 val startTime = System.currentTimeMillis()
@@ -241,11 +272,12 @@ object WaveformExtractor {
                 val copyTime = System.currentTimeMillis() - startTime
                 Timber.tag(TAG).d("EXTRACT [$mediaId] Copied ${tempFile.length()} bytes to temp file in ${copyTime}ms")
 
-                return@withContext publish(extractAmplitudesNative(durationHintMs, sampleCount = TARGET_SAMPLES) { setDataSource(tempFile.absolutePath) }) {
-                    completedDownload(mediaId)?.request?.cacheKey == download?.request?.cacheKey
+                val amplitudes = extractAmplitudesNative(durationHintMs, sampleCount = TARGET_SAMPLES) {
+                    setDataSource(tempFile.absolutePath)
                 }
+                return publish(amplitudes, isCurrentAudio)
             } catch (e: Exception) {
-                return@withContext classifyExtractionFailure(e)
+                return classifyExtractionFailure(e)
             } finally {
                 runCatching(ds::close)
                 if (tempFile.exists()) {

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,9 +28,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.util.lerp
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -77,21 +80,7 @@ fun SeekBarVisualizer(
     modifier: Modifier = Modifier,
     glassThumb: PlayerSeekGlassThumb? = null,
 ) {
-    val player = LocalPlayerServiceBinder.current?.player
-    // Parameter updates must not replace the state retained by this player's listener.
-    val playbackState = remember(player) { mutableStateOf(player?.isPlaying ?: isPlaying) }
-    DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(isPlayingChanged: Boolean) {
-                playbackState.value = isPlayingChanged
-            }
-        }
-        player?.addListener(listener)
-        player?.isPlaying?.let { playbackState.value = it }
-        onDispose { player?.removeListener(listener) }
-    }
-    LaunchedEffect(isPlaying) { playbackState.value = isPlaying }
-    val localIsPlaying = playbackState.value
+    val localIsPlaying = rememberSeekPlayback(isPlaying)
     BoxWithConstraints(modifier) {
         val visualProgress: () -> ProgressPercentage = {
             glassThumb?.motion?.value?.let { ProgressPercentage.safeValue(it) } ?: progressPercentage()
@@ -101,19 +90,9 @@ fun SeekBarVisualizer(
         val updatedWaveInteraction by rememberUpdatedState(waveInteraction)
         val context = LocalContext.current
         val permission = Manifest.permission.RECORD_AUDIO
-        
-        var audioSessionId by remember { mutableStateOf(audioSessionIdProvider()) }
-        
-        LaunchedEffect(localIsPlaying) {
-            while (localIsPlaying) {
-                val newId = audioSessionIdProvider()
-                if (newId != null && newId != audioSessionId) {
-                    audioSessionId = newId
-                }
-                delay(500)
-            }
-        }
-        
+
+        val audioSessionId = rememberAudioSession(localIsPlaying, audioSessionIdProvider)
+
         var hasPermission by remember(isCompositionLaunched()) {
             mutableStateOf(context.applicationContext.hasPermission(permission))
         }
@@ -133,9 +112,10 @@ fun SeekBarVisualizer(
             maxWidth / numberOfWaves.toFloat() * waveWidthPercentOfSpaceAvailable
         }
 
-        var liveWaveform by remember {
+        val waveformState = remember {
             mutableStateOf(ByteArray(numberOfWaves) { 0.toByte() })
         }
+        var liveWaveform by waveformState
         LaunchedEffect(numberOfWaves) {
             if (liveWaveform.size != numberOfWaves) {
                 liveWaveform = ByteArray(numberOfWaves) { 0.toByte() }
@@ -149,107 +129,11 @@ fun SeekBarVisualizer(
             }
         }
 
-        if (hasPermission && audioSessionId != null && localIsPlaying) {
-            @Suppress("SENSELESS_COMPARISON")
-            val currentSessionId = audioSessionId ?: return@BoxWithConstraints
-
-            // Share the lifecycle-aware capture instead of polling FFT on the UI thread.
-            val snapshot by VisualizerCaptureCoordinator.snapshotFlow(currentSessionId)
-                .collectAsStateWithLifecycle()
-
-            LaunchedEffect(snapshot) {
-                val currentSnapshot = snapshot ?: return@LaunchedEffect
-                val fft = currentSnapshot.fft
-                try {
-                    if (fft.isNotEmpty() && liveWaveform.isNotEmpty()) {
-                        val newWaveform = liveWaveform.clone()
-
-                        // Visualizer.getSamplingRate() (and VisualizerSnapshot.samplingRate) is in
-                        // milliHertz (e.g. 44100000), while this formula's constant is Hz-scale.
-                        val actualSamplingRate = currentSnapshot.samplingRate / 1000
-                        val binsToUse = kotlin.math.max(1, 2500 * fft.size / actualSamplingRate)
-
-                        val binsPerWave = kotlin.math.max(1, binsToUse / liveWaveform.size)
-
-                        for (index in liveWaveform.indices) {
-                            val startBin = index * binsPerWave
-                            val endBin = startBin + binsPerWave
-
-                            var sumMagnitude = 0f
-                            var count = 0
-
-                            for (bin in startBin until endBin) {
-                                val fftIndex = bin * 2 + 2 // +2 to skip DC and Nyquist
-                                if (fftIndex + 1 < fft.size) {
-                                    val real = fft[fftIndex].toInt()
-                                    val imag = fft[fftIndex + 1].toInt()
-                                    val magnitude = sqrt((real * real + imag * imag).toFloat())
-                                    sumMagnitude += magnitude
-                                    count++
-                                }
-                            }
-
-                            val avgMagnitude = if (count > 0) sumMagnitude / count else 0f
-
-                            val weight = 1.0f + index.toFloat() / liveWaveform.size * 2.0f
-                            val blockAmplitude = (avgMagnitude * 3.5f * weight).toInt().coerceIn(0, 127)
-                            newWaveform[index] = blockAmplitude.toByte()
-                        }
-                        liveWaveform = newWaveform
-                    }
-                } catch (e: Exception) {
-                    Timber.tag("SeekBarVisualizer").e(e, "Failed to decode visualizer waveform")
-                }
-            }
-        } else if (!localIsPlaying) {
-            // Decay to flat when paused
-            LaunchedEffect(localIsPlaying) {
-                while(true) {
-                    var allZero = true
-                    val newWaveform = liveWaveform.clone()
-                    for (index in newWaveform.indices) {
-                        val oldVal = newWaveform[index].toInt() and 0xFF
-                        if (oldVal > 0) {
-                            newWaveform[index] = kotlin.math.max(0, oldVal - 8).toByte()
-                            allZero = false
-                        }
-                    }
-                    if (allZero) break
-                    liveWaveform = newWaveform
-                    delay(50)
-                }
-            }
-        }
+        ObserveWaveform(hasPermission, audioSessionId, localIsPlaying, waveformState)
 
         Box(Modifier.fillMaxWidth().height(trackHeight).playerSeekTrack(glassThumb)
                     .pointerInput(maxWidth) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown()
-                            down.consume()
-                            var dragging = false
-                            while (true) {
-                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-                                    ?: break
-                                if (change.isConsumed) break
-                                if (!change.pressed) {
-                                    if (!dragging) updatedWaveInteraction.onInteraction(
-                                        ProgressPercentage.of(current = change.position.x.toDp(), target = maxWidth))
-                                    change.consume()
-                                    break
-                                }
-                                val distance = change.position - down.position
-                                if (!dragging) {
-                                    // Let vertical player scrolling win before taking seek ownership.
-                                    if (distance.y.absoluteValue > viewConfiguration.touchSlop &&
-                                        distance.y.absoluteValue >= distance.x.absoluteValue) break
-                                    if (distance.x.absoluteValue <= viewConfiguration.touchSlop) continue
-                                    dragging = true
-                                }
-                                updatedWaveInteraction.onInteraction(
-                                    ProgressPercentage.of(current = change.position.x.toDp(), target = maxWidth))
-                                change.consume()
-                            }
-                        }
+                        handleWaveGestures(maxWidth) { updatedWaveInteraction }
                     }
         ) {
             Row(
@@ -300,6 +184,158 @@ fun SeekBarVisualizer(
     }
 }
 
+@Composable
+private fun ObserveWaveform(
+    hasPermission: Boolean,
+    audioSessionId: Int?,
+    localIsPlaying: Boolean,
+    waveformState: MutableState<ByteArray>,
+) {
+    var liveWaveform by waveformState
+    if (hasPermission && audioSessionId != null && localIsPlaying) {
+        val currentSessionId = audioSessionId
+
+        // Share the lifecycle-aware capture instead of polling FFT on the UI thread.
+        val snapshot by VisualizerCaptureCoordinator.snapshotFlow(currentSessionId)
+            .collectAsStateWithLifecycle()
+
+        LaunchedEffect(snapshot) {
+            val currentSnapshot = snapshot ?: return@LaunchedEffect
+            val fft = currentSnapshot.fft
+            try {
+                if (fft.isNotEmpty() && liveWaveform.isNotEmpty()) {
+                    liveWaveform = waveformFromFft(liveWaveform, fft, currentSnapshot.samplingRate)
+                }
+            } catch (e: Exception) {
+                Timber.tag("SeekBarVisualizer").e(e, "Failed to decode visualizer waveform")
+            }
+        }
+    } else if (!localIsPlaying) {
+        // Decay to flat when paused
+        LaunchedEffect(localIsPlaying) {
+            while(true) {
+                liveWaveform = decayWaveform(liveWaveform) ?: break
+                delay(50)
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberSeekPlayback(isPlaying: Boolean): Boolean {
+    val player = LocalPlayerServiceBinder.current?.player
+    // Parameter updates must not replace the state retained by this player's listener.
+    val playbackState = remember(player) { mutableStateOf(player?.isPlaying ?: isPlaying) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlayingChanged: Boolean) {
+                playbackState.value = isPlayingChanged
+            }
+        }
+        player?.addListener(listener)
+        player?.isPlaying?.let { playbackState.value = it }
+        onDispose { player?.removeListener(listener) }
+    }
+    LaunchedEffect(isPlaying) { playbackState.value = isPlaying }
+    return playbackState.value
+}
+
+@Composable
+private fun rememberAudioSession(localIsPlaying: Boolean, audioSessionIdProvider: () -> Int?): Int? {
+    var audioSessionId by remember { mutableStateOf(audioSessionIdProvider()) }
+
+    LaunchedEffect(localIsPlaying) {
+        while (localIsPlaying) {
+            val newId = audioSessionIdProvider()
+            if (newId != null && newId != audioSessionId) {
+                audioSessionId = newId
+            }
+            delay(500)
+        }
+    }
+    return audioSessionId
+}
+
+private fun waveformFromFft(liveWaveform: ByteArray, fft: ByteArray, samplingRate: Int): ByteArray {
+    val newWaveform = liveWaveform.clone()
+
+    // Visualizer.getSamplingRate() (and VisualizerSnapshot.samplingRate) is in
+    // milliHertz (e.g. 44100000), while this formula's constant is Hz-scale.
+    val actualSamplingRate = samplingRate / 1000
+    val binsToUse = max(1, 2500 * fft.size / actualSamplingRate)
+
+    val binsPerWave = max(1, binsToUse / liveWaveform.size)
+
+    for (index in liveWaveform.indices) {
+        val startBin = index * binsPerWave
+        val endBin = startBin + binsPerWave
+
+        var sumMagnitude = 0f
+        var count = 0
+
+        for (bin in startBin until endBin) {
+            val fftIndex = bin * 2 + 2 // +2 to skip DC and Nyquist
+            if (fftIndex + 1 < fft.size) {
+                val real = fft[fftIndex].toInt()
+                val imag = fft[fftIndex + 1].toInt()
+                val magnitude = sqrt((real * real + imag * imag).toFloat())
+                sumMagnitude += magnitude
+                count++
+            }
+        }
+
+        val avgMagnitude = if (count > 0) sumMagnitude / count else 0f
+
+        val weight = 1.0f + index.toFloat() / liveWaveform.size * 2.0f
+        val blockAmplitude = (avgMagnitude * 3.5f * weight).toInt().coerceIn(0, 127)
+        newWaveform[index] = blockAmplitude.toByte()
+    }
+    return newWaveform
+}
+
+private fun decayWaveform(liveWaveform: ByteArray): ByteArray? {
+    var allZero = true
+    val newWaveform = liveWaveform.clone()
+    for (index in newWaveform.indices) {
+        val oldVal = newWaveform[index].toInt() and 0xFF
+        if (oldVal > 0) {
+            newWaveform[index] = max(0, oldVal - 8).toByte()
+            allZero = false
+        }
+    }
+    return if (allZero) null else newWaveform
+}
+
+private suspend fun PointerInputScope.handleWaveGestures(maxWidth: Dp, interaction: () -> WaveInteraction) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        down.consume()
+        var dragging = false
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                ?: break
+            if (change.isConsumed) break
+            if (!change.pressed) {
+                if (!dragging) interaction().onInteraction(
+                    ProgressPercentage.of(current = change.position.x.toDp(), target = maxWidth))
+                change.consume()
+                break
+            }
+            val distance = change.position - down.position
+            if (!dragging) {
+                // Let vertical player scrolling win before taking seek ownership.
+                if (distance.y.absoluteValue > viewConfiguration.touchSlop &&
+                    distance.y.absoluteValue >= distance.x.absoluteValue) break
+                if (distance.x.absoluteValue <= viewConfiguration.touchSlop) continue
+                dragging = true
+            }
+            interaction().onInteraction(
+                ProgressPercentage.of(current = change.position.x.toDp(), target = maxWidth))
+            change.consume()
+        }
+    }
+}
+
 private const val minWaveHeightFraction = 0.05f
 private const val maxWaveHeightFractionForSideWaves = 0.1f
 private const val maxWaveHeightFraction = 0.85f
@@ -338,9 +374,9 @@ private fun AudioWavePill(
             }
         }
     }
-    
+
     val animatedHeight = remember { Animatable(minWaveHeightFraction) }
-    
+
     LaunchedEffect(height) {
         if (height >= animatedHeight.value) {
             animatedHeight.snapTo(height)
@@ -348,15 +384,15 @@ private fun AudioWavePill(
             animatedHeight.animateTo(
                 targetValue = height,
                 animationSpec = tween(
-                    durationMillis = 90, 
+                    durationMillis = 90,
                     easing = LinearEasing
                 )
             )
         }
     }
-    
+
     val currentProgressPercentage by rememberUpdatedState(progressPercentage)
-    
+
     val hasPlayedThisWave by remember {
         derivedStateOf { currentProgressPercentage().value * numberOfWaves > waveIndex }
     }

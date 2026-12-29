@@ -247,16 +247,25 @@ internal object ArtworkPresentation {
             contentScale = resolvedScale,
             modifier = imageModifier.imageLoadingBackground(loadingPainter) { loading.value },
             transform = { state ->
-                when (state) {
-                    is State.Loading -> state.copy(painter = loadingPainter)
-                    is State.Success -> if (onArtworkDrawn == null) state else state.copy(painter = presented(state.painter))
-                    is State.Error -> state.copy(painter = presented(fallbackPainter))
-                    State.Empty -> state
-                }
+                thumbnailFrame(state, loadingPainter, fallbackPainter, onArtworkDrawn != null, ::presented)
             },
             onState = { state -> loading.value = state is State.Loading || state == State.Empty },
         )
     }
+
+    private fun thumbnailFrame(
+        state: State,
+        loadingPainter: Painter,
+        fallbackPainter: Painter,
+        reportDraw: Boolean,
+        presented: (Painter) -> Painter,
+    ): State =
+        when (state) {
+            is State.Loading -> state.copy(painter = loadingPainter)
+            is State.Success -> if (!reportDraw) state else state.copy(painter = presented(state.painter))
+            is State.Error -> state.copy(painter = presented(fallbackPainter))
+            State.Empty -> state
+        }
 
     @Composable
     fun SubcomposeImage(
@@ -400,44 +409,18 @@ internal object ArtworkPresentation {
         // Visual identity is independent of request/cache invalidations and model resolution.
         val loadingPainter = rememberFramedImageLoadingPainter(loadIdentity, placeholder)
         if (model == null) {
-            var showFallback by remember(loadIdentity) { mutableStateOf(false) }
-            LaunchedEffect(loadIdentity, isResolvingModel, fallbackDelayMs) {
-                showFallback = false
-                if (!isResolvingModel) {
-                    delay(fallbackDelayMs)
-                    showFallback = true
-                }
-            }
-            val painter = if (showFallback) fallback?.let { rememberArtworkResourcePainter(it) } else loadingPainter
-            if (painter != null) Image(
-                painter = painter,
-                contentDescription = contentDescription,
-                modifier = imageModifier.fillMaxSize().imageLoadingBackground(loadingPainter) { !showFallback },
-                contentScale = contentScale
+            ResolvingArtwork(
+                loadIdentity, isResolvingModel, fallbackDelayMs, fallback, loadingPainter,
+                contentDescription, imageModifier, contentScale,
             )
             return
         }
 
-        val contentUrl = when (model) {
-            is Uri, is String -> model.toString().takeIf(::isContentArtwork)
-            else -> null
-        }
-        val profile = if (contentUrl != null) rememberArtworkProfile() else null
-        val scopedUrl = profile?.let { artworkRequestData(contentUrl, it) }
-        val scopedModel = if (profile == null) model else scopedUrl
-        val scopedKey = if (profile == null) cacheKey else {
-            val ownerKey = requestCacheKey(contentUrl, NetworkQuality.HIGH, profile, scopedUrl)
-            cacheKey?.let { "$ownerKey-$it" } ?: ownerKey
-        }
+        val (profile, scopedModel, scopedKey) = rememberLocalArtwork(model, cacheKey)
         val loading = remember(scopedModel, scopedKey) { mutableStateOf(true) }
         LocalArtworkLoadingGroup.current?.Track(loading)
 
-        val request = ImageRequest.Builder(appContext())
-            .data(scopedModel)
-            .apply { if (!mediaArtwork) extras[MediaArtworkInterceptor.nonMediaImage] = true }
-            .apply { if (scopedKey != null) { diskCacheKey(scopedKey); memoryCacheKey(scopedKey) } }
-            .apply { if (crossfade != null) crossfade(crossfade) }
-            .build()
+        val request = localArtworkRequest(scopedModel, mediaArtwork, scopedKey, crossfade)
 
         AsyncImage(
             model = request,
@@ -454,5 +437,70 @@ internal object ArtworkPresentation {
             },
             onError = { loading.value = false },
         )
+    }
+
+    @Composable
+    private fun ResolvingArtwork(
+        loadIdentity: Any?,
+        isResolvingModel: Boolean,
+        fallbackDelayMs: Long,
+        @DrawableRes fallback: Int?,
+        loadingPainter: Painter,
+        contentDescription: String?,
+        imageModifier: Modifier,
+        contentScale: ContentScale,
+    ) {
+        var showFallback by remember(loadIdentity) { mutableStateOf(false) }
+        LaunchedEffect(loadIdentity, isResolvingModel, fallbackDelayMs) {
+            showFallback = false
+            if (!isResolvingModel) {
+                delay(fallbackDelayMs)
+                showFallback = true
+            }
+        }
+        val painter = if (showFallback) fallback?.let { rememberArtworkResourcePainter(it) } else loadingPainter
+        if (painter != null) Image(
+            painter = painter,
+            contentDescription = contentDescription,
+            modifier = imageModifier.fillMaxSize().imageLoadingBackground(loadingPainter) { !showFallback },
+            contentScale = contentScale
+        )
+    }
+
+    private data class LocalArtwork(val profile: String?, val model: Any?, val key: String?)
+
+    @Composable
+    private fun rememberLocalArtwork(model: Any, cacheKey: String?): LocalArtwork {
+        val contentUrl = when (model) {
+            is Uri, is String -> model.toString().takeIf(::isContentArtwork)
+            else -> null
+        }
+        val profile = if (contentUrl != null) rememberArtworkProfile() else null
+        val scopedUrl = profile?.let { artworkRequestData(contentUrl, it) }
+        val scopedModel = if (profile == null) model else scopedUrl
+        val scopedKey = if (profile == null) cacheKey else {
+            val ownerKey = requestCacheKey(contentUrl, NetworkQuality.HIGH, profile, scopedUrl)
+            cacheKey?.let { "$ownerKey-$it" } ?: ownerKey
+        }
+        return LocalArtwork(profile, scopedModel, scopedKey)
+    }
+
+    private fun localArtworkRequest(
+        scopedModel: Any?,
+        mediaArtwork: Boolean,
+        scopedKey: String?,
+        crossfade: Boolean?,
+    ): ImageRequest {
+        return ImageRequest.Builder(appContext())
+            .data(scopedModel)
+            .apply { if (!mediaArtwork) extras[MediaArtworkInterceptor.nonMediaImage] = true }
+            .apply {
+                if (scopedKey != null) {
+                    diskCacheKey(scopedKey)
+                    memoryCacheKey(scopedKey)
+                }
+            }
+            .apply { if (crossfade != null) crossfade(crossfade) }
+            .build()
     }
 }

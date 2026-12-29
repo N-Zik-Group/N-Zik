@@ -1,8 +1,10 @@
 package app.n_zik.android.integration.nextvisualizer
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
 import android.graphics.Paint
 import android.net.Uri
 import android.provider.Settings
@@ -48,6 +50,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.data.settings.MediaVisibility
+import app.n_zik.android.data.settings.MediaVisibilitySnapshot
 import app.n_zik.android.nextvisualizer.options.VisualizerWhiteColorOption
 import app.n_zik.android.nextvisualizer.painters.Painter
 import app.n_zik.android.nextvisualizer.painters.fft.FftBar
@@ -135,65 +138,18 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
 
             val visualizerLineThickness by rememberPreference(visualizerLineThicknessKey, 6f)
             val basePainters = remember(visualizerLineThickness) {
-                createBaseVisualizers(android.graphics.Color.WHITE, visualizerLineThickness)
+                createBaseVisualizers(AndroidColor.WHITE, visualizerLineThickness)
             }
             val iconPreset = basePainters.size
             var currentVisualizer by rememberPreference(currentVisualizerKey, 0)
             if (currentVisualizer !in 0..iconPreset) currentVisualizer = 0
             val visibility = MediaVisibility.current
             val usesArtworkIcon = currentVisualizer == iconPreset
-            val visualizerWhiteColorOption by rememberPreference(visualizerWhiteColorOptionKey, VisualizerWhiteColorOption.White)
-            val visualizerCustomColor by rememberPreference(visualizerCustomColorKey, android.graphics.Color.WHITE)
-            val paletteMode by rememberPreference(colorPaletteModeKey, ColorPaletteMode.Dark)
-            val requestedDark = paletteMode == ColorPaletteMode.Dark || (paletteMode == ColorPaletteMode.PitchBlack || paletteMode == ColorPaletteMode.PureBlack) ||
-                (paletteMode == ColorPaletteMode.System && isSystemInDarkTheme())
-            val scopedArtworkPaint = LocalPlayerArtworkPaint.current
-            val ambientArtwork = LocalAmbientArtworkPaint.current
-            val needsCoverTint = visualizerWhiteColorOption == VisualizerWhiteColorOption.Cover &&
-                scopedArtworkPaint == null && ambientArtwork == null
-            val currentArtworkUri = if (!visibility.hidden && (usesArtworkIcon || needsCoverTint)) {
+            val colors = rememberVisualizerColors(visibility, usesArtworkIcon) {
                 rememberGlassArtwork(binder?.player)?.uri
-            } else null
-            val coverTint = if (needsCoverTint) {
-                val coverDisplay = rememberArtworkDisplayColors(
-                    currentArtworkUri, requestedDark, awaitArtworkMetadata = true,
-                )
-                val target = coverDisplay?.takeIf { it.colors != null || it.forceDark }?.foreground ?: Color.White
-                rememberPlayerColorFade(target, active = true, interpolate = ::lerp)
-            } else null
-            val themeTint = colorPalette().accent
-
+            }
             val selectedPainter = if (usesArtworkIcon) {
-                val profile = ImageCacheFactory.rememberArtworkProfile()
-                val displayedSource = rememberDisplayArtworkSource(currentArtworkUri, profile)
-                val revision = ImageCacheFactory.rememberArtworkRevision(displayedSource, profile)
-                val sourceIdentity = remember(displayedSource, profile) {
-                    ImageCacheFactory.artworkColorIdentity(displayedSource, profile)
-                }
-                var circleBitmap by remember(profile, sourceIdentity, visibility) { mutableStateOf<Bitmap?>(null) }
-                LaunchedEffect(displayedSource, profile, revision, visibility) {
-                    if (visibility.hidden) return@LaunchedEffect
-                    try {
-                        val bitmap = withContext(NzikDispatchers.DATA) {
-                            displayedSource?.resize(1000, 1000)
-                                ?.let { ImageCacheFactory.loadBitmap(it, allowHardware = false, profile = profile) }
-                                ?.takeIf { !it.isRecycled && it.width > 0 && it.height > 0 }
-                        }
-                        val circled = withContext(NzikDispatchers.MEDIA) {
-                            Icon.getCircledBitmap(bitmap ?: APP_ICON_BITMAP)
-                        }
-                        if (visibility.permitsMedia() && getActiveProfile(context) == profile) circleBitmap = circled
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        Timber.tag("NextVisualizer").w(error, "Could not load visualizer artwork")
-                        if (getActiveProfile(context) == profile) circleBitmap = null
-                    }
-                }
-                val fallback by remember { lazy { Icon.getCircledBitmap(APP_ICON_BITMAP) } }
-                remember(circleBitmap, visualizerLineThickness) {
-                    createArtworkVisualizer(circleBitmap ?: fallback, android.graphics.Color.WHITE, visualizerLineThickness)
-                }
+                rememberCoverVisualizer(context, colors.artworkUri, visibility, visualizerLineThickness)
             } else basePainters[currentVisualizer]
             val tintPaints = remember(selectedPainter) { selectedPainter.tintPaints() }
             val visualizerCount = iconPreset + 1
@@ -208,7 +164,7 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
                 delay(3000)
                 showControls = false
             }
-            
+
             val menuState = LocalMenuState.current
 
             GlassOverlayScene(
@@ -232,15 +188,7 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
                             .fillMaxHeight(),
                         factory = { visualizerView },
                         update = { view ->
-                            val tint = when (visualizerWhiteColorOption) {
-                                VisualizerWhiteColorOption.White -> android.graphics.Color.WHITE
-                                VisualizerWhiteColorOption.Theme -> themeTint.toArgb()
-                                VisualizerWhiteColorOption.Cover ->
-                                    (scopedArtworkPaint?.value?.visualizerForeground ?:
-                                        ambientArtwork?.value?.visualizerForeground?.takeIf { scopedArtworkPaint == null } ?:
-                                        coverTint?.value ?: Color.White).toArgb()
-                                VisualizerWhiteColorOption.Custom -> visualizerCustomColor
-                            }
+                            val tint = colors.tint()
                             tintPaints.forEach { it.setColor(tint) }
                             view.invalidate()
                         }
@@ -270,12 +218,12 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
                                 color = colorPalette().text,
                                 modifier = Modifier.size(32.dp)
                             )
-                    
+
                             BasicText(
                                 text = stringResource(R.string.visualizer_position_format, currentVisualizer + 1, visualizerCount),
                                 style = typography().xs.semiBold.copy(color = colorPalette().text),
                             )
-                    
+
                             IconButton(
                                 onClick = {
                                     controlsTimerKey++
@@ -286,7 +234,7 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
                                 color = colorPalette().text,
                                 modifier = Modifier.size(32.dp)
                             )
-                    
+
                         },
                     ) {
                         IconButton(
@@ -306,6 +254,99 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
             }
         }
     }
+}
+
+private class VisualizerColors(val artworkUri: String?, val tint: () -> Int)
+
+@Composable
+private fun rememberVisualizerColors(
+    visibility: MediaVisibilitySnapshot,
+    usesArtworkIcon: Boolean,
+    artworkUri: @Composable () -> String?,
+): VisualizerColors {
+    val visualizerWhiteColorOption by rememberPreference(visualizerWhiteColorOptionKey, VisualizerWhiteColorOption.White)
+    val visualizerCustomColor by rememberPreference(visualizerCustomColorKey, AndroidColor.WHITE)
+    val requestedDark = requestedDarkPalette()
+    val scopedArtworkPaint = LocalPlayerArtworkPaint.current
+    val ambientArtwork = LocalAmbientArtworkPaint.current
+    val needsCoverTint = visualizerWhiteColorOption == VisualizerWhiteColorOption.Cover &&
+        scopedArtworkPaint == null && ambientArtwork == null
+    val currentArtworkUri = if (!visibility.hidden && (usesArtworkIcon || needsCoverTint)) {
+        artworkUri()
+    } else null
+    val coverTint = if (needsCoverTint) {
+        val coverDisplay = rememberArtworkDisplayColors(
+            currentArtworkUri, requestedDark, awaitArtworkMetadata = true,
+        )
+        val target = coverDisplay?.takeIf { it.colors != null || it.forceDark }?.foreground ?: Color.White
+        rememberPlayerColorFade(target, active = true, interpolate = ::lerp)
+    } else null
+    val themeTint = colorPalette().accent
+    return VisualizerColors(currentArtworkUri) {
+        selectVisualizerTint(visualizerWhiteColorOption, themeTint, visualizerCustomColor) {
+            scopedArtworkPaint?.value?.visualizerForeground ?:
+                ambientArtwork?.value?.visualizerForeground?.takeIf { scopedArtworkPaint == null } ?:
+                coverTint?.value ?: Color.White
+        }
+    }
+}
+
+@Composable
+private fun requestedDarkPalette(): Boolean {
+    val paletteMode by rememberPreference(colorPaletteModeKey, ColorPaletteMode.Dark)
+    return paletteMode == ColorPaletteMode.Dark || paletteMode == ColorPaletteMode.PitchBlack || paletteMode == ColorPaletteMode.PureBlack ||
+        (paletteMode == ColorPaletteMode.System && isSystemInDarkTheme())
+}
+
+@Composable
+private fun rememberCoverVisualizer(
+    context: Context,
+    currentArtworkUri: String?,
+    visibility: MediaVisibilitySnapshot,
+    visualizerLineThickness: Float,
+): Painter {
+    val profile = ImageCacheFactory.rememberArtworkProfile()
+    val displayedSource = rememberDisplayArtworkSource(currentArtworkUri, profile)
+    val revision = ImageCacheFactory.rememberArtworkRevision(displayedSource, profile)
+    val sourceIdentity = remember(displayedSource, profile) {
+        ImageCacheFactory.artworkColorIdentity(displayedSource, profile)
+    }
+    var circleBitmap by remember(profile, sourceIdentity, visibility) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(displayedSource, profile, revision, visibility) {
+        if (visibility.hidden) return@LaunchedEffect
+        try {
+            val bitmap = withContext(NzikDispatchers.DATA) {
+                displayedSource?.resize(1000, 1000)
+                    ?.let { ImageCacheFactory.loadBitmap(it, allowHardware = false, profile = profile) }
+                    ?.takeIf { !it.isRecycled && it.width > 0 && it.height > 0 }
+            }
+            val circled = withContext(NzikDispatchers.MEDIA) {
+                Icon.getCircledBitmap(bitmap ?: APP_ICON_BITMAP)
+            }
+            if (visibility.permitsMedia() && getActiveProfile(context) == profile) circleBitmap = circled
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("NextVisualizer").w(error, "Could not load visualizer artwork")
+            if (getActiveProfile(context) == profile) circleBitmap = null
+        }
+    }
+    val fallback by remember { lazy { Icon.getCircledBitmap(APP_ICON_BITMAP) } }
+    return remember(circleBitmap, visualizerLineThickness) {
+        createArtworkVisualizer(circleBitmap ?: fallback, AndroidColor.WHITE, visualizerLineThickness)
+    }
+}
+
+private inline fun selectVisualizerTint(
+    option: VisualizerWhiteColorOption,
+    themeTint: Color,
+    customColor: Int,
+    cover: () -> Color,
+): Int = when (option) {
+    VisualizerWhiteColorOption.White -> AndroidColor.WHITE
+    VisualizerWhiteColorOption.Theme -> themeTint.toArgb()
+    VisualizerWhiteColorOption.Cover -> cover().toArgb()
+    VisualizerWhiteColorOption.Custom -> customColor
 }
 
 private class VisualizerTintPaint(private val paint: Paint) {

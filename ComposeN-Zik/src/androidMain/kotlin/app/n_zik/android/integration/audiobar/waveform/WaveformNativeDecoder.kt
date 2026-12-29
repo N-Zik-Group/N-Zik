@@ -27,24 +27,7 @@ internal suspend fun extractAmplitudesNative(
     try {
         extractor.setSource()
 
-        var format: MediaFormat? = null
-        var mime: String? = null
-        var audioTrackIndex = -1
-        for (i in 0 until extractor.trackCount) {
-            val trackFormat = extractor.getTrackFormat(i)
-            val trackMime = trackFormat.getString(MediaFormat.KEY_MIME)
-            if (trackMime != null && trackMime.startsWith("audio/")) {
-                audioTrackIndex = i
-                format = trackFormat
-                mime = trackMime
-                break
-            }
-        }
-
-        if (audioTrackIndex == -1 || mime == null) return mutableListOf()
-
-        extractor.selectTrack(audioTrackIndex)
-        val audioFormat = format ?: return mutableListOf()
+        val (audioFormat, mime) = extractor.selectAudioTrack() ?: return mutableListOf()
         val containerDuration = if (audioFormat.containsKey(MediaFormat.KEY_DURATION)) {
             audioFormat.getLong(MediaFormat.KEY_DURATION)
         } else 0L
@@ -55,58 +38,14 @@ internal suspend fun extractAmplitudesNative(
         codec.start()
 
         val windowDurationUs = durationUs / sampleCount
-        val bufferInfo = MediaCodec.BufferInfo()
-        var pcmEncoding = AudioFormat.ENCODING_PCM_16BIT
+        val frames = WaveformFrameReader(codec, extractor)
 
         for (step in 0 until sampleCount) {
             extractionContext.ensureActive()
             val targetTimeUs = step * windowDurationUs
             extractor.seekTo(targetTimeUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
 
-            var maxAmplitude = 0
-            var foundFrame = false
-            var tries = 0
-
-            // Decode a few frames around the seek point to get a reading
-            while (!foundFrame && tries < 10) {
-                val inIndex = codec.dequeueInputBuffer(5000L)
-                if (inIndex >= 0) {
-                    val buffer = codec.getInputBuffer(inIndex)
-                    val sampleSize = if (buffer != null) extractor.readSampleData(buffer, 0) else -1
-                    if (sampleSize < 0) {
-                        codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                    } else {
-                        codec.queueInputBuffer(inIndex, 0, sampleSize, extractor.sampleTime, 0)
-                        extractor.advance()
-                    }
-                }
-
-                var outIndex = codec.dequeueOutputBuffer(bufferInfo, 5000L)
-                while (outIndex >= 0 || outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                        val outputFormat = codec.outputFormat
-                        if (outputFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
-                            pcmEncoding = outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
-                        }
-                        outIndex = codec.dequeueOutputBuffer(bufferInfo, 5000L)
-                        continue
-                    }
-                    if (bufferInfo.size > 0) {
-                        val outBuffer = codec.getOutputBuffer(outIndex)
-                        if (outBuffer != null) {
-                            outBuffer.position(bufferInfo.offset)
-                            outBuffer.limit(bufferInfo.offset + bufferInfo.size)
-
-                            maxAmplitude = maxOf(maxAmplitude, waveformPcmRms(outBuffer, pcmEncoding))
-                            foundFrame = true
-                        }
-                    }
-                    codec.releaseOutputBuffer(outIndex, false)
-                    if (foundFrame) break
-                    outIndex = codec.dequeueOutputBuffer(bufferInfo, 5000L)
-                }
-                tries++
-            }
+            val maxAmplitude = frames.readAmplitude()
 
             codec.flush()
 
@@ -131,6 +70,76 @@ internal suspend fun extractAmplitudesNative(
     }
 
     return amplitudes
+}
+
+private fun MediaExtractor.selectAudioTrack(): Pair<MediaFormat, String>? {
+    for (index in 0 until trackCount) {
+        val format = getTrackFormat(index)
+        val mime = format.getString(MediaFormat.KEY_MIME)
+        if (mime != null && mime.startsWith("audio/")) {
+            selectTrack(index)
+            return format to mime
+        }
+    }
+    return null
+}
+
+private class WaveformFrameReader(
+    private val codec: MediaCodec,
+    private val extractor: MediaExtractor,
+) {
+    private val bufferInfo = MediaCodec.BufferInfo()
+    private var pcmEncoding = AudioFormat.ENCODING_PCM_16BIT
+
+    fun readAmplitude(): Int {
+        repeat(10) {
+            queueSample()
+            val amplitude = drainOutput()
+            if (amplitude != null) return maxOf(0, amplitude)
+        }
+        return 0
+    }
+
+    private fun queueSample() {
+        val inIndex = codec.dequeueInputBuffer(5000L)
+        if (inIndex >= 0) {
+            val buffer = codec.getInputBuffer(inIndex)
+            val sampleSize = if (buffer != null) extractor.readSampleData(buffer, 0) else -1
+            if (sampleSize < 0) {
+                codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+            } else {
+                codec.queueInputBuffer(inIndex, 0, sampleSize, extractor.sampleTime, 0)
+                extractor.advance()
+            }
+        }
+    }
+
+    private fun drainOutput(): Int? {
+        var outIndex = codec.dequeueOutputBuffer(bufferInfo, 5000L)
+        while (outIndex >= 0 || outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+            if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                val outputFormat = codec.outputFormat
+                if (outputFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                    pcmEncoding = outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                }
+                outIndex = codec.dequeueOutputBuffer(bufferInfo, 5000L)
+                continue
+            }
+            val amplitude = readBuffer(outIndex)
+            codec.releaseOutputBuffer(outIndex, false)
+            if (amplitude != null) return amplitude
+            outIndex = codec.dequeueOutputBuffer(bufferInfo, 5000L)
+        }
+        return null
+    }
+
+    private fun readBuffer(index: Int): Int? {
+        if (bufferInfo.size <= 0) return null
+        val outBuffer = codec.getOutputBuffer(index) ?: return null
+        outBuffer.position(bufferInfo.offset)
+        outBuffer.limit(bufferInfo.offset + bufferInfo.size)
+        return waveformPcmRms(outBuffer, pcmEncoding)
+    }
 }
 
 internal fun waveformDurationUs(containerDurationUs: Long, playbackDurationMs: Long): Long? =
