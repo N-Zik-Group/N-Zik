@@ -4,6 +4,7 @@ import app.n_zik.android.data.database.writes.ArtistMappingReconcile
 import app.n_zik.android.data.database.writes.DatabaseWriteScheduler
 import app.n_zik.android.data.database.writes.albumCreditWithTrackFallback
 import app.n_zik.android.data.database.writes.collectInsertArtwork
+import app.n_zik.android.data.database.writes.fetchMissingAlbumYear
 import app.n_zik.android.data.database.writes.findUniqueEditedAlbumLink
 import app.n_zik.android.data.database.writes.insertMediaItem
 import app.n_zik.android.data.database.writes.insertMissingPlaylistMappings
@@ -15,11 +16,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.sqlite.db.SimpleSQLiteQuery
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.catalogue.albumPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.Dependencies
@@ -47,7 +46,6 @@ import app.n_zik.android.feature.library.playlists.actions.PlaylistInsertionPref
 import app.n_zik.android.feature.library.playlists.actions.supportsInsertionPosition
 import app.n_zik.android.core.media.resolveTrackArtistName
 import app.n_zik.android.core.media.usableTrackArtistName
-import app.n_zik.android.data.database.mappings.artistEntryNames
 import app.n_zik.android.data.database.tables.AlbumTable
 import app.n_zik.android.data.database.tables.ArtistTable
 import app.n_zik.android.data.database.tables.EventTable
@@ -171,46 +169,14 @@ object Database {
         transaction {
             val dbSong = songTable.findByIdDirect(song.id)
             val storedArtists = if (dbSong == null) emptyList() else artistTable.findBySongIdDirect(song.id)
-            val customLinks = storedArtists.filter(::isManuallyEditedArtistLink)
-            val credits = authorEntries.map { (name, browseId) ->
-                val artist = browseId?.takeUnless { it.isBlank() || isDeviceArtistId(it) }?.let { id ->
-                    manualArtistOverrideFor(song.id, id, customLinks) ?: artistTable.findByIdDirect(id)
-                        ?: usableTrackArtistName(name)?.let { Artist(id = id, name = it) }
-                }
-                (usableTrackArtistName(artist?.name) ?: usableTrackArtistName(name)) to artist
-            }
+            val credits = resolveArtistCredits(song, authorEntries, storedArtists)
             val incomingArtistText = credits.mapNotNull { it.first }.joinToString(", ").takeIf(String::isNotBlank)
             val incomingArtists = credits.mapNotNull { it.second }
             val complete = ArtistMappingReconcile.isCompleteAuthorList(artistNames, songItem.authors) &&
                 credits.all { it.second != null }
-            val finalTitle = when {
-                song.title.isNullOrBlank() && !dbSong?.title.isNullOrBlank() -> dbSong.title
-                else -> PropUtils.retainIfModified(dbSong?.title, song.title)
-            }
-            val storedText = dbSong?.artistsText
-            val resolvedArtistsText = if (complete) {
-                incomingArtistText
-            } else {
-                val linked = (storedArtists + incomingArtists).distinctBy(Artist::id)
-                    .filterNot { isDeviceArtistId(it.id) }.map { Info(it.id, it.name) }
-                resolveTrackArtistName(storedText, incomingArtistText, linked, "Unknown Artist")
-            }
-            val finalArtistsText = PropUtils.retainIfModified(storedText, resolvedArtistsText ?: storedText)
-            val finalSong = Song(
-                id = song.id,
-                title = finalTitle.orEmpty(),
-                artistsText = finalArtistsText ?: "",
-                durationText = PropUtils.retainIfModified(
-                    dbSong?.durationText,
-                    song.durationText?.takeIf { durationTextToMillis(it) > 0 } ?: dbSong?.durationText,
-                ),
-                thumbnailUrl = PropUtils.retainIfModified(dbSong?.thumbnailUrl, song.thumbnailUrl),
-                likedAt = dbSong?.likedAt,
-                totalPlayTimeMs = dbSong?.totalPlayTimeMs ?: 0,
-                position = dbSong?.position ?: -1,
-                isYoutubeSong = dbSong?.isYoutubeSong ?: song.isYoutubeSong,
-                podcastBrowseId = dbSong?.podcastBrowseId,
-            ).apply { playCount = dbSong?.playCount ?: song.playCount }
+            val finalSong = mergeProviderSong(
+                song, dbSong, complete, incomingArtistText, storedArtists, incomingArtists,
+            )
             if (dbSong != finalSong) {
                 songTable.upsert(finalSong)
             }
@@ -223,56 +189,103 @@ object Database {
                 incomingArtists.distinctBy(Artist::id).forEach { mapIgnore(it, finalSong) }
             }
 
-            // Upsert album
-            songItem.album?.let {
-                val browseId = it.endpoint?.browseId?.takeUnless(::isDeviceAlbumId) ?: return@let
-                if (findEditedAlbumLink(song.id, browseId) != null) return@let
-                val dbAlbum = albumTable.findByIdDirect(browseId)
-                val trackArtists = artistNames.joinToString(", ").takeIf { it.isNotBlank() }
-                val fetchedAlbum = if (dbAlbum != null) {
-                    dbAlbum.copy(
-                        title = PropUtils.retainIfModified(dbAlbum.title, it.name),
-                        thumbnailUrl = PropUtils.retainIfModified(dbAlbum.thumbnailUrl, song.thumbnailUrl),
-                        authorsText = albumCreditWithTrackFallback(dbAlbum.authorsText, trackArtists)
-                    )
-                } else {
-                    Album(
-                        id = browseId,
-                        title = it.name,
-                        thumbnailUrl = song.thumbnailUrl,
-                        authorsText = trackArtists
-                    )
-                }
-                if (dbAlbum != fetchedAlbum) {
-                    albumTable.upsert(fetchedAlbum)
-                }
+            upsertSongAlbum(songItem, song, artistNames)
+        }
+    }
 
-                if (fetchedAlbum.year.isNullOrBlank()) {
-                    NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                        try {
-                            Innertube.albumPage(browseId = browseId)
-                                ?.getOrNull()
-                                ?.let { albumPage ->
-                                    if (!albumPage.year.isNullOrBlank()) {
-                                        val updatedAlbum = fetchedAlbum.copy(
-                                            title = PropUtils.retainIfModified(fetchedAlbum.title, albumPage.title.takeIf { !it.isNullOrBlank() }) ?: fetchedAlbum.title,
-                                            thumbnailUrl = PropUtils.retainIfModified(fetchedAlbum.thumbnailUrl, albumPage.thumbnail?.url.takeIf { !it.isNullOrBlank() }) ?: fetchedAlbum.thumbnailUrl,
-                                            year = albumPage.year,
-                                            authorsText = PropUtils.retainIfModified(fetchedAlbum.authorsText, albumPage.authors.artistEntryNames().joinToString(", ").takeIf { it.isNotBlank() }) ?: fetchedAlbum.authorsText,
-                                            shareUrl = PropUtils.retainIfModified(fetchedAlbum.shareUrl, albumPage.url) ?: fetchedAlbum.shareUrl,
-                                            timestamp = System.currentTimeMillis()
-                                        )
-                                        albumTable.upsert(updatedAlbum)
-                                    }
-                                }
-                        } catch (e: Exception) {
-                            Timber.tag("Database").e(e, "Failed to fetch album page for year update")
-                        }
-                    }
-                }
-
-                mapIgnore(fetchedAlbum, song)
+    private suspend fun resolveArtistCredits(
+        song: Song,
+        authorEntries: List<Pair<String, String?>>,
+        storedArtists: List<Artist>,
+    ): List<Pair<String?, Artist?>> {
+        val customLinks = storedArtists.filter(::isManuallyEditedArtistLink)
+        return authorEntries.map { (name, browseId) ->
+            val artist = browseId?.takeUnless { it.isBlank() || isDeviceArtistId(it) }?.let { id ->
+                manualArtistOverrideFor(song.id, id, customLinks) ?: artistTable.findByIdDirect(id)
+                    ?: usableTrackArtistName(name)?.let { Artist(id = id, name = it) }
             }
+            (usableTrackArtistName(artist?.name) ?: usableTrackArtistName(name)) to artist
+        }
+    }
+
+    private fun mergeProviderSong(
+        song: Song,
+        dbSong: Song?,
+        complete: Boolean,
+        incomingArtistText: String?,
+        storedArtists: List<Artist>,
+        incomingArtists: List<Artist>,
+    ): Song {
+        val finalTitle = when {
+            song.title.isNullOrBlank() && !dbSong?.title.isNullOrBlank() -> dbSong.title
+            else -> PropUtils.retainIfModified(dbSong?.title, song.title)
+        }
+        val finalArtistsText = providerArtistText(
+            dbSong?.artistsText, complete, incomingArtistText, storedArtists, incomingArtists,
+        )
+        return Song(
+            id = song.id,
+            title = finalTitle.orEmpty(),
+            artistsText = finalArtistsText ?: "",
+            durationText = PropUtils.retainIfModified(
+                dbSong?.durationText,
+                song.durationText?.takeIf { durationTextToMillis(it) > 0 } ?: dbSong?.durationText,
+            ),
+            thumbnailUrl = PropUtils.retainIfModified(dbSong?.thumbnailUrl, song.thumbnailUrl),
+            likedAt = dbSong?.likedAt,
+            totalPlayTimeMs = dbSong?.totalPlayTimeMs ?: 0,
+            position = dbSong?.position ?: -1,
+            isYoutubeSong = dbSong?.isYoutubeSong ?: song.isYoutubeSong,
+            podcastBrowseId = dbSong?.podcastBrowseId,
+        ).apply { playCount = dbSong?.playCount ?: song.playCount }
+    }
+
+    private fun providerArtistText(
+        storedText: String?,
+        complete: Boolean,
+        incomingArtistText: String?,
+        storedArtists: List<Artist>,
+        incomingArtists: List<Artist>,
+    ): String? {
+        val resolvedArtistsText = if (complete) {
+            incomingArtistText
+        } else {
+            val linked = (storedArtists + incomingArtists).distinctBy(Artist::id)
+                .filterNot { isDeviceArtistId(it.id) }.map { Info(it.id, it.name) }
+            resolveTrackArtistName(storedText, incomingArtistText, linked, "Unknown Artist")
+        }
+        return PropUtils.retainIfModified(storedText, resolvedArtistsText ?: storedText)
+    }
+
+    private suspend fun upsertSongAlbum(songItem: Innertube.SongItem, song: Song, artistNames: List<String>) {
+        songItem.album?.let {
+            val browseId = it.endpoint?.browseId?.takeUnless(::isDeviceAlbumId) ?: return@let
+            if (findEditedAlbumLink(song.id, browseId) != null) return@let
+            val dbAlbum = albumTable.findByIdDirect(browseId)
+            val trackArtists = artistNames.joinToString(", ").takeIf { it.isNotBlank() }
+            val fetchedAlbum = if (dbAlbum != null) {
+                dbAlbum.copy(
+                    title = PropUtils.retainIfModified(dbAlbum.title, it.name),
+                    thumbnailUrl = PropUtils.retainIfModified(dbAlbum.thumbnailUrl, song.thumbnailUrl),
+                    authorsText = albumCreditWithTrackFallback(dbAlbum.authorsText, trackArtists)
+                )
+            } else {
+                Album(
+                    id = browseId,
+                    title = it.name,
+                    thumbnailUrl = song.thumbnailUrl,
+                    authorsText = trackArtists
+                )
+            }
+            if (dbAlbum != fetchedAlbum) {
+                albumTable.upsert(fetchedAlbum)
+            }
+
+            if (fetchedAlbum.year.isNullOrBlank()) {
+                fetchMissingAlbumYear(browseId, fetchedAlbum)
+            }
+
+            mapIgnore(fetchedAlbum, song)
         }
     }
 

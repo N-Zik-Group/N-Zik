@@ -9,12 +9,16 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.string
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.core.network.connectivity.isNetworkConnected
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.autosyncLikesKey
 import app.n_zik.android.data.settings.encryptedPreferences
 import app.n_zik.android.data.settings.encryptedPreferencesUpdateTrigger
@@ -22,12 +26,9 @@ import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncCooldownKey
 import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.integration.youtubelogin.readYouTubeSession
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.core.network.connectivity.isNetworkConnected
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.media.string
-import app.n_zik.innertube.session.YouTubeSession
 import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.requests.playlist.PlaylistPage
+import app.n_zik.innertube.session.YouTubeSession
 
 private val likedSongsImportLock = Mutex()
 private var lastLikedSongsImport: Pair<LikedSongsImportOwner, Long>? = null
@@ -62,9 +63,7 @@ internal suspend fun importCapturedYouTubeLikedSongs(
     showDetails: Boolean,
 ): Boolean = withContext(NzikDispatchers.DATA) {
     val context = appContext()
-    fun canImport() = owner.isCurrent(context) && !Database.isClosed && isYouTubeSyncEnabled() &&
-        canImportFromYTM() && NetworkQualityHelper.isNetworkConnected(context) &&
-        (force || (context.preferences.getBoolean(autosyncLikesKey, false) && !isBackgroundGuardActive()))
+    fun canImport() = owner.canImportLikes(context, force)
 
     if (!canImport()) return@withContext false
     likedSongsImportLock.withLock {
@@ -86,22 +85,7 @@ internal suspend fun importCapturedYouTubeLikedSongs(
         }
         if (!canImport()) return@withLock false
 
-        val baseTimestamp = System.currentTimeMillis()
-        try {
-            Database.awaitWriteBatch {
-                if (!canImport()) throw LikedSongsImportStale()
-                transaction {
-                    page.songs.forEachIndexed { index, song ->
-                        if (!owner.isCurrent(context)) throw LikedSongsImportStale()
-                        insertIgnore(song.asMediaItem, autoFix = false)
-                        songTable.likeState(song.key, baseTimestamp - index * 1_000L)
-                    }
-                    if (!canImport()) throw LikedSongsImportStale()
-                }
-            }
-        } catch (_: LikedSongsImportStale) {
-            return@withLock false
-        }
+        if (!storeLikes(owner, context, page, ::canImport)) return@withLock false
         if (!owner.isCurrent(context)) return@withLock false
         coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_songs_liked, page.songs.size)
         lastLikedSongsImport = owner to System.currentTimeMillis()
@@ -109,6 +93,36 @@ internal suspend fun importCapturedYouTubeLikedSongs(
         if (showDetails) Toaster.done()
         true
     }
+}
+
+private fun LikedSongsImportOwner.canImportLikes(context: Context, force: Boolean): Boolean =
+    isCurrent(context) && !Database.isClosed && isYouTubeSyncEnabled() &&
+    canImportFromYTM() && NetworkQualityHelper.isNetworkConnected(context) &&
+    (force || (context.preferences.getBoolean(autosyncLikesKey, false) && !isBackgroundGuardActive()))
+
+private suspend fun storeLikes(
+    owner: LikedSongsImportOwner,
+    context: Context,
+    page: PlaylistPage,
+    canImport: () -> Boolean,
+): Boolean {
+    val baseTimestamp = System.currentTimeMillis()
+    try {
+        Database.awaitWriteBatch {
+            if (!canImport()) throw LikedSongsImportStale()
+            transaction {
+                page.songs.forEachIndexed { index, song ->
+                    if (!owner.isCurrent(context)) throw LikedSongsImportStale()
+                    insertIgnore(song.asMediaItem, autoFix = false)
+                    songTable.likeState(song.key, baseTimestamp - index * 1_000L)
+                }
+                if (!canImport()) throw LikedSongsImportStale()
+            }
+        }
+    } catch (_: LikedSongsImportStale) {
+        return false
+    }
+    return true
 }
 
 /** Runs a user-requested action for the account that owned the toolbar gesture. */
@@ -130,23 +144,7 @@ internal suspend fun applyLikedSongsToolbarAction(owner: LikedSongsImportOwner?,
     Toaster.i(R.string.sync_running_status, Toast.LENGTH_LONG)
     val succeeded = try {
         if (removeLocalLikes) {
-            likedSongsImportLock.withLock {
-                fun checkOwner() {
-                    if (!owner.isCurrent(context) || Database.isClosed || !isYouTubeSyncEnabled() ||
-                        OfflineMode.enabled(context)
-                    ) throw LikedSongsImportStale()
-                }
-                checkOwner()
-                val songs = YtMusic.withPlaylistPublisher(owner.session) { readComplete("LM") }.songs
-                Database.awaitWriteBatch {
-                    transaction {
-                        checkOwner()
-                        songTable.removeMatchingYouTubeLikes(songs.map { it.key })
-                        checkOwner()
-                    }
-                }
-                true
-            }
+            removeImportedLikes(owner, context)
         } else importCapturedYouTubeLikedSongs(owner, force = true, showDetails = false)
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -158,5 +156,25 @@ internal suspend fun applyLikedSongsToolbarAction(owner: LikedSongsImportOwner?,
     }
     if (owner.isCurrent(context)) {
         if (succeeded) Toaster.done() else Toaster.e(R.string.sync_failed)
+    }
+}
+
+private suspend fun removeImportedLikes(owner: LikedSongsImportOwner, context: Context): Boolean {
+    return likedSongsImportLock.withLock {
+        fun checkOwner() {
+            if (!owner.isCurrent(context) || Database.isClosed || !isYouTubeSyncEnabled() ||
+                OfflineMode.enabled(context)
+            ) throw LikedSongsImportStale()
+        }
+        checkOwner()
+        val songs = YtMusic.withPlaylistPublisher(owner.session) { readComplete("LM") }.songs
+        Database.awaitWriteBatch {
+            transaction {
+                checkOwner()
+                songTable.removeMatchingYouTubeLikes(songs.map { it.key })
+                checkOwner()
+            }
+        }
+        true
     }
 }

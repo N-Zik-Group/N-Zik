@@ -1,6 +1,8 @@
 package app.n_zik.android.data.sync
 
+import java.io.IOException
 import android.content.Context
+import android.content.SharedPreferences
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -8,38 +10,38 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.appRunningInBackground
-import app.n_zik.android.feature.library.playlists.menu.actions.withSourcePlaylistOwner
 import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
+import app.n_zik.android.app.runtime.appContext
+import app.n_zik.android.appRunningInBackground
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.completed
+import app.n_zik.android.core.media.string
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.tables.SongTable
 import app.n_zik.android.data.metadata.PINNED_PREFIX
 import app.n_zik.android.data.metadata.cleanPrefix
 import app.n_zik.android.data.profiles.storage.ProfileStorageIdentity
 import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.feature.rewind.data.RewindPlaylists.portablePlaylistName
-import app.n_zik.android.app.runtime.appContext
 import app.n_zik.android.data.settings.encryptedPreferences
+import app.n_zik.android.data.settings.options.SyncDirection
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.syncBackgroundGuardKey
 import app.n_zik.android.data.settings.syncCooldownKey
 import app.n_zik.android.data.settings.syncDirectionKey
-import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.data.youtube.provenance.YouTubeArtistProvenance
 import app.n_zik.android.data.youtube.provenance.completeYouTubeArtistLibrary
-import app.n_zik.android.data.settings.options.SyncDirection
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.design.toast.Toaster
 import app.n_zik.android.feature.library.playlists.actions.PlaylistMirrorSyncResult
 import app.n_zik.android.feature.library.playlists.actions.refreshYouTubePlaylistMirror
 import app.n_zik.android.feature.library.playlists.actions.syncYouTubePlaylistMirror
-import app.n_zik.android.core.media.string
+import app.n_zik.android.feature.library.playlists.menu.actions.withSourcePlaylistOwner
+import app.n_zik.android.feature.rewind.data.RewindPlaylists.portablePlaylistName
+import app.n_zik.android.models.Playlist
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.session.YouTubeSession
 import app.n_zik.innertube.requests.library.LibraryContinuationPage
 import app.n_zik.innertube.requests.library.LibraryPage
-import app.n_zik.android.core.media.completed
+import app.n_zik.innertube.session.YouTubeSession
 
 private val youtubeSyncVideoId = Regex("[A-Za-z0-9_-]{11}")
 
@@ -182,15 +184,7 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
     val session = playlistYouTubeAccount()
     fun ownsSession() = ProfileWorkOwner.isBound(context, owner) && playlistYouTubeAccount() == session
     val accountKey = verifiedPlaylistMirrorAccountKey(session)
-    val firstPage = if (accountKey != null && ownsSession()) {
-        Innertube.library("FEmusic_liked_playlists", requireLibraryRenderer = true).getOrThrowRetriable()
-    } else null
-    val playlists = firstPage?.let { first ->
-        completeYouTubePlaylistLibrary(first) { token ->
-            if (!ownsSession()) return@completeYouTubePlaylistLibrary null
-            Innertube.libraryContinuation(token, requireLibraryRenderer = true).getOrThrowRetriable()
-        }
-    }
+    val playlists = readPlaylistLibrary(accountKey, ::ownsSession)
     if (playlists == null) {
         coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_playlists_failed)
         if (showDetails) Toaster.e(R.string.sync_failed)
@@ -198,46 +192,10 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
     }
 
     if (!ownsSession()) return@withContext false
-    val unlinkedRemoteIds = secure.all.mapNotNull { (key, value) ->
-        val saved = value as? String ?: return@mapNotNull null
-        pendingYouTubePlaylistRemoteId(key, saved, owner.generation, accountKey)
-    }.toSet()
-    val ytmPlaylists = playlists.filter { playlist ->
-        val remoteId = playlist.key.removePrefix("VL")
-        remoteId !in unlinkedRemoteIds ||
-            (accountKey != null && Database.playlistSourceStateTable.findMirror(accountKey, remoteId) != null)
-    }
+    val ytmPlaylists = linkedPlaylistCandidates(secure, owner, accountKey, playlists)
 
-    var refreshed = 0
-    var failed = 0
-    for (remotePlaylist in ytmPlaylists) {
-        if (!ownsSession()) return@withContext false
-        val browseId = "VL${remotePlaylist.key.removePrefix("VL")}"
-        try {
-            val result = withSyncRetry(shouldRetry = { it is java.io.IOException }) {
-                if (!ownsSession()) return@withSyncRetry PlaylistMirrorSyncResult.Failed
-                syncYouTubePlaylistMirror(context, owner, browseId, accountKey,
-                    accountStillCurrent = ::ownsSession,
-                    automatic = !force,
-                ) { stored, page ->
-                    stored.copy(
-                        name = context.syncedYouTubePlaylistName(remotePlaylist.title, stored.takeIf { it.id > 0 }),
-                        isEditable = page.isEditable ?: remotePlaylist.isEditable ?: stored.isEditable,
-                    ).withSourcePlaylistOwner(remotePlaylist.channel)
-                }
-            }
-            when (result) {
-                PlaylistMirrorSyncResult.Refreshed -> refreshed++
-                PlaylistMirrorSyncResult.Skipped -> Unit
-                PlaylistMirrorSyncResult.Failed -> failed++
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            failed++
-            Timber.tag("SyncYTMusicUtils").w("Could not sync playlist contents (%s)", error.javaClass.simpleName)
-        }
-    }
+    val (refreshed, failed) = refreshLinkedPlaylists(context, owner, accountKey, ytmPlaylists, force, ::ownsSession)
+        ?: return@withContext false
 
     if (failed > 0) {
         coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_playlists_failed)
@@ -251,6 +209,91 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
     if (showDetails) Toaster.done()
     target.markCompleted()
     true
+}
+
+private suspend fun readPlaylistLibrary(
+    accountKey: String?,
+    ownsSession: () -> Boolean,
+): List<Innertube.PlaylistItem>? {
+    val firstPage = if (accountKey != null && ownsSession()) {
+        Innertube.library("FEmusic_liked_playlists", requireLibraryRenderer = true).getOrThrowRetriable()
+    } else null
+    return firstPage?.let { first ->
+        completeYouTubePlaylistLibrary(first) { token ->
+            if (!ownsSession()) return@completeYouTubePlaylistLibrary null
+            Innertube.libraryContinuation(token, requireLibraryRenderer = true).getOrThrowRetriable()
+        }
+    }
+}
+
+private suspend fun linkedPlaylistCandidates(
+    secure: SharedPreferences,
+    owner: ProfileStorageIdentity,
+    accountKey: String?,
+    playlists: List<Innertube.PlaylistItem>,
+): List<Innertube.PlaylistItem> {
+    val unlinkedRemoteIds = secure.all.mapNotNull { (key, value) ->
+        val saved = value as? String ?: return@mapNotNull null
+        pendingYouTubePlaylistRemoteId(key, saved, owner.generation, accountKey)
+    }.toSet()
+    return playlists.filter { playlist ->
+        val remoteId = playlist.key.removePrefix("VL")
+        remoteId !in unlinkedRemoteIds ||
+            (accountKey != null && Database.playlistSourceStateTable.findMirror(accountKey, remoteId) != null)
+    }
+}
+
+private suspend fun refreshLinkedPlaylists(
+    context: Context,
+    owner: ProfileStorageIdentity,
+    accountKey: String?,
+    ytmPlaylists: List<Innertube.PlaylistItem>,
+    force: Boolean,
+    ownsSession: () -> Boolean,
+): Pair<Int, Int>? {
+    var refreshed = 0
+    var failed = 0
+    for (remotePlaylist in ytmPlaylists) {
+        if (!ownsSession()) return null
+        val browseId = "VL${remotePlaylist.key.removePrefix("VL")}"
+        try {
+            val result = refreshPlaylist(context, owner, accountKey, remotePlaylist, browseId, force, ownsSession)
+            when (result) {
+                PlaylistMirrorSyncResult.Refreshed -> refreshed++
+                PlaylistMirrorSyncResult.Skipped -> Unit
+                PlaylistMirrorSyncResult.Failed -> failed++
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            failed++
+            Timber.tag("SyncYTMusicUtils").w("Could not sync playlist contents (%s)", error.javaClass.simpleName)
+        }
+    }
+    return refreshed to failed
+}
+
+private suspend fun refreshPlaylist(
+    context: Context,
+    owner: ProfileStorageIdentity,
+    accountKey: String?,
+    remotePlaylist: Innertube.PlaylistItem,
+    browseId: String,
+    force: Boolean,
+    ownsSession: () -> Boolean,
+): PlaylistMirrorSyncResult {
+    return withSyncRetry(shouldRetry = { it is IOException }) {
+        if (!ownsSession()) return@withSyncRetry PlaylistMirrorSyncResult.Failed
+        syncYouTubePlaylistMirror(context, owner, browseId, accountKey,
+            accountStillCurrent = ownsSession,
+            automatic = !force,
+        ) { stored, page ->
+            stored.copy(
+                name = context.syncedYouTubePlaylistName(remotePlaylist.title, stored.takeIf { it.id > 0 }),
+                isEditable = page.isEditable ?: remotePlaylist.isEditable ?: stored.isEditable,
+            ).withSourcePlaylistOwner(remotePlaylist.channel)
+        }
+    }
 }
 
 
@@ -323,7 +366,7 @@ internal fun <T> Result<T>.getOrThrowRetriable(): T? {
                 is java.net.UnknownHostException,
                 is java.net.SocketTimeoutException,
                 is java.net.ConnectException,
-                is java.io.IOException -> throw e
+                is IOException -> throw e
                 else -> null
             }
         }

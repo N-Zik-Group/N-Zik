@@ -72,6 +72,15 @@ object YouTubeSync {
 
         val (previous, current) = change
         showFavoriteChange(previous, current, item.mediaMetadata.title?.toString())
+        pushFavoriteChange(context, owner, id, current)
+    }
+
+    private suspend fun pushFavoriteChange(
+        context: Context,
+        owner: ProfileStorageIdentity,
+        id: String,
+        current: Boolean?,
+    ) {
         val shouldPush = youtubeVideoId.matches(id) && current != false &&
             isYouTubeSyncEnabled() && canPushToYTM() &&
             context.preferences.getBoolean(syncPushSongLikeKey, false) && isNetworkConnected(context)
