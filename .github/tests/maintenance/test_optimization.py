@@ -1,8 +1,8 @@
 """Exercise lexical probes, snapshot identity, safety and Git coverage."""
 
+from html.parser import HTMLParser
 import json
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -17,6 +17,47 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2] / "scrip
     import optimization_report
     import optimization_review as review
     import optimization_rules as rules
+
+
+class ReportScripts(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.bodies = {}
+        self.current = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "script":
+            return
+        attributes = dict(attrs)
+        if not attrs:
+            kind = "executable"
+        elif len(attrs) == 2 and attributes == {"id": "snapshot", "type": "application/json"}:
+            kind = "snapshot"
+        else:
+            raise ValueError("Unexpected report script")
+        if kind in self.bodies:
+            raise ValueError(f"Duplicate {kind} script")
+        self.current = kind
+        self.bodies[kind] = []
+
+    def handle_data(self, data):
+        if self.current is not None:
+            self.bodies[self.current].append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            if self.current is None or not "".join(self.bodies[self.current]).strip():
+                raise ValueError("Unmatched or empty report script")
+            self.current = None
+
+
+def report_scripts(page):
+    parser = ReportScripts()
+    parser.feed(page)
+    parser.close()
+    if parser.current is not None or tuple(parser.bodies) != ("snapshot", "executable"):
+        raise ValueError("Expected a complete snapshot before the executable script")
+    return "".join(parser.bodies["snapshot"]), "".join(parser.bodies["executable"])
 
 
 def scan(text, path="A.kt", test=False, index=None):
@@ -258,6 +299,28 @@ class Probes(unittest.TestCase):
                     rows = scan("@Composable fun View(){ " + body + " }")
                     self.assertEqual(expected, rule in {row["rule"] for row in rows})
 
+    def test_report_script_boundaries(self):
+        report = {"reason": "</ScRiPt><script>&lt;script&gt;\nnext line"}
+        payload, script = report_scripts(optimization_report.render(report))
+        self.assertEqual(report, json.loads(payload))
+        self.assertNotIn("<", payload)
+        self.assertNotIn("next line", script)
+        multiline = f'<ScRiPt ID="snapshot"\n TYPE="application/json">\n{payload}\n</sCrIpT>'
+        body = '\nconst text = "&lt;script&gt;";\n'
+        snapshot, executable = report_scripts(multiline + f"<SCRIPT>{body}</SCRIPT>")
+        self.assertEqual(report, json.loads(snapshot))
+        self.assertEqual(body, executable)
+
+    def test_missing_or_ambiguous_report_scripts(self):
+        snapshot = '<script id="snapshot" type="application/json">{}</script>'
+        body = "<script>run()</script>"
+        for page in (snapshot, body, body + snapshot, snapshot * 2 + body, snapshot + body * 2,
+                     snapshot + "<script>run()", snapshot + "<script> </script>",
+                     snapshot + '<script src="remote.js">run()</script>',
+                     '<script id="snapshot">{}</script>' + body):
+            with self.subTest(page=page), self.assertRaises(ValueError):
+                report_scripts(page)
+
     @unittest.skipUnless(shutil.which("node"), "Optional JavaScript runtime unavailable")
     def test_offline_navigation(self):
         row = dict(priority="high", category="room", status="pending", change="new", rule="loop-query",
@@ -266,7 +329,7 @@ class Probes(unittest.TestCase):
         page = optimization_report.render(dict(groups=[row]*81+[dict(row, priority="normal", pattern="unique")],
             summary=dict(status=dict(pending=82), modules=dict(mobile={})), revisions={}, excluded=[],
             metrics=dict(gaps=[]), resolved=[], stale=[]))
-        script = re.search(r"<script>(.*?)</script>", page, re.S)[1]
+        snapshot, script = report_scripts(page)
         setup = """
 const assert=require("node:assert/strict");
 const doc=new Map();
@@ -275,7 +338,6 @@ const document={createElement:el,getElementById(id){if(!doc.has(id))doc.set(id,e
 
 function Option(t,v){this.value=v}
 """
-        snapshot = re.search('id="snapshot">(.*?)</script>', page)[1]
         assertions = """
 assert.equal(shown,80);
 assert.ok(document.getElementById("overview").children[0].textContent.includes("82 to review"));
@@ -350,7 +412,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual("continuing", repeated["groups"][0]["change"])
         self.assertEqual("justified", repeated["groups"][0]["status"])
         page = optimization_report.render(repeated)
-        payload = re.search('id="snapshot">(.*?)</script>', page)[1]
+        payload, _ = report_scripts(page)
         self.assertEqual(repeated, json.loads(payload))
         self.assertNotIn("<", payload)
         b = a.with_name("B.kt")
