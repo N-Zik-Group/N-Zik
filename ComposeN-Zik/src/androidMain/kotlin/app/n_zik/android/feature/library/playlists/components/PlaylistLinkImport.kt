@@ -28,6 +28,7 @@ import app.n_zik.android.feature.library.playlists.actions.importSongsToPlaylist
 import app.n_zik.android.feature.library.playlists.actions.mergeCsvImportSongs
 import app.n_zik.android.feature.library.playlists.actions.saveImportedPlaylistSort
 import app.n_zik.android.feature.library.playlists.menu.actions.withSourcePlaylistOwner
+import app.n_zik.android.feature.library.playlists.menu.online.OnlinePlaylistContent
 import app.n_zik.android.feature.library.playlists.menu.online.loadOnlinePlaylistContent
 import app.n_zik.android.feature.rewind.data.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.models.Playlist
@@ -117,22 +118,17 @@ internal suspend fun importPlaylistLink(
             if (OfflineMode.enabled(app)) return@withContext PlaylistLinkImportResult.Offline
             val source = loadOnlinePlaylistContent(browseId, fetchAllowed = ::ownsSource)
             if (!ownsSource()) return@withContext PlaylistLinkImportResult.Failed
-            if (source == null) return@withContext PlaylistLinkImportResult.Unavailable
-            val completeSongs = source.songs?.takeIf { source.songsRatingUnknownIds.isEmpty() }
-                ?: return@withContext PlaylistLinkImportResult.Incomplete
-            if (completeSongs.isEmpty()) return@withContext PlaylistLinkImportResult.Empty
-            val likedAt = System.currentTimeMillis().takeIf { likeImportedSongs }
-            val songs = completeSongs.map { it.copy(totalPlayTimeMs = 1L, likedAt = likedAt ?: it.likedAt) }
-            ensureActive()
-            val imported = if (target != null) {
-                importSongsToPlaylist(target, songs, owner, requestAllowed = ::ownsSource)
-            } else createLinkedPlaylist(app, owner, songs, likeImportedSongs, ::ownsSource) {
-                Playlist(
-                    name = app.portablePlaylistName(source.title ?: app.getString(R.string.playlist_youtube_title)),
-                    browseId = browseId,
-                ).withSourcePlaylistOwner(source.channel)
+            source.importCompleteSongs(likeImportedSongs) { collection, songs ->
+                ensureActive()
+                if (target != null) {
+                    importSongsToPlaylist(target, songs, owner, requestAllowed = ::ownsSource)
+                } else createLinkedPlaylist(app, owner, songs, likeImportedSongs, ::ownsSource) {
+                    Playlist(
+                        name = app.portablePlaylistName(collection.title ?: app.getString(R.string.playlist_youtube_title)),
+                        browseId = browseId,
+                    ).withSourcePlaylistOwner(collection.channel)
+                }
             }
-            if (imported) PlaylistLinkImportResult.Imported else PlaylistLinkImportResult.Failed
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -140,6 +136,19 @@ internal suspend fun importPlaylistLink(
             PlaylistLinkImportResult.Failed
         }
     }
+}
+
+/** Only complete, rated collections may reach the destination write. */
+internal inline fun OnlinePlaylistContent?.importCompleteSongs(
+    likeImportedSongs: Boolean,
+    save: (OnlinePlaylistContent, List<Song>) -> Boolean,
+): PlaylistLinkImportResult {
+    if (this == null) return PlaylistLinkImportResult.Unavailable
+    val completeSongs = songs?.takeIf { songsRatingUnknownIds.isEmpty() } ?: return PlaylistLinkImportResult.Incomplete
+    if (completeSongs.isEmpty()) return PlaylistLinkImportResult.Empty
+    val likedAt = System.currentTimeMillis().takeIf { likeImportedSongs }
+    val imported = completeSongs.map { it.copy(totalPlayTimeMs = 1L, likedAt = likedAt ?: it.likedAt) }
+    return if (save(this, imported)) PlaylistLinkImportResult.Imported else PlaylistLinkImportResult.Failed
 }
 
 private suspend fun findImportTarget(targetPlaylistId: Long?): Playlist? =

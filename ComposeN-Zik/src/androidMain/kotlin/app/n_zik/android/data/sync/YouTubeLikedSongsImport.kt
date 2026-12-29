@@ -3,6 +3,7 @@ package app.n_zik.android.data.sync
 import android.content.Context
 import android.widget.Toast
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -73,26 +74,31 @@ internal suspend fun importCapturedYouTubeLikedSongs(
         if (!force && System.currentTimeMillis() - lastSync <= cooldown) return@withLock false
         if (showDetails) Toaster.i(R.string.sync_running_status, Toast.LENGTH_LONG)
 
-        val page = try {
-            YtMusic.withPlaylistPublisher(owner.session) { readComplete("LM") }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            Timber.tag("SyncYTMusicUtils").w("Could not import YouTube liked songs (%s)", error.javaClass.simpleName)
-            coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_liked_songs_failed)
-            if (showDetails && owner.isCurrent(context)) Toaster.e(R.string.sync_failed)
+        val page = fetchLikedSongs(owner, context, showDetails) ?: return@withLock false
+        if (!canImport() || !storeLikes(owner, context, page, ::canImport) || !owner.isCurrent(context)) {
             return@withLock false
         }
-        if (!canImport()) return@withLock false
-
-        if (!storeLikes(owner, context, page, ::canImport)) return@withLock false
-        if (!owner.isCurrent(context)) return@withLock false
         coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_songs_liked, page.songs.size)
         lastLikedSongsImport = owner to System.currentTimeMillis()
         setLastSyncTimeFor("likedSongs")
         if (showDetails) Toaster.done()
         true
     }
+}
+
+private suspend fun CoroutineScope.fetchLikedSongs(
+    owner: LikedSongsImportOwner,
+    context: Context,
+    showDetails: Boolean,
+): PlaylistPage? = try {
+    YtMusic.withPlaylistPublisher(owner.session) { readComplete("LM") }
+} catch (error: CancellationException) {
+    throw error
+} catch (error: Exception) {
+    Timber.tag("SyncYTMusicUtils").w("Could not import YouTube liked songs (%s)", error.javaClass.simpleName)
+    coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_liked_songs_failed)
+    if (showDetails && owner.isCurrent(context)) Toaster.e(R.string.sync_failed)
+    null
 }
 
 private fun LikedSongsImportOwner.canImportLikes(context: Context, force: Boolean): Boolean =

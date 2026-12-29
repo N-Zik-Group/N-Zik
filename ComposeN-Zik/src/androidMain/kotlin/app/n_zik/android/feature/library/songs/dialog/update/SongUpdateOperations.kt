@@ -39,11 +39,8 @@ internal data class SongUpdateSelection(
     val favorite: Boolean = false,
     val offlineDownload: Boolean = false
 ) {
-    /** A YTM fetch is needed when any fetched-field checkbox is ticked. */
     val needsFetch: Boolean get() = title || authors || thumbnail
-
-    /** Whether any action is requested at all (all boxes unticked = no-op). */
-    val isAnySelected: Boolean get() = title || authors || thumbnail || playtime || cache || favorite || offlineDownload
+    val isAnySelected: Boolean get() = needsFetch || playtime || cache || favorite || offlineDownload
 }
 
 /** Applies non-blank provider metadata while preserving explicit title decisions and play count. */
@@ -114,10 +111,10 @@ internal suspend fun runSongUpdateCore(
     selection: SongUpdateSelection,
     requestProfile: String = getActiveProfile(appContext()),
     progress: SongUpdateProgress = SongUpdateProgress(),
-) : Boolean {
+): Boolean {
     val context = appContext()
     if (getActiveProfile(context) != requestProfile) return progress.profileChanged()
-    val downloadOwner = if (selection.offlineDownload && !entry.isLocal) {
+    val downloadOwner = if (selection.needsDownloadOwner(entry)) {
         ProfileDownloadCommands.capture(context) ?: return progress.profileChanged()
     } else null
     if (selection.cache && binder == null) {
@@ -142,9 +139,9 @@ internal suspend fun runSongUpdateCore(
         // Files and caches cannot roll back with Room.
         if (getActiveProfile(context) != requestProfile) return@awaitSongUpdateCommit null
         if (!progress.resetSongStorage(context, entry, binder, selection, downloadOwner)) return@awaitSongUpdateCommit null
-        if (selection.thumbnail && !fetchedSong?.thumbnailUrl.isNullOrBlank()) {
+        selection.selectedCover(fetchedSong)?.let { thumbnail ->
             progress.failureIssue = SongUpdateIssue.COVER_RESET
-            SongUpdateCoverReset.reset(context, entry.id, previousThumbnail, requestProfile, fetchedSong.thumbnailUrl)
+            SongUpdateCoverReset.reset(context, entry.id, previousThumbnail, requestProfile, thumbnail)
         }
         committedRow
     }
@@ -295,7 +292,7 @@ private suspend fun SongUpdateProgress.refreshPlayback(
     val refreshedFields = selection.copy(
         title = selection.title && hasUsableSongUpdateTitle(fetchedSong?.title),
         authors = selection.authors && !fetchedSong?.artistsText.isNullOrBlank(),
-        thumbnail = selection.thumbnail && !fetchedSong?.thumbnailUrl.isNullOrBlank(),
+        thumbnail = selection.selectedCover(fetchedSong) != null,
     )
     if (refreshedFields.needsFetch) {
         failureIssue = SongUpdateIssue.PLAYBACK_REFRESH
@@ -339,11 +336,16 @@ private fun SongUpdateProgress.checkFetchedFields(selection: SongUpdateSelection
     if (selection.thumbnail && fetchedSong.thumbnailUrl.isNullOrBlank()) issues += SongUpdateIssue.MISSING_COVER
 }
 
+private fun SongUpdateSelection.needsDownloadOwner(entry: Song): Boolean = offlineDownload && !entry.isLocal
+
+private fun SongUpdateSelection.selectedCover(song: Song?): String? =
+    if (thumbnail) song?.thumbnailUrl?.takeIf(String::isNotBlank) else null
+
 private fun SongUpdateSelection.hasCommittedUpdate(fetchedSong: Song?): Boolean =
     playtime || favorite ||
         (title && hasUsableSongUpdateTitle(fetchedSong?.title)) ||
         (authors && !fetchedSong?.artistsText.isNullOrBlank()) ||
-        (thumbnail && !fetchedSong?.thumbnailUrl.isNullOrBlank())
+        selectedCover(fetchedSong) != null
 
 private val YOUTUBE_VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
 
@@ -385,7 +387,6 @@ internal suspend fun runSongUpdateBatch(
             Timber.tag("Database").d( "update batch cancelled processed=%d of %d", index, songsToUpdate.size )
             return index
         }
-        // Random 1-5 s gap between YTM fetches.
         if (index > 0 && selection.needsFetch && !stop.isCompleted) {
             withTimeoutOrNull(fetchGapMs()) { stop.await() }
         }

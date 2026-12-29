@@ -202,24 +202,7 @@ internal suspend fun syncYouTubePlaylistMirror(
 ): PlaylistMirrorSyncResult = youtubePlaylistMirrorLock.withLock {
     if (!ProfileWorkOwner.isBound(context, owner) || !accountStillCurrent()) return@withLock PlaylistMirrorSyncResult.Failed
     val refresh = PlaylistMirrorRefresh(context, owner, browseId, accountStillCurrent, automatic, update)
-    val remoteId = browseId.removePrefix("VL")
-    val mirror = mirrorAccountKey?.let { PlaylistMirrorIdentity(it, remoteId) }
-    val existing = if (requested != null) {
-        if (!requested.acceptsMirror(mirror, remoteId)) return@withLock PlaylistMirrorSyncResult.Failed
-        requested
-    } else {
-        if (mirror == null) return@withLock PlaylistMirrorSyncResult.Failed
-        Database.playlistSourceStateTable.findMirror(mirror.accountKey, remoteId)
-    }
-    // Keep the original mirror reserved while the user links its local row to another source.
-    if (existing != null && existing.browseId?.removePrefix("VL") != remoteId) {
-        return@withLock if (requested == null) PlaylistMirrorSyncResult.Skipped else PlaylistMirrorSyncResult.Failed
-    }
-    val caller = currentCoroutineContext()
-    suspend fun fetchAndPublish() = refresh.publish(existing, mirror.takeIf { requested == null }, caller, load)
-
-    if (existing == null) fetchAndPublish()
-    else playlistSourceLock(owner, existing.id).withLock { fetchAndPublish() }
+    refresh.resolveAndPublish(requested, mirrorAccountKey, load)
 }
 
 private suspend fun Playlist.acceptsMirror(mirror: PlaylistMirrorIdentity?, remoteId: String): Boolean {
@@ -242,7 +225,32 @@ private class PlaylistMirrorRefresh(
     private fun ownsSession() = generation == Innertube.browseSessionGeneration.value && ProfileWorkOwner.isBound(context, owner) &&
         playlistYouTubeAccount() == account && accountStillCurrent()
 
-    suspend fun publish(
+    suspend fun resolveAndPublish(
+        requested: Playlist?,
+        mirrorAccountKey: String?,
+        load: suspend (String) -> PlaylistPage,
+    ): PlaylistMirrorSyncResult {
+        val remoteId = browseId.removePrefix("VL")
+        val mirror = mirrorAccountKey?.let { PlaylistMirrorIdentity(it, remoteId) }
+        val existing = if (requested != null) {
+            if (!requested.acceptsMirror(mirror, remoteId)) return PlaylistMirrorSyncResult.Failed
+            requested
+        } else {
+            if (mirror == null) return PlaylistMirrorSyncResult.Failed
+            Database.playlistSourceStateTable.findMirror(mirror.accountKey, remoteId)
+        }
+        // Keep the original mirror reserved while the user links its local row to another source.
+        if (existing != null && existing.browseId?.removePrefix("VL") != remoteId) {
+            return if (requested == null) PlaylistMirrorSyncResult.Skipped else PlaylistMirrorSyncResult.Failed
+        }
+        val caller = currentCoroutineContext()
+        suspend fun fetchAndPublish() = publish(existing, mirror.takeIf { requested == null }, caller, load)
+
+        return if (existing == null) fetchAndPublish()
+        else playlistSourceLock(owner, existing.id).withLock { fetchAndPublish() }
+    }
+
+    private suspend fun publish(
         existing: Playlist?,
         mirror: PlaylistMirrorIdentity?,
         caller: CoroutineContext,
