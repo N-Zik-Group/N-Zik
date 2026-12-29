@@ -25,6 +25,7 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.app.navigation.header.TabToolBar
@@ -34,19 +35,20 @@ import app.n_zik.android.app.navigation.tabs.toolbar.Descriptive
 import app.n_zik.android.app.navigation.tabs.toolbar.DynamicColor
 import app.n_zik.android.app.navigation.tabs.toolbar.Icon
 import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
-import app.n_zik.android.design.icons.discoverButtonIconRes
-import app.n_zik.android.design.icons.shuffleButtonIconRes
-import app.n_zik.android.design.toggles.NzikCheckbox
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.feature.player.options.QueueLoopType
-import app.n_zik.android.feature.listentogether.session.guest.rememberListenTogetherGuestLock
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.playback.controls.DisposableListener
 import app.n_zik.android.data.settings.discoverKey
 import app.n_zik.android.data.settings.queueLoopTypeKey
 import app.n_zik.android.data.settings.rememberPreference
-import app.n_zik.android.playback.controls.shuffleQueue
 import app.n_zik.android.design.collection.scroll.smoothScrollToTop
+import app.n_zik.android.design.icons.discoverButtonIconRes
+import app.n_zik.android.design.icons.shuffleButtonIconRes
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.design.toggles.NzikCheckbox
+import app.n_zik.android.feature.listentogether.session.guest.rememberListenTogetherGuestLock
+import app.n_zik.android.feature.player.options.QueueLoopType
+import app.n_zik.android.playback.controls.DisposableListener
+import app.n_zik.android.playback.controls.shuffleQueue
+import app.n_zik.android.playback.services.PlayerServiceModern
 
 @SuppressLint("ComposableNaming")
 @Composable
@@ -305,49 +307,73 @@ internal fun DeleteFromQueue(
         val complete = finishSelection
         onDismiss()
         pendingRemoval = null
-        try {
-            val indices = removal.matchingIndices(player.currentTimeline)
-            if (indices == null) {
-                Toaster.w(R.string.player_queue_removal_stale)
-                return
-            }
-            if (removal.wholeQueue) {
-                binder?.onExplicitQueueClear()
-                player.stop()
-                if (removal.matchingIndices(player.currentTimeline) == null) {
-                    Toaster.w(R.string.player_queue_removal_stale)
-                    return
-                }
-                player.clearMediaItems()
-                if (!player.currentTimeline.isEmpty) {
-                    Toaster.e(R.string.player_queue_removal_failed)
-                    return
-                }
-                Toaster.s(R.string.common_delete_success)
-            } else {
-                val window = Timeline.Window()
-                for (index in indices.asReversed()) {
-                    val liveTimeline = player.currentTimeline
-                    if (index >= liveTimeline.windowCount || liveTimeline.getWindow(index, window).uid !in removal.uids) {
-                        Toaster.w(R.string.player_queue_removal_stale)
-                        return
-                    }
-                    player.removeMediaItem(index)
-                }
-                if (selectedQueueIndices(player.currentTimeline, removal.uids).isNotEmpty()) {
-                    Toaster.e(R.string.player_queue_removal_failed)
-                    return
-                }
-                Toaster.s(R.string.player_queue_deleted_item_format, formatArgs = *arrayOf(indices.size.toString()))
-                complete?.invoke()
-            }
-        } catch (e: Exception) {
-            Timber.tag("Queue").e(e, "Failed to delete from queue")
-            Toaster.e(R.string.player_queue_removal_failed)
-        }
+        performQueueRemoval(player, removal, binder, complete)
     }
 }
 
+@OptIn(UnstableApi::class)
+private fun performQueueRemoval(
+    player: Player,
+    removal: QueueRemoval,
+    binder: PlayerServiceModern.Binder?,
+    complete: (() -> Unit)?,
+) {
+    try {
+        val indices = removal.matchingIndices(player.currentTimeline)
+        if (indices == null) {
+            Toaster.w(R.string.player_queue_removal_stale)
+            return
+        }
+        if (removal.wholeQueue) {
+            binder?.onExplicitQueueClear()
+            clearConfirmedQueue(player, removal)
+        } else {
+            removeConfirmedSelection(player, removal, indices, complete)
+        }
+    } catch (e: Exception) {
+        Timber.tag("Queue").e(e, "Failed to delete from queue")
+        Toaster.e(R.string.player_queue_removal_failed)
+    }
+}
+
+@OptIn(UnstableApi::class)
+private fun clearConfirmedQueue(player: Player, removal: QueueRemoval) {
+    player.stop()
+    if (removal.matchingIndices(player.currentTimeline) == null) {
+        Toaster.w(R.string.player_queue_removal_stale)
+        return
+    }
+    player.clearMediaItems()
+    if (!player.currentTimeline.isEmpty) {
+        Toaster.e(R.string.player_queue_removal_failed)
+        return
+    }
+    Toaster.s(R.string.common_delete_success)
+}
+
+@OptIn(UnstableApi::class)
+private fun removeConfirmedSelection(
+    player: Player,
+    removal: QueueRemoval,
+    indices: List<Int>,
+    complete: (() -> Unit)?,
+) {
+    val window = Timeline.Window()
+    for (index in indices.asReversed()) {
+        val liveTimeline = player.currentTimeline
+        if (index >= liveTimeline.windowCount || liveTimeline.getWindow(index, window).uid !in removal.uids) {
+            Toaster.w(R.string.player_queue_removal_stale)
+            return
+        }
+        player.removeMediaItem(index)
+    }
+    if (selectedQueueIndices(player.currentTimeline, removal.uids).isNotEmpty()) {
+        Toaster.e(R.string.player_queue_removal_failed)
+        return
+    }
+    Toaster.s(R.string.player_queue_deleted_item_format, formatArgs = *arrayOf(indices.size.toString()))
+    complete?.invoke()
+}
 @Composable
 internal fun QueueSelectionCheckbox(windowUid: Any, itemSelector: ItemSelector<Any>) {
     if (itemSelector.isActive) {

@@ -4,6 +4,7 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,10 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import app.n_zik.android.design.theme.options.DisplayPreset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -38,30 +38,34 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyGridState
+
 import app.n_zik.android.R
+import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
+import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.core.media.options.DownloadedStateMedia
+import app.n_zik.android.core.media.podcastBrowseId
+import app.n_zik.android.data.downloads.isDownloadedSong
+import app.n_zik.android.design.buttons.icon.IconButton
 import app.n_zik.android.design.glass.queue.QueueGlassRowObjects
 import app.n_zik.android.design.glass.queue.glassQueueObjectBackdrop
 import app.n_zik.android.design.glass.queue.queueToolbarBottomInset
-import app.n_zik.android.feature.player.menu.playerMenuMediaItem
-import app.n_zik.android.feature.player.components.queue.PlayerQueueRow
-import app.n_zik.android.feature.search.components.feedback.SearchEmptySpace
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
-import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
-import app.n_zik.android.app.navigation.tabs.controls.Search
+import app.n_zik.android.design.items.SongItem
 import app.n_zik.android.design.loading.LazyShimmer
 import app.n_zik.android.design.loading.rememberShimmerRows
+import app.n_zik.android.design.styling.Dimensions
+import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.swipe.SwipeableQueueItem
-import app.n_zik.android.core.media.options.DownloadedStateMedia
+import app.n_zik.android.design.theme.options.DisplayPreset
+import app.n_zik.android.design.theme.options.LibraryDisplay
+import app.n_zik.android.feature.player.components.queue.PlayerQueueRow
+import app.n_zik.android.feature.player.menu.playerMenuMediaItem
 import app.n_zik.android.feature.player.options.QueueSwipeAction
+import app.n_zik.android.feature.search.components.feedback.SearchEmptySpace
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
-import app.n_zik.android.design.buttons.icon.IconButton
-import app.n_zik.android.design.items.SongItem
-import app.n_zik.android.design.styling.Dimensions
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.data.downloads.isDownloadedSong
-import app.n_zik.android.core.media.podcastBrowseId
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 
 @Stable
 internal class QueueRowActions(
@@ -118,11 +122,7 @@ internal fun QueueListContent(
         ).asPaddingValues(),
         modifier = Modifier.fillMaxSize(),
     ) {
-        if (!forceShimmer && search.filterQuery.isNotBlank() && !queueSearchPending && rowsOnDisplay.isEmpty()) {
-            item(key = "search_no_results", span = { GridItemSpan(maxLineSpan) }) {
-                SearchEmptySpace(Modifier.fillMaxWidth())
-            }
-        }
+        queueSearchPlaceholder(forceShimmer, search, queueSearchPending, rowsOnDisplay)
         items(placeholderCount, key = { "queue-loading:${timelineWindows[it].uid}" }, contentType = { "loading" }) { index ->
             LazyShimmer(rowFade) {
                 QueueGlassRowObjects(index, false) {
@@ -185,72 +185,19 @@ internal fun QueueListContent(
                                            } else Modifier)
                     ) {
                         if (showReorderHandle) {
-                            Box(
-                                modifier = Modifier.padding(end = if (display.isGrid) 8.dp else 16.dp, top = if (display.isGrid) 8.dp else 0.dp)
-                                    .size(24.dp)
-                                    .zIndex(2f)
-                                    .align(if (display.isGrid) Alignment.TopEnd else Alignment.CenterEnd)
-                                    .draggableHandle(
-                                        onDragStarted = {
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        },
-                                        onDragStopped = {
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        }
-                                    )
-                                    // Capture only this passive sibling, including its native guest opacity.
-                                    .glassQueueObjectBackdrop(isDraggingItem to guestLockAlpha)
-                                    .alpha(guestLockAlpha),
-                                contentAlignment = Alignment.Center
-                            ) {
-
-                                IconButton(
-                                    icon = R.drawable.reorder,
-                                    color = if (isDraggingItem) colorPalette().accent else colorPalette().textDisabled,
-                                    indication = rippleIndication,
-                                    onClick = {},
+                            QueueReorderHandle(display, isDraggingItem, guestLockAlpha, rippleIndication) {
+                                this.draggableHandle(
+                                    onDragStarted = { hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress) },
+                                    onDragStopped = { hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress) },
                                 )
                             }
                         }
 
-                        val mediaItem = playerMenuMediaItem(window.mediaItem, song)
-                        SwipeableQueueItem(
-                            mediaItem = mediaItem,
-                            restingBackgroundColor = itemBackground,
-                            skipLikeQuery = true,
-                            likeState = isLiked,
-                            downloadStateParam = downloadState(song.id),
-                            downloadedStateMediaParam = downloadedStateMedia(song.id),
-                            swipeLeftActionParam = queueSwipeLeftAction(),
-                            swipeRightActionParam = queueSwipeRightAction(),
-                            onPlayNext = { rowActions.playNext(window.uid) },
-                            onDownload = { rowActions.download(mediaItem) },
-                            onRemoveFromQueue = { rowActions.remove(window.uid, song) },
-                            onEnqueue = { rowActions.enqueue(mediaItem) },
-                        ) {
-                            SongItem(
-                                display = display,
-                                song = row.displaySong,
-                                observeStoredMetadata = false,
-                                navController = navController,
-                                isLiked = isLiked,
-                                observeLikeState = false,
-                                inPlaylist = inPlaylist,
-                                backgroundColor = itemBackground,
-                                playbackAlbumId = mediaItem.mediaMetadata.extras?.getString("albumId"),
-                                playbackAlbumTitle = mediaItem.mediaMetadata.albumTitle?.toString(),
-                                podcastBrowseId = window.mediaItem.podcastBrowseId,
-                                sourceMediaItem = { window.mediaItem },
-                                isRecommended = window.mediaItem.isSmartShuffleRecommendation,
-                                onMenuDestinationOpened = rowActions.onMenuDestinationOpened,
-                                trailingContent = {
-                                    QueueSelectionCheckbox(window.uid, itemSelector)
-                                    if (hasReorderSlot && !display.isGrid)
-                                        Box(Modifier.width(24.dp))
-                                },
-                                onClick = { rowActions.play(window.uid) },
-                            )
-                        }
+                        QueueSongRow(
+                            row, display, itemBackground, isLiked, inPlaylist, itemSelector, hasReorderSlot,
+                            downloadState, downloadedStateMedia, queueSwipeLeftAction, queueSwipeRightAction,
+                            navController, rowActions,
+                        )
                 }
                 }
             }
@@ -271,6 +218,108 @@ internal fun QueueListContent(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.QueueReorderHandle(
+    display: LibraryDisplay,
+    isDraggingItem: Boolean,
+    guestLockAlpha: Float,
+    rippleIndication: Indication?,
+    drag: @Composable Modifier.() -> Modifier,
+) {
+    Box(
+        modifier = Modifier.padding(end = if (display.isGrid) 8.dp else 16.dp, top = if (display.isGrid) 8.dp else 0.dp)
+            .size(24.dp)
+            .zIndex(2f)
+            .align(if (display.isGrid) Alignment.TopEnd else Alignment.CenterEnd)
+            .drag()
+            // Capture only this passive sibling, including its native guest opacity.
+            .glassQueueObjectBackdrop(isDraggingItem to guestLockAlpha)
+            .alpha(guestLockAlpha),
+        contentAlignment = Alignment.Center
+    ) {
+
+        IconButton(
+            icon = R.drawable.reorder,
+            color = if (isDraggingItem) colorPalette().accent else colorPalette().textDisabled,
+            indication = rippleIndication,
+            onClick = {},
+        )
+    }
+}
+
+@OptIn(ExperimentalTextApi::class, ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
+@UnstableApi
+@Composable
+private fun QueueSongRow(
+    row: PlayerQueueRow,
+    display: LibraryDisplay,
+    itemBackground: Color,
+    isLiked: Boolean?,
+    inPlaylist: Boolean?,
+    itemSelector: ItemSelector<Any>,
+    hasReorderSlot: Boolean,
+    downloadState: (String) -> Int,
+    downloadedStateMedia: (String) -> DownloadedStateMedia,
+    queueSwipeLeftAction: () -> QueueSwipeAction,
+    queueSwipeRightAction: () -> QueueSwipeAction,
+    navController: NavController,
+    rowActions: QueueRowActions,
+) {
+    val window = row.window
+    val song = row.song
+    val mediaItem = playerMenuMediaItem(window.mediaItem, song)
+    SwipeableQueueItem(
+        mediaItem = mediaItem,
+        restingBackgroundColor = itemBackground,
+        skipLikeQuery = true,
+        likeState = isLiked,
+        downloadStateParam = downloadState(song.id),
+        downloadedStateMediaParam = downloadedStateMedia(song.id),
+        swipeLeftActionParam = queueSwipeLeftAction(),
+        swipeRightActionParam = queueSwipeRightAction(),
+        onPlayNext = { rowActions.playNext(window.uid) },
+        onDownload = { rowActions.download(mediaItem) },
+        onRemoveFromQueue = { rowActions.remove(window.uid, song) },
+        onEnqueue = { rowActions.enqueue(mediaItem) },
+    ) {
+        SongItem(
+            display = display,
+            song = row.displaySong,
+            observeStoredMetadata = false,
+            navController = navController,
+            isLiked = isLiked,
+            observeLikeState = false,
+            inPlaylist = inPlaylist,
+            backgroundColor = itemBackground,
+            playbackAlbumId = mediaItem.mediaMetadata.extras?.getString("albumId"),
+            playbackAlbumTitle = mediaItem.mediaMetadata.albumTitle?.toString(),
+            podcastBrowseId = window.mediaItem.podcastBrowseId,
+            sourceMediaItem = { window.mediaItem },
+            isRecommended = window.mediaItem.isSmartShuffleRecommendation,
+            onMenuDestinationOpened = rowActions.onMenuDestinationOpened,
+            trailingContent = {
+                QueueSelectionCheckbox(window.uid, itemSelector)
+                if (hasReorderSlot && !display.isGrid)
+                    Box(Modifier.width(24.dp))
+            },
+            onClick = { rowActions.play(window.uid) },
+        )
+    }
+}
+
+private fun LazyGridScope.queueSearchPlaceholder(
+    forceShimmer: Boolean,
+    search: Search,
+    queueSearchPending: Boolean,
+    rowsOnDisplay: List<PlayerQueueRow>,
+) {
+    if (!forceShimmer && search.filterQuery.isNotBlank() && !queueSearchPending && rowsOnDisplay.isEmpty()) {
+        item(key = "search_no_results", span = { GridItemSpan(maxLineSpan) }) {
+            SearchEmptySpace(Modifier.fillMaxWidth())
         }
     }
 }

@@ -1,5 +1,7 @@
 package app.n_zik.android.feature.player.components.queue
 
+import kotlin.math.abs
+
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,8 +11,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -28,11 +30,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -40,7 +42,31 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+import app.n_zik.android.R
+import app.n_zik.android.data.settings.playerActionBarFollowsTimelineKey
+import app.n_zik.android.data.settings.playerActionBarWidthKey
+import app.n_zik.android.data.settings.playerTimelineSizeKey
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
+import app.n_zik.android.design.glass.feedback.GlassGroupElevation
+import app.n_zik.android.design.glass.feedback.LocalGlassGroupElevation
+import app.n_zik.android.design.glass.material.LocalGlassBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassAreaMode
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.feature.library.options.SongsNumber
 import app.n_zik.android.feature.player.components.actions.JoinedPlayerActionPanel
+import app.n_zik.android.feature.player.components.actions.PagerViewPort
 import app.n_zik.android.feature.player.components.actions.PlayerActionPanel
 import app.n_zik.android.feature.player.components.actions.PlayerActionPanelHorizontalInset
 import app.n_zik.android.feature.player.components.actions.PlayerActionSlot
@@ -52,31 +78,8 @@ import app.n_zik.android.feature.player.components.actions.rememberPlayerActionB
 import app.n_zik.android.feature.player.components.actions.rememberPlayerActionToolbarLayout
 import app.n_zik.android.feature.player.options.PlayerActionBarWidth
 import app.n_zik.android.feature.player.options.PlayerTimelineSize
-import app.n_zik.android.feature.library.options.SongsNumber
-import app.n_zik.android.feature.player.components.actions.PagerViewPort
-import app.n_zik.android.R
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassAreaMode
-import app.n_zik.android.design.glass.feedback.GlassGroupElevation
-import app.n_zik.android.design.glass.feedback.LocalGlassGroupElevation
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.design.glass.material.LocalGlassBackdrop
-import app.n_zik.android.design.glass.material.capture.LocalGlassMaterialSource
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewContext
 import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewScene
-import app.n_zik.android.data.settings.playerActionBarFollowsTimelineKey
-import app.n_zik.android.data.settings.playerActionBarWidthKey
-import app.n_zik.android.data.settings.playerTimelineSizeKey
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
@@ -124,7 +127,7 @@ class PlayerWhatsNextGlassTest {
         val initial = assertButtonMatchesPlate()
         compose.runOnIdle { film.value = .85f }
         val updated = assertButtonMatchesPlate()
-        assertTrue("Mounted button must observe plate film updates", kotlin.math.abs(initial.blue - updated.blue) > .025f)
+        assertTrue("Mounted button must observe plate film updates", abs(initial.blue - updated.blue) > .025f)
         compose.runOnIdle { color.value = Color(0.3f, 0.1f, 0.9f) }
         assertButtonMatchesPlate()
         for (role in listOf(Color.Blue, Color.Magenta)) {
@@ -234,7 +237,6 @@ class PlayerWhatsNextGlassTest {
             }
             }
         } }
-        fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val margin = with(compose.density) { 12.dp.roundToPx() }
         val spacing = with(compose.density) { 4.dp.roundToPx() }
         val appearances = listOf(GlassAreaMode.Disabled, GlassAreaMode.ContourOnly, GlassAreaMode.GlassOnly)
@@ -244,34 +246,7 @@ class PlayerWhatsNextGlassTest {
                 mode.value = appearance
                 context.previewPreferences.edit().putString(playerActionBarWidthKey, width.name).apply()
             }
-            val scenario = "landscape=$wide $width $appearance"
-            val viewport = bounds("width.viewport")
-            val plate = bounds("player.actionPanel.joined")
-            val expectedWidth = when (width) {
-                PlayerActionBarWidth.Small -> viewport.width * .8f
-                PlayerActionBarWidth.Medium -> if (wide) viewport.width - 2 * margin else viewport.width * .9f
-                PlayerActionBarWidth.Big -> if (wide) viewport.width - 2 * with(compose.density) { 8.dp.roundToPx() } else viewport.width * .93f
-                PlayerActionBarWidth.Biggest -> if (wide) viewport.width - 2 * with(compose.density) { 4.dp.roundToPx() } else viewport.width * .97f
-                PlayerActionBarWidth.Expanded -> viewport.width
-            }
-            assertEquals(scenario, expectedWidth, plate.width, 1f)
-            val toolbar = if (appearance.hasMaterial) "player.actionToolbar.material" else "player.actionToolbar.native"
-            for (row in listOf("player.whatsNext.surface", toolbar)) {
-                val rowBounds = bounds(row)
-                assertEquals(scenario, plate.left, rowBounds.left, 1f)
-                assertEquals(scenario, plate.right, rowBounds.right, 1f)
-            }
-            val toolbarContent = bounds("player.actionToolbar.row")
-            val contentInset = with(compose.density) { PlayerActionPanelHorizontalInset.roundToPx() }
-            assertEquals(scenario, plate.left + contentInset, toolbarContent.left, 1f)
-            assertEquals(scenario, plate.right - contentInset, toolbarContent.right, 1f)
-            val queue = bounds("width.queue")
-            val first = bounds("width.title.0")
-            val second = bounds("width.title.1")
-            assertEquals(scenario, queue.left, first.left, 1f)
-            assertEquals(scenario, first.right + spacing, second.left, 1f)
-            assertEquals(scenario, first.width, second.width, 1f)
-            assertEquals(scenario, queue.right, second.right, 1f)
+            assertJoinedWidth(wide, width, appearance, margin, spacing)
         }
         for (wide in listOf(false, true)) {
             compose.runOnIdle {
@@ -451,5 +426,53 @@ class PlayerWhatsNextGlassTest {
 
     @Test fun `full material navigation slot keeps six dp between button and next artwork`() =
         playerWhatsNextLayoutScenarios.`full material navigation slot keeps six dp between button and next artwork`()
+
+    private fun assertJoinedWidth(
+        wide: Boolean,
+        width: PlayerActionBarWidth,
+        appearance: GlassAreaMode,
+        margin: Int,
+        spacing: Int,
+    ) {
+        val scenario = "landscape=$wide $width $appearance"
+        val viewport = bounds("width.viewport")
+        val plate = bounds("player.actionPanel.joined")
+        val expectedWidth = when (width) {
+            PlayerActionBarWidth.Small -> viewport.width * .8f
+            PlayerActionBarWidth.Medium -> if (wide) viewport.width - 2 * margin else viewport.width * .9f
+            PlayerActionBarWidth.Big -> if (wide) viewport.width - 2 * with(compose.density) { 8.dp.roundToPx() } else viewport.width * .93f
+            PlayerActionBarWidth.Biggest -> if (wide) viewport.width - 2 * with(compose.density) { 4.dp.roundToPx() } else viewport.width * .97f
+            PlayerActionBarWidth.Expanded -> viewport.width
+        }
+        assertEquals(scenario, expectedWidth, plate.width, 1f)
+        assertJoinedContents(scenario, appearance, plate, spacing)
+    }
+
+    private fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+    private fun assertJoinedContents(
+        scenario: String,
+        appearance: GlassAreaMode,
+        plate: Rect,
+        spacing: Int,
+    ) {
+        val toolbar = if (appearance.hasMaterial) "player.actionToolbar.material" else "player.actionToolbar.native"
+        for (row in listOf("player.whatsNext.surface", toolbar)) {
+            val rowBounds = bounds(row)
+            assertEquals(scenario, plate.left, rowBounds.left, 1f)
+            assertEquals(scenario, plate.right, rowBounds.right, 1f)
+        }
+        val toolbarContent = bounds("player.actionToolbar.row")
+        val contentInset = with(compose.density) { PlayerActionPanelHorizontalInset.roundToPx() }
+        assertEquals(scenario, plate.left + contentInset, toolbarContent.left, 1f)
+        assertEquals(scenario, plate.right - contentInset, toolbarContent.right, 1f)
+        val queue = bounds("width.queue")
+        val first = bounds("width.title.0")
+        val second = bounds("width.title.1")
+        assertEquals(scenario, queue.left, first.left, 1f)
+        assertEquals(scenario, first.right + spacing, second.left, 1f)
+        assertEquals(scenario, first.width, second.width, 1f)
+        assertEquals(scenario, queue.right, second.right, 1f)
+    }
 
 }

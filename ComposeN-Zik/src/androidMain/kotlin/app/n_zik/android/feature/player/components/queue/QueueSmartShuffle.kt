@@ -1,5 +1,6 @@
 package app.n_zik.android.feature.player.components.queue
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -14,34 +15,36 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
 import app.n_zik.android.app.navigation.tabs.playback.SmartShuffle
 import app.n_zik.android.app.navigation.tabs.playback.showSmartShuffleResult
-import app.n_zik.android.data.metadata.hasExplicitPrefix
-import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.media.asMediaItem
+import app.n_zik.android.core.media.asSong
+import app.n_zik.android.core.media.normalizedSongId
+import app.n_zik.android.core.media.podcastBrowseId
 import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.feature.library.options.MaxSongs
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.metadata.hasExplicitPrefix
+import app.n_zik.android.data.settings.maxSongsInQueueKey
 import app.n_zik.android.data.settings.options.RecommendationsNumber
+import app.n_zik.android.data.settings.parentalControlEnabledKey
+import app.n_zik.android.data.settings.recommendationsNumberKey
+import app.n_zik.android.data.settings.rememberPreference
+import app.n_zik.android.feature.library.options.MaxSongs
+import app.n_zik.android.feature.library.playlists.actions.loadLocalPlaylistRecommendations
 import app.n_zik.android.feature.listentogether.session.playback.listenTogetherGuestLock
+import app.n_zik.android.playback.controls.withFilteredQueueItems
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
 import app.n_zik.android.playback.utils.smartShuffleQueueOwner
-import app.n_zik.android.feature.library.playlists.actions.loadLocalPlaylistRecommendations
-import app.n_zik.android.core.media.asMediaItem
-import app.n_zik.android.core.media.asSong
-import app.n_zik.android.core.coroutines.NzikDispatchers
-import app.n_zik.android.data.settings.maxSongsInQueueKey
-import app.n_zik.android.core.media.normalizedSongId
-import app.n_zik.android.data.settings.parentalControlEnabledKey
-import app.n_zik.android.playback.controls.withFilteredQueueItems
-import app.n_zik.android.core.media.podcastBrowseId
-import app.n_zik.android.data.settings.recommendationsNumberKey
-import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.innertube.Innertube
 
 private const val queueRecommendationOwner = "player-queue"
@@ -160,111 +163,163 @@ internal fun rememberQueueSmartShuffle(binder: PlayerServiceModern.Binder?): Que
     val parentalControl by rememberPreference(parentalControlEnabledKey, false)
     val amount by rememberPreference(recommendationsNumberKey, RecommendationsNumber.Adaptive)
     val maxQueueSize by rememberPreference(maxSongsInQueueKey, MaxSongs.Unlimited)
-    var state by remember(player) { mutableStateOf(player.currentTimeline.queueRecommendationState(player.shuffleModeEnabled)) }
-    var currentIndex by remember(player) { mutableStateOf(player.currentMediaItemIndex) }
-    var podcast by remember(player) { mutableStateOf(player.currentMediaItem.isQueuePodcast) }
-    var request by remember(player) { mutableStateOf<Job?>(null) }
+    val shuffle = remember(player) { ShuffleSession(player) }
     DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) {
-                    currentIndex = player.currentMediaItemIndex
-                    podcast = player.currentMediaItem.isQueuePodcast
-                    if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) {
-                        state = player.currentTimeline.queueRecommendationState(player.shuffleModeEnabled)
-                    }
-                }
-            }
-        }
-        player.addListener(listener)
+        player.addListener(shuffle)
         onDispose {
-            player.removeListener(listener)
-            request?.cancel()
+            player.removeListener(shuffle)
+            shuffle.request?.cancel()
         }
     }
+    val state = shuffle.state
+    val currentIndex = shuffle.currentIndex
+    val podcast = shuffle.podcast
     val canRequest = !offline && connection && state.hasSeed
     val active = state.ownsUpcoming(currentIndex)
-    val loading = request != null
+    val loading = shuffle.request != null
     if (podcast || guestLocked || (!canRequest && !active && !loading)) return null
     val enabled = !QueueToolBarState.selectionActive && !QueueToolBarState.dragInProgress && (active || state.size < maxQueueSize.toInt())
     return remember(player, active, loading, state.count, canRequest, enabled) {
         QueueSmartShuffle(active, loading, state.count, enabled) toggle@{
-            if (binder.player !== player || listenTogetherGuestLock.value || QueueToolBarState.selectionActive || QueueToolBarState.dragInProgress || player.currentMediaItem.isQueuePodcast || request != null) return@toggle
-            if (state.ownsUpcoming(player.currentMediaItemIndex)) {
-                if (player.shuffleModeEnabled) {
-                    val order = player.currentTimeline.shuffledQueueIndices()
-                    val upcoming = order.drop(order.indexOf(player.currentMediaItemIndex) + 1)
-                    val removed = upcoming.filterTo(HashSet()) {
-                        player.getMediaItemAt(it).smartShuffleQueueOwner == queueRecommendationOwner
-                    }
-                    removeShuffledQueueRecommendations(player, order, removed) { updatedOrder ->
-                        binder.setQueueSmartShuffleOrder(player, updatedOrder)
-                    }
-                    state = player.currentTimeline.queueRecommendationState(true)
-                    return@toggle
-                }
-                val start = player.currentMediaItemIndex + 1
-                val count = player.mediaItemCount
-                val remaining = (start until count).map(player::getMediaItemAt)
-                    .filterNot { it.smartShuffleQueueOwner == queueRecommendationOwner }
-                if (remaining.size < count - start) player.replaceMediaItems(start, count, remaining)
-                state = player.currentTimeline.queueRecommendationState(player.shuffleModeEnabled)
-                return@toggle
-            }
-            if (!canRequest) return@toggle
-            val timeline = player.currentTimeline
-            if (timeline.isEmpty || player.mediaItemCount >= maxQueueSize.toInt()) return@toggle
-            val anchor = timeline.getWindow(0, Timeline.Window()).uid
-            val seeds = (0 until player.mediaItemCount).asSequence().map(player::getMediaItemAt)
-                .filter(MediaItem::canSeedQueueRecommendations).map(MediaItem::asSong).distinctBy { it.id }.toList()
-            if (seeds.isEmpty()) return@toggle
-            val generation = Innertube.browseSessionGeneration.value
-            val isCurrent = { generation == Innertube.browseSessionGeneration.value }
-            request = scope.launch {
-                try {
-                    val recommended = withContext(NzikDispatchers.DATA) {
-                        loadLocalPlaylistRecommendations(seeds, amount, isCurrent = isCurrent) {
-                            !parentalControl || !it.title.hasExplicitPrefix()
-                        }.keys.map { it.asMediaItem.asSmartShuffleRecommendation(true, queueRecommendationOwner) }
-                    }
-                    if (!isCurrent()) return@launch
-                    var addedCount = 0
-                    withFilteredQueueItems(recommended, context, { binder.player.takeIf { it === player } }) { livePlayer, eligible ->
-                        val liveTimeline = livePlayer.currentTimeline
-                        if (offline || QueueToolBarState.selectionActive || QueueToolBarState.dragInProgress || livePlayer.currentMediaItem.isQueuePodcast || liveTimeline.isEmpty ||
-                            liveTimeline.getWindow(0, Timeline.Window()).uid != anchor) return@withFilteredQueueItems false
-                        val current = livePlayer.currentMediaItemIndex
-                        val count = livePlayer.mediaItemCount
-                        if (current !in 0 until count) return@withFilteredQueueItems false
-                        val ids = (0 until count).mapTo(HashSet()) { livePlayer.getMediaItemAt(it).normalizedSongId }
-                        val additions = eligible.filterNot { it.normalizedSongId in ids }
-                            .take((maxQueueSize.toInt() - count).coerceAtLeast(0))
-                        if (additions.isEmpty()) return@withFilteredQueueItems false
-                        if (livePlayer.shuffleModeEnabled) {
-                            val order = liveTimeline.shuffledQueueIndices()
-                            val split = order.indexOf(current) + 1
-                            if (split == 0) return@withFilteredQueueItems false
-                            val mixed = insertQueueRecommendations(order.drop(split), additions.indices.map { count + it })
-                            if (!isCurrent()) return@withFilteredQueueItems false
-                            livePlayer.addMediaItems(additions)
-                            binder.setQueueSmartShuffleOrder(livePlayer, (order.take(split) + mixed).toIntArray())
-                        } else {
-                            val start = current + 1
-                            val upcoming = (start until count).map(livePlayer::getMediaItemAt)
-                            // Publish a single edit while keeping the playing window.
-                            val mixed = insertQueueRecommendations(upcoming, additions)
-                            if (!isCurrent()) return@withFilteredQueueItems false
-                            livePlayer.replaceMediaItems(start, count, mixed)
-                        }
-                        addedCount = (livePlayer.mediaItemCount - count).coerceAtLeast(0)
-                        state = livePlayer.currentTimeline.queueRecommendationState(livePlayer.shuffleModeEnabled)
-                        addedCount > 0
-                    }
-                    if (isCurrent()) showSmartShuffleResult(addedCount)
-                } finally {
-                    request = null
-                }
+            if (!shuffle.canToggle(binder)) return@toggle
+            if (shuffle.state.ownsUpcoming(player.currentMediaItemIndex)) {
+                shuffle.removeUpcoming(binder)
+            } else if (canRequest) {
+                shuffle.requestRecommendations(
+                    binder, scope, context, { maxQueueSize.toInt() }, { amount }, { parentalControl }, { offline },
+                )
             }
         }
     }
+}
+
+private class ShuffleSession(private val player: Player) : Player.Listener {
+    var state by mutableStateOf(player.currentTimeline.queueRecommendationState(player.shuffleModeEnabled))
+    var currentIndex by mutableStateOf(player.currentMediaItemIndex)
+    var podcast by mutableStateOf(player.currentMediaItem.isQueuePodcast)
+    var request by mutableStateOf<Job?>(null)
+
+    override fun onEvents(player: Player, events: Player.Events) {
+        if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) {
+            currentIndex = player.currentMediaItemIndex
+            podcast = player.currentMediaItem.isQueuePodcast
+            if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) {
+                state = player.currentTimeline.queueRecommendationState(player.shuffleModeEnabled)
+            }
+        }
+    }
+
+    fun canToggle(binder: PlayerServiceModern.Binder) = binder.player === player &&
+        !listenTogetherGuestLock.value && !QueueToolBarState.selectionActive && !QueueToolBarState.dragInProgress &&
+        !player.currentMediaItem.isQueuePodcast && request == null
+
+    fun removeUpcoming(binder: PlayerServiceModern.Binder) {
+        if (player.shuffleModeEnabled) {
+            val order = player.currentTimeline.shuffledQueueIndices()
+            val upcoming = order.drop(order.indexOf(player.currentMediaItemIndex) + 1)
+            val removed = upcoming.filterTo(HashSet()) {
+                player.getMediaItemAt(it).smartShuffleQueueOwner == queueRecommendationOwner
+            }
+            removeShuffledQueueRecommendations(player, order, removed) { updatedOrder ->
+                binder.setQueueSmartShuffleOrder(player, updatedOrder)
+            }
+            state = player.currentTimeline.queueRecommendationState(true)
+            return
+        }
+        val start = player.currentMediaItemIndex + 1
+        val count = player.mediaItemCount
+        val remaining = (start until count).map(player::getMediaItemAt)
+            .filterNot { it.smartShuffleQueueOwner == queueRecommendationOwner }
+        if (remaining.size < count - start) player.replaceMediaItems(start, count, remaining)
+        state = player.currentTimeline.queueRecommendationState(player.shuffleModeEnabled)
+    }
+
+    fun requestRecommendations(
+        binder: PlayerServiceModern.Binder,
+        scope: CoroutineScope,
+        context: Context,
+        maxSize: () -> Int,
+        amount: () -> RecommendationsNumber,
+        parentalControl: () -> Boolean,
+        offline: () -> Boolean,
+    ) {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty || player.mediaItemCount >= maxSize()) return
+        val anchor = timeline.getWindow(0, Timeline.Window()).uid
+        val seeds = (0 until player.mediaItemCount).asSequence().map(player::getMediaItemAt)
+            .filter(MediaItem::canSeedQueueRecommendations).map(MediaItem::asSong).distinctBy { it.id }.toList()
+        if (seeds.isEmpty()) return
+        val generation = Innertube.browseSessionGeneration.value
+        val isCurrent = { generation == Innertube.browseSessionGeneration.value }
+        request = scope.launch {
+            try {
+                val recommended = withContext(NzikDispatchers.DATA) {
+                    loadLocalPlaylistRecommendations(seeds, amount(), isCurrent = isCurrent) {
+                        !parentalControl() || !it.title.hasExplicitPrefix()
+                    }.keys.map { it.asMediaItem.asSmartShuffleRecommendation(true, queueRecommendationOwner) }
+                }
+                if (!isCurrent()) return@launch
+                var addedCount = 0
+                withFilteredQueueItems(recommended, context, { binder.player.takeIf { it === player } }) { livePlayer, eligible ->
+                    val liveTimeline = livePlayer.currentTimeline
+                    if (!livePlayer.mayEdit(liveTimeline, anchor, offline())) return@withFilteredQueueItems false
+                    val current = livePlayer.currentMediaItemIndex
+                    val count = livePlayer.mediaItemCount
+                    if (current !in 0 until count) return@withFilteredQueueItems false
+                    val ids = (0 until count).mapTo(HashSet()) { livePlayer.getMediaItemAt(it).normalizedSongId }
+                    val additions = eligible.filterNot { it.normalizedSongId in ids }
+                        .take((maxSize() - count).coerceAtLeast(0))
+                    if (additions.isEmpty()) return@withFilteredQueueItems false
+                    val applied = if (livePlayer.shuffleModeEnabled) {
+                        livePlayer.appendShuffled(binder, liveTimeline, current, count, additions, isCurrent)
+                    } else {
+                        livePlayer.mixUpcoming(current, count, additions, isCurrent)
+                    }
+                    if (!applied) return@withFilteredQueueItems false
+                    addedCount = (livePlayer.mediaItemCount - count).coerceAtLeast(0)
+                    state = livePlayer.currentTimeline.queueRecommendationState(livePlayer.shuffleModeEnabled)
+                    addedCount > 0
+                }
+                if (isCurrent()) showSmartShuffleResult(addedCount)
+            } finally {
+                request = null
+            }
+        }
+    }
+}
+
+private fun Player.mayEdit(timeline: Timeline, anchor: Any?, offline: Boolean) =
+    !offline && !QueueToolBarState.selectionActive && !QueueToolBarState.dragInProgress &&
+        !currentMediaItem.isQueuePodcast && !timeline.isEmpty && timeline.getWindow(0, Timeline.Window()).uid == anchor
+
+private fun Player.appendShuffled(
+    binder: PlayerServiceModern.Binder,
+    liveTimeline: Timeline,
+    current: Int,
+    count: Int,
+    additions: List<MediaItem>,
+    isCurrent: () -> Boolean,
+): Boolean {
+    val order = liveTimeline.shuffledQueueIndices()
+    val split = order.indexOf(current) + 1
+    if (split == 0) return false
+    val mixed = insertQueueRecommendations(order.drop(split), additions.indices.map { count + it })
+    if (!isCurrent()) return false
+    addMediaItems(additions)
+    binder.setQueueSmartShuffleOrder(this, (order.take(split) + mixed).toIntArray())
+    return true
+}
+
+private fun Player.mixUpcoming(
+    current: Int,
+    count: Int,
+    additions: List<MediaItem>,
+    isCurrent: () -> Boolean,
+): Boolean {
+    val start = current + 1
+    val upcoming = (start until count).map(this::getMediaItemAt)
+    val mixed = insertQueueRecommendations(upcoming, additions)
+    if (!isCurrent()) return false
+    replaceMediaItems(start, count, mixed)
+    return true
 }

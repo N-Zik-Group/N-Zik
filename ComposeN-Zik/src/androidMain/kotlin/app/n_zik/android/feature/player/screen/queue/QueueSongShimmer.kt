@@ -1,6 +1,7 @@
 package app.n_zik.android.feature.player.screen.queue
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -10,17 +11,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.design.glass.queue.GlassSongRowSurface
-import app.n_zik.android.models.Song
 import app.n_zik.android.design.buttons.icon.IconButton
+import app.n_zik.android.design.glass.queue.GlassSongRowSurface
 import app.n_zik.android.design.items.SongItemPlaceholder
-import app.n_zik.android.design.theme.options.LibraryDisplay
+import app.n_zik.android.design.styling.colorPalette
 import app.n_zik.android.design.styling.favoritesOverlay
 import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.theme.options.LibraryDisplay
+import app.n_zik.android.models.Song
 
 @Composable
 internal fun QueueSongShimmer(
@@ -45,29 +47,41 @@ internal fun QueueSongShimmer(
                 title = song?.cleanTitle(),
                 artist = song?.cleanArtistsText(),
             )
-            if (showSelection) {
-                IconButton(
-                    icon = R.drawable.unchecked_outline,
-                    color = palette.textDisabled,
-                    enabled = false,
-                    onClick = {},
-                    modifier = Modifier.align(if (display.isGrid) Alignment.TopStart else Alignment.CenterEnd)
-                        .padding(end = 24.dp + reorderSpace, start = if (display.isGrid) 8.dp else 0.dp)
-                        .size(24.dp),
-                )
-            }
-            if (showReorderHandle) {
-                IconButton(
-                    icon = R.drawable.reorder,
-                    color = palette.textDisabled,
-                    enabled = false,
-                    onClick = {},
-                    modifier = Modifier.align(if (display.isGrid) Alignment.TopEnd else Alignment.CenterEnd)
-                        .padding(end = if (display.isGrid) 8.dp else 16.dp, top = if (display.isGrid) 8.dp else 0.dp)
-                        .size(24.dp)
-                        .alpha(handleAlpha),
-                )
-            }
+            QueueShimmerActions(display, showSelection, showReorderHandle, palette.textDisabled, reorderSpace, handleAlpha)
         }
+    }
+}
+
+@Composable
+private fun BoxScope.QueueShimmerActions(
+    display: LibraryDisplay,
+    showSelection: Boolean,
+    showReorderHandle: Boolean,
+    disabledColor: Color,
+    reorderSpace: Dp,
+    handleAlpha: Float,
+) {
+    if (showSelection) {
+        IconButton(
+            icon = R.drawable.unchecked_outline,
+            color = disabledColor,
+            enabled = false,
+            onClick = {},
+            modifier = Modifier.align(if (display.isGrid) Alignment.TopStart else Alignment.CenterEnd)
+                .padding(end = 24.dp + reorderSpace, start = if (display.isGrid) 8.dp else 0.dp)
+                .size(24.dp),
+        )
+    }
+    if (showReorderHandle) {
+        IconButton(
+            icon = R.drawable.reorder,
+            color = disabledColor,
+            enabled = false,
+            onClick = {},
+            modifier = Modifier.align(if (display.isGrid) Alignment.TopEnd else Alignment.CenterEnd)
+                .padding(end = if (display.isGrid) 8.dp else 16.dp, top = if (display.isGrid) 8.dp else 0.dp)
+                .size(24.dp)
+                .alpha(handleAlpha),
+        )
     }
 }

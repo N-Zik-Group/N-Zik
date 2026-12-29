@@ -3,16 +3,16 @@ package app.n_zik.android.feature.player.components.queue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.VerticalPager
@@ -25,12 +25,31 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+
+import app.n_zik.android.R
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
+import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.design.glass.policy.GlassArea
+import app.n_zik.android.design.glass.policy.GlassAreaMode
+import app.n_zik.android.design.glass.policy.GlassContextArea
+import app.n_zik.android.design.glass.policy.GlassScope
+import app.n_zik.android.design.glass.policy.GlassSettings
+import app.n_zik.android.design.styling.Appearance
+import app.n_zik.android.design.styling.DefaultDarkColorPalette
+import app.n_zik.android.design.styling.LocalAppearance
+import app.n_zik.android.design.styling.typographyOf
+import app.n_zik.android.design.theme.options.FontType
 import app.n_zik.android.feature.player.components.actions.JoinedPlayerActionPanel
 import app.n_zik.android.feature.player.components.actions.PlayerActionPanel
 import app.n_zik.android.feature.player.components.actions.PlayerActionSlot
@@ -47,22 +66,6 @@ import app.n_zik.android.feature.player.components.information.PlayerInformation
 import app.n_zik.android.feature.player.components.information.playerInformationGlassVisualBounds
 import app.n_zik.android.feature.player.components.layout.PlayerLandscapeColumns
 import app.n_zik.android.feature.player.components.layout.playerLandscapeControlsMargin
-import app.n_zik.android.design.theme.options.FontType
-import app.n_zik.android.design.styling.Appearance
-import app.n_zik.android.design.styling.DefaultDarkColorPalette
-import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.design.styling.typographyOf
-import app.n_zik.android.R
-import app.n_zik.android.design.glass.policy.GlassArea
-import app.n_zik.android.design.glass.policy.GlassAreaMode
-import app.n_zik.android.design.glass.policy.GlassContextArea
-import app.n_zik.android.design.glass.policy.GlassScope
-import app.n_zik.android.design.glass.policy.GlassSettings
-import app.n_zik.android.design.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.design.glass.backdrop.backdrops.rememberCanvasBackdrop
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import androidx.compose.ui.test.junit4.ComposeContentTestRule
 
 internal class PlayerWhatsNextLayoutScenarios(
     private val compose: ComposeContentTestRule,
@@ -191,7 +194,6 @@ internal class PlayerWhatsNextLayoutScenarios(
                 }
             }
         }
-        fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val scopes = GlassAreaMode.entries.map { it to it } + listOf(
             GlassAreaMode.Disabled to GlassAreaMode.GlassOnly,
             GlassAreaMode.Disabled to GlassAreaMode.ContourOnly,
@@ -204,17 +206,7 @@ internal class PlayerWhatsNextLayoutScenarios(
             val defaultToolbar = bounds(tag)
             for (queue in listOf(false, true)) for (outset in listOf(0.dp, 6.dp, 18.dp)) {
                 compose.runOnIdle { upcoming.value = queue; overflow.value = outset }
-                val background = bounds("margin.background")
-                val toolbar = bounds(tag)
-                val headerVisible = next.hasMaterial || next.hasContour
-                val info = bounds(if (headerVisible) "player.informationBlock.surface"
-                    else if (rail.hasMaterial || rail.hasContour) "margin.overflowingRail" else "margin.nativeInfo")
-                if (!headerVisible) compose.onNodeWithTag("player.informationBlock.surface", useUnmergedTree = true).assertDoesNotExist()
-                val topGap = info.top - (background.top + 24f)
-                assertEquals("Minimal safe margin split=$split height=$height header=$next rail=$rail next=$queue outset=$outset",
-                    with(compose.density) { 4.dp.toPx() }, topGap, 1f)
-                assertTrue("Information plate stays inside safe top", topGap >= 0f)
-                assertEquals("Lower toolbar remains unchanged", defaultToolbar, toolbar)
+                assertLandscapeMargins(tag, next, rail, split, height, queue, outset, defaultToolbar)
             }
         }
     }
@@ -341,4 +333,30 @@ internal class PlayerWhatsNextLayoutScenarios(
                 thumbnailShape = shape, uiRoundnessShape = shape, artistThumbnailShape = shape,
             ), content = content)
     }
+
+    private fun assertLandscapeMargins(
+        tag: String,
+        next: GlassAreaMode,
+        rail: GlassAreaMode,
+        split: Boolean,
+        height: Dp,
+        queue: Boolean,
+        outset: Dp,
+        defaultToolbar: Rect,
+    ) {
+        val background = bounds("margin.background")
+        val toolbar = bounds(tag)
+        val headerVisible = next.hasMaterial || next.hasContour
+        val info = bounds(if (headerVisible) "player.informationBlock.surface"
+            else if (rail.hasMaterial || rail.hasContour) "margin.overflowingRail" else "margin.nativeInfo")
+        if (!headerVisible) compose.onNodeWithTag("player.informationBlock.surface", useUnmergedTree = true).assertDoesNotExist()
+        val topGap = info.top - (background.top + 24f)
+        assertEquals("Minimal safe margin split=$split height=$height header=$next rail=$rail next=$queue outset=$outset",
+            with(compose.density) { 4.dp.toPx() }, topGap, 1f)
+        assertTrue("Information plate stays inside safe top", topGap >= 0f)
+        assertEquals("Lower toolbar remains unchanged", defaultToolbar, toolbar)
+    }
+
+    private fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
 }
