@@ -169,7 +169,7 @@ internal fun LocalPlaylistTrackList(
             .fillMaxWidth()
     ) {
         CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
-            val displayedSongs = if (onDeviceOnly) itemsOnDisplay().filter { it.isLocal } else itemsOnDisplay()
+            val displayedSongs = rememberDisplayedPlaylistRows(itemsOnDisplay(), onDeviceOnly, songProjectionReady)
             val rowFade = rememberShimmerRows(forceShimmer || displayedSongs.needsLoadingPlaceholders(songProjectionReady), 0)
             LazyColumn(
                 contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
@@ -244,6 +244,22 @@ private fun PlaylistSongsSort.canDrag(positionLock: PositionLock) =
     !positionLock.isLocked() && sortBy == PlaylistSongSortBy.Custom && sortOrder == SortOrder.Ascending
 
 @Composable
+internal fun rememberDisplayedPlaylistRows(songs: List<Song>, onDeviceOnly: Boolean, ready: Boolean): List<Song> {
+    // Fresh projections are already filtered. Retained rows may belong to a different device filter.
+    if (!onDeviceOnly || ready) return songs
+    return remember(songs) { songs.filter(Song::isLocal) }
+}
+
+@Composable
+internal fun rememberPlaylistFavorites(favorites: List<MediaItem>, selected: List<Song>?): List<MediaItem> {
+    if (selected == null) return favorites
+    return remember(favorites, selected) {
+        val targets = selected.mapTo(HashSet(), Song::id)
+        favorites.filter { it.mediaId in targets }
+    }
+}
+
+@Composable
 private fun rememberTrackFavorites(
     itemSelector: ItemSelector<Song>,
     getSongs: () -> List<Song>,
@@ -254,10 +270,7 @@ private fun rememberTrackFavorites(
     playlistId: Long,
     likeStatesMap: Map<String, Boolean?>,
 ): Button {
-    val favoriteMediaItems = if (itemSelector.isActive) {
-        val favoriteTargets = getSongs().mapTo(HashSet(), Song::id)
-        favoriteItems.filter { it.mediaId in favoriteTargets }
-    } else favoriteItems
+    val favoriteMediaItems = rememberPlaylistFavorites(favoriteItems, if (itemSelector.isActive) getSongs() else null)
     return rememberCollectionFavoritesButton(
         mediaItems = favoriteMediaItems,
         kind = if (playlistLinkKind(playlist?.browseId) == PlaylistLinkKind.YouTubePodcast) {

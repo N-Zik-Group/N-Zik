@@ -2,6 +2,7 @@
 package app.n_zik.android.feature.library.albums.screen.details
 
 import java.util.Locale
+
 import android.net.Uri
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -20,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +41,7 @@ import dev.rebelonion.translator.Translator
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import timber.log.Timber
+
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -269,7 +270,7 @@ fun AlbumDetails(
                 AlbumSongsPageStatus(loadedSongsCount, forceSongPlaceholders, songsLoadFailed, onRetrySongs)
             } else {
                 val playlistStatesMap by rememberAlbumPlaylists(albumSongIds, preview)
-                val downloadStatesMap by rememberAlbumDownloads(items)
+                val downloadStatesMap = rememberAlbumDownloads(albumSongIds, rememberVisibleDownloadStates().completedIds)
                 val (albumSwipeLeftAction, albumSwipeRightAction) = rememberAlbumSwipeActions(preview != null)
 
                 CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
@@ -431,19 +432,16 @@ private fun rememberAlbumLikes(songIds: List<String>, preview: ThemePreviewSessi
 
 @Composable
 private fun rememberAlbumPlaylists(songIds: List<String>, preview: ThemePreviewSession?) =
-    remember(songIds) {
+    remember(songIds, preview) {
         if (preview != null) flowOf(emptyMap()) else PlaylistStateManager.getPlaylistStates(songIds)
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
 @Composable
-private fun rememberAlbumDownloads(items: List<Song>): State<Map<String, DownloadedStateMedia>> {
-    val visibleDownloadStates = rememberVisibleDownloadStates()
-    val downloadedIds by visibleDownloadStates.completedIds
-    return remember {
-        derivedStateOf {
-            items.associate { song ->
-                song.id to if (song.id in downloadedIds) DownloadedStateMedia.DOWNLOADED else DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
-            }
+internal fun rememberAlbumDownloads(songIds: List<String>, completed: State<Set<String>>): Map<String, DownloadedStateMedia> {
+    val downloadedIds = completed.value
+    return remember(songIds, downloadedIds) {
+        songIds.associateWith { id ->
+            if (id in downloadedIds) DownloadedStateMedia.DOWNLOADED else DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
         }
     }
 }
