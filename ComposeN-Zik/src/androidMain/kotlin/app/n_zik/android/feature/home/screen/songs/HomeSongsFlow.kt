@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.observeDeviceLibrary
@@ -50,17 +49,9 @@ internal fun homeSongsFlow(
         if (songSort.sortBy == SongSortBy.Downloaded) sortByDownload() else this
 
     val retrievedSongs = when (builtInPlaylist) {
-        BuiltInPlaylist.All, BuiltInPlaylist.Disliked -> {
-            val dislikedOnly = builtInPlaylist == BuiltInPlaylist.Disliked
-            val byDownload = songSort.sortBy == SongSortBy.Downloaded
-            val rows = Database.songTable.sortAll(
-                if (byDownload) SongSortBy.Title else songSort.sortBy,
-                if (byDownload) SortOrder.Ascending else databaseOrder,
-                excludeHidden = excludeHidden && !includeDeviceSongs,
-                dislikedOnly = dislikedOnly,
-            )
-            if (byDownload) rows.map { it.sortByDownload() } else rows
-        }
+        BuiltInPlaylist.All, BuiltInPlaylist.Disliked -> allHomeSongs(
+            builtInPlaylist, songSort, databaseOrder, excludeHidden, includeDeviceSongs, downloadedIds,
+        )
 
         BuiltInPlaylist.History -> historySongsFlow(songSort.sortBy, databaseOrder, downloadedIds)
 
@@ -69,23 +60,7 @@ internal fun homeSongsFlow(
                 .filterCompletedDownloads(snapshotFlow { completedDownloads() })
         }
 
-        BuiltInPlaylist.Offline -> if (binder == null) flowOf(emptyList()) else {
-            Database.songTable.cachedCandidates(
-                songSort.sortBy,
-                if (songSort.sortBy == SongSortBy.Downloaded) SortOrder.Ascending else songSort.sortOrder,
-                excludeHidden = excludeHidden,
-            ).combine(binder.streamingCacheTotals.dropWhile { it == null }) { list, snapshot ->
-                if (snapshot == null) return@combine emptyList()
-                val cache = binder.cache
-                val keys = synchronized(cache) {
-                    if (binder.streamingCacheTotals.value == null) emptySet() else cache.keys
-                }
-                val cachedSongs = list.fastFilter { song ->
-                    song.id in keys && binder.streamingCacheTotals.value != null && cache.hasAvailableStreamingEntry(song.id)
-                }
-                cachedSongs.respectDownloadOrder()
-            }
-        }
+        BuiltInPlaylist.Offline -> cachedHomeSongs(binder, songSort, excludeHidden) { it.respectDownloadOrder() }
 
         BuiltInPlaylist.Favorites -> {
             if (songSort.sortBy == SongSortBy.Downloaded) {
@@ -105,21 +80,12 @@ internal fun homeSongsFlow(
     }
 
     val selectedPlaylist = builtInPlaylist
-    val librarySongs = if (includeDeviceSongs) {
-        val deviceLibrary = context.observeDeviceLibrary().onStart {
-            if (!groupByDevice) emit(DeviceLibrarySnapshot())
-        }
-        retrievedSongs.combine(deviceLibrary) { songs, device ->
-            projectHomeLibrarySongs(songs, device.songIds, excludeHidden = selectedPlaylist == BuiltInPlaylist.All && excludeHidden)
-        }
-    } else retrievedSongs.map { it.filterNot(Song::isLocal) }
+    val librarySongs = retrievedSongs.withDeviceSongs(
+        context, includeDeviceSongs, groupByDevice, selectedPlaylist, excludeHidden,
+    )
 
     return librarySongs.map { songs ->
-        val selected = when (sourceFilter) {
-            FilterBy.All -> songs
-            FilterBy.YoutubeLibrary -> songs.filter { it.isYoutubeSong }
-            FilterBy.Local -> songs.filterNot { it.isYoutubeSong }
-        }
+        val selected = songs.fromHomeSource(sourceFilter)
         when (selectedPlaylist) {
             BuiltInPlaylist.Disliked -> selected
             BuiltInPlaylist.Top -> {
@@ -129,6 +95,73 @@ internal fun homeSongsFlow(
             else -> selected.filter { it.likedAt != -1L }
         }
     }
+}
+
+private fun List<Song>.fromHomeSource(source: FilterBy): List<Song> = when (source) {
+    FilterBy.All -> this
+    FilterBy.YoutubeLibrary -> filter { it.isYoutubeSong }
+    FilterBy.Local -> filterNot { it.isYoutubeSong }
+}
+
+private fun allHomeSongs(
+    builtInPlaylist: BuiltInPlaylist,
+    songSort: Sort<SongSortBy>,
+    databaseOrder: SortOrder,
+    excludeHidden: Boolean,
+    includeDeviceSongs: Boolean,
+    downloadedIds: Set<String>,
+): Flow<List<Song>> {
+    val dislikedOnly = builtInPlaylist == BuiltInPlaylist.Disliked
+    val byDownload = songSort.sortBy == SongSortBy.Downloaded
+    val rows = Database.songTable.sortAll(
+        if (byDownload) SongSortBy.Title else songSort.sortBy,
+        if (byDownload) SortOrder.Ascending else databaseOrder,
+        excludeHidden = excludeHidden && !includeDeviceSongs,
+        dislikedOnly = dislikedOnly,
+    )
+    return if (byDownload) rows.map { homeSongsByDownload(it, songSort.sortOrder, downloadedIds) } else rows
+}
+
+@UnstableApi
+private fun cachedHomeSongs(
+    binder: PlayerServiceModern.Binder?,
+    songSort: Sort<SongSortBy>,
+    excludeHidden: Boolean,
+    order: (List<Song>) -> List<Song>,
+): Flow<List<Song>> {
+    if (binder == null) return flowOf(emptyList())
+    return Database.songTable.cachedCandidates(
+        songSort.sortBy,
+        if (songSort.sortBy == SongSortBy.Downloaded) SortOrder.Ascending else songSort.sortOrder,
+        excludeHidden = excludeHidden,
+    ).combine(binder.streamingCacheTotals.dropWhile { it == null }) { list, snapshot ->
+        if (snapshot == null) return@combine emptyList()
+        val cache = binder.cache
+        val keys = synchronized(cache) {
+            if (binder.streamingCacheTotals.value == null) emptySet() else cache.keys
+        }
+        val cachedSongs = list.fastFilter { song ->
+            song.id in keys && binder.streamingCacheTotals.value != null && cache.hasAvailableStreamingEntry(song.id)
+        }
+        order(cachedSongs)
+    }
+}
+
+private fun Flow<List<Song>>.withDeviceSongs(
+    context: Context,
+    includeDeviceSongs: Boolean,
+    groupByDevice: Boolean,
+    selectedPlaylist: BuiltInPlaylist,
+    excludeHidden: Boolean,
+): Flow<List<Song>> {
+    return if (includeDeviceSongs) {
+        val deviceLibrary = context.observeDeviceLibrary().onStart {
+            if (!groupByDevice) emit(DeviceLibrarySnapshot())
+        }
+        combine(deviceLibrary) { songs, device ->
+            projectHomeLibrarySongs(songs, device.songIds, excludeHidden = selectedPlaylist == BuiltInPlaylist.All && excludeHidden)
+        }
+    } else map { it.filterNot(Song::isLocal) }
 }
 
 internal fun historySongsFlow(

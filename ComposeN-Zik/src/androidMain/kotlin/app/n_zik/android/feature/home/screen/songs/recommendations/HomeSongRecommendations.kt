@@ -5,7 +5,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import timber.log.Timber
-
 import app.n_zik.android.core.media.asSong
 import app.n_zik.android.models.Song
 import app.n_zik.innertube.Innertube
@@ -24,13 +23,7 @@ internal suspend fun loadHomeSongRecommendations(
     val acceptedIds = hashSetOf<String>()
     val existingSongIds = items.map { it.id }.toSet()
 
-    val numberOfRequests = when {
-        items.size <= 100 -> 1
-        items.size <= 500 -> 3
-        items.size <= 1000 -> 5
-        items.size <= 2000 -> 8
-        else -> 10
-    }
+    val numberOfRequests = recommendationRequestCount(items.size)
 
     val seedSongs = remoteSongs.shuffled().take(numberOfRequests)
 
@@ -56,25 +49,9 @@ internal suspend fun loadHomeSongRecommendations(
             }
 
             if (relatedSongsResult != null) {
-                val songs = relatedSongsResult.songs
-                if (songs.isNullOrEmpty()) {
-                    Timber.tag(TAG).w("0 recommandation pour seed %s", seedSong.id)
-                } else {
-                    songs.forEach { songItem ->
-                        songItem.info?.let { info ->
-                            info.endpoint?.videoId?.let { videoId ->
-                                if (!existingSongIds.contains(videoId)) {
-                                    if (parentalControlEnabled && songItem.explicit) return@let
-                                    val song = songItem.asSong
-
-                                    if (acceptedIds.add(song.id)) {
-                                        allRelatedSongs.add(song)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                allRelatedSongs.addRecommendations(
+                    relatedSongsResult.songs, seedSong, existingSongIds, acceptedIds, parentalControlEnabled,
+                )
             }
 
             if (numberOfRequests > 1) delay(200L)
@@ -89,4 +66,31 @@ internal suspend fun loadHomeSongRecommendations(
 
     currentCoroutineContext().ensureActive()
     return if (isCurrent()) allRelatedSongs.take(targetRecommendations) else emptyList()
+}
+
+private fun recommendationRequestCount(size: Int): Int = when {
+    size <= 100 -> 1
+    size <= 500 -> 3
+    size <= 1000 -> 5
+    size <= 2000 -> 8
+    else -> 10
+}
+
+private fun MutableList<Song>.addRecommendations(
+    songs: List<Innertube.SongItem>?,
+    seedSong: Song,
+    existingSongIds: Set<String>,
+    acceptedIds: MutableSet<String>,
+    parentalControlEnabled: Boolean,
+) {
+    if (songs.isNullOrEmpty()) {
+        Timber.tag(TAG).w("0 recommandation pour seed %s", seedSong.id)
+        return
+    }
+    songs.forEach { songItem ->
+        val videoId = songItem.info?.endpoint?.videoId ?: return@forEach
+        if (videoId in existingSongIds || parentalControlEnabled && songItem.explicit) return@forEach
+        val song = songItem.asSong
+        if (acceptedIds.add(song.id)) add(song)
+    }
 }

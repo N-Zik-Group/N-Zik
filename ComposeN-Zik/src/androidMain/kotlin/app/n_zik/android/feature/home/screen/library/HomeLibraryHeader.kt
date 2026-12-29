@@ -118,7 +118,7 @@ internal fun homeLibraryToolbarButtons(
         supportsAdd = "add_to_playlist" in toolbarOrder,
         supportsExport = "export_dialog" in toolbarOrder && playlistType != PlaylistsType.OnDevice,
         importFromCurrentCollection = false,
-        canExport = "export_dialog" in toolbarOrder && (playlistType != PlaylistsType.OnDevice && hasTracksToAdd),
+        canExport = "export_dialog" in toolbarOrder && playlistType != PlaylistsType.OnDevice && hasTracksToAdd,
         openExport = openExport,
         importDialogOpen = importDialogOpen,
         openImport = openImport,

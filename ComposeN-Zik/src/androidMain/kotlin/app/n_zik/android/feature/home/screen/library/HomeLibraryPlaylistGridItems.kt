@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -22,7 +21,7 @@ import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.design.items.PlaylistItem
 import app.n_zik.android.design.items.PlaylistItemPlaceholder
 import app.n_zik.android.design.items.RenderThumbnail
-import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.items.clipMediaItem
 
 internal fun LazyGridScope.homeLibraryPlaylistGridItems(
     displayedGrid: List<LibraryPlaylistRow>?,
@@ -68,7 +67,7 @@ internal fun LazyGridScope.homeLibraryPlaylistGridItems(
                 alternative = itemSize.isGrid,
                 remoteSource = true,
                 disableScrollingText = disableScrollingText(),
-                modifier = Modifier.fillMaxSize().clip(uiRoundnessShape())
+                modifier = Modifier.fillMaxSize().clipMediaItem()
                     .clickable(enabled = gridReady && !itemSelector.isActive) { onOpenOnline(row.browseId) },
             )
             return@items

@@ -11,7 +11,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.painterResource
@@ -28,7 +27,7 @@ import app.n_zik.android.feature.library.options.PlaylistSortBy
 import app.n_zik.android.data.models.library.PlaylistPreview
 import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.design.items.PlaylistItem
-import app.n_zik.android.design.styling.uiRoundnessShape
+import app.n_zik.android.design.items.clipMediaItem
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -89,7 +88,7 @@ internal fun LazyGridItemScope.HomeLibraryPlaylistCell(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(end = if (!itemSize.isGrid && canReorderPlaylists()) 48.dp else 0.dp)
-                    .clip(uiRoundnessShape())
+                    .clipMediaItem()
                     .playlistSelectionSemantics(selected)
                     .combinedClickable(
                         enabled = gridReady,
@@ -104,9 +103,9 @@ internal fun LazyGridItemScope.HomeLibraryPlaylistCell(
                     ),
                 disableScrollingText = disableScrollingText(),
                 isYoutubePlaylist = preview.playlist.isYoutubePlaylist,
-                listDetails = if (itemSize.isGrid) null else ({
-                    HomeLibraryPlaylistDetails(showDeviceBadge(), sortBy(), listeningTotal)
-                }),
+                listDetails = if (itemSize.isGrid) null else {
+                    { HomeLibraryPlaylistDetails(showDeviceBadge(), sortBy(), listeningTotal) }
+                },
                 thumbnailOverlay = {
                     HomeLibraryPlaylistOverlay(
                         isGrid = itemSize.isGrid,

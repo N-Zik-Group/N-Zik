@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.app.navigation.tabs.controls.ItemSize
@@ -18,8 +17,8 @@ import app.n_zik.android.feature.library.options.AlbumSortBy
 import app.n_zik.android.models.Album
 import app.n_zik.android.design.styling.thumbnailShape
 import app.n_zik.android.design.items.AlbumItem
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.design.styling.Typography
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.formatting.formatAsTime
 
 @Composable
@@ -50,12 +49,11 @@ internal fun BoxScope.HomeAlbumGridCard(
         observeBookmarkState = false,
         modifier = Modifier
             .padding(end = if (reserveHandle) 48.dp else 0.dp)
-            .clip(uiRoundnessShape()).combinedClickable(
+            .clipMediaItem().combinedClickable(
                 enabled = gridReady,
                 onLongClick = onLongClick,
                 onClick = onClick
-            )
-            .clip(thumbnailShape()),
+            ),
         disableScrollingText = disableScrollingText(),
         isYoutubeAlbum = album.isYoutubeAlbum,
         thumbnailOverlay = {

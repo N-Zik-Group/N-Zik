@@ -1,7 +1,5 @@
-@file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.feature.home.screen.album
 
-import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -11,15 +9,16 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,69 +40,71 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import timber.log.Timber
-
-import app.n_zik.android.data.settings.Preference.HOME_ALBUM_DISPLAY
-import app.n_zik.android.feature.home.screen.HomeCollectionEmptyGrid
-import app.n_zik.android.feature.home.screen.HomeCollectionLayout
-import app.n_zik.android.feature.home.screen.moveCollectionItem
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.feature.backup.exporting.dialog.ExportSongsToCSVDialog
-import app.n_zik.android.feature.settings.dialog.home.HomeAlbumsSettingsDialog
-import app.n_zik.android.design.glass.actions.glassFloatingActionContent
-import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.feature.library.albums.menu.AlbumItemMenu
-import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
-import app.n_zik.android.data.sync.isYouTubeSyncEnabled
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.app.navigation.tabs.toolbar.Randomizer
-import app.n_zik.android.design.collection.rememberCollectionSmartShuffle
-import app.n_zik.android.design.loading.rememberShimmerTransition
-import app.n_zik.android.feature.home.screen.grid.HomeGridFloatingActions
-import app.n_zik.android.feature.home.screen.grid.rememberHomeFilteredGrid
-import app.n_zik.android.feature.home.screen.ondevice.DeviceLibraryPullRefresh
-import app.n_zik.android.feature.home.screen.HomePlaceholderCount
-import app.n_zik.android.design.state.persist.persistList
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.database.writes.updatePositions
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.AlbumListening
+import app.n_zik.android.data.database.writes.updatePositions
 import app.n_zik.android.data.ondevice.deviceLibraryEnabled
 import app.n_zik.android.data.ondevice.isDeviceAlbumId
-import app.n_zik.android.feature.library.options.AlbumSortBy
-import app.n_zik.android.feature.library.options.AlbumsType
-import app.n_zik.android.data.settings.options.DislikeMode
-import app.n_zik.android.feature.library.options.FilterBy
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.models.Album
-import app.n_zik.android.feature.library.playlists.components.PositionLock
-import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
-import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.Preference.HOME_ALBUM_DISPLAY
 import app.n_zik.android.data.settings.Preference.HOME_ALBUM_ITEM_SIZE
 import app.n_zik.android.data.settings.albumTypeKey
-import app.n_zik.android.data.sync.autoSyncToolbutton
 import app.n_zik.android.data.settings.autosyncAlbumsKey
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.excludeDislikedAlbumsKey
 import app.n_zik.android.data.settings.filterByKey
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.settings.homeAlbumsOrderKey
-import app.n_zik.android.data.sync.importYTMLikedAlbums
+import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.showFavoritesAlbumKey
 import app.n_zik.android.data.settings.showHistoryAlbumsKey
 import app.n_zik.android.data.settings.showOnDeviceAlbumsKey
+import app.n_zik.android.data.sync.autoSyncToolbutton
+import app.n_zik.android.data.sync.importYTMLikedAlbums
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
+import app.n_zik.android.design.collection.CollectionSmartShuffle
+import app.n_zik.android.design.collection.rememberCollectionSmartShuffle
+import app.n_zik.android.design.glass.actions.glassFloatingActionContent
+import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
+import app.n_zik.android.design.loading.rememberShimmerTransition
+import app.n_zik.android.design.menu.sort.Sort
+import app.n_zik.android.design.menu.state.LocalMenuState
+import app.n_zik.android.design.state.persist.persistList
+import app.n_zik.android.design.styling.LocalAppearance
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.feature.backup.exporting.dialog.ExportSongsToCSVDialog
+import app.n_zik.android.feature.home.screen.HomeCollectionEmptyGrid
+import app.n_zik.android.feature.home.screen.HomeCollectionLayout
+import app.n_zik.android.feature.home.screen.HomePlaceholderCount
+import app.n_zik.android.feature.home.screen.grid.HomeGridFloatingActions
+import app.n_zik.android.feature.home.screen.grid.rememberHomeFilteredGrid
 import app.n_zik.android.feature.home.screen.homeCollectionPlaybackActions
+import app.n_zik.android.feature.home.screen.moveCollectionItem
+import app.n_zik.android.feature.home.screen.ondevice.DeviceLibraryPullRefresh
+import app.n_zik.android.feature.library.albums.menu.AlbumItemMenu
+import app.n_zik.android.feature.library.options.AlbumSortBy
+import app.n_zik.android.feature.library.options.AlbumsType
+import app.n_zik.android.feature.library.options.FilterBy
+import app.n_zik.android.feature.library.playlists.components.PositionLock
+import app.n_zik.android.feature.library.playlists.menu.picker.PlaylistsMenu
+import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
+import app.n_zik.android.feature.settings.dialog.home.HomeAlbumsSettingsDialog
+import app.n_zik.android.models.Album
 
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalTextApi
 @UnstableApi
-@SuppressLint("SuspiciousIndentation")
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
 @Composable
@@ -121,13 +122,13 @@ fun HomeAlbums(
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
     var albumType by rememberPreference(albumTypeKey, AlbumsType.Library )
     val lazyGridState = rememberLazyGridState()
-    val headerOffsetState = rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val headerOffsetState = rememberSaveable { mutableFloatStateOf(0f) }
 
     val itemsState = key(albumType) { persistList<Album>( "home/albums/$albumType/items" ) }
     val items by itemsState
     val itemsToFilterState = key(albumType) { persistList<Album>( "home/albums/$albumType/itemsToFilter" ) }
     var filterBy by rememberPreference(filterByKey, FilterBy.All)
-    val (colorPalette, typography) = LocalAppearance.current
+    val (_, typography) = LocalAppearance.current
 
     val itemsOnDisplayState = key(albumType) { persistList<Album>( "home/albums/$albumType/on_display" ) }
     var itemsOnDisplay by itemsOnDisplayState
@@ -196,38 +197,34 @@ fun HomeAlbums(
     )
     val displayedGrid = rememberHomeFilteredGrid("albums", lazyGridState, gridReady, itemsOnDisplay) { it.id }
     val loadingTransition = rememberShimmerTransition(displayedGrid == null)
-    val (hasTrackTargets, action, captureMediaItems, collectionIdsWithTracks) = rememberHomeAlbumTrackActions(
+    val tracks = rememberHomeAlbumTrackActions(
         context, preview, gridReady, groups,
         actionTargets = { itemSelector.actionTargets(itemsOnDisplay, Album::id, Album::id, selectionOrder = true) },
         selectionActive = { itemSelector.isActive },
     )
-    val hasPlaybackTargets = { gridReady && preview == null && binder != null && hasTrackTargets() }
-    val smartShuffle = rememberCollectionSmartShuffle(
-        key = itemsOnDisplay,
-        enabled = gridReady && albumType != AlbumsType.OnDevice && preview == null &&
-            itemsOnDisplay.any { !isDeviceAlbumId(it.id) && it.id in collectionIdsWithTracks },
-        actionEnabled = !itemSelector.isActive && binder != null,
-        loadSource = { action.snapshot()?.invoke().orEmpty().map { it.first } },
+    val hasPlaybackTargets = { gridReady && preview == null && binder != null && tracks.hasTrackTargets() }
+    val smartShuffle = rememberAlbumShuffle(
+        itemsOnDisplayState, gridReady, { albumType }, preview, tracks, itemSelector, binder != null,
     )
     val (shuffle, playNext, enqueue) = homeCollectionPlaybackActions(
         context, binder, menuState, itemSelector, smartShuffle,
-        captureMediaItems = captureMediaItems,
+        captureMediaItems = tracks.captureMediaItems,
     )
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
-        captureMediaItems = captureMediaItems,
-        onFailure = { error, preview ->
-            Timber.tag("HomeAlbum").e(error, "Failed to add songs to playlist ${preview.playlist.name}")
+        captureMediaItems = tracks.captureMediaItems,
+        onFailure = { error, _ ->
+            Timber.tag("HomeAlbum").e(error, "Failed to add songs to playlist")
         },
         itemSelector = itemSelector,
         localDestinationsOnly = actionTargets().any { isDeviceAlbumId(it.id) },
     )
     val exportDialog = ExportSongsToCSVDialog.deferred(
         "Albums",
-        { action.snapshot()?.let { load -> suspend { load()?.map { it.first } } } },
+        { tracks.action.snapshot()?.let { load -> suspend { load()?.map { it.first } } } },
         selectionActive = { itemSelector.isActive },
     )
-    val hasPlaylistTargets = hasTrackTargets()
+    val hasPlaylistTargets = tracks.hasTrackTargets()
 
     SearchEmptyFeedback(
         query = search.filterQuery,
@@ -240,24 +237,9 @@ fun HomeAlbums(
     val offlineMode by OfflineMode.rememberEnabled()
 
     val attemptedCovers = remember(profile) { HashSet<String>() }
-    val observeListening = preview == null &&
-        (sort.sortBy == AlbumSortBy.PlayCount || sort.sortBy == AlbumSortBy.ListeningTime)
-    val listeningTotals by remember(observeListening, profile, albumType) {
-        if (!observeListening) flowOf(emptyMap())
-        else {
-            val totals = if (albumType == AlbumsType.History) Database.albumTable.historyListeningTotals()
-                else Database.eventTable.getAlbumListeningTotals()
-            totals.map { rows -> rows.associateBy { it.albumId } }
-        }
-    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+    val listeningTotals by rememberAlbumListening(preview, sort, profile) { albumType }
 
-    val doAutoSync by rememberPreference(autosyncAlbumsKey, false)
-    var justSynced by rememberSaveable { mutableStateOf(!doAutoSync) }
-
-    LaunchedEffect(justSynced, doAutoSync) {
-        if (preview == null && !justSynced && importYTMLikedAlbums())
-            justSynced = true
-    }
+    AlbumAutoSync(preview)
 
     val floatingBackdrop = rememberGlassFloatingActionBackdrop()
 
@@ -321,8 +303,7 @@ fun HomeAlbums(
                     )
                 }
 
-        Box(modifier = Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop)) {
-
+                Box(modifier = Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop)) {
                     HomeCollectionLayout(
                         lazyGridState, headerOffsetState, itemsOnDisplay.isNotEmpty(),
                         topContentInsetProvider, scrollContentInsetProvider, header,
@@ -341,10 +322,7 @@ fun HomeAlbums(
                                 attemptedCovers = attemptedCovers,
                                 reorderableLazyGridState = reorderableLazyGridState,
                                 gridReady = gridReady,
-                                canReorder = {
-                                    gridReady && !positionLock.isLocked() &&
-                                        sort.sortBy == AlbumSortBy.Custom && sort.sortOrder == SortOrder.Ascending
-                                },
+                                canReorder = { canReorderAlbums(gridReady, positionLock, sort) },
                                 hapticFeedback = hapticFeedback,
                                 onReorderFinished = {
                                     val currentItems = itemsOnDisplay.toList()
@@ -387,14 +365,14 @@ fun HomeAlbums(
                             }
                         }
 
-                HomeCollectionEmptyGrid(
-                    showEmptyGrid = gridReady && displayedGrid?.isEmpty() == true,
-                    scrollContentInsetProvider = scrollContentInsetProvider,
-                    headerOffsetPx = { headerHeight + headerOffset },
-                    isFilterBlank = { search.filterQuery.isBlank() },
-                )
+                        HomeCollectionEmptyGrid(
+                            showEmptyGrid = gridReady && displayedGrid?.isEmpty() == true,
+                            scrollContentInsetProvider = scrollContentInsetProvider,
+                            headerOffsetPx = { headerHeight + headerOffset },
+                            isFilterBlank = { search.filterQuery.isBlank() },
+                        )
                     }
-            }
+                }
             }
 
             HomeGridFloatingActions(
@@ -404,5 +382,62 @@ fun HomeAlbums(
                 onSettingsClick = onSettingsClick,
             )
         }
+    }
+}
+
+@Composable
+private fun rememberAlbumListening(
+    preview: ThemePreviewSession?,
+    sort: Sort<AlbumSortBy>,
+    profile: String,
+    albumType: () -> AlbumsType,
+): State<Map<String, AlbumListening>> {
+    val observeListening = preview == null &&
+        (sort.sortBy == AlbumSortBy.PlayCount || sort.sortBy == AlbumSortBy.ListeningTime)
+    return remember(observeListening, profile, albumType()) {
+        if (!observeListening) flowOf(emptyMap())
+        else {
+            val totals = if (albumType() == AlbumsType.History) Database.albumTable.historyListeningTotals()
+                else Database.eventTable.getAlbumListeningTotals()
+            totals.map { rows -> rows.associateBy { it.albumId } }
+        }
+    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+}
+
+private fun canReorderAlbums(
+    gridReady: Boolean,
+    positionLock: PositionLock,
+    sort: Sort<AlbumSortBy>,
+): Boolean = gridReady && !positionLock.isLocked() &&
+    sort.sortBy == AlbumSortBy.Custom && sort.sortOrder == SortOrder.Ascending
+
+@Composable
+private fun rememberAlbumShuffle(
+    itemsOnDisplayState: State<List<Album>>,
+    gridReady: Boolean,
+    albumType: () -> AlbumsType,
+    preview: ThemePreviewSession?,
+    tracks: HomeAlbumTrackActions,
+    itemSelector: ItemSelector<Album>,
+    hasPlayer: Boolean,
+): CollectionSmartShuffle {
+    val itemsOnDisplay by itemsOnDisplayState
+    return rememberCollectionSmartShuffle(
+        key = itemsOnDisplay,
+        enabled = gridReady && albumType() != AlbumsType.OnDevice && preview == null &&
+            itemsOnDisplay.any { !isDeviceAlbumId(it.id) && it.id in tracks.collectionIdsWithTracks },
+        actionEnabled = !itemSelector.isActive && hasPlayer,
+        loadSource = { tracks.action.snapshot()?.invoke().orEmpty().map { it.first } },
+    )
+}
+
+@Composable
+private fun AlbumAutoSync(preview: ThemePreviewSession?) {
+    val doAutoSync by rememberPreference(autosyncAlbumsKey, false)
+    var justSynced by rememberSaveable { mutableStateOf(!doAutoSync) }
+
+    LaunchedEffect(justSynced, doAutoSync) {
+        if (preview == null && !justSynced && importYTMLikedAlbums())
+            justSynced = true
     }
 }

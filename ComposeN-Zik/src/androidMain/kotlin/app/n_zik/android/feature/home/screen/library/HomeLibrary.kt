@@ -1,10 +1,9 @@
 @file:JvmName("HomeLibraryKt")
 @file:JvmMultifileClass
 
-@file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.feature.home.screen.library
 
-import android.annotation.SuppressLint
+import android.content.Context
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -14,13 +13,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,61 +40,30 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyGridState
-
-import app.n_zik.android.data.settings.Preference.HOME_LIBRARY_DISPLAY
-import app.n_zik.android.feature.home.screen.HomeCollectionEmptyGrid
-import app.n_zik.android.feature.home.screen.HomeCollectionLayout
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.feature.library.playlists.dialog.NewPlaylistDialog
-import app.n_zik.android.design.glass.actions.glassFloatingActionContent
-import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.feature.library.playlists.menu.import.LocalLibraryPlaylistImport
-import app.n_zik.android.feature.library.playlists.menu.local.LocalPlaylistItemMenu
-import app.n_zik.android.feature.library.playlists.menu.import.rememberLibraryPlaylistImportMenu
-import app.n_zik.android.design.menu.state.LocalMenuState
 import app.n_zik.android.app.navigation.graph.onlinePlaylistRoute
-import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
-import app.n_zik.android.data.sync.isYouTubeSyncEnabled
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.app.navigation.tabs.controls.Search
-import app.n_zik.android.design.loading.forceLoadingShimmerPreview
-import app.n_zik.android.design.loading.rememberShimmerTransition
-import app.n_zik.android.feature.home.screen.grid.HomeGridFloatingActions
-import app.n_zik.android.feature.home.screen.grid.rememberHomeFilteredGrid
-import app.n_zik.android.feature.home.screen.ondevice.DeviceLibraryPullRefresh
-import app.n_zik.android.feature.home.screen.HomePlaceholderCount
+import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
+import app.n_zik.android.core.network.offline.OfflineMode
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.mappings.isYouTubePlaylistSource
+import app.n_zik.android.data.database.tables.PlaylistListening
 import app.n_zik.android.data.database.writes.updatePositions
 import app.n_zik.android.data.metadata.cleanPrefix
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.core.network.connectivity.NetworkQualityHelper
-import app.n_zik.android.data.ondevice.deviceLibraryEnabled
-import app.n_zik.android.data.profiles.work.ProfileWorkOwner
-import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
-import app.n_zik.android.feature.rewind.data.RewindPlaylists
-import app.n_zik.android.feature.rewind.data.RewindPlaylists.rewindDisplayName
-import app.n_zik.android.feature.library.options.PlaylistSortBy
-import app.n_zik.android.feature.library.options.PlaylistsType
-import app.n_zik.android.models.Playlist
 import app.n_zik.android.data.models.library.PlaylistPreview
-import app.n_zik.android.feature.library.playlists.components.PositionLock
-import app.n_zik.android.design.items.PlaylistItemPlaceholder
-import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.data.ondevice.deviceLibraryEnabled
+import app.n_zik.android.data.profiles.storage.boundProcessStorageIdentity
+import app.n_zik.android.data.profiles.work.ProfileWorkOwner
 import app.n_zik.android.data.settings.DataStoreUtils
+import app.n_zik.android.data.settings.Preference.HOME_LIBRARY_DISPLAY
 import app.n_zik.android.data.settings.Preference.HOME_LIBRARY_ITEM_SIZE
-import app.n_zik.android.data.sync.autoSyncToolbutton
 import app.n_zik.android.data.settings.autosyncPlaylistsKey
-import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.homePlaylistsOrderKey
-import app.n_zik.android.data.sync.importYTMLibrarySongs
-import app.n_zik.android.data.sync.importYTMPlaylists
-import app.n_zik.android.data.sync.importYTMUploadedAlbums
-import app.n_zik.android.data.sync.importYTMUploadedSongs
 import app.n_zik.android.data.settings.playlistTypeKey
 import app.n_zik.android.data.settings.rememberDataStoreBooleanPreference
 import app.n_zik.android.data.settings.rememberPreference
@@ -103,10 +72,42 @@ import app.n_zik.android.data.settings.showMonthlyPlaylistsKey
 import app.n_zik.android.data.settings.showOnDevicePlaylistsKey
 import app.n_zik.android.data.settings.showPinnedPlaylistsKey
 import app.n_zik.android.data.settings.showYtPlaylistsKey
+import app.n_zik.android.data.sync.autoSyncToolbutton
+import app.n_zik.android.data.sync.importYTMLibrarySongs
+import app.n_zik.android.data.sync.importYTMPlaylists
+import app.n_zik.android.data.sync.importYTMUploadedAlbums
+import app.n_zik.android.data.sync.importYTMUploadedSongs
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
+import app.n_zik.android.design.glass.actions.glassFloatingActionContent
+import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
+import app.n_zik.android.design.items.PlaylistItemPlaceholder
+import app.n_zik.android.design.loading.forceLoadingShimmerPreview
+import app.n_zik.android.design.loading.rememberShimmerTransition
+import app.n_zik.android.design.menu.sort.Sort
+import app.n_zik.android.design.menu.state.LocalMenuState
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.feature.home.screen.HomeCollectionEmptyGrid
+import app.n_zik.android.feature.home.screen.HomeCollectionLayout
+import app.n_zik.android.feature.home.screen.HomePlaceholderCount
+import app.n_zik.android.feature.home.screen.grid.HomeGridFloatingActions
+import app.n_zik.android.feature.home.screen.grid.rememberHomeFilteredGrid
+import app.n_zik.android.feature.home.screen.ondevice.DeviceLibraryPullRefresh
+import app.n_zik.android.feature.library.options.PlaylistSortBy
+import app.n_zik.android.feature.library.options.PlaylistsType
+import app.n_zik.android.feature.library.playlists.components.PositionLock
+import app.n_zik.android.feature.library.playlists.dialog.NewPlaylistDialog
+import app.n_zik.android.feature.library.playlists.menu.import.LocalLibraryPlaylistImport
+import app.n_zik.android.feature.library.playlists.menu.import.rememberLibraryPlaylistImportMenu
+import app.n_zik.android.feature.library.playlists.menu.local.LocalPlaylistItemMenu
+import app.n_zik.android.feature.rewind.data.RewindPlaylists
+import app.n_zik.android.feature.rewind.data.RewindPlaylists.rewindDisplayName
+import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
+import app.n_zik.android.models.Playlist
 
 @ExperimentalMaterial3Api
 @UnstableApi
-@SuppressLint("SuspiciousIndentation")
 @ExperimentalAnimationApi
 @ExperimentalFoundationApi
 @Composable
@@ -127,8 +128,7 @@ fun HomeLibrary(
     var youtubeLibraryFilter by rememberPreference(YOUTUBE_LIBRARY_FILTER_KEY, YouTubeLibraryFilter.All)
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
-    // Full offline mode (spec-full-offline-mode): network toolbar actions removed;
-    // the import dialog prunes its network choices.
+    // Offline mode also limits the choices in the import dialog.
     val offlineMode by OfflineMode.rememberEnabled()
 
     val context = LocalContext.current
@@ -147,10 +147,9 @@ fun HomeLibrary(
     val rewindMonthlyPlaylistEnabled by rememberDataStoreBooleanPreference(DataStoreUtils.KEY_REWIND_MONTHLY_PLAYLIST_ENABLED, true)
     val rewindYearlyPlaylistEnabled by rememberDataStoreBooleanPreference(DataStoreUtils.KEY_REWIND_YEARLY_PLAYLIST_ENABLED, true)
     var rewindPlaylistsFilter by rememberPreference(RewindPlaylists.REWIND_PLAYLISTS_FILTER_KEY, RewindPlaylists.Filter.All)
-    val libraryScope = HomeLibraryPlaylistScope(
-        playlistType, youtubeLibraryFilter, search.filterQuery,
-        rewindEnabled && rewindMonthlyPlaylistEnabled, rewindEnabled && rewindYearlyPlaylistEnabled, rewindPlaylistsFilter,
-        rewindEnabled = rewindEnabled,
+    val libraryScope = homePlaylistScope(
+        playlistType, youtubeLibraryFilter, search.filterQuery, { rewindEnabled },
+        { rewindMonthlyPlaylistEnabled }, { rewindYearlyPlaylistEnabled }, { rewindPlaylistsFilter },
     )
     LaunchedEffect(libraryScope) { itemSelector.isActive = false }
 
@@ -178,7 +177,7 @@ fun HomeLibrary(
     val playlistObservation = observeHomeLibraryPlaylists(
         context, previewSession, libraryScope, showOnDevice, sort, ::playlistDisplayName,
     )
-    var itemsOnDisplay by playlistObservation.itemsOnDisplay
+    val itemsOnDisplay by playlistObservation.itemsOnDisplay
     val rows by playlistObservation.rows
     val filteredItems = remember(rows) { rows.storedPreviews() }
     val devicePlaylistIds by playlistObservation.devicePlaylistIds
@@ -197,27 +196,14 @@ fun HomeLibrary(
             context, previewSession, gridReady, playlistType, filteredItems, playlistIdsWithDeviceTracks,
             ::actionTargets, itemSelector, binder, menuState, navController,
             browsingRestoreScope = {
-                boundProcessStorageIdentity()?.takeIf {
-                    previewSession == null && !itemSelector.isActive && playlistType != PlaylistsType.OnDevice &&
-                        ProfileWorkOwner.isBound(context, it)
-                }?.let { owner ->
-                    listOf(
-                        owner.id, owner.generation, playlistType.name,
-                        youtubeLibraryFilter.name.takeIf { playlistType == PlaylistsType.YTPlaylist }.orEmpty(),
-                        rewindPlaylistsFilter.name.takeIf { playlistType == PlaylistsType.MonthlyPlaylist }.orEmpty(),
-                        sort.sortBy.name, sort.sortOrder.name, search.filterQuery,
-                    ).joinToString("\u0000")
-                }
+                playlistBrowsingScope(
+                    context, previewSession, itemSelector, { playlistType }, { youtubeLibraryFilter },
+                    { rewindPlaylistsFilter }, sort, search,
+                )
             },
         )
 
-    val observeListening = previewSession == null &&
-        (sort.sortBy == PlaylistSortBy.PlayCount || sort.sortBy == PlaylistSortBy.ListeningTime)
-    val listeningTotals by remember(observeListening) {
-        if (observeListening) Database.eventTable.getPlaylistListeningTotals()
-            .map { rows -> rows.associateBy { it.playlistId } }
-        else flowOf(emptyMap())
-    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+    val listeningTotals by rememberPlaylistListening(previewSession, sort)
 
     val homePlaylistsOrderPref by rememberPreference(homePlaylistsOrderKey, "")
 
@@ -234,18 +220,9 @@ fun HomeLibrary(
         if (buttonsList.none { it.first == playlistType }) playlistType = PlaylistsType.Playlist
     }
 
-    val doAutoSync by rememberPreference(autosyncPlaylistsKey, false)
-    var justSynced by rememberSaveable { mutableStateOf(!doAutoSync) }
+    PlaylistAutoSync(previewSession)
 
-    LaunchedEffect(justSynced, doAutoSync) {
-        if (previewSession == null && !justSynced) {
-            justSynced = runHomeLibrarySync { importYTMPlaylists() }
-        }
-    }
-
-    val (refreshing, refreshPodcasts) = rememberHomeLibraryPodcastRefresh {
-        if (gridReady) homeLibraryActionTargets(filteredItems, itemSelector, itemSelector.isActive) else emptyList()
-    }
+    val (refreshing, refreshPodcasts) = rememberHomeLibraryPodcastRefresh { actionTargets() }
 
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
     val floatingBackdrop = rememberGlassFloatingActionBackdrop()
@@ -302,15 +279,8 @@ fun HomeLibrary(
                 val reorderableLazyGridState = rememberReorderableLazyGridState(
                     lazyGridState = lazyGridState
                 ) { from, to ->
-                    if (!canReorderPlaylists()) return@rememberReorderableLazyGridState
-                    val mutableItemsOnDisplay = itemsOnDisplay.toMutableList()
-                    val fromIndex = mutableItemsOnDisplay.indexOfFirst { it.playlist.id == from.key }
-                    val toIndex = mutableItemsOnDisplay.indexOfFirst { it.playlist.id == to.key }
-
-                    if (fromIndex != -1 && toIndex != -1) {
-                        val movedItem = mutableItemsOnDisplay.removeAt(fromIndex)
-                        mutableItemsOnDisplay.add(toIndex, movedItem)
-                        itemsOnDisplay = mutableItemsOnDisplay
+                    if (canReorderPlaylists()) {
+                        movePlaylist(playlistObservation.itemsOnDisplay, from.key, to.key)
                     }
                 }
 
@@ -326,12 +296,8 @@ fun HomeLibrary(
                         playlistType = playlistType,
                         onPlaylistTypeChanged = { playlistType = it },
                         subfilterKind = {
-                            when {
-                                playlistType == PlaylistsType.YTPlaylist -> HomeLibrarySubfilter.YouTube
-                                showRewind && playlistType == PlaylistsType.MonthlyPlaylist &&
-                                    RewindPlaylists.rowVisible(rewindMonthlyPlaylistEnabled, rewindYearlyPlaylistEnabled) ->
-                                    HomeLibrarySubfilter.Rewind
-                                else -> null
+                            librarySubfilter({ playlistType }, showRewind) {
+                                RewindPlaylists.rowVisible(rewindMonthlyPlaylistEnabled, rewindYearlyPlaylistEnabled)
                             }
                         },
                         subfilterContent = { kind ->
@@ -352,7 +318,7 @@ fun HomeLibrary(
                     )
                 }
 
-            Box(modifier = Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop)) {
+                Box(modifier = Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop)) {
                     HomeCollectionLayout(
                         lazyGridState, headerOffsetState, rows.isNotEmpty(),
                         topContentInsetProvider, scrollContentInsetProvider, header,
@@ -426,18 +392,18 @@ fun HomeLibrary(
                             }
                         }
 
-                HomeCollectionEmptyGrid(
-                    showEmptyGrid = gridReady && displayedGrid?.isEmpty() == true,
-                    scrollContentInsetProvider = scrollContentInsetProvider,
-                    headerOffsetPx = { headerHeight + headerOffset },
-                    isFilterBlank = { search.filterQuery.isBlank() },
-                    emptyMessage = {
-                        if (playlistType == PlaylistsType.OnDevice) R.string.library_on_device_no_local_playlists
-                        else R.string.common_empty_items
-                    },
-                )
+                        HomeCollectionEmptyGrid(
+                            showEmptyGrid = gridReady && displayedGrid?.isEmpty() == true,
+                            scrollContentInsetProvider = scrollContentInsetProvider,
+                            headerOffsetPx = { headerHeight + headerOffset },
+                            isFilterBlank = { search.filterQuery.isBlank() },
+                            emptyMessage = {
+                                if (playlistType == PlaylistsType.OnDevice) R.string.library_on_device_no_local_playlists
+                                else R.string.common_empty_items
+                            },
+                        )
                     }
-            }
+                }
             }
 
             HomeGridFloatingActions(
@@ -448,4 +414,88 @@ fun HomeLibrary(
             )
         }
     }
+}
+
+private fun homePlaylistScope(
+    playlistType: PlaylistsType,
+    youtubeLibraryFilter: YouTubeLibraryFilter,
+    query: String,
+    rewindEnabled: () -> Boolean,
+    monthly: () -> Boolean,
+    yearly: () -> Boolean,
+    rewindFilter: () -> RewindPlaylists.Filter,
+) = HomeLibraryPlaylistScope(
+    playlistType, youtubeLibraryFilter, query, rewindEnabled() && monthly(), rewindEnabled() && yearly(),
+    rewindFilter(), rewindEnabled = rewindEnabled(),
+)
+
+private fun playlistBrowsingScope(
+    context: Context,
+    previewSession: ThemePreviewSession?,
+    itemSelector: ItemSelector<PlaylistPreview>,
+    playlistType: () -> PlaylistsType,
+    youtubeLibraryFilter: () -> YouTubeLibraryFilter,
+    rewindPlaylistsFilter: () -> RewindPlaylists.Filter,
+    sort: Sort<PlaylistSortBy>,
+    search: Search,
+): String? = boundProcessStorageIdentity()?.takeIf {
+    previewSession == null && !itemSelector.isActive && playlistType() != PlaylistsType.OnDevice &&
+        ProfileWorkOwner.isBound(context, it)
+}?.let { owner ->
+    listOf(
+        owner.id, owner.generation, playlistType().name,
+        youtubeLibraryFilter().name.takeIf { playlistType() == PlaylistsType.YTPlaylist }.orEmpty(),
+        rewindPlaylistsFilter().name.takeIf { playlistType() == PlaylistsType.MonthlyPlaylist }.orEmpty(),
+        sort.sortBy.name, sort.sortOrder.name, search.filterQuery,
+    ).joinToString("\u0000")
+}
+
+@Composable
+private fun rememberPlaylistListening(previewSession: ThemePreviewSession?, sort: Sort<PlaylistSortBy>): State<Map<Long, PlaylistListening>> {
+    val observeListening = previewSession == null &&
+        (sort.sortBy == PlaylistSortBy.PlayCount || sort.sortBy == PlaylistSortBy.ListeningTime)
+    return remember(observeListening) {
+        if (observeListening) Database.eventTable.getPlaylistListeningTotals()
+            .map { rows -> rows.associateBy { it.playlistId } }
+        else flowOf(emptyMap())
+    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+}
+
+@Composable
+private fun PlaylistAutoSync(previewSession: ThemePreviewSession?) {
+    val doAutoSync by rememberPreference(autosyncPlaylistsKey, false)
+    var justSynced by rememberSaveable { mutableStateOf(!doAutoSync) }
+
+    LaunchedEffect(justSynced, doAutoSync) {
+        if (previewSession == null && !justSynced) {
+            justSynced = runHomeLibrarySync { importYTMPlaylists() }
+        }
+    }
+}
+
+private fun movePlaylist(
+    itemsState: MutableState<List<PlaylistPreview>>,
+    from: Any?,
+    to: Any?,
+) {
+    var itemsOnDisplay by itemsState
+    val mutableItemsOnDisplay = itemsOnDisplay.toMutableList()
+    val fromIndex = mutableItemsOnDisplay.indexOfFirst { it.playlist.id == from }
+    val toIndex = mutableItemsOnDisplay.indexOfFirst { it.playlist.id == to }
+
+    if (fromIndex != -1 && toIndex != -1) {
+        val movedItem = mutableItemsOnDisplay.removeAt(fromIndex)
+        mutableItemsOnDisplay.add(toIndex, movedItem)
+        itemsOnDisplay = mutableItemsOnDisplay
+    }
+}
+
+private fun librarySubfilter(
+    playlistType: () -> PlaylistsType,
+    showRewind: Boolean,
+    rewindRowVisible: () -> Boolean,
+): HomeLibrarySubfilter? = when {
+    playlistType() == PlaylistsType.YTPlaylist -> HomeLibrarySubfilter.YouTube
+    showRewind && playlistType() == PlaylistsType.MonthlyPlaylist && rewindRowVisible() -> HomeLibrarySubfilter.Rewind
+    else -> null
 }

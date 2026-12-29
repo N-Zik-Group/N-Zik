@@ -1,18 +1,20 @@
 package app.n_zik.android.feature.home.screen
 
-import app.n_zik.android.integration.discord.settings.DiscordUiState
 import kotlin.system.exitProcess
 import android.app.Activity
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +29,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.unit.Dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -35,26 +38,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.dialog.home.HomeTabsSettingsDialog
-import app.n_zik.android.design.glass.policy.GlassScope
-import app.n_zik.android.design.glass.policy.LocalGlassScope
 import app.n_zik.android.app.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.app.navigation.header.rememberTopContentInsetProvider
+import app.n_zik.android.app.navigation.options.HomeScreenTabs
+import app.n_zik.android.app.navigation.options.NavRoutes
 import app.n_zik.android.app.navigation.scaffold.Skeleton
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.feature.home.screen.album.HomeAlbums
-import app.n_zik.android.feature.home.screen.artist.HomeArtists
-import app.n_zik.android.feature.home.screen.feed.HomeFeed
-import app.n_zik.android.feature.home.screen.header.LocalActiveHomeHeader
-import app.n_zik.android.feature.home.screen.header.LocalDrawHomeGlassPane
-import app.n_zik.android.feature.home.screen.header.LocalHomeGlassInAppHeader
-import app.n_zik.android.feature.home.screen.header.LocalHomeToolbarListBackdrop
-import app.n_zik.android.feature.home.screen.header.LocalHomeToolbarTabProgress
-import app.n_zik.android.feature.home.screen.header.LocalSharedHomeHeaderGlass
-import app.n_zik.android.feature.home.screen.header.homeToolbarProgress
-import app.n_zik.android.feature.home.screen.library.HomeLibrary
-import app.n_zik.android.feature.home.screen.songs.HomeSongsScreen
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.downloads.MyDownloadHelper
+import app.n_zik.android.data.models.library.toUiMood
 import app.n_zik.android.data.settings.builtInPlaylistKey
 import app.n_zik.android.data.settings.closeWithBackButtonKey
 import app.n_zik.android.data.settings.enableQuickPicksPageKey
@@ -65,15 +57,29 @@ import app.n_zik.android.data.settings.indexNavigationTabKey
 import app.n_zik.android.data.settings.preferences
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.transitionEffectKey
-import app.n_zik.android.design.toast.Toaster
-import app.n_zik.android.data.downloads.MyDownloadHelper
-import app.n_zik.android.feature.library.options.BuiltInPlaylist
-import app.n_zik.android.app.navigation.options.HomeScreenTabs
-import app.n_zik.android.app.navigation.options.NavRoutes
+import app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.design.glass.policy.GlassScope
+import app.n_zik.android.design.glass.policy.LocalGlassScope
 import app.n_zik.android.design.theme.options.TransitionEffect
-import app.n_zik.android.data.models.library.toUiMood
-import app.n_zik.android.core.coroutines.NzikDispatchers
-
+import app.n_zik.android.design.toast.Toaster
+import app.n_zik.android.feature.home.screen.album.HomeAlbums
+import app.n_zik.android.feature.home.screen.artist.HomeArtists
+import app.n_zik.android.feature.home.screen.feed.HomeFeed
+import app.n_zik.android.feature.home.screen.header.LocalActiveHomeHeader
+import app.n_zik.android.feature.home.screen.header.LocalDrawHomeGlassPane
+import app.n_zik.android.feature.home.screen.header.LocalHomeGlassInAppHeader
+import app.n_zik.android.feature.home.screen.header.LocalHomeToolbarListBackdrop
+import app.n_zik.android.feature.home.screen.header.LocalHomeToolbarTabProgress
+import app.n_zik.android.feature.home.screen.header.LocalSharedHomeHeaderGlass
+import app.n_zik.android.feature.home.screen.header.SharedHomeHeaderGlass
+import app.n_zik.android.feature.home.screen.header.homeToolbarProgress
+import app.n_zik.android.feature.home.screen.library.HomeLibrary
+import app.n_zik.android.feature.home.screen.songs.HomeSongsScreen
+import app.n_zik.android.feature.library.options.BuiltInPlaylist
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
+import app.n_zik.android.feature.settings.dialog.home.HomeTabsSettingsDialog
+import app.n_zik.android.integration.discord.settings.DiscordUiState
 
 internal val homeScreenScope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
 
@@ -131,49 +137,20 @@ fun HomeScreen(
     val songFilter = rememberPreference(builtInPlaylistKey, BuiltInPlaylist.All)
     var (tabIndex, onTabChanged) = rememberPreference(homeScreenTabIndexKey, initialtabIndex)
 
-    val homeEntry = navController.currentBackStackEntryAsState().value
-    LaunchedEffect(homeEntry, preview, activeTabs) {
-        if (preview != null || homeEntry?.destination?.route != NavRoutes.home.name) return@LaunchedEffect
-        val handle = homeEntry.savedStateHandle
-        handle.getStateFlow<String?>("homeSongShortcut", null).collect { request ->
-            val filter = BuiltInPlaylist.entries.firstOrNull { it.name == request } ?: return@collect
-            handle["homeSongShortcut"] = null as String?
-            val songsIndex = activeTabs.indexOf("songs")
-            if (songsIndex >= 0) {
-                songFilter.value = filter
-                onTabChanged(songsIndex)
-            } else Toaster.w(R.string.home_songs_tab_required)
-        }
-    }
+    HomeSongShortcut(navController, preview, activeTabs, songFilter, onTabChanged)
 
-    // Check if services are ready
     val binder = LocalPlayerServiceBinder.current
     val servicesReady by rememberHomeEntranceReady(binder)
     val isReady = preview != null || servicesReady
 
-    // The search shortcut is not a tab: open the search screen on top of the home tab.
-    // Home can leave composition between deliveries. Save which request it already handled.
-    var defaultDestinationConsumed by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(isReady, openTabFromShortcut) {
-        if (!isReady || defaultDestinationConsumed) return@LaunchedEffect
-        defaultDestinationConsumed = true
-        if (preview == null && openTabFromShortcut1 == -1 && openTabFromShortcut == -1 &&
+    HomeSearchShortcuts(
+        isReady, openTabFromShortcut, shortcutDelivery, onShortcutConsumed, navController,
+        preview = preview != null,
+        initialShortcut = { openTabFromShortcut1 },
+        defaultSearch = {
             preferences.getEnum(indexNavigationTabKey, HomeScreenTabs.Default) == HomeScreenTabs.Search
-        ) {
-            navController.navigate(NavRoutes.search.name) { launchSingleTop = true }
-        }
-    }
-
-    var consumedSearchDelivery by rememberSaveable { mutableStateOf<Long?>(null) }
-    LaunchedEffect(openTabFromShortcut, shortcutDelivery) {
-        if (openTabFromShortcut != OPEN_SEARCH_SHORTCUT) {
-            consumedSearchDelivery = null
-        } else if (shouldOpenSearchFromShortcut(openTabFromShortcut, consumedSearchDelivery == shortcutDelivery)) {
-            consumedSearchDelivery = shortcutDelivery
-            navController.navigate(NavRoutes.search.name)
-        }
-        if (openTabFromShortcut == OPEN_SEARCH_SHORTCUT) onShortcutConsumed(shortcutDelivery)
-    }
+        },
+    )
 
     // A second shortcut can arrive while Home is still composed.
     LaunchedEffect(openTabFromShortcut, shortcutDelivery) {
@@ -244,156 +221,259 @@ fun HomeScreen(
             onTabChanged,
             topInsetHandledByContent = true,
             topContentInsetProvider = topContentInset,
-            navBarContent = { Item ->
-                activeTabs.forEachIndexed { index, id ->
-                    when (id) {
-                        "quickpicks" -> Item(index, stringResource(R.string.home_title), R.drawable.floating_dock_home)
-                        "songs" -> Item(index, stringResource(R.string.library_songs_title), R.drawable.musical_notes)
-                        "artists" -> Item(index, stringResource(R.string.library_artists_title), R.drawable.people)
-                        "albums" -> Item(index, stringResource(R.string.library_albums_title), R.drawable.album)
-                        "playlists" -> Item(index, stringResource(R.string.library_playlists_title), R.drawable.library)
-                    }
-                }
-            }
+            navBarContent = { item -> HomeTabItems(activeTabs, item) },
         ) { currentTabIndex ->
             saveableStateHolder.SaveableStateProvider(key = currentTabIndex) {
                 val currentTabId = activeTabs.getOrNull(currentTabIndex)
 
-                val sharedToolbar = LocalHomeGlassInAppHeader.current && currentTabId != "quickpicks"
-                val toolbarList = if (sharedToolbar) {
-                    app.n_zik.android.design.glass.backdrop.backdrops.rememberLayerBackdrop()
-                } else null
-                val toolbarProgress = if (sharedToolbar && transitionEffect != TransitionEffect.None) {
-                    homeToolbarProgress()
-                } else null
-                androidx.compose.runtime.CompositionLocalProvider(
-                    LocalHomeToolbarListBackdrop provides toolbarList,
-                    LocalHomeToolbarTabProgress provides toolbarProgress,
-                    LocalSharedHomeHeaderGlass provides sharedHomeGlass.takeUnless { currentTabId == "quickpicks" },
-                    LocalDrawHomeGlassPane provides (drawHomeGlassPane && currentTabIndex == tabIndex),
-                    LocalActiveHomeHeader provides (currentTabIndex == tabIndex),
-                    LocalGlassScope provides
-                        if (currentTabId == "quickpicks") GlassScope.Home
-                        else GlassScope.Library,
+                HomeTabSurface(
+                    currentTabId, sharedHomeGlass, drawHomeGlassPane, currentTabIndex == tabIndex,
+                    transitionEffect = { transitionEffect },
                 ) {
-                val startupPlacement = if (firstTabPlaced || currentTabIndex != tabIndex) Modifier
-                else Modifier.onGloballyPositioned { coordinates ->
-                    if (coordinates.size.width > 0 && coordinates.size.height > 0) firstTabPlaced = true
+                    val startupPlacement = homeStartupPlacement(firstTabPlaced, currentTabIndex, tabIndex) {
+                        firstTabPlaced = true
+                    }
+                    Box(Modifier.fillMaxSize().then(startupPlacement)) {
+                        HomeTabDestination(currentTabId, navController, topContentInset, homeScrollInset)
+                    }
                 }
-                Box(Modifier.fillMaxSize().then(startupPlacement)) {
-                when (currentTabId) {
-                    "quickpicks" -> HomeFeed(
-                        topContentInsetProvider = topContentInset,
-                        onAlbumClick = {
-                            navController.navigate(route = "${NavRoutes.album.name}/$it")
-                        },
-                        onArtistClick = {
-                            navController.navigate(route = "${NavRoutes.artist.name}/$it")
-                        },
-                        onPlaylistClick = {
-                            navController.navigate(route = onlinePlaylistRoute(it))
-                        },
-                        onSearchClick = {
-                            navController.navigate(NavRoutes.search.name)
-                        },
-                        onMoodClick = { mood ->
-                            navController.currentBackStackEntry?.savedStateHandle?.set(
-                                "mood",
-                                mood.toUiMood()
-                            )
-                            navController.navigate(NavRoutes.mood.name)
-                        },
-                        onChipClick = { chip ->
-                            navController.currentBackStackEntry?.savedStateHandle?.set(
-                                "mood",
-                                chip.toUiMood()
-                            )
-                            navController.navigate(NavRoutes.mood.name)
-                        },
-                        onSettingsClick = {
-                            navController.navigate(NavRoutes.settings.name)
-                        },
-                        navController = navController
-
-                    )
-
-                    "songs" -> HomeSongsScreen(navController, topContentInsetProvider = topContentInset, scrollContentInsetProvider = homeScrollInset)
-
-                    "artists" -> HomeArtists(
-                        navController = navController,
-                        topContentInsetProvider = topContentInset,
-                        scrollContentInsetProvider = homeScrollInset,
-                        onArtistClick = {
-                            navController.navigate(route = "${NavRoutes.artist.name}/${it.id}")
-                        },
-                        onSearchClick = {
-                            navController.navigate(NavRoutes.search.name)
-                        },
-                        onSettingsClick = {
-                            navController.navigate(NavRoutes.settings.name)
-                        }
-                    )
-
-                    "albums" -> HomeAlbums(
-                        navController = navController,
-                        topContentInsetProvider = topContentInset,
-                        scrollContentInsetProvider = homeScrollInset,
-                        onAlbumClick = {
-                            navController.navigate(route = "${NavRoutes.album.name}/${it.id}")
-                        },
-                        onSearchClick = {
-                            navController.navigate(NavRoutes.search.name)
-                        },
-                        onSettingsClick = {
-                            navController.navigate(NavRoutes.settings.name)
-                        }
-                    )
-
-                    "playlists" -> HomeLibrary(
-                        navController = navController,
-                        topContentInsetProvider = topContentInset,
-                        scrollContentInsetProvider = homeScrollInset,
-                        onPlaylistClick = {
-                            navController.navigate(route = "${NavRoutes.localPlaylist.name}/${it.id}")
-                        },
-                        onSearchClick = {
-                            navController.navigate(NavRoutes.search.name)
-                        },
-                        onSettingsClick = {
-                            navController.navigate(NavRoutes.settings.name)
-                        }
-
-                    )
-                }
-                }
-                } // end home destination Glass scope
             }
         }
     }
-    // Exit app when user uses back
+    HomeBackHandler(navController)
+}
+
+private fun homeStartupPlacement(
+    firstTabPlaced: Boolean,
+    currentTabIndex: Int,
+    tabIndex: Int,
+    onPlaced: () -> Unit,
+): Modifier = if (firstTabPlaced || currentTabIndex != tabIndex) Modifier
+else Modifier.onGloballyPositioned { coordinates ->
+    if (coordinates.size.width > 0 && coordinates.size.height > 0) onPlaced()
+}
+
+@Composable
+private fun HomeSongShortcut(
+    navController: NavController,
+    preview: ThemePreviewSession?,
+    activeTabs: List<String>,
+    songFilter: MutableState<BuiltInPlaylist>,
+    onTabChanged: (Int) -> Unit,
+) {
+    val homeEntry = navController.currentBackStackEntryAsState().value
+    LaunchedEffect(homeEntry, preview, activeTabs) {
+        if (preview != null || homeEntry?.destination?.route != NavRoutes.home.name) return@LaunchedEffect
+        val handle = homeEntry.savedStateHandle
+        handle.getStateFlow<String?>("homeSongShortcut", null).collect { request ->
+            val filter = BuiltInPlaylist.entries.firstOrNull { it.name == request } ?: return@collect
+            handle["homeSongShortcut"] = null as String?
+            val songsIndex = activeTabs.indexOf("songs")
+            if (songsIndex >= 0) {
+                songFilter.value = filter
+                onTabChanged(songsIndex)
+            } else Toaster.w(R.string.home_songs_tab_required)
+        }
+    }
+}
+
+@Composable
+private fun HomeSearchShortcuts(
+    isReady: Boolean,
+    openTabFromShortcut: Int,
+    shortcutDelivery: Long,
+    onShortcutConsumed: (Long) -> Unit,
+    navController: NavController,
+    preview: Boolean,
+    initialShortcut: () -> Int,
+    defaultSearch: () -> Boolean,
+) {
+    // Home can leave composition between deliveries. Save which request it already handled.
+    var defaultDestinationConsumed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isReady, openTabFromShortcut) {
+        if (!isReady || defaultDestinationConsumed) return@LaunchedEffect
+        defaultDestinationConsumed = true
+        if (!preview && initialShortcut() == -1 && openTabFromShortcut == -1 && defaultSearch()) {
+            navController.navigate(NavRoutes.search.name) { launchSingleTop = true }
+        }
+    }
+
+    var consumedSearchDelivery by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(openTabFromShortcut, shortcutDelivery) {
+        if (openTabFromShortcut != OPEN_SEARCH_SHORTCUT) {
+            consumedSearchDelivery = null
+        } else if (shouldOpenSearchFromShortcut(openTabFromShortcut, consumedSearchDelivery == shortcutDelivery)) {
+            consumedSearchDelivery = shortcutDelivery
+            navController.navigate(NavRoutes.search.name)
+        }
+        if (openTabFromShortcut == OPEN_SEARCH_SHORTCUT) onShortcutConsumed(shortcutDelivery)
+    }
+}
+
+@Composable
+private fun HomeTabItems(activeTabs: List<String>, item: @Composable (Int, String, Int) -> Unit) {
+    activeTabs.forEachIndexed { index, id ->
+        when (id) {
+            "quickpicks" -> item(index, stringResource(R.string.home_title), R.drawable.floating_dock_home)
+            "songs" -> item(index, stringResource(R.string.library_songs_title), R.drawable.musical_notes)
+            "artists" -> item(index, stringResource(R.string.library_artists_title), R.drawable.people)
+            "albums" -> item(index, stringResource(R.string.library_albums_title), R.drawable.album)
+            "playlists" -> item(index, stringResource(R.string.library_playlists_title), R.drawable.library)
+        }
+    }
+}
+
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+private fun AnimatedVisibilityScope.HomeTabSurface(
+    currentTabId: String?,
+    sharedHomeGlass: SharedHomeHeaderGlass?,
+    drawHomeGlassPane: Boolean,
+    active: Boolean,
+    transitionEffect: () -> TransitionEffect,
+    content: @Composable () -> Unit,
+) {
+    val sharedToolbar = LocalHomeGlassInAppHeader.current && currentTabId != "quickpicks"
+    val toolbarList = if (sharedToolbar) {
+        rememberLayerBackdrop()
+    } else null
+    val toolbarProgress = if (sharedToolbar && transitionEffect() != TransitionEffect.None) {
+        homeToolbarProgress()
+    } else null
+    CompositionLocalProvider(
+        LocalHomeToolbarListBackdrop provides toolbarList,
+        LocalHomeToolbarTabProgress provides toolbarProgress,
+        LocalSharedHomeHeaderGlass provides sharedHomeGlass.takeUnless { currentTabId == "quickpicks" },
+        LocalDrawHomeGlassPane provides (drawHomeGlassPane && active),
+        LocalActiveHomeHeader provides active,
+        LocalGlassScope provides
+            if (currentTabId == "quickpicks") GlassScope.Home
+            else GlassScope.Library,
+        content = content,
+    )
+}
+
+@RequiresApi(Build.VERSION_CODES.O)
+@ExperimentalMaterial3Api
+@ExperimentalTextApi
+@ExperimentalFoundationApi
+@ExperimentalAnimationApi
+@ExperimentalComposeUiApi
+@UnstableApi
+@Composable
+private fun HomeTabDestination(
+    currentTabId: String?,
+    navController: NavController,
+    topContentInset: () -> Dp,
+    homeScrollInset: () -> Dp,
+) {
+    when (currentTabId) {
+        "quickpicks" -> HomeFeed(
+            topContentInsetProvider = topContentInset,
+            onAlbumClick = {
+                navController.navigate(route = "${NavRoutes.album.name}/$it")
+            },
+            onArtistClick = {
+                navController.navigate(route = "${NavRoutes.artist.name}/$it")
+            },
+            onPlaylistClick = {
+                navController.navigate(route = onlinePlaylistRoute(it))
+            },
+            onSearchClick = {
+                navController.navigate(NavRoutes.search.name)
+            },
+            onMoodClick = { mood ->
+                navController.currentBackStackEntry?.savedStateHandle?.set(
+                    "mood",
+                    mood.toUiMood()
+                )
+                navController.navigate(NavRoutes.mood.name)
+            },
+            onChipClick = { chip ->
+                navController.currentBackStackEntry?.savedStateHandle?.set(
+                    "mood",
+                    chip.toUiMood()
+                )
+                navController.navigate(NavRoutes.mood.name)
+            },
+            onSettingsClick = {
+                navController.navigate(NavRoutes.settings.name)
+            },
+            navController = navController
+        )
+
+        "songs" -> HomeSongsScreen(navController, topContentInsetProvider = topContentInset, scrollContentInsetProvider = homeScrollInset)
+
+        "artists" -> HomeArtists(
+            navController = navController,
+            topContentInsetProvider = topContentInset,
+            scrollContentInsetProvider = homeScrollInset,
+            onArtistClick = {
+                navController.navigate(route = "${NavRoutes.artist.name}/${it.id}")
+            },
+            onSearchClick = {
+                navController.navigate(NavRoutes.search.name)
+            },
+            onSettingsClick = {
+                navController.navigate(NavRoutes.settings.name)
+            }
+        )
+
+        "albums" -> HomeAlbums(
+            navController = navController,
+            topContentInsetProvider = topContentInset,
+            scrollContentInsetProvider = homeScrollInset,
+            onAlbumClick = {
+                navController.navigate(route = "${NavRoutes.album.name}/${it.id}")
+            },
+            onSearchClick = {
+                navController.navigate(NavRoutes.search.name)
+            },
+            onSettingsClick = {
+                navController.navigate(NavRoutes.settings.name)
+            }
+        )
+
+        "playlists" -> HomeLibrary(
+            navController = navController,
+            topContentInsetProvider = topContentInset,
+            scrollContentInsetProvider = homeScrollInset,
+            onPlaylistClick = {
+                navController.navigate(route = "${NavRoutes.localPlaylist.name}/${it.id}")
+            },
+            onSearchClick = {
+                navController.navigate(NavRoutes.search.name)
+            },
+            onSettingsClick = {
+                navController.navigate(NavRoutes.settings.name)
+            }
+        )
+    }
+}
+
+@Composable
+private fun HomeBackHandler(navController: NavController) {
     val context = LocalContext.current
     val closeWithBackButton by rememberPreference(closeWithBackButtonKey, true)
     val exitOnBack = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || closeWithBackButton
     var confirmCount by remember(exitOnBack) { mutableIntStateOf(0) }
     val currentBackEntry by navController.currentBackStackEntryAsState()
-    // Outgoing Home remains composed during transitions; it must not intercept another page's gesture.
+    // Ignore back gestures while an outgoing Home remains composed.
     BackHandler(enabled = currentBackEntry?.destination?.route?.startsWith(NavRoutes.home.name) == true) {
         if (!exitOnBack) return@BackHandler
-        if( confirmCount == 0 ) {
-            Toaster.i( R.string.navigation_back_again_to_exit_message )
+        if (confirmCount == 0) {
+            Toaster.i(R.string.navigation_back_again_to_exit_message)
             confirmCount++
 
-            // Reset confirmCount after 5s
             homeScreenScope.launch {
-                delay( 5000L )
+                delay(5000L)
                 confirmCount = 0
             }
         } else {
             MyDownloadHelper.cancelOfflineDownloadsForExit()
             val activity = context as? Activity
             activity?.finishAffinity()
-            // Close app with exit 0 notify that no problem occurred
-            exitProcess( 0 )
+            exitProcess(0)
         }
     }
 }

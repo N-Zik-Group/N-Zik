@@ -1,7 +1,5 @@
-@file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.feature.home.screen.artist
 
-import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -11,15 +9,16 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,66 +38,69 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Semaphore
 import sh.calvin.reorderable.rememberReorderableLazyGridState
-
-import app.n_zik.android.data.settings.Preference.HOME_ARTIST_DISPLAY
-import app.n_zik.android.feature.home.screen.HomeCollectionLayout
-import app.n_zik.android.feature.home.screen.moveCollectionItem
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.feature.settings.dialog.home.HomeArtistsSettingsDialog
-import app.n_zik.android.feature.settings.dialog.home.HomeArtistsToolbarSettingsDialog
-import app.n_zik.android.feature.settings.dialog.home.visibleHomeToolbarIds
-import app.n_zik.android.design.glass.actions.glassFloatingActionContent
-import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.feature.library.artists.menu.LocalArtistItemMenu
-import app.n_zik.android.feature.library.playlists.menu.actions.playlistActionsAnchor
-import app.n_zik.android.feature.library.playlists.menu.actions.rememberCollectionAddAction
-import app.n_zik.android.design.menu.state.LocalMenuState
-import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
-import app.n_zik.android.data.sync.isYouTubeSyncEnabled
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.app.navigation.tabs.controls.ItemSize
 import app.n_zik.android.app.navigation.tabs.controls.Search
 import app.n_zik.android.app.navigation.tabs.toolbar.Button
+import app.n_zik.android.app.navigation.tabs.toolbar.MenuIcon
 import app.n_zik.android.app.navigation.tabs.toolbar.Randomizer
-import app.n_zik.android.design.loading.rememberShimmerTransition
-import app.n_zik.android.feature.home.screen.grid.HomeGridFloatingActions
-import app.n_zik.android.feature.home.screen.grid.rememberHomeFilteredGrid
-import app.n_zik.android.feature.home.screen.ondevice.DeviceLibraryPullRefresh
-import app.n_zik.android.feature.home.screen.HomePlaceholderCount
-import app.n_zik.android.design.state.persist.persistList
-import app.n_zik.android.data.database.Database
-import app.n_zik.android.data.database.writes.updatePositions
-import app.n_zik.android.core.network.offline.OfflineMode
-import app.n_zik.android.data.ondevice.deviceLibraryEnabled
-import app.n_zik.android.feature.library.options.ArtistSortBy
-import app.n_zik.android.feature.library.options.ArtistsType
-import app.n_zik.android.data.settings.options.DislikeMode
-import app.n_zik.android.feature.library.options.FilterBy
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.models.Artist
-import app.n_zik.android.feature.library.playlists.components.PositionLock
-import app.n_zik.android.design.items.ArtistItemPlaceholder
-import app.n_zik.android.design.styling.LocalAppearance
-import app.n_zik.android.design.styling.colorPalette
-import app.n_zik.android.data.settings.Preference.HOME_ARTIST_ITEM_SIZE
-import app.n_zik.android.data.youtube.provenance.YouTubeArtistProvenance
-import app.n_zik.android.data.settings.artistTypeKey
 import app.n_zik.android.core.coroutines.NzikDispatchers
+import app.n_zik.android.core.network.offline.OfflineMode
+import app.n_zik.android.data.database.Database
+import app.n_zik.android.data.database.tables.ArtistListening
+import app.n_zik.android.data.database.writes.updatePositions
+import app.n_zik.android.data.ondevice.deviceLibraryEnabled
+import app.n_zik.android.data.profiles.preferences.getActiveProfile
+import app.n_zik.android.data.settings.Preference.HOME_ARTIST_DISPLAY
+import app.n_zik.android.data.settings.Preference.HOME_ARTIST_ITEM_SIZE
+import app.n_zik.android.data.settings.artistTypeKey
 import app.n_zik.android.data.settings.disableScrollingTextKey
 import app.n_zik.android.data.settings.excludeDislikedArtistsKey
 import app.n_zik.android.data.settings.filterByKey
-import app.n_zik.android.data.profiles.preferences.getActiveProfile
 import app.n_zik.android.data.settings.homeArtistsOrderKey
+import app.n_zik.android.data.settings.options.DislikeMode
 import app.n_zik.android.data.settings.rememberPreference
 import app.n_zik.android.data.settings.showFavoritesArtistKey
 import app.n_zik.android.data.settings.showHistoryArtistsKey
 import app.n_zik.android.data.settings.showOnDeviceArtistsKey
+import app.n_zik.android.data.sync.isYouTubeSyncEnabled
+import app.n_zik.android.data.youtube.provenance.YouTubeArtistProvenance
+import app.n_zik.android.design.glass.actions.glassFloatingActionContent
+import app.n_zik.android.design.glass.actions.rememberGlassFloatingActionBackdrop
+import app.n_zik.android.design.items.ArtistItemPlaceholder
+import app.n_zik.android.design.loading.rememberShimmerTransition
+import app.n_zik.android.design.menu.sort.Sort
+import app.n_zik.android.design.menu.state.LocalMenuState
+import app.n_zik.android.design.menu.state.MenuState
+import app.n_zik.android.design.state.persist.persistList
+import app.n_zik.android.design.styling.LocalAppearance
+import app.n_zik.android.design.styling.colorPalette
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.feature.home.screen.HomeCollectionLayout
+import app.n_zik.android.feature.home.screen.HomePlaceholderCount
+import app.n_zik.android.feature.home.screen.grid.HomeGridFloatingActions
+import app.n_zik.android.feature.home.screen.grid.rememberHomeFilteredGrid
+import app.n_zik.android.feature.home.screen.moveCollectionItem
+import app.n_zik.android.feature.home.screen.ondevice.DeviceLibraryPullRefresh
+import app.n_zik.android.feature.library.artists.menu.LocalArtistItemMenu
+import app.n_zik.android.feature.library.options.ArtistSortBy
+import app.n_zik.android.feature.library.options.ArtistsType
+import app.n_zik.android.feature.library.options.FilterBy
+import app.n_zik.android.feature.library.playlists.components.PositionLock
+import app.n_zik.android.feature.library.playlists.menu.actions.playlistActionsAnchor
+import app.n_zik.android.feature.library.playlists.menu.actions.rememberCollectionAddAction
+import app.n_zik.android.feature.search.components.feedback.SearchEmptyFeedback
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
+import app.n_zik.android.feature.settings.dialog.home.HomeArtistsSettingsDialog
+import app.n_zik.android.feature.settings.dialog.home.HomeArtistsToolbarSettingsDialog
+import app.n_zik.android.feature.settings.dialog.home.visibleHomeToolbarIds
+import app.n_zik.android.models.Artist
 
 @ExperimentalMaterial3Api
 @UnstableApi
-@SuppressLint("SuspiciousIndentation")
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
 @ExperimentalComposeUiApi
@@ -111,14 +113,14 @@ fun HomeArtists(
     topContentInsetProvider: () -> Dp = { 0.dp },
     scrollContentInsetProvider: () -> Dp = topContentInsetProvider,
 ) {
-    val (colorPalette, typography) = LocalAppearance.current
+    val (_, typography) = LocalAppearance.current
     val menuState = LocalMenuState.current
     val binder = LocalPlayerServiceBinder.current
     val coroutineScope = rememberCoroutineScope()
 
     var artistType by rememberPreference(artistTypeKey, ArtistsType.Library )
     val lazyGridState = rememberLazyGridState()
-    val headerOffsetState = rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val headerOffsetState = rememberSaveable { mutableFloatStateOf(0f) }
     var filterBy by rememberPreference(filterByKey, FilterBy.All)
 
 
@@ -195,11 +197,10 @@ fun HomeArtists(
     )
     val displayedGrid = rememberHomeFilteredGrid("artists", lazyGridState, gridReady, itemsOnDisplay) { it.id }
     val loadingTransition = rememberShimmerTransition(displayedGrid == null)
-    val (hasPlaybackTargets, hasPlaylistTargets, shuffle, smartShuffle, playNext, enqueue, addToPlaylist, exportDialog) =
-        rememberHomeArtistTrackActions(
-            context, preview, gridReady, groups, artistType, itemsOnDisplay, ::actionTargets,
-            itemSelector, binder, menuState, navController,
-        )
+    val tracks = rememberHomeArtistTrackActions(
+        context, preview, gridReady, groups, artistType, itemsOnDisplay, ::actionTargets,
+        itemSelector, binder, menuState, navController,
+    )
 
 
     SearchEmptyFeedback(
@@ -214,16 +215,7 @@ fun HomeArtists(
 
     val attemptedCovers = remember(profile) { HashSet<String>() }
     val coverConcurrency = remember { Semaphore(3) }
-    val observeListening = preview == null &&
-        (sort.sortBy == ArtistSortBy.PlayCount || sort.sortBy == ArtistSortBy.ListeningTime)
-    val listeningTotals by remember(observeListening, profile, artistType) {
-        if (!observeListening) flowOf(emptyMap())
-        else {
-            val totals = if (artistType == ArtistsType.History) Database.artistTable.historyListeningTotals()
-                else Database.eventTable.getArtistListeningTotals()
-            totals.map { rows -> rows.associateBy { it.artistId } }
-        }
-    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+    val listeningTotals by rememberArtistListening(preview, sort, profile) { artistType }
 
 
 
@@ -239,48 +231,10 @@ fun HomeArtists(
 
             Column( Modifier.fillMaxSize() ) {
 
-                val toolbarTab = when (artistType) {
-                    ArtistsType.OnDevice -> "dev"
-                    ArtistsType.Favorites -> "favs"
-                    ArtistsType.Disliked -> "disliked"
-                    ArtistsType.History -> "history"
-                    else -> "all"
-                }
-                val toolbarOrder = HomeArtistsToolbarSettingsDialog.portableLists().getValue(toolbarTab).visibleHomeToolbarIds()
-                val playlistAnchor = playlistActionsAnchor(toolbarOrder)
-                val playlistActions = rememberCollectionAddAction(
-                    sourceId = "home-artists",
-                    menuState = menuState,
-                    canImportCollection = false,
-                    hasTracks = "add_to_playlist" in toolbarOrder && gridReady && hasPlaylistTargets,
-                    supportsAdd = "add_to_playlist" in toolbarOrder,
-                    supportsExport = "export_dialog" in toolbarOrder && artistType != ArtistsType.OnDevice,
-                    importFromCurrentCollection = false,
-                    canExport = "export_dialog" in toolbarOrder && (gridReady && artistType != ArtistsType.OnDevice && hasPlaylistTargets),
-                    openImport = {},
-                    openPicker = addToPlaylist::openPicker,
-                    openExport = exportDialog::onShortClick,
+                val toolbarButtons = homeArtistToolbar(
+                    { artistType }, menuState, gridReady, tracks, itemSelector, { itemsOnDisplay.isNotEmpty() },
+                    sort, positionLock, sync, { offlineMode }, search, randomizer, itemSize,
                 )
-
-                val toolbarButtons = buildList<Button> {
-                    toolbarOrder.forEach { id ->
-                        when(id) {
-                            "sort" -> add(sort)
-                            "position_lock" -> { if (sort.sortBy == ArtistSortBy.Custom) add(positionLock) }
-                            "sync" -> { if (isYouTubeSyncEnabled() && !offlineMode) add(sync) }
-                            "search" -> add(search)
-                            "randomizer" -> add(randomizer)
-                            "shuffle" -> add(itemSelector.guard(shuffle, hasPlaybackTargets))
-                            "smart_shuffle" -> add(smartShuffle.action)
-                            "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || (gridReady && itemsOnDisplay.isNotEmpty()) })
-                            "play_next" -> add(itemSelector.guard(playNext, hasPlaybackTargets))
-                            "enqueue" -> add(itemSelector.guard(enqueue, hasPlaybackTargets))
-                            playlistAnchor -> add(playlistActions)
-                            "display" -> itemSize.displayButton?.let { add(it) }
-                        }
-                    }
-                }
-
 
                 val hapticFeedback = LocalHapticFeedback.current
 
@@ -297,7 +251,7 @@ fun HomeArtists(
                         search = search,
                         artistCount = { items.size },
                         toolbarButtons = toolbarButtons,
-                        smartShuffle = smartShuffle,
+                        smartShuffle = tracks.smartShuffle,
                         chips = buttonsList,
                         artistType = artistType,
                         onArtistTypeChanged = { artistType = it },
@@ -305,13 +259,11 @@ fun HomeArtists(
                         filterBy = { filterBy },
                         onFilterChanged = { filterBy = it },
                         menuState = menuState,
-                        exportDialog = { exportDialog.Render() },
+                        exportDialog = { tracks.exportDialog.Render() },
                     )
                 }
 
-        Box(modifier = Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop)) {
-
-
+                Box(modifier = Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop)) {
                     HomeCollectionLayout(
                         lazyGridState, headerOffsetState, itemsOnDisplay.isNotEmpty(),
                         topContentInsetProvider, scrollContentInsetProvider, header,
@@ -334,10 +286,7 @@ fun HomeArtists(
                                 },
                                 reorderableLazyGridState = reorderableLazyGridState,
                                 gridReady = gridReady,
-                                canReorder = {
-                                    gridReady && !positionLock.isLocked() &&
-                                        sort.sortBy == ArtistSortBy.Custom && sort.sortOrder == SortOrder.Ascending
-                                },
+                                canReorder = { canReorderArtists(gridReady, positionLock, sort) },
                                 hapticFeedback = hapticFeedback,
                                 onReorderFinished = {
                                     val currentItems = itemsOnDisplay.toList()
@@ -377,14 +326,14 @@ fun HomeArtists(
                             }
                         }
 
-                HomeArtistEmptyGrid(
-                    showEmptyGrid = gridReady && displayedGrid?.isEmpty() == true,
-                    scrollContentInsetProvider = scrollContentInsetProvider,
-                    headerOffsetPx = { headerHeight + headerOffset },
-                    isFilterBlank = { search.filterQuery.isBlank() },
-                )
+                        HomeArtistEmptyGrid(
+                            showEmptyGrid = gridReady && displayedGrid?.isEmpty() == true,
+                            scrollContentInsetProvider = scrollContentInsetProvider,
+                            headerOffsetPx = { headerHeight + headerOffset },
+                            isFilterBlank = { search.filterQuery.isBlank() },
+                        )
                     }
-            }
+                }
             }
 
             HomeGridFloatingActions(
@@ -394,5 +343,117 @@ fun HomeArtists(
                 onSettingsClick = onSettingsClick,
             )
         }
+    }
+}
+
+@Composable
+private fun rememberArtistListening(
+    preview: ThemePreviewSession?,
+    sort: Sort<ArtistSortBy>,
+    profile: String,
+    artistType: () -> ArtistsType,
+): State<Map<String, ArtistListening>> {
+    val observeListening = preview == null &&
+        (sort.sortBy == ArtistSortBy.PlayCount || sort.sortBy == ArtistSortBy.ListeningTime)
+    return remember(observeListening, profile, artistType()) {
+        if (!observeListening) flowOf(emptyMap())
+        else {
+            val totals = if (artistType() == ArtistsType.History) Database.artistTable.historyListeningTotals()
+                else Database.eventTable.getArtistListeningTotals()
+            totals.map { rows -> rows.associateBy { it.artistId } }
+        }
+    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+}
+
+private fun canReorderArtists(
+    gridReady: Boolean,
+    positionLock: PositionLock,
+    sort: Sort<ArtistSortBy>,
+): Boolean = gridReady && !positionLock.isLocked() &&
+    sort.sortBy == ArtistSortBy.Custom && sort.sortOrder == SortOrder.Ascending
+
+@Composable
+private fun homeArtistToolbar(
+    artistType: () -> ArtistsType,
+    menuState: MenuState,
+    gridReady: Boolean,
+    tracks: HomeArtistTrackActions,
+    itemSelector: ItemSelector<Artist>,
+    hasRows: () -> Boolean,
+    sort: Sort<ArtistSortBy>,
+    positionLock: PositionLock,
+    sync: Button,
+    offlineMode: () -> Boolean,
+    search: Search,
+    randomizer: Button,
+    itemSize: ItemSize,
+): List<Button> {
+    val toolbarTab = artistToolbarTab(artistType())
+    val toolbarOrder = HomeArtistsToolbarSettingsDialog.portableLists().getValue(toolbarTab).visibleHomeToolbarIds()
+    val playlistAnchor = playlistActionsAnchor(toolbarOrder)
+    val playlistActions = artistPlaylistAction(toolbarOrder, artistType, menuState, gridReady, tracks)
+    return buildList {
+        toolbarOrder.forEach { id ->
+            when (id) {
+                "sort" -> add(sort)
+                "position_lock" -> if (sort.sortBy == ArtistSortBy.Custom) add(positionLock)
+                "sync" -> if (isYouTubeSyncEnabled() && !offlineMode()) add(sync)
+                "search" -> add(search)
+                "randomizer" -> add(randomizer)
+                else -> addArtistMediaAction(
+                    id, tracks, itemSelector, gridReady, hasRows, playlistAnchor, playlistActions, itemSize,
+                )
+            }
+        }
+    }
+}
+
+private fun artistToolbarTab(artistType: ArtistsType) = when (artistType) {
+    ArtistsType.OnDevice -> "dev"
+    ArtistsType.Favorites -> "favs"
+    ArtistsType.Disliked -> "disliked"
+    ArtistsType.History -> "history"
+    else -> "all"
+}
+
+@Composable
+private fun artistPlaylistAction(
+    toolbarOrder: List<String>,
+    artistType: () -> ArtistsType,
+    menuState: MenuState,
+    gridReady: Boolean,
+    tracks: HomeArtistTrackActions,
+) = rememberCollectionAddAction(
+    sourceId = "home-artists",
+    menuState = menuState,
+    canImportCollection = false,
+    hasTracks = "add_to_playlist" in toolbarOrder && gridReady && tracks.hasPlaylistTargets,
+    supportsAdd = "add_to_playlist" in toolbarOrder,
+    supportsExport = "export_dialog" in toolbarOrder && artistType() != ArtistsType.OnDevice,
+    importFromCurrentCollection = false,
+    canExport = "export_dialog" in toolbarOrder && gridReady && artistType() != ArtistsType.OnDevice && tracks.hasPlaylistTargets,
+    openImport = {},
+    openPicker = tracks.addToPlaylist::openPicker,
+    openExport = tracks.exportDialog::onShortClick,
+)
+
+private fun MutableList<Button>.addArtistMediaAction(
+    id: String,
+    tracks: HomeArtistTrackActions,
+    itemSelector: ItemSelector<Artist>,
+    gridReady: Boolean,
+    hasRows: () -> Boolean,
+    playlistAnchor: String?,
+    playlistActions: MenuIcon,
+    itemSize: ItemSize,
+) {
+    when (id) {
+        "shuffle" -> add(itemSelector.guard(tracks.shuffle, tracks.hasPlaybackTargets))
+        "smart_shuffle" -> add(tracks.smartShuffle.action)
+        "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || gridReady && hasRows() })
+        "play_next" -> add(itemSelector.guard(tracks.playNext, tracks.hasPlaybackTargets))
+        "enqueue" -> add(itemSelector.guard(tracks.enqueue, tracks.hasPlaybackTargets))
+        playlistAnchor -> add(playlistActions)
+        "display" -> itemSize.displayButton?.let { add(it) }
     }
 }

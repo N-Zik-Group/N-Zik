@@ -134,7 +134,7 @@ internal fun homeAlbumToolbarButtons(
         supportsAdd = "add_to_playlist" in toolbarOrder,
         supportsExport = "export_dialog" in toolbarOrder && albumType != AlbumsType.OnDevice,
         importFromCurrentCollection = false,
-        canExport = "export_dialog" in toolbarOrder && (gridReady && albumType != AlbumsType.OnDevice && hasPlaylistTargets),
+        canExport = "export_dialog" in toolbarOrder && gridReady && albumType != AlbumsType.OnDevice && hasPlaylistTargets,
         openImport = {},
         openPicker = openPicker,
         openExport = openExport,

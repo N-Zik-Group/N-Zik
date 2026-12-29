@@ -11,25 +11,25 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
-import app.n_zik.android.design.menu.sort.Sort
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.app.navigation.tabs.controls.Search
-import app.n_zik.android.design.loading.forceLoadingShimmerPreview
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.queries.sortDisliked
 import app.n_zik.android.data.database.queries.sortHistory
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.groupByDeviceAvailability
 import app.n_zik.android.data.ondevice.isDeviceAlbumId
+import app.n_zik.android.design.loading.forceLoadingShimmerPreview
+import app.n_zik.android.design.menu.sort.Sort
+import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.feature.home.screen.HomeGroupFilter
 import app.n_zik.android.feature.home.screen.rememberHomeDeviceGroups
 import app.n_zik.android.feature.library.options.AlbumSortBy
 import app.n_zik.android.feature.library.options.AlbumsType
 import app.n_zik.android.feature.library.options.FilterBy
-import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.models.Album
-import app.n_zik.android.core.coroutines.NzikDispatchers
 
 internal data class HomeAlbumObservation(
     val groups: Set<String>?,
@@ -68,28 +68,7 @@ internal fun observeHomeAlbums(
     val groupsReady = (albumType != AlbumsType.OnDevice && deviceSortOrder == null) || eligibleDeviceGroups != null
     val forceShimmer = forceLoadingShimmerPreview()
     LaunchedEffect(sort.sortBy, sort.sortOrder, albumType, includeDeviceGroups) {
-        if (preview != null) {
-            val demoItems = ThemePreviewDemo.albums
-            itemsToFilter = sort.sortOrder.applyTo(when (sort.sortBy) {
-                AlbumSortBy.Title -> demoItems.sortedBy { it.title.orEmpty() }
-                AlbumSortBy.Artist -> demoItems.sortedBy { it.authorsText.orEmpty() }
-                AlbumSortBy.Year -> demoItems.sortedBy { it.year.orEmpty() }
-                AlbumSortBy.Songs, AlbumSortBy.Duration -> demoItems.sortedBy { ThemePreviewDemo.songsForAlbum(it.id).size }
-                else -> demoItems
-            })
-            searchDataReady = true
-            return@LaunchedEffect
-        }
-        when ( albumType ) {
-            AlbumsType.Favorites -> Database.albumTable.sortBookmarked(
-                sort.sortBy, databaseOrder, includeDeviceGroups = includeDeviceGroups,
-            )
-            AlbumsType.Library, AlbumsType.OnDevice -> Database.albumTable.sortInLibrary(
-                sort.sortBy, databaseOrder, includeDeviceGroups = includeDeviceGroups,
-            )
-            AlbumsType.History -> Database.albumTable.sortHistory(sort.sortBy, databaseOrder)
-            AlbumsType.Disliked -> Database.albumTable.sortDisliked(sort.sortBy, databaseOrder)
-        }.flowOn(NzikDispatchers.DATA).collect {
+        collectHomeAlbums(preview, albumType, sort, databaseOrder, includeDeviceGroups) {
             itemsToFilter = it
             searchDataReady = true
         }
@@ -136,4 +115,35 @@ internal fun observeHomeAlbums(
     }
     val gridReady = baseReady && completedSearchQuery == search.filterQuery
     return HomeAlbumObservation(groups, gridReady, forceShimmer)
+}
+
+private suspend fun collectHomeAlbums(
+    preview: ThemePreviewSession?,
+    albumType: AlbumsType,
+    sort: Sort<AlbumSortBy>,
+    databaseOrder: SortOrder,
+    includeDeviceGroups: Boolean,
+    publish: (List<Album>) -> Unit,
+) {
+    if (preview != null) {
+        val demoItems = ThemePreviewDemo.albums
+        publish(sort.sortOrder.applyTo(when (sort.sortBy) {
+            AlbumSortBy.Title -> demoItems.sortedBy { it.title.orEmpty() }
+            AlbumSortBy.Artist -> demoItems.sortedBy { it.authorsText.orEmpty() }
+            AlbumSortBy.Year -> demoItems.sortedBy { it.year.orEmpty() }
+            AlbumSortBy.Songs, AlbumSortBy.Duration -> demoItems.sortedBy { ThemePreviewDemo.songsForAlbum(it.id).size }
+            else -> demoItems
+        }))
+        return
+    }
+    when (albumType) {
+        AlbumsType.Favorites -> Database.albumTable.sortBookmarked(
+            sort.sortBy, databaseOrder, includeDeviceGroups = includeDeviceGroups,
+        )
+        AlbumsType.Library, AlbumsType.OnDevice -> Database.albumTable.sortInLibrary(
+            sort.sortBy, databaseOrder, includeDeviceGroups = includeDeviceGroups,
+        )
+        AlbumsType.History -> Database.albumTable.sortHistory(sort.sortBy, databaseOrder)
+        AlbumsType.Disliked -> Database.albumTable.sortDisliked(sort.sortBy, databaseOrder)
+    }.flowOn(NzikDispatchers.DATA).collect { publish(it) }
 }

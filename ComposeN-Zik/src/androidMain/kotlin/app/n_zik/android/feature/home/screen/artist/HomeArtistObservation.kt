@@ -11,25 +11,25 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
-import app.n_zik.android.design.menu.sort.Sort
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
-import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.app.navigation.tabs.controls.Search
-import app.n_zik.android.design.loading.forceLoadingShimmerPreview
+import app.n_zik.android.core.coroutines.NzikDispatchers
 import app.n_zik.android.data.database.Database
 import app.n_zik.android.data.database.queries.sortDisliked
 import app.n_zik.android.data.database.queries.sortHistory
 import app.n_zik.android.data.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.data.ondevice.groupByDeviceAvailability
 import app.n_zik.android.data.ondevice.isDeviceArtistId
+import app.n_zik.android.design.loading.forceLoadingShimmerPreview
+import app.n_zik.android.design.menu.sort.Sort
+import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.feature.home.screen.HomeGroupFilter
 import app.n_zik.android.feature.home.screen.rememberHomeDeviceGroups
 import app.n_zik.android.feature.library.options.ArtistSortBy
 import app.n_zik.android.feature.library.options.ArtistsType
 import app.n_zik.android.feature.library.options.FilterBy
-import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewDemo
+import app.n_zik.android.feature.settings.components.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.models.Artist
-import app.n_zik.android.core.coroutines.NzikDispatchers
 
 internal data class HomeArtistObservation(
     val groups: Set<String>?,
@@ -68,25 +68,7 @@ internal fun observeHomeArtists(
     val groupsReady = (artistType != ArtistsType.OnDevice && deviceSortOrder == null) || eligibleDeviceGroups != null
     val forceShimmer = forceLoadingShimmerPreview()
     LaunchedEffect(sort.sortBy, sort.sortOrder, artistType, includeDeviceGroups) {
-        if (preview != null) {
-            val demoItems = ThemePreviewDemo.artists
-            itemsToFilter = sort.sortOrder.applyTo(when (sort.sortBy) {
-                ArtistSortBy.Name -> demoItems.sortedBy { it.name.orEmpty() }
-                else -> demoItems
-            })
-            searchDataReady = true
-            return@LaunchedEffect
-        }
-        when( artistType ) {
-            ArtistsType.Favorites -> Database.artistTable.sortFollowing(
-                sort.sortBy, databaseOrder, includeDeviceGroups = includeDeviceGroups,
-            )
-            ArtistsType.Library, ArtistsType.OnDevice -> Database.artistTable.sortInLibrary(
-                sort.sortBy, databaseOrder, includeDeviceGroups = includeDeviceGroups,
-            )
-            ArtistsType.History -> Database.artistTable.sortHistory(sort.sortBy, databaseOrder)
-            ArtistsType.Disliked -> Database.artistTable.sortDisliked(sort.sortBy, databaseOrder)
-        }.flowOn(NzikDispatchers.DATA).collect {
+        collectHomeArtists(preview, artistType, sort, databaseOrder, includeDeviceGroups) {
             itemsToFilter = it
             searchDataReady = true
         }
@@ -130,4 +112,32 @@ internal fun observeHomeArtists(
     }
     val gridReady = baseReady && completedSearchQuery == search.filterQuery
     return HomeArtistObservation(groups, gridReady, forceShimmer)
+}
+
+private suspend fun collectHomeArtists(
+    preview: ThemePreviewSession?,
+    artistType: ArtistsType,
+    sort: Sort<ArtistSortBy>,
+    databaseOrder: SortOrder,
+    includeDeviceGroups: Boolean,
+    publish: (List<Artist>) -> Unit,
+) {
+    if (preview != null) {
+        val demoItems = ThemePreviewDemo.artists
+        publish(sort.sortOrder.applyTo(when (sort.sortBy) {
+            ArtistSortBy.Name -> demoItems.sortedBy { it.name.orEmpty() }
+            else -> demoItems
+        }))
+        return
+    }
+    when (artistType) {
+        ArtistsType.Favorites -> Database.artistTable.sortFollowing(
+            sort.sortBy, databaseOrder, includeDeviceGroups = includeDeviceGroups,
+        )
+        ArtistsType.Library, ArtistsType.OnDevice -> Database.artistTable.sortInLibrary(
+            sort.sortBy, databaseOrder, includeDeviceGroups = includeDeviceGroups,
+        )
+        ArtistsType.History -> Database.artistTable.sortHistory(sort.sortBy, databaseOrder)
+        ArtistsType.Disliked -> Database.artistTable.sortDisliked(sort.sortBy, databaseOrder)
+    }.flowOn(NzikDispatchers.DATA).collect { publish(it) }
 }

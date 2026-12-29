@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -27,8 +26,8 @@ import app.n_zik.android.app.navigation.tabs.controls.ItemSelector
 import app.n_zik.android.feature.library.options.ArtistSortBy
 import app.n_zik.android.models.Artist
 import app.n_zik.android.design.items.ArtistItem
+import app.n_zik.android.design.items.clipMediaItem
 import app.n_zik.android.design.styling.Typography
-import app.n_zik.android.design.styling.uiRoundnessShape
 import app.n_zik.android.core.formatting.formatAsTime
 
 @Composable
@@ -57,7 +56,7 @@ internal fun BoxScope.HomeArtistGridCard(
             else -> null
         },
         observeBookmarkState = false,
-        modifier = Modifier.padding(end = if (reserveHandle) 48.dp else 0.dp).clip(uiRoundnessShape()).combinedClickable(
+        modifier = Modifier.padding(end = if (reserveHandle) 48.dp else 0.dp).clipMediaItem().combinedClickable(
             enabled = gridReady,
             onClick = onClick,
             onLongClick = onLongClick
